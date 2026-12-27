@@ -3,6 +3,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { projectOutput } from '../../../../structures/state/utils/readings/projectOutput';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { readHeldPlace } from './keepOutput/readHeldPlace';
+import { readShownOutput } from './keepOutput/readShownOutput';
 import { showsChange } from './keepOutput/showsChange';
 
 /**
@@ -32,7 +33,7 @@ export function keepOutput(
   const held =
     published === undefined
       ? readHeldPlace(state, id)
-      : projectOutput(state, id, published);
+      : readShownOutput(published);
   if (held === output || !isSameOutput(held, output)) return;
   if (output === value) state.solved[id] = held;
   else if (Array.isArray(value) && Array.isArray(held))

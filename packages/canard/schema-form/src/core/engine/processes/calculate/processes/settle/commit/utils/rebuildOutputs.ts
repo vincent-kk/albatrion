@@ -5,6 +5,7 @@ import { isSameOutput } from '../../../../structures/state/utils/values/isSameOu
 import { journalWrite } from '../../utils/journal/journalWrite';
 import { copyTwin } from './copyTwin';
 import { keepOutput } from './keepOutput';
+import { readShownOutput } from './keepOutput/readShownOutput';
 import { listTrimmedItems } from './listTrimmedItems';
 import { refreshTwin } from './refreshTwin';
 
@@ -40,7 +41,8 @@ export function rebuildOutputs(state: State, notify: number[]) {
         if (
           !isPublished ||
           state.published[id] === undefined ||
-          trimsOutput(state, id)
+          trimsOutput(state, id) ||
+          readShownOutput(state.published[id]) !== state.published[id]
         )
           keepOutput(
             state,

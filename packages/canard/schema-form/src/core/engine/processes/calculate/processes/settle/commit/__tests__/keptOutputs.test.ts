@@ -60,6 +60,93 @@ it('keeps the output of a list whose trimmed row takes another empty value', () 
   expect(readKey(root, 'rows')).toBe(before);
 });
 
+/** The list trims its end only while `on` is 1. */
+const switching = (list: object) => ({
+  type: 'object',
+  properties: { on: number, rows: { type: 'array', ...list } },
+  allOf: [
+    {
+      controls: { active: '/on === 1' },
+      properties: { rows: { options: { omitTrailingEmpty: true } } },
+    },
+  ],
+});
+const entries = { type: 'object', properties: { a: number } };
+it.each<[string, object, object, (root: Root) => void]>([
+  [
+    'stops trimming as its empty end goes',
+    switching({ items: number }),
+    { on: 1, rows: [1, null] },
+    (root) => root.setValue({ on: 0, rows: [1] }),
+  ],
+  [
+    'starts trimming as it gets an empty end',
+    switching({ items: number }),
+    { on: 0, rows: [1] },
+    (root) => root.setValue({ on: 1, rows: [1, null] }),
+  ],
+  [
+    'stops trimming as its last row is removed',
+    switching({ items: entries }),
+    { on: 1, rows: [{ a: 1 }, {}] },
+    (root) =>
+      root.batch(() => {
+        root.find('/on')?.setValue(0);
+        void readList(root.find('/rows')).pop();
+      }),
+  ],
+  [
+    'stops trimming inside a row',
+    switching({
+      items: {
+        type: 'array',
+        items: number,
+        controls: { active: '/on !== 5' },
+      },
+    }),
+    { on: 1, rows: [[1], []] },
+    (root) => root.setValue({ on: 0, rows: [[1]] }),
+  ],
+])('keeps the output of a list that %s', (_, schema, value, edit) => {
+  const root = mount(schema, value);
+  const before = root.find('/rows')?.outputValue;
+  edit(root);
+  expect(root.find('/rows')?.outputValue).toEqual(before);
+  expect(root.find('/rows')?.outputValue).toBe(before);
+  expect(readKey(root, 'rows')).toBe(before);
+});
+
+it('shows one object for a list and in the object around it, however its setting changes', () => {
+  const root = mount(
+    {
+      type: 'object',
+      properties: {
+        on: number,
+        box: {
+          type: 'object',
+          properties: { rows: { type: 'array', items: number } },
+          allOf: [
+            {
+              controls: { active: '/on === 1' },
+              properties: { rows: { options: { omitTrailingEmpty: true } } },
+            },
+          ],
+        },
+      },
+    },
+    { on: 1, box: { rows: [1, null] } },
+  );
+  const before = root.find('/box/rows')?.outputValue;
+  for (const value of [
+    { on: 0, box: { rows: [1] } },
+    { on: 1, box: { rows: [1, null] } },
+  ]) {
+    root.setValue(value);
+    expect(root.find('/box/rows')?.outputValue).toBe(before);
+    expect(Reflect.get(Object(readKey(root, 'box')), 'rows')).toBe(before);
+  }
+});
+
 it('keeps the output of a root list that trims an empty row', () => {
   const root = mount(rows, [{}]);
   const before = root.outputValue;
