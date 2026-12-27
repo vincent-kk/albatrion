@@ -14,7 +14,7 @@ A group word immediately before `.test` sets a file's group wherever it lives. A
 
 `workload` and `scaling` files get 120 seconds per test in every Vitest project so suite load does not cut short the slow cases. Unmarked files keep their project defaults of 5 seconds for Node and jsdom and 15 seconds for the Storybook browser. The shorter behavior limit exposes cases that have grown slow enough to move to a marked file.
 
-Behavior runs after each edit and stays fast. Workload and scaling cost more and run at fixed points. A value checked only in a slow group is checked too rarely, so behavior keeps every function and every correct value. A cheap refusal on a small form belongs in behavior when it shows the boundary without spending the budget to get there.
+Behavior files run by path after each edit, so each stays fast. Workload and scaling cost more and run at fixed points. A value checked only in a slow group is checked too rarely, so behavior keeps every function and every correct value. A cheap refusal on a small form belongs in behavior when it shows the boundary without spending the budget to get there.
 
 ## Placing a new test
 
@@ -50,9 +50,9 @@ The group scripts set `SCHEMA_FORM_TEST_GROUP`, which `vitest.testGroups.ts` use
 
 | Stage | Runs |
 | --- | --- |
-| After every edit | `yarn test:engine` and the part's own test files by path. |
+| After every edit | The part's own test files by path, for the engine `yarn test:engine src/core/engine/<path>`. |
 | A working step | The affected behavior files in every applicable project. |
-| A piece's commit | Behavior with full isolation, including `yarn test:engine --isolate` for the engine, plus workload. |
+| A piece's commit | Once, just before the commit: behavior with full isolation, including `yarn test:engine --isolate` for the engine, plus workload. |
 | A landing, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group. |
 
 The Verification Discipline in [`CLAUDE.md`](CLAUDE.md) requires the widest affected run before a product-code commit. CI runs every group in every tier.
