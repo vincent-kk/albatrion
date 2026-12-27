@@ -22,8 +22,8 @@ export interface SharedState {
   readingCandidates?: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */
   selectedFailures?: Map<number, Map<ExpressionInput, unknown>>;
-  /** The position cells with a finite `rebindLevel`, the dirty list the flush empties. Kind: operation scratch. */
-  readonly rebinds: number[];
+  /** The position cells whose way has to be followed again: new ones, and those a list told of another row. The flush empties it. Kind: operation scratch. */
+  readonly rebinds: Set<number>;
   /** The operation whose entry state liveness and holders are compared with: the current one, or 0 for a form's first input, which is compared with a form that shows nothing. Kind: rule state. */
   baselineOp: number;
   /** Fields whose liveness flipped in this operation. Kind: operation scratch. */

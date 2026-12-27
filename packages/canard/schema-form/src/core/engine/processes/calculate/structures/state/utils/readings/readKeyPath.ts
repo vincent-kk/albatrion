@@ -1,4 +1,6 @@
-import { readMember } from '../readUnownedValue/readMember';
+import { isArray } from '@winglet/common-utils/filter';
+
+import { readMember } from './readUnownedValue/readMember';
 
 /**
  * Follow names and positions into a stored value. A position can be spelled as a string.
@@ -12,7 +14,7 @@ export function readKeyPath(
 ): unknown {
   return steps.reduce<unknown>(
     (part, step) =>
-      readMember(part, Array.isArray(part) ? Number(step) : String(step)),
+      readMember(part, isArray(part) ? Number(step) : String(step)),
     value,
   );
 }

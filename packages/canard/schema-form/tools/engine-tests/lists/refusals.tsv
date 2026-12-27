@@ -18,10 +18,6 @@ noType	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineB
 options.propertyOrder	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 overlay	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
-position-container	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
-position-feeds-items	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
-position-gated-chain	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
-position-reader-inside	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	01
 ref	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 severalBindings	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	02
 severalDerived	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03

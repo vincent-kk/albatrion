@@ -3,7 +3,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { captureInputEntry } from '../../../../../processes/settle/operate/utils/captureInputEntry';
 import { discardInput } from '../../../../../processes/settle/operate/utils/discardInput';
 import { settle } from '../../../../../processes/settle/operate/utils/settle';
-import { markRebind } from '../../../../../processes/settle/utils/positions/markRebind';
 import { enqueue } from '../../../../../processes/settle/utils/queue/enqueue';
 import {
   ARRAY,
@@ -99,7 +98,7 @@ function queueEverything(state: State, id: number): void {
   const graph = state.template[id]!;
   const local = state.local[id]!;
   const { handlerQueue, publishQueue, layoutQueue } = state.work;
-  if (kind === CELL) markRebind(state, id, 1);
+  if (kind === CELL) state.rebinds.add(id);
   if ([CELL, FLAG, GATE, SELECTION].includes(kind) || graph.formula[local])
     enqueue(state, id);
   if (graph.injectionRules?.has(local)) handlerQueue.add(id);

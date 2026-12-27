@@ -75,9 +75,9 @@ it('leaves nothing in a form written for one rule, at whatever call an input sto
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, closing }).toEqual({
-    forms: 114,
-    inputs: 326,
-    closing: 326,
+    forms: 115,
+    inputs: 329,
+    closing: 329,
   });
 });
 
@@ -91,19 +91,35 @@ it('leaves nothing in a random form, at a drawn call of two drawn functions of e
   expect(different).toEqual([]);
   expect(stops).toBe(chosen);
   expect({ forms, inputs, stops }).toEqual({
-    forms: 4113,
-    inputs: 17_248,
-    stops: 2 * 17_248,
+    forms: 4454,
+    inputs: 18_649,
+    stops: 2 * 18_649,
   });
 });
 
-it('leaves nothing in a form whose input exceeds a limit and stops while it reports that', () => {
-  const { different, forms, endless, chosen, stops, reporting } = stopForms(
-    readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded),
-    listReportingCalls,
-  );
-  expect(different).toEqual([]);
-  expect(stops).toBe(chosen);
-  expect(forms).toBeGreaterThan(0);
-  expect(reporting).toBe(endless);
+/** The forms whose inputs exceed a limit, in parts that each end well within the time a test has. */
+const ENDLESS = readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded);
+const PART = 40;
+const PARTS = Array.from({ length: Math.ceil(ENDLESS.length / PART) }, (_, at) =>
+  ENDLESS.slice(at * PART, (at + 1) * PART),
+);
+const served = { forms: 0 };
+
+it.each(PARTS.map((part) => [String(part[0]!.name), part] as const))(
+  'leaves nothing in a form whose input exceeds a limit and stops while it reports that, from %s on',
+  (_first, part) => {
+    const { different, forms, endless, chosen, stops, reporting } = stopForms(
+      part,
+      listReportingCalls,
+    );
+    served.forms += forms;
+    expect(different).toEqual([]);
+    expect(stops).toBe(chosen);
+    expect(reporting).toBe(endless);
+  },
+);
+
+/** Counted by the tests above, so it holds only when all of them run. */
+it('stops the inputs of every form that exceeds a limit and opens', () => {
+  expect(served).toEqual({ forms: ENDLESS.length });
 });

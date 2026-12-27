@@ -1,6 +1,5 @@
 import {
   ARRAY,
-  CELL,
   GATE,
   KEY,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -25,8 +24,5 @@ export function readShownFact(state: FormReading, at: number): unknown {
     const field = findLiveTwin(state, at);
     return field < 0 ? readUnownedValue(state, at) : readOutput(state, field);
   }
-  const target = kind === CELL ? (state.chain[at]?.at(-1) ?? -1) : -1;
-  return target >= 0 && findLiveTwin(state, target) < 0
-    ? readUnownedValue(state, target)
-    : readOutput(state, at);
+  return readOutput(state, at);
 }

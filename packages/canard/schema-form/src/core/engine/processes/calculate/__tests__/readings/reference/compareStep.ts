@@ -120,6 +120,8 @@ const DISCARDED: Readonly<
   'types its directly read source while using typed readings at other paths':
     () => true,
   'types its own empty string with omitEmpty false': () => true,
+  'bounds an item type selector that reads its own source': (history) =>
+    history.length === 4,
 };
 /** The case whose condition throws for the stored text of the field it types. It reads the number the field shows. */
 const THROWS_NOTHING =
@@ -149,6 +151,8 @@ const DECIDED_OUTPUTS: Readonly<
   'selects a discriminator from the accepted finite number': {
     1: { nan: 'shown', finite: 'hidden' },
   },
+  // A number shows its text once its type is string.
+  'bounds an item type selector that reads its own source': { 2: ['9'] },
   // The items keep the reset source when their type changes back.
   'forgets inactive item sources inside a reset subtree': {
     3: { numeric: true, list: [7, 8] },

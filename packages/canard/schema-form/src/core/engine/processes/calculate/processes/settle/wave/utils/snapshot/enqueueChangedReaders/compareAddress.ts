@@ -1,5 +1,6 @@
 import {
   ARRAY,
+  CELL,
   LEAF,
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
@@ -7,7 +8,8 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../../structures/state/utils/readings/excludesContainer';
 import { readOutput } from '../../../../../../structures/state/utils/readings/readOutput';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
-import { enqueueAddressReaders } from '../../../../utils/queue/enqueueAddressReaders';
+import { enqueue } from '../../../../utils/queue/enqueue';
+import { enqueueReaders } from '../../../../utils/queue/enqueueReaders';
 import { compareKeys } from './compareKeys';
 import { compareRows } from './compareRows';
 import { enqueueIfChanged } from './enqueueIfChanged';
@@ -26,10 +28,13 @@ export function compareAddress(
   const slot = state.slot[id];
   if (seen.has(slot)) return;
   seen.add(slot);
+  // A position cell keeps what it read and compares that itself.
+  for (const reader of state.extReaders[slot] ?? [])
+    if (state.kind[reader] === CELL) enqueue(state, reader);
   const live = findLiveTwin(state, slot);
   if (staysField(state, slot, live)) {
     if (!Object.is(readOutput(state.snapshot, live), readOutput(state, live)))
-      enqueueAddressReaders(state, live);
+      enqueueReaders(state, live);
     if (state.kind[live] === OBJECT)
       compareKeys(state, live, (child) => compareAddress(state, child, seen));
     return;

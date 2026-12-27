@@ -13,7 +13,6 @@ import {
 } from '../../../constants/compileRefusal';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
-import { RankingRefusal } from './RankingRefusal';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
 import { bindSourceRoutes } from './bindSourceRoutes';
@@ -85,13 +84,8 @@ export function compileRoot(
   finalizeBindings(units);
   for (const [graph, fields] of facts)
     bindSourceRoutes(root.graph, graph, fields.length);
-  try {
-    finalize(root.graph);
-    root.graph.contractGates = directGates;
-  } catch (error) {
-    if (error instanceof RankingRefusal) return error.refusal;
-    throw error;
-  }
+  finalize(root.graph);
+  root.graph.contractGates = directGates;
   if (
     fixedInjections &&
     !bindInjectionDeclarations(root.graph, facts, (left, right) =>

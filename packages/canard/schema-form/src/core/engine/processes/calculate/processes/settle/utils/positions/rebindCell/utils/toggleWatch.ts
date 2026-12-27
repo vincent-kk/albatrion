@@ -5,17 +5,14 @@ import { journalCall } from '../../../journal/journalCall';
  * Register a position cell at position `occurrence` of an array instance's `watch`, or remove it; journaled before the change.
  * An array left with no watched position holds `undefined`, so a notification there costs nothing.
  * @param state - The state; changes `watch` of `array` and appends one journal entry.
- * @param array - The array occurrence the cell reads at `level`.
+ * @param array - The address slot of the array: every type of the address shares it.
  * @param occurrence - The position the cell reads there.
  * @param cell - The position cell.
- * @param level - The level of the cell's address that reads this array, from 1.
  * @param isOn - True to register, false to remove.
  */
-export function toggleWatch(state: State, array: number, occurrence: number, cell: number, level: number, isOn: boolean): void {
+export function toggleWatch(state: State, array: number, occurrence: number, cell: number, isOn: boolean): void {
   const list = state.watch[array]?.get(occurrence) ?? [];
-  let at = 0;
-  while (at < list.length && list[at] !== cell) at += 2;
-  const next = isOn ? [...list, cell, level] : [...list.slice(0, at), ...list.slice(at + 2)];
+  const next = isOn ? [...list, cell] : list.filter((other) => other !== cell);
   journalCall(state, () => setWatch(state, array, occurrence, list));
   setWatch(state, array, occurrence, next);
 }

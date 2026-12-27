@@ -1,46 +1,66 @@
-import type { PositionAddress } from '../../../../../structures/graph/types/graph';
+import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { PositionAddress } from '../../../../../structures/graph/types/positionAddress';
 import type { State } from '../../../../../structures/state/types/state';
 
 /** Where a position cell leads now. */
 export interface CellResolution {
-  /** The occurrence each level ends at, -1 from the first level that ends nowhere. */
-  readonly chain: readonly number[];
-  /** Each array the cell passes, with the position it reads there. */
-  readonly passed: readonly (readonly [array: number, position: number])[];
-  /** The array whose trimmed output holds the target; -1 when the cell reads no such output. */
-  readonly trimmed: number;
+  /** Every place the address passes, from its list to the last one that exists. */
+  readonly places: readonly number[];
+  /** Each list the address reads a position of, with that position. */
+  readonly watched: readonly (readonly [array: number, position: number])[];
+  /** The slots whose change the cell has to learn of. */
+  readonly read: readonly number[];
 }
 
 /**
- * Follow the address of a position cell from its first array.
+ * Follow the address of a position cell from its list, one step at a time: a position leads to the row that stands
+ * there, a name to the field some declaration of the place has under it. The value at the end depends on every place on
+ * the way. A list says itself when another row stands at a position, so it is read as a value only where the way ends at
+ * it or where its output can leave the row out.
  * @param state - The settled form; read only.
  * @param map - The instance of the cell.
  * @param address - The compiled address.
- * @returns The place of every level.
+ * @returns The places.
  */
 export function resolveCell(
   state: State,
   map: readonly number[],
   address: PositionAddress,
 ): CellResolution {
-  const chain: number[] = [];
-  const passed: [number, number][] = [];
-  let at = map[address.array]!;
-  for (const [level, position] of address.positions.entries()) {
-    if (at >= 0) passed.push([at, position]);
-    const row = at < 0 ? undefined : state.items[at]?.[position];
-    at = row === undefined ? -1 : descend(state, row, address.steps[level]!);
-    chain.push(at);
+  const places = [map[address.array]!];
+  const watched: [number, number][] = [];
+  const read = new Set<number>();
+  for (let index = 0; index < places.length; index++) {
+    const at = places[index]!;
+    const step = address.path[index];
+    const next = step === undefined ? undefined : enter(state, at, step);
+    if (next !== undefined) places.push(next);
+    if (typeof step === 'number') watched.push([state.slot[at]!, step]);
+    if (typeof step !== 'number' || next === undefined || address.trims)
+      read.add(state.slot[at]!);
   }
-  const holder = [map[address.array]!, ...chain].at(-2)!;
-  return { chain, passed, trimmed: address.trims ? holder : -1 };
+  return { places, watched, read: [...read] };
 }
 
-/** Go down the declared names below a row. */
-function descend(state: State, row: number, names: readonly string[]): number {
-  const { childByKey } = state.template[row]!;
-  let local = state.local[row]!;
-  for (const name of names)
-    local = local < 0 ? -1 : (childByKey[local]?.get(name)?.[0] ?? -1);
-  return local < 0 ? -1 : state.instanceMap[row]![local]!;
+/** The place one step below another, whatever type of it has the row or the name. */
+function enter(
+  state: State,
+  at: number,
+  step: string | number,
+): number | undefined {
+  const map = state.instanceMap[at]!;
+  const plan = state.selectionAt[at];
+  const types = plan ? plan.twins.map((local) => map[local]!) : [at];
+  const list = types.find((id) => state.kind[id] === ARRAY);
+  if (list !== undefined && typeof step === 'number') {
+    const row = state.items[list]!.slice(0, state.members[list])[step];
+    if (row !== undefined) return row;
+  }
+  const names = types
+    .filter((id) => id !== list)
+    .flatMap((id) => [
+      state.template[id]!.childByKey[state.local[id]!]?.get(String(step))?.[0],
+    ]);
+  const local = names.find((name) => name !== undefined);
+  return local === undefined ? undefined : map[local];
 }

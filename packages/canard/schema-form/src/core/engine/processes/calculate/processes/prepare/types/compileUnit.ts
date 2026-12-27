@@ -28,6 +28,8 @@ export interface CompileUnit {
   readonly ungatedReferences?: boolean;
   /** The reference lane's authored property back edges. */
   readonly recursiveProperties?: ReadonlySet<string>;
+  /** True when an array below this template lists rows of the template itself. */
+  isRecursive?: boolean;
   /** True when this unit expands one previously bound property. */
   readonly isPropertyRegion?: boolean;
   /** The graph; its fields are occurrences 0..drafts.length-1 in layout preorder. */

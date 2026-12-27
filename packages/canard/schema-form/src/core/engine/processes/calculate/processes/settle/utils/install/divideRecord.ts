@@ -3,6 +3,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { isReservedName } from '../../../../structures/state/utils/readings/isReservedName';
+import { markChanged } from '../cells/markChanged';
 import { keepOwnKeys } from './keepOwnKeys';
 import { setObjectSource } from './setObjectSource';
 import { storeHidden } from './storeHidden';
@@ -21,7 +22,10 @@ export function divideRecord(
 ): void {
   const source = state.stored[state.slot[id]];
   if (!state.graph.hasConditions || !isPlainObject(source)) return;
+  const wasWhole = !state.ownRecords.has(source);
   setObjectSource(state, id, keepOwnKeys(state, id, source, isReserved));
+  // The output showed every name while the record was whole, and a field that cannot read its portion changes nothing.
+  if (wasWhole && state.live[id]) markChanged(state, id);
   const map = state.instanceMap[id];
   for (const [name, [first]] of state.template[id].childByKey[
     state.local[id]

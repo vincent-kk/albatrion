@@ -11,7 +11,6 @@ import {
 } from '../constants/compileRefusal';
 import { compileRoot } from './compileGraph/utils/compileRoot';
 import { readAdmissionFeatures } from './compileGraph/utils/readAdmissionFeatures';
-import { readPositionGateRefusal } from './compileGraph/utils/readPositionGateRefusal';
 
 /** Ordinary refusals that may admit a root with a fixed injection layout. */
 const INJECTION_FEATURES = new Set([
@@ -33,11 +32,7 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
   const features = readAdmissionFeatures(input.root);
   if (features.hasGate && features.hasInjection) return REFUSAL_CONTROLS_INJECT;
   if (features.hasGate && features.hasRecursiveReference) return REFUSAL_RECURSIVE_REFERENCE;
-  if (features.hasGate) {
-    const gated = compileRoot(input, true);
-    if (typeof gated === 'string') return gated;
-    return readPositionGateRefusal(gated.facts) ?? gated;
-  }
+  if (features.hasGate) return compileRoot(input, true);
 
   let candidate = ordinary;
   if (INJECTION_FEATURES.has(ordinary)) {

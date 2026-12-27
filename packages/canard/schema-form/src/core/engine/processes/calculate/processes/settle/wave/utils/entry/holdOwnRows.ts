@@ -1,6 +1,7 @@
 import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import { markChanged } from '../../../utils/cells/markChanged';
 import { holdRow } from '../../../utils/install/holdRow';
 
 /**
@@ -14,10 +15,14 @@ export function holdOwnRows(
   rows: Iterable<number>,
   read: ReadDecision,
 ): void {
-  for (const row of rows)
+  for (const row of rows) {
     // A row the array has already may wait with an original of a field, which holding it anew would drop.
-    if (!state.ownRows[state.slot[row]] && isHeldByArray(state, row, read))
+    if (state.ownRows[state.slot[row]]) continue;
+    if (isHeldByArray(state, row, read))
       holdRow(state, row, state.stored[state.slot[row]]);
+    // The output showed the value while nobody had it, and a field that cannot read it changes nothing itself.
+    else if (state.live[state.parent[row]]) markChanged(state, state.parent[row]);
+  }
 }
 /** Tell whether a row still stands in its array without a field. */
 function isHeldByArray(state: State, row: number, read: ReadDecision): boolean {

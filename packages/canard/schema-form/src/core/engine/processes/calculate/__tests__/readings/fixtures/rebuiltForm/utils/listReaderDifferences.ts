@@ -40,14 +40,13 @@ export function listReaderDifferences(
       if (graph.kind[local] !== CELL) continue;
       const cell = resolveCell(state, map, graph.position[local]!);
       differences.push(
-        ...listDifference('chain of ' + id, state.chain[id], cell.chain),
+        ...listDifference('places of ' + id, state.chain[id], cell.places),
       );
-      for (const target of [cell.chain.at(-1)!, cell.trimmed])
-        if (target >= 0) addReader(target, id);
-      for (const [level, [array, position]] of cell.passed.entries())
+      for (const target of cell.read) addReader(target, id);
+      for (const [array, position] of cell.watched)
         watches.set(array, [
           ...(watches.get(array) ?? []),
-          [position, id, level + 1].join(),
+          [position, id].join(),
         ]);
     }
   }
@@ -76,11 +75,9 @@ function listTwins(state: State, id: number): readonly number[] {
   return plan.twins.map((twin) => state.instanceMap[id]![twin]!);
 }
 
-/** Spell the cells registered at an array as position, cell and level. */
+/** Spell the cells registered at an array as position and cell. */
 function listWatches(state: State, array: number): string[] {
   return [...(state.watch[array] ?? [])].flatMap(([position, list]) =>
-    list.flatMap((cell, index) =>
-      index % 2 ? [] : [[position, cell, list[index + 1]].join()],
-    ),
+    list.map((cell) => [position, cell].join()),
   );
 }

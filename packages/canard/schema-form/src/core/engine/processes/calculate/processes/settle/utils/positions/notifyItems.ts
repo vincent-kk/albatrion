@@ -1,13 +1,12 @@
 import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
-import { markRebind } from './markRebind';
 
 /**
  * Tell the position cells that an item list changed. Every statement that assigns one calls this once. A cell that
- * watches a changed position is marked for a rebind from the level it watches the array at; the changed positions or the
+ * watches a changed position is marked for a rebind; the changed positions or the
  * watched ones are visited, whichever are fewer. Being the one call of every assignment, it also stamps when the list
  * changed (`State.itemsAt`).
- * @param state - The state; stamps `itemsAt` and marks cells through `markRebind`.
+ * @param state - The state; stamps `itemsAt` and the cells join `rebinds`.
  * @param array - The array occurrence whose items were assigned.
  * @param from - The first position that can have changed.
  * @param to - One past the last such position.
@@ -27,7 +26,7 @@ export function notifyItems(
   if (state.graph.hasRecursiveLayout && state.extReaders[array])
     for (const occurrence of state.extReaders[array])
       enqueue(state, occurrence);
-  const watch = state.watch[array];
+  const watch = state.watch[state.slot[array]];
   if (watch === undefined || to <= from) return;
   const keys =
     to - from <= watch.size
@@ -43,7 +42,6 @@ export function notifyItems(
       (before !== undefined && before[key] === items[key])
     )
       continue;
-    for (let cellIndex = 0; cellIndex < cells.length; cellIndex += 2)
-      markRebind(state, cells[cellIndex], cells[cellIndex + 1]);
+    for (const cell of cells) state.rebinds.add(cell);
   }
 }

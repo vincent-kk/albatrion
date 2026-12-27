@@ -156,3 +156,25 @@ it('tells a condition that an undeclared zero changed its sign', () => {
   expect(outputs[1]).toEqual(replayInputs(schema, written, []).outputs[0]);
   expect(outputs[1]).toEqual({ box: { ...written.box, probe: 4 } });
 });
+
+/** Declaring a name does not change what a path reads (DECISIONS.md). */
+it.each([
+  ['nobody declares', {}],
+  ['the row declares', { '0': number }],
+])('reads a name of a row that is a number and that %s', (_title, named) => {
+  const { outputs } = replayInputs(
+    {
+      type: 'object',
+      properties: {
+        rows: { type: 'array', items: { type: 'object', properties: named } },
+        read: { ...number, controls: { derived: '/rows/0/0 + 1' } },
+      },
+    } as AuthoredSchema,
+    { rows: [{ '0': 5 }] },
+    [{ merge: { rows: [{ '0': 6 }] } }],
+  );
+  expect(outputs).toEqual([
+    { rows: [{ '0': 5 }], read: 6 },
+    { rows: [{ '0': 6 }], read: 7 },
+  ]);
+});

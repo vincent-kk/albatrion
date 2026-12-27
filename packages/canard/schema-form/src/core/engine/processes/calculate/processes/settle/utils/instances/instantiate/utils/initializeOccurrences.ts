@@ -65,7 +65,6 @@ export function initializeOccurrences(
     state.extReaders[at] = undefined;
     state.watch[at] = undefined;
     state.chain[at] = undefined;
-    state.rebindLevel[at] = Infinity;
     state.key[at] = undefined;
     state.injectKey[at] = undefined;
     state.heldAt[at] = -1;

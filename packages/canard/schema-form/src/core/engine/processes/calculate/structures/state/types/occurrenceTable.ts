@@ -73,14 +73,12 @@ export interface OccurrenceTable {
   /** Readers of an occurrence in item instances of an enclosed template, registered per instance. Kind: instance structure. */
   readonly extReaders: (Set<number> | undefined)[];
   /**
-   * Per array occurrence, position k ↦ the position cells whose address reads position k of this
-   * array instance, flat as [cell, level, cell, level, …]; undefined when none. Journaled. Kind: instance structure.
+   * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
+   * there; undefined when none. Journaled. Kind: instance structure.
    */
   readonly watch: (Map<number, number[]> | undefined)[];
-  /** Per position cell, (I_2..I_m, q) of its last resolution as `PositionAddress` names them, -1 where it did not resolve. Journaled. Kind: instance structure. */
+  /** Per position cell, the places its address passed when it was last bound, from the list to the last one that existed. Journaled. Kind: instance structure. */
   readonly chain: (readonly number[] | undefined)[];
-  /** Per position cell, the lowest level whose membership changed since the last flush (0 at creation), Infinity when none. Kind: operation scratch. */
-  readonly rebindLevel: number[];
   /**
    * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,
    * led by the selected expression where a selection picks it. For a flag or a gate, which are their own slot, the
@@ -172,7 +170,6 @@ export const OCCURRENCE_COLUMNS = [
   'extReaders',
   'watch',
   'chain',
-  'rebindLevel',
   'key',
   'injectKey',
   'heldAt',

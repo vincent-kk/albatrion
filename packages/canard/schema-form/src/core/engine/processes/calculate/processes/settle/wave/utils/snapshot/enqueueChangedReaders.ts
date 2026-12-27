@@ -1,9 +1,11 @@
 import {
   ARRAY,
+  CELL,
   SELECTION,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { compareAddress } from './enqueueChangedReaders/compareAddress';
+import { enqueueIfChanged } from './enqueueChangedReaders/enqueueIfChanged';
 
 /**
  * Queue what reads an address that shows another value than the snapshot does. The nearest live field above an address
@@ -19,6 +21,7 @@ export function enqueueChangedReaders(
   for (const id of places) {
     if (id >= state.kind.length) continue;
     if (state.kind[id] <= ARRAY) compareAddress(state, id, seen);
+    else if (state.kind[id] === CELL) enqueueIfChanged(state, id);
     else if (state.kind[id] === SELECTION) {
       const plan = state.template[id].selections!.get(state.local[id])!;
       compareAddress(state, state.instanceMap[id][plan.twins[0]], seen);

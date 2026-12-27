@@ -55,9 +55,8 @@ function dropRebuilds(state: State): void {
 
 /** Give up what the failed settlement left unfinished. */
 function emptyWorkLists(state: State): void {
-  for (const cell of state.rebinds)
-    if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
-  for (const list of [state.rebinds, state.retiredNow]) list.length = 0;
+  state.rebinds.clear();
+  state.retiredNow.length = 0;
   state.work = createSettlementWork(state.rank);
   state.snapshot.work.rows.clear();
 }

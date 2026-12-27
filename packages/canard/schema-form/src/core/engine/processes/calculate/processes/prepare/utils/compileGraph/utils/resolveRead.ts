@@ -31,7 +31,7 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @param readGate - Resolve the reached field's own decision instead of its output.
  * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
- *   `dependency` when the address before its first position step holds no field, or the name `resolvePosition` refuses with.
+ *   `dependency` when the address before its first position step holds no field, or what `resolvePosition` refuses with.
  */
 export function resolveRead(
   unit: CompileUnit,
@@ -66,8 +66,12 @@ export function resolveRead(
       return bindRecursiveRead(unit.graph, { host, read });
     // A step at an array is a position (`GraphInput` may spell it as a string, as buildGraphInput does).
     const [parent, child] = readLayoutStep(owner.graph, at, step);
-    if (parent >= 0 && owner.graph.kind[parent] === ARRAY)
-      return resolvePosition(unit, owner, parent, steps, stepIndex);
+    if (parent >= 0 && owner.graph.kind[parent] === ARRAY) {
+      const cell = resolvePosition(unit, owner, parent, steps.slice(stepIndex));
+      return typeof cell === 'string' || owner === unit
+        ? cell
+        : bindOuterRead(unit, owner, cell, isAbsolute);
+    }
     at = child;
   }
   if (at >= 0 && readGate) at = owner.graph.ownGate[at];

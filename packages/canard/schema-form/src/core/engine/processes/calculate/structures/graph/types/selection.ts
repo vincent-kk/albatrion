@@ -61,10 +61,6 @@ export interface SelectionPlan {
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
   readonly kinds: readonly Kind[];
-  /** Whether the selection may change admission or owner type. */
-  readonly affectsLiveness: boolean;
-  /** Whether the selection may change the address's produced value. */
-  readonly affectsOutput: boolean;
   /** Address-local interning by the selected contributions in total order. */
   readonly facts: Map<string, SelectedFacts>;
   /** Interned decision tuples that have already reached a selection. */

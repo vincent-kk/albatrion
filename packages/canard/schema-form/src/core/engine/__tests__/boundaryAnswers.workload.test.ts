@@ -11,21 +11,8 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
-  'conflict-readers': {
-    'position-gated-chain': 1,
-  },
-  'feedback-design': {
-    'position-container': 88,
-    'position-feeds-items': 24,
-    'position-gated-chain': 15,
-    'position-reader-inside': 177,
-  },
   'feedback-review': {
-    'controls.inject': 156,
-    'position-container': 127,
-    'position-feeds-items': 112,
-    'position-gated-chain': 9,
-    'position-reader-inside': 270,
+    'controls.inject': 72,
   },
   'first-layout-audit': {
     'options.terminal': 40,
@@ -33,49 +20,21 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'gate-audit': {
     union: 1,
   },
-  'gate-design': {
-    'position-container': 1,
-  },
   'gate-review': {
     addressedControl: 18,
     ref: 17,
     union: 6,
   },
-  'leaving-redesign': {
-    'position-container': 16,
-    'position-gated-chain': 16,
-    'position-reader-inside': 3,
-  },
-  'leaving-second': {
-    'position-gated-chain': 4,
-  },
-  'moved-row': {
-    'position-feeds-items': 3,
-    'position-gated-chain': 4,
-  },
-  'position-design': {
-    'position-container': 25,
-    'position-gated-chain': 8,
-  },
   'position-ownership': {
     array: 30,
     'options.terminal': 4,
-    'position-container': 3,
-    'position-gated-chain': 6,
-    'position-reader-inside': 6,
     union: 60,
-  },
-  'position-rebase': {
-    'position-container': 2,
-    'position-gated-chain': 1,
   },
   'position-review': {
     array: 3,
-    'position-container': 337,
-    'position-gated-chain': 32,
   },
-  'redesign-audit': {
-    'position-reader-inside': 40,
+  recursive: {
+    ref: 3,
   },
   'row-law': {
     'controls.inject': 167,
@@ -86,7 +45,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'tuple-kinds': {
     array: 21,
     arrayProperties: 31,
-    'position-feeds-items': 2,
   },
   'type-changes': {
     array: 2,
@@ -94,17 +52,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'wake-review': {
     array: 11,
-    'position-container': 6,
-    'position-gated-chain': 17,
   },
 };
 
-/** Forms whose answer the engine does not give yet, by cause: a name of KNOWN-DEFECTS.md (step 03) or a description. */
+/** Forms whose answer the engine does not give yet, by cause: a name of KNOWN-DEFECTS.md (step 02 or 03). */
 const DEFERRED: Record<string, readonly string[]> = {
-  // The cause below has no row in KNOWN-DEFECTS.md.
-  'a condition reads a trailing row that the list trims': [
-    'position-design/no-items-trimmed',
-  ],
+  'row-inserted-before': ['recursive/row-inserted-before'],
+  'same-reference': ['same-reference/position', 'same-reference/sibling'],
   'formula-in-rows-of-a-list-that-loses-its-value': [
     'row-law/row-template/converted/1',
     'row-law/formula-signal/converted/5',

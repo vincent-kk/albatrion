@@ -15,6 +15,7 @@ export function compareRows(
   list: number,
   compare: (row: number) => void,
 ): void {
-  if (!isArray(readShownValue(state, list)) && !state.watch[list]) return;
+  if (!isArray(readShownValue(state, list)) && !state.watch[state.slot[list]])
+    return;
   state.items[list]!.forEach(compare);
 }

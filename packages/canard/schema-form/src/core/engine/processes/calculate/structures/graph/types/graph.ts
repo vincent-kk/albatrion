@@ -3,11 +3,8 @@ import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';
 import type { Writer } from '../../state/types/writer';
 import type { GraphAdmission } from './graphAdmission';
-import type { PositionAddress as PositionAddressOf } from './positionAddress';
+import type { PositionAddress } from './positionAddress';
 import type { BoundGate, SelectionPlan } from './selection';
-
-/** The address of a position cell across graph boundaries. */
-export type PositionAddress = PositionAddressOf<Graph>;
 
 /** Static graph of one authored schema: one occurrence per field, flag, gate and read context key (root = 0). */
 export interface Graph extends GraphAdmission<Graph> {
