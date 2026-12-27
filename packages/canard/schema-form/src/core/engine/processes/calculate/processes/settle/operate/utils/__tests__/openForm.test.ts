@@ -1,9 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
+import type { OperationInput } from '../../../../../structures/contract/types/calculator';
 import type * as wave from '../../../wave';
 import type * as budget from '../../../collect/utils/collectBudgetReport';
 import { BudgetError } from '../../../utils/errors/BudgetError';
-import { openForm } from '../openForm';
+import { operate } from '../operate';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 
 /** What opening the layout throws, and whether the report of a limit throws as well. */
@@ -41,7 +42,7 @@ const COMPILED = compileForm({
 function openWithWrite() {
   const engineState = createEngineState(COMPILED);
   const open = () =>
-    openForm(
+    operate(
       engineState,
       { context: undefined, initialData: undefined },
       { kind: 'write', target: { segments: ['a'] }, value: 1, mode: 'replace', origin: 'call' },
@@ -70,4 +71,30 @@ it.each([
   const { engineState, open } = openWithWrite();
   expect(open).toThrow('stopped');
   expect(engineState.state).toBeUndefined();
+});
+
+it.each<[string, OperationInput]>([
+  [
+    'writes to an address without a field',
+    { kind: 'write', target: { segments: ['none'] }, value: 1, mode: 'replace', origin: 'call' },
+  ],
+  [
+    'writes what the form holds already',
+    { kind: 'write', target: { segments: [] }, value: undefined, mode: 'replace', origin: 'call' },
+  ],
+  ['brings the context the form has', { kind: 'context', value: undefined }],
+])('holds no form after a first input that %s, so the next one is the first', (_, idle) => {
+  const engineState = createEngineState(COMPILED);
+  const services = { context: undefined, initialData: undefined };
+  operate(engineState, services, idle);
+  expect(engineState.state).toBeUndefined();
+  operate(engineState, services, {
+    kind: 'write',
+    target: { segments: ['a'] },
+    value: 1,
+    mode: 'replace',
+    origin: 'call',
+  });
+  expect(engineState.state!.operation).toBe(1);
+  expect(engineState.state!.published[0]).toEqual({ a: 1 });
 });
