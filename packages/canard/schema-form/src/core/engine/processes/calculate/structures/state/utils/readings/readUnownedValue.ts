@@ -20,13 +20,11 @@ import { showsOwnRow } from './showsOwnRow';
  */
 export function readUnownedValue(state: FormReading, id: number): unknown {
   const steps: (string | number)[] = [];
-  const path: number[] = [];
   let at = id;
   let up = state.parent[at];
   while (up >= 0 && !state.live[up]) {
     if (findLiveTwin(state, up) >= 0) return undefined;
     steps.push(readStep(state, up, at));
-    path.push(at);
     at = up;
     up = state.parent[up];
   }
@@ -42,10 +40,7 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   const record = state.stored[state.slot[up]];
   if (!isPlainObject(record)) return undefined;
   // A record not divided yet also holds the names of fields, whose values no condition reads while they are hidden.
-  if (
-    !isExtraKey(state, up, record, key) &&
-    (isFieldName(state, up, key) || path.some((id) => isHiddenField(state, id)))
-  )
+  if (!isExtraKey(state, up, record, key) && isFieldName(state, up, key))
     return undefined;
   return steps.reduceRight<unknown>(readMember, getOwnProperty(record, key));
 }
