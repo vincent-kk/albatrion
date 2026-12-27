@@ -23,9 +23,9 @@ export interface SettlementWork {
   /** Formulas to run in this operation even if they observe what they did, because they threw. */
   readonly retries: Set<number>;
   /**
-   * Containers that have more below them than the conditions of the open layout step could read, with the number of
-   * positions those read. A list admits the rows before it. A named field has the position -1, so an object with that
-   * extent admits none. The next step admits the others.
+   * How far the conditions of the open layout step could read below each container the step asked about, as the first
+   * position out of reach (`readReach`). A list admits the rows before it. A named field has the position -1, so an object
+   * with that extent admits none. The next step admits the others.
    */
   readonly reaches: Map<number, number>;
   /**
@@ -49,7 +49,10 @@ export interface SettlementWork {
   readonly carried: Set<number>;
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parked: Map<number, ParkedValue>;
-  /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. */
+  /**
+   * Objects and lists stored whole although a condition decides which declarations offer what lies below them, divided
+   * once the layout of the step is decided (`divideLoaded`).
+   */
   readonly loaded: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
   readonly rows: Set<number>;

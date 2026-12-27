@@ -59,8 +59,9 @@ export interface OccurrenceTable {
   /** Array membership: the item instances' root occurrences in position order. Kind: instance structure. */
   readonly items: (number[] | undefined)[];
   /**
-   * Item count of each array occurrence with an item template, the length of its `items`. The only definition of the
-   * array's extent; journaled. Kind: instance structure.
+   * Item count of each array occurrence with an item template. The only definition of the array's extent; journaled. It is
+   * the length of `items` once an input has settled; until then a list can have more rows than its value
+   * (`SettlementWork.overlong`). Kind: instance structure.
    */
   readonly members: number[];
   /**
