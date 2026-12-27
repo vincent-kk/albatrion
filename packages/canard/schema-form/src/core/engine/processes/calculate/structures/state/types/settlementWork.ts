@@ -51,8 +51,9 @@ export interface SettlementWork {
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
   readonly rows: Set<number>;
   /**
-   * The rows the input added or moved, whose conditions first read them through the declarations of their position, each
-   * with the row that stood there; undefined past the previous length.
+   * What the conditions of the first step read through the declarations of its place. A row the input added or moved
+   * comes with the row that stood there, undefined past the previous length. A row that starts over in its place and an
+   * object the input brought where none was come with themselves.
    */
   readonly arrivals: Map<number, number | undefined>;
   /** What the snapshot showed where the first layout of the input covers it: liveness and value by occurrence. */

@@ -18,7 +18,7 @@ import { reliveGroup } from './relive/reliveGroup';
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
  * source; one that appears reads nothing until `grantEntries` supplies it. The children follow at once, except those the
- * conditions of this step could not read (`readExtent`).
+ * conditions of this step could not read (`readReach`).
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.

@@ -95,9 +95,10 @@ export interface SharedState {
   /** The published copy of each stored array or object that an array holds at a position without a field, by the stored value (never mutated in place), so an unchanged value keeps its published object. */
   readonly publishedCopies: WeakMap<object, unknown>;
   /**
-   * The stored object records that hold only what the object itself owns; any other record still holds the portions of
-   * its declared names. Holds only records the engine made: a mark on the caller's data would outlast a rollback and hold
-   * at every address that data reaches. Kind: de-duplication mark.
+   * The stored object records whose every name reads as a key of the object; any other record still holds the portions
+   * of its declared names. Whether a record still has to be divided is what `loaded` says. Holds only records the engine
+   * made: a mark on the caller's data would outlast a rollback and hold at every address that data reaches.
+   * Kind: de-duplication mark.
    */
   readonly ownRecords: WeakSet<object>;
   /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
