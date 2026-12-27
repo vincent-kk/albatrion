@@ -3,6 +3,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { projectOutput } from '../../../../structures/state/utils/readings/projectOutput';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { readHeldPlace } from './keepOutput/readHeldPlace';
+import { showsChange } from './keepOutput/showsChange';
 
 /**
  * Let a container that got an equal value show the object that stands at its place, so an equal value is the same object for
@@ -11,11 +12,18 @@ import { readHeldPlace } from './keepOutput/readHeldPlace';
  * @param state - The state at commit; the new value is solved and not yet published. Changes `solved`, which the caller has
  *   journaled.
  * @param id - A live container, before the container around it is built.
+ * @param patched - The children whose places alone were brought up to date since the published output, which tell most
+ *   changes without comparing the rest; null for a value built in full.
  */
-export function keepOutput(state: State, id: number): void {
+export function keepOutput(
+  state: State,
+  id: number,
+  patched: readonly number[] | null,
+): void {
   const value = state.solved[id];
   const published = state.published[id];
   if (value === published) return;
+  if (patched !== null && showsChange(state, patched, published, value)) return;
   if (isSameOutput(published, value)) {
     state.solved[id] = published;
     return;

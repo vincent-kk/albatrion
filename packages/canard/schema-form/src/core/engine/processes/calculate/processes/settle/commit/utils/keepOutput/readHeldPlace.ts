@@ -1,7 +1,5 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
-
 import type { State } from '../../../../../structures/state/types/state';
+import { readPlace } from './readPlace';
 
 /**
  * Read what the published output around a container holds at its place before the container has one of its own: an
@@ -15,9 +13,5 @@ export function readHeldPlace(state: State, id: number): unknown {
   const parent = state.parent[id];
   if (parent < 0) return undefined;
   const around = state.published[parent] ?? readHeldPlace(state, parent);
-  if (Array.isArray(around)) return around[state.pos[state.slot[id]]];
-  const key = state.template[id].key[state.local[id]];
-  return isPlainObject(around) && hasOwnProperty(around, key)
-    ? Reflect.get(around, key)
-    : undefined;
+  return readPlace(state, id, around);
 }

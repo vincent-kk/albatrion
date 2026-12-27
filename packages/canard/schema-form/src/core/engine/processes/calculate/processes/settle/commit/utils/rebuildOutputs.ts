@@ -42,7 +42,11 @@ export function rebuildOutputs(state: State, notify: number[]) {
           state.published[id] === undefined ||
           trimsOutput(state, id)
         )
-          keepOutput(state, id);
+          keepOutput(
+            state,
+            id,
+            typeof twin === 'boolean' ? state.childOccurrences[id] : null,
+          );
       }
       if (state.published[id] !== state.solved[id]) {
         listTrimmedItems(state, id, notify);

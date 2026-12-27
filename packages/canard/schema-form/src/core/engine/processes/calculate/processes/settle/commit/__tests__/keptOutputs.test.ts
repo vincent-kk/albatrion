@@ -43,6 +43,23 @@ it.each<[string, object[], (list: ArrayNode) => unknown]>([
   expect(readKey(root, 'rows')).toBe(before);
 });
 
+it('keeps the output of a list whose trimmed row takes another empty value', () => {
+  const root = mount(
+    {
+      type: 'object',
+      properties: { rows: { ...rows, items: { type: 'string' } } },
+    },
+    { rows: ['a', ''] },
+  );
+  const list = readList(root.find('/rows'));
+  const before = list.outputValue;
+  expect(before).toEqual(['a']);
+  root.find('/rows/1')?.setValue(undefined);
+  expect(list.value).toEqual(['a', undefined]);
+  expect(list.outputValue).toBe(before);
+  expect(readKey(root, 'rows')).toBe(before);
+});
+
 it('keeps the output of a root list that trims an empty row', () => {
   const root = mount(rows, [{}]);
   const before = root.outputValue;
