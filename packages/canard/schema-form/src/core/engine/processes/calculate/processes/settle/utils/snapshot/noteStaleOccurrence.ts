@@ -14,8 +14,7 @@ export function noteStaleOccurrence(
   names: 'every' | readonly string[] = EMPTY_LIST,
 ): void {
   const former = staleOccurrences.get(at);
-  if (former === undefined || former === 'ended' || names === 'every')
-    staleOccurrences.set(at, names);
+  if (former === undefined || names === 'every') staleOccurrences.set(at, names);
   else if (former !== 'every' && names.length > 0)
     staleOccurrences.set(at, former.length > 0 ? former.concat(names) : names);
 }

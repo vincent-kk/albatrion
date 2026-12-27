@@ -11,8 +11,8 @@ import { readExternalTargets } from './readExternalTargets';
 /**
  * End an item instance and the instances nested in it: each occurrence becomes not live and not solved, and its
  * external-reader registrations are removed. It leaves with its sources. The range is freed at the
- * operation's commit. A rule that threw is no longer pending and a presentation
- * rule no longer waits, because the row that takes its number is another one.
+ * operation's commit. A rule that threw is no longer pending, because the row that takes its number is another one, and no
+ * list of the settlement gives it out any more (`SettlementWork.ended`).
  *
  * @param state - the mounted form; appends to `retiredNow` and journals each liveness, solved and reader change.
  * @param item - an item root occurrence id; the caller removes it from its array's list.
@@ -42,14 +42,9 @@ export function retireItem(state: State, item: number, property = false) {
     if (state.live[id] && isField(state.kind[id])) state.liveCount--;
     state.live[id] = false;
     state.solved[id] = undefined;
-    // The ended row is no address of the form, so nothing that read it is asked again.
-    state.staleOccurrences.set(id, 'ended');
-    // A list that keeps the row would let it be ended twice, and two later rows would get its number.
-    state.work.rows.delete(id);
-    state.work.loaded.delete(id);
-    state.work.coveredEntries.delete(id);
+    state.work.ended.add(id);
+    // Unlike the lists of this settlement, this one is read by the next input, whose rows can have the number.
     state.pending.delete(id);
-    state.work.flagQueue.delete(id);
     if (
       template.formula[templateOccurrence] ||
       template.kind[templateOccurrence] === SELECTION

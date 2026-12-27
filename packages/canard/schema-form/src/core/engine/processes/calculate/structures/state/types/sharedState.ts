@@ -16,11 +16,8 @@ export interface SharedState {
   readonly snapshot: Snapshot;
   /** What the conditions have decided, whichever form reads them: `solved` of the state. */
   readonly decisions: readonly unknown[];
-  /**
-   * Entries the state changed since `snapshot` was moved, each with the names of its record that may have changed. One of
-   * a row that ended is copied and asks no reader.
-   */
-  readonly staleOccurrences: Map<number, 'every' | 'ended' | readonly string[]>;
+  /** Entries the state changed since `snapshot` was moved, each with the names of its record that may have changed. */
+  readonly staleOccurrences: Map<number, 'every' | readonly string[]>;
   /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays. */
   readingCandidates?: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */

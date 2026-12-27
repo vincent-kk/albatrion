@@ -18,5 +18,5 @@ export function followLayout(state: State): void {
     divideLeaving(state);
     applyLayout(state, changes);
   }
-  divideLoaded(state, takeEach(loaded), readDecided(state));
+  divideLoaded(state, takeEach(state, loaded), readDecided(state));
 }

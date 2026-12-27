@@ -26,10 +26,10 @@ export function grantEntries(
   for (const id of entered)
     if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
   const read = readDecided(state);
-  holdOwnRows(state, takeEach(state.work.rows), read);
+  holdOwnRows(state, takeEach(state, state.work.rows), read);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, takeEach(state.work.loaded), read);
+  divideLoaded(state, takeEach(state, state.work.loaded), read);
   for (const id of entered) holdEntry(state, id);
 }
 /**

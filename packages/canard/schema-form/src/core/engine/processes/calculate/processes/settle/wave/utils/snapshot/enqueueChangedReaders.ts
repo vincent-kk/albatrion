@@ -19,8 +19,8 @@ export function enqueueChangedReaders(
 ): void {
   const seen = new Set<number>();
   for (const id of places) {
-    if (id >= state.kind.length || state.staleOccurrences.get(id) === 'ended')
-      continue;
+    // An ended row is no address of the form, so nothing that read it is asked again.
+    if (id >= state.kind.length || state.work.ended.has(id)) continue;
     if (state.kind[id] <= ARRAY) compareAddress(state, id, seen);
     else if (state.kind[id] === CELL) enqueueIfChanged(state, id);
     else if (state.kind[id] === SELECTION) {

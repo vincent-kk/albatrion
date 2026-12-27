@@ -17,16 +17,10 @@ export function holdOwnRows(
   read: ReadDecision,
 ): void {
   for (const row of rows) {
-    const isHeld = isHeldByArray(state, row, read);
+    const isHeld = !isReservedName(state, row, read);
     const value = readPayload(state, state.slot[row]);
     // Nothing below the row is a field's source, and a field that has it leaves the array nothing to show.
     if (isHeld) storeHidden(state, row, undefined);
     holdRow(state, row, isHeld ? value : undefined);
   }
-}
-/** Tell whether a row still stands in its array without a field. */
-function isHeldByArray(state: State, row: number, read: ReadDecision): boolean {
-  const array = state.parent[row];
-  if (state.items[array]?.[state.pos[row]] !== row) return false;
-  return !isReservedName(state, row, read);
 }

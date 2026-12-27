@@ -33,6 +33,11 @@ export interface SettlementWork {
    * them. A list that has lost them since can stay until then.
    */
   readonly overlong: Set<number>;
+  /**
+   * Every occurrence of a row that ended in this operation (`retireItem`). Its number stays taken until the commit, so
+   * whoever takes an entry out of a list asks here and passes over what has ended since it was listed.
+   */
+  readonly ended: Set<number>;
   /** Presentation rules to decide once the values have settled. */
   readonly flagQueue: Set<number>;
   /** Containers read by some expression whose output is out of date. */

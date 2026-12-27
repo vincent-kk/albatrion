@@ -21,6 +21,6 @@ export function divideLeaving(state: State): void {
   const known = new Map<number, boolean>();
   const leaves = (id: number) => isLeaving(state, places, known, id);
   const read = readDecided(state.snapshot);
-  holdOwnRows(state, takeEach(rows, leaves), read);
-  divideLoaded(state, takeEach(loaded, leaves), read);
+  holdOwnRows(state, takeEach(state, rows, leaves), read);
+  divideLoaded(state, takeEach(state, loaded, leaves), read);
 }

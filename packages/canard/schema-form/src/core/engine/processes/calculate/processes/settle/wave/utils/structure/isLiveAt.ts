@@ -1,4 +1,3 @@
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { isAdmitted } from './relive/isAdmitted';
 import { readReach } from './relive/readReach';
@@ -14,15 +13,7 @@ import { isEligible } from './relive/isEligible';
 export function isLiveAt(state: State, id: number): boolean {
   const up = state.parent[id];
   if (up >= 0 && !state.live[up]) return false;
-  // A row that ended in this step may still wait for its layout.
-  const slot = state.slot[id];
-  if (
-    up >= 0 &&
-    state.kind[up] === ARRAY &&
-    state.items[up]![state.pos[slot]] !== slot
-  )
-    return false;
-  if (state.pos[slot] >= readReach(state, up)) return false;
+  if (state.pos[state.slot[id]] >= readReach(state, up)) return false;
   if (!isAdmitted(state, up, id)) return false;
   const graph = state.template[id];
   const local = state.local[id];

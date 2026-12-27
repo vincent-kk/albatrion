@@ -18,7 +18,7 @@ export function applyLayout(
   state: State,
   changes: readonly SelectionChange[],
 ): void {
-  const { layoutQueue } = state.work;
+  const { ended, layoutQueue } = state.work;
   const all = [...changes];
   const flips: number[] = [];
   for (;;) {
@@ -26,7 +26,9 @@ export function applyLayout(
     for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
     layoutQueue.clear();
     for (const level of levels)
-      for (const id of level ?? []) relive(state, id, flips);
+      for (const id of level ?? [])
+        // An outer list can end a row that waits for its turn.
+        if (!ended.has(id)) relive(state, id, flips);
     if (layoutQueue.size === 0) break;
     // A list that shows can bring rows no condition has seen. They are decided by the same snapshot, in the same step.
     evaluateStructure(state);

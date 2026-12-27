@@ -6,14 +6,16 @@ import { decideBoundGate } from './decideBoundGate';
 import { decideGate } from './decideGate';
 
 /**
- * Decide every reached condition and selection from the values as the fields read them now. Nothing takes effect here:
- * a condition may read a field that the same decision hides, so the layout waits until all of them are decided.
+ * Decide every reached condition and selection from the values as the fields read them now, except those of a row that
+ * has ended. Nothing takes effect here: a condition may read a field that the same decision hides, so the layout waits
+ * until all of them are decided.
  * @param state - The state after a publication; empties `heap`, fills `layoutQueue` and `selected`.
  * @returns Whether the layout step has something to do.
  */
 export function evaluateStructure(state: State): boolean {
   while (!state.work.heap.isEmpty()) {
     const id = state.work.heap.pop()!;
+    if (state.work.ended.has(id)) continue;
     if (state.kind[id] === SELECTION) {
       proposeSelection(state, id);
       continue;
