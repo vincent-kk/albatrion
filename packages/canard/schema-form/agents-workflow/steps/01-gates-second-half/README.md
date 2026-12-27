@@ -41,14 +41,9 @@
 
 | 고칠 것 | 근거 |
 | --- | --- |
-| 튜플의 끝을 넘어 옮겨지는 행의 값 | 행을 옮길 때 배열의 값과 필드의 값을 합칩니다. 폼 4,188개 중 786개가 틀립니다. |
+| 배열이 가진 자리의 값 | 그 자리의 필드가 꺼져 있으면 배열이 가진 값이 출력에서 빠지고, 첫 배치에서는 필드의 원본으로 읽힙니다. 행을 튜플의 끝 너머로 옮기는 폼 2,110개 중 142개가 틀립니다. |
 | 값을 잃는 배열의 행의 계산식(`formula-in-rows-of-a-list-that-loses-its-value`) | [행이 생기는 규칙](../03-remaining-features/records/inputs/row-law/report.md)의 원인 B입니다. |
-| 같은 `$ref`를 쓰는 앞자리와 나머지(`same-reference`) | [02의 결함 목록](../02-gates-with-injection-and-recursion/KNOWN-DEFECTS.md)에 있습니다. |
-| 다른 타입을 보이는 객체가 보관한 자식의 보고(`children-of-an-object-shown-as-another-type`) | [03의 결함 목록](../03-remaining-features/KNOWN-DEFECTS.md)에 있습니다. |
-| 다른 타입을 보이는 배열의 `source` | 행을 고친 뒤 필드가 숫자로 바뀌면 처음 받은 목록이 나옵니다. `[1]`로 열어 `[9,4]`로 고치고 숫자로 바꾸면 `[1]`입니다. 값은 잃지 않습니다. |
-| 게시한 읽기의 `selections` | 정답표 밖의 폼 11개에서, 필드에 적용된 선언의 목록이 옛것으로 남습니다. 값은 맞습니다. |
 | 한 행 안의 배열 전체를 읽으면 다른 행의 배열도 출력을 만드는 것 | `produced`가 인스턴스가 아니라 템플릿의 표시입니다([검토](../05-speed/records/inputs/step-01-undo-cost/report.md)). |
-| 값이 같은 고치기가 그 필드의 독자를 모두 훑는 것 | `compareAddress`가 셀을 가려내려고 훑습니다. 근거는 위와 같습니다. |
 | 시험이 모르는 조건 | `findFormer`와 `isOffered`의 갈래입니다. |
 
 ## 통과 조건
