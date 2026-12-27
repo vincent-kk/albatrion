@@ -25,6 +25,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ref: 17,
     union: 6,
   },
+  'position-laws': {
+    array: 6,
+    'controls.inject': 1,
+    'options.terminal': 16,
+    ref: 6,
+  },
   'position-ownership': {
     array: 30,
     'options.terminal': 4,
