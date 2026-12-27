@@ -19,6 +19,10 @@
 
 폼, 원인별 수와 재지 않은 것은 [측정](../02-gates-with-injection-and-recursion/records/inputs/bearing/step-01-bearing.md)에 있습니다.
 
+## 기능을 열 때 검사가 보지 못하는 것
+
+02와 같습니다. [02로 넘어온 일](../02-gates-with-injection-and-recursion/CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)의 목록을 먼저 읽습니다. 객체 전체를 쓰는 계산식을 열 때 `grantEntries`의 순서를 지키는 시험이 여기에 들어 있습니다.
+
 ## 여러 타입을 받는 컨테이너를 열 때
 
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
