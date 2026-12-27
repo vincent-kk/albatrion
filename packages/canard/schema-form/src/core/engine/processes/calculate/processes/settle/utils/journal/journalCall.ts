@@ -13,8 +13,10 @@ export function journalCall(
   >,
   undo: () => void,
 ): void {
-  state.journalColumn.push(undefined);
-  state.journalAt.push(state.journalUndo.length);
-  state.journalBefore.push(undefined);
+  const place = state.journalUndo.length;
   state.journalUndo.push(undo);
+  state.journalColumn.push(undefined);
+  state.journalBefore.push(undefined);
+  // Last: a rollback replays the records `journalAt` counts.
+  state.journalAt.push(place);
 }

@@ -30,6 +30,7 @@ export function journalWrite(
   if (state.savedColumns[at] & bit) return;
   state.savedColumns[at] |= bit;
   state.journalColumn.push(column);
-  state.journalAt.push(at);
   state.journalBefore.push(state[column][at]);
+  // Last: a rollback replays the records `journalAt` counts.
+  state.journalAt.push(at);
 }
