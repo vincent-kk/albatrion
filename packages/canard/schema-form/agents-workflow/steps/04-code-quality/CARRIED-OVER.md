@@ -15,6 +15,8 @@
 
 성공한 입력의 기록은 여덟 파일이 칸마다 따로 비웁니다. 칸을 더하면서 비우는 줄을 빠뜨리면 앞 입력의 일이 다음 입력에서 실행됩니다. 연산이 끝날 때 기록 전체를 새 객체로 바꾸면 비우는 줄과 `captureForm.ts`의 예외 이름 20개가 없어집니다. 02가 주입의 기록을 더하기 전에 하면 칸이 더 늘지 않으므로, 순서는 02를 시작할 때 다시 봅니다. 실험은 [원칙 검토](records/inputs/step-01-reviews/principle-audit.md)의 지적 3입니다.
 
+**적는 순서도 함께 고칩니다.** `journalWrite`는 저널의 자리를 먼저 늘리고 앞의 값을 나중에 적습니다. 그 사이에서 예외가 나면 되돌릴 값이 없습니다. `listRebuilds`도 자식을 더한 뒤에 부모를 표시합니다. 값을 먼저 적고 자리를 나중에 알리면 어디서 멈추어도 되돌릴 수 있습니다. 예외를 일부러 넣은 1,344곳 가운데 346곳이 이 두 순서 때문에 되돌아오지 못했습니다([멈춘 자리](records/inputs/step-01-undo-cost/cuts.patch)). 한도를 넘거나 식이 던지는 실제 실패에서는 나오지 않았습니다.
+
 ## 3. 배치와 이름
 
 - `structure/relive/`의 `isAdmitted`, `isEligible`, `recordFlip`은 `isLiveAt`과 `revealScope`도 씁니다. `structure/` 바로 아래로 올립니다. `entry/parkPortions.ts`는 `structure/relive.ts`만 쓰며 `structure`가 `entry`를 부르는 유일한 자리이므로 `structure/relive/`로 내립니다.
