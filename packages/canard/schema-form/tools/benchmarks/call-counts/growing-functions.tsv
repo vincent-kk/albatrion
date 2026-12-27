@@ -217,7 +217,6 @@ last-row	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProp
 last-row	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs	2
 last-row	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
 last-row	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts	2
-last-row	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts	2
 last-row	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts	2
 last-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 last-row	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts	2
@@ -230,12 +229,10 @@ last-row	readAssembledSource	src/core/engine/processes/calculate/processes/settl
 last-row	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
 last-row	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
 last-row	get name	src/core/surface/runtime/FieldNode.ts	2
-last-row	get isDetached	src/core/surface/runtime/FieldNode.ts	2
 last-row-with-fragment	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
 last-row-with-fragment	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs	2
 last-row-with-fragment	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
 last-row-with-fragment	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts	2
-last-row-with-fragment	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts	2
 last-row-with-fragment	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts	2
 last-row-with-fragment	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	6
 last-row-with-fragment	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
@@ -250,7 +247,6 @@ last-row-with-fragment	buildOutput	src/core/engine/processes/calculate/structure
 last-row-with-fragment	placeSelectedChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts	2
 last-row-with-fragment	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
 last-row-with-fragment	get name	src/core/surface/runtime/FieldNode.ts	2
-last-row-with-fragment	get isDetached	src/core/surface/runtime/FieldNode.ts	2
 last-row-beside-a-place-reader	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	2
 last-row-beside-a-place-reader	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
 last-row-beside-a-place-reader	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
@@ -305,7 +301,6 @@ row-at-a-place-a-condition-awaits	hasOwnProperty	winglet/common-utils/dist/libs/
 row-at-a-place-a-condition-awaits	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs	2
 row-at-a-place-a-condition-awaits	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
 row-at-a-place-a-condition-awaits	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts	2
-row-at-a-place-a-condition-awaits	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts	2
 row-at-a-place-a-condition-awaits	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts	2
 row-at-a-place-a-condition-awaits	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 row-at-a-place-a-condition-awaits	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts	2
@@ -318,4 +313,3 @@ row-at-a-place-a-condition-awaits	readAssembledSource	src/core/engine/processes/
 row-at-a-place-a-condition-awaits	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
 row-at-a-place-a-condition-awaits	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
 row-at-a-place-a-condition-awaits	get name	src/core/surface/runtime/FieldNode.ts	2
-row-at-a-place-a-condition-awaits	get isDetached	src/core/surface/runtime/FieldNode.ts	2

@@ -4,7 +4,6 @@ import { captureFieldNodeChange } from '../../../../../../structures/record';
 import type { FieldNodeRecord, Publication } from '../../../../../../structures/record';
 import { FIELD_RECORD_CHILDREN } from '../../constants/fieldRecordProperty';
 import { recordChildOrders } from './publishRecordChildren/recordChildOrders';
-import { settleChildBaseline } from './publishRecordChildren/settleChildBaseline';
 
 /**
  * Publish the members of a branch in own-key order, retaining an identical child list.
@@ -35,7 +34,6 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
   node.__childrenByName__ = byName;
   recordChildOrders.set(node, ordered);
   node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, [...ordered]);
-  settleChildBaseline(node);
   delivery.changedNodes.add(node);
 }
 

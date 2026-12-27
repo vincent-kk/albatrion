@@ -10,7 +10,6 @@ import { findChildInsertion } from './patchRecordChildren/findChildInsertion';
 import { writeChildLookup } from './patchRecordChildren/writeChildLookup';
 import { updateLookupOrder } from './patchRecordChildren/updateLookupOrder';
 import { recordChildOrders } from './publishRecordChildren/recordChildOrders';
-import { settleChildBaseline } from './publishRecordChildren/settleChildBaseline';
 
 /**
  * Update the parent record at the places whose lifetimes changed.
@@ -18,12 +17,10 @@ import { settleChildBaseline } from './publishRecordChildren/settleChildBaseline
  * @param layout - Changed places and their ranks in the parent's layout.
  * @param binding - Current records by lifetime reference.
  * @param delivery - Current operation publication.
- * @param retired - This operation's detached records.
  */
 export function patchRecordChildren<Self extends FieldNodeRecord<Self>>(
-  node: Self, layout: ChildRefLayout, binding: RecordBinding<Self>, delivery: Publication<Self>, retired: readonly Self[],
+  node: Self, layout: ChildRefLayout, binding: RecordBinding<Self>, delivery: Publication<Self>,
 ): void {
-  const previous = node.children!;
   const previousOrder = recordChildOrders.get(node)!;
   const children = [...previousOrder];
   const lookup = copyChildLookup(node, previousOrder);
@@ -49,6 +46,5 @@ export function patchRecordChildren<Self extends FieldNodeRecord<Self>>(
   updateLookupOrder(node, lookup);
   recordChildOrders.set(node, children);
   node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, [...children]);
-  settleChildBaseline(node, retired, previous);
   delivery.changedNodes.add(node);
 }
