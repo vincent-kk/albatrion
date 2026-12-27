@@ -7,7 +7,7 @@
 | 단계 | 맡은 일 | 닫는 조건 | 상태 |
 | --- | --- | --- | --- |
 | [00 · 바닥 다지기](00-floor/README.md) | 계산을 Lean 모델로 바꾸고, 시험을 새 계산에 맞춥니다. | 단계가 `00`인 실패 행이 없습니다. | **닫았습니다.** [닫은 기록](00-floor/records/CLOSING.md) |
-| [01 · 조건 후반부](01-gates-second-half/README.md) | 조건만으로 거부하는 폼을 엽니다. | `01`인 행이 없습니다. | 진행하고 있습니다. |
+| [01 · 조건 후반부](01-gates-second-half/README.md) | 조건만으로 거부하는 폼을 엽니다. | `01`인 행이 없습니다. | **닫았습니다.** [닫은 기록](01-gates-second-half/records/CLOSING.md) |
 | [02 · 조건부 주입과 재귀](02-gates-with-injection-and-recursion/README.md) | 폼의 모양에 따라 갈라진 네 컴파일 경로를 하나로 합칩니다. | `02`인 행과 [이 단계의 결함](02-gates-with-injection-and-recursion/KNOWN-DEFECTS.md)이 없습니다. | 시작 전입니다. |
 | [03 · 나머지 기능](03-remaining-features/README.md) | 남은 거부를 모두 열고 참조 구현을 지웁니다. | `03`인 행과 [미룬 결함](03-remaining-features/KNOWN-DEFECTS.md)이 없습니다. | `watch`만 구현했습니다. |
 | [04 · 코드 품질](04-code-quality/README.md) | Vincent가 따로 진행하는 품질 작업에 근거를 제공합니다. | Vincent가 정합니다. | Vincent가 정합니다. |
