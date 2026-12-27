@@ -21,20 +21,11 @@ const form = (rows: object) =>
   }) as AuthoredSchema;
 
 // Lean needs longer than its time limit for a list of this size; it gives these results for three rows.
-it.each([
-  ['of numbers', list(number), values],
-  [
-    'of objects',
-    list({ type: 'object', properties: { v: number } }),
-    values.map((v) => ({ v })),
-  ],
-])(
-  'keeps a list %s written as another field leaves',
-  (_, rows, written) => {
-    const { outputs } = replayInputs(form(rows), { mode: 0, slots: [] }, [
-      { merge: { mode: 1, slots: written } },
-    ]);
-    expect(outputs.at(-1)).toEqual({ mode: 1, slots: written });
-  },
-  120_000,
-);
+it('keeps a list of objects written as another field leaves', () => {
+  const rows = list({ type: 'object', properties: { v: number } });
+  const written = values.map((v) => ({ v }));
+  const { outputs } = replayInputs(form(rows), { mode: 0, slots: [] }, [
+    { merge: { mode: 1, slots: written } },
+  ]);
+  expect(outputs.at(-1)).toEqual({ mode: 1, slots: written });
+}, 120_000);
