@@ -19,18 +19,26 @@ export function rebindCell(state: State, cell: number): void {
   const old = state.chain[cell] ?? [];
   const { way, path } = walkCell(state, cell);
   const address = state.template[cell].position[state.local[cell]]!;
-  const toggle = (places: readonly number[], index: number, isOn: boolean) => {
+  /** Change what the cell is registered for at one place of a way, unless the other way asks the same of the place. */
+  const toggle = (
+    places: readonly number[],
+    others: readonly number[],
+    index: number,
+    isOn: boolean,
+  ) => {
     const at = state.slot[places[index]];
+    const isShared = index < others.length && state.slot[others[index]] === at;
     const step = path[index];
-    if (typeof step === 'number') toggleWatch(state, at, step, cell, isOn);
+    if (typeof step === 'number' && !isShared)
+      toggleWatch(state, at, step, cell, isOn);
     if (!readsOutputAt(index, places.length, address)) return;
+    if (isShared && readsOutputAt(index, others.length, address)) return;
     if (isOn && hasReaders(state, cell)) requireOutputs(state, at);
     toggleReader(state, at, cell, isOn);
   };
-  let from = 0;
-  while (from < old.length - 1 && from < way.length - 1 && old[from] === way[from]) from++;
-  for (let index = from; index < old.length; index++) toggle(old, index, false);
-  for (let index = from; index < way.length; index++) toggle(way, index, true);
+  // The new way first: an output that both ways read, or lie below, is kept all along.
+  for (let index = 0; index < way.length; index++) toggle(way, old, index, true);
+  for (let index = 0; index < old.length; index++) toggle(old, way, index, false);
   journalWrite(state, 'chain', cell);
   state.chain[cell] = way;
   if (state.instrument?.positions) state.instrument.positions.rebinds++;

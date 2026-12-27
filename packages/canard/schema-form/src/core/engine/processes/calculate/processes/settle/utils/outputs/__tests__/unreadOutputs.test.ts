@@ -78,6 +78,45 @@ it.each<[string, (root: Root) => unknown, number]>([
   expect(built.count).toBe(count);
 });
 
+it('builds as much for a row at the end that is read, however long the rows before it are', () => {
+  const [short, long] = [1, 5].map((length) => {
+    const row = {
+      type: 'object',
+      properties: { inner: { type: 'array', items: NUMBER } },
+    } as const;
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          outer: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { rows: { type: 'array', items: row } },
+            },
+            options: { omitTrailingEmpty: true },
+          },
+          see: {
+            ...NUMBER,
+            default: 1,
+            controls: { active: '/outer/1 !== undefined' },
+          },
+        },
+      },
+      defaultValue: {
+        outer: [{ rows: Array.from({ length }, () => ({ inner: [1] })) }],
+      },
+    });
+    built.count = 0;
+    void readList(root, '/outer').push({ rows: [{ inner: [2] }] });
+    expect(root.find('/see')?.value).toBe(1);
+    void readList(root, '/outer').pop();
+    expect(root.find('/see')).toBeNull();
+    return built.count;
+  });
+  expect(long).toBe(short);
+});
+
 it.each<[string, (root: Root) => unknown]>([
   ['a write', (root) => write(root, 0)],
   [
