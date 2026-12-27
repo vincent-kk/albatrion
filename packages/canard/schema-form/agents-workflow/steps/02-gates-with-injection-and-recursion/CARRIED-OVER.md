@@ -53,6 +53,6 @@
 
 ## 컴파일 경로를 합칠 때 함께 볼 것
 
-- `needsSelection`, `hasUnsharedGate`, `readGateAncestor`는 "상속한 조건이 선택으로 정하는 조상에 적혀 있는가"라는 한 물음에 셋이 나누어 답합니다. 정답표의 폼에서는 셋의 답이 다른 일이 없었습니다. 그룹, 주입과 재귀를 연 뒤에도 같은지 확인하고 하나로 합칩니다.
+- `inheritsSelectedGate`는 "상속한 조건이 선택으로 정하는 조상에 적혀 있는가"를 묻습니다. 그룹, 주입과 재귀가 거부되는 지금의 폼으로만 확인했으므로, 셋을 연 뒤에 다시 확인합니다. 늘 거짓이면 값이 틀리고, 늘 참이면 값은 그대로입니다.
 - `readContributionFeature.ts`의 `fixedInjections && authoredGate`는 참이 될 수 없습니다. 지우고, 별칭 `innerContribution`도 함께 지웁니다.
-- 지워도 달라지는 시험이 없던 조건이 있습니다: `hasUnsharedGate.ts`의 `climbSteps > 0`, `compileRoot.ts`의 `bindGateArgumentReads` 호출, `bindDirectGate.ts`의 `ancestors.push`입니다. 필요한 폼을 찾아 시험을 더하거나 지웁니다. 근거는 [판정의 검토](../04-code-quality/records/inputs/step-01-reviews/review-soundness-gate.md) 3절입니다.
+- 지워도 달라지는 시험이 없던 조건이 있습니다: `compileRoot.ts`의 `bindGateArgumentReads` 호출, `bindDirectGate.ts`의 `ancestors.push`입니다. 필요한 폼을 찾아 시험을 더하거나 지웁니다. 근거는 [판정의 검토](../04-code-quality/records/inputs/step-01-reviews/review-soundness-gate.md) 3절입니다.
