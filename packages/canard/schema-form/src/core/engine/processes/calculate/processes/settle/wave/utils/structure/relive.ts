@@ -9,6 +9,7 @@ import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { isOutputRead } from '../../../utils/outputs/isOutputRead';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
@@ -63,7 +64,7 @@ export function relive(
   reliveTwins();
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined);
-  if (!on && !graph.produced[local]) {
+  if (!on && !(graph.produced[local] && isOutputRead(state, id))) {
     journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
   }

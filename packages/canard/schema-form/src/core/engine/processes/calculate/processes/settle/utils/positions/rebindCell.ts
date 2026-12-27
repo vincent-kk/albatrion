@@ -1,7 +1,10 @@
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
+import { requireOutputs } from '../outputs/requireOutputs';
 import { enqueue } from '../queue/enqueue';
+import { hasReaders } from '../queue/hasReaders';
 import { toggleReader } from '../readers/toggleReader';
+import { readsOutputAt } from './readsOutputAt';
 import { toggleWatch } from './rebindCell/utils/toggleWatch';
 import { walkCell } from './walkCell';
 
@@ -15,13 +18,14 @@ import { walkCell } from './walkCell';
 export function rebindCell(state: State, cell: number): void {
   const old = state.chain[cell] ?? [];
   const { way, path } = walkCell(state, cell);
-  const { trims } = state.template[cell].position[state.local[cell]]!;
+  const address = state.template[cell].position[state.local[cell]]!;
   const toggle = (places: readonly number[], index: number, isOn: boolean) => {
     const at = state.slot[places[index]];
     const step = path[index];
     if (typeof step === 'number') toggleWatch(state, at, step, cell, isOn);
-    if (index === places.length - 1 || (trims && index === path.length - 1))
-      toggleReader(state, at, cell, isOn);
+    if (!readsOutputAt(index, places.length, address)) return;
+    if (isOn && hasReaders(state, cell)) requireOutputs(state, at);
+    toggleReader(state, at, cell, isOn);
   };
   let from = 0;
   while (from < old.length - 1 && from < way.length - 1 && old[from] === way[from]) from++;

@@ -130,7 +130,10 @@ export interface Graph extends GraphAdmission<Graph> {
   accept: number[];
   /** Node type (`NT_*`) of each field. */
   ntype: number[];
-  /** A container whose output is kept while the form settles (read by an expression, or under such a container). */
+  /**
+   * A container whose output some expression can read, or one under such a container. Whether an instance is read, and its
+   * output kept while the form settles, is asked of its readers (`isOutputRead`).
+   */
   produced: boolean[];
   /** The virtual groups each member occurrence belongs to (empty for a non-member). */
   memberGroups: number[][];

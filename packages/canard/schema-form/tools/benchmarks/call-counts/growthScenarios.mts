@@ -82,6 +82,15 @@ const readingRowsInTwoWays = (control: 'visible' | 'active'): GrowthScenario => 
   input: write((n) => `/box/rows/${middle(n)}/b`, (i) => 1e6 + i),
 });
 
+/** Rows that each hold a list, and a formula that reads the list of the first row. The input writes into the second row. */
+const outerLists = (options: object) => ({ type: 'array', items: { type: 'object', properties: { inner: { type: 'array', items: { type: 'object', properties: { v: num } }, options } } } });
+const readingOneInnerList = (prepare: (root: any) => any, derived = '(/outer/0/inner).length + 1', options: object = {}): GrowthScenario => ({
+  touches: 'constant',
+  schema: () => ({ type: 'object', properties: { outer: outerLists(options), d: formula(derived) } }),
+  value: (n) => ({ outer: Array.from({ length: 2 }, () => ({ inner: counted(n).map((v) => ({ v })) })) }),
+  input: (root) => { const node = prepare(root).find('/outer/1/inner/0/v'); return (i) => node.setValue(1e6 + i); },
+});
+
 /** Insert a row before all others, and remove it. */
 const moveRows = (root: any) => { const node = root.find('/rows'); return (i: number) => (i % 2 ? node.remove(0) : node.insert(0, { a: i })); };
 /** A field that reads the first row of `rows`, by its position. */
@@ -136,6 +145,10 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'quiet-field-beside-a-place-reader-and-many-rows': { touches: 'constant', isUnchanged: true, schema: () => ({ type: 'object', properties: { outer: { type: 'array', items: { type: 'object', properties: { x: quietText, inner: { type: 'array', items: { type: 'object', properties: { d: formula('../../../x === undefined ? 1 : 2') } } } } } }, d: formula('/outer/0/x === undefined ? 1 : 2') } }), value: (n) => ({ outer: [{ inner: counted(n).map((v) => ({ v })) }] }), input: writeQuietly('/outer/0/x') },
   'extra-key-beside-place-readers': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { outer: { type: 'array', items: { type: 'object', properties: { inner: { type: 'array', items: { type: 'object', properties: { v: num } } } } } }, ...keyed(n, (i) => formula(`/outer/0/inner/${i}/v + 1`), 'd') } }), value: (n) => ({ outer: [{ inner: counted(n).map((v) => ({ v })) }] }), input: (root, _, merge) => { const node = root.find('/outer/0'); return (i) => node.setValue({ tag: 1e6 + i }, merge); } },
   'row-of-a-trimmed-list-beside-place-readers': { touches: 'n', schema: (n) => ({ type: 'object', properties: { rows: { type: 'array', items: num, options: { omitTrailingEmpty: true } }, ...keyed(n, (i) => formula(`/rows/${i} + 1`), 'd') } }), value: (n) => ({ rows: counted(n) }), input: write((n) => `/rows/${n - 1}`, (i) => 1e6 + i) },
+  'row-beside-a-list-another-row-reads-whole': readingOneInnerList((root) => root),
+  'row-that-left-the-place-a-formula-reads': readingOneInnerList((root) => { root.find('/outer').insert(0, { inner: [{ v: 44 }] }); return root; }),
+  'row-beside-a-trimmed-list-another-row-reads': readingOneInnerList((root) => root, '(/outer/0/inner/0) === undefined ? 0 : 1', { omitTrailingEmpty: true }),
+  'row-of-a-list-whose-last-reader-left': { touches: 'constant', schema: () => ({ type: 'object', properties: { outer: outerLists({}), readers: { type: 'array', items: { type: 'object', properties: { d: formula('(/outer/0/inner).length + 1') } } } } }), value: (n) => ({ outer: [{ inner: counted(n).map((v) => ({ v })) }], readers: [{}] }), input: (root) => { root.find('/readers').remove(0); const node = root.find('/outer/0/inner/0/v'); return (i) => node.setValue(1e6 + i); } },
   'field-beside-formulas': { touches: 'constant', schema: deep, value: deepValue, input: write(() => `/branch${'/next'.repeat(10)}/changed`, (i) => 1e6 + i) },
   'field-beside-flags': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { x: num, source: num, ...keyed(n, () => ({ ...num, controls: { visible: '../source === 1' } })) } }), value: (n) => ({ x: 1, source: 1, ...keyed(n, (i) => i) }), input: write(() => '/x', (i) => 1e6 + i) },
   'first-of-few-rows-beside-fields': { touches: 'constant', schema: (n) => flat(n, { list: { type: 'array', items: num } }), value: (n) => ({ ...keyed(n, (i) => i), list: sixteen }), input: (root) => { const node = root.find('/list'); return (i) => (i % 2 ? node.remove(0) : node.insert(0, -1)); } },

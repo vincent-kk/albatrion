@@ -71,6 +71,9 @@ export function listSettlementDifferences(
       for (const [id, held] of before.columns.get(name)!.entries()) {
         // A hidden formula forgets what it observed and observes again when it appears.
         if (name === 'key' && !state.live[id] && kinds[id] === LEAF) continue;
+        // A cell is read again for its first reader; until then it may hold a former value.
+        if (name === 'solved' && kinds[id] === CELL && !hasRules(state, id))
+          continue;
         differences.push(
           ...listDifference(
             name + ' settled again of ' + pointers[id],
@@ -113,4 +116,11 @@ function readPointer(state: State, id: number): string {
   const address = instance.map((segment) => '/' + segment).join('');
   const pointer = state.template[id]!.pointer[state.local[id]!];
   return address + pointer + ' (' + id + ')';
+}
+
+/** Tell whether a rule reads a position cell, from its own graph or from another instance. */
+function hasRules(state: State, cell: number): boolean {
+  const graph = state.template[cell]!;
+  const inside = graph.readers[state.local[cell]!] ?? [];
+  return inside.length > 0 || Boolean(state.extReaders[cell]?.size);
 }

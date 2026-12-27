@@ -1,0 +1,93 @@
+import { beforeEach, expect, it, vi } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { isArrayNode } from '@/schema-form/core/surface';
+
+import type * as publishing from '../../../wave/utils/publish/publishOutput';
+
+const built = vi.hoisted(() => ({ count: 0 }));
+vi.mock('../../../wave/utils/publish/publishOutput', async (load) => {
+  const { publishOutput } = await load<typeof publishing>();
+  return {
+    publishOutput: (...call: Parameters<typeof publishOutput>) => {
+      built.count++;
+      return publishOutput(...call);
+    },
+  };
+});
+
+const NUMBER = { type: 'number' } as const;
+/** A formula in a row of `readers` reads the list of the first row of `outer`, and nothing else reads an output. */
+const mount = () =>
+  nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        outer: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              inner: {
+                type: 'array',
+                items: { type: 'object', properties: { v: NUMBER } },
+              },
+            },
+          },
+        },
+        readers: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              d: {
+                ...NUMBER,
+                controls: { derived: '((/outer/0/inner) || []).length' },
+              },
+            },
+          },
+        },
+      },
+    },
+    defaultValue: {
+      outer: [{ inner: [{ v: 1 }] }, { inner: [{ v: 2 }] }],
+      readers: [{}],
+    },
+  });
+type Root = ReturnType<typeof mount>;
+const readList = (root: Root, path: string) => {
+  const node = root.find(path);
+  if (!node || !isArrayNode(node)) throw new Error('Expected an array');
+  return node;
+};
+const write = (root: Root, row: number) =>
+  root.find('/outer/' + row + '/inner/0/v')?.setValue(9);
+
+beforeEach(() => {
+  built.count = 0;
+});
+
+it.each<[string, (root: Root) => unknown, number]>([
+  ['the list a formula reads', (root) => write(root, 0), 2],
+  ['the list of another row', (root) => write(root, 1), 0],
+])('builds outputs for a write into %s', (_, act, count) => {
+  const root = mount();
+  built.count = 0;
+  void act(root);
+  // The row that changed and the list around it.
+  expect(built.count).toBe(count);
+});
+
+it.each<[string, (root: Root) => unknown]>([
+  ['a write', (root) => write(root, 0)],
+  [
+    'a row that takes the place that was read',
+    (root) => readList(root, '/outer').insert(0, { inner: [{ v: 3 }] }),
+  ],
+])('builds no output for %s after the last reader left', (_, act) => {
+  const root = mount();
+  void readList(root, '/readers').remove(0);
+  built.count = 0;
+  void act(root);
+  expect(built.count).toBe(0);
+});

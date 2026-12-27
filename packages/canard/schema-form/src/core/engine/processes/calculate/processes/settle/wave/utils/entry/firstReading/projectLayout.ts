@@ -3,6 +3,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
 import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
+import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
 import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
@@ -55,7 +56,11 @@ export function projectLayout(state: State, layout: Layout): void {
         ? state.readAccepted[id](snapshot, id, stored[slot])
         : undefined;
     const at = isLeaf ? state.parent[id] : id;
-    if (at >= 0 && state.template[at].produced[state.local[at]])
+    if (
+      at >= 0 &&
+      state.template[at].produced[state.local[at]] &&
+      isOutputRead(state, at)
+    )
       containers.add(at);
   }
   drainOutputs(state, containers, (id) => {
