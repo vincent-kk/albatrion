@@ -1,0 +1,930 @@
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts	2026-12-27 08:21:42
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts	2026-12-27 08:56:44
+@@ -219,7 +219,7 @@
+ 
+ /** Between two inputs the front is the form: nothing a condition would read differs from what the state holds. */
+ function listFrontDifferences({ front, ...state }: State): string[] {
+-  return (['live', 'solved', 'stored', 'ownRows'] as const).flatMap((name) =>
++  return (['live', 'solved', 'stored', 'held'] as const).flatMap((name) =>
+     front[name].length !== state[name].length
+       ? ['front.' + name + '.length']
+       : state[name].flatMap((entry, id) =>
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/readings/fixtures/rebuiltForm/utils/listSettlementDifferences.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/readings/fixtures/rebuiltForm/utils/listSettlementDifferences.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/readings/fixtures/rebuiltForm/utils/listSettlementDifferences.ts	2026-12-27 07:54:27
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/readings/fixtures/rebuiltForm/utils/listSettlementDifferences.ts	2026-12-27 08:56:44
+@@ -36,7 +36,7 @@
+   'items',
+   'members',
+   'chain',
+-  'ownRows',
++  'held',
+   'unplaced',
+   'pos',
+   'parent',
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot/bindCoordinates.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot/bindCoordinates.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot/bindCoordinates.ts	2026-12-27 07:54:18
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot/bindCoordinates.ts	2026-12-27 08:57:05
+@@ -3,7 +3,7 @@
+   SELECTION,
+ } from '../../../../../../structures/graph/constants/occurrenceKinds';
+ import type { Graph } from '../../../../../../structures/graph/types/graph';
+-import { markSource, markUndeclaredSource } from '../../../../../settle';
++import { markSource } from '../../../../../settle';
+ import { bindEquations } from './bindEquations';
+ import { bindInputLayouts } from './bindInputLayouts';
+ import { bindPlacements } from './bindPlacements';
+@@ -15,9 +15,7 @@
+   templates: readonly Graph[],
+   contractGates: boolean,
+ ): void {
+-  root.markSource = templates.some((graph) => graph.isUndeclared)
+-    ? markUndeclaredSource
+-    : markSource;
++  root.markSource = markSource;
+   root.hasContainerDefaults = templates.some(hasContainerDefault);
+   root.hasConditions = templates.some(hasCondition);
+   for (const graph of templates) {
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectChanged.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectChanged.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectChanged.ts	2026-12-27 07:54:21
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectChanged.ts	2026-12-27 08:56:44
+@@ -3,6 +3,7 @@
+ import { FLAG, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+ import { isField } from '../../../../structures/graph/utils/isField';
+ import type { State } from '../../../../structures/state/types/state';
++import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
+ import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
+ 
+ /**
+@@ -23,7 +24,7 @@
+   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
+     const slot = touched[touchedIndex];
+     const before = state.sourceBefore[touchedIndex];
+-    const now = state.stored[slot];
++    const now = readPayload(state, slot);
+     if (!isSameValueZero(now, before) && hasReading(state.kind[slot])) seen.add(slot);
+   }
+   if (!state.graph.contractGates) return seen;
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/updateOwnerEntries/readBlock.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/updateOwnerEntries/readBlock.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/updateOwnerEntries/readBlock.ts	2026-12-27 07:54:20
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/updateOwnerEntries/readBlock.ts	2026-12-27 08:56:44
+@@ -3,6 +3,7 @@
+ import { freezeValueCopy } from '../../../../../../structures/state/utils/values/freezeValueCopy';
+ import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
+ import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
++import { isOwnRow } from '../../../../../../structures/state/utils/readings/isOwnRow';
+ import { readKeptValue } from '../../../../../../structures/state/utils/readings/readKeptValue';
+ import { formatPath } from '../../../../../../structures/state/utils/address/formatPath';
+ import { readRef } from '../../../../utils/lifetimes/readRef';
+@@ -18,7 +19,7 @@
+   const live = findLiveTwin(state, child);
+   if (live >= 0) return inactive.owners.get(readRef(engineState, state, live))?.entries ?? EMPTY_ARRAY;
+   // A value an array holds shows in its output; only the source of a hidden field is kept out of sight.
+-  if (state.ownRows[state.slot[child]]) return EMPTY_ARRAY;
++  if (isOwnRow(state, child)) return EMPTY_ARRAY;
+   const value = readKeptValue(state, child);
+   if (value === undefined) return EMPTY_ARRAY;
+   const path = formatPath(readSegments(engineState, state, child));
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2026-12-27 07:54:21
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2026-12-27 08:56:44
+@@ -7,6 +7,7 @@
+ import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
+ import { findSourceChild } from '../../../../../structures/state/utils/readings/findSourceChild';
+ import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
++import { readPayload } from '../../../../../structures/state/utils/readings/readPayload';
+ import { readRef } from '../../../utils/lifetimes/readRef';
+ import { readSourcePair } from '../readSourcePair';
+ import { keepEqualSource } from './keepEqualSource';
+@@ -28,7 +29,7 @@
+ export function readAssembledSource(engineState: EngineState, state: State, id: number): unknown {
+   const stored = state.stored[state.slot[id]];
+   const kind = state.kind[id];
+-  if (isStoredWhole(state, id)) return stored;
++  if (isStoredWhole(state, id)) return readPayload(state, id);
+   const ref = readRef(engineState, state, id);
+   const held = ref >= 0 ? engineState.assembled.get(ref) : undefined;
+   if (held !== undefined && !engineState.staleSources.has(ref)) return held[0];
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readUndeclaredRows.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readUndeclaredRows.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readUndeclaredRows.ts	2026-12-27 07:54:21
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readUndeclaredRows.ts	2026-12-27 08:56:44
+@@ -18,7 +18,7 @@
+   const from = state.template[id].prefix[state.local[id]]?.length ?? 0;
+   const rows = state.items[id]!.slice(from, state.members[id]);
+   if (rows.length === 0) return undefined;
+-  const values = rows.map((row) => state.stored[state.slot[row]]);
++  const values = rows.map((row) => state.held[state.slot[row]]);
+   return Array.isArray(previous) && isDeepSame(previous, values)
+     ? previous
+     : Object.freeze(values);
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/index.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/index.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/index.ts	2026-12-27 07:54:23
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/index.ts	2026-12-27 08:57:03
+@@ -1,7 +1,6 @@
+ export { readStoredItem } from './collect';
+ export { operate, refuseCallbackWrite } from './operate';
+ export { markSource } from './utils/cells/markSource';
+-export { markUndeclaredSource } from './utils/cells/markSource/markUndeclaredSource';
+ export { evaluate } from './utils/equations/evaluate';
+ export { evaluateContractGate } from './utils/equations/evaluate/evaluateContractGate';
+ export { evaluateDecision } from './utils/equations/evaluate/evaluateDecision';
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopRecordedInputs.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopRecordedInputs.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopRecordedInputs.ts	2026-12-27 07:54:23
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopRecordedInputs.ts	2026-12-27 08:56:44
+@@ -26,7 +26,7 @@
+   'members',
+   'pos',
+   'chain',
+-  'ownRows',
++  'held',
+   'unplaced',
+   'original',
+ ] as const;
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts	2026-12-27 08:56:44
+@@ -73,7 +73,7 @@
+     pos: [],
+     extrasSrc: [],
+     unplaced: [],
+-    ownRows: [],
++    held: [],
+     extrasList: [],
+     twin: [],
+     savedAt: [],
+@@ -116,8 +116,8 @@
+     liveCount: 0,
+   };
+   (state as { decided: readonly unknown[] }).decided = state.solved;
+-  state.front = { ...state, live: [], solved: [], stored: [], ownRows: [] };
+-  state.front.work = { ...state.work, rows: new Set() };
++  state.front = { ...state, live: [], solved: [], stored: [], held: [] };
++  state.front.work = state.work;
+   for (const [local, plan] of graph.selections ?? [])
+     state.selectionAt[local] = plan;
+   const map = instantiate(state, graph, null, -1, 0);
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts	2026-12-27 08:56:44
+@@ -59,5 +59,5 @@
+     if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
+   for (const list of [state.rebinds, state.retiredNow]) list.length = 0;
+   state.work = createSettlementWork(state.rank);
+-  state.front.work = { ...state.work, rows: new Set() };
++  state.front.work = state.work;
+ }
+\ No newline at end of file
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource/markUndeclaredSource.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource/markUndeclaredSource.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource/markUndeclaredSource.ts	2026-12-27 08:03:08
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource/markUndeclaredSource.ts	1970-01-01 09:00:00
+@@ -1,16 +0,0 @@
+-import type { State } from '../../../../../structures/state/types/state';
+-import { markChanged } from '../markChanged';
+-import { markSource } from '../markSource';
+-
+-/**
+- * Mark a source in a form whose arrays have positions no declaration covers. Nothing shows at such a position, so its
+- * array learns of the change here.
+- * @param state - The state before the source changes.
+- * @param at - The slot about to receive another source.
+- */
+-export function markUndeclaredSource(state: State, at: number): void {
+-  markSource(state, at);
+-  if (!state.template[at]?.isUndeclared) return;
+-  const array = state.parent[at];
+-  if (state.live[array]) markChanged(state, array);
+-}
+\ No newline at end of file
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts	2026-12-27 07:54:21
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts	2026-12-27 08:56:44
+@@ -1,5 +1,6 @@
+ import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
+ import type { State } from '../../../../structures/state/types/state';
++import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
+ import { journalCall } from '../journal/journalCall';
+ 
+ /**
+@@ -26,5 +27,5 @@
+   });
+   state.sourceAt[at] = state.operation;
+   state.sourceTouched.push(at);
+-  state.sourceBefore.push(state.stored[at]);
++  state.sourceBefore.push(readPayload(state, at));
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/front/moveOccurrence.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/front/moveOccurrence.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/front/moveOccurrence.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/front/moveOccurrence.ts	2026-12-27 08:56:44
+@@ -10,5 +10,5 @@
+   front.live[id] = state.live[id];
+   front.solved[id] = state.solved[id];
+   front.stored[id] = state.stored[id];
+-  front.ownRows[id] = state.ownRows[id];
++  front.held[id] = state.held[id];
+ }
+\ No newline at end of file
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/holdRow.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/holdRow.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/holdRow.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/holdRow.ts	2026-12-27 08:56:44
+@@ -1,35 +1,19 @@
+-import type { Portion } from '../../../../structures/state/types/portion';
+ import type { State } from '../../../../structures/state/types/state';
+-import { setStored } from '../cells/setStored';
+-import { journalWrite } from '../journal/journalWrite';
+-import { storeHidden } from './storeHidden';
+ import { markChanged } from '../cells/markChanged';
++import { journalWrite } from '../journal/journalWrite';
+ 
+ /**
+- * Give the value of a row to its array, because no declaration that applies offers a field there. Nothing below it is a
+- * field's source any more.
+- * @param state - The state; journals the source and the mark, and queues what reads the address.
+- * @param row - The representative occurrence of the row.
+- * @param value - The value the array shows.
+- * @param original - What the field held that showed the row before; it waits for a field to show there again.
++ * Let an array hold a value at a row, or hold none there any more. What a field keeps at the row stays.
++ * @param state - The state; journals the value and marks the array.
++ * @param row - An occurrence of the row.
++ * @param value - The value the array shows; undefined ends it.
+  */
+-export function holdRow(
+-  state: State,
+-  row: number,
+-  value: unknown,
+-  original?: Portion,
+-): void {
++export function holdRow(state: State, row: number, value: unknown): void {
+   const slot = state.slot[row];
+-  storeHidden(state, row, undefined);
+-  if (value === undefined && !original) return;
+-  setStored(state, slot, value);
+-  if (!state.ownRows[slot]) {
+-    journalWrite(state, 'ownRows', slot);
+-    state.ownRows[slot] = true;
+-  }
+-  if (original) {
+-    journalWrite(state, 'unplaced', slot);
+-    state.unplaced[slot] = original;
+-  }
+-  if (state.live[state.parent[slot]]) markChanged(state, state.parent[slot]);
+-}
+\ No newline at end of file
++  if (Object.is(state.held[slot], value)) return;
++  journalWrite(state, 'held', slot);
++  state.markSource(state, slot);
++  state.held[slot] = value;
++  const array = state.parent[slot];
++  if (state.live[array]) markChanged(state, array);
++}
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts	2026-12-27 07:54:21
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts	2026-12-27 08:56:44
+@@ -57,7 +57,8 @@
+       const row = portion.kind === 'rows' ? portion.rows[index] : undefined;
+       placeBelow(state, state.items[id]![index], row);
+     }
+-  else if (portion.kind !== 'whole') keepUnplaced(state, slot, portion);
++  else if (portion.kind !== 'whole' || state.template[slot].isUndeclared)
++    keepUnplaced(state, slot, portion);
+ }
+ /** Place what lies below an address; without an original of its own the field there starts empty. */
+ function placeBelow(state: State, id: number, portion?: Portion): void {
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts	2026-12-27 08:56:44
+@@ -3,10 +3,8 @@
+ 
+ import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
+ import type { State } from '../../../../structures/state/types/state';
++import { holdRow } from './holdRow';
+ import { setObjectSource } from './setObjectSource';
+-import { placePortion } from './placePortion';
+-import { readPortion } from './shiftTemplates/readPortion';
+-import { storeHidden } from './storeHidden';
+ 
+ /**
+  * Drop what an object or an array holds at the address of a field that is live now. The field reads its own source, never this value.
+@@ -15,7 +13,8 @@
+  */
+ export function releaseKey(state: State, id: number): void {
+   const parent = state.parent[id];
+-  if (state.ownRows[state.slot[id]]) return releaseOwnRow(state, id);
++  if (state.held[state.slot[id]] !== undefined)
++    return holdRow(state, id, undefined);
+   if (parent < 0 || state.kind[parent] !== OBJECT) return;
+   const record = state.stored[state.slot[parent]];
+   const key = state.template[id].key[state.local[id]];
+@@ -28,10 +27,4 @@
+   const { [key]: _, ...rest } = record;
+   state.ownRecords.add(rest);
+   setObjectSource(state, parent, rest, [key]);
+-}
+-/** Drop the value an array showed at the place of a row, and give the field back what it held there before. */
+-function releaseOwnRow(state: State, id: number): void {
+-  const original = state.unplaced[state.slot[id]];
+-  storeHidden(state, id, original && readPortion(original));
+-  if (original) placePortion(state, id, original);
+ }
+\ No newline at end of file
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseRow.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseRow.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseRow.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseRow.ts	1970-01-01 09:00:00
+@@ -1,15 +0,0 @@
+-import type { State } from '../../../../structures/state/types/state';
+-import { journalWrite } from '../journal/journalWrite';
+-import { markChanged } from '../cells/markChanged';
+-
+-/**
+- * Let the source at the slot of a row belong to its field again. A position no declaration ever covers has none.
+- * @param state - The state; journals the mark, and lets the array and the readers of the address see the change.
+- * @param slot - The slot of the row.
+- */
+-export function releaseRow(state: State, slot: number): void {
+-  if (!state.ownRows[slot] || state.template[slot].isUndeclared) return;
+-  journalWrite(state, 'ownRows', slot);
+-  state.ownRows[slot] = undefined;
+-  if (state.live[state.parent[slot]]) markChanged(state, state.parent[slot]);
+-}
+\ No newline at end of file
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates/takePortion.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates/takePortion.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates/takePortion.ts	2026-12-27 07:54:21
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates/takePortion.ts	2026-12-27 08:56:44
+@@ -6,6 +6,7 @@
+ } from '../../../../../structures/graph/constants/occurrenceKinds';
+ import type { Portion } from '../../../../../structures/state/types/portion';
+ import type { State } from '../../../../../structures/state/types/state';
++import { isOwnRow } from '../../../../../structures/state/utils/readings/isOwnRow';
+ import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
+ import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
+ import { readOwnKeys } from '../readOwnKeys';
+@@ -20,7 +21,6 @@
+   const slot = state.slot[item];
+   const id = findSourceLayout(state, item);
+   const source = state.stored[slot];
+-  if (state.ownRows[slot]) return { kind: 'whole', value: source };
+   const waiting = state.unplaced[slot];
+   if (
+     state.kind[id] === ARRAY &&
+@@ -28,7 +28,11 @@
+     Array.isArray(source)
+   ) {
+     const rows = state.items[id]!.slice(0, state.members[id]);
+-    return { kind: 'rows', rows: rows.map((row) => takePortion(state, row)) };
++    return { kind: 'rows', rows: rows.map((row) =>
++        isOwnRow(state, row)
++          ? { kind: 'whole', value: state.held[state.slot[row]] }
++          : takePortion(state, row),
++      ) };
+   }
+   const own = isPlainObject(source) ? source : undefined;
+   if (state.kind[id] !== OBJECT || own !== source)
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates.ts	2026-12-27 08:07:44
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/shiftTemplates.ts	2026-12-27 08:57:06
+@@ -6,7 +6,9 @@
+ import { notifyItems } from '../positions/notifyItems';
+ import { carryFields } from './shiftTemplates/carryFields';
+ import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
++import { isOwnRow } from '../../../../structures/state/utils/readings/isOwnRow';
+ import { holdRow } from './holdRow';
++import { storeHidden } from './storeHidden';
+ import { placePortion } from './placePortion';
+ import { readPortion } from './shiftTemplates/readPortion';
+ import { takePortion } from './shiftTemplates/takePortion';
+@@ -29,21 +31,20 @@
+     if (state.template[old] === readItemTemplate(state, array, listIndex))
+       continue;
+     const slot = state.slot[old];
+-    const isOwn = state.ownRows[slot] === true;
+-    const original = isOwn ? state.unplaced[slot] : takePortion(state, old);
+-    const moved = original ? readPortion(original) : state.stored[slot];
++    const isOwn = isOwnRow(state, old);
++    const held = state.held[slot];
++    const original = takePortion(state, old);
++    const isEmpty = original.kind === 'whole' && original.value === undefined;
++    const moved = isEmpty ? held : readPortion(original);
+     const id = createItem(state, array, moved, undefined, listIndex);
+-    if (!isReservedName(state, id))
+-      holdRow(
+-        state,
+-        id,
+-        isOwn ? state.stored[slot] : state.placeChild[old](state, old),
+-        original,
+-      );
+-    else if (original) {
+-      placePortion(state, id, original);
+-      if (!isOwn) carryFields(state, old, id);
+-    }
++    holdRow(state, id, undefined);
++    if (!isReservedName(state, id)) {
++      if (isEmpty) storeHidden(state, id, undefined);
++      else placePortion(state, id, original);
++      holdRow(state, id, isOwn ? held : state.placeChild[old](state, old));
++      state.work.rows.delete(id);
++    } else if (!isEmpty) placePortion(state, id, original);
++    if (!isOwn && isReservedName(state, id)) carryFields(state, old, id);
+     const { arrivals } = state.work;
+     if (arrivals.has(old)) arrivals.set(id, arrivals.get(old));
+     arrivals.delete(old);
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts	2026-12-27 08:56:44
+@@ -6,7 +6,7 @@
+ import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
+ import type { State } from '../../../../structures/state/types/state';
+ import { clearUnplaced } from '../install/clearUnplaced';
+-import { releaseRow } from '../install/releaseRow';
++import { holdRow } from '../install/holdRow';
+ import { journalWrite } from '../journal/journalWrite';
+ import { installInitialContents } from './installInitial/installInitialContents';
+ import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
+@@ -42,7 +42,13 @@
+   journalWrite(state, 'stored', at);
+   state.markSource(state, at);
+   clearUnplaced(state, at);
+-  releaseRow(state, at);
++  if (template.isUndeclared)
++    return holdRow(
++      state,
++      id,
++      removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS),
++    );
++  holdRow(state, id, undefined);
+   if (kind === LEAF) {
+     state.stored[at] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
+     return;
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/instantiate/utils/initializeOccurrences.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/instantiate/utils/initializeOccurrences.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/instantiate/utils/initializeOccurrences.ts	2026-12-27 08:45:54
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/instantiate/utils/initializeOccurrences.ts	2026-12-27 08:56:44
+@@ -72,7 +72,7 @@
+     state.baseFlipAt[at] = -1;
+     state.extrasSrc[at] = undefined;
+     state.unplaced[at] = undefined;
+-    state.ownRows[at] = state.template[at].isUndeclared;
++    state.held[at] = undefined;
+     state.extrasList[at] = null;
+     state.savedAt[at] = -1;
+     state.containersAt[at] = -1;
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/listOpenRow.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/listOpenRow.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/listOpenRow.ts	2026-12-27 07:54:22
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/listOpenRow.ts	2026-12-27 08:56:44
+@@ -1,4 +1,6 @@
+ import type { State } from '../../../../structures/state/types/state';
++import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
++import { holdRow } from '../install/holdRow';
+ 
+ /**
+  * Note a row that got a value and that only a condition declares: the layout step decides whether a field or the array
+@@ -11,5 +13,9 @@
+     state.stored[state.slot[row]] !== undefined &&
+     state.selectionAt[row]?.initial.selections.length === 0
+   )
++{
+     state.work.rows.add(row);
++    if (readSelection(state, row)?.selections.length === 0)
++      holdRow(state, row, state.stored[state.slot[row]]);
++  }
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts	2026-12-27 08:57:06
+@@ -20,7 +20,7 @@
+   names: 'every' | readonly string[] = 'every',
+ ): void {
+   if (column === 'stored') noteMoved(state, at, names);
+-  else if (column === 'live' || column === 'solved' || column === 'ownRows')
++  else if (column === 'live' || column === 'solved' || column === 'held')
+     noteMoved(state, at);
+   if (state.savedAt[at] !== state.operation) {
+     state.savedAt[at] = state.operation;
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/rollback.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/rollback.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/rollback.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/rollback.ts	2026-12-27 08:56:44
+@@ -18,7 +18,7 @@
+     const column: unknown[] = state[name];
+     if (column.length > length) column.length = length;
+   }
+-  const { live, solved, stored, ownRows } = state.front;
+-  for (const column of [live, solved, stored, ownRows] as unknown[][])
++  const { live, solved, stored, held } = state.front;
++  for (const column of [live, solved, stored, held] as unknown[][])
+     if (column.length > length) column.length = length;
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts	2026-12-27 08:56:44
+@@ -9,6 +9,7 @@
+ import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
+ import { divideRecord } from '../../../utils/install/divideRecord';
+ import { holdRow } from '../../../utils/install/holdRow';
++import { storeHidden } from '../../../utils/install/storeHidden';
+ import { placePortion } from '../../../utils/install/placePortion';
+ import { isDeclaredPlace } from './isDeclaredPlace';
+ 
+@@ -39,9 +40,10 @@
+     const isWhole =
+       field >= 0 && field !== state.local[id] && sharesType;
+     if (isWhole && isArray(source))
+-      state.items[id]!.forEach((row, index) =>
+-        holdRow(state, row, source[index]),
+-      );
++      state.items[id]!.forEach((row, index) => {
++        storeHidden(state, row, undefined);
++        holdRow(state, row, source[index]);
++      });
+     else if (isWhole) placePortion(state, id, { kind: 'whole', value: source });
+     else divideRecord(state, id, (_, child) => isReservedName(form, child, read));
+   }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts	2026-12-27 08:02:53
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts	2026-12-27 08:56:44
+@@ -1,3 +1,4 @@
++import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
+ import {
+   CELL,
+   GATE,
+@@ -24,7 +25,7 @@
+   const { live, solved } = front;
+   const { covered } = state.work;
+   const cover = (id: number) => {
+-    if (!covered.has(id)) covered.set(id, [live[id], solved[id]]);
++    if (!covered.has(id)) covered.set(id, [live[id], solved[id], front.held[id]]);
+   };
+   const changed = new Set<number>();
+   for (const [id, shown] of layout) {
+@@ -32,10 +33,18 @@
+     if (typeof shown === 'boolean') live[id] = shown;
+     else solved[id] = shown;
+     if (state.kind[id] !== SELECTION) changed.add(id);
+-    else
++    else {
++      // A place the layout declares is a field's, not its array's.
++      if (((shown as SelectedFacts | undefined)?.selections.length ?? 0) > 0)
++      {
++        const place = state.slot[state.instanceMap[id][state.template[id].selections!.get(state.local[id])!.twins[0]]];
++        cover(place);
++        front.held[place] = undefined;
++      }
+       for (const twin of state.template[id].selections!.get(state.local[id])!
+         .twins)
+         changed.add(state.instanceMap[id][twin]);
++    }
+   }
+   const containers = new Set<number>();
+   for (const id of changed) {
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/holdOwnRows.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/holdOwnRows.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/holdOwnRows.ts	2026-12-27 07:54:23
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/holdOwnRows.ts	2026-12-27 08:56:44
+@@ -1,6 +1,8 @@
+ import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
+ import type { State } from '../../../../../structures/state/types/state';
++import { readPayload } from '../../../../../structures/state/utils/readings/readPayload';
+ import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
++import { storeHidden } from '../../../utils/install/storeHidden';
+ import { holdRow } from '../../../utils/install/holdRow';
+ 
+ /**
+@@ -15,9 +17,12 @@
+   read: ReadDecision,
+ ): void {
+   for (const row of rows)
+-    // A row the array has already may wait with an original of a field, which holding it anew would drop.
+-    if (!state.ownRows[state.slot[row]] && isHeldByArray(state, row, read))
+-      holdRow(state, row, state.stored[state.slot[row]]);
++    if (!isHeldByArray(state, row, read)) holdRow(state, row, undefined);
++    else {
++      const value = readPayload(state, row);
++      storeHidden(state, row, undefined);
++      holdRow(state, row, value);
++    }
+ }
+ /** Tell whether a row still stands in its array without a field. */
+ function isHeldByArray(state: State, row: number, read: ReadDecision): boolean {
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/moveFront.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/moveFront.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/moveFront.ts	2026-12-27 08:02:54
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/moveFront.ts	2026-12-27 08:57:06
+@@ -6,9 +6,7 @@
+  * @param state - The state between two layout steps; empties `moved`.
+  */
+ export function moveFront(state: State): void {
+-  const { front, moved } = state;
++  const { moved } = state;
+   for (const id of moved.keys()) if (id < state.live.length) moveOccurrence(state, id);
+   moved.clear();
+-  if (front.work.rows.size > 0 || state.work.rows.size > 0)
+-    front.work = { ...state.work, rows: new Set(state.work.rows) };
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/uncoverFront.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/uncoverFront.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/uncoverFront.ts	2026-12-27 08:02:54
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/uncoverFront.ts	2026-12-27 08:56:44
+@@ -10,9 +10,10 @@
+   const { front, work } = state;
+   if (work.covered.size === 0) return;
+   wakeReaders(state, work.covered.keys());
+-  for (const [id, [live, solved]] of work.covered) {
++  for (const [id, [live, solved, held]] of work.covered) {
+     front.live[id] = live;
+     front.solved[id] = solved;
++    front.held[id] = held;
+   }
+   work.covered.clear();
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/wakeReaders.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/wakeReaders.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/wakeReaders.ts	2026-12-27 08:09:44
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/front/wakeReaders.ts	2026-12-27 08:56:44
+@@ -24,9 +24,7 @@
+  * @param places - The occurrences that differ from the front.
+  */
+ export function wakeReaders(state: State, places: Iterable<number>): void {
+-  const { front } = state;
+   const seen = new Set<number>();
+-  for (const row of front.work.rows) follow(state, row, seen);
+   for (const id of places) {
+     if (id >= state.kind.length) continue;
+     if (state.kind[id] <= ARRAY) follow(state, state.slot[id], seen);
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/readCell.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/readCell.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/readCell.ts	2026-12-27 07:54:23
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/readCell.ts	2026-12-27 08:56:44
+@@ -1,4 +1,5 @@
+ import type { FormReading } from '../../../../../structures/state/types/formReading';
++import { isOwnRow } from '../../../../../structures/state/utils/readings/isOwnRow';
+ import { projectOutput } from '../../../../../structures/state/utils/readings/projectOutput';
+ 
+ /**
+@@ -15,7 +16,7 @@
+   const last = positions.length - 1;
+   const target = chain?.[last] ?? -1;
+   const first = form.instanceMap[cell][array];
+-  if (target < 0 || !form.live[first] || form.ownRows[form.slot[target]])
++  if (target < 0 || !form.live[first] || isOwnRow(form, target))
+     return undefined;
+   if (!trims) return form.placeChild[target](form, target);
+   const holder = last === 0 ? first : chain![last - 1];
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/constants/journaledColumns.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/constants/journaledColumns.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/constants/journaledColumns.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/constants/journaledColumns.ts	2026-12-27 08:56:44
+@@ -26,7 +26,7 @@
+   original: 1 << 21,
+   pos: 1 << 22,
+   unplaced: 1 << 23,
+-  ownRows: 1 << 24,
++  held: 1 << 24,
+   published: 1 << 25,
+ } as const satisfies Partial<Record<keyof OccurrenceTable, number>>;
+ 
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/front.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/front.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/front.ts	2026-12-27 08:02:54
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/front.ts	2026-12-27 08:56:44
+@@ -1,9 +1,9 @@
+ import type { FormReading } from './formReading';
+ 
+ /** A form of the shape of the state that keeps its own liveness, values, decisions and sources. */
+-export type Front = Omit<FormReading, 'live' | 'solved' | 'stored' | 'ownRows'> & {
++export type Front = Omit<FormReading, 'live' | 'solved' | 'stored' | 'held'> & {
+   readonly live: boolean[];
+   readonly solved: unknown[];
+   readonly stored: unknown[];
+-  readonly ownRows: (true | undefined)[];
++  readonly held: unknown[];
+ };
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/occurrenceTable.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/occurrenceTable.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/occurrenceTable.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/occurrenceTable.ts	2026-12-27 08:56:44
+@@ -123,7 +123,7 @@
+    * the position when the value came. Such a value shows as it was written, as an undeclared key of an object does, and
+    * ends when a field appears there. Journaled. Kind: rule state.
+    */
+-  readonly ownRows: (true | undefined)[];
++  readonly held: unknown[];
+   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
+   readonly extrasList: ([string, unknown][] | null)[];
+   /**
+@@ -183,7 +183,7 @@
+   'pos',
+   'extrasSrc',
+   'unplaced',
+-  'ownRows',
++  'held',
+   'extrasList',
+   'twin',
+   'savedAt',
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/settlementWork.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/settlementWork.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/settlementWork.ts	2026-12-27 08:07:45
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/settlementWork.ts	2026-12-27 08:56:44
+@@ -58,7 +58,7 @@
+    */
+   readonly arrivals: Map<number, number | undefined>;
+   /** What the front showed where the first layout of the input covers it: liveness and value by occurrence. */
+-  readonly covered: Map<number, readonly [live: boolean, solved: unknown]>;
++  readonly covered: Map<number, readonly [live: boolean, solved: unknown, held: unknown]>;
+   /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
+   readonly retired: Map<number, unknown>;
+   /** The row the input inserted without a value, which may start as an empty container. */
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/collectSource.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/collectSource.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/collectSource.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/collectSource.ts	2026-12-27 08:56:44
+@@ -9,6 +9,7 @@
+ import { isExtraKey } from './isExtraKey';
+ import { isMisfit } from './isMisfit';
+ import { isStoredWhole } from './isStoredWhole';
++import { readPayload } from './readPayload';
+ 
+ /**
+  * Collect the source an instance carries when it moves: its own stored source merged with its descendants'; a leaf or
+@@ -30,7 +31,7 @@
+   const kind = state.kind[id];
+   if (emptyItem !== undefined && isEmptyItem(state, id)) return emptyItem;
+   if (isStoredWhole(state, id))
+-    return removeUndefined(state.stored[at], COPY_REMOVE_UNDEFINED_OPTIONS);
++    return removeUndefined(readPayload(state, id), COPY_REMOVE_UNDEFINED_OPTIONS);
+   if (kind === ARRAY) {
+     const items = state.items[id]!;
+     const out = new Array<unknown>(state.members[id]);
+@@ -68,7 +69,7 @@
+ /** Whether an item position holds no source, or `null`, while its live item has no value and is no misfit. */
+ function isEmptyItem(state: FormReading, id: number): boolean {
+   return (
+-    state.stored[state.slot[id]] == null &&
++    readPayload(state, id) == null &&
+     state.kind[state.parent[id]] === ARRAY &&
+     state.solved[id] === undefined &&
+     !isMisfit(state, id)
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnRow.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnRow.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnRow.ts	1970-01-01 09:00:00
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnRow.ts	2026-12-27 08:56:44
+@@ -0,0 +1,16 @@
++import type { FormReading } from '../../types/formReading';
++
++/**
++ * Tell whether a row belongs to its array and to no field: the array holds a value there, or no declaration covers the
++ * position.
++ * @param state - The form.
++ * @param id - Any occurrence.
++ * @returns Whether the array has the row.
++ */
++export function isOwnRow(
++  state: Pick<FormReading, 'slot' | 'held' | 'template'>,
++  id: number,
++): boolean {
++  const slot = state.slot[id];
++  return state.held[slot] !== undefined || state.template[slot].isUndeclared === true;
++}
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnValue.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnValue.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnValue.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isOwnValue.ts	2026-12-27 08:56:44
+@@ -1,5 +1,6 @@
+ import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
+ import type { FormReading } from '../../types/formReading';
++import { isOwnRow } from './isOwnRow';
+ import { isDeepSame } from '../values/isDeepSame';
+ import { hasNullContainerSource } from './hasNullContainerSource';
+ import { isOwnList } from './isOwnValue/isOwnList';
+@@ -22,8 +23,7 @@
+   value: unknown,
+ ): boolean {
+   const kind = state.kind[id];
+-  if (state.ownRows[state.slot[id]])
+-    return isDeepSame(value, state.stored[state.slot[id]]);
++  if (isOwnRow(state, id)) return isDeepSame(value, state.held[state.slot[id]]);
+   if (!state.live[id]) return value === undefined;
+   if (kind !== OBJECT && kind !== ARRAY)
+     return (
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2026-12-27 08:56:44
+@@ -3,14 +3,19 @@
+ 
+ /**
+  * Tell whether a source is one stored payload with no fields below it: a leaf, or a row whose value belongs to its array
+- * (`OccurrenceTable.ownRows`). Every reader that assembles a source from the children stops here.
+- * @param state - The state; reads the kind of the occurrence and the mark of its slot.
++ * (`OccurrenceTable.held`). Every reader that assembles a source from the children stops here.
++ * @param state - The state; reads the kind of the occurrence and what its array holds.
+  * @param id - An occurrence id.
+  * @returns True for a leaf and an own row.
+  */
+ export function isStoredWhole(
+-  state: Pick<FormReading, 'kind' | 'slot' | 'ownRows'>,
++  state: Pick<FormReading, 'kind' | 'slot' | 'held' | 'template'>,
+   id: number,
+ ): boolean {
+-  return state.kind[id] === LEAF || state.ownRows[state.slot[id]] === true;
++  const slot = state.slot[id];
++  return (
++    state.kind[id] === LEAF ||
++    state.held[slot] !== undefined ||
++    state.template[slot].isUndeclared === true
++  );
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeOwnRow.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeOwnRow.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeOwnRow.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeOwnRow.ts	2026-12-27 08:56:44
+@@ -8,5 +8,5 @@
+  * @returns The published copy.
+  */
+ export function placeOwnRow(state: FormReading, child: number): unknown {
+-  return readPublishedCopy(state, state.stored[state.slot[child]]);
++  return readPublishedCopy(state, state.held[state.slot[child]]);
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts	2026-12-27 08:56:44
+@@ -1,4 +1,5 @@
+ import type { FormReading } from '../../../types/formReading';
++import { isOwnRow } from '../isOwnRow';
+ import { resolveLiveItem } from '../../selections/resolveLiveItem';
+ import { placeChild } from '../placeChild';
+ import { placeOwnRow } from './placeOwnRow';
+@@ -6,7 +7,7 @@
+ /** Place the value of the layout an address shows now (`placeChild`), or the one its array holds there. */
+ export function placeSelectedChild(state: FormReading, child: number, read?: (child: number) => unknown): unknown {
+   const field = resolveLiveItem(state, child);
+-  return !state.live[field] && state.ownRows[state.slot[field]]
++  return !state.live[field] && isOwnRow(state, field)
+     ? placeOwnRow(state, field)
+     : placeChild(state, field, read);
+ }
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readKeptValue.ts	2026-12-27 08:56:44
+@@ -14,8 +14,9 @@
+  * @returns The kept value or undefined when no portion survives.
+  */
+ export function readKeptValue(state: FormReading, id: number): unknown {
++  const held = state.held[state.slot[id]];
++  if (held !== undefined) return held;
+   const source = state.stored[state.slot[id]];
+-  if (state.ownRows[state.slot[id]]) return source;
+   id = findSourceLayout(state, id);
+   if (state.kind[id] === ARRAY) {
+     if (!isArray(source)) return source;
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readPayload.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readPayload.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readPayload.ts	1970-01-01 09:00:00
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readPayload.ts	2026-12-27 08:56:44
+@@ -0,0 +1,17 @@
++import type { FormReading } from '../../types/formReading';
++
++/**
++ * Read what stands at an address with nothing told apart below it: what the array holds at a row of its own, else the
++ * original of the field.
++ * @param state - The form.
++ * @param id - An occurrence at the address.
++ * @returns The value.
++ */
++export function readPayload(
++  state: Pick<FormReading, 'slot' | 'held' | 'stored'>,
++  id: number,
++): unknown {
++  const slot = state.slot[id];
++  const held = state.held[slot];
++  return held === undefined ? state.stored[slot] : held;
++}
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts	2026-12-27 08:02:54
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts	2026-12-27 08:56:44
+@@ -7,9 +7,10 @@
+ import { excludesContainer } from './excludesContainer';
+ import { isExtraKey } from './isExtraKey';
+ import { isHiddenField } from './isHiddenField';
++import { isOwnRow } from './isOwnRow';
++import { readPayload } from './readPayload';
+ import { readMember } from './readUnownedValue/readMember';
+ import { readStep } from './readUnownedValue/readStep';
+-import { showsOwnRow } from './showsOwnRow';
+ 
+ /**
+  * Read what the form shows at an address no live field owns: the value the nearest live object above it holds there, or
+@@ -34,8 +35,8 @@
+     return undefined;
+   // Any other row waits for its layout step, or its own `active` hides it.
+   if (state.kind[up] === ARRAY)
+-    return showsOwnRow(state, at)
+-      ? steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]])
++    return isOwnRow(state, at)
++      ? steps.reduceRight<unknown>(readMember, readPayload(state, at))
+       : undefined;
+   if (state.kind[up] !== OBJECT) return undefined;
+   const key = state.template[at].key[state.local[at]];
+diff --color -ruN --exclude=DETAIL.md 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/showsOwnRow.ts 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/showsOwnRow.ts
+--- 90/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/showsOwnRow.ts	2026-12-27 07:54:17
++++ 91/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/showsOwnRow.ts	1970-01-01 09:00:00
+@@ -1,19 +0,0 @@
+-import type { FormReading } from '../../types/formReading';
+-import { readSelection } from '../selections/readSelection';
+-
+-/**
+- * Tell whether a row that shows no field shows the value stored at it as the array's own. It does once the array holds
+- * it, and before that while the open layout step has yet to decide who has a value it just got, unless a declaration was
+- * in effect there. What a field left behind is its original, which nothing shows.
+- * @param state - The form; reads the rows that got a value and the declarations in effect.
+- * @param row - An occurrence of the row, not live.
+- * @returns Whether the stored value shows.
+- */
+-export function showsOwnRow(state: FormReading, row: number): boolean {
+-  const slot = state.slot[row];
+-  return (
+-    state.ownRows[slot] === true ||
+-    (state.work.rows.has(slot) &&
+-      readSelection(state, row)?.selections.length === 0)
+-  );
+-}

@@ -1,0 +1,190 @@
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/utils/install/clearContents.ts b/src/core/engine/processes/calculate/processes/settle/utils/install/clearContents.ts
+--- a/src/core/engine/processes/calculate/processes/settle/utils/install/clearContents.ts	2026-12-27 07:54:21
++++ b/src/core/engine/processes/calculate/processes/settle/utils/install/clearContents.ts	2026-12-27 11:24:20
+@@ -14,6 +14,7 @@
+  * @param id - The container; its own source stays.
+  */
+ export function clearContents(state: State, id: number): void {
++  if ((state.work as any).transient?.has(id)) return
+   if (state.kind[id] === ARRAY)
+     return installInitialItems(state, id, undefined, 'keep', installInitial);
+   if (state.kind[id] !== OBJECT) return;
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts b/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts
+--- a/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts	2026-12-27 08:02:53
++++ b/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts	2026-12-27 11:27:35
+@@ -1,3 +1,5 @@
++import {releaseRow} from './releaseRow'
++import {setStored} from '../cells/setStored'
+ import { isPlainObject } from '@winglet/common-utils/filter';
+ import { hasOwnProperty } from '@winglet/common-utils/lib';
+ 
+@@ -32,6 +34,7 @@
+ /** Drop the value an array showed at the place of a row, and give the field back what it held there before. */
+ function releaseOwnRow(state: State, id: number): void {
+   const original = state.unplaced[state.slot[id]];
++  if (!original && (state.work as any).transient?.has(id)) {releaseRow(state,state.slot[id]);setStored(state,state.slot[id],undefined);return}
+   storeHidden(state, id, original && readPortion(original));
+   if (original) placePortion(state, id, original);
+ }
+\ No newline at end of file
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/utils/install/storeHidden.ts b/src/core/engine/processes/calculate/processes/settle/utils/install/storeHidden.ts
+--- a/src/core/engine/processes/calculate/processes/settle/utils/install/storeHidden.ts	2026-12-27 07:54:21
++++ b/src/core/engine/processes/calculate/processes/settle/utils/install/storeHidden.ts	2026-12-27 11:30:11
+@@ -8,6 +8,7 @@
+  * @param value - The source; undefined clears the address and everything below it.
+  */
+ export function storeHidden(state: State, id: number, value: unknown): void {
++  if(value===undefined && (state.work as any).transient?.has(id)) return
+   const map = state.instanceMap[id];
+   const twins = state.template[id].selections?.get(state.local[id])?.twins;
+   if (!twins) return installInitial(state, id, value, 'keep');
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followInput.ts b/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followInput.ts
+--- a/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followInput.ts	2026-12-27 08:02:53
++++ b/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followInput.ts	2026-12-27 11:19:11
+@@ -13,6 +13,7 @@
+  * @param state - The state with the input installed.
+  */
+ export function followInput(state: State): void {
++  supplyRows(state);
+   publishWave(state);
+   showFirstLayout(state);
+   evaluateStructure(state);
+@@ -20,4 +21,18 @@
+   followLayout(state);
+   dropHiddenCarried(state);
+   completeWave(state, true);
+-}
+\ No newline at end of file
++}import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
++import { installInitialItems } from '../../../utils/instances/installInitial/installInitialItems';
++import { installInitial } from '../../../utils/instances/installInitial';
++import { listFirstLayout } from './firstReading/listFirstLayout';
++
++function supplyRows(state:any) {
++ const {given,shown}=listFirstLayout(state)
++ for (let id=0, stop=state.kind.length;id<stop;id++) {
++   if(state.kind[id]!==ARRAY || state.live[id] || !shown.get(id))continue
++   const slot=state.slot[id], source=given.get(slot)
++   if(!Array.isArray(source))continue
++   if(process.env.SEE) console.log('early',id,source,state.items[id])
++   installInitialItems(state,id,source,'keep',installInitial)
++ }
++}
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts b/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
+--- a/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts	2026-12-27 07:54:23
++++ b/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts	2026-12-27 11:27:35
+@@ -1,3 +1,4 @@
++import {offEnd} from '../shadow'
+ import { isPlainObject } from '@winglet/common-utils/filter';
+ 
+ import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+@@ -28,6 +29,7 @@
+  * @param isInput - Whether the step is the first one of the caller's input.
+  */
+ export function grantField(state: State, id: number, isInput: boolean): void {
++  if(offEnd(state,id)) return
+   const slot = state.slot[id];
+   const isObject = state.kind[id] === OBJECT;
+   const written = state.work.parked.get(slot);
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts b/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts
+--- a/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts	2026-12-27 08:02:54
++++ b/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts	2026-12-27 11:24:20
+@@ -1,3 +1,4 @@
++import { projectWrites } from "./shadow"
+ import type { State } from '../../../../structures/state/types/state';
+ import { WAVE_LIMIT } from '../../constants/waveLimit';
+ import { failSettlement } from '../../utils/errors/failSettlement';
+@@ -27,6 +28,7 @@
+   let overtime: Overtime | undefined;
+   for (let wave = 0; ; wave++) {
+     const requests = observeRules(state);
++    projectWrites(state, requests)
+     if (!requests && !evaluateStructure(state)) break;
+     if (wave >= WAVE_LIMIT) {
+       state.work.waves = wave;
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/wave/utils/shadow.ts b/src/core/engine/processes/calculate/processes/settle/wave/utils/shadow.ts
+--- a/src/core/engine/processes/calculate/processes/settle/wave/utils/shadow.ts	1970-01-01 09:00:00
++++ b/src/core/engine/processes/calculate/processes/settle/wave/utils/shadow.ts	2026-12-27 11:29:02
+@@ -0,0 +1,66 @@
++import { evaluateStructure } from './structure/evaluateStructure'
++import { storeSelections } from './structure/storeSelections'
++import { createContainers } from '../../utils/install/createContainers'
++import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds'
++import { copyItems } from '../../utils/instances/copyItems'
++import { createItem } from '../../utils/instances/createItem'
++import { clearContents } from '../../utils/install/clearContents'
++import { installArray } from '../../utils/install/installValue/installArray'
++import { readShownValue } from './structure/readShownValue'
++
++// Dynamic row occurrences are temporary. They have a position in the local
++// reading but no value or original merely because an extra key held a list.
++export function prepareRows(s:any, field:number) {
++ const transient:Set<number> = s.work.transient ??= new Set()
++ for(let id=field;id===field;id++){
++   if(s.kind[id]!==ARRAY || !s.items[id] || s.live[id] || s.items[id].length || s.work.parked.has(s.slot[id]) || (s.stored[s.slot[id]]!==undefined && !s.ownRows[s.slot[id]])) continue
++   const value=readShownValue(s.front,id)
++   if(!Array.isArray(value)||!value.length) continue
++   if(process.env.SEE)console.log('positions',id,'count',value.length)
++   transient.add(id)
++   const ids=copyItems(s,id)
++   for(let i=0;i<value.length;i++) {
++     const item=createItem(s,id,undefined,undefined,i)
++     s.pos[item]=ids.push(item)-1
++     s.work.layoutQueue.add(item)
++   }
++   evaluateStructure(s)
++   storeSelections(s)
++ }
++}
++
++// Apply Path.modify only up to the outermost vacant index and discard
++// descent through it. Retire the temporary occurrences after observation.
++export function projectWrites(s:any,requests:any) {
++ const transient:Set<number>=s.work.transient
++ if(!transient?.size) return
++ const vanish=new Set([...transient].filter(id=>!Array.isArray(s.stored[s.slot[id]])))
++ const needed = new Set<number>()
++ const firstMissing=(id:number)=>{
++   let parent=s.parent[id],target
++   while(parent>=0) {
++    if(vanish.has(parent))target=parent
++    parent=s.parent[parent]
++   }
++   return target
++ }
++ if(requests)requests.derived=requests.derived.filter(([id,v]:any)=>{
++   const at=firstMissing(id)
++   if(at===undefined)return true
++   if(process.env.SEE)console.log('write',id,v,'stops at',at)
++   needed.add(at)
++   return false
++ })
++ transient.clear()
++ for(const id of vanish){
++   if(firstMissing(id)!==undefined)continue
++   if(needed.has(id) && !process.env.POSITIONS_ONLY){ createContainers(s,id); installArray(s,id,[],'rule') }
++   else clearContents(s,id)
++ }
++}
++
++export function offEnd(s:any,id:number){
++  for(let p=s.parent[id];p>=0;p=s.parent[p])
++    if(s.work.transient?.has(p)&&!Array.isArray(s.stored[s.slot[p]]))return true
++  return false
++}
+diff -ruN a/src/core/engine/processes/calculate/processes/settle/wave/utils/structure/relive.ts b/src/core/engine/processes/calculate/processes/settle/wave/utils/structure/relive.ts
+--- a/src/core/engine/processes/calculate/processes/settle/wave/utils/structure/relive.ts	2026-12-27 08:03:11
++++ b/src/core/engine/processes/calculate/processes/settle/wave/utils/structure/relive.ts	2026-12-27 11:25:44
+@@ -1,3 +1,4 @@
++import { prepareRows } from "../shadow"
+ import {
+   ARRAY,
+   LEAF,
+@@ -48,6 +49,7 @@
+     if (isOpened) reliveAll(graph.children[local]);
+     return reliveTwins();
+   }
++  if(on) prepareRows(state, id)
+   recordFlip(state, id, on);
+   flips.push(id);
+   if (state.kind[id] === OBJECT) {

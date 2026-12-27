@@ -10,7 +10,7 @@
 
 ## 작업 순서
 
-조회와 계산은 [03에서 고칠 알고리즘](ALGORITHMS.md)을 따릅니다.
+조회와 계산은 [03에서 고칠 알고리즘](ALGORITHMS.md)을 따릅니다. 앞 단계가 넘긴 [03으로 넘어온 일](CARRIED-OVER.md)을 먼저 읽습니다.
 
 1. **객체와 배열을 함께 받는 필드(`array`, `union`, `arrayProperties`).** `type: ['object', 'array']`처럼 컨테이너와 다른 타입을 함께 적은 필드입니다. 지금은 폼에 주입이 있을 때만 일부가 열립니다. 타입이 바뀔 때의 원본은 [결정 목록](../../behavior/DECISIONS.md)과 모델을 따릅니다.
 2. **가상 그룹(`virtualGroup`).** Vincent가 확정한 축소 계약을 따릅니다. 튜플, 순서가 있는 구성원 쓰기, 지우기, 길이 오류 거부, 초기화, 노드 설정과 그룹 자체의 감시를 구현합니다. 그룹의 `default`, `derived`, `inject`와 `required`에 넣은 그룹 이름은 스키마 작성 오류로 처리합니다. 모델에는 가상 그룹의 세부 동작이 없으므로 결정 목록과 [가상 그룹 장면](records/inputs/vgroup-points/REPORT.md)으로 판정합니다.
