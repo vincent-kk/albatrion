@@ -4,7 +4,7 @@ import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { setStored } from '../cells/setStored';
 import { keepOwnKeys } from './keepOwnKeys';
-import { noteReceived } from './noteReceived';
+import { receiveObject } from './receiveObject';
 
 /**
  * Leave an object written where another type shows to the address as a whole: once the address shows an object, every
@@ -22,11 +22,11 @@ export function keepWhole(state: State, id: number, isReceived: boolean): void {
   if (layout === undefined) return;
   const slot = state.slot[id];
   const source = state.stored[slot];
+  if (isReceived && isPlainObject(source) && state.graph.hasConditions)
+    return receiveObject(state, map[layout], source, () => false);
   setStored(
     state,
     slot,
     keepOwnKeys(state, map[layout], source, () => false),
   );
-  if (isReceived && isPlainObject(source))
-    noteReceived(state, map[layout]);
 }

@@ -7,14 +7,12 @@ import { isReadable } from '../../../../../structures/state/utils/readings/isRea
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
-import { divideRecord } from '../../../utils/install/divideRecord';
+import { divideWholeRecord } from '../../../utils/install/divideWholeRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
-import { noteReceived } from '../../../utils/install/noteReceived';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { touchChildren } from '../../../utils/queue/touchChildren';
-import { divideReceived } from './divideReceived';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
 
@@ -32,15 +30,13 @@ export function grantField(state: State, id: number, isInput: boolean): void {
   const isObject = state.kind[id] === OBJECT;
   const written = state.work.parked.get(slot);
   state.work.parked.delete(slot);
-  let value = state.stored[slot];
-  const isReceived = !isPlainObject(value);
-  if (isInput && written) {
-    value = isObject
-      ? keepOwnKeys(state, id, written.value, isShownName)
-      : written.value;
-    if (isObject && isReceived && isPlainObject(value))
-      noteReceived(state, id);
-  }
+  const kept = state.stored[slot];
+  const isReceived = !isPlainObject(kept);
+  const isArriving =
+    isInput && isReceived && isObject && isPlainObject(written?.value);
+  let value = isInput && written ? written.value : kept;
+  if (isInput && written && isObject && !isArriving)
+    value = keepOwnKeys(state, id, value, isShownName);
   if (!isReadable(state, id, value)) {
     const offered = readEntryDefault(state, id);
     // A default that contains itself is no value.
@@ -57,13 +53,12 @@ export function grantField(state: State, id: number, isInput: boolean): void {
         state.work.refusedDefaults.set(id, fallback);
     }
   }
-  storeEntry(state, id, value);
+  storeEntry(state, id, value, isArriving && value === written?.value);
   // The step showed nothing below the null the field did not take.
   if (written?.value === null && value !== null) touchChildren(state, id);
   if (written && !isObject) keepWhole(state, id, isReceived);
-  divideReceived(state);
   if (!isObject) return;
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
-  divideRecord(state, id);
+  divideWholeRecord(state, id);
 }

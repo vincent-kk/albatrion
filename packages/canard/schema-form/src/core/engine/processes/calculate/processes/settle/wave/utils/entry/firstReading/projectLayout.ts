@@ -10,31 +10,24 @@ import { isSameOutput } from '../../../../../../structures/state/utils/values/is
 import { enqueue } from '../../../../utils/queue/enqueue';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
-import type { FirstLayout } from './listFirstLayout';
+import type { Layout } from './listFirstLayout';
 import { listReaders } from './listReaders';
 
 /**
  * Read the form through another layout. Fields take the value they would show, the containers and positions some
  * expression reads follow, and the conditions that see a difference join `heap`.
  * @param state - The published state; only its snapshot and its queue of conditions change.
- * @param layout - Where the layout differs from the one of the state, and the values it shows there.
+ * @param layout - Where the layout differs from the one of the state.
  */
-export function projectLayout(
-  state: State,
-  { shown: entries, given }: FirstLayout,
-): void {
+export function projectLayout(state: State, layout: Layout): void {
   const { snapshot } = state;
   const { live, solved, stored } = snapshot;
   const { coveredEntries } = state.work;
   const cover = (id: number) => {
-    if (!coveredEntries.has(id)) coveredEntries.set(id, [live[id], solved[id], stored[id]]);
+    if (!coveredEntries.has(id)) coveredEntries.set(id, [live[id], solved[id]]);
   };
   const changed = new Set<number>();
-  for (const [slot, value] of given) {
-    cover(slot);
-    stored[slot] = value;
-  }
-  for (const [id, shown] of entries) {
+  for (const [id, shown] of layout) {
     cover(id);
     if (typeof shown === 'boolean') live[id] = shown;
     else solved[id] = shown;

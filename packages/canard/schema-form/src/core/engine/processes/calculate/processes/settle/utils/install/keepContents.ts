@@ -1,7 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
 import { matchesContainerKind } from '../../../../structures/state/utils/readings/matchesContainerKind';
 import { clearContents } from './clearContents';
-import { divideRecord } from './divideRecord';
+import { divideWholeRecord } from './divideWholeRecord';
 
 /**
  * Let a container that shows again go on with what lies below it. What lies below stays at its addresses while the
@@ -11,6 +11,6 @@ import { divideRecord } from './divideRecord';
  */
 export function keepContents(state: State, id: number): void {
   if (matchesContainerKind(state.kind[id], state.stored[state.slot[id]]))
-    divideRecord(state, id);
+    divideWholeRecord(state, id);
   else clearContents(state, id);
 }

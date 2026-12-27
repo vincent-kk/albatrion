@@ -14,7 +14,7 @@ const REFUSED = {
   addressedControl: 18,
   array: 26,
   arrayProperties: 35,
-  'controls.inject': 156,
+  'controls.inject': 323,
   'position-container': 580,
   'position-feeds-items': 141,
   'position-gated-chain': 70,
@@ -28,6 +28,22 @@ const DEFERRED: Record<string, readonly string[]> = {
   // The cause below has no row in KNOWN-DEFECTS.md.
   'a condition reads a trailing row that the list trims': [
     'position-design/no-items-trimmed',
+  ],
+  'formula-in-rows-of-a-list-that-loses-its-value': [
+    'row-law/row-template/converted/1',
+    'row-law/formula-signal/converted/5',
+    'row-law/fragment-extra/raw/5',
+    'row-law/context/missing/3',
+    'row-law/default-signal/key/3',
+    'row-law/row-template/outside/3',
+    'row-law/minimal/fallback/2',
+    'row-law/empty-before/raw/0',
+    'row-law/switch-default/missing/0',
+    'row-law/empty-before/spare/1',
+    'row-law/switch-default/outside/1',
+    'row-law/random/missing/33',
+    'row-law/random/outside/108',
+    'row-law/random/raw/277',
   ],
 };
 

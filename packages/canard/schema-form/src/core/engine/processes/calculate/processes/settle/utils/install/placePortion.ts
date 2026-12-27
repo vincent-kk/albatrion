@@ -35,6 +35,8 @@ export function placePortion(
         : { own: source && { ...source }, fields: undefined };
     if (own) state.ownRecords.add(own);
     setObjectSource(state, id, own);
+    // The portion is divided already.
+    state.work.loaded.delete(id);
     const rest = new Map(fields);
     for (const [name, [first]] of state.template[id].childByKey[
       state.local[id]

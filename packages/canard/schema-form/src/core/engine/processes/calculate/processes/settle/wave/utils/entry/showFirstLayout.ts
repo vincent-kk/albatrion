@@ -11,8 +11,8 @@ import { measureReach } from '../structure/measureReach';
  */
 export function showFirstLayout(state: State): void {
   const { snapshot } = state;
-  const { arrivals, received, retired, coveredEntries } = state.work;
-  if (arrivals.size === 0 && received.size === 0) return;
+  const { arrivals, retired, coveredEntries } = state.work;
+  if (arrivals.size === 0) return;
   projectLayout(state, listFirstLayout(state));
   arrivals.clear();
   retired.clear();

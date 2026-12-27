@@ -1,3 +1,4 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { isSameValueZero } from '@winglet/common-utils/lib';
 import { removeUndefined } from '@winglet/common-utils/object';
 
@@ -14,6 +15,7 @@ import { createContainers } from '../../../utils/install/createContainers';
 import { installArray } from '../../../utils/install/installValue/installArray';
 import { installRows } from '../../../utils/install/installValue/installRows';
 import { keepContents } from '../../../utils/install/keepContents';
+import { receiveObject } from '../../../utils/install/receiveObject';
 import { setObjectSource } from '../../../utils/install/setObjectSource';
 import { prepareInitialRoute } from '../../../utils/instances/prepareInitialRoute';
 
@@ -24,8 +26,14 @@ import { prepareInitialRoute } from '../../../utils/instances/prepareInitialRout
  * @param state - The state; journals the source and the reading.
  * @param id - A live field that appears.
  * @param value - The chosen source, possibly the stored one.
+ * @param isArriving - Whether the value is an object the input brings to an address that held nothing.
  */
-export function storeEntry(state: State, id: number, value: unknown): void {
+export function storeEntry(
+  state: State,
+  id: number,
+  value: unknown,
+  isArriving = false,
+): void {
   const slot = state.slot[id];
   const isKept = isSameValueZero(state.stored[slot], value);
   if (!isKept) installRows(state, id, value);
@@ -46,6 +54,8 @@ export function storeEntry(state: State, id: number, value: unknown): void {
   if (isKept) return keepContents(state, id);
   if (state.template[id].sourceRoutes?.get(state.local[id])?.isMixed)
     prepareInitialRoute(state, id, value);
+  if (isArriving && isPlainObject(value))
+    return receiveObject(state, id, value);
   if (state.kind[id] === OBJECT) setObjectSource(state, id, value);
   if (state.kind[id] === ARRAY) installArray(state, id, value, 'entry');
 }

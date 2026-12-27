@@ -8,7 +8,7 @@ import { setObjectSource } from './setObjectSource';
 import { storeHidden } from './storeHidden';
 
 /**
- * Divide a record that is still stored as it was loaded, now that the conditions around it are decided. A name no
+ * Divide a record that came to its address as a whole, now that the conditions around it are decided. A name no
  * applied declaration offers stays with the object, and the field that could read it there keeps nothing.
  * @param state - The state; journals the record and the cleared sources.
  * @param id - An object.
@@ -20,12 +20,7 @@ export function divideRecord(
   isReserved: (state: State, child: number) => boolean = isReservedName,
 ): void {
   const source = state.stored[state.slot[id]];
-  if (
-    !state.graph.hasConditions ||
-    !isPlainObject(source) ||
-    state.ownRecords.has(source)
-  )
-    return;
+  if (!state.graph.hasConditions || !isPlainObject(source)) return;
   setObjectSource(state, id, keepOwnKeys(state, id, source, isReserved));
   const map = state.instanceMap[id];
   for (const [name, [first]] of state.template[id].childByKey[

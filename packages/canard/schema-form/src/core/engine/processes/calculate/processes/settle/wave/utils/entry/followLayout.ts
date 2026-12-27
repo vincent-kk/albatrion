@@ -3,7 +3,7 @@ import { applyLayout } from '../structure/applyLayout';
 import { storeSelections } from '../structure/storeSelections';
 import { divideLeaving } from './divideLeaving';
 import { divideLoaded } from './divideLoaded';
-import { divideReceived } from './divideReceived';
+import { takeMatching } from './divideLoaded/takeMatching';
 import { readDecided } from './readDecided';
 
 /**
@@ -18,6 +18,9 @@ export function followLayout(state: State): void {
     divideLeaving(state);
     applyLayout(state, changes);
   }
-  divideReceived(state);
-  divideLoaded(state, state, loaded.splice(0), readDecided(state));
+  divideLoaded(
+    state,
+    takeMatching(loaded, () => true),
+    readDecided(state),
+  );
 }

@@ -40,7 +40,15 @@ export function collectMergeWrites(
   writes: MergeWrites,
 ): void {
   const { shown, hidden } = writes;
-  if (state.template[id].propertyRegions?.has(state.local[id])) {
+  const stored = state.stored[state.slot[id]];
+  const own = isPlainObject(stored) ? stored : undefined;
+  const isMissing =
+    !own &&
+    (hasNullContainerSource(state, id) ||
+      isMisfit(state, id) ||
+      isOwnValue(state, id, undefined));
+  // Nothing is there to merge with, so the patch arrives as one value.
+  if (isMissing || state.template[id].propertyRegions?.has(state.local[id])) {
     shown.push({
       kind: 'value',
       target: id,
@@ -49,15 +57,6 @@ export function collectMergeWrites(
     return;
   }
   const named = state.template[id].childByKey[state.local[id]]!;
-  const stored = state.stored[state.slot[id]];
-  const own = isPlainObject(stored) ? stored : undefined;
-  if (
-    !own &&
-    (hasNullContainerSource(state, id) ||
-      isMisfit(state, id) ||
-      isOwnValue(state, id, undefined))
-  )
-    shown.push({ kind: 'object', target: id });
   for (const key of Object.keys(patch)) {
     const portion = patch[key];
     const [first] = named.get(key) ?? [];

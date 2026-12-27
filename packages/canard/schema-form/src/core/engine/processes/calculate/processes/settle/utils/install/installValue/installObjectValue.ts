@@ -10,15 +10,15 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
 import { clearHiddenChildren } from '../clearHiddenChildren';
 import { isShownName } from '../isShownName';
 import { keepOwnKeys } from '../keepOwnKeys';
-import { noteReceived } from '../noteReceived';
 import { parkValue } from '../parkValue';
+import { receiveObject } from '../receiveObject';
 import { setObjectSource } from '../setObjectSource';
 
 /**
  * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
  * hidden child stays with the object like any undeclared key, and is parked for the case that the child appears now. An
- * object that arrives where none was is divided after the layout step (`noteReceived`). A value that is no object takes
- * the originals of hidden children with it.
+ * object that arrives where none was is stored as a whole (`receiveObject`). A value that is no object takes the
+ * originals of hidden children with it.
  * @param state - The working state and operation journal.
  * @param id - The live target object.
  * @param value - Its incoming source.
@@ -33,16 +33,16 @@ export function installObjectValue(
   const at = state.slot[id];
   const declared = state.template[id].childByKey[state.local[id]]!;
   const isRecord = isPlainObject(value);
-  const isReceived = isRecord && !isPlainObject(state.stored[at]);
-  const own = keepOwnKeys(
-    state,
-    id,
-    value,
-    writer === 'input' ? isShownName : isReservedName,
-  );
+  const isReceived =
+    isRecord && !isPlainObject(state.stored[at]) && state.graph.hasConditions;
+  const belongsToField = writer === 'input' ? isShownName : isReservedName;
   const record = isRecord ? value : EMPTY;
-  setObjectSource(state, id, own);
-  if (isReceived) noteReceived(state, id);
+  if (isReceived) receiveObject(state, id, value, belongsToField);
+  else
+    setObjectSource(state, id, keepOwnKeys(state, id, value, belongsToField));
+  // Only an input is first read through the place it reaches: a rule proposes to the form a wave already shows.
+  const isInput = isReceived && writer === 'input';
+  if (isInput) state.work.arrivals.set(id, id);
   if (!isRecord) clearHiddenChildren(state, id);
   const map = state.instanceMap[id];
   for (const [name, list] of declared) {
@@ -51,6 +51,6 @@ export function installObjectValue(
     const live = findLiveChild(state, id, name);
     const portion = getOwnProperty(record, name);
     if (live >= 0) state.installValue[live](state, live, portion, writer);
-    else if (isRecord) parkValue(state, first, portion);
+    else if (isRecord && !isInput) parkValue(state, first, portion);
   }
 }

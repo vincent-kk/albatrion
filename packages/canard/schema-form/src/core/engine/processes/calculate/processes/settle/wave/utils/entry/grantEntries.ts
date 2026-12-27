@@ -4,6 +4,7 @@ import { hasNullContainerSource } from '../../../../../structures/state/utils/re
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { divideLoaded } from './divideLoaded';
+import { takeMatching } from './divideLoaded/takeMatching';
 import { followLayout } from './followLayout';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
@@ -39,7 +40,11 @@ export function grantEntries(
   state.work.rows.clear();
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, state, state.work.loaded.splice(0), read);
+  divideLoaded(
+    state,
+    takeMatching(state.work.loaded, () => true),
+    read,
+  );
   for (const id of entered) holdEntry(state, id);
 }
 /**

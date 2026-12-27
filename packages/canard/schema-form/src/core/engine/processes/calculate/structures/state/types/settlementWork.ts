@@ -45,9 +45,7 @@ export interface SettlementWork {
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parked: Map<number, ParkedValue>;
   /** Objects stored with portions of names that only a condition declares, divided once the layout of the step is decided. */
-  readonly loaded: number[];
-  /** Objects written where none was, by the occurrence that declares their names, divided once the layout of the step is decided. */
-  readonly received: Set<number>;
+  readonly loaded: Set<number>;
   /** Arrays written as a whole since the last layout step. Every row of theirs is a new one, which nothing had declared. */
   readonly replaced: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
@@ -58,7 +56,10 @@ export interface SettlementWork {
    */
   readonly arrivals: Map<number, number | undefined>;
   /** What the snapshot showed where the first layout of the input covers it: liveness and value by occurrence. */
-  readonly coveredEntries: Map<number, readonly [live: boolean, solved: unknown, stored: unknown]>;
+  readonly coveredEntries: Map<
+    number,
+    readonly [live: boolean, solved: unknown]
+  >;
   /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
   readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */
