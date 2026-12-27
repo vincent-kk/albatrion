@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import { K_NULL } from '../../../../../structures/contract/utils/kinds/kindBits';
 import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
@@ -7,7 +5,6 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { divideRecord } from '../../../utils/install/divideRecord';
-import { holdRow } from '../../../utils/install/holdRow';
 import { placePortion } from '../../../utils/install/placePortion';
 import { isDeclaredPlace } from './divideLoaded/isDeclaredPlace';
 
@@ -35,11 +32,7 @@ export function divideLoaded(
     const sharesType = facts !== undefined && (facts.accept & ~K_NULL) !== 0;
     const isWhole =
       field >= 0 && field !== state.local[id] && sharesType;
-    if (isWhole && isArray(source))
-      state.items[id]!.forEach((row, index) =>
-        holdRow(state, row, source[index]),
-      );
-    else if (isWhole) placePortion(state, id, { kind: 'whole', value: source });
+    if (isWhole) placePortion(state, id, { kind: 'whole', value: source });
     else
       divideRecord(state, id, (_, child) => isReservedName(state, child, read));
   }

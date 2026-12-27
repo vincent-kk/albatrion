@@ -20,11 +20,15 @@ export function isOffered(
   decide: ReadDecision,
   layout: Layout,
 ): boolean {
-  const isReached =
-    state.stored[state.slot[id]] !== undefined || findLiveTwin(state, id) >= 0;
+  const isReached = holdsFieldValue(state, id) || findLiveTwin(state, id) >= 0;
   return (
     isReached &&
     isOpened(state, state.parent[id], layout) &&
     isUnconditional(state, id, decide)
   );
+}
+/** Tell whether the value stored at an address is a field's, not one its list shows there itself. */
+function holdsFieldValue(state: State, id: number): boolean {
+  const slot = state.slot[id];
+  return state.stored[slot] !== undefined && !state.ownRows[slot];
 }

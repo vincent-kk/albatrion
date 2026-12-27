@@ -1,3 +1,11 @@
+/** What the place of a row holds: the value of its list and the value of a field are two things. */
+export interface PortionRow {
+  /** What the list shows there itself. */
+  readonly own: unknown;
+  /** What the field there holds, or held before the list had the place; undefined when no field ever did. */
+  readonly field: Portion | undefined;
+}
+
 /**
  * What one address of a moving row holds, with everything below it. A field's value and a key of the object at the same
  * name are two things, which a plain value could not tell apart.
@@ -13,7 +21,7 @@ export type Portion =
       /** The rows of an array. */
       readonly kind: 'rows';
       /** The rows in order. */
-      readonly rows: readonly Portion[];
+      readonly rows: readonly PortionRow[];
     }
   | {
       /** An object. */

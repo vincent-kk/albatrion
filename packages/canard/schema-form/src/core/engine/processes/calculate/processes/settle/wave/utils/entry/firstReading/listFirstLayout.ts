@@ -16,7 +16,7 @@ export function listFirstLayout(state: State): Layout {
     collectFirstLayout(state, row, occupant, layout);
   for (const [id, shown] of layout) {
     const own = typeof shown === 'boolean' ? state.live[id] : state.solved[id];
-    if (own === shown) layout.delete(id);
+    if (own === shown && !state.ownRows[state.slot[id]]) layout.delete(id);
   }
   return layout;
 }

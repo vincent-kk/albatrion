@@ -9,7 +9,7 @@ import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
 import { holdRow } from './holdRow';
 import { placePortion } from './placePortion';
 import { readPortion } from './shiftTemplates/readPortion';
-import { takePortion } from './shiftTemplates/takePortion';
+import { takeRow } from './shiftTemplates/takePortion';
 
 /**
  * After a list edit at `from`, give each position i >= from whose instance was made from another template than
@@ -30,7 +30,7 @@ export function shiftTemplates(state: State, array: number, from: number) {
       continue;
     const slot = state.slot[old];
     const isOwn = state.ownRows[slot] === true;
-    const original = isOwn ? state.unplaced[slot] : takePortion(state, old);
+    const { field: original } = takeRow(state, old);
     const moved = original ? readPortion(original) : state.stored[slot];
     const id = createItem(state, array, moved, undefined, listIndex);
     if (!isReservedName(state, id))

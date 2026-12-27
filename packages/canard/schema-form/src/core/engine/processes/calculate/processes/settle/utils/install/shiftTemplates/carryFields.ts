@@ -3,6 +3,7 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 
 /** An observation no formula repeats: the rule at the new position is another one and compares anew. */
@@ -23,25 +24,27 @@ export function carryFields(
   const live = resolveLiveItem(state, previous);
   if (!state.live[live]) return;
   const slot = state.slot[next];
+  const twin = findLayoutTwin(state, next, state.kind[live]);
+  const entering = twin < 0 ? next : twin;
   state.work.carried.add(slot);
   if (state.key[state.slot[live]]) state.key[slot] = FORMER_RULE.slice();
-  if (state.kind[live] === ARRAY && state.kind[next] === ARRAY) {
-    const items = state.items[next]!;
+  if (state.kind[live] === ARRAY && state.kind[entering] === ARRAY) {
+    const items = state.items[entering]!;
     state.items[live]!.forEach((item, index) => {
       if (items[index] !== undefined) carryFields(state, item, items[index]);
     });
   }
-  if (state.kind[live] !== OBJECT || state.kind[next] !== OBJECT) return;
+  if (state.kind[live] !== OBJECT || state.kind[entering] !== OBJECT) return;
   const named = state.template[live].childByKey[state.local[live]]!;
-  for (const [name, [local]] of state.template[next].childByKey[
-    state.local[next]
+  for (const [name, [local]] of state.template[entering].childByKey[
+    state.local[entering]
   ]!) {
     const child = named.get(name)?.[0];
     if (child !== undefined)
       carryFields(
         state,
         state.instanceMap[live][child],
-        state.instanceMap[next][local],
+        state.instanceMap[entering][local],
       );
   }
 }

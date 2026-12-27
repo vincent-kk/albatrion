@@ -40,11 +40,15 @@ export function projectLayout(state: State, layout: Layout): void {
   const containers = new Set<number>();
   for (const id of changed) {
     cover(id);
-    if (state.kind[id] === LEAF)
+    const slot = state.slot[id];
+    // Without a field the list places what it has there itself, also where one is about to show.
+    const isListed = !live[id] && snapshot.ownRows[slot] === true;
+    if (isListed) solved[id] = stored[slot];
+    else if (state.kind[id] === LEAF)
       solved[id] = live[id]
-        ? state.readAccepted[id](snapshot, id, stored[state.slot[id]])
+        ? state.readAccepted[id](snapshot, id, stored[slot])
         : undefined;
-    const at = state.kind[id] === LEAF ? state.parent[id] : id;
+    const at = isListed || state.kind[id] === LEAF ? state.parent[id] : id;
     if (at >= 0 && state.template[at].produced[state.local[at]])
       containers.add(at);
   }

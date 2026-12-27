@@ -9,7 +9,10 @@ import type { Portion } from '../../../../../structures/state/types/portion';
  */
 export function readPortion(portion: Portion): unknown {
   if (portion.kind === 'whole') return portion.value;
-  if (portion.kind === 'rows') return portion.rows.map(readPortion);
+  if (portion.kind === 'rows')
+    return portion.rows.map(({ own, field }) =>
+      field ? readPortion(field) : own,
+    );
   const value: Record<string, unknown> = {};
   for (const [name, field] of portion.fields)
     setDataProperty(value, name, readPortion(field));
