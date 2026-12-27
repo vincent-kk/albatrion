@@ -35,12 +35,28 @@
 
 모양을 열 때마다 그 모양을 쓰는 무작위 폼을 [정답표](../00-floor/WAVE-ENGINE.md#정답표를-다시-뽑는-방법)에, 크기 시나리오를 [호출 수](../../tools/README.md#call-counts)에 더합니다. 모델이 답을 주지 않는 식은 추측하지 않고 스키마, 초기값과 입력을 적어 보고합니다.
 
+### 닫기 전에 고칠 것
+
+이 단계가 여는 폼의 결함과, 이 단계가 만든 비용입니다. 고치면 행을 지우고, 결함 목록에 있는 것은 그 행도 함께 지웁니다. 닫을 때 비어 있어야 합니다.
+
+| 고칠 것 | 근거 |
+| --- | --- |
+| 튜플의 끝을 넘어 옮겨지는 행의 값 | 행을 옮길 때 배열의 값과 필드의 값을 합칩니다. 폼 4,188개 중 786개가 틀립니다. |
+| 값을 잃는 배열의 행의 계산식(`formula-in-rows-of-a-list-that-loses-its-value`) | [행이 생기는 규칙](../03-remaining-features/records/inputs/row-law/report.md)의 원인 B입니다. |
+| 같은 `$ref`를 쓰는 앞자리와 나머지(`same-reference`) | [02의 결함 목록](../02-gates-with-injection-and-recursion/KNOWN-DEFECTS.md)에 있습니다. |
+| 다른 타입을 보이는 객체가 보관한 자식의 보고(`children-of-an-object-shown-as-another-type`) | [03의 결함 목록](../03-remaining-features/KNOWN-DEFECTS.md)에 있습니다. |
+| 예외가 나면 되돌릴 수 없는 적는 순서 | `journalWrite`와 `listRebuilds`가 표시를 먼저 하고 값을 나중에 적습니다([멈춘 자리](../04-code-quality/records/inputs/step-01-undo-cost/cuts.patch)). |
+| 한 행 안의 배열 전체를 읽으면 다른 행의 배열도 출력을 만드는 것 | `produced`가 인스턴스가 아니라 템플릿의 표시입니다([검토](../05-speed/records/inputs/step-01-undo-cost/report.md)). |
+| 값이 같은 고치기가 그 필드의 독자를 모두 훑는 것 | `compareAddress`가 셀을 가려내려고 훑습니다. 근거는 위와 같습니다. |
+| 시험이 모르는 조건 | `compileRoot.ts`의 `bindGateArgumentReads`, `bindDirectGate.ts`의 `ancestors.push`, `readContributionFeature.ts`의 닿지 않는 절반, `findFormer`와 `isOffered`의 갈래입니다. |
+
 ## 통과 조건
 
 - [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 단계가 `01`인 행이 없습니다.
 - 정답표와 판정 장면에 위의 거부 이름으로 거부하는 폼이 없습니다.
 - [먼저 고칠 값](#먼저-고칠-값)의 폼이 모두 모델과 같고, 미룬 결함의 행이 지워졌습니다.
-- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다.
+- [닫기 전에 고칠 것](#닫기-전에-고칠-것)이 비어 있습니다.
+- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 예외 없이 통과합니다.
 
 ## 기록에서 쓰는 이름
 
