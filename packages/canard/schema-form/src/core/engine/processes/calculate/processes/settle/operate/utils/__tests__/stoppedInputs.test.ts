@@ -2,9 +2,17 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
+import type { OperationInput } from '../../../../../structures/contract/types/calculator';
+import type { EngineState } from '../../../../../structures/state/types/engineState';
+import { operate } from '../operate';
+import { compileForm, createEngineState } from './fixtures/createEngineState';
 import { REPORT, listReportingCalls } from './fixtures/listReportingCalls';
 import { recordInputs } from './fixtures/recordInputs';
-import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
+import {
+  CLOSE,
+  countCalculationCalls,
+  runCounted,
+} from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
 
 const NUMBER = { type: 'number' };
@@ -165,6 +173,46 @@ const ENDLESS: Record<string, Form> = {
   },
 };
 
+/** Forms whose first input is a write, with the value it gives and what is loaded into the form that gave the write up. */
+const WRITTEN: Record<
+  string,
+  Pick<Form, 'schema'> & { value: object; loaded: object }
+> = {
+  'a list whose rows a condition declares': {
+    schema: {
+      type: 'object',
+      properties: { on: NUMBER, rows: { type: 'array' } },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            rows: { items: { type: 'object', properties: { v: NUMBER } } },
+          },
+        },
+      ],
+    },
+    value: { on: 1, rows: [{ v: 1 }, null] },
+    loaded: { on: 0, rows: [{ v: 2 }] },
+  },
+  'fields that show and hide while it settles': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        late: { ...NUMBER, controls: { derived: '/on' } },
+        o: {
+          type: 'object',
+          properties: { a: NUMBER, l: { type: 'array', items: NUMBER } },
+          controls: { active: '/late !== 1' },
+        },
+        n: { ...NUMBER, default: 3, controls: { active: '/late === 1' } },
+      },
+    },
+    value: { on: 1, late: 0, o: { a: 1, l: [1, 2] } },
+    loaded: { on: 0, o: { a: 2, l: [3] } },
+  },
+};
+
 describe('an input stopped at the entry of any function', () => {
   beforeAll(countCalculationCalls, 60_000);
 
@@ -184,6 +232,49 @@ describe('an input stopped at the entry of any function', () => {
       expect(stops.filter((name) => name === CLOSE)).toHaveLength(
         recorded.inputs.length,
       );
+    },
+  );
+
+  it.each(Object.entries(WRITTEN))(
+    'leaves nothing of a first write to %s, whether a load or the same write follows',
+    (_, { schema, value, loaded }) => {
+      const compiled = compileForm(schema as Parameters<typeof compileForm>[0]);
+      const write: OperationInput = {
+        kind: 'write',
+        target: { segments: [] },
+        value,
+        mode: 'replace',
+        origin: 'call',
+      };
+      const load: OperationInput = {
+        kind: 'load',
+        scope: 'mount',
+        value: loaded,
+      };
+      const run = (form: EngineState, input: OperationInput) =>
+        operate(form, { context: undefined, initialData: undefined }, input);
+      // The compiled form keeps what its first use finds, which later ones do not look for again.
+      run(createEngineState(compiled), write);
+      const { stops, differences } = stopRecordedInputs(
+        { compiled, context: undefined, inputs: [write, write] },
+        (names) => [...names.keys()],
+      );
+      expect(differences).toEqual([]);
+      expect(stops.length).toBeGreaterThan(100);
+      const { calls } = runCounted(
+        () => run(createEngineState(compiled), write),
+        true,
+      );
+      const fresh = createEngineState(compiled);
+      const outcome = run(fresh, load);
+      for (const at of calls.keys()) {
+        const form = createEngineState(compiled);
+        expect(
+          runCounted(() => run(form, write), true, at).stoppedAt,
+        ).toBeDefined();
+        expect(run(form, load)).toEqual(outcome);
+        expect(form.readings).toEqual(fresh.readings);
+      }
     },
   );
 
