@@ -71,6 +71,14 @@ const counted = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 const mergeOne = (key: string) => (root: any, _: number, merge: number) => (i: number) => root.setValue({ [key]: 1e6 + i }, merge);
 
+/** n fields with a control that reads the length of one list: every other one from the object around the list. */
+const readingRowsInTwoWays = (control: 'visible' | 'active'): GrowthScenario => ({
+  touches: 'n',
+  schema: (n) => ({ type: 'object', properties: { box: { type: 'object', properties: { rows: { type: 'array', items: row } } }, ...keyed(n, (i) => ({ ...num, controls: { [control]: i % 2 ? '(/box).rows.length > 1' : '(/box/rows).length > 1' } })) } }),
+  value: (n) => ({ box: { rows: Array.from({ length: n }, (_, i) => ({ a: i, b: i })) } }),
+  input: write((n) => `/box/rows/${middle(n)}/b`, (i) => 1e6 + i),
+});
+
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
@@ -97,8 +105,8 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'few-rows-in-place-of-a-number-beside-fields': { touches: 'constant', schema: (n) => flat(n, replacing({ type: 'array', items: gatedRow })), value: (n) => ({ ...keyed(n, (i) => i), ...numbered }), input: replace(gatedRows(4)) },
   'number-in-place-of-a-hidden-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 2, place: counted(n) }), input: (root) => { const node = root.find('/phase'); node.setValue(0); return (i) => node.setValue(i % 2); } },
   'number-in-place-of-a-text-that-holds-a-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 3, place: counted(n) }), input: write(() => '/phase', (i) => (i % 2 ? 1 : 3)) },
-  'flags-read-rows-in-two-ways': { touches: 'n', schema: (n) => ({ type: 'object', properties: { box: { type: 'object', properties: { rows: { type: 'array', items: row } } }, ...keyed(n, (i) => ({ ...num, controls: { visible: i % 2 ? '(/box).rows.length > 1' : '(/box/rows).length > 1' } })) } }), value: (n) => ({ box: { rows: Array.from({ length: n }, (_, i) => ({ a: i, b: i })) } }), input: write((n) => `/box/rows/${middle(n)}/b`, (i) => 1e6 + i) },
-  'conditions-read-rows-in-two-ways': { touches: 'n', schema: (n) => ({ type: 'object', properties: { box: { type: 'object', properties: { rows: { type: 'array', items: row } } }, ...keyed(n, (i) => ({ ...num, ...active(i % 2 ? '(/box).rows.length > 1' : '(/box/rows).length > 1') })) } }), value: (n) => ({ box: { rows: Array.from({ length: n }, (_, i) => ({ a: i, b: i })) } }), input: write((n) => `/box/rows/${middle(n)}/b`, (i) => 1e6 + i) },
+  'flags-read-rows-in-two-ways': readingRowsInTwoWays('visible'),
+  'conditions-read-rows-in-two-ways': readingRowsInTwoWays('active'),
   'type-read-in-one-row': { touches: 'constant', schema: () => list({ type: 'object', properties: { a: num, h: { ...num, default: 1, ...active("typeof ../a === 'number'") } } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => (i % 2 ? undefined : 1)) },
   'length-read-in-every-row': { touches: 'n', schema: () => list({ type: 'object', properties: { a: num, h: { ...num, default: 1, ...active('(../../../rows).length > 1') } } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'context-key-no-row-reads': { touches: 'n', isUnchanged: true, schema: () => list({ type: 'object', properties: { a: num, h: { ...num, default: 1, ...active('@.on === true') } } }), value: (n) => rows(n, (i) => ({ a: i })), input: (root, _, _merge, setContext) => (i) => setContext(root, { on: true, other: i }) },
