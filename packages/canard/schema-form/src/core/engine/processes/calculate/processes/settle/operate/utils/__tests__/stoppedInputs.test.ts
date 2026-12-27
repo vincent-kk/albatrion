@@ -48,6 +48,22 @@ const FORMS: Record<string, Form> = {
     initial: { rows: [{ on: 0, v: 3 }] },
     steps: [{ push: ['rows', { on: 1, v: 4 }] }, { remove: ['rows', 0] }],
   },
+  'rows only a fragment declares': {
+    schema: {
+      type: 'object',
+      properties: { on: NUMBER, rows: { type: 'array' } },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            rows: { items: { type: 'object', properties: { v: NUMBER } } },
+          },
+        },
+      ],
+    },
+    initial: { on: 0, rows: [{ v: 1 }] },
+    steps: [{ merge: { on: 1, rows: [{ v: 2 }] } }],
+  },
   'a formula that reads a place of an array': {
     schema: {
       type: 'object',

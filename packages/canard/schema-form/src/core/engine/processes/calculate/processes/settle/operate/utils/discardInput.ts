@@ -58,5 +58,4 @@ function emptyWorkLists(state: State): void {
   state.rebinds.clear();
   state.retiredNow.length = 0;
   state.work = createSettlementWork(state.rank);
-  state.snapshot.work.rows.clear();
 }

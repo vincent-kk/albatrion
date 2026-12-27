@@ -220,6 +220,10 @@ export function captureForm(engineState: EngineState): FormCapture {
 
 /** Between two inputs the snapshot is the form: nothing a condition would read differs from what the state holds. */
 function listSnapshotDifferences({ snapshot, ...state }: State): string[] {
+  const { rows } = state.work;
+  const copied = snapshot.work.rows;
+  const hasSameRows =
+    copied.size === rows.size && [...copied].every((row) => rows.has(row));
   return SNAPSHOT_COLUMNS.flatMap((name) =>
     snapshot[name].length !== state[name].length
       ? ['snapshot.' + name + '.length']
@@ -228,7 +232,7 @@ function listSnapshotDifferences({ snapshot, ...state }: State): string[] {
             ? []
             : ['snapshot.' + name + '[' + id + ']'],
         ),
-  );
+  ).concat(hasSameRows ? [] : ['snapshot.work.rows']);
 }
 
 /**
