@@ -68,6 +68,35 @@ it('runs a condition that threw no more once its row is gone', () => {
   expect(root.outputValue).toEqual({ n: 1, rows: [{ x: 'fine', y: 1 }] });
 });
 
+it('runs no condition of a field while the object around it is hidden', () => {
+  const isOpen = vi.fn((x: unknown) => {
+    if (x === 0) throw new Error('zero');
+    return true;
+  });
+  const root = buildFieldNodeTree({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        x: number,
+        o: {
+          type: 'object',
+          controls: { active: '/x === 1' },
+          properties: {
+            p: { ...number, controls: { active: '@.isOpen(/x)' } },
+          },
+        },
+      },
+    },
+    defaultValue: { x: 0, o: { p: 3 } },
+    context: { isOpen },
+  }) as FieldNode;
+  mountFieldNode(root);
+  expect(isOpen).not.toHaveBeenCalled();
+  root.find('/x')!.setValue(1);
+  expect(isOpen.mock.calls).toEqual([[1]]);
+  expect(root.outputValue).toEqual({ x: 1, o: { p: 3 } });
+});
+
 // DECISIONS.md: a write that changes nothing is no input.
 it('neither runs nor reports a condition that threw when a write changes nothing', () => {
   const check = vi.fn((x: unknown) => {
