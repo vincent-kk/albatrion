@@ -22,7 +22,7 @@ export function keepWhole(state: State, id: number, isReceived: boolean): void {
   if (layout === undefined) return;
   const slot = state.slot[id];
   const source = state.stored[slot];
-  if (isReceived && isPlainObject(source) && state.graph.hasConditions)
+  if (isReceived && isPlainObject(source))
     return receiveObject(state, map[layout], source, () => false);
   setStored(
     state,

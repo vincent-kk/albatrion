@@ -24,7 +24,7 @@ export function revealScope(state: State, id: number, shown?: number): void {
   }
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
-  if (state.graph.hasConditions) state.work.layoutQueue.add(id);
+  state.work.layoutQueue.add(id);
   if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)
     for (const item of state.items[field]!) revealChild(state, field, item);

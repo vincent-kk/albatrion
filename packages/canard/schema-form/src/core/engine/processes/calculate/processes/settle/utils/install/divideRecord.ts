@@ -21,7 +21,7 @@ export function divideRecord(
   isReserved: (state: State, child: number) => boolean = isReservedName,
 ): void {
   const source = state.stored[state.slot[id]];
-  if (!state.graph.hasConditions || !isPlainObject(source)) return;
+  if (!isPlainObject(source)) return;
   const wasWhole = !state.ownRecords.has(source);
   setObjectSource(state, id, keepOwnKeys(state, id, source, isReserved));
   // The output showed every name while the record was whole, and a field that cannot read its portion changes nothing.

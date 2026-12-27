@@ -34,7 +34,7 @@ export function installObjectValue(
   const declared = state.template[id].childByKey[state.local[id]]!;
   const isRecord = isPlainObject(value);
   const isReceived =
-    isRecord && !isPlainObject(state.stored[at]) && state.graph.hasConditions;
+    isRecord && !isPlainObject(state.stored[at]);
   const belongsToField = writer === 'input' ? isShownName : isReservedName;
   const record = isRecord ? value : EMPTY;
   if (isReceived) receiveObject(state, id, value, belongsToField);

@@ -62,10 +62,7 @@ export function buildOutput(
   const extras = state.extrasList[at];
   const children = template.children[state.local[id]];
   // A record the open step has yet to divide holds the names of its fields too: they show as their addresses read.
-  const isUndivided =
-    state.graph.hasConditions &&
-    isPlainObject(stored) &&
-    !state.ownRecords.has(stored);
+  const isUndivided = isPlainObject(stored) && !state.ownRecords.has(stored);
   for (let childIndex = 0; childIndex < children.length; childIndex++) {
     const child = instanceMap[children[childIndex]];
     let value = placeChild[child](state, child, read);
