@@ -75,6 +75,7 @@ formula-ladder	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/is
 formula-ladder	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	648
 formula-ladder	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	976
 formula-ladder	markChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/markChanged.ts	162
+formula-ladder	isOutputRead	src/core/engine/processes/calculate/processes/settle/utils/outputs/isOutputRead.ts	324
 formula-ladder	listChanged	src/core/engine/processes/calculate/processes/settle/utils/cells/listChanged.ts	162
 formula-ladder	journalWrite	src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts	488
 formula-ladder	setLeaf	src/core/engine/processes/calculate/processes/settle/utils/cells/setLeaf.ts	162

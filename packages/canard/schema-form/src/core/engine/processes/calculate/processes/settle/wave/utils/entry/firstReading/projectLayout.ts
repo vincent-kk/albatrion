@@ -56,12 +56,7 @@ export function projectLayout(state: State, layout: Layout): void {
         ? state.readAccepted[id](snapshot, id, stored[slot])
         : undefined;
     const at = isLeaf ? state.parent[id] : id;
-    if (
-      at >= 0 &&
-      state.template[at].produced[state.local[at]] &&
-      isOutputRead(state, at)
-    )
-      containers.add(at);
+    if (isOutputRead(state, at)) containers.add(at);
   }
   drainOutputs(state, containers, (id) => {
     const next = live[id] ? buildOutput(snapshot, id) : undefined;

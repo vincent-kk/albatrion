@@ -64,7 +64,7 @@ export function relive(
   reliveTwins();
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined);
-  if (!on && !(graph.produced[local] && isOutputRead(state, id))) {
+  if (!on && !isOutputRead(state, id)) {
     journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
   }

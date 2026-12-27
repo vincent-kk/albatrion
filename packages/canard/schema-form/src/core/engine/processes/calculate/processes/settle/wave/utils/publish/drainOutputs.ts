@@ -19,11 +19,6 @@ export function drainOutputs(
     for (const id of levels[depth] ?? []) {
       if (!publish(id)) continue;
       const up = state.parent[id];
-      if (
-        up >= 0 &&
-        state.template[up].produced[state.local[up]] &&
-        isOutputRead(state, up)
-      )
-        add(up);
+      if (isOutputRead(state, up)) add(up);
     }
 }
