@@ -292,3 +292,25 @@ row-of-a-list-whose-last-reader-left	sameModelValue	src/core/engine/processes/ca
 row-of-a-list-whose-last-reader-left	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 row-of-a-list-whose-last-reader-left	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 row-of-a-list-whose-last-reader-left	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+undeclared-key-of-a-place-beside-rows	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	4
+undeclared-key-of-a-place-beside-rows	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+undeclared-key-of-a-place-beside-rows	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+undeclared-key-of-a-place-beside-rows	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+row-at-a-place-a-condition-awaits	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
+row-at-a-place-a-condition-awaits	isEmptyObject	winglet/common-utils/dist/utils/filter/isEmptyObject/isEmptyObject.mjs	2
+row-at-a-place-a-condition-awaits	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	2
+row-at-a-place-a-condition-awaits	linkOutcomeChildren	src/core/engine/processes/calculate/processes/reflect/utils/outcome/steps/linkOutcomeChildren.ts	2
+row-at-a-place-a-condition-awaits	settleChildBaseline	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren/settleChildBaseline.ts	2
+row-at-a-place-a-condition-awaits	publishRecordChildren	src/core/engine/processes/calculate/processes/reflect/utils/record/publishRecordChildren.ts	2
+row-at-a-place-a-condition-awaits	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+row-at-a-place-a-condition-awaits	readLiveChildren	src/core/engine/processes/calculate/processes/settle/collect/utils/buildReading/readLiveChildren.ts	2
+row-at-a-place-a-condition-awaits	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	4
+row-at-a-place-a-condition-awaits	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	2
+row-at-a-place-a-condition-awaits	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	2
+row-at-a-place-a-condition-awaits	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
+row-at-a-place-a-condition-awaits	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
+row-at-a-place-a-condition-awaits	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+row-at-a-place-a-condition-awaits	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
+row-at-a-place-a-condition-awaits	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
+row-at-a-place-a-condition-awaits	get name	src/core/surface/runtime/FieldNode.ts	2
+row-at-a-place-a-condition-awaits	get isDetached	src/core/surface/runtime/FieldNode.ts	2
