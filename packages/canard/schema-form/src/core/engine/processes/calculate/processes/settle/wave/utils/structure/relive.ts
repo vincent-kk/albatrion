@@ -14,12 +14,11 @@ import { parkPortions } from '../entry/parkPortions';
 import { isLiveAt } from './isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
-import { waitsForList } from './waitsForList';
 
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
  * source; one that appears reads nothing until `grantEntries` supplies it. The children follow at once, except those the
- * conditions of this step could not read (`readExtent`) and the rows of a list without its new value (`waitsForList`).
+ * conditions of this step could not read (`readExtent`).
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.
@@ -64,9 +63,7 @@ export function relive(
   }
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
-    for (const item of state.items[id]!)
-      if (on && waitsForList(state, item)) state.work.layoutQueue.add(item);
-      else relive(state, item, flips);
+    for (const item of state.items[id]!) relive(state, item, flips);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
 }

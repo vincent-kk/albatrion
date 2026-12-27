@@ -2,7 +2,6 @@ import type { State } from '../../../../../structures/state/types/state';
 import { publishWave } from '../publish/publishWave';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { completeWave } from './completeWave';
-import { divideKept } from './divideKept';
 import { dropHiddenCarried } from './dropHiddenCarried';
 import { followLayout } from './followLayout';
 import { showFirstLayout } from './showFirstLayout';
@@ -16,7 +15,6 @@ export function followInput(state: State): void {
   publishWave(state);
   showFirstLayout(state);
   evaluateStructure(state);
-  divideKept(state);
   followLayout(state);
   dropHiddenCarried(state);
   completeWave(state, true);

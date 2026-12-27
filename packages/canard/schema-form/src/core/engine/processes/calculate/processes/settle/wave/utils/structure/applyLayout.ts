@@ -3,7 +3,6 @@ import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { settleFlips } from './settleFlips';
 import type { SelectionChange } from './storeSelections';
-import { waitsForList } from './waitsForList';
 
 /**
  * Let the stored conditions and selections take effect at once, the second half of a layout step: every reached field
@@ -24,8 +23,7 @@ export function applyLayout(
   layoutQueue.clear();
   const flips: number[] = [];
   for (const level of levels)
-    for (const id of level ?? [])
-      if (!waitsForList(state, id)) relive(state, id, flips);
+    for (const id of level ?? []) relive(state, id, flips);
   settleFlips(state, flips);
   for (const [id, before, after] of changes)
     applySelection(state, id, before, after);
