@@ -24,7 +24,11 @@ export function collectGateLifetimes(
   const ended = new Map(ordinary.map((entry) => [entry.ref, entry]));
   for (const id of state.committedFlips ?? []) {
     const ref = readRef(engineState, state, id);
-    if (state.live[id] === (ref >= 0 && engineState.readings.get(ref) !== undefined)) continue;
+    if (state.live[id] === (ref >= 0 && engineState.readings.get(ref) !== undefined)) {
+      // A field that left and returned keeps its lifetime, but its declarations may have changed meanwhile.
+      if (state.live[id]) changed.add(id);
+      continue;
+    }
     if (!state.live[id])
       recordDeparture(engineState, state, toOccurrenceRef(ref), ended);
     // A write that installed the field again has begun its lifetime already.

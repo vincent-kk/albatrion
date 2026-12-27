@@ -105,6 +105,26 @@ const FORMS: Record<string, Form> = {
       { remove: ['rows', 0] },
     ],
   },
+  'a field that leaves and returns under another declaration in one input': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        mode: { ...NUMBER, controls: { derived: '../on' } },
+        v: { ...NUMBER, title: 'A', controls: { active: '/on === /mode' } },
+        w: { ...NUMBER, controls: { active: '/on === /mode' } },
+      },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: { v: { title: 'B' } },
+          required: ['v', 'w'],
+        },
+      ],
+    },
+    initial: { on: 0, mode: 0, v: 3, w: 4 },
+    steps: [{ merge: { on: 1 } }, { merge: { on: 0 } }],
+  },
   'a handler that writes another field': {
     schema: {
       type: 'object',
