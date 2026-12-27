@@ -1,3 +1,4 @@
+import type { Snapshot } from './snapshot';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
 import type {
@@ -11,6 +12,12 @@ import type { SettlementWork } from './settlementWork';
 /** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
 
 export interface SharedState {
+  /** The form the conditions of the open layout step read: the state as the step found it. Kind: operation scratch. */
+  readonly snapshot: Snapshot;
+  /** What the conditions have decided, whichever form reads them: `solved` of the state. */
+  readonly decisions: readonly unknown[];
+  /** Entries the state changed since `snapshot` was moved, each with the names of its record that may have changed. */
+  readonly staleOccurrences: Map<number, 'every' | readonly string[]>;
   /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays. */
   readingCandidates?: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */

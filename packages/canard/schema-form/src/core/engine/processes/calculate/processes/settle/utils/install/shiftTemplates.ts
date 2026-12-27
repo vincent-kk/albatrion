@@ -44,11 +44,9 @@ export function shiftTemplates(state: State, array: number, from: number) {
       placePortion(state, id, original);
       if (!isOwn) carryFields(state, old, id);
     }
-    const arrival = state.work.arrivals.get(old);
-    // What the array held is new data for the field that takes it.
-    const isNew = arrival?.isNew || isOwn;
-    if (arrival) state.work.arrivals.set(id, { ...arrival, isNew });
-    state.work.arrivals.delete(old);
+    const { arrivals } = state.work;
+    if (arrivals.has(old)) arrivals.set(id, arrivals.get(old));
+    arrivals.delete(old);
     retireItem(state, old);
     carryMemberOriginals(state, old, id);
     list[listIndex] = id;

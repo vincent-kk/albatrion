@@ -1,7 +1,6 @@
 import type { RankedIndexHeap } from '@winglet/common-utils/lib';
 
 import type { SelectedFacts } from '../../graph/types/selection';
-import type { Arrival } from './arrival';
 import type { ParkedValue } from './parkedValue';
 
 /** The answers of each leaf comparison about two objects, by the object read now and the one read last. */
@@ -24,16 +23,11 @@ export interface SettlementWork {
   /** Formulas to run in this operation even if they observe what they did, because they threw. */
   readonly retries: Set<number>;
   /**
-   * Containers holding null whose new selection starts or stops accepting it. The layout step that applies the selection
-   * still shows their children by what null was before, and the next one follows the new reading.
-   */
-  readonly turnedNulls: Set<number>;
-  /**
    * Containers that have more below them than the conditions of the open layout step could read, with the number of
    * positions those read. A list admits the rows before it. A named field has the position -1, so an object with that
    * extent admits none. The next step admits the others.
    */
-  readonly readExtents: Map<number, number>;
+  readonly reaches: Map<number, number>;
   /** Presentation rules to decide once the values have settled. */
   readonly flagQueue: Set<number>;
   /** Containers read by some expression whose output is out of date. */
@@ -44,8 +38,6 @@ export interface SettlementWork {
   readonly layoutQueue: Set<number>;
   /** Selections decided in the open layout step, applied after every condition of it. */
   readonly selected: Map<number, SelectedFacts>;
-  /** What the conditions and selections that change in the open layout step had decided before it. */
-  readonly former: Map<number, unknown>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
   readonly entering: Set<number>;
   /** Address slots of a row that moved into another template: its fields continue there. */
@@ -60,8 +52,13 @@ export interface SettlementWork {
   readonly replaced: Set<number>;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
   readonly rows: Set<number>;
-  /** The rows the input added or moved, whose conditions are first read through the declarations of their position. */
-  readonly arrivals: Map<number, Arrival>;
+  /**
+   * The rows the input added or moved, whose conditions first read them through the declarations of their position, each
+   * with the row that stood there; undefined past the previous length.
+   */
+  readonly arrivals: Map<number, number | undefined>;
+  /** What the snapshot showed where the first layout of the input covers it: liveness and value by occurrence. */
+  readonly coveredEntries: Map<number, readonly [live: boolean, solved: unknown, stored: unknown]>;
   /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
   readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */

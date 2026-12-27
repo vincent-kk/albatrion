@@ -12,9 +12,15 @@ import { journalWrite } from '../journal/journalWrite';
  *   no object now.
  * @param at - An address slot.
  * @param value - The source to store, already copied on entry.
+ * @param names - The names of the record the write changes, from a writer that keeps every other one.
  */
-export function setStored(state: State, at: number, value: unknown) {
-  if (!Object.is(state.stored[at], value)) journalWrite(state, 'stored', at);
+export function setStored(
+  state: State,
+  at: number,
+  value: unknown,
+  names?: readonly string[],
+) {
+  if (!Object.is(state.stored[at], value)) journalWrite(state, 'stored', at, names);
   state.markSource(state, at);
   state.stored[at] = value;
   if (!state.unplaced[at]) return;

@@ -1,3 +1,4 @@
+import { SNAPSHOT_COLUMNS } from '../../structures/state/constants/snapshotColumns';
 import type { EngineState } from '../../structures/state/types/engineState';
 import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
 import type { State } from '../../structures/state/types/state';
@@ -72,6 +73,9 @@ const SCRATCH: readonly (keyof State)[] = [
   'injections',
   'buckets',
   'childOccurrences',
+  // Compared with the state itself (`listSnapshotDifferences`).
+  'snapshot',
+  'decisions',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */
 const COUNTERS = [
@@ -214,6 +218,19 @@ export function captureForm(engineState: EngineState): FormCapture {
   };
 }
 
+/** Between two inputs the snapshot is the form: nothing a condition would read differs from what the state holds. */
+function listSnapshotDifferences({ snapshot, ...state }: State): string[] {
+  return SNAPSHOT_COLUMNS.flatMap((name) =>
+    snapshot[name].length !== state[name].length
+      ? ['snapshot.' + name + '.length']
+      : state[name].flatMap((entry, id) =>
+          Object.is(snapshot[name][id], entry)
+            ? []
+            : ['snapshot.' + name + '[' + id + ']'],
+        ),
+  );
+}
+
 /**
  * List what an undone input left different from the copy taken before it.
  * @param engineState - The form after the input was discarded.
@@ -267,6 +284,7 @@ export function listFormDifferences(
       if (!before.free.has(id) && !Object.is(state[name][id], entry))
         differences.push(name + '[' + id + '] is another object');
     });
+  differences.push(...listSnapshotDifferences(state));
   for (const [name, member] of before.members) {
     const now =
       name === 'work' ? copyWork(state) : copy(state[name as keyof State]);

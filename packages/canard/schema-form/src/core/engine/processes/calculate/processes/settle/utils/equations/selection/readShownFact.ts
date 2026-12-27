@@ -1,6 +1,7 @@
 import {
   ARRAY,
   CELL,
+  GATE,
   KEY,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
@@ -17,6 +18,8 @@ import { findLiveTwin } from '../../../../../structures/state/utils/selections/f
  */
 export function readShownFact(state: FormReading, at: number): unknown {
   const kind = state.kind[at];
+  // A decision belongs to the form the step makes, so every reader sees it as soon as it is made.
+  if (kind === GATE) return state.decisions[at];
   if (kind === KEY) return readOwnKey(state, at);
   if (kind <= ARRAY) {
     const field = findLiveTwin(state, at);

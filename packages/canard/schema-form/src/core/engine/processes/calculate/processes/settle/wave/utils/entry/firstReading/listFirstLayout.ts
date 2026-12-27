@@ -1,35 +1,34 @@
 import type { State } from '../../../../../../structures/state/types/state';
-import { collectOpenLayout } from './collectOpenLayout';
-import { collectPlaceLayout } from './collectPlaceLayout';
+import { collectFirstLayout } from './collectFirstLayout';
 
 /** What a layout shows: liveness by field and chosen facts by selection. */
 export type Layout = Map<number, unknown>;
 
+/** The layout the conditions of an input's first step read it through. */
+export interface FirstLayout {
+  /** What shows, where it differs from the layout of the state. */
+  readonly shown: Layout;
+  /** The values the input supplies that the state holds for no field yet, by address slot. */
+  readonly given: Map<number, unknown>;
+}
+
 /**
- * List where the first layout of an input differs from the layout the form has now. The first layout is the previous one,
- * by address:
- *
- * 1. A row at a position the array had shows what the row that stood there showed.
- * 2. A row the input adds or moves past the previous length shows the fields that no condition of the row decides there,
- *    also those that were hidden where the row stood. A name the row brought as a key of its own is read as the key.
- * 3. Nothing shows below a container whose previous declarations could not read it as one.
- *
- * The rules hold for every array by itself, against the previous length of that array: a row inside a row that rule 1
- * covers is judged again by the list it lies in. An item inserted without a value has nothing to read and is left out.
- * All rows are compared with the form as it is, since a moved row may stand where another one did.
- * @param state - The state after the input was installed; reads `arrivals` and `retired`.
- * @returns The entries that differ.
+ * List where the first layout of an input differs from the layout the form has now. The conditions of the first step
+ * read the input through the declarations of the places it reaches, before any of them is decided again.
+ * @param state - The state after the input was installed; reads `arrivals`, `received`,
+ *   `parked` and `retired`.
+ * @returns The entries that differ and the values they show.
  */
-export function listFirstLayout(state: State): Layout {
-  const layout: Layout = new Map();
-  for (const [row, arrival] of state.work.arrivals) {
-    if (arrival.occupant === undefined)
-      collectOpenLayout(state, row, arrival.isNew, layout);
-    else collectPlaceLayout(state, row, arrival, layout);
-  }
-  for (const [id, shown] of layout) {
+export function listFirstLayout(state: State): FirstLayout {
+  const layout: FirstLayout = { shown: new Map(), given: new Map() };
+  const { arrivals, received } = state.work;
+  for (const [row, occupant] of arrivals)
+    collectFirstLayout(state, row, occupant, layout);
+  for (const id of received)
+    if (state.live[id]) collectFirstLayout(state, id, id, layout);
+  for (const [id, shown] of layout.shown) {
     const own = typeof shown === 'boolean' ? state.live[id] : state.solved[id];
-    if (own === shown) layout.delete(id);
+    if (own === shown) layout.shown.delete(id);
   }
   return layout;
 }

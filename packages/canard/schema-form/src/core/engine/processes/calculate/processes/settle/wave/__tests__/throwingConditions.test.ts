@@ -67,3 +67,40 @@ it('runs a condition that threw no more once its row is gone', () => {
   expect(isOpen).not.toHaveBeenCalled();
   expect(root.outputValue).toEqual({ n: 1, rows: [{ x: 'fine', y: 1 }] });
 });
+
+// DECISIONS.md: a write that changes nothing is no input.
+it('neither runs nor reports a condition that threw when a write changes nothing', () => {
+  const check = vi.fn((x: unknown) => {
+    if (x === 0) throw new Error('zero');
+    return true;
+  });
+  const report = vi.fn();
+  const root = buildFieldNodeTree({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        x: number,
+        y: number,
+        p: { ...number, controls: { active: '@.check(../x)' } },
+      },
+    },
+    defaultValue: { x: 0 },
+    context: { check },
+    errorReporter: { hasConsumer: () => true, report },
+  }) as FieldNode;
+  /** Count the calls and the reports of one input, which also throws what it reports. */
+  const count = (run: () => void) => {
+    check.mockClear();
+    report.mockClear();
+    try {
+      run();
+    } catch (error) {
+      expect(String(error)).toContain('Active expression failed');
+    }
+    return [check.mock.calls.length, report.mock.calls.length];
+  };
+  count(() => mountFieldNode(root));
+  expect(count(() => root.find('/x')!.setValue(0))).toEqual([0, 0]);
+  expect(count(() => root.find('/y')!.setValue(1))).toEqual([1, 1]);
+  expect(count(() => root.find('/y')!.setValue(1))).toEqual([0, 0]);
+});

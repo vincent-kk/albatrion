@@ -3,7 +3,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { setStored } from '../cells/setStored';
 import { journalWrite } from '../journal/journalWrite';
 import { storeHidden } from './storeHidden';
-import { touchRowReaders } from './touchRowReaders';
+import { markChanged } from '../cells/markChanged';
 
 /**
  * Give the value of a row to its array, because no declaration that applies offers a field there. Nothing below it is a
@@ -31,5 +31,5 @@ export function holdRow(
     journalWrite(state, 'unplaced', slot);
     state.unplaced[slot] = original;
   }
-  touchRowReaders(state, slot, undefined, value);
+  if (state.live[state.parent[slot]]) markChanged(state, state.parent[slot]);
 }

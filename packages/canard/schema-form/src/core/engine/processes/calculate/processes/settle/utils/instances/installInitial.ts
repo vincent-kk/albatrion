@@ -2,7 +2,6 @@ import { removeUndefined } from '@winglet/common-utils/object';
 
 import {
   LEAF,
-  OBJECT,
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
@@ -11,7 +10,6 @@ import { releaseRow } from '../install/releaseRow';
 import { journalWrite } from '../journal/journalWrite';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
-import { touchOwnKeys } from './installInitial/touchOwnKeys';
 import { prepareInitialRoute } from './prepareInitialRoute';
 import type { OriginalPolicy } from './types/originalPolicy';
 
@@ -49,7 +47,6 @@ export function installInitial(
     state.stored[at] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
     return;
   }
-  if (kind === OBJECT) touchOwnKeys(state, id, value);
   state.stored[at] = value;
   installInitialContents(state, id, value, kind, originals, installInitial);
 }

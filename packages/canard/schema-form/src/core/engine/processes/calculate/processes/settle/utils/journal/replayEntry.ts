@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import { noteStaleOccurrence } from '../snapshot/noteStaleOccurrence';
 
 /**
  * Undo one journal record: put the earlier value back into its column, or call its function.
@@ -11,4 +12,5 @@ export function replayEntry(state: State, index: number): void {
   if (name === undefined) return state.journalUndo[at]();
   const column: unknown[] = state[name];
   column[at] = state.journalBefore[index];
+  noteStaleOccurrence(state, at, 'every');
 }

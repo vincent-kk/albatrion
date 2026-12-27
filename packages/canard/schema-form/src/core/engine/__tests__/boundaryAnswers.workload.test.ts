@@ -25,46 +25,6 @@ const REFUSED = {
 
 /** Forms whose answer the engine does not give yet, by cause: a name of KNOWN-DEFECTS.md (step 03) or a description. */
 const DEFERRED: Record<string, readonly string[]> = {
-  'undeclared-row-read-by-the-input-that-writes-it': [
-    'position-review/known-plain',
-    'position-review/trim-0-3-1',
-    'position-review/trim-0-3-0',
-    'position-review/trim-0-4-1',
-    'position-review/trim-0-4-0',
-    'position-review/trim-1-3-1',
-    'position-review/trim-1-3-0',
-    'position-review/trim-1-4-1',
-    'position-review/trim-1-4-0',
-    'position-review/trim-2-3-1',
-    'position-review/trim-2-3-0',
-    'position-review/trim-2-4-1',
-    'position-review/trim-2-4-0',
-    'position-review/trim-3-3-1',
-    'position-review/trim-3-3-0',
-    'position-review/trim-3-4-1',
-    'position-review/trim-3-4-0',
-  ],
-  'row-condition-reads-a-key-beside-another-row-type': [
-    'position-review/without-listArrivals 375',
-    'position-review/no-pos-1-0',
-    'position-review/no-pos-1-3',
-  ],
-  'rows-of-a-list-another-type-held': [
-    'leaving-audit/later-013',
-    'leaving-audit/later-025',
-    'leaving-audit/later-114',
-    'leaving-audit/later-132',
-    'leaving-audit/later-152',
-    'leaving-audit/later-160',
-    'leaving-audit/later-161',
-    'leaving-audit/later-196',
-    'leaving-audit/proof-later-0',
-    'leaving-audit/proof-later-1',
-    'leaving-audit/proof-later-2',
-    'leaving-audit/phase-overwrite-code-1',
-    'feedback-review/control-types-list-number-rows-0-v-1',
-    'feedback-review/control-types-list-object-rows-0-v-1',
-  ],
   // The cause below has no row in KNOWN-DEFECTS.md.
   'a condition reads a trailing row that the list trims': [
     'position-design/no-items-trimmed',

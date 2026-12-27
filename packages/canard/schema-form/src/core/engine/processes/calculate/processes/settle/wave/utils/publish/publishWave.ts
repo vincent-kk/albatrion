@@ -1,5 +1,8 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { flushRebinds } from '../../../utils/positions/flushRebinds';
+import { advanceSnapshot } from '../../../utils/snapshot/advanceSnapshot';
+import { enqueueChangedReaders } from '../snapshot/enqueueChangedReaders';
+import { restoreSnapshot } from '../snapshot/restoreSnapshot';
 import { drainOutputs } from './drainOutputs';
 import { publishOutput } from './publishOutput';
 import { settleCell } from './settleCell';
@@ -16,7 +19,11 @@ export function publishWave(state: State): void {
     drainOutputs(state, publishQueue, (id) => publishOutput(state, id));
     publishQueue.clear();
   }
-  if (cellQueue.size === 0) return;
+  // The conditions of a first step read the snapshot with the first layout on it, the formulas the published values below.
+  enqueueChangedReaders(state, state.work.coveredEntries.keys());
+  restoreSnapshot(state);
+  enqueueChangedReaders(state, state.staleOccurrences.keys());
   for (const cell of cellQueue) settleCell(state, cell);
   cellQueue.clear();
+  advanceSnapshot(state);
 }

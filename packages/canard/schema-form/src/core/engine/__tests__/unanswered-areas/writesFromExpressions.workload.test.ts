@@ -49,6 +49,6 @@ it('shows the same when conditions write to the form they are read in', () => {
   expect(unreported).toEqual([]);
   expect({ forms: distinct.size, writes }).toEqual({
     forms: 3209,
-    writes: 4828,
+    writes: 4814,
   });
 });

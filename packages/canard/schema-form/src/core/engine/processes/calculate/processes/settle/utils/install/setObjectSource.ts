@@ -7,7 +7,6 @@ import { setStored } from '../cells/setStored';
 import { touchChildren } from '../queue/touchChildren';
 import { changesVacancy } from './changesVacancy';
 import { readOwnKeys } from './readOwnKeys';
-import { touchUnownedReaders } from './touchUnownedReaders';
 
 /**
  * Store an object's source and mark it changed when its extras or whole reading change, or when an array
@@ -29,8 +28,7 @@ export function setObjectSource(
   const vacancy = changesVacancy(state, id, value);
   const held = readOwnKeys(state, id, before, changedKeys);
   const holds = readOwnKeys(state, id, value, changedKeys);
-  setStored(state, slot, value);
-  touchUnownedReaders(state, id, held, holds);
+  setStored(state, slot, value, changedKeys);
   const nullChanged =
     (before === null) !== (value === null) && acceptsNullContainer(state, id);
   if (

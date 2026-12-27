@@ -5,6 +5,7 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
 import type { State } from '../../../../structures/state/types/state';
+import { copyOccurrence } from '../snapshot/copyOccurrence';
 import { journalWrite } from '../journal/journalWrite';
 import { toggleReader } from '../readers/toggleReader';
 import { readExternalTargets } from './readExternalTargets';
@@ -42,6 +43,10 @@ export function retireItem(state: State, item: number, property = false) {
     if (state.live[id] && isField(state.kind[id])) state.liveCount--;
     state.live[id] = false;
     state.solved[id] = undefined;
+    // The ended row is no address of the form, so nothing that read it is asked again.
+    copyOccurrence(state, id);
+    state.staleOccurrences.delete(id);
+    state.work.coveredEntries.delete(id);
     state.pending.delete(id);
     state.work.flagQueue.delete(id);
     if (

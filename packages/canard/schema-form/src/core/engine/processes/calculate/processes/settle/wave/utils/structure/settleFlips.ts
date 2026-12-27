@@ -4,7 +4,6 @@ import { setLeaf } from '../../../utils/cells/setLeaf';
 import { keepContents } from '../../../utils/install/keepContents';
 import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueAddressReaders } from '../../../utils/queue/enqueueAddressReaders';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
 
@@ -24,8 +23,6 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const former = left.get(slot);
     left.delete(slot);
     enqueueRules(state, id);
-    // Conditions read the loaded value here until the field appears.
-    enqueueAddressReaders(state, id);
     releaseKey(state, id);
     const continues =
       state.work.carried.delete(slot) ||

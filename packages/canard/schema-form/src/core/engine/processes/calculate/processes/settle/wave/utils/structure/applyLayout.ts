@@ -2,7 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { settleFlips } from './settleFlips';
-import type { DecidedLayout } from './storeSelections';
+import type { SelectionChange } from './storeSelections';
 import { waitsForList } from './waitsForList';
 
 /**
@@ -11,24 +11,22 @@ import { waitsForList } from './waitsForList';
  * could read the container, so the others wait for the next step.
  * @param state - The state after `storeSelections`; journals liveness, lists the fields that appear and forgets the
  *   decisions before the step.
- * @param layout - What `storeSelections` returned.
+ * @param changes - What `storeSelections` returned.
  * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
  */
 export function applyLayout(
   state: State,
-  { shown, changes }: DecidedLayout,
+  changes: readonly SelectionChange[],
 ): void {
-  const { layoutQueue, former, turnedNulls } = state.work;
-  former.clear();
+  const { layoutQueue } = state.work;
   const levels: number[][] = [];
   for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
   layoutQueue.clear();
   const flips: number[] = [];
   for (const level of levels)
     for (const id of level ?? [])
-      if (!waitsForList(state, id)) relive(state, id, flips, shown.get(id));
+      if (!waitsForList(state, id)) relive(state, id, flips);
   settleFlips(state, flips);
-  turnedNulls.clear();
   for (const [id, before, after] of changes)
     applySelection(state, id, before, after);
 }

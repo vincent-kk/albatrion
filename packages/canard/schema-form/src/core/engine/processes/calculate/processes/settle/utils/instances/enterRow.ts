@@ -9,5 +9,5 @@ import type { State } from '../../../../structures/state/types/state';
 export function enterRow(state: State, row: number, occupant?: number): void {
   state.work.layoutQueue.add(row);
   if (state.graph.hasConditions)
-    state.work.arrivals.set(row, { occupant, isNew: true });
+    state.work.arrivals.set(row, occupant);
 }

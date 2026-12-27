@@ -1,6 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
-import { touchRowReaders } from './touchRowReaders';
+import { markChanged } from '../cells/markChanged';
 
 /**
  * Let the source at the slot of a row belong to its field again. A position no declaration ever covers has none.
@@ -11,5 +11,5 @@ export function releaseRow(state: State, slot: number): void {
   if (!state.ownRows[slot] || state.template[slot].isUndeclared) return;
   journalWrite(state, 'ownRows', slot);
   state.ownRows[slot] = undefined;
-  touchRowReaders(state, slot, state.stored[slot], undefined);
+  if (state.live[state.parent[slot]]) markChanged(state, state.parent[slot]);
 }

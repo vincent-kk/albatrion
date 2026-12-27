@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import { advanceSnapshot } from '../../utils/snapshot/advanceSnapshot';
 import { applyLayout } from './structure/applyLayout';
 import { storeSelections } from './structure/storeSelections';
 
@@ -9,5 +10,7 @@ import { storeSelections } from './structure/storeSelections';
  */
 export function openLayout(state: State): void {
   state.work.layoutQueue.add(0);
-  applyLayout(state, storeSelections(state, state));
+  advanceSnapshot(state);
+  applyLayout(state, storeSelections(state));
+  state.work.reaches.clear();
 }

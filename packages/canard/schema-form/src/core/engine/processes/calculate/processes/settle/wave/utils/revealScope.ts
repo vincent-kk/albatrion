@@ -1,11 +1,10 @@
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { touchTwinReaders } from '../../utils/install/touchTwinReaders';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
 import { restartField } from '../../utils/instances/restartField';
-import { enqueueAddressReaders } from '../../utils/queue/enqueueAddressReaders';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
+import { measureReach } from './structure/measureReach';
 import { recordFlip } from './structure/relive/recordFlip';
 
 /**
@@ -21,8 +20,6 @@ export function revealScope(state: State, id: number, shown?: number): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
   const field = shown ?? pickInitialTwin(state, id);
   if (field === undefined) {
-    enqueueAddressReaders(state, id);
-    touchTwinReaders(state, id, undefined, state.stored[state.slot[id]]);
     return void state.work.layoutQueue.add(id);
   }
   expandPropertyRegion(state, field);
@@ -38,6 +35,10 @@ export function revealScope(state: State, id: number, shown?: number): void {
 }
 /** Reveal a child its parent's source admits; any other one follows its parent in the layout step. */
 function revealChild(state: State, parent: number, child: number): void {
-  if (isAdmitted(state, parent, child)) revealScope(state, child);
+  if (
+    state.pos[state.slot[child]] < measureReach(state, parent) &&
+    isAdmitted(state, parent, child)
+  )
+    revealScope(state, child);
   else state.work.layoutQueue.add(child);
 }

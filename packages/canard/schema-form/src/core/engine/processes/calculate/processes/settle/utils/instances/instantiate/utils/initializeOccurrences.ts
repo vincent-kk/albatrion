@@ -1,6 +1,7 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { State } from '../../../../../../structures/state/types/state';
+import { noteStaleOccurrence } from '../../../snapshot/noteStaleOccurrence';
 
 /**
  * Initialize the allocated coordinates of one region in order.
@@ -28,6 +29,7 @@ export function initializeOccurrences(
   ) {
     const parentOccurrence = graph.parent[index];
     const at = map[index];
+    noteStaleOccurrence(state, at, 'every');
     state.gen[at] = reused ? state.gen[at] + 1 : 0;
     state.pos[at] = -1;
     state.template[at] = graph;

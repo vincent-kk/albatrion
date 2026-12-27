@@ -1,6 +1,7 @@
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { isAdmitted } from './relive/isAdmitted';
+import { readReach } from './relive/readReach';
 import { isEligible } from './relive/isEligible';
 
 /**
@@ -21,6 +22,7 @@ export function isLiveAt(state: State, id: number): boolean {
     state.items[up]![state.pos[slot]] !== slot
   )
     return false;
+  if (state.pos[slot] >= readReach(state, up)) return false;
   if (!isAdmitted(state, up, id)) return false;
   const graph = state.template[id];
   const local = state.local[id];

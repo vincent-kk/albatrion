@@ -18,5 +18,6 @@ export function restartItem(state: State, item: number, value: unknown): void {
     ...twins.map((local) => state.instanceMap[item][local]),
   ])
     restartFields(state, twin);
+  if (state.graph.hasConditions) state.work.arrivals.set(item, item);
   state.work.layoutQueue.add(item);
 }

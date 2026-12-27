@@ -135,3 +135,24 @@ it('reads a key named like a position in an object, and no row of a list the obj
     { s: 5 },
   ]);
 });
+
+it('tells a condition that an undeclared zero changed its sign', () => {
+  // A condition tells the two apart by dividing, so it has to be asked although they are equal.
+  const schema: AuthoredSchema = {
+    type: 'object',
+    properties: {
+      box: {
+        type: 'object',
+        properties: {
+          probe: { ...number, default: 4, controls: { active: '1 / ../code < 0' } },
+        },
+      },
+    },
+  };
+  const written = { box: { code: -0, other: 2 } };
+  const { outputs } = replayInputs(schema, { box: { code: 0, other: 1 } }, [
+    { overwrite: written },
+  ]);
+  expect(outputs[1]).toEqual(replayInputs(schema, written, []).outputs[0]);
+  expect(outputs[1]).toEqual({ box: { ...written.box, probe: 4 } });
+});

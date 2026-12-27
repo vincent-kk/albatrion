@@ -10,22 +10,32 @@ import { isSameOutput } from '../../../../../../structures/state/utils/values/is
 import { enqueue } from '../../../../utils/queue/enqueue';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
-import { type FormCopy, copyForm } from './copyForm';
-import type { Layout } from './listFirstLayout';
+import type { FirstLayout } from './listFirstLayout';
 import { listReaders } from './listReaders';
 
 /**
  * Read the form through another layout. Fields take the value they would show, the containers and positions some
  * expression reads follow, and the conditions that see a difference join `heap`.
- * @param state - The published state; only its queue of conditions changes.
- * @param layout - Where the layout differs from the one of the state.
- * @returns A copy of the form that shows the layout.
+ * @param state - The published state; only its snapshot and its queue of conditions change.
+ * @param layout - Where the layout differs from the one of the state, and the values it shows there.
  */
-export function projectLayout(state: State, layout: Layout): FormCopy {
-  const form = copyForm(state);
-  const { view, live, solved } = form;
+export function projectLayout(
+  state: State,
+  { shown: entries, given }: FirstLayout,
+): void {
+  const { snapshot } = state;
+  const { live, solved, stored } = snapshot;
+  const { coveredEntries } = state.work;
+  const cover = (id: number) => {
+    if (!coveredEntries.has(id)) coveredEntries.set(id, [live[id], solved[id], stored[id]]);
+  };
   const changed = new Set<number>();
-  for (const [id, shown] of layout) {
+  for (const [slot, value] of given) {
+    cover(slot);
+    stored[slot] = value;
+  }
+  for (const [id, shown] of entries) {
+    cover(id);
     if (typeof shown === 'boolean') live[id] = shown;
     else solved[id] = shown;
     if (state.kind[id] !== SELECTION) changed.add(id);
@@ -36,17 +46,19 @@ export function projectLayout(state: State, layout: Layout): FormCopy {
   }
   const containers = new Set<number>();
   for (const id of changed) {
+    cover(id);
     if (state.kind[id] === LEAF)
       solved[id] = live[id]
-        ? state.readAccepted[id](view, id, state.stored[state.slot[id]])
+        ? state.readAccepted[id](snapshot, id, stored[state.slot[id]])
         : undefined;
     const at = state.kind[id] === LEAF ? state.parent[id] : id;
     if (at >= 0 && state.template[at].produced[state.local[at]])
       containers.add(at);
   }
   drainOutputs(state, containers, (id) => {
-    const next = live[id] ? buildOutput(view, id) : undefined;
+    const next = live[id] ? buildOutput(snapshot, id) : undefined;
     if (isSameOutput(solved[id], next)) return false;
+    cover(id);
     solved[id] = next;
     changed.add(id);
     return true;
@@ -57,8 +69,8 @@ export function projectLayout(state: State, layout: Layout): FormCopy {
       const kind = state.kind[reader];
       if (kind === GATE || kind === SELECTION) enqueue(state, reader);
       if (kind !== CELL) continue;
-      solved[reader] = readCell(view, reader);
+      cover(reader);
+      solved[reader] = readCell(snapshot, reader);
       changed.add(reader);
     }
-  return form;
 }

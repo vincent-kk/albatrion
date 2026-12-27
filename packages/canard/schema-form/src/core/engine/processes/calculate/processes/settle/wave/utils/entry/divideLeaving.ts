@@ -4,6 +4,7 @@ import { type Standing, readStanding } from './divideLeaving/readStanding';
 import { divideLoaded } from './divideLoaded';
 import { takeMatching } from './divideLoaded/takeMatching';
 import { divideObject } from './divideObject';
+import { readDecided } from './readDecided';
 import { holdOwnRows } from './holdOwnRows';
 
 /**
@@ -14,15 +15,14 @@ import { holdOwnRows } from './holdOwnRows';
  *   `loaded` and `rows`, and journals the records and the originals.
  */
 export function divideLeaving(state: State): void {
-  const { received, loaded, rows, former } = state.work;
+  const { received, loaded, rows } = state.work;
   if (received.size === 0 && loaded.length === 0 && rows.size === 0) return;
   const places = listLeavingPlaces(state);
   if (places.slots.size === 0 && places.objects.size === 0) return;
   const known = new Map<number, Standing>();
   const isLeaving = (id: number) =>
     readStanding(state, places, known, id) === 'leaves';
-  const read = (id: number) =>
-    former.has(id) ? former.get(id) : state.solved[id];
+  const read = readDecided(state.snapshot);
   for (const id of received)
     if (isLeaving(id)) {
       received.delete(id);
