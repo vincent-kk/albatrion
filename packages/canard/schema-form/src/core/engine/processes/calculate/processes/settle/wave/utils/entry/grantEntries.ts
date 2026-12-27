@@ -2,9 +2,7 @@ import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { storeHidden } from '../../../utils/install/storeHidden';
-import { evaluateStructure } from '../structure/evaluateStructure';
 import { divideLoaded } from './divideLoaded';
-import { followLayout } from './followLayout';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
@@ -23,18 +21,10 @@ export function grantEntries(
   state: State,
   isInput: boolean,
 ): void {
-  const entered: number[] = [];
+  const entered = takeEntering(state);
   const closed = new Set<number>();
-  for (;;) {
-    for (const id of takeEntering(state)) {
-      if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
-      entered.push(id);
-    }
-    if (!isInput || state.work.layoutQueue.size === 0) break;
-    // Every list has its value now, so its rows appear with what it brings.
-    evaluateStructure(state);
-    followLayout(state);
-  }
+  for (const id of entered)
+    if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
   const read = readDecided(state);
   holdOwnRows(state, state.work.rows, read);
   state.work.rows.clear();

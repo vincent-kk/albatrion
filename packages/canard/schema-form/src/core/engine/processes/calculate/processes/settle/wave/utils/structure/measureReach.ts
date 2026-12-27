@@ -24,5 +24,9 @@ export function measureReach(form: FormReading, id: number): number {
       ? Infinity
       : -1;
   if (!isArray(shown)) return 0;
-  return findLiveTwin(form, id) >= 0 ? Infinity : shown.length;
+  // The stored list of a field keeps the length it was written with, while its rows are edited one by one.
+  const live = findLiveTwin(form, id);
+  return live >= 0 && form.kind[live] === ARRAY
+    ? form.members[live]
+    : shown.length;
 }

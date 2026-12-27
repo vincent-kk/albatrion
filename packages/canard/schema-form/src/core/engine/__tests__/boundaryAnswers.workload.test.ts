@@ -69,25 +69,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'row-inserted-before': {
     'recursive/row-inserted-before': 'input 1 /d',
   },
-  'formula-in-rows-of-a-list-that-loses-its-value': {
-    'row-law/row-template/converted/1': 'input 1 /a/1/l',
-    'row-law/formula-signal/converted/5': 'input 1 /l',
-    'row-law/fragment-extra/raw/5': 'input 1 /l',
-    'row-law/context/missing/3': 'input 1 /l',
-    'row-law/default-signal/key/3': 'input 1 /l',
-    'row-law/row-template/outside/3': 'input 1 /a/1/l',
-    'row-law/minimal/fallback/2': 'input 1 /l',
-    'row-law/empty-before/raw/0': 'input 1 /l',
-    'row-law/switch-default/missing/0': 'input 0 /l',
-    'row-law/empty-before/spare/1': 'input 1 /l',
-    'row-law/switch-default/outside/1': 'input 0 /l',
-    'row-law/random/missing/33': 'input 1 /b',
-    'row-law/random/outside/108': 'input 1 /b',
-    'row-law/random/raw/277': 'input 1 /b',
-    'wake-review/review 26': 'input 2 /d',
-    'wake-review/review 953': 'input 1 /d',
-    'wake-review/review 1011': 'input 1 /d',
-  },
 };
 const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
 

@@ -1,3 +1,4 @@
+import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { touchChildren } from '../../../utils/queue/touchChildren';
 import { measureReach } from './measureReach';
@@ -12,7 +13,16 @@ export function queueUnreached(
   state: State,
   extents: Iterable<readonly [container: number, extent: number]>,
 ): void {
-  for (const [id, extent] of extents)
-    if (state.live[id] && measureReach(state, id) !== extent)
-      touchChildren(state, id);
+  for (const [id, extent] of extents) {
+    if (!state.live[id]) continue;
+    const reach = measureReach(state, id);
+    if (reach === extent) continue;
+    if (state.kind[id] !== ARRAY) touchChildren(state, id);
+    else {
+      const items = state.items[id]!;
+      const end = Math.min(state.members[id], Math.max(extent, reach));
+      for (let index = Math.min(extent, reach); index < end; index++)
+        state.work.layoutQueue.add(items[index]);
+    }
+  }
 }

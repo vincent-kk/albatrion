@@ -8,7 +8,7 @@ import { activate } from '../activate';
 import { copyItems } from '../copyItems';
 import { instantiateItem } from '../instantiateItem';
 import { listOpenRow } from '../listOpenRow';
-import { retireItem } from '../retireItem';
+import { trimItems } from '../trimItems';
 import { setMembers } from '../setMembers';
 import type { OriginalPolicy } from '../types/originalPolicy';
 
@@ -39,7 +39,7 @@ export function installInitialItems(
   const list = copyItems(state, id);
   const { length } = list;
   setMembers(state, id, next.length);
-  while (list.length > next.length) retireItem(state, list.pop()!);
+  trimItems(state, id, list);
   for (let listIndex = 0; listIndex < list.length; listIndex++) {
     install(state, list[listIndex], next[listIndex], originals);
     listOpenRow(state, list[listIndex]);

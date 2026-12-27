@@ -1,3 +1,4 @@
+import { isRetainedPosition } from '../../../../../structures/state/utils/address/isRetainedPosition';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -38,7 +39,10 @@ export function grantField(state: State, id: number, isInput: boolean): void {
   if (isInput && written && isObject && !isArriving)
     value = keepOwnKeys(state, id, value, isShownName);
   if (!isReadable(state, id, value)) {
-    const offered = readEntryDefault(state, id);
+    // A row without a value takes no default, which would bring the row back.
+    const hasPlace =
+      state.work.overlong.size === 0 || isRetainedPosition(state, id);
+    const offered = hasPlace ? readEntryDefault(state, id) : undefined;
     // A default that contains itself is no value.
     const isCyclic = copyOnEntry(offered, []) === CYCLIC;
     const fallback = isCyclic ? undefined : offered;

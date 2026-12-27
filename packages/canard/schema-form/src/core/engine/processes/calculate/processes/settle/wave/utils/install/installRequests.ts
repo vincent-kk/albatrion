@@ -10,6 +10,8 @@ import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
 import type { WaveRequests } from '../observe/observeRules';
 import { installHandlerWrite } from './installHandlerWrite';
+import { findLostList } from './position/findLostList';
+import { finishAtList } from './position/finishAtList';
 import { protectValue } from './protectValue';
 
 /**
@@ -36,8 +38,11 @@ function isBelowHeldNull(state: State, id: number): boolean {
     state.heldAt[state.slot[up]] === state.operation
   );
 }
-/** Give a formula's result to its own field, unless the field's value or the null around it is protected. */
+/** Give a formula's result to its own field, unless its row has no value or the field's value or the null around it is protected. */
 function installFormula(state: State, id: number, value: unknown): void {
+  // Only a list with more rows than its value has can stop the result, so any other form is not climbed.
+  const lost = state.work.overlong.size > 0 ? findLostList(state, id) : -1;
+  if (lost >= 0) return finishAtList(state, lost);
   const isStored = state.containersAt[state.parent[id]] === state.containerRevision;
   if (!isStored && isBelowHeldNull(state, id)) return;
   if (state.kind[id] !== LEAF)

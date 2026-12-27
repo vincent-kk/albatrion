@@ -121,6 +121,7 @@ export function allocateState(
     solved: [],
     stored: [],
     ownRows: [],
+    members: [],
     work: { rows: new Set() },
   };
   const state: State = { ...shared, snapshot };

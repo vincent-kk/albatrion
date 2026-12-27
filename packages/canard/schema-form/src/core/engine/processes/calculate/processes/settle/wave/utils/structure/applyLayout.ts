@@ -1,8 +1,9 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { evaluateStructure } from './evaluateStructure';
 import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { settleFlips } from './settleFlips';
-import type { SelectionChange } from './storeSelections';
+import { type SelectionChange, storeSelections } from './storeSelections';
 
 /**
  * Let the stored conditions and selections take effect at once, the second half of a layout step: every reached field
@@ -18,13 +19,20 @@ export function applyLayout(
   changes: readonly SelectionChange[],
 ): void {
   const { layoutQueue } = state.work;
-  const levels: number[][] = [];
-  for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
-  layoutQueue.clear();
+  const all = [...changes];
   const flips: number[] = [];
-  for (const level of levels)
-    for (const id of level ?? []) relive(state, id, flips);
+  for (;;) {
+    const levels: number[][] = [];
+    for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
+    layoutQueue.clear();
+    for (const level of levels)
+      for (const id of level ?? []) relive(state, id, flips);
+    if (layoutQueue.size === 0) break;
+    // A list that shows can bring rows no condition has seen. They are decided by the same snapshot, in the same step.
+    evaluateStructure(state);
+    all.push(...storeSelections(state));
+  }
   settleFlips(state, flips);
-  for (const [id, before, after] of changes)
+  for (const [id, before, after] of all)
     applySelection(state, id, before, after);
 }

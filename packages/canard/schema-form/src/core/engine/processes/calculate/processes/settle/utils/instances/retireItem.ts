@@ -35,8 +35,10 @@ export function retireItem(state: State, item: number, property = false) {
       retireItem(state, id, true);
       continue;
     }
-    if (state.kind[id] === ARRAY)
+    if (state.kind[id] === ARRAY) {
       for (const sub of state.items[id]!) retireItem(state, sub);
+      state.work.overlong.delete(id);
+    }
     if (state.work.arrivals.size > 0) noteLayout(state, id);
     journalWrite(state, 'live', id);
     journalWrite(state, 'solved', id);

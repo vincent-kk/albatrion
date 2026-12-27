@@ -19,7 +19,6 @@ const REFUSED = {
  */
 const DEFERRED = [
   'output-setting-beside-a-reference input 0 output:',
-  'formula-in-rows-of-a-list-that-loses-its-value input 1 /d:',
   FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',
 ];
 

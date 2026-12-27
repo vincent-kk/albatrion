@@ -11,6 +11,7 @@ import { expandPropertyRegion } from '../../../utils/instances/expandPropertyReg
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
+import { alignRows } from './alignRows';
 import { isLiveAt } from './isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
@@ -32,6 +33,11 @@ export function relive(
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
+  if (
+    state.kind[id] === ARRAY &&
+    (on !== state.live[id] || state.work.overlong.has(id))
+  )
+    alignRows(state, id, on);
   const graph = state.template[id];
   const local = state.local[id];
   const map = state.instanceMap[id];

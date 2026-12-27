@@ -64,6 +64,41 @@ const FORMS: Record<string, Form> = {
     initial: { on: 0, rows: [{ v: 1 }] },
     steps: [{ merge: { on: 1, rows: [{ v: 2 }] } }],
   },
+  'a list that loses its value and keeps its rows for a step': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        k: NUMBER,
+        read: { ...NUMBER, controls: { derived: '/l/0/v' } },
+      },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            l: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  v: NUMBER,
+                  u: { ...NUMBER, controls: { derived: '/k + 1' } },
+                },
+                allOf: [
+                  {
+                    controls: { active: './v === undefined' },
+                    properties: { w: NUMBER },
+                  },
+                ],
+              },
+            },
+          },
+        },
+      ],
+    },
+    initial: { on: 0, k: 1, l: [{ v: 1 }, { v: 2 }] },
+    steps: [{ set: ['on', 1] }, { merge: { l: [{ v: 3 }] } }],
+  },
   'a formula that reads a place of an array': {
     schema: {
       type: 'object',

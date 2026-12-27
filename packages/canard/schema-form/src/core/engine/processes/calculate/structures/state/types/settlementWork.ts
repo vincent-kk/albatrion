@@ -28,6 +28,11 @@ export interface SettlementWork {
    * extent admits none. The next step admits the others.
    */
   readonly reaches: Map<number, number>;
+  /**
+   * Every list with more rows than its value has (`items.length > members`), which a layout step chose; the next step ends
+   * them. A list that has lost them since can stay until then.
+   */
+  readonly overlong: Set<number>;
   /** Presentation rules to decide once the values have settled. */
   readonly flagQueue: Set<number>;
   /** Containers read by some expression whose output is out of date. */

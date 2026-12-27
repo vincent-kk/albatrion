@@ -12,4 +12,5 @@ export function copyOccurrence(state: State, id: number): void {
   snapshot.solved[id] = state.solved[id];
   snapshot.stored[id] = state.stored[id];
   snapshot.ownRows[id] = state.ownRows[id];
+  snapshot.members[id] = state.members[id];
 }
