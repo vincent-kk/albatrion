@@ -41,7 +41,7 @@
 
 | 고칠 것 | 근거 |
 | --- | --- |
-| 배열이 가진 자리의 값 | 그 자리의 필드가 꺼져 있으면 배열이 가진 값이 출력에서 빠지고, 첫 배치에서는 필드의 원본으로 읽힙니다. 행을 튜플의 끝 너머로 옮기는 폼 2,110개 중 142개가 틀립니다. |
+| 배열이 가진 자리에서 기다리는 원본 | 배열이 자리를 가지는 동안 필드의 원본은 묶어서 따로 둡니다. 그 원본이 객체나 배열이면 첫 배치의 조건이 그 아래를 읽지 못합니다. 행의 값을 자기 칸(`held`)에 두어 원본이 제자리에 남게 합니다. 준비한 것은 [옮길 때 달라질 곳](../04-code-quality/records/inputs/one-owner/step-01-rows-move.md)에 있습니다. |
 | 값을 잃는 배열의 행의 계산식(`formula-in-rows-of-a-list-that-loses-its-value`) | [행이 생기는 규칙](../03-remaining-features/records/inputs/row-law/report.md)의 원인 B입니다. |
 | 한 행 안의 배열 전체를 읽으면 다른 행의 배열도 출력을 만드는 것 | `produced`가 인스턴스가 아니라 템플릿의 표시입니다([검토](../05-speed/records/inputs/step-01-undo-cost/report.md)). |
 | 시험이 모르는 조건 | `findFormer`와 `isOffered`의 갈래입니다. |
