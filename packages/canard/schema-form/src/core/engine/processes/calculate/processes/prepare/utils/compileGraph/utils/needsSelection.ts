@@ -6,7 +6,7 @@ import {
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
-import { hasUnsharedGate } from './hasUnsharedGate';
+import { inheritsSelectedGate } from './inheritsSelectedGate';
 
 /**
  * Tell whether an address needs selected facts for fragment or alternative candidates.
@@ -33,15 +33,7 @@ export function needsSelection(
         contribution.gates.some(
           ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
         ) ||
-        (hasSelectedAncestor(unit, parent) &&
-          hasUnsharedGate(unit, parent, contribution)),
+        inheritsSelectedGate(unit, parent, contribution),
     )
   );
-}
-
-/** Determine whether a selected address can have supplied inherited conditions. */
-function hasSelectedAncestor(unit: CompileUnit, parent: number): boolean {
-  for (let at = parent; at >= 0; at = unit.graph.parent[at])
-    if (unit.selectionCandidates?.has(unit.graph.slot[at])) return true;
-  return unit.parent !== null && hasSelectedAncestor(unit.parent, unit.array);
 }
