@@ -38,7 +38,7 @@ it('shows the same when formulas write to the form they are read in', () => {
   expect(different).toEqual([]);
   expect(failed).toEqual({});
   expect(unreported).toEqual([]);
-  expect({ forms: distinct.size, writes }).toEqual({ forms: 589, writes: 457 });
+  expect({ forms: distinct.size, writes }).toEqual({ forms: 589, writes: 459 });
 });
 
 it('shows the same when conditions write to the form they are read in', () => {
@@ -49,6 +49,6 @@ it('shows the same when conditions write to the form they are read in', () => {
   expect(unreported).toEqual([]);
   expect({ forms: distinct.size, writes }).toEqual({
     forms: 3667,
-    writes: 5827,
+    writes: 5839,
   });
 });
