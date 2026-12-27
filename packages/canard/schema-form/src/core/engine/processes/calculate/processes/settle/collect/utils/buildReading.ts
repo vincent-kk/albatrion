@@ -3,6 +3,7 @@ import { ARRAY, LEAF } from '../../../../structures/graph/constants/occurrenceKi
 import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
+import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
 import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
 import { readPresentation } from './buildReading/readPresentation';
@@ -42,7 +43,7 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const selected = state.template[id].selections?.has(state.local[id]) ? readSelection(state, id) : undefined;
   const value = state.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
-  const [source, extras] = state.kind[id] === ARRAY && Array.isArray(state.stored[state.slot[id]])
+  const [source, extras] = Array.isArray(state.stored[state.slot[id]]) && state.kind[findSourceLayout(state, id)] === ARRAY
     ? [readAssembledSource(engineState, state, id), readUndeclaredRows(state, id, engineState.readings.get(ref)?.extras)] : readSourcePair(engineState, state, id, ref);
   const previous = engineState.readings.get(ref);
   const groups = selected?.activeGatedBranches;
