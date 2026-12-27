@@ -13,6 +13,8 @@
 | `options.terminal` | 211 | 115 |
 | `arrayProperties` | 45 | 0 |
 
+- **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 컴파일이 주소를 풀 때 종류 하나를 고정하고(`readLayoutStep.ts`), `setWorkingContainerRoute.ts`는 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
+- **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
 - 켜진 채 터미널로 바뀌면 보이던 자식의 원본을 모아 통째 값으로 넘기고, 돌아오면 다시 나눕니다. 나누는 일(`divideRecord`)은 있지만 모아서 상태에 쓰는 단계가 없습니다.
 - 계산식을 가진 컨테이너(`derivedContainer`)는 지금의 표로 판정할 수 없습니다. 모델 도구의 계산식이 숫자만 돌려주므로(`Answers.lean`의 `formula`), 객체를 돌려주는 식을 모델 도구가 받아야 합니다.

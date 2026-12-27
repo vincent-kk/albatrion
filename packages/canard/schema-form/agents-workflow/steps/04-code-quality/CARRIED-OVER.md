@@ -22,7 +22,17 @@
 
 근거는 [01단계의 구조 검토](records/inputs/step-01-reviews/review-structure-round2.md) 5번, 7번과 [조건 읽기의 검토](records/inputs/step-01-reviews/review-structure-gate.md) 7번, 8번입니다. 줄 번호는 검토한 커밋의 것입니다.
 
-## 4. 검사의 코드
+## 4. 한 물음을 여러 곳이 답하는 것
+
+[01의 마지막 구조 검토](records/inputs/step-01-reviews/review-structure-end.md) 4절입니다. 답은 바꾸지 않습니다.
+
+- **"이 길이 닫혀 있는가"를 여섯 곳이 따로 답합니다.** `isAdmitted`, `closeBelowNull`, `isBelowHeldNull`, `isClosed`, `isOpened`, `measureReach`입니다. 모델에는 `Program.reaches` 하나입니다.
+- **객체를 필드와 키로 나누는 일이 다섯 함수에 있습니다.** `installObjectValue`, `receiveObject`, `divideRecord`, `keepWhole`, `grantField`입니다. `placePortion`의 짝(`own`, `field`)이 가장 일반적인 모양이므로, 나머지는 짝을 만들고 놓는 일은 한 곳이 합니다. 1번과 함께 합니다.
+- **`grantField`가 바뀔 까닭이 다섯입니다.** 값을 고르고, 순환하는 기본값을 거르고, 보고를 남기고, `null`을 되돌리고, 기록을 나눕니다.
+- **객체가 없던 자리에 객체가 오는 일의 이름이 넷입니다.** `isReceived`, `isArriving`, `arrivals`, `written`입니다. `loaded`는 "나눌 기록"인데 불러온 것으로 읽힙니다.
+- **`installRows`가 `stored`를 바꿨다가 되돌립니다.** 원본을 건드리지 않고 행만 놓는 길이 필요합니다.
+
+## 5. 검사의 코드
 
 - 모델 도구는 순환을 증명하지 않고 파동 24개와 64개의 두 한도로 짐작합니다(`model-worker.mjs`). 파동은 앞의 프레임만으로 정해지므로, 같은 프레임이 다시 나오는지 견주면 둘째 한도와 60초 제한이 필요 없습니다.
 - `compareStep.ts`의 `runSettled`는 첫 실패만 확인하고 돌아갑니다. 03에서 참조 구현과 함께 지우지 않으면, 같은 입력의 다른 실패와 타입 충돌도 확인하게 합니다.
