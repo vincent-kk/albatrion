@@ -56,11 +56,8 @@ export interface SettlementWork {
    * object the input brought where none was come with themselves.
    */
   readonly arrivals: Map<number, number | undefined>;
-  /** What the snapshot showed where the first layout of the input covers it: liveness and value by occurrence. */
-  readonly coveredEntries: Map<
-    number,
-    readonly [live: boolean, solved: unknown]
-  >;
+  /** What the snapshot showed where the first layout of the input covers it, by occurrence. */
+  readonly coveredEntries: Map<number, CoveredEntry>;
   /** What the rows that end while others move or enter showed: liveness by field, facts by selection, decisions by condition. */
   readonly retired: Map<number, unknown>;
   /** The row the input inserted without a value, which may start as an empty container. */
@@ -83,4 +80,14 @@ export interface SettlementWork {
   waves: number;
   /** The limit that ended the settlement; undefined while none did. */
   exceeded: 'waveLimit' | 'structureLimit' | undefined;
+}
+
+/** What the first layout of an input covers at an occurrence of the snapshot. */
+export interface CoveredEntry {
+  /** Whether it was live. */
+  readonly live: boolean;
+  /** The value it had. */
+  readonly solved: unknown;
+  /** The value a list has at the place, where the layout shows a field instead; kept with the address slot. */
+  readonly listed?: { readonly value: unknown };
 }

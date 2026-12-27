@@ -1,30 +1,30 @@
 import {
-  CELL,
-  GATE,
   LEAF,
   SELECTION,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
-import { enqueue } from '../../../../utils/queue/enqueue';
+import { readPortion } from '../../../../utils/install/shiftTemplates/readPortion';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
+import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
 import type { Layout } from './listFirstLayout';
-import { listReaders } from './listReaders';
 
 /**
  * Read the form through another layout. Fields take the value they would show, the containers and positions some
- * expression reads follow, and the conditions that see a difference join `heap`.
- * @param state - The published state; only its snapshot and its queue of conditions change.
+ * expression reads follow, and the readers that see a difference join their queues. A reader that sees none here read
+ * the same value when the installed input was published.
+ * @param state - The published state; only its snapshot and its queues change.
  * @param layout - Where the layout differs from the one of the state.
  */
 export function projectLayout(state: State, layout: Layout): void {
   const { snapshot } = state;
   const { live, solved, stored } = snapshot;
-  const { coveredEntries } = state.work;
+  const { cellQueue, coveredEntries } = state.work;
   const cover = (id: number) => {
-    if (!coveredEntries.has(id)) coveredEntries.set(id, [live[id], solved[id]]);
+    if (!coveredEntries.has(id))
+      coveredEntries.set(id, { live: live[id], solved: solved[id] });
   };
   const changed = new Set<number>();
   for (const [id, shown] of layout) {
@@ -41,14 +41,16 @@ export function projectLayout(state: State, layout: Layout): void {
   for (const id of changed) {
     cover(id);
     const slot = state.slot[id];
-    // Without a field the list places what it has there itself, also where one is about to show.
-    const isListed = !live[id] && snapshot.ownRows[slot] === true;
-    if (isListed) solved[id] = stored[slot];
-    else if (state.kind[id] === LEAF)
+    if (live[id] && snapshot.ownRows[slot]) {
+      cover(slot);
+      showField(state, slot);
+    }
+    const isLeaf = state.kind[id] === LEAF;
+    if (isLeaf)
       solved[id] = live[id]
         ? state.readAccepted[id](snapshot, id, stored[slot])
         : undefined;
-    const at = isListed || state.kind[id] === LEAF ? state.parent[id] : id;
+    const at = isLeaf ? state.parent[id] : id;
     if (at >= 0 && state.template[at].produced[state.local[at]])
       containers.add(at);
   }
@@ -57,17 +59,20 @@ export function projectLayout(state: State, layout: Layout): void {
     if (isSameOutput(solved[id], next)) return false;
     cover(id);
     solved[id] = next;
-    changed.add(id);
     return true;
   });
-  // Reading a position adds the position to the set, whose readers are then visited too.
-  for (const id of changed)
-    for (const reader of listReaders(state, id)) {
-      const kind = state.kind[reader];
-      if (kind === GATE || kind === SELECTION) enqueue(state, reader);
-      if (kind !== CELL) continue;
-      cover(reader);
-      solved[reader] = readCell(snapshot, reader);
-      changed.add(reader);
-    }
+  enqueueChangedReaders(state, coveredEntries.keys());
+  for (const cell of cellQueue) {
+    cover(cell);
+    solved[cell] = readCell(snapshot, cell);
+  }
+  enqueueChangedReaders(state, cellQueue);
+}
+/** Let a field show where a list has a value itself: the field reads its own original, or nothing where none waits. */
+function showField({ snapshot, unplaced, work }: State, slot: number): void {
+  const listed = { value: snapshot.stored[slot] };
+  work.coveredEntries.set(slot, { ...work.coveredEntries.get(slot)!, listed });
+  const original = unplaced[slot];
+  snapshot.stored[slot] = original && readPortion(original);
+  snapshot.ownRows[slot] = undefined;
 }

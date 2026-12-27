@@ -90,6 +90,16 @@ it.each<Case>([
     { rows: [{ r: [undefined] }] },
   ],
   [
+    'drops what a list has once the hidden field there shows',
+    tuple(list, {
+      ...list,
+      items: { ...number, controls: { active: '/on === 1' } },
+    }),
+    [[7]],
+    [{ insert: ['/rows', 0, []] }, { set: ['/on', 1] }, { set: ['/on', 0] }],
+    { rows: [[], [undefined]], on: 0 },
+  ],
+  [
     'hides a row whose declaration goes with the row before it',
     tuple(object({}), undefined, {
       allOf: [
@@ -172,6 +182,58 @@ it.each([
     expect((outputs[1] as { rows: unknown[] }).rows[0]).toEqual(first);
   },
 );
+
+const optional = (active: string) => ({ ...number, controls: { active } });
+/** A field with a default that shows while a condition holds: once shown, it leaves an object behind. */
+const trace = (active: string) => ({ ...optional(active), default: 1 });
+const lists = (first: object, rest: object) =>
+  ({ ...list, prefixItems: [first], items: rest }) as AuthoredSchema;
+
+/** What a list has where a field is hidden, or shows only in the first layout of an input. The outputs are the model's. */
+it.each<Case>([
+  [
+    'shows what a list has where the field is hidden',
+    lists(list, { ...list, items: optional('/0 === 1') }),
+    [[7]],
+    [{ insert: ['', 0, []] }],
+    [[], [7]],
+  ],
+  [
+    'reads nothing where a field stood that has no value of its own',
+    lists(
+      object({ f: trace('/1/v/0 !== undefined'), v: list }),
+      object({ v: numbers }),
+    ),
+    [{ v: [1] }, { v: [1] }],
+    [{ insert: ['', 0, null] }],
+    [undefined, { v: [undefined] }, { v: [1] }],
+  ],
+  [
+    'reads the value a field left behind where the field shows again',
+    lists(
+      object({
+        f: trace('/1/l/1 === undefined'),
+        l: { ...list, prefixItems: [number] },
+      }),
+      object({ l: numbers }),
+    ),
+    [{ l: [7] }, { l: [1, 2] }],
+    [{ insert: ['/0/l', 0, 5] }, { insert: ['', 0, null] }],
+    [undefined, { l: [5, 7] }, { l: [1, 2] }],
+  ],
+  [
+    'reads a name inside what a list has',
+    lists(
+      object({ f: trace('/1/v/0/x === 2'), v: list }),
+      object({ v: { ...list, items: object({ x: number }) } }),
+    ),
+    [{ v: [{ x: 2 }] }],
+    [{ insert: ['', 0, null] }],
+    [{}, { v: [undefined] }],
+  ],
+])('%s', (_title, schema, rows, inputs, output) => {
+  expect(replayInputs(schema, rows, inputs).outputs.at(-1)).toEqual(output);
+});
 
 /** A caller's list can hold a hole, which JSON cannot write, so the model is not asked about these two. */
 it.each<

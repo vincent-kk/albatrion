@@ -1,9 +1,12 @@
 import { VIRTUAL } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
+import { placeOwnRow } from './placeChild/placeOwnRow';
 import { readView } from './readView';
+import { showsOwnRow } from './showsOwnRow';
 
 /**
- * Give the value a container's output places for one child: its solved value as the output shows it (`readView`).
+ * Give the value a container's output places for one child: its solved value as the output shows it (`readView`), or
+ * what a list has at the place of a row that shows no field.
  * `buildOutput` assembles every container from it. An array keeps the position of an absent value; an object has no
  * key for it.
  * @param state - The state; reads `solved` and the field's output rule.
@@ -13,5 +16,7 @@ import { readView } from './readView';
  */
 export function placeChild(state: FormReading, child: number, read?: (child: number) => unknown): unknown {
   if (state.kind[child] === VIRTUAL) return undefined;
+  if (!state.live[child] && showsOwnRow(state, child))
+    return placeOwnRow(state, child);
   return readView(state, child, read ? read(child) : state.solved[child]);
 }
