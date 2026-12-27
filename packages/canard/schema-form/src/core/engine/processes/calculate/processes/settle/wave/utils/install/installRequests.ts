@@ -9,8 +9,8 @@ import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
 import type { WaveRequests } from '../observe/observeRules';
+import { findLostList } from '../structure/findLostList';
 import { installHandlerWrite } from './installHandlerWrite';
-import { findLostList } from './position/findLostList';
 import { finishAtList } from './position/finishAtList';
 import { protectValue } from './protectValue';
 
