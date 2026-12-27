@@ -2,9 +2,9 @@ import type { State } from '../../../../../structures/state/types/state';
 import { listLeavingPlaces } from '../structure/listLeavingPlaces';
 import { type Standing, readStanding } from './divideLeaving/readStanding';
 import { divideLoaded } from './divideLoaded';
-import { takeMatching } from './divideLoaded/takeMatching';
 import { holdOwnRows } from './holdOwnRows';
 import { readDecided } from './readDecided';
+import { takeMatching } from './takeMatching';
 
 /**
  * Divide what was written below a place the open layout step takes away by the declarations in effect before the step,
@@ -22,8 +22,6 @@ export function divideLeaving(state: State): void {
   const isLeaving = (id: number) =>
     readStanding(state, places, known, id) === 'leaves';
   const read = readDecided(state.snapshot);
-  const leavingRows = [...rows].filter(isLeaving);
-  for (const row of leavingRows) rows.delete(row);
-  holdOwnRows(state, leavingRows, read);
+  holdOwnRows(state, takeMatching(rows, isLeaving), read);
   divideLoaded(state, takeMatching(loaded, isLeaving), read);
 }

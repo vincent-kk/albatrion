@@ -4,13 +4,13 @@ import { hasNullContainerSource } from '../../../../../structures/state/utils/re
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { divideLoaded } from './divideLoaded';
-import { takeMatching } from './divideLoaded/takeMatching';
 import { followLayout } from './followLayout';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
 import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
+import { takeAll } from './takeAll';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
@@ -40,11 +40,7 @@ export function grantEntries(
   state.work.rows.clear();
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(
-    state,
-    takeMatching(state.work.loaded, () => true),
-    read,
-  );
+  divideLoaded(state, takeAll(state.work.loaded), read);
   for (const id of entered) holdEntry(state, id);
 }
 /**

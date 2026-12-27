@@ -1,6 +1,6 @@
-import type { FormReading } from '../../../../../structures/state/types/formReading';
-import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import type { FormReading } from '../../../../../../structures/state/types/formReading';
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
+import { isReservedName } from '../../../../../../structures/state/utils/readings/isReservedName';
 
 /**
  * Tell whether every hidden step down to a container is offered by a declaration that applies. What was written to any

@@ -3,8 +3,8 @@ import { applyLayout } from '../structure/applyLayout';
 import { storeSelections } from '../structure/storeSelections';
 import { divideLeaving } from './divideLeaving';
 import { divideLoaded } from './divideLoaded';
-import { takeMatching } from './divideLoaded/takeMatching';
 import { readDecided } from './readDecided';
+import { takeAll } from './takeAll';
 
 /**
  * Let the fields follow the conditions just decided and divide what the input brought by them, before any of it takes a
@@ -18,9 +18,5 @@ export function followLayout(state: State): void {
     divideLeaving(state);
     applyLayout(state, changes);
   }
-  divideLoaded(
-    state,
-    takeMatching(loaded, () => true),
-    readDecided(state),
-  );
+  divideLoaded(state, takeAll(loaded), readDecided(state));
 }

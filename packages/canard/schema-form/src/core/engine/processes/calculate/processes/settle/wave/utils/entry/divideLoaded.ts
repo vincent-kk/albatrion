@@ -9,7 +9,7 @@ import { readSelection } from '../../../../../structures/state/utils/selections/
 import { divideRecord } from '../../../utils/install/divideRecord';
 import { holdRow } from '../../../utils/install/holdRow';
 import { placePortion } from '../../../utils/install/placePortion';
-import { isDeclaredPlace } from './isDeclaredPlace';
+import { isDeclaredPlace } from './divideLoaded/isDeclaredPlace';
 
 /**
  * Divide loaded values by the declarations that apply. A value whose field has another type now is all its own: nothing
