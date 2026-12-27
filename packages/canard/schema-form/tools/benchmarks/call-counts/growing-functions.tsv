@@ -209,6 +209,22 @@ last-row-with-fragment	placeSelectedChild	src/core/engine/processes/calculate/st
 last-row-with-fragment	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
 last-row-with-fragment	get name	src/core/surface/runtime/FieldNode.ts	2
 last-row-with-fragment	get isDetached	src/core/surface/runtime/FieldNode.ts	2
+last-row-beside-a-place-reader	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	2
+last-row-beside-a-place-reader	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+last-row-beside-a-place-reader	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+last-row-beside-a-place-reader	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+last-row-beside-a-place-reader	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	2
+last-row-beside-a-place-reader	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+last-row-beside-a-place-reader	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+last-row-beside-a-place-reader	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2
+row-beside-rows-that-read-the-first	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
+row-beside-rows-that-read-the-first	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+row-beside-rows-that-read-the-first	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+row-beside-rows-that-read-the-first	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+row-beside-rows-that-read-the-first	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+row-beside-rows-that-read-the-first	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+row-beside-rows-that-read-the-first	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
+row-beside-rows-that-read-the-first	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 field-beside-formulas	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 field-beside-flags	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 first-of-few-rows-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6

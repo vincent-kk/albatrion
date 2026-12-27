@@ -79,6 +79,11 @@ const readingRowsInTwoWays = (control: 'visible' | 'active'): GrowthScenario => 
   input: write((n) => `/box/rows/${middle(n)}/b`, (i) => 1e6 + i),
 });
 
+/** Insert a row before all others, and remove it. */
+const moveRows = (root: any) => { const node = root.find('/rows'); return (i: number) => (i % 2 ? node.remove(0) : node.insert(0, { a: i })); };
+/** A field that reads the first row of `rows`, by its position. */
+const placeReader = { first: formula('/rows/0/a + 1') };
+
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
@@ -116,7 +121,12 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'branch-in-one-row': { touches: 'constant', schema: () => list(taggedRow), value: (n) => rows(n, (i) => ({ kind: i % 2 ? 'x' : 'y', a: i })), input: write((n) => `/rows/${middle(n)}/kind`, (i) => (i % 2 ? 'x' : 'y')) },
   'last-row': { touches: 'constant', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i })), input: (root) => { const node = root.find('/rows'); return (i) => (i % 2 ? node.pop() : node.push({ a: i })); } },
   'last-row-with-fragment': { touches: 'constant', schema: () => list(fragmentRow), value: (n) => rows(n, (i) => ({ k: 1, a: i })), input: (root) => { const node = root.find('/rows'); return (i) => (i % 2 ? node.pop() : node.push({ k: 1, v: 3 })); } },
-  'first-row': { touches: 'n', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i })), input: (root) => { const node = root.find('/rows'); return (i) => (i % 2 ? node.remove(0) : node.insert(0, { a: i })); } },
+  'first-row': { touches: 'n', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
+  'last-row-beside-a-place-reader': { touches: 'constant', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${n - 1}/a`, (i) => 1e6 + i) },
+  'first-row-beside-a-place-reader': { touches: 'n', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
+  'row-beside-rows-that-read-the-first': { touches: 'constant', schema: () => list({ type: 'object', properties: { a: num, d: formula('/rows/0/a + 1') } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
+  'place-read-in-a-list-that-hides': { touches: 'n', schema: () => ({ type: 'object', properties: { on: num, rows: { type: 'array', items: row, ...active('/on === 1') }, ...placeReader } }), value: (n) => rows(n, (i) => ({ a: i })), input: write(() => '/on', (i) => i % 2) },
+  'row-of-a-trimmed-list-beside-place-readers': { touches: 'n', schema: (n) => ({ type: 'object', properties: { rows: { type: 'array', items: num, options: { omitTrailingEmpty: true } }, ...keyed(n, (i) => formula(`/rows/${i} + 1`), 'd') } }), value: (n) => ({ rows: counted(n) }), input: write((n) => `/rows/${n - 1}`, (i) => 1e6 + i) },
   'field-beside-formulas': { touches: 'constant', schema: deep, value: deepValue, input: write(() => `/branch${'/next'.repeat(10)}/changed`, (i) => 1e6 + i) },
   'field-beside-flags': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { x: num, source: num, ...keyed(n, () => ({ ...num, controls: { visible: '../source === 1' } })) } }), value: (n) => ({ x: 1, source: 1, ...keyed(n, (i) => i) }), input: write(() => '/x', (i) => 1e6 + i) },
   'first-of-few-rows-beside-fields': { touches: 'constant', schema: (n) => flat(n, { list: { type: 'array', items: num } }), value: (n) => ({ ...keyed(n, (i) => i), list: sixteen }), input: (root) => { const node = root.find('/list'); return (i) => (i % 2 ? node.remove(0) : node.insert(0, -1)); } },
