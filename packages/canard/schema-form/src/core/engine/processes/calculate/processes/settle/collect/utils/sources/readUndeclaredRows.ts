@@ -18,7 +18,7 @@ export function readUndeclaredRows(
   const from = state.template[id].prefix[state.local[id]]?.length ?? 0;
   const rows = state.items[id]!.slice(from, state.members[id]);
   if (rows.length === 0) return undefined;
-  const values = rows.map((row) => state.stored[state.slot[row]]);
+  const values = rows.map((row) => state.ownRows[state.slot[row]]);
   return Array.isArray(previous) && isDeepSame(previous, values)
     ? previous
     : Object.freeze(values);

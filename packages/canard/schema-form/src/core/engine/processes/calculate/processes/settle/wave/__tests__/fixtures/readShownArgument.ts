@@ -1,15 +1,15 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
+  K_ARRAY,
+  K_OBJECT,
+} from '../../../../../structures/contract/utils/kinds/kindBits';
+import {
   ARRAY,
   CONTEXT,
   KEY,
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
-import {
-  K_ARRAY,
-  K_OBJECT,
-} from '../../../../../structures/contract/utils/kinds/kindBits';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 
 type Step = string | number;
@@ -113,12 +113,9 @@ function readHeldName(
   return isHidden ? undefined : take(record, name);
 }
 
-/** Read a row a list holds without a field, also one whose owner the open step has yet to decide. */
+/** Read the value a list has itself at a row. */
 function readHeldRow(form: FormReading, row: number): unknown {
-  const slot = form.slot[row]!;
-  const isPending =
-    form.work.rows.has(slot) && readFacts(form, row)?.selections.length === 0;
-  return form.ownRows[slot] || isPending ? form.stored[slot] : undefined;
+  return form.ownRows[form.slot[row]!];
 }
 
 /**

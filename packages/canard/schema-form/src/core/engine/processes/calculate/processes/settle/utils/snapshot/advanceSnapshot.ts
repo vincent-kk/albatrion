@@ -6,10 +6,8 @@ import { copyOccurrence } from './copyOccurrence';
  * @param state - The state between two layout steps; empties `staleOccurrences`.
  */
 export function advanceSnapshot(state: State): void {
-  const { snapshot, staleOccurrences } = state;
+  const { staleOccurrences } = state;
   for (const id of staleOccurrences.keys())
     if (id < state.live.length) copyOccurrence(state, id);
   staleOccurrences.clear();
-  snapshot.work.rows.clear();
-  for (const row of state.work.rows) snapshot.work.rows.add(row);
 }

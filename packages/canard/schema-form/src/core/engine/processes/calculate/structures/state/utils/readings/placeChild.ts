@@ -1,8 +1,7 @@
 import { VIRTUAL } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
-import { placeOwnRow } from './placeChild/placeOwnRow';
+import { readPublishedCopy } from './readPublishedCopy';
 import { readView } from './readView';
-import { showsOwnRow } from './showsOwnRow';
 
 /**
  * Give the value a container's output places for one child: its solved value as the output shows it (`readView`), or
@@ -14,9 +13,14 @@ import { showsOwnRow } from './showsOwnRow';
  * @param read - The frozen projection's local reading, when the live Solve columns are not the source.
  * @returns The placed value; undefined for a virtual group, an absent value or an omitted one.
  */
-export function placeChild(state: FormReading, child: number, read?: (child: number) => unknown): unknown {
+export function placeChild(
+  state: FormReading,
+  child: number,
+  read?: (child: number) => unknown,
+): unknown {
   if (state.kind[child] === VIRTUAL) return undefined;
-  if (!state.live[child] && showsOwnRow(state, child))
-    return placeOwnRow(state, child);
+  const own = state.ownRows[state.slot[child]];
+  if (own !== undefined && !state.live[child])
+    return readPublishedCopy(state, own);
   return readView(state, child, read ? read(child) : state.solved[child]);
 }

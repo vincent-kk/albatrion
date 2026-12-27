@@ -222,6 +222,32 @@ it.each<Case>([
     [undefined, { l: [5, 7] }, { l: [1, 2] }],
   ],
   [
+    'reads inside the object a field left behind',
+    lists(
+      object({
+        f: trace('/1/l/1/x === undefined'),
+        l: { ...list, prefixItems: [object({ x: number })] },
+      }),
+      object({ l: { ...list, items: object({ x: number }) } }),
+    ),
+    [{ l: [{ x: 7 }] }, { l: [{ x: 1 }, { x: 2 }] }],
+    [{ insert: ['/0/l', 0, { x: 5 }] }, { insert: ['', 0, null] }],
+    [undefined, { l: [{ x: 5 }, { x: 7 }] }, { l: [{ x: 1 }, { x: 2 }] }],
+  ],
+  [
+    'reads inside the list a field left behind',
+    lists(
+      object({
+        f: trace('/1/l/1/0 === undefined'),
+        l: { ...list, prefixItems: [numbers] },
+      }),
+      object({ l: { ...list, items: numbers } }),
+    ),
+    [{ l: [[7]] }, { l: [[1], [2]] }],
+    [{ insert: ['/0/l', 0, [5]] }, { insert: ['', 0, null] }],
+    [undefined, { l: [[5], [7]] }, { l: [[1], [2]] }],
+  ],
+  [
     'reads a name inside what a list has',
     lists(
       object({ f: trace('/1/v/0/x === 2'), v: list }),

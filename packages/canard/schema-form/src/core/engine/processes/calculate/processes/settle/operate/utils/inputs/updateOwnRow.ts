@@ -3,6 +3,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { commit } from '../../../commit';
 import { holdRow } from '../../../utils/install/holdRow';
+import { storeHidden } from '../../../utils/install/storeHidden';
 import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
@@ -21,6 +22,7 @@ export function updateOwnRow(state: State, row: number, value: unknown): void {
   if (state.refusedInput) return;
   beginOperation(state);
   refuseExcessDepth(state, state.template[row], 0, state.depth[row], copied);
+  storeHidden(state, row, undefined);
   holdRow(state, row, copied);
   settle(state);
   commit(state);

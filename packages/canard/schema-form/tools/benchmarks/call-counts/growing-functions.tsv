@@ -135,7 +135,6 @@ number-in-place-of-a-hidden-list	readSegments	src/core/engine/processes/calculat
 number-in-place-of-a-hidden-list	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	1
 number-in-place-of-a-hidden-list	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	1
-number-in-place-of-a-hidden-list	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	1
 number-in-place-of-a-hidden-list	(anonymous)	src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/collectInactiveChanges.ts	1
 number-in-place-of-a-hidden-list	readInactiveWork	src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/readInactiveWork.ts	1
 number-in-place-of-a-hidden-list	markPath	src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/readInactiveWork.ts	2
@@ -153,7 +152,6 @@ number-in-place-of-a-text-that-holds-a-list	isSelectedFacts	src/core/engine/proc
 number-in-place-of-a-text-that-holds-a-list	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	4
 number-in-place-of-a-text-that-holds-a-list	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	2
 number-in-place-of-a-text-that-holds-a-list	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-number-in-place-of-a-text-that-holds-a-list	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 number-in-place-of-a-text-that-holds-a-list	readInactiveWork	src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/readInactiveWork.ts	2
 number-in-place-of-a-text-that-holds-a-list	markPath	src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/readInactiveWork.ts	4
 number-in-place-of-a-text-that-holds-a-list	updateChildBlocks	src/core/engine/processes/calculate/processes/settle/collect/utils/inactive/updateOwnerEntries/updateChildBlocks.ts	2
@@ -163,7 +161,6 @@ type-read-in-one-row	sameModelValue	src/core/engine/processes/calculate/structur
 type-read-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 type-read-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 type-read-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-type-read-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 type-read-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 type-read-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 field-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
@@ -171,7 +168,6 @@ field-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/c
 field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 field-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 field-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-field-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 field-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 field-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 formula-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
@@ -179,7 +175,6 @@ formula-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures
 formula-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 formula-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 formula-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-formula-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 formula-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 formula-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 fragment-in-one-row	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
@@ -187,7 +182,6 @@ fragment-in-one-row	sameModelValue	src/core/engine/processes/calculate/structure
 fragment-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 fragment-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 fragment-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-fragment-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 fragment-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 fragment-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	2
 fragment-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
@@ -196,7 +190,6 @@ branch-in-one-row	sameModelValue	src/core/engine/processes/calculate/structures/
 branch-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 branch-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 branch-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-branch-in-one-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 branch-in-one-row	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 branch-in-one-row	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	2
 branch-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
@@ -214,7 +207,6 @@ last-row	projectOutput	src/core/engine/processes/calculate/structures/state/util
 last-row	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
 last-row	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
 last-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-last-row	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 last-row	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
 last-row	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
 last-row	get name	src/core/surface/runtime/FieldNode.ts	2
@@ -234,7 +226,6 @@ last-row-with-fragment	projectOutput	src/core/engine/processes/calculate/structu
 last-row-with-fragment	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	2
 last-row-with-fragment	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	2
 last-row-with-fragment	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-last-row-with-fragment	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 last-row-with-fragment	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	2
 last-row-with-fragment	placeSelectedChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild/placeSelectedChild.ts	2
 last-row-with-fragment	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
@@ -246,7 +237,6 @@ last-row-beside-a-place-reader	readRef	src/core/engine/processes/calculate/proce
 last-row-beside-a-place-reader	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 last-row-beside-a-place-reader	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	2
 last-row-beside-a-place-reader	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-last-row-beside-a-place-reader	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 last-row-beside-a-place-reader	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2
 row-beside-rows-that-read-the-first	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
 row-beside-rows-that-read-the-first	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
@@ -254,7 +244,6 @@ row-beside-rows-that-read-the-first	readRef	src/core/engine/processes/calculate/
 row-beside-rows-that-read-the-first	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 row-beside-rows-that-read-the-first	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 row-beside-rows-that-read-the-first	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
-row-beside-rows-that-read-the-first	isStoredWhole	src/core/engine/processes/calculate/structures/state/utils/readings/isStoredWhole.ts	2
 row-beside-rows-that-read-the-first	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	1
 field-beside-formulas	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 field-beside-flags	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6

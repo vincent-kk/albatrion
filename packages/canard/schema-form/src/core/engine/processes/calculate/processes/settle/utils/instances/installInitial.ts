@@ -6,7 +6,7 @@ import {
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
 import { clearUnplaced } from '../install/clearUnplaced';
-import { releaseRow } from '../install/releaseRow';
+import { holdRow } from '../install/holdRow';
 import { journalWrite } from '../journal/journalWrite';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
@@ -42,7 +42,13 @@ export function installInitial(
   journalWrite(state, 'stored', at);
   state.markSource(state, at);
   clearUnplaced(state, at);
-  releaseRow(state, at);
+  if (template.isUndeclared)
+    return holdRow(
+      state,
+      id,
+      removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS),
+    );
+  holdRow(state, id, undefined);
   if (kind === LEAF) {
     state.stored[at] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
     return;

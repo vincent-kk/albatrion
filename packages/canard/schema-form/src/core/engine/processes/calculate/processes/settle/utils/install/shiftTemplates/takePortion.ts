@@ -9,7 +9,6 @@ import type {
   PortionRow,
 } from '../../../../../structures/state/types/portion';
 import type { State } from '../../../../../structures/state/types/state';
-import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
 import { readOwnKeys } from '../readOwnKeys';
 
@@ -24,11 +23,7 @@ export function takePortion(state: State, item: number): Portion {
   const id = findSourceLayout(state, item);
   const source = state.stored[slot];
   const waiting = state.unplaced[slot];
-  if (
-    state.kind[id] === ARRAY &&
-    !isStoredWhole(state, id) &&
-    Array.isArray(source)
-  ) {
+  if (state.kind[id] === ARRAY && Array.isArray(source)) {
     const rows = state.items[id]!.slice(0, state.members[id]);
     return { kind: 'rows', rows: rows.map((row) => takeRow(state, row)) };
   }
@@ -51,11 +46,11 @@ export function takePortion(state: State, item: number): Portion {
  * Take what the place of a row holds: the value of the array and the original of the field apart.
  * @param state - The state; read only.
  * @param row - The row.
- * @returns Both; either can be missing.
+ * @returns Both; either can be empty.
  */
 export function takeRow(state: State, row: number): PortionRow {
-  const slot = state.slot[row];
-  if (state.ownRows[slot])
-    return { own: state.stored[slot], field: state.unplaced[slot] };
-  return { own: undefined, field: takePortion(state, row) };
+  return {
+    own: state.ownRows[state.slot[row]],
+    field: takePortion(state, row),
+  };
 }

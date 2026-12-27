@@ -6,12 +6,10 @@ import type { State } from '../../../../../structures/state/types/state';
  */
 export function restoreSnapshot(state: State): void {
   const { snapshot, work } = state;
-  for (const [id, { live, solved, listed }] of work.coveredEntries) {
+  for (const [id, { live, solved, ownRow }] of work.coveredEntries) {
     snapshot.live[id] = live;
     snapshot.solved[id] = solved;
-    if (!listed) continue;
-    snapshot.stored[id] = listed.value;
-    snapshot.ownRows[id] = true;
+    snapshot.ownRows[id] = ownRow;
   }
   work.coveredEntries.clear();
 }

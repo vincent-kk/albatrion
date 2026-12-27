@@ -1,8 +1,9 @@
 import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
-import { markChanged } from '../../../utils/cells/markChanged';
+import { readPayload } from '../../../../../structures/state/utils/readings/readPayload';
 import { holdRow } from '../../../utils/install/holdRow';
+import { storeHidden } from '../../../utils/install/storeHidden';
 
 /**
  * Give rows that got a value to their array where no declaration that applies offers a field.
@@ -16,12 +17,11 @@ export function holdOwnRows(
   read: ReadDecision,
 ): void {
   for (const row of rows) {
-    // A row the array has already may wait with an original of a field, which holding it anew would drop.
-    if (state.ownRows[state.slot[row]]) continue;
-    if (isHeldByArray(state, row, read))
-      holdRow(state, row, state.stored[state.slot[row]]);
-    // The output showed the value while nobody had it, and a field that cannot read it changes nothing itself.
-    else if (state.live[state.parent[row]]) markChanged(state, state.parent[row]);
+    const isHeld = isHeldByArray(state, row, read);
+    const value = readPayload(state, state.slot[row]);
+    // Nothing below the row is a field's source, and a field that has it leaves the array nothing to show.
+    if (isHeld) storeHidden(state, row, undefined);
+    holdRow(state, row, isHeld ? value : undefined);
   }
 }
 /** Tell whether a row still stands in its array without a field. */

@@ -122,16 +122,17 @@ export interface OccurrenceTable {
   )[];
   /**
    * Originals below an address slot that no field of the row's template reads: an undeclared field of an object, or
-   * everything below a value whose place has another type. A row that moves between the places of a tuple and the items
-   * after them brings them along, and shows them where a template declares them again. Journaled. Kind: rule state.
+   * everything below a value whose place has another type or no declaration. A row that moves between the places of a
+   * tuple and the items after them brings them along, and shows them where a template declares them again. Journaled.
+   * Kind: rule state.
    */
   readonly unplaced: (Portion | undefined)[];
   /**
-   * Whether the source stored at the slot of a row belongs to the array and to no field: no applied declaration offered
-   * the position when the value came. Such a value shows as it was written, as an undeclared key of an object does, and
-   * ends when a field appears there. Journaled. Kind: rule state.
+   * The value an array has itself at the slot of a row, beside what a field keeps there (`stored`); undefined when it has
+   * none. No applied declaration offered the position when the value came. It shows as it was written while no field
+   * does, as an undeclared key of an object, and ends when a field appears there. Journaled. Kind: rule state.
    */
-  readonly ownRows: (true | undefined)[];
+  readonly ownRows: unknown[];
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**

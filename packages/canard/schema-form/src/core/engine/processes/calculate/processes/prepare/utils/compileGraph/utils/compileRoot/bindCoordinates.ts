@@ -1,5 +1,4 @@
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import { markSource, markUndeclaredSource } from '../../../../../settle';
 import { bindEquations } from './bindEquations';
 import { bindInputLayouts } from './bindInputLayouts';
 import { bindPlacements } from './bindPlacements';
@@ -11,9 +10,6 @@ export function bindCoordinates(
   templates: readonly Graph[],
   contractGates: boolean,
 ): void {
-  root.markSource = templates.some((graph) => graph.isUndeclared)
-    ? markUndeclaredSource
-    : markSource;
   root.hasContainerDefaults = templates.some(hasContainerDefault);
   for (const graph of templates) {
     bindEquations(graph, contractGates);

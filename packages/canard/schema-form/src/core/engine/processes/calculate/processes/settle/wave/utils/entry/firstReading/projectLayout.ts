@@ -1,11 +1,8 @@
-import {
-  LEAF,
-  SELECTION,
-} from '../../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
+import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
-import { readPortion } from '../../../../utils/install/shiftTemplates/readPortion';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
 import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
@@ -20,31 +17,38 @@ import type { Layout } from './listFirstLayout';
  */
 export function projectLayout(state: State, layout: Layout): void {
   const { snapshot } = state;
-  const { live, solved, stored } = snapshot;
+  const { live, ownRows, solved, stored } = snapshot;
   const { cellQueue, coveredEntries } = state.work;
   const cover = (id: number) => {
     if (!coveredEntries.has(id))
-      coveredEntries.set(id, { live: live[id], solved: solved[id] });
+      coveredEntries.set(id, {
+        live: live[id],
+        solved: solved[id],
+        ownRow: ownRows[id],
+      });
   };
   const changed = new Set<number>();
   for (const [id, shown] of layout) {
     cover(id);
     if (typeof shown === 'boolean') live[id] = shown;
     else solved[id] = shown;
-    if (state.kind[id] !== SELECTION) changed.add(id);
-    else
-      for (const twin of state.template[id].selections!.get(state.local[id])!
-        .twins)
-        changed.add(state.instanceMap[id][twin]);
+    if (!isSelectedFacts(shown)) {
+      changed.add(id);
+      continue;
+    }
+    const map = state.instanceMap[id];
+    const { twins } = state.template[id].selections!.get(state.local[id])!;
+    for (const twin of twins) changed.add(map[twin]);
+    // A value waits at the row for its owner, which a declaration in effect makes a field.
+    const slot = state.slot[map[twins[0]]];
+    if (shown.selections.length === 0 || ownRows[slot] === undefined) continue;
+    cover(slot);
+    ownRows[slot] = undefined;
   }
   const containers = new Set<number>();
   for (const id of changed) {
     cover(id);
     const slot = state.slot[id];
-    if (live[id] && snapshot.ownRows[slot]) {
-      cover(slot);
-      showField(state, slot);
-    }
     const isLeaf = state.kind[id] === LEAF;
     if (isLeaf)
       solved[id] = live[id]
@@ -67,12 +71,4 @@ export function projectLayout(state: State, layout: Layout): void {
     solved[cell] = readCell(snapshot, cell);
   }
   enqueueChangedReaders(state, cellQueue);
-}
-/** Let a field show where a list has a value itself: the field reads its own original, or nothing where none waits. */
-function showField({ snapshot, unplaced, work }: State, slot: number): void {
-  const listed = { value: snapshot.stored[slot] };
-  work.coveredEntries.set(slot, { ...work.coveredEntries.get(slot)!, listed });
-  const original = unplaced[slot];
-  snapshot.stored[slot] = original && readPortion(original);
-  snapshot.ownRows[slot] = undefined;
 }

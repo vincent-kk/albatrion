@@ -1,5 +1,4 @@
 import type { OccurrenceTable } from './occurrenceTable';
-import type { SettlementWork } from './settlementWork';
 import type { SharedState } from './sharedState';
 import type { State } from './state';
 
@@ -30,6 +29,4 @@ export type FormReading = Omit<
   Pick<State, 'graph' | 'instrument'> & {
   readonly live: readonly boolean[];
   readonly solved: readonly unknown[];
-  /** The part of the open settlement that tells what shows: the rows an array holds itself. */
-  readonly work: Pick<SettlementWork, 'rows'>;
 };

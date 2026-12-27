@@ -2,8 +2,8 @@
 export interface PortionRow {
   /** What the list shows there itself. */
   readonly own: unknown;
-  /** What the field there holds, or held before the list had the place; undefined when no field ever did. */
-  readonly field: Portion | undefined;
+  /** What the field there holds, also one that does not show or that no declaration offers any more. */
+  readonly field: Portion;
 }
 
 /**

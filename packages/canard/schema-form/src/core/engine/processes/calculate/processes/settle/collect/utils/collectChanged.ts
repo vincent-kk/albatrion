@@ -3,6 +3,7 @@ import { isSameValueZero } from '@winglet/common-utils/lib';
 import { FLAG, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
 import type { State } from '../../../../structures/state/types/state';
+import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 
 /**
@@ -23,7 +24,7 @@ export function collectChanged(state: State): Set<number> {
   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
     const slot = touched[touchedIndex];
     const before = state.sourceBefore[touchedIndex];
-    const now = state.stored[slot];
+    const now = readPayload(state, slot);
     if (!isSameValueZero(now, before) && hasReading(state.kind[slot])) seen.add(slot);
   }
   if (!state.graph.contractGates) return seen;

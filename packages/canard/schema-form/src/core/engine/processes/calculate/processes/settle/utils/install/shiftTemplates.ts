@@ -6,8 +6,10 @@ import { retireItem } from '../instances/retireItem';
 import { notifyItems } from '../positions/notifyItems';
 import { carryFields } from './shiftTemplates/carryFields';
 import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
+import { isEmptyPortion } from './shiftTemplates/isEmptyPortion';
 import { holdRow } from './holdRow';
 import { placePortion } from './placePortion';
+import { storeHidden } from './storeHidden';
 import { readPortion } from './shiftTemplates/readPortion';
 import { takeRow } from './shiftTemplates/takePortion';
 
@@ -28,22 +30,22 @@ export function shiftTemplates(state: State, array: number, from: number) {
     const old = list[listIndex];
     if (state.template[old] === readItemTemplate(state, array, listIndex))
       continue;
-    const slot = state.slot[old];
-    const isOwn = state.ownRows[slot] === true;
-    const { field: original } = takeRow(state, old);
-    const moved = original ? readPortion(original) : state.stored[slot];
+    const { own, field } = takeRow(state, old);
+    const isEmpty = isEmptyPortion(field);
+    // The edited row brings its value to whoever has the new place; what a field keeps there goes first.
+    const moved = isEmpty ? own : readPortion(field);
     const id = createItem(state, array, moved, undefined, listIndex);
-    if (!isReservedName(state, id))
+    const isReserved = isReservedName(state, id);
+    if (!isEmpty) placePortion(state, id, field);
+    else if (!isReserved) storeHidden(state, id, undefined);
+    if (!isReserved) {
       holdRow(
         state,
         id,
-        isOwn ? state.stored[slot] : state.placeChild[old](state, old),
-        original,
+        own === undefined ? state.placeChild[old](state, old) : own,
       );
-    else if (original) {
-      placePortion(state, id, original);
-      if (!isOwn) carryFields(state, old, id);
-    }
+      state.work.rows.delete(id);
+    } else if (own === undefined) carryFields(state, old, id);
     const { arrivals } = state.work;
     if (arrivals.has(old)) arrivals.set(id, arrivals.get(old));
     arrivals.delete(old);

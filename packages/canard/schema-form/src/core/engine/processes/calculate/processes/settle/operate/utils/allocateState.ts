@@ -122,7 +122,6 @@ export function allocateState(
     stored: [],
     ownRows: [],
     members: [],
-    work: { rows: new Set() },
   };
   const state: State = { ...shared, snapshot };
   for (const [local, plan] of graph.selections ?? [])

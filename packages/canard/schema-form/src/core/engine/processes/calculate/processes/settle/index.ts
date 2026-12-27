@@ -1,7 +1,6 @@
 export { readStoredItem } from './collect';
 export { operate, refuseCallbackWrite } from './operate';
 export { markSource } from './utils/cells/markSource';
-export { markUndeclaredSource } from './utils/cells/markSource/markUndeclaredSource';
 export { evaluate } from './utils/equations/evaluate';
 export { evaluateContractGate } from './utils/equations/evaluate/evaluateContractGate';
 export { evaluateDecision } from './utils/equations/evaluate/evaluateDecision';

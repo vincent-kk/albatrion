@@ -93,6 +93,6 @@ export interface CoveredEntry {
   readonly live: boolean;
   /** The value it had. */
   readonly solved: unknown;
-  /** The value a list has at the place, where the layout shows a field instead; kept with the address slot. */
-  readonly listed?: { readonly value: unknown };
+  /** The value an array had there itself (`OccurrenceTable.ownRows`). */
+  readonly ownRow: unknown;
 }

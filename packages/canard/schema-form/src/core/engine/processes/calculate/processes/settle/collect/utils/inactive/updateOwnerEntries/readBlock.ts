@@ -18,7 +18,7 @@ export function readBlock(engineState: EngineState, state: State, owner: number,
   const live = findLiveTwin(state, child);
   if (live >= 0) return inactive.owners.get(readRef(engineState, state, live))?.entries ?? EMPTY_ARRAY;
   // A value an array holds shows in its output; only the source of a hidden field is kept out of sight.
-  if (state.ownRows[state.slot[child]]) return EMPTY_ARRAY;
+  if (state.ownRows[state.slot[child]] !== undefined) return EMPTY_ARRAY;
   const value = readKeptValue(state, child);
   if (value === undefined) return EMPTY_ARRAY;
   const path = formatPath(readSegments(engineState, state, child));

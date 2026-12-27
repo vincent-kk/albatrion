@@ -1,13 +1,12 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { findSourceChild } from '../../../../../structures/state/utils/readings/findSourceChild';
-import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { readRef } from '../../../utils/lifetimes/readRef';
 import { readSourcePair } from '../readSourcePair';
 import { keepEqualSource } from './keepEqualSource';
@@ -27,15 +26,17 @@ import { keepEqualSource } from './keepEqualSource';
  * @returns The assembled source, the same object while nothing below changed.
  */
 export function readAssembledSource(engineState: EngineState, state: State, id: number): unknown {
+  const own = state.ownRows[state.slot[id]];
+  if (own !== undefined) return own;
   const stored = state.stored[state.slot[id]];
   // Every row of a changed list is asked, so a plain value answers before its layout is looked up.
-  if (isStoredWhole(state, id) && (!state.selectionAt[id] || typeof stored !== 'object')) return stored;
+  if (state.kind[id] === LEAF && (!state.selectionAt[id] || typeof stored !== 'object')) return stored;
   const ref = readRef(engineState, state, id);
   const held = ref >= 0 ? engineState.assembled.get(ref) : undefined;
   if (held !== undefined && !engineState.staleSources.has(ref)) return held[0];
   const layout = findSourceLayout(state, id);
-  if (isStoredWhole(state, layout)) return stored;
   const kind = state.kind[layout];
+  if (kind === LEAF) return stored;
   let next: unknown = stored;
   if (kind === ARRAY && Array.isArray(stored)) {
     const items = state.items[layout]!;

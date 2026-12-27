@@ -9,7 +9,6 @@ import { isExtraKey } from './isExtraKey';
 import { isHiddenField } from './isHiddenField';
 import { readMember } from './readUnownedValue/readMember';
 import { readStep } from './readUnownedValue/readStep';
-import { showsOwnRow } from './showsOwnRow';
 
 /**
  * Read what the form shows at an address no live field owns: the value the nearest live object above it holds there, or
@@ -30,11 +29,12 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   }
   if (up < 0 || !state.live[up] || excludesContainer(state, up))
     return undefined;
-  // Any other row waits for its layout step, or its own `active` hides it.
+  // A row without a value of the array waits for its layout step, or its own `active` hides it.
   if (state.kind[up] === ARRAY)
-    return showsOwnRow(state, at)
-      ? steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]])
-      : undefined;
+    return steps.reduceRight<unknown>(
+      readMember,
+      state.ownRows[state.slot[at]],
+    );
   if (state.kind[up] !== OBJECT) return undefined;
   const key = state.template[at].key[state.local[at]];
   const record = state.stored[state.slot[up]];
