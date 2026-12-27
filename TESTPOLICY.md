@@ -51,8 +51,7 @@ The group scripts set `SCHEMA_FORM_TEST_GROUP`, which `vitest.testGroups.ts` use
 | Stage | Runs |
 | --- | --- |
 | After every edit | The part's own test files by path, for the engine `yarn test:engine src/core/engine/<path>`. |
-| A working step | The affected behavior files in every applicable project. |
-| A piece's commit | Once, just before the commit: behavior with full isolation, including `yarn test:engine --isolate` for the engine, plus workload. |
-| A landing, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group. |
+| A commit | The tests of what it changes: the affected behavior files in every applicable project. A change of calculated values also compares the affected forms with the model's answers. |
+| Before a pull request, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group, once, with full isolation, including `yarn test:engine --isolate`. |
 
-This table decides which run a product-code commit needs. The Verification Discipline in [`CLAUDE.md`](CLAUDE.md) points here and says why the run comes before the commit. CI runs every group in every tier.
+A commit does not wait for the slow groups, because waiting for them at every commit costs more time than finding a late failure once: commits hold one cause each, so the failing one can be found. The pull request does wait: it opens only after every group passed on its last commit. CI runs every group in every tier.
