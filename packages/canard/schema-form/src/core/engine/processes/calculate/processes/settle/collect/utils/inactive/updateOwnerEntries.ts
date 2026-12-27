@@ -10,7 +10,7 @@ import { updateChildBlocks } from './updateOwnerEntries/updateChildBlocks';
  * Replace the changed child blocks and retain a list whose ordered entry references still agree.
  * @param engineState - The engine with the already updated descendants' projections.
  * @param state - The committed layout and retained portions.
- * @param owner - A live container.
+ * @param owner - The object or array the children belong to, live or beside the field that shows at its address.
  * @param previous - Its preceding projection, if it had one.
  * @param children - Direct child occurrences whose contribution can differ.
  * @returns The updated nonempty projection, or undefined for an empty owner.

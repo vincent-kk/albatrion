@@ -129,7 +129,7 @@ it('warns of the unread source once while the conflict stands', () => {
   expect(warnings()).toBe(1);
 });
 
-/** Decided for the public reading, which the model does not have. The engine does not list them yet. */
+/** Decided for the public reading, which the model does not have. */
 it('lists the kept children of an object that shows another type', () => {
   const kept = { x: 1, y: 2 };
   const listed = [{ path: '/a/x', value: 1 }];
@@ -164,6 +164,58 @@ const switching = (first: Schema, second: Schema): Schema => ({
   ],
 });
 const rows = { type: 'array', items: object };
+
+it('lists the kept rows of an array that shows another type', () => {
+  const listed = [
+    { path: '/a/0', value: 1 },
+    { path: '/a/1', value: 2 },
+  ];
+  for (const schema of [formOf(array, number), formOf(number, array)]) {
+    const { root } = startSceneRun({ schema }, { on: 1, a: [1, 2] });
+    expect(root.inactiveValues).toEqual(listed);
+  }
+  const run = startSceneRun(
+    { schema: switching(array, number) },
+    { on: 1, a: [1, 2] },
+  );
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+  // The number refuses the list it gets now, so it is the source of the number and no value of a row.
+  write(run, '', { on: 2, a: [5] });
+  expect(run.root.inactiveValues).toEqual([]);
+  expect(run.root.find('/a')?.source).toEqual([5]);
+  write(run, '', { on: 1, a: [1, 2] });
+  expect(run.root.inactiveValues).toEqual([]);
+  // The rows were hidden with their list, so none of them changes as the number appears.
+  write(run, '/on', 0);
+  expect(run.root.inactiveValues).toEqual([{ path: '/a', value: [1, 2] }]);
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+});
+
+it('lists a child that was hidden before its object showed another type', () => {
+  const schema = switching(
+    {
+      type: 'object',
+      properties: { x: { ...number, controls: { active: '/show === 1' } } },
+    },
+    number,
+  );
+  const run = startSceneRun(
+    {
+      schema: {
+        ...schema,
+        properties: { on: number, show: number },
+      },
+    },
+    { on: 1, show: 1, a: { x: 1 } },
+  );
+  const listed = [{ path: '/a/x', value: 1 }];
+  write(run, '/show', 0);
+  expect(run.root.inactiveValues).toEqual(listed);
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+});
 
 it('shows the present rows in the source of an array that shows another type', () => {
   const plain = startSceneRun(

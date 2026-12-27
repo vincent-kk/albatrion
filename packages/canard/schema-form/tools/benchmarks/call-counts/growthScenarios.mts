@@ -113,6 +113,7 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'few-rows-in-place-of-a-number-beside-fields': { touches: 'constant', schema: (n) => flat(n, replacing({ type: 'array', items: gatedRow })), value: (n) => ({ ...keyed(n, (i) => i), ...numbered }), input: replace(gatedRows(4)) },
   'number-in-place-of-a-hidden-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 2, place: counted(n) }), input: (root) => { const node = root.find('/phase'); node.setValue(0); return (i) => node.setValue(i % 2); } },
   'number-in-place-of-a-text-that-holds-a-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 3, place: counted(n) }), input: write(() => '/phase', (i) => (i % 2 ? 1 : 3)) },
+  'field-beside-a-number-that-hides-a-list': { touches: 'constant', schema: () => ({ ...taking, properties: { phase: num, side: num } }), value: (n) => ({ phase: 1, side: 0, place: counted(n) }), input: write(() => '/side', (i) => 1e6 + i) },
   'flags-read-rows-in-two-ways': readingRowsInTwoWays('visible'),
   'conditions-read-rows-in-two-ways': readingRowsInTwoWays('active'),
   'type-read-in-one-row': { touches: 'constant', schema: () => list({ type: 'object', properties: { a: num, h: { ...num, default: 1, ...active("typeof ../a === 'number'") } } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => (i % 2 ? undefined : 1)) },

@@ -510,7 +510,9 @@ describe('settle commit', () => {
     );
     expect(root.__childrenByName__?.group?.blueprintNode.kind).toBe('string');
     expect(hasRetainedSlotOwnSource(root, '/group', 'object')).toBe(false);
-    expect(readInactiveValuesAt(root, '')).toEqual([]);
+    expect(readInactiveValuesAt(root, '')).toEqual([
+      { path: '/group/leaf', value: 'kept' },
+    ]);
     writeSettlementFixture(
       root.__childrenByName__!.kind,
       'a',

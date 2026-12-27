@@ -9,7 +9,6 @@
 
 | 이름 | 입력과 모델의 결과 | 엔진의 결과 | 나온 비율 |
 | --- | --- | --- | --- |
-| `children-of-an-object-shown-as-another-type` (모델에 없습니다. 시험은 `settle.type-conflict-values.test.ts`의 "lists the kept children of an object that shows another type") | 객체가 보관하던 자식의 값은 필드가 다른 타입을 보이는 동안 `inactiveValues`에 나옵니다. 선언의 순서와 관계없고, 충돌 없이 타입만 바뀔 때도 같습니다. | 충돌에서 객체 선언이 뒤에 있거나 타입만 바뀌면 `inactiveValues`에도 `source`에도 나오지 않습니다. 값은 남아 있어 객체가 다시 보이면 돌아옵니다. | 묶음에 없는 모양입니다 |
 | `terminals 53` (정답표의 무작위 폼) | 폼이 열립니다. | `union`으로 거부해야 할 폼에 타입을 적으라는 오류를 냅니다. 객체와 숫자를 함께 받는 `p` 아래에서 조각이 `s`에 `options.terminal`만 적은 모양입니다. | terminals 5,613개 중 21개 |
 | `formula-in-rows-of-a-list-that-loses-its-value` | 숨은 채 값을 가지고 있던 배열이 켜지며 그 값을 잃어도, 그 단계가 고른 행의 계산식은 한 번 더 관측합니다. 그 결과를 쓰는 일은 지금 있는 길이에서 멈추므로 행은 생기지 않고, 배열은 `[]`가 됩니다. `omitEmpty: false`이면 전체 값에도 `[]`가 나옵니다. | 배열의 값이 없습니다. 배열이 값을 잃을 때 행도 함께 없어지므로 행의 계산식을 관측하지 않습니다. | enterings 3,000개 중 3개. 대부분 필드의 값만 다르고 전체 값은 같습니다 |
 | 가상 그룹의 `resetSubtree` (모델에 없습니다. 그룹을 여는 단계에서 시험을 더합니다) | 그룹의 구성원이 불러온 값으로 돌아갑니다. `{a:'x',k:2,z:1}`로 열고 그룹에 `['q',3]`을 쓴 뒤 되돌리면 `['x',2]`입니다. | `['q',3]`이 남고, 되돌렸다는 알림만 갑니다. 그룹의 `children`도 비어 있습니다. | 그룹은 대부분 `virtualGroup`으로 거부하고, `inject`가 있는 일부 폼에서만 열립니다 |

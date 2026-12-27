@@ -348,7 +348,7 @@ it('keeps the source of a hidden child while its owner has another type', () => 
   run.advance({ path: '/show', value: false });
   expect(run.reference().readings.get('/v/x')?.keptSource).toBe('discard');
   run.advance({ path: '/kind', value: 'b' });
-  expect(run.root.inactiveValues).toEqual([]);
+  expect(run.root.inactiveValues).toEqual([{ path: '/v/x', value: 'discard' }]);
   run.advance({ path: '/kind', value: 'a' });
   run.advance({ path: '/show', value: true });
   expect(run.root.find('/v/x')?.value).toBe('discard');
