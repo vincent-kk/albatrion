@@ -42,7 +42,7 @@
 | 고칠 것 | 근거 |
 | --- | --- |
 | 한 행 안의 배열 전체를 읽으면 다른 행의 배열도 출력을 만드는 것 | `produced`가 인스턴스가 아니라 템플릿의 표시입니다([검토](../05-speed/records/inputs/step-01-undo-cost/report.md)). |
-| 끝난 행이 보이던 것을 따로 적는 기록(`retired`) | 스냅숏에서 읽을 수 있습니다([검토](../04-code-quality/records/inputs/step-01-reviews/review-structure-end.md) 3절). |
+| 조건이 `omitTrailingEmpty`를 바꿀 때의 출력의 참조 | 보이는 값이 그대로여도 새 객체가 됩니다. `keepOutput`이 앞의 배열을 지금 설정으로 잘라 견주기 때문입니다. 값은 맞습니다. |
 
 ## 통과 조건
 
