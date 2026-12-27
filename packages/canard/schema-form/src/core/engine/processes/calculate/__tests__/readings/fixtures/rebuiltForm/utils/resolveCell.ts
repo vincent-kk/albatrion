@@ -14,9 +14,9 @@ export interface CellResolution {
 
 /**
  * Follow the address of a position cell from its list, one step at a time: a position leads to the row that stands
- * there, a name to the field some declaration of the place has under it. The value at the end depends on every place on
- * the way. A list says itself when another row stands at a position, so it is read as a value only where the way ends at
- * it or where its output can leave the row out.
+ * there, a name to the field some declaration of the place has under it. A list on the way says itself when another row
+ * stands at a position. Any other change on the way that reaches the value at the end reaches the last place too, so
+ * only that place is read as a value, and the list whose output can leave its row out.
  * @param state - The settled form; read only.
  * @param map - The instance of the cell.
  * @param address - The compiled address.
@@ -36,7 +36,10 @@ export function resolveCell(
     const next = step === undefined ? undefined : enter(state, at, step);
     if (next !== undefined) places.push(next);
     if (typeof step === 'number') watched.push([state.slot[at]!, step]);
-    if (typeof step !== 'number' || next === undefined || address.trims)
+    if (
+      next === undefined ||
+      (address.trims && index === address.path.length - 1)
+    )
       read.add(state.slot[at]!);
   }
   return { places, watched, read: [...read] };

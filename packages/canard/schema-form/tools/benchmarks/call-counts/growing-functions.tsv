@@ -233,3 +233,11 @@ watchers-beside-subscribers	sameModelValue	src/core/engine/processes/calculate/s
 watchers-beside-subscribers	(anonymous)	src/core/engine/processes/dispatch/utils/chain/utils/compareDocumentOrder.ts	2
 context-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 few-rows-in-place-of-a-number-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+extra-key-beside-place-readers	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
+extra-key-beside-place-readers	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	8
+extra-key-beside-place-readers	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+extra-key-beside-place-readers	readChildren	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	4
+extra-key-beside-place-readers	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readChildren.ts	4
+extra-key-beside-place-readers	admitSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/admitSubtree.ts	4
+extra-key-beside-place-readers	diffLifetimes	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/diffLifetimes.ts	4
+extra-key-beside-place-readers	listPreviousSubtree	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/listPreviousSubtree.ts	4

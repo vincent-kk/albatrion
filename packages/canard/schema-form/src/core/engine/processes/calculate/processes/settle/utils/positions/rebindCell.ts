@@ -6,8 +6,9 @@ import { toggleWatch } from './rebindCell/utils/toggleWatch';
 import { walkCell } from './walkCell';
 
 /**
- * Register a position cell at every place its address passes now: a list tells it when another row stands at the
- * position, any other place when what it shows changes. The cell is then queued to be read again.
+ * Register a position cell along the way its address takes now. Each list on it tells the cell when another row stands at
+ * the position. What shows is told by the last place alone, and by a list whose output can leave that row out: a change
+ * above that reaches the value there reaches the place too. The cell is then queued to be read again.
  * @param state - The state; changes `watch`, `extReaders`, `chain` and the queue, journaled.
  * @param cell - A position cell occurrence.
  */
@@ -19,7 +20,7 @@ export function rebindCell(state: State, cell: number): void {
     const at = state.slot[places[index]];
     const step = path[index];
     if (typeof step === 'number') toggleWatch(state, at, step, cell, isOn);
-    if (typeof step !== 'number' || index === places.length - 1 || trims)
+    if (index === places.length - 1 || (trims && index === path.length - 1))
       toggleReader(state, at, cell, isOn);
   };
   let from = 0;
