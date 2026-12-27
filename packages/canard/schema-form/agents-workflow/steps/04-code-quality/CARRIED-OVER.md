@@ -17,7 +17,6 @@
 
 ## 3. 배치와 이름
 
-- `divideLoaded/takeMatching.ts`를 쓰는 곳은 `divideLeaving`, `followLayout`, `grantEntries`이고, `isDeclaredPlace.ts`를 쓰는 곳은 `divideLoaded`뿐입니다. 둘의 자리를 바꿉니다. `takeMatching(loaded, () => true)`는 모두 꺼낸다는 뜻이므로 그 이름의 함수로 둡니다.
 - `structure/relive/`의 `isAdmitted`, `isEligible`, `recordFlip`은 `isLiveAt`과 `revealScope`도 씁니다. `structure/` 바로 아래로 올립니다. `entry/parkPortions.ts`는 `structure/relive.ts`만 쓰며 `structure`가 `entry`를 부르는 유일한 자리이므로 `structure/relive/`로 내립니다.
 - `tuplesAgree`가 비교와 기억을 함께 합니다. 두 객체의 답을 찾거나 계산하는 부분을 내리고, 안쪽 표를 `Map`으로 바꿉니다. 표 전체를 정착의 끝에 버리므로 `WeakMap`일 까닭이 없습니다.
 - `publishInactiveRoot`는 루트가 꺼질 수 있다고 읽힙니다. 루트는 꺼지지 않으므로 "아직 루트가 없음"을 말하는 이름으로 바꿉니다.
@@ -26,9 +25,6 @@
 
 ## 4. 검사의 코드
 
-- `boundaryAnswers.workload.test.ts`의 `DEFERRED`는 폼의 이름만 고정합니다. 목록의 폼이 다른 입력이나 다른 자리에서 새로 틀려도 알 수 없으므로 입력의 번호와 자리도 고정합니다.
 - 모델 도구는 순환을 증명하지 않고 파동 24개와 64개의 두 한도로 짐작합니다(`model-worker.mjs`). 파동은 앞의 프레임만으로 정해지므로, 같은 프레임이 다시 나오는지 견주면 둘째 한도와 60초 제한이 필요 없습니다.
 - `compareStep.ts`의 `runSettled`는 첫 실패만 확인하고 돌아갑니다. 03에서 참조 구현과 함께 지우지 않으면, 같은 입력의 다른 실패와 타입 충돌도 확인하게 합니다.
-- `growthScenarios.mts`의 `flags-read-rows-in-two-ways`와 `conditions-read-rows-in-two-ways`는 제어 이름만 다른 같은 폼입니다. 도우미 하나로 만듭니다.
-- `manyRows.workload.test.ts`의 "of numbers"는 지키는 결함이 없습니다. 지우거나 지킬 것을 정합니다. `leavingValues.test.ts`의 "a value the form opens with"는 여는 일과 되돌리는 일로 나눕니다.
 - 지워도 달라지는 시험이 없던 조건의 목록이 [판정의 검토](records/inputs/step-01-reviews/review-soundness-gate.md) 3절에 있습니다. 컴파일에 관한 것은 [02로 넘어온 일](../02-gates-with-injection-and-recursion/CARRIED-OVER.md)에 있고, 여기서는 `observeFormula.ts`의 입력 재사용과 `!isRetry`, `collectInactiveChanges.ts`의 첫 루트 분기를 봅니다.
