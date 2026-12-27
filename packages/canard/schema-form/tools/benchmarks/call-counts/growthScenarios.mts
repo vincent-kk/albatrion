@@ -68,6 +68,9 @@ const gatedRows = (n: number) => Array.from({ length: n }, (_, i) => ({ p: i, v:
 /** A number at a place that a list or a text takes in other phases; the place holds a list no expression reads. */
 const taking = { type: 'object', properties: { phase: num }, allOf: [{ ...active('/phase === 1'), properties: { place: num } }, { ...active('/phase === 2'), properties: { place: { type: 'array', items: num } } }, { ...active('/phase === 3'), properties: { place: { type: 'string' } } }] };
 const counted = (n: number) => Array.from({ length: n }, (_, i) => i);
+/** A text whose output is the same without a value and with an empty one. */
+const quietText = { type: 'string', options: { omitEmpty: true } };
+const writeQuietly = (address: string): GrowthScenario['input'] => (root) => { const node = root.find(address); return (i) => node.setValue(i % 2 ? undefined : ''); };
 
 const mergeOne = (key: string) => (root: any, _: number, merge: number) => (i: number) => root.setValue({ [key]: 1e6 + i }, merge);
 
@@ -126,6 +129,8 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'first-row-beside-a-place-reader': { touches: 'n', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
   'row-beside-rows-that-read-the-first': { touches: 'constant', schema: () => list({ type: 'object', properties: { a: num, d: formula('/rows/0/a + 1') } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'place-read-in-a-list-that-hides': { touches: 'n', schema: () => ({ type: 'object', properties: { on: num, rows: { type: 'array', items: row, ...active('/on === 1') }, ...placeReader } }), value: (n) => rows(n, (i) => ({ a: i })), input: write(() => '/on', (i) => i % 2) },
+  'quiet-field-beside-readers-of-many-rows': { touches: 'constant', isUnchanged: true, schema: () => ({ type: 'object', properties: { x: quietText, anchor: { type: 'array', items: num }, rows: { type: 'array', items: { type: 'object', properties: { d: formula('/x === undefined ? (/anchor/0) + 1 : 2') } } } } }), value: (n) => ({ anchor: [3], rows: counted(n).map((v) => ({ v })) }), input: writeQuietly('/x') },
+  'quiet-field-beside-a-place-reader-and-many-rows': { touches: 'constant', isUnchanged: true, schema: () => ({ type: 'object', properties: { outer: { type: 'array', items: { type: 'object', properties: { x: quietText, inner: { type: 'array', items: { type: 'object', properties: { d: formula('../../../x === undefined ? 1 : 2') } } } } } }, d: formula('/outer/0/x === undefined ? 1 : 2') } }), value: (n) => ({ outer: [{ inner: counted(n).map((v) => ({ v })) }] }), input: writeQuietly('/outer/0/x') },
   'extra-key-beside-place-readers': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { outer: { type: 'array', items: { type: 'object', properties: { inner: { type: 'array', items: { type: 'object', properties: { v: num } } } } } }, ...keyed(n, (i) => formula(`/outer/0/inner/${i}/v + 1`), 'd') } }), value: (n) => ({ outer: [{ inner: counted(n).map((v) => ({ v })) }] }), input: (root, _, merge) => { const node = root.find('/outer/0'); return (i) => node.setValue({ tag: 1e6 + i }, merge); } },
   'row-of-a-trimmed-list-beside-place-readers': { touches: 'n', schema: (n) => ({ type: 'object', properties: { rows: { type: 'array', items: num, options: { omitTrailingEmpty: true } }, ...keyed(n, (i) => formula(`/rows/${i} + 1`), 'd') } }), value: (n) => ({ rows: counted(n) }), input: write((n) => `/rows/${n - 1}`, (i) => 1e6 + i) },
   'field-beside-formulas': { touches: 'constant', schema: deep, value: deepValue, input: write(() => `/branch${'/next'.repeat(10)}/changed`, (i) => 1e6 + i) },

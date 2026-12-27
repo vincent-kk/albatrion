@@ -59,6 +59,15 @@ export function listReaderDifferences(
         sort(readers.get(id) ?? []),
       ),
       ...listDifference(
+        'cells among the readers of ' + id,
+        sort(state.extReaders[id]?.cells ?? []),
+        sort(
+          [...(readers.get(id) ?? [])].filter(
+            (reader) => state.kind[reader] === CELL,
+          ),
+        ),
+      ),
+      ...listDifference(
         'cells that pass ' + id,
         listWatches(state, id).sort(),
         (watches.get(id) ?? []).sort(),

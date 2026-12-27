@@ -1,6 +1,9 @@
 import { SNAPSHOT_COLUMNS } from '../../structures/state/constants/snapshotColumns';
 import type { EngineState } from '../../structures/state/types/engineState';
-import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
+import {
+  type ExternalReaders,
+  OCCURRENCE_COLUMNS,
+} from '../../structures/state/types/occurrenceTable';
 import type { State } from '../../structures/state/types/state';
 import {
   isDefinition,
@@ -89,6 +92,8 @@ const COUNTERS = [
 /** Copy containers and collections; keep every other value, definitions and compiled entries included, by identity. */
 function copy(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(copy);
+  if (isExternalReaders(value) && value.cells)
+    return [new Set(value), new Set(value.cells)];
   if (value instanceof Set) return value.size ? new Set(value) : undefined;
   if (value instanceof Map)
     return new Map([...value].map(([key, entry]) => [key, copy(entry)]));
@@ -317,4 +322,8 @@ export function listFormDifferences(
       differences.push('engineState.' + name);
   }
   return differences;
+}
+/** Tell whether an entry holds readers, whose position cells are listed a second time. */
+function isExternalReaders(value: unknown): value is ExternalReaders {
+  return value instanceof Set && 'cells' in value;
 }

@@ -1,6 +1,5 @@
 import {
   ARRAY,
-  CELL,
   LEAF,
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
@@ -29,8 +28,7 @@ export function compareAddress(
   if (seen.has(slot)) return;
   seen.add(slot);
   // A position cell keeps what it read and compares that itself.
-  for (const reader of state.extReaders[slot] ?? [])
-    if (state.kind[reader] === CELL) enqueue(state, reader);
+  for (const cell of state.extReaders[slot]?.cells ?? []) enqueue(state, cell);
   const live = findLiveTwin(state, slot);
   if (staysField(state, slot, live)) {
     if (!Object.is(readOutput(state.snapshot, live), readOutput(state, live)))
