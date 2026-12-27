@@ -55,31 +55,39 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
 };
 
-/** Forms whose answer the engine does not give yet, by cause: a name of KNOWN-DEFECTS.md (step 02 or 03). */
-const DEFERRED: Record<string, readonly string[]> = {
-  'row-inserted-before': ['recursive/row-inserted-before'],
-  'same-reference': ['same-reference/position', 'same-reference/sibling'],
-  'formula-in-rows-of-a-list-that-loses-its-value': [
-    'row-law/row-template/converted/1',
-    'row-law/formula-signal/converted/5',
-    'row-law/fragment-extra/raw/5',
-    'row-law/context/missing/3',
-    'row-law/default-signal/key/3',
-    'row-law/row-template/outside/3',
-    'row-law/minimal/fallback/2',
-    'row-law/empty-before/raw/0',
-    'row-law/switch-default/missing/0',
-    'row-law/empty-before/spare/1',
-    'row-law/switch-default/outside/1',
-    'row-law/random/missing/33',
-    'row-law/random/outside/108',
-    'row-law/random/raw/277',
-    'wake-review/review 26',
-    'wake-review/review 953',
-    'wake-review/review 1011',
-  ],
+/**
+ * Forms whose answer the engine does not give yet, with the first place where it differs, by cause: a name of
+ * KNOWN-DEFECTS.md (step 02 or 03).
+ */
+const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
+  'row-inserted-before': {
+    'recursive/row-inserted-before': 'input 1 /d',
+  },
+  'same-reference': {
+    'same-reference/position': 'input 1 /r/1/d',
+    'same-reference/sibling': 'input 1 /r/1/d',
+  },
+  'formula-in-rows-of-a-list-that-loses-its-value': {
+    'row-law/row-template/converted/1': 'input 1 /a/1/l',
+    'row-law/formula-signal/converted/5': 'input 1 /l',
+    'row-law/fragment-extra/raw/5': 'input 1 /l',
+    'row-law/context/missing/3': 'input 1 /l',
+    'row-law/default-signal/key/3': 'input 1 /l',
+    'row-law/row-template/outside/3': 'input 1 /a/1/l',
+    'row-law/minimal/fallback/2': 'input 1 /l',
+    'row-law/empty-before/raw/0': 'input 1 /l',
+    'row-law/switch-default/missing/0': 'input 0 /l',
+    'row-law/empty-before/spare/1': 'input 1 /l',
+    'row-law/switch-default/outside/1': 'input 0 /l',
+    'row-law/random/missing/33': 'input 1 /b',
+    'row-law/random/outside/108': 'input 1 /b',
+    'row-law/random/raw/277': 'input 1 /b',
+    'wake-review/review 26': 'input 2 /d',
+    'wake-review/review 953': 'input 1 /d',
+    'wake-review/review 1011': 'input 1 /d',
+  },
 };
-const DEFERRED_NAMES = Object.values(DEFERRED).flat();
+const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
 
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];
@@ -90,7 +98,7 @@ const ORIGINS = [...new Set(ANSWERS.map(({ name }) => readOrigin(name)))];
 it('names only origins and forms the table holds', () => {
   const names = new Set(ANSWERS.map(({ name }) => String(name)));
   expect(names.size).toBe(ANSWERS.length);
-  expect(DEFERRED_NAMES.filter((name) => !names.has(name))).toEqual([]);
+  expect(DEFERRED_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
   expect(
     Object.keys(REFUSED).filter((origin) => !ORIGINS.includes(origin)),
   ).toEqual([]);
@@ -110,17 +118,10 @@ it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
         `input ${verdict.index} ${verdict.error ?? verdict.path}`,
       );
   }
-  expect({
-    noLongerDifferent: DEFERRED_NAMES.filter(
-      (name) => readOrigin(name) === origin && !different.has(name),
+  expect({ different: Object.fromEntries(different), refused }).toEqual({
+    different: Object.fromEntries(
+      DEFERRED_PLACES.filter(([name]) => readOrigin(name) === origin),
     ),
-    newlyDifferent: [...different]
-      .filter(([name]) => !DEFERRED_NAMES.includes(name))
-      .map(([name, place]) => `${name}: ${place}`),
-    refused,
-  }).toEqual({
-    noLongerDifferent: [],
-    newlyDifferent: [],
     refused: REFUSED[origin] ?? {},
   });
 });
