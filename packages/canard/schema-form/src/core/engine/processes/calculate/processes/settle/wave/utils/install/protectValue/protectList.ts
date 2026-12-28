@@ -5,8 +5,7 @@ import { joinHeld } from '../joinHeld';
 /**
  * Keep the protected rows of an array, and its length when the array itself is protected. Without that, the proposal
  * decides the length, but no protected row is cut off.
- * @param state - The state; reads the items and `heldAt`, and notes the length the rule asked for in `writtenExtents`:
- *   another write of the wave to a later position is void, also when protected rows stay there.
+ * @param state - The state; reads the items and `heldAt`.
  * @param id - A live array.
  * @param value - The proposal.
  * @param protect - Applied to each row and its proposed value.
@@ -22,7 +21,6 @@ export function protectList(
   const isHeld = state.heldAt[slot] === state.operation;
   if (isHeld && state.stored[slot] === null) return null;
   const proposed: readonly unknown[] = Array.isArray(value) ? value : [];
-  state.work.writtenExtents.set(id, proposed.length);
   const items = state.items[id]!;
   const count = state.members[id];
   const rows: unknown[] = [];

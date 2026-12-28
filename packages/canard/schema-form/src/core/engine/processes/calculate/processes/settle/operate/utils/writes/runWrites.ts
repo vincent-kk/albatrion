@@ -1,8 +1,11 @@
+import { removeUndefined } from '@winglet/common-utils/object';
+
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
 import { forgetParked } from '../../../utils/install/forgetParked';
 import { installAt } from '../../../utils/install/installAt';
-import { writeOwnKey } from '../../../utils/install/writeOwnKey';
+import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { settle } from '../settle';
 import { beginOperation } from './beginOperation';
 import { openObject } from './runWrites/openObject';
@@ -48,7 +51,9 @@ function installWrite(state: State, write: FieldWrite): void {
   const { target } = write;
   if (write.kind === 'object') return openObject(state, target);
   if (write.kind === 'key')
-    return writeOwnKey(state, target, write.key, write.value);
+    return writeOwnKeys(state, target, [
+      [write.key, removeUndefined(write.value, COPY_REMOVE_UNDEFINED_OPTIONS)],
+    ]);
   installAt(state, target, write.value, 'input');
   if (write.kind === 'patched') forgetPortions(state, target);
 }

@@ -3,6 +3,7 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { joinHeld } from './joinHeld';
 import { protectList } from './protectValue/protectList';
 import { protectRecord } from './protectValue/protectRecord';
 
@@ -25,5 +26,10 @@ export function protectValue(
   if (state.kind[id] === OBJECT)
     return protectRecord(state, id, value, protectValue);
   const slot = state.slot[id];
-  return state.heldAt[slot] === state.operation ? state.stored[slot] : value;
+  if (state.heldAt[slot] !== state.operation) return value;
+  // What a rule added inside the value in an earlier wave is not protected.
+  return joinHeld(
+    state.work.heldRecords.get(slot) ?? state.stored[slot],
+    value,
+  );
 }

@@ -12,6 +12,15 @@ it.each([
   ['a key that has the value already', { '/o/k': 1 }, []],
   ['a row that has the value already', { '/l/0': 1 }, []],
   ['a position no list has', { '/l/3': 5 }, []],
+  ['a value and then the one that stood there', { '/a': 5, './../a': 1 }, []],
+  ['one key twice', { '/o/k': 5, './../o/k': 6 }, ['/o/k']],
+  ['a list and then a row of it', { '/l': [2, 3], '/l/1': 5 }, ['/l', '/l/1']],
+  ['a row and then the list', { '/l/0': 5, '/l': [2, 3] }, ['/l']],
+  [
+    'two keys of an object, one with its own value',
+    { '/o/k': 1, '/o/t': 2 },
+    ['/o/t'],
+  ],
 ])('a handler that writes %s names what it changed', (_, writes, touched) => {
   const form = mount(
     compileForm({

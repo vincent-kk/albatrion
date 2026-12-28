@@ -18,6 +18,15 @@ const setGo = (value: number): OperationInput => ({
 });
 const NAMED = { '/t': 5, '/box/t': 5, '/box/k/u': 5, '/rows/0/t': 5 };
 const EMPTY = { '/none/t': 5, '/none/k/u': 5 };
+const MET = {
+  '/box': { a: 4, k: { v: 1 } },
+  '/box/k/v': 5,
+  '/rows': [{ a: 2 }, { t: {} }],
+  '/rows/1/t/u': 6,
+  '/rows/9/t': 7,
+  '/none': undefined,
+  '/none/a': 8,
+};
 const LISTS = { '/list': [7, { v: 8 }, 9], '/list/1/t': 5, '/list/0': 6 };
 
 /** `go` at 1 writes; at 2 it also starts a count that never ends, so the whole input is given up after the writes. */
@@ -27,6 +36,7 @@ it.each<[string, Record<string, unknown>]>([
   ['such a name in an object without a value', EMPTY],
   ['a list without items and its rows', LISTS],
   ['a number that becomes an object', { '/box/a/t': 5 }],
+  ['fields, keys and rows that meet', { ...MET }],
   ['a position no list has', { '/rows/9/a': 5, '/k/3': 5, '/none/l/0': 5 }],
 ])(
   'an input given up after a handler wrote %s leaves nothing, and the next one starts from there',

@@ -1,25 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import { fireHandler } from './fixtures/fireHandler';
+import { type WriteCase, settleWrite } from './fixtures/settleWrite';
 
 const number = { type: 'number' };
-type Case = [
-  title: string,
-  properties: Readonly<Record<string, unknown>>,
-  initial: object,
-  write: Readonly<Record<string, unknown>>,
-  output: object,
-  first?: 'load',
-];
-const settle = (...[, properties, initial, write, output, first]: Case) => {
-  const { error, ...form } = fireHandler(properties, initial, write, first);
-  expect(error).toBeUndefined();
-  expect(form.output).toEqual(output);
-};
 
 /** Every output is the answer of the Lean model. */
 describe('a row no declaration makes a field, in a list a handler gives', () => {
-  it.each<Case>([
+  it.each<WriteCase>([
     [
       'to a list without items',
       { rows: { type: 'array' } },
@@ -87,5 +75,51 @@ describe('a row no declaration makes a field, in a list a handler gives', () => 
       { rows: [1, { b: 1, c: 7 }, { b: 2 }] },
       'load',
     ],
-  ])('has its value %s', settle);
+  ])('has its value %s', settleWrite);
+});
+
+/** A rule changes the rows it finds; only rows past the end are new. A position written after the list edits the proposal. */
+describe('the rows of a list a handler writes', () => {
+  const row = { type: 'object', properties: { a: number } };
+  it.each<[string, unknown, object, isNew: boolean[]]>([
+    [
+      'given whole',
+      { '/rows': [{ a: 7 }, { a: 8 }, { a: 9 }] },
+      [{ a: 7 }, { a: 8 }, { a: 9 }],
+      [false, false, true],
+    ],
+    [
+      'given whole, then at a position',
+      { '/rows': [{ a: 7 }, { a: 8 }, { a: 9 }], '/rows/2/a': 5 },
+      [{ a: 7 }, { a: 8 }, { a: 5 }],
+      [false, false, true],
+    ],
+    [
+      'emptied, then given',
+      [
+        ['/rows', []],
+        ['/rows', [{ a: 7 }, { a: 8 }]],
+      ],
+      [{ a: 7 }, { a: 8 }],
+      [false, false],
+    ],
+    [
+      'written at a position',
+      { '/rows/1/a': 5, '/rows/0/t': 6 },
+      [{ a: 1, t: 6 }, { a: 5 }],
+      [false, false],
+    ],
+  ])('keep their nodes when %s', (_, write, output, isNew) => {
+    const properties = { rows: { type: 'array', items: row } };
+    const initial = { rows: [{ a: 1 }, { a: 2 }] };
+    const { root } = fireHandler(properties, initial, write, 'none');
+    const nodes = [0, 1].map((at) => root.find(`/rows/${at}`));
+    const fields = [0, 1].map((at) => root.find(`/rows/${at}/a`));
+    root.find('/go')!.setValue(1);
+    expect(root.find('/rows')!.outputValue).toEqual(output);
+    expect(
+      isNew.map((_, at) => root.find(`/rows/${at}`) !== nodes[at]),
+    ).toEqual(isNew);
+    expect([0, 1].map((at) => root.find(`/rows/${at}/a`))).toEqual(fields);
+  });
 });

@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
 
 /**
@@ -20,7 +20,7 @@ export function joinHeld(brought: unknown, proposed: unknown): unknown {
       );
     return joined;
   }
-  if (Array.isArray(brought) && Array.isArray(proposed))
+  if (isArray(brought) && isArray(proposed))
     return Array.from(brought, (row, index) => joinHeld(row, proposed[index]));
   return brought;
 }
