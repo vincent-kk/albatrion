@@ -64,6 +64,32 @@ describe('a form that refers to itself', () => {
     ]);
   });
 
+  it('gives a formula that reads a recursive property as a whole what is written below it', () => {
+    const next = { $ref: '#/$defs/row' };
+    const { root } = replayInputs(
+      {
+        type: 'object',
+        properties: {
+          top: next,
+          seen: {
+            type: 'number',
+            controls: { derived: '((/top/next) || {}).x' },
+          },
+        },
+        $defs: {
+          row: {
+            type: ['object', 'null'],
+            properties: { x: { type: 'number' }, next },
+          },
+        },
+      } as AuthoredSchema,
+      { top: { next: { x: 2, next: null } } },
+      [{ set: ['/top/next/x', 8] }],
+    );
+    expect(root.find('/top/next/x')?.value).toBe(8);
+    expect(root.find('/seen')?.value).toBe(8);
+  });
+
   /** An object that ends its recursion with null, below two names. */
   const node = {
     type: ['object', 'null'],

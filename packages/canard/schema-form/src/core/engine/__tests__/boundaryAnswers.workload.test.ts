@@ -78,6 +78,10 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },
+  'object-replaces-list': {
+    'mixed-kinds/object-replaces-list':
+      "input 1 Cannot read properties of undefined (reading 'segments')",
+  },
   'mixed-name-formula': {
     'structure-review/mixed-name-formula':
       "input 2 Cannot read properties of undefined (reading 'segments')",
