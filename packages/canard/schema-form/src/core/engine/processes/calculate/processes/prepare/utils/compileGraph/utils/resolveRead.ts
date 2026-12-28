@@ -58,6 +58,9 @@ export function resolveRead(
       return owner === unit
         ? contextSlot
         : bindOuterRead(unit, owner, contextSlot, true);
+    // The first enclosing template need not declare a name that another parent supplies.
+    if (stepIndex === 0 && !readGate && !isAbsolute && crossesRecursion(unit, owner))
+      return bindRecursiveRead(unit, { host, read });
     const throughShell =
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
@@ -65,8 +68,6 @@ export function resolveRead(
     // A step at an array is a position (`GraphInput` may spell it as a string, as buildGraphInput does).
     const [parent, child] = readLayoutStep(owner.graph, at, step);
     if (throughShell || (parent >= 0 && owner.graph.kind[parent] === ARRAY)) {
-      if (owner !== unit && !isAbsolute && crossesRecursion(unit, owner))
-        return bindRecursiveRead(unit, { host, read });
       const cell = resolvePosition(
         owner,
         owner.graph,

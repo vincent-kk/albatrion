@@ -46,7 +46,7 @@ export function listReaderDifferences(
           if (read >= graph.count) {
             const binding = graph.recursiveReads?.get(read - graph.count);
             const supplier = binding
-              ? resolveSupplier(state, map, binding)
+              ? resolveSupplier(state, map, binding, differences)
               : map[read]!;
             if (binding)
               differences.push(

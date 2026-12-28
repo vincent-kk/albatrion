@@ -7,12 +7,14 @@ import { resolveCell } from '../resolveCell';
  * @param state - The settled form, read only.
  * @param map - The instance of the rule.
  * @param binding - The host and authored argument.
+ * @param differences - Collect a missing cell even if the saved binding points at the last reachable place.
  * @returns Its matching position cell, or the last reachable occurrence on a direct read.
  */
 export function resolveSupplier(
   state: State,
   map: readonly number[],
   { host, read }: RecursiveRead,
+  differences: string[],
 ): number {
   let start = 'fromRoot' in read ? 0 : map[host]!;
   if ('climbSteps' in read)
@@ -41,5 +43,7 @@ export function resolveSupplier(
       address.path.every((step, index) => step === path[offset + index])
     );
   });
+  if (cell < 0 && places.length <= path.length)
+    differences.push('unbound suffix of ' + map[host] + ' at ' + places.at(-1));
   return cell < 0 ? places.at(-1)! : instance[cell]!;
 }

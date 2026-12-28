@@ -5,6 +5,34 @@ import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 const next = { $ref: '#/$defs/node' };
 const number = { type: 'number' };
 
+it('requires a cell for the suffix that has no declared child in a repeated parent', () => {
+  const rows = { type: 'array', items: next };
+  const result = rebuildAnswerForm({
+    name: 'undeclared in the inner parent',
+    schema: {
+      type: 'object',
+      properties: { r: { type: 'array', items: number }, rows },
+      $defs: {
+        node: {
+          type: 'object',
+          properties: {
+            v: number,
+            rows,
+            d: { ...number, controls: { derived: '../../../r/0 + 1' } },
+          },
+        },
+      },
+    },
+    initial: { r: [1], rows: [{ v: 1, r: [5], rows: [{ v: 2 }] }] },
+    steps: [],
+    reads: [],
+  });
+  expect(result, result.differences.join('\n')).toEqual({
+    inputs: 1,
+    differences: [],
+  });
+});
+
 /** A shell that readers may name directly or cross on their way to a row. */
 const node = {
   type: ['object', 'null'],

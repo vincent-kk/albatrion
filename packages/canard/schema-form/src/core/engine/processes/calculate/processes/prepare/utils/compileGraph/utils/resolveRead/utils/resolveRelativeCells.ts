@@ -32,11 +32,14 @@ export function resolveRelativeCells(
   )) {
     let at = start;
     for (let index = 0; at >= 0; index++) {
-      const end = index === read.steps.length;
+      const isAtEnd = index === read.steps.length;
+      const child = isAtEnd
+        ? -1
+        : readLayoutStep(graph, at, read.steps[index])[1];
       if (
         graph.kind[at] === ARRAY ||
         graph.propertyRegions?.has(at) ||
-        (end && graph.kind[at] === OBJECT)
+        (child < 0 && graph.kind[at] === OBJECT)
       ) {
         const positions = cells.get(graph) ?? new Map<number, number>();
         positions.set(
@@ -46,8 +49,7 @@ export function resolveRelativeCells(
         cells.set(graph, positions);
         break;
       }
-      if (end) break;
-      at = readLayoutStep(graph, at, read.steps[index])[1];
+      at = child;
     }
   }
   return cells.size ? cells : undefined;
