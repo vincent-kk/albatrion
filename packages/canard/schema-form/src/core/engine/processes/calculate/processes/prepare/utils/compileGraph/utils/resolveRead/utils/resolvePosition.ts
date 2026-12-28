@@ -1,45 +1,41 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { CELL } from '../../../../../../../structures/graph/constants/occurrenceKinds';
-import { REFUSAL_RECURSIVE_REFERENCE } from '../../../../../constants/compileRefusal';
+import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import { addOccurrence } from '../../addOccurrence';
-import { meetsRecursion } from './meetsRecursion';
 
 /**
- * Resolve a read address from its first position step to the position cell that stands for it: one per address in the
- * graph of the list, shared by its readers.
- * @param reader - The unit of the expression.
- * @param owner - The unit holding the list; its graph gains the cell and its `cells` index the address.
- * @param array - The list's occurrence in that graph.
- * @param steps - The steps from the list on.
- * @returns The cell occurrence, or the refusal name `ref` where the read meets a recursion.
+ * Share a cell among all readers of one path, including those that reach it through different parents.
+ * @param unit - Any unit in this compilation. Its root holds the address index.
+ * @param graph - The template whose instances supply the cell.
+ * @param array - The first list or recursive property of the address.
+ * @param steps - The remaining steps from that place.
+ * @returns The cell's coordinate in the supplying template.
  */
 export function resolvePosition(
-  reader: CompileUnit,
-  owner: CompileUnit,
+  unit: CompileUnit,
+  graph: Graph,
   array: number,
   steps: readonly (string | number)[],
-): number | string {
+): number {
+  while (unit.parent) unit = unit.parent;
+  const cells = unit.cells.get(graph) ?? new Map<string, number>();
+  unit.cells.set(graph, cells);
   const path = steps.map(readStep);
-  if (
-    !owner.graph.propertyRegions?.has(array) &&
-    meetsRecursion(reader, owner.graph, array, path)
-  )
-    return REFUSAL_RECURSIVE_REFERENCE;
   const key = `${array}${JSON.stringify(path)}`;
-  const known = owner.cells.get(key);
+  const known = cells.get(key);
   if (known !== undefined) return known;
   const cell = addOccurrence(
-    owner.graph,
+    graph,
     CELL,
-    `${owner.graph.pointer[array]}${JSON.stringify(path)}`,
+    `${graph.pointer[array]}${JSON.stringify(path)}`,
     $.Root,
     -1,
     0,
   );
-  owner.graph.position[cell] = { array, path };
-  owner.cells.set(key, cell);
+  graph.position[cell] = { array, path };
+  cells.set(key, cell);
   return cell;
 }
 /** Read a canonical position as a number, any other step as a name. */

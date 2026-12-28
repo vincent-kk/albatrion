@@ -44,8 +44,14 @@ export interface CompileUnit {
   readonly sites: Map<number, ExpressionSite>;
   /** Read lists holding a placeholder `-(e + 2)` for the unit's own external `e`, rewritten to `count + e` once the unit's occurrences are all added. */
   readonly holders: number[][];
-  /** Position cells by address (`I_1` and the steps from the first position), one per address, shared by its readers. */
-  readonly cells: Map<string, number>;
+  /** The root unit indexes cells by declaring graph and address so different routes to one list share its cell. */
+  readonly cells: Map<Graph, Map<string, number>>;
+
+  /**
+   * Filled once on the root by listReadOrigins at rule binding, after all template edges are complete.
+   * Each template can have several parents. This reverse index stays in the compiler, never in a mounted graph.
+   */
+  parents?: ReadonlyMap<Graph, readonly (readonly [Graph, number])[]>;
 }
 
 /** An array field compiled in a unit whose item and prefix templates are compiled after it. */

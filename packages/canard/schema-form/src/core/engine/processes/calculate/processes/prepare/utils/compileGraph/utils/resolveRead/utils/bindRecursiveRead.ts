@@ -1,14 +1,23 @@
-import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import type { RecursiveRead } from '../../../../../../../structures/graph/types/recursiveRead';
+import type { CompileUnit } from '../../../../../types/compileUnit';
+import { resolveRelativeCells } from './resolveRelativeCells';
 
 /**
  * Reserve a runtime binding for a read through a recursive region.
- * @param graph - The reader's template.
+ * @param unit - The reader's template and its enclosing units.
  * @param binding - The authored argument and its local host.
  * @returns The placeholder rewritten once the template count is final.
  */
-export function bindRecursiveRead(graph: Graph, binding: RecursiveRead): number {
+export function bindRecursiveRead(
+  unit: CompileUnit,
+  binding: RecursiveRead,
+): number {
+  const { graph } = unit;
   const index = graph.externals.push(-1) - 1;
-  (graph.recursiveReads ??= new Map()).set(index, binding);
+  const cells = resolveRelativeCells(unit, binding);
+  (graph.recursiveReads ??= new Map()).set(
+    index,
+    cells ? { ...binding, cells } : binding,
+  );
   return -index - 2;
 }

@@ -13,7 +13,7 @@ import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
 import { climbUnits } from './resolveRead/utils/climbUnits';
-import { readDeclaredLeaf } from './resolveRead/utils/readDeclaredLeaf';
+import { hasDeclaredPath } from './resolveRead/utils/hasDeclaredPath';
 import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
 import { resolvePosition } from './resolveRead/utils/resolvePosition';
 
@@ -31,7 +31,7 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @param readGate - Resolve the reached field's own decision instead of its output.
  * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
- *   `dependency` when the address before its first position step holds no field, or what `resolvePosition` refuses with.
+ *   `dependency` when the address before its first position step holds no field.
  */
 export function resolveRead(
   unit: CompileUnit,
@@ -61,12 +61,19 @@ export function resolveRead(
     const throughShell =
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
-      readDeclaredLeaf(owner.graph, at, steps.slice(stepIndex));
+      hasDeclaredPath(owner.graph, at, steps.slice(stepIndex));
     // A step at an array is a position (`GraphInput` may spell it as a string, as buildGraphInput does).
     const [parent, child] = readLayoutStep(owner.graph, at, step);
     if (throughShell || (parent >= 0 && owner.graph.kind[parent] === ARRAY)) {
-      const cell = resolvePosition(unit, owner, throughShell ? at : parent, steps.slice(stepIndex));
-      return typeof cell === 'string' || owner === unit
+      if (owner !== unit && !isAbsolute && crossesRecursion(unit, owner))
+        return bindRecursiveRead(unit, { host, read });
+      const cell = resolvePosition(
+        owner,
+        owner.graph,
+        throughShell ? at : parent,
+        steps.slice(stepIndex),
+      );
+      return owner === unit
         ? cell
         : bindOuterRead(unit, owner, cell, isAbsolute);
     }
@@ -76,7 +83,13 @@ export function resolveRead(
   if (at < 0) return REFUSAL_DEPENDENCY;
   if (owner === unit) return at;
   if (unit.ungatedReferences && READ_INPUT_CLIMB_STEPS_KEY in read)
-    return bindRecursiveRead(unit.graph, { host, read });
+    return bindRecursiveRead(unit, { host, read });
   return bindOuterRead(unit, owner, at, isAbsolute);
 }
 
+/** A repeated unit can belong to a different parent from the one that compiled it. */
+function crossesRecursion(unit: CompileUnit, owner: CompileUnit): boolean {
+  for (let current = unit; current !== owner; current = current.parent!)
+    if (current.isRecursive || current.isPropertyRegion) return true;
+  return false;
+}

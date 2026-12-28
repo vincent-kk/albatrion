@@ -39,9 +39,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'position-review': {
     array: 3,
   },
-  recursive: {
-    ref: 3,
-  },
   'row-law': {
     'controls.inject': 167,
   },

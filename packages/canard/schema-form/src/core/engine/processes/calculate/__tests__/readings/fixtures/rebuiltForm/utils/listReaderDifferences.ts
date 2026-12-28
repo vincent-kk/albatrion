@@ -2,9 +2,9 @@ import {
   CELL,
   SELECTION,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { RecursiveRead } from '../../../../../structures/graph/types/recursiveRead';
 import type { State } from '../../../../../structures/state/types/state';
 import { listDifference } from './listDifference';
+import { resolveSupplier } from './listReaderDifferences/resolveSupplier';
 import type { InstanceTree } from './readInstanceTree';
 import { resolveCell } from './resolveCell';
 
@@ -48,9 +48,10 @@ export function listReaderDifferences(
             const supplier = binding
               ? resolveSupplier(state, map, binding)
               : map[read]!;
-            differences.push(
-              ...listDifference('supplier of ' + id, map[read], supplier),
-            );
+            if (binding)
+              differences.push(
+                ...listDifference('supplier of ' + id, map[read], supplier),
+              );
             for (const target of listTwins(state, supplier))
               add(readers, target, id);
           }
@@ -86,30 +87,6 @@ export function listReaderDifferences(
       ),
     );
   return differences;
-}
-
-/** Follow a recursive argument from the actual parent chain to its last reachable place. */
-function resolveSupplier(
-  state: State,
-  map: readonly number[],
-  { host, read }: RecursiveRead,
-): number {
-  let start = 'fromRoot' in read ? 0 : map[host]!;
-  if ('climbSteps' in read)
-    for (
-      let level = 0;
-      level < read.climbSteps && state.parent[start]! >= 0;
-      level++
-    )
-      start = state.parent[start]!;
-  const path = read.steps.map((step) =>
-    Number.isSafeInteger(Number(step)) &&
-    Number(step) >= 0 &&
-    String(Number(step)) === String(step)
-      ? Number(step)
-      : step,
-  );
-  return resolveCell(state, [start], { array: 0, path }).places.at(-1)!;
 }
 
 /** The occurrences that take turns at the address of a selection, or the one that is there. */
