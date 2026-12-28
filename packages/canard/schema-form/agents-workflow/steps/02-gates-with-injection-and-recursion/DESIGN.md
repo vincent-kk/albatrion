@@ -29,7 +29,7 @@
 
 결정의 ‘한도를 넘긴 입력’대로 실패하면 직전 정착 상태를 유지하고 최초 실패는 폼을 남기지 않습니다. 끝난 행의 대기 작업이 새 행을 바꾸면 안 됩니다.
 
-입력 하나의 기록은 `InputRecord` 하나이며, 보고와 복구가 끝난 뒤 `closeInput`에서 통째로 바꿉니다. 정착의 할 일은 반복자가 없는 목록(`WorkList`, `WorkMap`, `WorkHeap`)에 있어, 끝난 행인지 묻지 않고는 읽을 수 없습니다. 규칙과 이유는 [settle/DETAIL.md](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#입력-하나의-기록)에 있고, 비용과 고르지 않은 방법은 [알고리즘](ALGORITHMS.md#고른-방법)에 있습니다. 뒤의 절이 지킬 것은 셋입니다.
+입력 하나의 기록은 `InputRecord` 하나이며, 보고와 복구가 끝난 뒤 `closeInput`에서 모든 칸을 바꿉니다. `EngineState`의 `isSettling`, `childLayouts`와 저널은 기록이 아니지만 같은 함수가 비웁니다. 정착의 할 일은 반복자가 없는 목록(`WorkList`, `WorkMap`, `WorkHeap`)에 있어, 끝난 행인지 묻지 않고는 읽을 수 없습니다. 규칙과 이유는 [settle/DETAIL.md](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#입력-하나의-기록)에 있고, 비용과 고르지 않은 방법은 [알고리즘](ALGORITHMS.md#고른-방법)에 있습니다. 뒤의 절이 지킬 것은 셋입니다.
 
 - 6번과 7번이 더하는 칸은 `InputRecord`나 `SettlementWork`에 둡니다. 비우는 줄은 따로 더하지 않습니다. 다음 입력이 읽을 것이면 기록에 두지 않고, 실패했을 때 되돌리는 방법을 함께 정합니다.
 - 더하는 목록은 `WorkList`로 둡니다. 이미 관측한 주입의 요청에는 끝난 행인지 묻지 않습니다. 끝난 행에서 새로 실행할 작업과 다릅니다.
@@ -102,13 +102,13 @@
 
 | 증거 | 고칠 경계와 판정값 |
 | --- | --- |
-| `recursive-property-read-whole` | `expandPropertyRegion`과 `switchRegion`이 틀과 좌표를 바꿀 때 껍질을 통째로 읽던 구독도 새 공급자에 연결합니다. `wave/__tests__/recursion.test.ts`에서 `/top/next/x`를 2에서 8로 바꾸면 `seen`은 8이어야 합니다. 이 자바스크립트 식은 정답 도구 범위 밖입니다. |
+| `recursive-property-read-whole` | 조건이 없는 폼에서는 고쳐져 있습니다. `expandPropertyRegion`이 껍질을 통째로 읽던 구독을 같은 출현의 외부 독자로 등록합니다. 조건과 함께 연 뒤에도 `wave/__tests__/recursion.test.ts`에서 `/top/next/x`를 2에서 8로 바꾸면 `seen`은 8이어야 합니다. 이 자바스크립트 식은 정답 도구 범위 밖입니다. |
 | `recursive/relative-position` | `resolveRead`가 상대 읽기를 재귀에 넘기기 전에 `resolvePosition`으로 보냅니다. 실제 출현에서 올라가 그 배열 인스턴스의 셀에 묶습니다. 바깥 행의 `d`는 2, 안쪽은 4입니다. |
 | `recursive/shell-then-position` | 처음 닫힌 영역을 펼치면 `flushRebinds`에서 경로와 구독을 함께 갱신합니다. `d`는 빈 값, 7, 10 순입니다. |
 | `recursive/trimmed-position` | `markTrimmedPositions`의 `listPlacesBelow`는 영역 안으로 내려가지 않습니다. 끝을 자른 배열의 공개값과 길이를 읽고, 끝에서 잘린 `null`을 읽는 `d`는 비어야 합니다. |
-| `recursive/row-inserted-before` | `readDeclaredLeaf`를 통과하는 경로는 이미 열립니다. `readOccurrenceBinding`은 마지막 대상이나 막힌 곳 하나를 돌려주므로 `readRecursiveConsumed`가 중간 위치 이동을 놓칩니다. 지나온 위치마다 구독합니다. `/branch/next/r` 앞에 3을 끼우면 `d`는 2에서 4가 됩니다. |
+| `recursive/row-inserted-before` | 조건이 없는 폼에서는 고쳐져 있습니다. 재귀 속성이나 배열을 지나는 경로는 셀에 묶고(`resolvePosition`), 셀이 지나온 위치마다 구독합니다. `/branch/next/r` 앞에 3을 끼우면 `d`는 2에서 4가 됩니다. |
 
-`resolvePosition`의 `meetsRecursion` 거부는 이 경로들이 준비된 뒤 걷습니다. 경계 표의 출처 `recursive`와 `recursive-positions`의 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
+조건이 없는 폼에서는 재귀를 지나 위치를 읽는 식을 거부하지 않습니다. 조건과 함께 열 때는 경계 표의 출처 `recursive`와 `recursive-positions`의 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
 
 ## 8. 수명을 한 방법으로 기록하고 통째로 읽는 객체를 고칩니다
 
@@ -142,7 +142,7 @@
 | `hasContainerDefaults`, `hasContainerInjections`, `hasMaskedInjections` | 각각 `bindCoordinates`, `bindInjectionDeclarations`, `markInjectionReach`가 기록합니다. `readEntryDefault`의 부모 기본값 탐색, `markChanged`의 조상 처리기 탐색, `observeHandlers`와 `readRootProjection`의 가려진 위치 검사만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
 | `injectionFacts` | `beginOperation`에서 주입과 재귀가 모두 없으면 기록 생성을 생략합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. `state.injections`가 있을 때만 `publishGroups`가 통지하고 `diffInjectionLifetimes`와 `readLiveChildren`이 영역 변경을 봅니다. |
 
-`compileItemTemplate`·`compileUndeclaredTail`은 `directGates`·`fixedInjections`·`ungatedReferences`와 `recursiveProperties`를 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`는 `meetsRecursion`, `isPropertyRegion`은 그 함수와 `compilePropertyRegion`·`compileField`가 읽는 단위별 표시입니다.
+`compileItemTemplate`·`compileUndeclaredTail`은 `directGates`·`fixedInjections`·`ungatedReferences`와 `recursiveProperties`를 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다.
 
 시험의 `createEngineState.ts`는 `contractGates`와 `hasSourceDependentLayout`으로 제품의 기록 할당을 재현합니다. `stateLayout.test.ts`는 `injectionFacts`와 `hasRecursiveLayout`으로 기록 생성을 검증합니다. `listReaderDifferences`는 재귀일 때 외부 독자·셀·위치 구독 대조를 생략하므로 7에서 보강합니다.
 
