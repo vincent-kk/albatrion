@@ -2,7 +2,6 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { openAnswerForm } from './fixtures/openAnswerForm';
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
 const number = { type: 'number' } as const;
@@ -62,10 +61,9 @@ it.each(['visible', 'readOnly', 'disabled'] as const)(
   },
 );
 
-it('refuses a virtual group beside a fixed reference that needs both flag expressions', () => {
-  const result = openAnswerForm({
-    name: 'virtual group and combined flags',
-    schema: {
+it('shows the members of a virtual group beside a fixed reference that needs both flag expressions', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
       type: 'object',
       properties: {
         a: number,
@@ -75,10 +73,11 @@ it('refuses a virtual group beside a fixed reference that needs both flag expres
       },
       options: { virtual: { g: { fields: ['a', 'h'] } } },
       $defs: { T: { ...number, controls: { visible: '/a === 1' } } },
-    },
-    initial: { a: 1, h: 0 },
-    steps: [],
-    reads: [],
+    } as AuthoredSchema,
+    defaultValue: { a: 1, h: 0 } as never,
   });
-  expect(typeof result === 'string' ? result : 'opened').toBe('virtualGroup');
+  expect(root.find('/g')!.value).toEqual([1, 0]);
+  root.find('/h')!.setValue(1);
+  expect(root.find('/g')!.value).toEqual([1, 1]);
+  expect(root.find('/left')!.isVisible).toBe(true);
 });

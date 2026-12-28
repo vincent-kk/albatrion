@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { applyAnswerStep } from '@/schema-form/core/engine/__tests__/fixtures/applyAnswerStep';
-import { openAnswerForm } from '@/schema-form/core/engine/__tests__/fixtures/openAnswerForm';
+import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 
 const number = { type: 'number' } as const;
 const ref = { $ref: '#/$defs/T' } as const;
@@ -36,26 +36,41 @@ it('shares a key outside both a row and a tuple and follows the row after insert
   expect(root.find('/t/0/x')!.value).toBe(9);
 });
 
-it.each([
-  ['default', { ...object, default: { x: 2 } }, { ...mixed, items: number }, {}, 'array'],
-  ['tuple', { ...object, default: {} }, { ...mixed, prefixItems: [number] }, {}, 'array'],
-  ['key', { ...number, controls: { derived: '../other + 1' } }, { ...mixed, items: number }, {}, 'array'],
-  ['group', { ...object, default: {} }, number, group, 'virtualGroup'],
-  ['without declared rows', { ...object, default: {} }, mixed, {}, 'opened'],
-  ['group with a fixed reference', object, number, group, 'opened'],
-  ['rows with a fixed reference', object, { ...mixed, items: number }, {}, 'opened'],
-] as const)('checks the source layout alongside a shared binding: %s', (name, T, u, options, expected) => {
-  const result = openAnswerForm({
-    name,
-    schema: {
+/** Open a form whose shared target `T` is bound twice beside a field `u`. */
+const openBeside = (T: object, u: object, options: object, value: object) =>
+  nodeFromJSONSchema({
+    jsonSchema: {
       type: 'object',
       options,
       properties: { first: number, second: number, u, a: ref, b: ref },
       $defs: { T },
-    },
-    initial: {},
-    steps: [],
-    reads: [],
+    } as AuthoredSchema,
+    defaultValue: value as never,
   });
-  expect(typeof result === 'string' ? result : 'opened').toBe(expected);
+
+it.each([
+  ['a default', { ...object, default: { x: 2 } }, { ...mixed, items: number }],
+  ['a default and a tuple', { ...object, default: {} }, { ...mixed, prefixItems: [number] }],
+  ['a default and no declared row', { ...object, default: {} }, mixed],
+  ['a key no field declares', { ...number, controls: { derived: '../other + 1' } }, { ...mixed, items: number }],
+  ['a target alone', object, { ...mixed, items: number }],
+])('ends the rows of a field that turns into an object beside a shared binding: %s', (_, T, u) => {
+  const root = openBeside(T, u, {}, { u: [4] });
+  expect(root.find('/u')!.value).toEqual([4]);
+  applyAnswerStep(root, { merge: { u: {} } });
+  expect(root.find('/u')!.value).toEqual({});
+  expect(root.find('/u/0')).toBeNull();
+  applyAnswerStep(root, { merge: { u: [5] } });
+  expect(root.find('/u')!.value).toEqual([5]);
+});
+
+it.each([
+  ['a default', { ...object, default: {} }],
+  ['a key no field declares', { ...number, controls: { derived: '../other + 1' } }],
+  ['a target alone', object],
+])('shows the values of its members in a group beside a shared binding: %s', (_, T) => {
+  const root = openBeside(T, number, group, { first: 1 });
+  expect(root.find('/g')!.value).toEqual([1, undefined]);
+  applyAnswerStep(root, { merge: { second: 2 } });
+  expect(root.find('/g')!.value).toEqual([1, 2]);
 });

@@ -1,4 +1,3 @@
-import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
@@ -8,10 +7,7 @@ import type {
   FieldFacts,
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import {
-  REFUSAL_CONTROLS_INJECT,
-  REFUSAL_VIRTUAL_GROUP,
-} from '../../../constants/compileRefusal';
+import { REFUSAL_CONTROLS_INJECT } from '../../../constants/compileRefusal';
 import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
@@ -47,10 +43,6 @@ export function compileRoot(
     holders: [],
     compilation: {
       admission,
-      sourceLimits:
-        admission.hasReference && admission.allowsSourceLayouts && !admission.recursiveProperties
-          ? {}
-          : undefined,
       get root() {
         return root;
       },
@@ -98,11 +90,6 @@ export function compileRoot(
     !bindInjectionDeclarations(root.graph, facts, input)
   )
     return REFUSAL_CONTROLS_INJECT;
-  const limits = root.compilation.sourceLimits;
-  if (limits && (limits.hasContainerDefault || limits.hasKeyRead || limits.hasCombinedFlags)) {
-    if (limits.hasMixedRows) return SCHEMA_TYPE_ARRAY;
-    if (limits.hasVirtualGroup) return REFUSAL_VIRTUAL_GROUP;
-  }
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

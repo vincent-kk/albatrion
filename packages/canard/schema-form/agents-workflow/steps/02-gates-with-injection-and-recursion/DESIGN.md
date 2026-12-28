@@ -135,8 +135,7 @@
 | `hasGate`, `hasInjection`, `hasReference` | `readAdmissionFeatures`가 조건·주입·참조를 확인하고 `compileGraph`가 함께 있을 때의 거부를 정합니다. `readBindingFeature` → `readContributionFeature`와 `compileRoot`가 주입을 허용하고 연결합니다. |
 | `recursiveProperties` | `readAdmissionFeatures`가 활성 경로에서 같은 바인딩 키를 다시 만나면 집합을 만들고 재귀 속성의 선언을 넣습니다. 행만 재귀이면 빈 집합입니다. `compileGraph`·`compileRoot`는 허용 여부, `compileField`·`compileItemTemplate`·`isReferenceEdge`는 재귀 경계, `resolveArgument`·`bindOuterRead`는 읽기 연결을 정합니다. |
 | `directGates` | `readBindingFeature`와 `collectSelectionRows`가 `readContributionFeature`로 조건을 허용하고, `bindUnitRules`가 직접 조건을 연결합니다. `compileRoot`가 `contractGates`와 `bindCoordinates`로 전달합니다. |
-| `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 열고, `compileRoot`가 유한 참조의 제한을 켭니다. |
-| `sourceLimits` | `compileRoot`가 조건과 재귀가 없는 참조 폼을 컴파일할 때 모든 단위가 공유합니다. `bindSourceRoutes`는 고정 컨테이너 기본값·미선언 키 읽기·가상 그룹·행이나 튜플 자리가 선언된 겸용 필드를, `bindSelectionPlan`은 한 참조의 플래그 식 중복을 기록합니다. 기본값·키 읽기·중복 식 중 하나라도 있으면 `compileRoot`가 행이나 튜플 자리를 선언한 겸용 필드를 먼저 `array`로, 가상 그룹을 `virtualGroup`으로 거부합니다. 기본값과 제한 대상이 서로 다른 주소여도 폼 전체가 닫힙니다. 03에서 아래 두 결함을 고칠 때까지 결과에 닿는 제한입니다. |
+| `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. |
 | `contractGates` | `bindCoordinates` → `bindEquations`는 조건 평가기를 고릅니다. `createCalculator`는 자식 변경·비활성 기록을, `allocateState`는 읽기 후보를 만듭니다. `settleBaseline`은 뒤집힘을 보관합니다. `readTarget`은 숨은 배열 편집, `setMembers`는 원본 변경 추적, `installContext`는 변경 표시, `orderGateReports`는 충돌 목록이 없을 때 여러 보고의 정렬을 바꿉니다. 결과가 같다고 단정할 수 없습니다. `evaluateGuard`·`setSelectedFailure`의 실패 기록과 `collectChanged`의 후보 교체는 조건·선택이 없을 때만 생략해도 됩니다. |
 | `hasSourceDependentLayout` | `bindSourceRoutes`가 기록합니다. `createCalculator`, `settleBaseline`, `reliveGroup`은 수명 기록을 바꿉니다. 고정 경로에서는 생략할 수 있습니다. |
 | `hasRecursiveLayout` | `compilePropertyRegion`·`compileItemTemplate`이 기록합니다. `refuseExcessDepth`와 `recordFlip` 안 `isTooDeep`의 한도, `orderByLayout` 안 `readLayoutKey`의 순서, `buildReading`과 `readRequired`의 필수 여부가 결과에 닿습니다. `beginOperation`은 주입 없이도 영역 기록을 만들고 `notifyItems`는 외부 독자를 깨우며 `markInjectionReach`는 도달 범위를 반복 전파합니다. 주입도 재귀도 없을 때 이 일은 생략합니다. `isOutputRead`는 `produced`인 곳에서 실제 독자 검사를 생략해 더 계산합니다. 구독을 옮긴 뒤 이 예외를 없앱니다. |
@@ -144,13 +143,6 @@
 | `injectionFacts` | `beginOperation`에서 주입과 재귀가 모두 없으면 기록 생성을 생략합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. `state.injections`가 있을 때만 `diffInjectionLifetimes`와 `readLiveChildren`이 영역 변경을 봅니다. |
 
 `compileItemTemplate`·`compileUndeclaredTail`은 `directGates`와 공용 `compilation`을 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다.
-
-두 최소 반례는 객체 루트에 `$defs.D = {type: "array", default: []}`와 속성 `d = {$ref: "#/$defs/D"}`를 둡니다. `sourceLimits`의 최종 거부만 빼면 다음 문제가 생깁니다.
-
-- `shared-ref/limits/rows`는 속성 `u = {type: ["object", "array"], items: {type: "number"}}`를 둡니다. `{u:[4]}`에 `{u:{}}`를 병합하면 모델에서 사라진 `/u/0`에 엔진은 4를 남깁니다.
-- `shared-ref/limits/group`은 숫자 속성 `s`와 `options.virtual.g.fields = ["s"]`를 둡니다. `{s:1}`에 `{s:2}`를 병합하면 `s`, 출력과 `g.value`가 함께 바뀝니다. 이 폼에는 거부할 이유가 없습니다. 모델 도구는 그룹을 독립 필드로 기록하지 않습니다. 그룹 값은 ‘가상 그룹’ 결정에 따라 구성원과 대조합니다.
-
-`shared-02`에서 거부된 547개 중 이 제한만 빼면 114개가 열립니다. `array` 78개 중 29개는 행이 남고 41개는 예외가 나며 8개는 일치합니다. `virtualGroup` 36개는 실제 필드와 출력이 모두 일치하고, 도구의 개별 값 목록에 그룹이 빠진 차이만 남습니다.
 
 시험의 `createEngineState.ts`는 `contractGates`와 `hasSourceDependentLayout`으로 제품의 기록 할당을 재현합니다. `stateLayout.test.ts`는 `injectionFacts`와 `hasRecursiveLayout`으로 기록 생성을 검증합니다. `listReaderDifferences`는 재귀일 때 외부 독자·셀·위치 구독 대조를 생략하므로 7에서 보강합니다.
 
