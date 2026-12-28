@@ -30,6 +30,8 @@ type VirtualGroup = {
   fields: readonly string[];
   /** Group declarations in authored order. */
   declarations: PropertyDeclaration[];
+  /** Place of the first declaration that lays the group out. */
+  place: number;
 };
 
 /**
@@ -38,11 +40,13 @@ type VirtualGroup = {
  * the owned containers are frozen in development.
  * @param context - Construction state owning virtual nodes and declarations
  * @param host - Completed real-property host whose virtual groups are being bound
+ * @param places - The order in which the host's declarations lay out fields, when it is not their own
  * @returns Nothing; appends stable virtual child edges to the host
  */
 export const populateVirtualNodes = (
   context: AnalysisContext,
   host: MutableNode,
+  places?: ReadonlyMap<number, number>,
 ): void => {
   const groups = new Map<string, VirtualGroup>();
   for (const declaration of host.declarations) {
@@ -92,14 +96,19 @@ export const populateVirtualNodes = (
             ? Object.freeze([...fields])
             : [...fields],
         declarations: [],
+        place: Infinity,
       };
+      owner.place = Math.min(owner.place, places?.get(declaration.id) ?? 0);
       if (process.env.NODE_ENV !== 'production')
         for (const declaration of declarations) Object.freeze(declaration);
       owner.declarations.push(...declarations);
       if (!group) groups.set(name, owner);
     }
   }
-  for (const [name, group] of groups) {
+  const arranged = [...groups];
+  if (places)
+    arranged.sort(([, left], [, right]) => left.place - right.place);
+  for (const [name, group] of arranged) {
     appendVirtualNode(context, host, name, group.fields, group.declarations);
   }
 };

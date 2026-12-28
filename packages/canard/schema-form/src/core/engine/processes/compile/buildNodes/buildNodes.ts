@@ -27,6 +27,7 @@ import type {
 import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
+import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
@@ -59,6 +60,7 @@ export const buildNodes = (
   const recurring = constructing.get(shape);
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
+    const firstId = context.declarationId;
     collectDeclarations(
       context,
       inputs[index],
@@ -67,6 +69,8 @@ export const buildNodes = (
       undefined,
       declarations,
     );
+    if (inputs.length > 1)
+      noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
   }
   const groups = resolveNodeTypes(context, declarations);
   const nodes: MutableNode[] = [];

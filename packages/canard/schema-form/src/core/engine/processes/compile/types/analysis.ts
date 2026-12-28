@@ -38,6 +38,11 @@ export interface SchemaInput {
   context: PropertyDeclaration['context'];
   gates: readonly BlueprintGate[];
   order: readonly number[];
+  /**
+   * Place of the declaration that states this input among those of its owner, by the order in which they lay out fields.
+   * Absent when the owner lists its fields in the order of its declarations.
+   */
+  layoutPlace?: number;
   /** Precedence carried to this field through a reference scope. */
   referencePriority?: ReferenceSettingPriority;
   role: PropertyDeclaration['role'];
@@ -72,6 +77,10 @@ export interface AnalysisContext {
   fragments: MutableFragment[];
   declarationId: number;
   declarationOwners: Optional<Map<number, number>>;
+  /** Last declaration of the target that a declaration with a `$ref` refers to, by id; absent without a reference. */
+  targetEnds?: Map<number, number>;
+  /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */
+  layoutPlaces?: Map<number, number>;
   templates: Map<string, MutableNode[]>;
   constructing: Map<string, MutableNode[]>;
   /** Recursive children may append templates after publication. */
