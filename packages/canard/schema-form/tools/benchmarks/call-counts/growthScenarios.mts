@@ -25,6 +25,8 @@ const branch = (kind: string, key: string) => ({ properties: { kind: { type: 'st
 const taggedRow = { type: 'object', properties: { a: num }, controls: { discriminator: 'kind' }, oneOf: [branch('x', 'p'), branch('y', 'q')] };
 const formulaRow = { type: 'object', properties: { a: num, d: { ...num, controls: { derived: '../a + 1' } } } };
 const inject = { controls: { inject: (value: number) => ({ '../t': value + 1 }) } };
+/** A source `s` whose handler writes into an object with one field or into a list. */
+const injecting = (returned: (value: number) => object) => ({ type: 'object', properties: { s: { ...num, controls: { inject: returned } }, o: { type: 'object', properties: { a: num } }, rows: { type: 'array', items: { type: 'object', properties: { a: num } } } } });
 /** An object whose n fields stay hidden beside one that shows. */
 const hiding = (n: number) => ({ type: 'object', properties: { on: num, p: { type: 'object', properties: { c: num, ...keyed(n, () => ({ ...num, ...active('/on === 1') })) } } } });
 /** An object of n formulas beside a field ten objects down that one formula reads. */
@@ -138,6 +140,13 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'formula-beside-fields': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { derived: '../f0 + 1' } } }), value: (n) => keyed(n, (i) => i), input: write(() => '/f0', (i) => 1e6 + i) },
   'injection-beside-fields': { touches: 'constant', schema: (n) => flat(n, { s: { ...num, ...inject }, t: num }), value: (n) => ({ ...keyed(n, (i) => i), s: 1, t: 1 }), input: write(() => '/s', (i) => 1e6 + i) },
   'gate-beside-fields': { touches: 'constant', schema: (n) => flat(n, { on: num, g0: { ...num, ...active('../on === 1') }, g1: { ...num, ...active('../on === 1') } }), value: (n) => ({ ...keyed(n, (i) => i), on: 1, g0: 1, g1: 1 }), input: write(() => '/on', (i) => i % 2) },
+  'injected-key-beside-keys': { touches: 'constant', schema: () => injecting((value) => ({ '/o/t': value })), value: (n) => ({ s: 0, o: { a: 1, ...keyed(n, (i) => i, 'k') } }), input: write(() => '/s', (i) => 1e6 + i) },
+  'injected-name-in-a-wide-key': { touches: 'constant', schema: () => injecting((value) => ({ '/o/t/u': value })), value: (n) => ({ s: 0, o: { a: 1, t: keyed(n, (i) => i, 'k') } }), input: write(() => '/s', (i) => 1e6 + i) },
+  'injected-keys-into-one-object': { touches: 'n', schema: (n) => injecting((value) => keyed(n, () => value, '/o/t')), value: (n) => ({ s: 0, o: { a: 1, ...keyed(n, (i) => i, 'k') } }), input: write(() => '/s', (i) => 1e6 + i) },
+  'injected-list-and-its-rows': { touches: 'n', schema: (n) => injecting((value) => ({ '/rows': Array.from({ length: n }, () => ({ a: 0 })), ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`/rows/${i}/a`, value])) })), value: () => ({ s: 0, rows: [] }), input: write(() => '/s', (i) => 1e6 + i) },
+  'injected-name-into-missing-wide-objects': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { s: { ...num, controls: { inject: (value: number) => ({ [`/o${value}/in/f0`]: 1 }) } }, ...keyed(9, () => flat(n, { in: flat(n) }), 'o') } }), value: () => ({ s: 8 }), input: write(() => '/s', (i) => i) },
+  'injected-name-at-the-end-of-a-long-path': { touches: 'n', schema: (n) => injecting((value) => ({ ['/o' + '/t'.repeat(n)]: value })), value: () => ({ s: 0, o: {} }), input: write(() => '/s', (i) => 1e6 + i) },
+  'injected-numbers-and-then-an-object-at-one-key': { touches: 'n', schema: (n) => injecting((value) => [...counted(n).map((each) => ['/o/t/a', each]), ['/o/t/a', keyed(n, (i) => i)], ['/o/b', value]]), value: (n) => ({ s: 0, o: { t: { a: keyed(n, (i) => i) } } }), input: write(() => '/s', (i) => 1e6 + i) },
   'gated-injection-beside-fields': { touches: 'constant', schema: (n) => flat(n, { on: num, s: { ...num, ...inject }, t: { ...num, ...active('../on === 1') } }), value: (n) => ({ ...keyed(n, (i) => i), on: 1, s: 1, t: 1 }), input: write(() => '/s', (i) => 1e6 + i) },
   'formula-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { derived: '../m + 1' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },
   'watch-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { watch: '../m' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },

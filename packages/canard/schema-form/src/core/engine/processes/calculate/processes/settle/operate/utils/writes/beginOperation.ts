@@ -1,3 +1,4 @@
+import { hasHandlers } from '../../../../../structures/graph/utils/hasHandlers';
 import type { State } from '../../../../../structures/state/types/state';
 import { OccurrenceList } from '../../../utils/lists/OccurrenceList';
 
@@ -12,10 +13,11 @@ export function beginOperation(state: State): void {
   state.observation++;
   // A rollback puts sources back without a mark.
   state.containerRevision++;
-  if (state.graph.injectionFacts || state.graph.hasRecursiveLayout) {
+  const isObserved = hasHandlers(state.graph);
+  if (isObserved || state.graph.hasRecursiveLayout) {
     state.injections = {
       regions: undefined,
-      unseen: new Map(),
+      unseen: isObserved ? new Map() : undefined,
       trimmedLists: new OccurrenceList(),
       ends: new Map(),
       arrays: new Set(),

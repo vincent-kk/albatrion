@@ -14,7 +14,7 @@ export function publishUnseen(
   id: number,
   read: Map<number, boolean>,
 ): void {
-  const { unseen } = state.injections!;
+  const unseen = state.injections!.unseen!;
   const children = unseen.get(id);
   if (children === undefined) return;
   unseen.delete(id);

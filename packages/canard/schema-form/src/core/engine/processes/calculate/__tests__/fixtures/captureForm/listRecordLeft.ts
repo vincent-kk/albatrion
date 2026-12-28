@@ -32,7 +32,6 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   insertedItem: undefined,
   refusedDefaults: new Map(),
   heldRecords: new Map(),
-  writtenExtents: new Map(),
   restless: [],
   restlessHandlers: [],
   compared: undefined,

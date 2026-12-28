@@ -24,7 +24,8 @@ import { readAddressKinds } from './readAddressKinds';
 /** Collect each reachable node type with the first candidate supplying its structural layout. */
 export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInput[], parent: number, coordinates: Map<number, EdgeInput[]>): string | undefined {
   const fixed = isFixedConjunction(edges);
-  const addressKinds = readAddressKinds(edges);
+  // Only a declaration that admits and declares nothing asks for them.
+  let addressKinds: readonly Kind[] | undefined;
   for (const edge of edges) {
     if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
     if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
@@ -39,7 +40,7 @@ export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInpu
       kinds.push(solveKinds(facets, edge.shape.kinds).kinds);
     } else {
       if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
-      if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds);
+      if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
     for (const names of kinds) {
       const bits = readKindBits(names);

@@ -54,7 +54,8 @@ function* candidates(form: Form, original: Difference): Generator<Form> {
  * A rejected input, refusal or unrelated engine exception cannot replace a value mismatch.
  */
 export async function shrink(worker: ModelWorker, answer: ModelAnswer, original: Difference) {
-  const { reads, ...form } = answer;
+  // What the form reports was told for the whole form, not for a smaller one.
+  const { reads, missing, ...form } = answer;
   const reproduce = async (candidate: Form, required = false) => {
     const confirmed = await worker.complete(candidate, required);
     if (!confirmed) return;

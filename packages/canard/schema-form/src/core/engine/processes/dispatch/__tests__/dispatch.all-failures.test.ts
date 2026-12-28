@@ -188,8 +188,8 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
           type: 'string',
           controls: {
             inject: () => {
-              evaluated.push('/missing1');
-              return { '../missing1': 'X' };
+              evaluated.push('/missing1/@');
+              return { '../missing1/@': 'X' };
             },
           },
         },
@@ -197,8 +197,8 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
           type: 'string',
           controls: {
             inject: () => {
-              evaluated.push('/missing2');
-              return { '../missing2': 'Y' };
+              evaluated.push('/missing2/@');
+              return { '../missing2/@': 'Y' };
             },
           },
         },

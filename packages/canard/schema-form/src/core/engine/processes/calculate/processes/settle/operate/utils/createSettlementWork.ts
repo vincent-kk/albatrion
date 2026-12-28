@@ -34,7 +34,6 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     insertedItem: undefined,
     refusedDefaults: new Map(),
     heldRecords: new Map(),
-    writtenExtents: new Map(),
     restless: [],
     restlessHandlers: [],
     compared: undefined,

@@ -2,7 +2,10 @@ import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { projectOutput } from '../../../../../structures/state/utils/readings/projectOutput';
 import type { HandlerFiring } from '../../types/handlerFiring';
-import { type HandlerWave, observeHandler } from './observeHandlers/observeHandler';
+import {
+  type HandlerWave,
+  observeHandler,
+} from './observeHandlers/observeHandler';
 import { observeEnd } from './observeHandlers/observeEnd';
 import { orderFirings } from './observeHandlers/orderFirings';
 import { publishUnseen } from './observeHandlers/publishUnseen';

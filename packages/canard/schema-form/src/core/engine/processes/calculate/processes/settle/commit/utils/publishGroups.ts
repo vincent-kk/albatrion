@@ -1,4 +1,5 @@
 import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+import { hasHandlers } from '../../../../structures/graph/utils/hasHandlers';
 import type { State } from '../../../../structures/state/types/state';
 import { readGroupValue } from '../../../../structures/state/utils/readings/readGroupValue';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
@@ -29,6 +30,6 @@ export function publishGroups(state: State, notify: number[]) {
       if (isSameOutput(state.published[group], tuple)) continue;
       journalWrite(state, 'published', group);
       state.published[group] = tuple;
-      if (state.injections) notify.push(group);
+      if (hasHandlers(state.graph)) notify.push(group);
     }
 }

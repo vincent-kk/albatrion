@@ -15,10 +15,13 @@ interface InputFrame {
 /**
  * Isolate a handler's input to an elementary write, reading recognized own keys once.
  * @param value - The proposed write.
- * @param field - Its declaration in the frozen target graph.
+ * @param field - Its declaration in the frozen target graph, undefined below a field.
  * @returns A private copy, or CYCLIC for a recognized back edge.
  */
-export function readInjectionInput(value: unknown, field: InputField): unknown {
+export function readInjectionInput(
+  value: unknown,
+  field: InputField | undefined,
+): unknown {
   const active = new Set<object>();
   const stack: InputFrame[] = [];
   const enter = (

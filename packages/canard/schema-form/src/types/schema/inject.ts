@@ -220,7 +220,9 @@ export type InjectHandlerContext<
  * @remarks
  * - Paths follow JSON Pointer specification (RFC 6901)
  * - Relative paths are resolved from the source node's position
- * - Non-existent target paths are silently ignored
+ * - A name the schema does not declare stays as an extra key of its object
+ * - A list position that does not exist, a step below a virtual group and an operator such as `@` or `*` drop the entry
+ *   with `FormErrorCode.InjectTargetMissing`; the other entries still apply
  */
 type InjectOperation =
   | { [path: string]: any }

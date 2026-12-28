@@ -16,27 +16,30 @@ import { findLiveTwin } from '../../../../structures/state/utils/selections/find
  */
 export function collectChanged(state: State): Set<number> {
   const seen = new Set<number>();
-  const add = (id: number) => {
-    if (!state.live[id] && state.template[id].selections?.has(state.local[id])) {
-      const live = findLiveTwin(state, id);
-      if (live >= 0) id = live;
-    }
-    seen.add(id);
-  };
   if (state.readingCandidates)
-    for (const id of state.readingCandidates) add(id);
+    for (const id of state.readingCandidates)
+      seen.add(state.live[id] ? id : readShownTwin(state, id));
   for (const at of state.lastNotify) {
     const id = state.kind[at] === FLAG ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
-    if (hasReading(state.kind[id])) add(id);
+    if (hasReading(state.kind[id]))
+      seen.add(state.live[id] ? id : readShownTwin(state, id));
   }
   const touched = state.sourceTouched;
   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
     const slot = touched[touchedIndex];
     const before = state.sourceBefore[touchedIndex];
     const now = readPayload(state, slot);
-    if (!isSameValueZero(now, before) && hasReading(state.kind[slot])) add(slot);
+    if (!isSameValueZero(now, before) && hasReading(state.kind[slot]))
+      seen.add(state.live[slot] ? slot : readShownTwin(state, slot));
   }
   return seen;
+}
+
+/** Find the field that shows at the address of one that does not; the hidden one itself where none does. */
+function readShownTwin(state: State, id: number): number {
+  if (!state.template[id].selections?.has(state.local[id])) return id;
+  const live = findLiveTwin(state, id);
+  return live < 0 ? id : live;
 }
 
 /** A virtual group is read like a field although it holds no value of its own. */
