@@ -6,6 +6,8 @@
 
 ## 배열의 공개값
 
+배열의 행에 루트의 선언을 그대로 쓰려면 `items: { $ref: "#" }`만 적으면 됩니다. 각 단계의 배열에 들어온 행 수만큼 폼이 열립니다.
+
 - 배열의 직계 항목은 `omitEmpty`의 기본값이 `false`가 됩니다. 빈 문자열 항목은 `null` 대신 `""`로 나가므로, 항목의 `minLength` 같은 제약이 타입 오류 대신 보고됩니다.
 - 항목에 `omitEmpty: true`를 적으면 빈 항목의 자리만 남고 JSON에서 `null`이 됩니다. 소비자 문서 [배열과 규모](../../docs/agents/skills/schema-form-skill/knowledge/arrays-and-scale.md)의 출력 규칙도 함께 고칩니다.
 - 값 없이 `push()`한 nullable 또는 여러 타입의 항목은 `{}` 대신 빈 자리로 시작합니다. 빈 객체가 필요하면 `push({})`나 항목의 `default: {}`를 씁니다.
