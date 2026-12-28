@@ -1,3 +1,4 @@
+import { hasHandlers } from '../../../../../structures/graph/utils/hasHandlers';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import type { HandlerFiring } from '../../types/handlerFiring';
@@ -23,7 +24,7 @@ export function observeHandlers(state: State): HandlerObservation {
     work: { handlerQueue },
   } = state;
   const isMasked = state.graph.hasMaskedInjections && injections?.dirty.size;
-  if (!injections || (handlerQueue.size === 0 && !isMasked))
+  if (!hasHandlers(state.graph) || (handlerQueue.size === 0 && !isMasked))
     return { output: undefined, firing: EMPTY_LIST };
   const wave: HandlerWave = { output: readRootProjection(state), firing: [] };
   handlerQueue.takeEach(state, observeHandler, wave);
