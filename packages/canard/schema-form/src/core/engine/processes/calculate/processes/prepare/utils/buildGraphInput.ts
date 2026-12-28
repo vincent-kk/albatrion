@@ -10,6 +10,7 @@ import type { BuildScope, ChildBinding } from '../types/buildScope';
 import { compareAuthoredOrder } from './buildGraphInput/compareAuthoredOrder';
 import { buildEdge } from './buildGraphInput/buildEdge';
 import { buildLayout } from './buildGraphInput/buildLayout';
+import { orderHandlerNames } from './buildGraphInput/orderHandlerNames';
 
 /** One input per blueprint: a blueprint is immutable, so its input is too. */
 const inputs = new WeakMap<Blueprint, GraphInput>();
@@ -34,6 +35,7 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
   const input: GraphInput = Object.freeze({
     root: buildEdge(scope, root, [], (child) => buildLayout(scope, child)),
     compareContributions: compareAuthoredOrder,
+    orderHandlerNames,
   });
   inputs.set(blueprint, input);
   return input;

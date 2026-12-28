@@ -128,6 +128,46 @@ export const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
       rows: { type: 'array', items: ROW },
     },
   },
+  'handlers in a list that leaves its empty end out, beside a formula': {
+    type: 'object',
+    properties: {
+      t: NUMBER,
+      d: {
+        type: 'object',
+        properties: {
+          rows: {
+            type: 'array',
+            options: { omitTrailingEmpty: true },
+            items: {
+              type: 'object',
+              properties: {
+                a: {
+                  type: 'number',
+                  controls: { inject: (value: unknown) => ({ '/t': value }) },
+                },
+                b: { type: 'number', controls: { derived: '(/t ?? 0) + 1' } },
+              },
+            },
+          },
+          e: { type: 'number', controls: { derived: '(/t ?? 0) * 2' } },
+        },
+        controls: { inject: () => ({ '/seen': 1 }) },
+      },
+      seen: NUMBER,
+      tags: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            a: {
+              type: 'number',
+              controls: { derived: 'Object.keys((/d) ?? {}).length' },
+            },
+          },
+        },
+      },
+    },
+  },
   'gated fields': {
     type: 'object',
     properties: {

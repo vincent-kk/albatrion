@@ -10,13 +10,14 @@ import type { ContributionInput, GraphInput } from '../../../../../structures/co
 
 /**
  * Index the handlers of a whole root by field, in increasing precedence. Handlers of different fields keep one authored
- * rank; within a field a declaration beside a `$ref` wins over the one of its target.
+ * rank and the order in which those of equal rank are asked; within a field a declaration beside a `$ref` wins over the
+ * one of its target.
  * @param root - The root graph that owns the schema facts.
  * @param facts - Field facts in each graph and item template.
- * @param compare - The authored declaration order from GraphInput.
+ * @param input - Gives the rank of the declarations and the order of the names of an object.
  * @returns Whether the root has attached handlers.
  */
-export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph, readonly FieldFacts[]>, compare: GraphInput['compareContributions']): boolean {
+export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph, readonly FieldFacts[]>, input: Pick<GraphInput, 'compareContributions' | 'orderHandlerNames'>): boolean {
   const attachments: { graph: Graph; local: number; handlers: readonly ContributionInput[] }[] = [];
   for (const [graph, fields] of facts) {
     for (let local = 0; local < fields.length; local++) {
@@ -29,11 +30,11 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
       attachments.push({ graph, local, handlers });
     }
   }
-  const authored = attachments.flatMap(({ handlers }) => handlers).sort(compare);
+  const authored = attachments.flatMap(({ handlers }) => handlers).sort((left, right) => input.compareContributions(left, right));
   const ranks = new Map<ContributionInput, number>();
   let rank = 0;
   authored.forEach((contribution, index) => {
-    if (index && compare(authored[index - 1], contribution) !== 0) rank++;
+    if (index && input.compareContributions(authored[index - 1], contribution) !== 0) rank++;
     ranks.set(contribution, rank);
   });
   const declarations = new Map<string, BudgetDeclaration>();
@@ -50,6 +51,13 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
     );
   if (attachments.length) {
     root.injectionFacts = facts;
+    for (const [graph, fields] of facts)
+      for (let local = 0; local < fields.length; local++) {
+        const order =
+          graph.children[local].length > 1 &&
+          input.orderHandlerNames(fields[local].selections);
+        if (order) (graph.handlerOrder ??= new Map()).set(local, order);
+      }
     markInjectionReach(root, facts.keys());
   }
   return attachments.length !== 0;

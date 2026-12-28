@@ -3,6 +3,7 @@ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/s
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
 import type { BudgetDeclaration } from './budgetParticipant';
+import type { Twin } from './formerOutput';
 import type { Portion } from './portion';
 
 /** A template's coordinates, including the decisions supplied by its enclosing shell. */
@@ -122,7 +123,10 @@ export interface OccurrenceTable {
   readonly sourceAt: number[];
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
   readonly gen: number[];
-  /** Position of an item root in its array. Kind: instance structure. */
+  /**
+   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1. Kind:
+   * instance structure.
+   */
   readonly pos: number[];
   /** Per address slot, the stored source and the declared keys against which its extras were read. Kind: de-duplication mark. */
   readonly extrasSrc: (
@@ -145,13 +149,13 @@ export interface OccurrenceTable {
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
-   * The engine's own copy of a live container's output (`buildOutput` on the state of the last commit that refreshed it),
-   * patched from the children that changed (`refreshTwin`); null when the container keeps none. Never published, never
-   * handed to an expression, a listener or the contract: `solved` receives a copy (`copyTwin`). Null wherever an
-   * occurrence is allocated or reused (`instantiate`); a twin left on an occurrence that is not live is never read (a
-   * container that turns live is rebuilt in full). Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).
+   * The engine's own copy of a live container's output (`buildOutput` on the state of the last wave or commit that repaired it),
+   * patched from the children that changed (`repairOutput`); null when the container keeps none. Never published, never
+   * handed to an expression, a listener or the contract: `solved` receives a copy (`exposeOutput`). Null wherever an
+   * occurrence is allocated or reused (`instantiate`), once a container has left, and after an input that is undone. Kind:
+   * rule state (`outputTwins.test.ts` compares it with `buildOutput`).
    */
-  readonly twin: (Record<string, unknown> | unknown[] | null)[];
+  readonly twin: (Twin | null)[];
   /** Operation in which some entry of an occurrence was last journaled. Kind: stamp. */
   readonly savedAt: number[];
   /** The columns whose entry the operation of `savedAt` journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */

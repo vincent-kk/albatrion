@@ -1,4 +1,5 @@
 import type { SchemaSite } from '../../contract/types/calculator';
+import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
@@ -55,9 +56,10 @@ export interface GraphAdmission<T> {
   omitEmpty?: Map<number, boolean>;
   /** Coordinates whose output, when it is an array, loses the empty positions at its end. */
   omitTrailingEmpty?: Set<number>;
-  /** A root that must observe changes of projected positions even without a locally touched handler. */
-  hasMaskedInjections?: boolean;
-  /** Coordinates with subscriptions at or below their declared layout. */
+  /**
+   * Coordinates with handlers at or below their declared layout. Absent where no list of the form leaves its empty end out,
+   * because then only a change of its own value reaches a handler.
+   */
   injectionReach?: Set<number>;
   /** The root's authored layout contains a recursive template link. */
   hasRecursiveLayout?: boolean;
@@ -68,6 +70,8 @@ export interface GraphAdmission<T> {
   >;
   /** Handler declarations by template-local occurrence, in increasing precedence. */
   injectionRules?: Map<number, InjectionRule[]>;
+  /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
+  handlerOrder?: Map<number, HandlerOrder>;
   /** The contract compiler admits direct conditional fields. */
   contractGates?: boolean;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */

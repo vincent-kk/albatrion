@@ -1,9 +1,9 @@
 import { EMPTY_LIST } from '../../../structures/state/constants/empty';
 import type { State } from '../../../structures/state/types/state';
+import { collectDirty } from '../utils/outputs/collectDirty';
 import { advanceSnapshot } from '../utils/snapshot/advanceSnapshot';
 import { freeRetired } from './utils/freeRetired';
 import { listChangedLeaves } from './utils/listChangedLeaves';
-import { listRebuilds } from './utils/listRebuilds';
 import { publishGroups } from './utils/publishGroups';
 import { publishValues } from './utils/publishValues';
 import { rebuildOutputs } from './utils/rebuildOutputs';
@@ -25,9 +25,8 @@ export function commit(state: State) {
 }
 /** Rebuild and publish what the changed occurrences alter. */
 function publishChanges(state: State): number[] {
-  listRebuilds(state);
   const notify = listChangedLeaves(state);
-  rebuildOutputs(state, notify);
+  rebuildOutputs(state, collectDirty(state, state.changed), notify);
   publishValues(state, notify);
   publishGroups(state, notify);
   return notify;

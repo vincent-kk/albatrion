@@ -32,8 +32,7 @@ export function createInputRecord({
     committedFlips: undefined,
     retiredNow: [],
     changed: [],
-    buckets: [],
-    childOccurrences: new Map(),
+    formerOutputs: new Map(),
     lastNotify: EMPTY_LIST,
   };
 }

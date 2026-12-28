@@ -37,7 +37,7 @@ export function collectSelectionRows(
     if (!shells?.includes(edge) && isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
-      const refusal = readContributionFeature(contribution, unit.directGates);
+      const refusal = readContributionFeature(contribution, unit.directGates, unit.compilation.admission?.hasInjection);
       if (refusal) return refusal;
       if (!fixed && contribution.kinds) kinds.push(contribution.kinds.names);
     }

@@ -12,7 +12,7 @@ import { proposeWave } from './proposeWave';
  */
 export function installRequests(state: State, requests: WaveRequests): void {
   // The operation opened this note only for a form that declares a handler.
-  if (state.injections?.dirty) return proposeWave(state, requests);
+  if (state.injections?.unseen) return proposeWave(state, requests);
   // An earlier request can end the row of a later one.
   for (const [id, value] of requests.derived)
     if (!state.work.ended.has(id)) installFormula(state, id, value);

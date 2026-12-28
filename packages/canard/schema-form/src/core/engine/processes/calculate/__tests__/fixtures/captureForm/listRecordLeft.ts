@@ -17,6 +17,7 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   ended: new Set(),
   flagQueue: new Set(),
   publishQueue: new Set(),
+  changedPlaces: new Map(),
   cellQueue: new Set(),
   newlyRead: new Set(),
   layoutQueue: new Set(),
@@ -57,8 +58,7 @@ const EMPTY_RECORD: Readonly<
   committedFlips: undefined,
   retiredNow: [],
   changed: [],
-  buckets: [],
-  childOccurrences: new Map(),
+  formerOutputs: new Map(),
   lastNotify: [],
 };
 
