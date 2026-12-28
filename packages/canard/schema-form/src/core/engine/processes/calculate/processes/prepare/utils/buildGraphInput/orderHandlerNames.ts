@@ -15,21 +15,20 @@ import { readOwnDeclarations } from '../../../../structures/contract/utils/decla
 export function orderHandlerNames(
   contributions: readonly ContributionInput[],
 ): HandlerOrder | undefined {
-  const owners = contributions.filter((owner) => {
+  let count = 0;
+  const names = contributions.flatMap((owner) => {
     const [own] = readOwnDeclarations([owner]);
-    return own && typeof own.schema === 'object' && own.schema.properties;
-  });
-  if (owners.length < 2) return undefined;
-  const names = owners.flatMap((owner) => {
-    const { id, order, schema } = owner.authored.declaration;
-    const { properties } = schema as { properties: object };
-    return Object.keys(properties).map((name, index) => ({
+    const schema = own?.schema;
+    if (typeof schema !== 'object' || !schema.properties) return [];
+    count++;
+    return Object.keys(schema.properties).map((name, index) => ({
       name,
       owner,
-      id,
-      rank: [...order, 0, index],
+      id: own.id,
+      rank: [...own.order, 0, index],
     }));
   });
+  if (count < 2) return undefined;
   names.sort(
     (left, right) =>
       compareNumberLists(left.rank, right.rank) || right.id - left.id,
