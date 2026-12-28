@@ -88,6 +88,8 @@ export type BlueprintGate = BlueprintGateBase &
 export interface PropertyDeclaration {
   /** Root-local identity used for active declaration selection. */
   readonly id: number;
+  /** Id at whose place it lays out its fields, on a copy that stands for several (`rebind`); its own without one. */
+  readonly layoutId?: number;
   /** Direct child name, or the empty string for the root. */
   readonly name: string;
   /** Data path of this contribution's host property. */
