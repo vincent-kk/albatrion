@@ -128,6 +128,9 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     modes: ['sequential'],
     state: 'expected',
     expected: { 'value /x': 'v', 'value /log': '', log: [] },
+    decided: {
+      sequential: { 'value /x': 'v', 'value /log': 'fired:v', log: ['v'] },
+    },
   },
   {
     id: 'event-rules/inject-source-cleared-in-same-settlement',
