@@ -19,7 +19,7 @@ export interface BoundControl {
   readonly expression: ExpressionInput;
   /** Authored coordinate carried by this candidate when selected. */
   readonly declaration: BudgetDeclaration;
-  /** The coordinates the control reads in its template: its arguments, then the watched paths of the address. */
+  /** Argument coordinates in call order, independent of the selected watch. */
   readonly reads: number[];
 }
 
@@ -43,6 +43,8 @@ export interface SelectionContribution {
   readonly conditions: readonly FieldCondition[];
   /** The contribution's derived expression when present. */
   readonly derived?: BoundControl;
+  /** Bound watch coordinates when the address has a formula. An empty list cancels an earlier watch. */
+  readonly watch?: readonly number[];
   /** Every flag occurrence this contribution states. */
   readonly flags: readonly number[];
 }
@@ -87,6 +89,8 @@ export interface SelectedFacts extends SchemaSite {
   readonly flagCells: readonly number[];
   /** Selected derived expression, when present. */
   readonly derived?: BoundControl;
+  /** The independently selected watch coordinates, in display order. */
+  readonly watch?: readonly number[];
   /** Selected default, if any. */
   readonly default: unknown;
   /** The last `omitEmpty` setting the selected facets state; without one the position in the data decides. */

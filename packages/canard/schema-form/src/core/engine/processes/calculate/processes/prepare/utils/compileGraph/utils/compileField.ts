@@ -58,7 +58,7 @@ export function compileField(
   pending: PendingArray[],
   candidates: readonly EdgeInput[] = [edge],
 ): string | undefined {
-  if (unit.directGates && needsSelection(unit, parent, candidates))
+  if (needsSelection(unit, parent, candidates))
     return compileSelectionField(
       unit,
       candidates,

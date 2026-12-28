@@ -15,25 +15,28 @@ import { findLiveTwin } from '../../../../structures/state/utils/selections/find
  * @returns Changed occurrences in first-reach order, using the live twin at each selected address.
  */
 export function collectChanged(state: State): Set<number> {
-  const seen = new Set(state.readingCandidates);
+  const seen = new Set<number>();
+  const add = (id: number) => {
+    if (!state.live[id] && state.template[id].selections?.has(state.local[id])) {
+      const live = findLiveTwin(state, id);
+      if (live >= 0) id = live;
+    }
+    seen.add(id);
+  };
+  if (state.readingCandidates)
+    for (const id of state.readingCandidates) add(id);
   for (const at of state.lastNotify) {
     const id = state.kind[at] === FLAG ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
-    if (hasReading(state.kind[id])) seen.add(id);
+    if (hasReading(state.kind[id])) add(id);
   }
   const touched = state.sourceTouched;
   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
     const slot = touched[touchedIndex];
     const before = state.sourceBefore[touchedIndex];
     const now = readPayload(state, slot);
-    if (!isSameValueZero(now, before) && hasReading(state.kind[slot])) seen.add(slot);
+    if (!isSameValueZero(now, before) && hasReading(state.kind[slot])) add(slot);
   }
-  if (!state.graph.contractGates) return seen;
-  const readings = new Set<number>();
-  for (const id of seen) {
-    const live = state.template[id].selections?.has(state.local[id]) ? findLiveTwin(state, id) : id;
-    readings.add(live < 0 ? id : live);
-  }
-  return readings;
+  return seen;
 }
 
 /** A virtual group is read like a field although it holds no value of its own. */

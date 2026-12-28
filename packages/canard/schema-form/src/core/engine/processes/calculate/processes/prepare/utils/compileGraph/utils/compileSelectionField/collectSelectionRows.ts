@@ -16,22 +16,31 @@ import {
 import { isReferenceEdge } from '../isReferenceEdge';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
+import { selectFacets } from '../selectFacets';
+import { solveKinds } from '../solveKinds';
+import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
 
 /** Collect each reachable node type with the first candidate supplying its structural layout. */
 export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInput[], parent: number, coordinates: Map<number, EdgeInput[]>): string | undefined {
+  const fixed = isFixedConjunction(edges);
   const addressKinds = readAddressKinds(edges);
   for (const edge of edges) {
     if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
     if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
-      const refusal = readContributionFeature(contribution, true, false, false, true);
+      const refusal = readContributionFeature(contribution, unit.directGates);
       if (refusal) return refusal;
-      if (contribution.kinds) kinds.push(contribution.kinds.names);
+      if (!fixed && contribution.kinds) kinds.push(contribution.kinds.names);
     }
-    if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
-    if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds);
+    if (fixed) {
+      const facets = selectFacets(edge.contributions);
+      kinds.push(solveKinds(facets, edge.shape.kinds).kinds);
+    } else {
+      if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
+      if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds);
+    }
     for (const names of kinds) {
       const bits = readKindBits(names);
       if (typeof bits === 'string' && !(names === addressKinds && bits === NODE_TYPE_UNION)) return bits;

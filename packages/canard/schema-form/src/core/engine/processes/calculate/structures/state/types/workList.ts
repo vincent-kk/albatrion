@@ -10,7 +10,7 @@ export interface WorkList {
   /** How many entries wait, those that have ended included. */
   readonly size: number;
   /** Add an occurrence at the end; one that waits already keeps its place. */
-  add(id: number): unknown;
+  add(id: number): void;
   /** Tell whether an occurrence waits. */
   has(id: number): boolean;
   /** Take an occurrence off; true when it waited. */
@@ -23,7 +23,8 @@ export interface WorkList {
    * @param state - The state, which knows what has ended.
    * @param handle - Handles one entry.
    * @param context - What `handle` needs beside the entry.
-   * @param matches - Tells whether to take an entry; every one when left out.
+   * @param matches - Tells whether to take an entry; every one when left out. It only reads: it is asked of entries that
+   *   have not ended, and an entry it ended itself would still be handled.
    */
   takeEach<Context>(
     state: State,
@@ -56,18 +57,21 @@ export interface WorkList {
   ): void;
 }
 
-/** A `WorkList` that holds a value with each occurrence. */
+/**
+ * A `WorkList` that holds a value with each occurrence. The value is given out by `takeEach` alone, so nobody reads one of
+ * a row that has ended.
+ */
 export interface WorkMap<Value> {
   /** How many entries wait, those that have ended included. */
   readonly size: number;
   /** Add an occurrence at the end; one that waits already keeps its place and gets the value. */
-  set(id: number, value: Value): unknown;
-  /** Tell whether an occurrence waits. */
-  has(id: number): boolean;
-  /** Read the value of an occurrence; undefined when it does not wait. */
-  get(id: number): Value | undefined;
-  /** Take an occurrence off; true when it waited. */
-  delete(id: number): boolean;
+  set(id: number, value: Value): void;
+  /**
+   * Let another occurrence wait with the value of one that is about to end, which is taken off.
+   * @param from - The occurrence that ends; when it does not wait, nothing changes.
+   * @param to - The occurrence that takes its place. One that waits already keeps its turn and gets the value.
+   */
+  move(from: number, to: number): void;
   /**
    * As `WorkList.takeEach`, for every entry with its value.
    * @param state - The state, which knows what has ended.

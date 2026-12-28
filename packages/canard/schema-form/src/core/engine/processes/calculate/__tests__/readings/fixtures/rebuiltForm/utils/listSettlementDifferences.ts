@@ -22,6 +22,7 @@ import {
   type FormCapture,
   listFormDifferences,
 } from '../../../../fixtures/captureForm';
+import { copyEntry } from '../../../../fixtures/copyEntry';
 import { listDifference } from './listDifference';
 import type { InstanceTree } from './readInstanceTree';
 import { repeatInput } from './repeatInput';
@@ -79,7 +80,7 @@ export function listSettlementDifferences(
           ...listDifference(
             name + ' settled again of ' + pointers[id],
             held,
-            state[name][id],
+            copyEntry(state[name][id]),
           ),
         );
       }

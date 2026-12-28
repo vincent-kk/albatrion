@@ -10,7 +10,7 @@ import {
   SELECTION,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
-import { listWaitingConditions } from '../../../../../__tests__/fixtures/captureForm';
+import { listWaitingConditions } from '../../../../../__tests__/fixtures/captureForm/listWaitingConditions';
 import type { State } from '../../../../../structures/state/types/state';
 import { isShownKind, readShownArgument } from './readShownArgument';
 

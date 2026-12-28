@@ -36,6 +36,8 @@ Use this guide as a conversion checklist, then consult the linked current contra
 
 Use the [authoring groups](./schema-reference#authoring-groups) for library settings and their extension rules. Move input settings to presentation.FieldInputProps and check [branch selection](./schema-reference#composition) rather than assuming oneOf chooses one form branch automatically.
 
+Check [presentation keys](./schema-reference#authoring-groups) on reused fields and fragments. A new `inputType` can inherit the earlier `FieldInputProps`. Supply `FieldInputProps: {}` to clear them or provide the complete props for the new input. For [watch lists](./schema-reference#controls), include every path you still need.
+
 ## Component, type, hook, and node names {#consumer-names}
 
 | 0.x spelling                             | Current API                         |

@@ -14,7 +14,6 @@ import type { State } from '../../../../../structures/state/types/state';
  * @param result - A failed evaluation's cause, or undefined when the same rule evaluated normally.
  */
 export function setSelectedFailure(state: State, id: number, expression: ExpressionInput, result?: { cause: unknown }): void {
-  if (!state.graph.contractGates) return;
   const existing = state.selectedFailures?.get(id);
   if (!result) {
     existing?.delete(expression);

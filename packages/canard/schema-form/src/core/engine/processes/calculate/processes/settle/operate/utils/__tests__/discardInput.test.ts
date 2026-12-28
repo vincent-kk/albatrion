@@ -10,10 +10,9 @@ import type * as wave from '../../../wave';
 import { operate } from '../operate';
 import {
   captureForm,
-  copyEmptyRecord,
-  copyRecord,
   listFormDifferences,
 } from '../../../../../__tests__/fixtures/captureForm';
+import { listRecordLeft } from '../../../../../__tests__/fixtures/captureForm/listRecordLeft';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 import {
   FORMS,
@@ -74,9 +73,8 @@ describe('an input that settles', () => {
       for (const [seed, load] of LOADS.entries()) {
         const random = createRandom(seed + 1);
         const form = mount(compiled, load);
-        const atRest = copyEmptyRecord(form.state!);
         for (let step = 0; step < 100; step++) {
-          expect(copyRecord(form.state!), 'step ' + step).toStrictEqual(atRest);
+          expect(listRecordLeft(form.state!), 'step ' + step).toEqual([]);
           run(form, drawInput(form, random));
         }
       }
@@ -106,7 +104,6 @@ describe('an input that settles', () => {
         }),
         {},
       );
-      const atRest = copyEmptyRecord(form.state!);
       for (const value of [
         { on: 2, d: first },
         { on: 1, d: second },
@@ -118,7 +115,7 @@ describe('an input that settles', () => {
           origin: 'call',
           value,
         });
-        expect(copyRecord(form.state!)).toStrictEqual(atRest);
+        expect(listRecordLeft(form.state!)).toEqual([]);
         expect(form.readings.get(0)?.output).toStrictEqual({ on: value.on });
       }
     },

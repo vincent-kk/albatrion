@@ -21,7 +21,10 @@ export function needsSelection(
   candidates: readonly EdgeInput[],
 ): boolean {
   if (candidates.length !== 1) return true;
-  const { contributions } = candidates[0];
+  const { contributions, holder } = candidates[0];
+  // A holder and its referent already share a fixed binding. A fragment adds its own candidates.
+  if (unit.ungatedReferences && holder !== undefined)
+    return contributions.some((item) => item.inFragment);
   return (
     contributions.length !== 1 ||
     contributions.some(

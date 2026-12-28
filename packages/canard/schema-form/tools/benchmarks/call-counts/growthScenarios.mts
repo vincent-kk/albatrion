@@ -118,6 +118,17 @@ const movingChildren = (touches: GrowthScenario['touches']): GrowthScenario => (
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
+  'formula-in-unconditional-pieces': {
+    touches: 'constant',
+    schema: (n) => ({
+      ...flat(n),
+      allOf: [1, 2].map((add) => ({
+        properties: keyed(n, (i) => formula(`../f${i} + ${add}`), 'd'),
+      })),
+    }),
+    value: (n) => keyed(n, (i) => i),
+    input: write(() => '/f0', (i) => 1e6 + i),
+  },
   'formula-beside-fields': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { derived: '../f0 + 1' } } }), value: (n) => keyed(n, (i) => i), input: write(() => '/f0', (i) => 1e6 + i) },
   'injection-beside-fields': { touches: 'constant', schema: (n) => flat(n, { s: { ...num, ...inject }, t: num }), value: (n) => ({ ...keyed(n, (i) => i), s: 1, t: 1 }), input: write(() => '/s', (i) => 1e6 + i) },
   'gate-beside-fields': { touches: 'constant', schema: (n) => flat(n, { on: num, g0: { ...num, ...active('../on === 1') }, g1: { ...num, ...active('../on === 1') } }), value: (n) => ({ ...keyed(n, (i) => i), on: 1, g0: 1, g1: 1 }), input: write(() => '/on', (i) => i % 2) },

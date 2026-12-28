@@ -6,6 +6,7 @@ import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { SelectedFacts, SelectionContribution, SelectionPlan } from '../../../../../../structures/graph/types/selection';
+import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
@@ -35,11 +36,13 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const declares = selected.some(({ input }) => input.role === DECLARATION_ROLE_DECLARATION && !input.admissionOnly);
   const isUnrestricted = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const staticKinds = isUnrestricted ? readAddressKinds(plan.candidates) : plan.kinds;
-  const type = readSelectedType(typed?.kinds?.names ?? staticKinds);
+  const { kinds, conflict } = solveKinds(facets, staticKinds);
+  const type = readSelectedType(
+    isFixedConjunction(plan.candidates) ? kinds : typed?.kinds?.names ?? staticKinds,
+  );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
   const edge = leading ?? plan.candidates[0];
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
-  const { kinds, conflict } = solveKinds(facets, staticKinds);
   const facts: SelectedFacts = Object.freeze({
     field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
