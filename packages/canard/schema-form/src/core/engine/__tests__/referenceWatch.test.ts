@@ -130,12 +130,12 @@ it('displays exactly the selected watch, including the empty list', () => {
   expect(read()).toStrictEqual([[4], [4]]);
 });
 
-it('observes a changed watch even when the formula stays the same', () => {
+it('starts watching the new paths without replacing a supplied value', () => {
   const root = mountPieces();
   const fields = [root.find('/field')!, root.find('/rows/0/field')!];
   const read = () => fields.map((field) => field.value);
   root.find('/mode')!.setValue(2);
-  expect(read()).toEqual([4, 4]);
+  expect(read()).toEqual([9, 9]);
   for (const field of fields) field.setValue(23);
   root.find('/left')!.setValue(8);
   root.find('/fallback')!.setValue(7);
