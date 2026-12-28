@@ -2,7 +2,7 @@ import type { ExpressionInput } from '../../contract/types/graphInput';
 import type { ModelValue } from '../../contract/types/modelData';
 import type { Report } from '../../contract/types/operationOutcome';
 import type { Graph } from '../../graph/types/graph';
-import type { FormerOutput } from './formerOutput';
+import type { TwinColumn } from './formerOutput';
 import type { InjectionState } from './injectionState';
 import type { SettlementWork } from './settlementWork';
 
@@ -57,11 +57,10 @@ export interface InputRecord {
   readonly retiredNow: [Graph, number][];
   /** Occurrences listed for the commit's rebuild and notification. */
   readonly changed: number[];
-  /**
-   * What the own copy (`OccurrenceTable.twin`) of each container the input touched held before it, over all waves and the
-   * commit. The commit compares with it, and an input that is undone gives up the copies listed here.
-   */
-  readonly formerOutputs: Map<number, FormerOutput>;
+  /** The containers whose own copies the input edited, by the column of the copy. An input that is undone gives those up. */
+  readonly repairedTwins: Readonly<Record<TwinColumn, Set<number>>>;
+  /** What each container had published where the commit replaced it. */
+  readonly replacedOutputs: Map<number, unknown>;
   /** Occurrences the commit published (values and flags). */
   lastNotify: readonly number[];
 }

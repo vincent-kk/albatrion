@@ -8,6 +8,7 @@ import {
 } from '@/schema-form/core/surface';
 
 import type * as placing from '../../../../structures/state/utils/readings/placeChild';
+import type * as exposing from '../../utils/outputs/exposeOutput';
 import type * as noting from '../../utils/outputs/noteUnseen';
 
 /** How many children were placed in the output of the container around them, for the handlers and at the commit. */
@@ -24,6 +25,18 @@ vi.mock(
     };
   },
 );
+/** The containers for which rules or handlers got a new object, by kind. */
+const renewed = vi.hoisted(() => [] as unknown[]);
+vi.mock('../../utils/outputs/exposeOutput', async (load) => {
+  const { exposeOutput } = await load<typeof exposing>();
+  return {
+    exposeOutput: (...call: Parameters<typeof exposeOutput>) => {
+      const [state, id, column] = call;
+      if (column === 'solvedTwin') renewed.push(state.parent[id] < 0 ? 'root' : id);
+      return exposeOutput(...call);
+    },
+  };
+});
 /** How many changes were noted for the handlers. */
 const noted = vi.hoisted(() => ({ count: 0 }));
 vi.mock('../../utils/outputs/noteUnseen', async (load) => {
@@ -58,11 +71,12 @@ const WIDTHS = [4, 32];
 
 beforeEach(() => {
   placed.count = 0;
+  renewed.length = 0;
 });
 
 describe('a handler that waits', () => {
-  /** Nothing the handler waits for changes, so no wave assembles an output for it. The commit places what changed once. */
-  it('has no object assembled for it while formulas follow one after another', () => {
+  /** Nothing the handler waits for changes, so no wave assembles an output for it. The input leaves it one at its end. */
+  it('has the object assembled once while formulas follow one after another', () => {
     const counts = WIDTHS.map((width) => {
       const inject = vi.fn();
       const root = mount(
@@ -77,15 +91,18 @@ describe('a handler that waits', () => {
       );
       inject.mockClear();
       placed.count = 0;
+      renewed.length = 0;
       root.find('/f0')?.setValue(77);
       expect(readKey(root.outputValue, 'three')).toBe(80);
+      expect(renewed).toEqual(['root']);
       expect(inject).not.toHaveBeenCalled();
       return placed.count;
     });
-    expect(counts).toEqual([4, 4]);
+    // Four numbers in the handlers' object and in the published one.
+    expect(counts).toEqual([8, 8]);
   });
 
-  it('has only the list assembled whose end can show it another row', () => {
+  it('has a list whose end can show it another row assembled once, with what lies around it', () => {
     const counts = WIDTHS.map((width) => {
       const inject = vi.fn();
       const root = mount(
@@ -113,8 +130,8 @@ describe('a handler that waits', () => {
       expect(inject).not.toHaveBeenCalled();
       return placed.count;
     });
-    // The number in the row and the row in the list for the handler, then the whole path at the commit.
-    expect(counts).toEqual([6, 6]);
+    // The number, the row, the list and the object around it, for the handlers and for consumers.
+    expect(counts).toEqual([8, 8]);
   });
 });
 
@@ -193,18 +210,18 @@ describe('an output that needs no repair for a handler', () => {
           rows: {
             type: 'array',
             options,
-            items: { type: 'object', properties: { d: formula('/x + 1'), w } },
+            items: { type: 'object', properties: { d: formula('/x + 1'), e: formula('../d + 1'), w } },
           },
           other: { type: 'array', options: trims, items: { ...number, controls: { inject } } },
         },
-        { x: 1, rows: [{ d: 2, w: 1 }], other: [1] },
+        { x: 1, rows: [{ d: 2, e: 3, w: 1 }], other: [1] },
       );
       placed.count = 0;
       root.find('/x')?.setValue(5);
       return placed.count;
     });
-    // The last list has its row and itself repaired once more, to see where it ends.
-    expect(counts).toEqual([4, 4, 6]);
+    // The last list has its row placed in each of the two waves, to see where it ends; the others at the end alone.
+    expect(counts).toEqual([10, 10, 11]);
   });
 });
 

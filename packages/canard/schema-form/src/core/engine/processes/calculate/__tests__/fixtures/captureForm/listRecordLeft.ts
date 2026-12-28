@@ -59,7 +59,8 @@ const EMPTY_RECORD: Readonly<
   committedFlips: undefined,
   retiredNow: [],
   changed: [],
-  formerOutputs: new Map(),
+  repairedTwins: { twin: new Set(), solvedTwin: new Set() },
+  replacedOutputs: new Map(),
   lastNotify: [],
 };
 

@@ -26,7 +26,13 @@ export function showsFormerRows(
   const end = wasWhole ? twin.length : readFormerEnd(former);
   if (end !== output.length) return false;
   const isSameRow = (before: unknown, position: number): boolean =>
-    isSamePlace(state, state.items[id]![position], before, output[position]);
+    isSamePlace(
+      state,
+      state.items[id]![position],
+      before,
+      output[position],
+      'twin',
+    );
   if (state.twin[id] !== twin)
     return output.every((_, position) => isSameRow(twin[position], position));
   for (const [place, before] of places ?? [])

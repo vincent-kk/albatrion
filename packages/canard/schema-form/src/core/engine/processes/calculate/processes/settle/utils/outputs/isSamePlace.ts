@@ -4,6 +4,7 @@ import {
   ARRAY,
   OBJECT,
 } from '../../../../structures/graph/constants/occurrenceKinds';
+import type { TwinColumn } from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../structures/state/utils/selections/resolveLiveItem';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
@@ -14,11 +15,12 @@ import { readShownOutput } from './readShownOutput';
  * itself with its own copy and gives a new object only where it changed. The object it published can hold what a consumer
  * wrote since, so what that object holds is no evidence. Any other value is compared by what it holds, such as the value a
  * list has itself at a row whose field left.
- * @param state - The state, before the open input publishes. A container is known by the object it gave last, to consumers
- *   or, in the wave before, to the rules.
+ * @param state - The state. A container is known by the object it gave last: the one it published before this commit, or
+ *   the one rules read in the wave before.
  * @param child - An occurrence at the place; undefined for a name no declaration has.
  * @param before - What the place showed.
  * @param now - What it shows.
+ * @param column - Which outputs are compared.
  * @returns Whether both are the same value.
  */
 export function isSamePlace(
@@ -26,6 +28,7 @@ export function isSamePlace(
   child: number | undefined,
   before: unknown,
   now: unknown,
+  column: TwinColumn,
 ): boolean {
   if (typeof before !== 'object' || before === null)
     return isSameValueZero(before, now);
@@ -34,13 +37,18 @@ export function isSamePlace(
   const kind = state.kind[live];
   if (!state.live[live] || (kind !== OBJECT && kind !== ARRAY))
     return isSameOutput(before, now);
-  const published = state.published[live];
-  const read = state.snapshot.solved[live];
+  const former =
+    column === 'solvedTwin'
+      ? state.snapshot.solved[live]
+      : readFormerPublished(state, live);
   // A place shows the whole of an output, or a list without its end.
-  const isOwnObject =
-    before === published ||
-    before === read ||
-    before === readShownOutput(published) ||
-    before === readShownOutput(read);
-  return isOwnObject ? before === now : isSameOutput(before, now);
+  return before === former || before === readShownOutput(former)
+    ? before === now
+    : isSameOutput(before, now);
+}
+/** Read what a container had published before the commit that is open. */
+function readFormerPublished(state: State, id: number): unknown {
+  return state.replacedOutputs.has(id)
+    ? state.replacedOutputs.get(id)
+    : state.published[id];
 }

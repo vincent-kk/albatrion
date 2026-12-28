@@ -6,6 +6,7 @@ import { placeChild } from '../placeChild';
 export function placeSelectedChild(
   state: FormReading,
   child: number,
+  outputs?: readonly unknown[],
 ): unknown {
-  return placeChild(state, resolveLiveItem(state, child));
+  return placeChild(state, resolveLiveItem(state, child), outputs);
 }
