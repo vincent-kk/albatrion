@@ -65,6 +65,7 @@ const COMPARED_APART: ReadonlySet<string> = new Set([
   // By the object they tell of; neither can be listed.
   'ownRecords',
   'publishedCopies',
+  'solvedCopies',
 ]);
 
 /** Copy an entry of a column for a comparison. */

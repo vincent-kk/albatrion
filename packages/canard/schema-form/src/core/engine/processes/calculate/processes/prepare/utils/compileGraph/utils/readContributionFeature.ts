@@ -1,9 +1,8 @@
 import { NODE_STRATEGY_TERMINAL } from '@/schema-form/constants/fieldNodeStrategies';
 
 import {
-  REFUSAL_CONTROLS_INJECT,
   REFUSAL_OPTIONS_TERMINAL,
-  REFUSAL_UNBOUND_CONDITION,
+  REFUSAL_UNBOUND_RULE,
 } from '../../../constants/compileRefusal';
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import { readContributionOptions } from './readContributionOptions';
@@ -16,10 +15,10 @@ import { readContributionOptions } from './readContributionOptions';
  * @returns The feature's short name, or undefined when the contribution is inside the scope.
  */
 export function readContributionFeature(contribution: ContributionInput, directGates: boolean, hasInjection = false): string | undefined {
-  if (contribution.gates.length && !directGates) return REFUSAL_UNBOUND_CONDITION;
+  if (contribution.gates.length && !directGates) return REFUSAL_UNBOUND_RULE;
   if (contribution.host.climbSteps !== 0 || contribution.host.group !== undefined) return 'addressedControl';
   if (contribution.forbidding) return 'forbidding';
   if (contribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
-  if (contribution.inject && !hasInjection) return REFUSAL_CONTROLS_INJECT;
+  if (contribution.inject && !hasInjection) return REFUSAL_UNBOUND_RULE;
   return readContributionOptions(contribution);
 }

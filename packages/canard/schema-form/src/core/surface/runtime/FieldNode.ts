@@ -268,7 +268,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   get jsonSchema() {
     return this.__schema__.schema;
   }
-  /** Whether the fixed type permits null, through `type: [..., 'null']` or `nullable: true`. */
+  /** Whether the field permits null. An inferred kind accepts null unless an applied type excludes it. */
   get isNullable() {
     return this.__blueprintNode__.isNullable;
   }

@@ -3,7 +3,6 @@ import { expect } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../../__tests__/fixtures/openJointForm';
 import { number, object } from './schemaPieces';
 
 /** A form with conditions whose handlers write, and what it shows after each input. */
@@ -35,15 +34,12 @@ export function playJointForm(
     { on: number, t: trigger(writes.t), s: trigger(writes.s), ...fields },
     form,
   );
-  const root = openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  const root = nodeFromJSONSchema({
         jsonSchema: jsonSchema as Parameters<
           typeof nodeFromJSONSchema
         >[0]['jsonSchema'],
         defaultValue: initial,
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
   for (const [input, output] of steps) {
     try {
       root.setValue(input as never, SetValueOption.Merge);

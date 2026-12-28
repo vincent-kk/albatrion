@@ -1,5 +1,5 @@
 import type { State } from '../../../../../../structures/state/types/state';
-import { readEndBefore } from '../../../../utils/outputs/readEndBefore';
+import { readShownEnd } from '../../../../utils/outputs/readShownEnd';
 
 /**
  * Note how many rows a list showed the handlers last when its new selection starts or stops leaving the empty end out, so
@@ -17,10 +17,10 @@ export function updateSelectedEnd(
   const { trimmedLists, ends } = state.injections!;
   trimmedLists.add(list);
   if (ends.has(list)) return;
-  const former = state.formerOutputs.get(list) ?? {
-    twin: state.twin[list],
-    places: undefined,
-    end: undefined,
-  };
-  ends.set(list, didTrim ? readEndBefore(state, list, former) : Infinity);
+  ends.set(
+    list,
+    didTrim
+      ? readShownEnd(state, list)
+      : { before: undefined, last: Infinity },
+  );
 }

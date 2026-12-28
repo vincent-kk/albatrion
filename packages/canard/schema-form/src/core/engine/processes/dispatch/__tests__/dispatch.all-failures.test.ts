@@ -230,6 +230,49 @@ describe('ERROR-004 ERROR-005 58C-01 all dispatch settlement failures', () => {
     expect(root.__outputValue__).toMatchObject({ filled: 'fill' });
   });
 
+  const handler: BlueprintSchema = {
+    type: 'number',
+    controls: { inject: () => ({ '/list/3': 1 }) },
+  };
+  it.each<[string, BlueprintSchema, readonly BlueprintSchema[] | undefined, string[]]>([
+    ['its field', handler, undefined, ['/first', '/list/3', '/last']],
+    [
+      'a piece',
+      { type: 'number' },
+      [{ properties: { writer: handler } }],
+      ['/first', '/last', '/list/3'],
+    ],
+  ])(
+    'ranks the missing target of a handler in %s with the formulas that throw, as they are written',
+    (_, writer, allOf, paths) => {
+      const fail: BlueprintSchema = {
+        type: 'number',
+        controls: { derived: '@.fail()' },
+      };
+      const { root } = createDispatchTree({
+        type: 'object',
+        properties: { first: fail, writer, last: fail, list: { type: 'array' } },
+        ...(allOf && { allOf }),
+      });
+      root.runtime.context = {
+        fail: () => {
+          throw new Error('formula');
+        },
+      };
+      let caught: unknown;
+      try {
+        dispatchSetValue(root, { writer: 1, list: [] });
+      } catch (error) {
+        caught = error;
+      }
+      if (!(caught instanceof SchemaFormError))
+        throw new Error('Expected form error');
+      const errors = caught.details.errors;
+      if (!isArray(errors)) throw new Error('Expected ordered errors');
+      expect(errors.map(({ details }) => details.path)).toEqual(paths);
+    },
+  );
+
   it('throws a single non-gate error itself', () => {
     const { root } = createDispatchTree(
       { type: 'object', properties: { a: conflict } },

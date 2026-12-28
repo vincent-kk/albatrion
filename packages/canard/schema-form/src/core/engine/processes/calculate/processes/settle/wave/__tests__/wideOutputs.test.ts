@@ -148,6 +148,18 @@ it('builds a container in full for its first reader and keeps it by its changes 
   expect(long).toBe(short);
 });
 
+/** Rules and consumers have an output each, but only where a rule or a handler reads the container. */
+it('makes an object once that no rule and no handler reads', () => {
+  const width = 8;
+  const box = { type: 'object', properties: keyed(width, () => number) };
+  mount(
+    { box, a: number, d: formula('../a + 1') },
+    { box: keyed(width, (index) => index), a: 1 },
+  );
+  // Its names, then the object, the number and the formula in the form, which nothing reads either.
+  expect(placed.count).toBe(width + 3);
+});
+
 it('walks no name of an object that changes in every wave below one a formula reads', () => {
   const root = mount(
     {

@@ -20,6 +20,7 @@ import { findLostList } from '../structure/findLostList';
 import { isReservedInStep } from './isReservedInStep';
 import { keepPortion } from './keepPortion';
 import { readEntryDefault } from './readEntryDefault';
+import { reportCyclicDefault } from './reportCyclicDefault';
 import { storeEntry } from './storeEntry';
 
 /**
@@ -55,6 +56,7 @@ export function grantField(
     const offered = isLost ? undefined : readEntryDefault(state, id);
     // A default that contains itself is no value.
     const isCyclic = copyOnEntry(offered, []) === CYCLIC;
+    if (isCyclic) reportCyclicDefault(state, id);
     const fallback = isCyclic ? undefined : offered;
     if (isReadable(state, id, fallback)) {
       value = fallback;

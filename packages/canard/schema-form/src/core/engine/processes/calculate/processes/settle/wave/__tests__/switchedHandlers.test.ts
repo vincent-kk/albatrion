@@ -3,17 +3,13 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../__tests__/fixtures/openJointForm';
 
 const number = { type: 'number' };
 const open = (schema: object, defaultValue: object) =>
-  openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  nodeFromJSONSchema({
         jsonSchema: { type: 'object', ...schema } as any,
         defaultValue,
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
 /** Turn a piece of the form on and off, and list what each turn called. */
 function toggle(root: FieldNode, calls: unknown[]) {
   return [1, 0, 1, 0].map((on) => {
@@ -170,4 +166,74 @@ it('runs the handler of a field when a piece leaves its empty value out', () => 
   );
   expect(calls).toEqual(['']);
   expect(toggle(root, calls)).toEqual([[], [undefined], [''], [undefined]]);
+});
+
+/** A piece that applies while the condition holds. */
+const piece = (active: string, l: object) => ({
+  controls: { active },
+  properties: { l },
+});
+
+it.each([
+  ['a string', { type: 'string' }, 'v', ''],
+  ['an object', { type: 'object', properties: { h: number } }, { h: 1 }, {}],
+  ['a list', { type: 'array', items: number }, [1], []],
+])('runs the handler of %s that a piece cuts off, whichever type of the row is written first', (_, type, full, empty) => {
+  const inject = (value: unknown) => ({ '/n': value === undefined ? 1 : 2 });
+  const row = { ...type, controls: { inject } };
+  const types = [
+    piece('/k !== 1', { items: number }),
+    piece('/k === 1', { items: row }),
+  ];
+  const trims = piece('/on === 1', { options: { omitTrailingEmpty: true } });
+  for (const pieces of [types, [...types].reverse()]) {
+    const root = open(
+      {
+        properties: { on: number, k: number, n: number, l: { type: 'array' } },
+        allOf: [...pieces, trims],
+      },
+      { on: 0, k: 1, l: [full, empty] },
+    );
+    root.find('/n')!.setValue(0);
+    root.find('/on')!.setValue(1);
+    expect(root.find('/n')!.value).toBe(1);
+  }
+});
+
+it('tells a handler the place of the declaration that holds it, as its schema does', () => {
+  const calls: unknown[] = [];
+  const declare = (title: string) => ({
+    ...number,
+    title,
+    controls: {
+      inject: (_: unknown, { schemaPath, jsonSchema }: any) =>
+        void calls.push([schemaPath, jsonSchema.title]),
+    },
+  });
+  const root = open(
+    {
+      properties: { on: number, y: declare('field') },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: { x: declare('first') },
+        },
+        {
+          controls: { active: '/on === 2' },
+          properties: { x: declare('second'), y: declare('piece') },
+        },
+      ],
+    },
+    { on: 1 },
+  );
+  expect(calls).toEqual([
+    ['#/properties/y', 'field'],
+    ['#/allOf/0/properties/x', 'first'],
+  ]);
+  calls.length = 0;
+  root.find('/on')!.setValue(2);
+  expect(calls).toEqual([
+    ['#/allOf/1/properties/x', 'second'],
+    ['#/allOf/1/properties/y', 'piece'],
+  ]);
 });

@@ -1,6 +1,6 @@
 # Nullable Objects and Arrays
 
-A branch can own children when its selected type and value allow them. Use `type: ['object', 'null']`, `type: ['array', 'null']` or `nullable: true` when `null` is part of the data.
+A branch can own children when its selected type and value allow them. A field without a written `type` accepts `null` when the engine infers its kind from structure or literals. Its `isNullable` is true even though the input schema has no added `nullable` key. For a written type, use `type: ['object', 'null']`, `type: ['array', 'null']` or `nullable: true` when `null` is part of the data.
 
 ## Read the container
 

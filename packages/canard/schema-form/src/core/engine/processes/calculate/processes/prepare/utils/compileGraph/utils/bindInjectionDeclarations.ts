@@ -20,13 +20,12 @@ import { readUse } from './bindInjectionDeclarations/readUse';
  * @param root - The root graph that owns the schema facts.
  * @param facts - Field facts in each graph and item template.
  * @param input - Gives the ranks of the declarations and the order of the names of an object.
- * @returns Whether the root has attached handlers.
  */
 export function bindInjectionDeclarations(
   root: Graph,
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
   input: Pick<GraphInput, 'placeRank' | 'readRank' | 'orderHandlerNames'>,
-): boolean {
+): void {
   const declarations = new Map<string, BudgetDeclaration>();
   let scope: RankScope | undefined;
   for (const [graph, fields] of facts)
@@ -49,8 +48,7 @@ export function bindInjectionDeclarations(
       });
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
-  if (!scope) return false;
-  bindPlacedRanks(scope);
+  if (scope) bindPlacedRanks(scope);
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
@@ -60,7 +58,6 @@ export function bindInjectionDeclarations(
       if (order) (graph.handlerOrder ??= new Map()).set(local, order);
     }
   markInjectionReach(root, facts.keys());
-  return true;
 }
 
 /**

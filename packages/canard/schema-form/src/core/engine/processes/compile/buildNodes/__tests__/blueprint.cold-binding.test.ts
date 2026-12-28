@@ -5,7 +5,7 @@ import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtur
 
 import { expectOpenOptionsCapture } from '../../../../__tests__/fixtures/expectOpenOptionsCapture';
 import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
-import { omitRetiredMetadata } from '../../__tests__/fixtures/omitRetiredMetadata';
+import { readExpectedBlueprint } from '../../__tests__/fixtures/readExpectedBlueprint';
 import { blueprint } from '../../compile';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import type { BlueprintGate } from '../../../../structures/blueprint';
@@ -121,7 +121,7 @@ describe('cold blueprint child declaration binding', () => {
             ),
           ),
           sample.label,
-        ).toEqual(omitRetiredMetadata(sample.expected));
+        ).toEqual(readExpectedBlueprint(sample.label, sample.expected));
       expect(schema, sample.label).toEqual(before);
     }
   });

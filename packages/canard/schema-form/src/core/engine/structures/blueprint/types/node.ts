@@ -95,7 +95,7 @@ export interface PropertyDeclaration {
   readonly fragmentId: number;
   /** Separate shape declarations from constraint-only overlays. */
   readonly role: 'declaration' | 'overlay';
-  /** Fragment controls govern declared direct children, never the host input. */
+  /** Whether the field itself or a fragment inside it states this; the controls of either govern the field. */
   readonly scope: 'node' | 'fragment';
   /** Its property was declared directly by a fragment of the owning field. */
   readonly isDeclaredInFragment?: true;

@@ -1,6 +1,7 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import { HINT_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import {
   SCHEMA_KEYWORD_SCHEMA,
 } from '@/schema-form/core/engine/processes/compile/constants/schemaKeywords';
@@ -11,10 +12,6 @@ import {
   SCHEMA_KEYWORD_MIN_PROPERTIES,
   SCHEMA_KEYWORD_NULLABLE,
 } from '@/schema-form/core/engine/processes/compile/effectiveSchema/constants/schemaKeywords';
-import { HINT_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
-import {
-  DECLARATION_SCOPE_NODE,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
   SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
@@ -116,10 +113,9 @@ export function applyReferenceSettingHints(
   for (const group of hintGroups) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};
-    const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema, scope }) => {
+    const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema }) => {
       if (typeof schema !== 'object' || !isPlainObject<Schema>(schema[group])) return [];
       if (group !== SCHEMA_GROUP.controls) return [schema[group]];
-      if (scope !== DECLARATION_SCOPE_NODE) return [];
       const hints: Schema = {};
       for (const key of HINT_CONTROL_KEYS)
         if (hasOwnProperty(schema[group], key)) hints[key] = schema[group][key];

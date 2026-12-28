@@ -24,13 +24,11 @@ type ControlFacets = Pick<
 >;
 
 /**
- * Read the keywords the model reads from one contribution's schema. Controls count only for a contribution that
- * targets its own field (`scope: 'node'`); a fragment's controls address its children. A control authored as a
- * string is the compiled expression at its address.
+ * Read the field's value rules and flags from each applicable declaration, including a fragment's own controls.
+ * String expressions use the compiled expression at their authored address.
  * @param scope - The build's caches
  * @param schema - The contribution's schema
  * @param schemaPath - The contribution's authored address
- * @param isNodeScope - Whether the controls target this contribution's own field
  * @param source - The controls authored at `schemaPath` when `schema` is a reduced copy of them (a group element's);
  * absent when `schema` holds them
  * @returns The members, each absent when not authored
@@ -39,17 +37,15 @@ export function readControlFacets(
   scope: BuildScope,
   schema: BlueprintSchema,
   schemaPath: string,
-  isNodeScope: boolean,
   source?: Readonly<Record<string, unknown>>,
 ): ControlFacets {
   if (typeof schema !== 'object') return {};
   const own = isPlainObject(schema.controls) ? schema.controls : undefined;
-  const controls: Readonly<Record<string, unknown>> = isNodeScope && own ? own : {};
+  const controls: Readonly<Record<string, unknown>> = own ?? {};
   const authored = source ?? own;
   const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = authored && readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
-  const inject = controls.inject;
-  const watch = controls.watch;
+  const { inject, watch } = controls;
   const flags = authored && {
     visible: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.visible),
     readOnly: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.readOnly),
@@ -58,7 +54,7 @@ export function readControlFacets(
   return {
     ...(schema.readOnly === true && { readOnly: true }),
     ...(flags && Object.values(flags).some((flag) => flag !== undefined) && { flags }),
-    ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
+    ...(controls.default !== undefined ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
       : typeof controls.derived === 'string' ? {
@@ -83,7 +79,7 @@ export function readControlFacets(
       inject: {
         schemaPath: getControlPath(schemaPath, 'inject'),
         handle: (value: unknown, site: CallbackSite) =>
-          inject(value, readInjectionContext(site)),
+          inject(value, readInjectionContext(site, schemaPath)),
       },
     }),
   };

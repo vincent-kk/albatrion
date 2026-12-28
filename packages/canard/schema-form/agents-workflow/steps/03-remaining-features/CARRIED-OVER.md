@@ -4,6 +4,8 @@
 
 ## 자리의 종류를 고르는 방법을 먼저 설계합니다
 
+- `type` 없이 `properties`·`items`·`prefixItems`만 쓴 루트는 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 모델은 초기값 `null`을 유지합니다. 루트의 종류를 정할 때 `undeterminedKinds.test.ts`의 거부 조건도 함께 검토합니다.
+
 **코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다. 거부만 풀면 다음과 같습니다.
 
 | 푼 거부 | 열린 폼 | 틀린 폼 |
@@ -23,6 +25,9 @@
 원인별 수와 재지 않은 것은 [측정](records/inputs/kinds-bearing/report.md)에 있습니다. 풀 리퀘스트 767에 든 커밋 `79903ae11`의 엔진으로 잰 수이므로 시작할 때 다시 잽니다.
 
 ## 기능을 열 때 검사가 보지 못하는 것
+
+- 필드에 직접 적은 `unsetValue`는 조용히 무시됩니다. `f: {type:'object', properties:{x:{type:'number'}}, controls:{unsetValue:true}}`를 `{f:{x:1}}`로 열면 `f`를 비워야 하지만 `{x:1}`이 남습니다. 구현할 때까지 `controls.unsetValue`로 거부할지 정합니다. 조각에 적은 `unsetValue`와 `resetInteraction`은 각각 `controls.unsetValue`와 `controls.resetInteraction`으로 거부합니다. 두 제어 모두 조각을 담은 필드에 적용합니다. 객체의 조각에서 `unsetValue`가 실행되면 기본 선언의 필드까지 객체 전체를 비웁니다.
+- 공개 타입은 조각에 `watch`·`inject`·`fields`·`discriminator`를 허용하지만 엔진은 `UNKNOWN_GROUP_KEY`로 거부합니다. 허용 범위를 맞춥니다.
 
 02와 같습니다. [02로 넘어온 일](../02-gates-with-injection-and-recursion/CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)의 목록을 먼저 읽습니다. 객체 전체를 쓰는 계산식을 열 때 `grantEntries`의 순서를 지키는 시험이 여기에 들어 있습니다.
 

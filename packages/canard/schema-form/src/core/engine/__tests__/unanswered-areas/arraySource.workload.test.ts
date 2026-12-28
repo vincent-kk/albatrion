@@ -37,7 +37,7 @@ it.each(parts)(
 it('walks every form once', () => {
   expect(judged).toEqual(names);
   expect({ forms: distinct.size, compared }).toEqual({
-    forms: 4549,
-    compared: 36_554,
+    forms: 4602,
+    compared: 36_874,
   });
 });

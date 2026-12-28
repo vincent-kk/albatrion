@@ -18,6 +18,7 @@ import { applySchemaContribution } from '../apply/applySchemaContribution';
 import { finalizeEffectiveSchema } from '../finalize/finalizeEffectiveSchema';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';
 import { applyReferenceSettingHints } from './applyReferenceSettingHints';
+import { dropOutrankedDefault } from './dropOutrankedDefault';
 import { mergePresentation } from './mergePresentation';
 import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
 
@@ -67,6 +68,7 @@ export const mergeSchemaContributions = (
     if (state.hasMultiplePresentations)
       state.schema.presentation = mergePresentation(ordered, schemas);
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
+    dropOutrankedDefault(state.schema, ordered);
   }
   return finalizeEffectiveSchema(state, node, !hasStaticTypeAnchor);
 };

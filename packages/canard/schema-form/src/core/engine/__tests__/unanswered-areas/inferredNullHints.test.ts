@@ -1,0 +1,93 @@
+import { expect, it } from 'vitest';
+
+import { playForm } from './fixtures/playForm';
+
+it.each([
+  { field: { properties: {} }, type: 'object' },
+  { field: { items: { type: 'number' } }, type: 'array' },
+  { field: { prefixItems: [{ type: 'number' }] }, type: 'array' },
+  { field: { const: 1 }, type: 'number' },
+  { field: { enum: [1, 2] }, type: 'number' },
+])('keeps the inferred $type hint without authoring nullable for $field', ({ field, type }) => {
+  const hints: unknown[] = [];
+  const result = playForm({
+    name: 'implicit null',
+    schema: { type: 'object', properties: { f: field } },
+    initial: { f: null },
+    steps: [{ set: ['f', null] }],
+  }, undefined, (root) => {
+    const f = root.find('/f')!;
+    expect(f.isNullable).toBe(true);
+    expect(f.jsonSchema).toEqual({ ...field, type });
+    expect(f.jsonSchema).not.toHaveProperty('nullable');
+    hints.push(f.jsonSchema);
+  });
+  expect(result).toHaveLength(2);
+  expect(hints[1]).toBe(hints[0]);
+});
+
+it.each([false, true])('excludes null on the first row of a literal conflict (overlay %s)', (overlay) => {
+  const result = playForm({
+    name: 'literal conflict',
+    schema: {
+      type: 'object',
+      properties: { mode: { type: 'number' }, x: { const: 'a', enum: [] } },
+      allOf: [
+        { properties: { x: { type: 'number' } } },
+        ...(overlay ? [{ controls: { active: './mode === 1' }, properties: { x: { title: 'Overlay' } } }] : []),
+      ],
+    },
+    initial: { mode: 0, x: null },
+    steps: [{ set: ['x', null] }, { set: ['mode', 1] }, { set: ['x', null] }],
+  }, undefined, (root) => {
+    const x = root.find('/x')!;
+    expect(x.isNullable).toBe(false);
+    expect(x.jsonSchema).not.toHaveProperty('nullable');
+    expect(x.jsonSchema).toHaveProperty('type', 'string');
+    expect(x.value).toBeUndefined();
+  });
+  if (typeof result === 'string') throw new Error(result);
+  expect(result.map(({ output }) => output)).toEqual([
+    { mode: 0 }, { mode: 0 }, { mode: 1 }, { mode: 1 },
+  ]);
+});
+
+it.each([
+  // Inferred null: nobody wrote it, so its removal is not published either.
+  { field: { enum: [1, 2] }, on: 'absent', off: 'absent', isNullable: false },
+  { field: { properties: {} }, on: 'absent', off: 'absent', isNullable: false },
+  // Written null: the key follows the applied types, and the row keeps its static identity.
+  { field: { properties: {}, nullable: true }, on: false, off: true, isNullable: true },
+  { field: { type: 'number', nullable: true }, on: false, off: true, isNullable: true },
+])(
+  'publishes nullable for $field only where an author wrote null',
+  ({ field, on, off, isNullable }) => {
+    const type = 'enum' in field || 'type' in field ? 'number' : 'object';
+    const hints: unknown[] = [];
+    const rows: boolean[] = [];
+    const result = playForm(
+      {
+        name: 'written null',
+        schema: {
+          type: 'object',
+          properties: {
+            s: { type: 'number' },
+            f: { ...field, allOf: [{ type, controls: { active: '/s === 1' } }] },
+          },
+        },
+        initial: { s: 0 },
+        steps: [{ set: ['s', 1] }, { set: ['s', 0] }],
+      },
+      undefined,
+      (root) => {
+        const f = root.find('/f')!;
+        const schema = f.jsonSchema as Record<string, unknown>;
+        hints.push('nullable' in schema ? schema.nullable : 'absent');
+        rows.push(f.isNullable);
+      },
+    );
+    if (typeof result === 'string') throw new Error(result);
+    expect(hints).toEqual([off, on, off]);
+    expect(rows).toEqual([true, isNullable, true]);
+  },
+);

@@ -39,6 +39,8 @@ Text inside a string literal is never a path: `../unit === "km /h"` compares wit
 
 Wildcards (`*`) are NOT valid in expressions. The most common expression bug is `/toggle` where `../toggle` was intended — see `troubleshooting.md`.
 
+An expression may change a list or an object it reads, as `(../items).sort()` does. It works on a copy of its own, so the form, other expressions and `inject` handlers keep what they had. The `context` object, a `Date` and a class instance are passed as they are.
+
 ## active vs visible
 
 The single most consequential choice in this file:
@@ -101,6 +103,8 @@ controls: {
 ## Conditional Branches: oneOf / anyOf / allOf
 
 Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). When several applied declarations of one field state `controls.active`, the field exists only while all of them hold; the `active` of a fragment that is not applied does not count. Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. Inside a branch, `./x` resolves against the object that owns the branch.
+
+A fragment contributes to the schema of the field that contains it. Its `controls.active` determines when the fragment applies. Its other controls govern that field even when the fragment declares children. For example, `controls: { readOnly: true }` sets the object's own lock, and its children stay editable. To lock its child `x`, write the control in `properties.x.controls`. To lock each row, use `items: { type: 'number', controls: { readOnly: true } }` in the fragment. Within a fragment, `controls.default` wins over `default`. Use `derived: ''` to turn off the field's formula. An expression reads a relative path from the field that has the control, so a control moved from the fragment to a child needs one more `../`: `derived: './source'` on the fragment becomes `derived: '../source'` in `properties.x.controls` or `items.controls`, and `'../source'` becomes `'../../source'`.
 
 An explicit `type` sets the field's types. Without it, each unconditional `oneOf` or `anyOf` alternative must supply a type, directly or through nested unconditional alternatives. Without those alternatives, a nested field gets the object type from `properties` or the array type from `items` or `prefixItems`. If none of those keywords decides the type, `const` or `enum` can supply one primitive type with optional `null`. A mixed or empty `enum` requires an explicit `type` such as `type: ['number', 'string']` when the field has no other type evidence.
 

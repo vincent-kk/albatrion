@@ -10,8 +10,8 @@ import {
 
 it.each([
   ['node', 'fields', 'node'],
-  ['node', 'fragment', 'fragment'],
-  ['fields', 'fragment', 'fragment'],
+  ['node', 'fragment', 'node'],
+  ['fields', 'fragment', 'fields'],
 ] as const)(
   'chooses between %s and %s defaults by declaration order',
   (first, second, value) => {

@@ -102,6 +102,8 @@ sidebar_position: 8
 - virtual 입력은 [현재 검사 힌트](./schema-reference#input-resolution)로 매칭하십시오.
 - 완전한 [검증기 객체](./validation#validator-contract)를 제공하십시오.
 - 문자열 ErrorVisibility enum과 AfterEdit·AfterEditAndTouch 정책을 사용하십시오. 기본 정책·표시 조건·Form errorVisibility 속성·handle 동작은 [오류 표시](./validation#visibility)를 참조하십시오.
+- 조각이 선언한 자식에 적용하려고 조각에 적은 제어를 그 자식으로 옮기십시오. 이제 조각의 제어는 [조각을 담은 필드](./schema-reference#controls)에 적용됩니다. 자식으로 옮긴 표현식의 상대 경로에는 `../`를 하나 더 붙입니다.
+- `null`을 거부해야 하는 필드에는 `type`을 적으십시오. 다른 키워드로만 종류가 정해지는 필드는 이제 [`null`을 읽습니다](./schema-reference#value-states).
 - 필드와 `allOf` 조각이 모두 `active`를 적은 속성을 확인하십시오. 0.x는 조각의 조건만 따랐지만 이제는 [적용된 모든 `active`](./schema-reference#controls)가 참이어야 필드가 있습니다.
 - `controls.inject` 핸들러의 context에서 `parentJSONSchema`, `rootJSONSchema`를 사용하십시오.
 - onError 콜백의 추론 레코드에서 `origin`을 읽고 [발생 계약](./error-reference#occurrences)을 따르십시오.

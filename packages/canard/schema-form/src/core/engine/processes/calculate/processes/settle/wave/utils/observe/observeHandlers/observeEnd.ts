@@ -1,8 +1,9 @@
 import type { State } from '../../../../../../structures/state/types/state';
 import { trimsOutput } from '../../../../../../structures/state/utils/readings/trimsOutput';
+import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { readEnd } from '../../../../utils/outputs/readEnd';
-import { readEndBefore } from '../../../../utils/outputs/readEndBefore';
-import { publishUnseen } from './publishUnseen';
+import { readShownEnd } from '../../../../utils/outputs/readShownEnd';
+import { publishUnseen } from '../publishUnseen';
 import { queueHandlersBelow } from './observeEnd/queueHandlersBelow';
 
 /**
@@ -19,18 +20,15 @@ export function observeEnd(
 ): void {
   const { ends } = state.injections!;
   const isTrimmed = trimsOutput(state, list);
+  const seen =
+    ends.get(list) ?? (isTrimmed ? readShownEnd(state, list) : undefined);
   // Every row shows, as it did.
-  if (!isTrimmed && !ends.has(list)) return;
+  if (!seen) return;
   publishUnseen(state, list, read);
-  const former = state.formerOutputs.get(list);
-  const before =
-    ends.get(list) ?? (former && readEndBefore(state, list, former));
-  // Nobody repaired the list, so it shows what it did.
-  if (before === undefined) return;
-  const after = isTrimmed ? readEnd(state, list, state.solved[list]) : Infinity;
-  ends.set(list, after);
+  const last = isTrimmed ? readEnd(state, list, state.solved[list]) : Infinity;
+  ends.set(list, { before: seen.before, last });
   const items = state.items[list]!;
-  const last = Math.min(Math.max(before, after), items.length);
-  for (let index = Math.min(before, after); index < last; index++)
-    queueHandlersBelow(state, items[index]);
+  const end = Math.min(Math.max(seen.last, last), items.length);
+  for (let index = Math.min(seen.last, last); index < end; index++)
+    queueHandlersBelow(state, resolveLiveItem(state, items[index]));
 }

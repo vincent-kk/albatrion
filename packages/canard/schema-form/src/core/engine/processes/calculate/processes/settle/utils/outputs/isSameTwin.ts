@@ -1,6 +1,9 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import type { Twin } from '../../../../structures/state/types/formerOutput';
+import type {
+  Twin,
+  TwinColumn,
+} from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
 import { isSamePlace } from './isSamePlace';
 
@@ -11,6 +14,7 @@ import { isSamePlace } from './isSamePlace';
  * @param id - The container.
  * @param before - The former twin.
  * @param now - The twin it has.
+ * @param column - Which outputs the twins belong to.
  * @returns Whether both show the same output.
  */
 export function isSameTwin(
@@ -18,6 +22,7 @@ export function isSameTwin(
   id: number,
   before: Twin,
   now: Twin,
+  column: TwinColumn,
 ): boolean {
   if (isArray(before) || isArray(now))
     return (
@@ -27,7 +32,13 @@ export function isSameTwin(
       before.every(
         (value, position) =>
           Object.is(value, now[position]) ||
-          isSamePlace(state, state.items[id]![position], value, now[position]),
+          isSamePlace(
+            state,
+            state.items[id]![position],
+            value,
+            now[position],
+            column,
+          ),
       )
     );
   const names = Object.keys(before);
@@ -39,6 +50,6 @@ export function isSameTwin(
     if (Object.is(before[name], now[name])) return true;
     const first = declared.get(name)?.[0];
     const child = first === undefined ? first : state.instanceMap[id][first];
-    return isSamePlace(state, child, before[name], now[name]);
+    return isSamePlace(state, child, before[name], now[name], column);
   });
 }

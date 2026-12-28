@@ -13,7 +13,6 @@ import { omitUnrelated } from './fixtures/unrelatedData';
  */
 const REFUSED = {
   'opens | ref': 200,
-  'opens | controls.inject': 35,
 };
 
 const { parts, names, judged } = divideForms(listObjectForms());
@@ -45,5 +44,5 @@ it('compares every form once and leaves out only what is listed', () => {
   expect(judged).toEqual(names);
   expect(failed).toEqual({});
   expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(4402);
+  expect(distinct.size).toBe(5051);
 });

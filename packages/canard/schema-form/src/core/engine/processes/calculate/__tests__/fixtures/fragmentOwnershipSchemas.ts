@@ -4,7 +4,7 @@ import type { BlueprintSchema } from '../../../../structures/blueprint';
 export interface FragmentOwnershipCase {
   /** Name reported with a failing comparison. */
   readonly label: string;
-  /** Authored root whose fragments address children through owner markers. */
+  /** Authored root with controls on fragments that declare children. */
   readonly schema: BlueprintSchema;
   /** Values mounted one after another, so gated fragments are seen off and on. */
   readonly values: readonly unknown[];
@@ -25,7 +25,7 @@ const siblingPrefixFragments: BlueprintSchema[] = Array.from(
         },
 );
 
-/** Edge scenes whose fragments own their children through owner markers, mounted with each listed value. */
+/** Fragments and their hosts, mounted with each listed value. */
 export const fragmentOwnershipSchemas: readonly FragmentOwnershipCase[] = [
   {
     label: 'property named properties',
