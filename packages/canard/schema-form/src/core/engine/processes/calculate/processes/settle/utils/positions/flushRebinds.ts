@@ -1,10 +1,9 @@
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
 import { enqueue } from '../queue/enqueue';
-import {
-  type CellMove,
-  togglePlaces,
-} from './flushRebinds/utils/togglePlaces';
+import { applyWatchChanges } from './flushRebinds/utils/applyWatchChanges';
+import type { WatchChanges } from './flushRebinds/utils/recordWatchChange';
+import { type CellMove, togglePlaces } from './flushRebinds/utils/togglePlaces';
 import { walkCell } from './walkCell';
 
 /**
@@ -16,8 +15,10 @@ import { walkCell } from './walkCell';
  */
 export function flushRebinds(state: State): void {
   const moves = Array.from(state.rebinds, (cell) => readMove(state, cell));
-  for (const move of moves) joinWay(state, move);
-  for (const move of moves) togglePlaces(state, move, false);
+  const changes: WatchChanges = new Map();
+  for (const move of moves) joinWay(state, move, changes);
+  for (const move of moves) togglePlaces(state, move, false, changes);
+  applyWatchChanges(state, changes);
   state.rebinds.clear();
 }
 /** Read the way a cell is bound to and the one its address takes now. */
@@ -25,8 +26,8 @@ function readMove(state: State, cell: number): CellMove {
   return { cell, old: state.chain[cell] ?? [], ...walkCell(state, cell) };
 }
 /** Bind a cell to its new way. It stays registered along the old one. */
-function joinWay(state: State, move: CellMove): void {
-  togglePlaces(state, move, true);
+function joinWay(state: State, move: CellMove, changes: WatchChanges): void {
+  togglePlaces(state, move, true, changes);
   journalWrite(state, 'chain', move.cell);
   state.chain[move.cell] = move.way;
   if (state.instrument?.positions) state.instrument.positions.rebinds++;

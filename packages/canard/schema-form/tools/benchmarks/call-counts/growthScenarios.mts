@@ -161,6 +161,19 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'first-row-beside-a-place-reader': { touches: 'n', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
   'move-among-recursive-readers': movingChildren('n'),
   'move-beside-recursive-readers': movingChildren('constant'),
+  'read-many-fields-at-one-position': {
+    touches: 'n',
+    schema: (n) => {
+      const next = { $ref: '#/$defs/node' };
+      const r = { type: 'array', items: flat(n) };
+      return {
+        type: 'object',
+        properties: { top: next, ...keyed(n, (i) => formula(`/top/next/next/r/0/f${i} + 1`), 'd') },
+        $defs: { node: { type: ['object', 'null'], properties: { r, next } } },
+      };
+    },
+    value: (n) => ({ top: { next: { next: { r: [keyed(n, (i) => i)], next: null } } } }),
+  },
   'read-above-deep-recursion': {
     touches: 'n',
     schema: () => {
