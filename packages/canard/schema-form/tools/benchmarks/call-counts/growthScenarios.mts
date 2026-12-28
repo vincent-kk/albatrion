@@ -1,4 +1,4 @@
-// Scenarios for tools/benchmarks/call-counts/growth.mts. n is the number of unrelated fields or rows.
+// Scenarios for tools/benchmarks/call-counts/growth.mts. n counts fields, rows or conditions.
 // `touches: 'constant'` changes a fixed number of fields whatever n is, so no function may do work that grows with n.
 // `touches: 'n'` loads or moves n of them, so work may grow as fast as sorting them (n log n) but not faster.
 export interface GrowthScenario {
@@ -118,6 +118,19 @@ const movingChildren = (touches: GrowthScenario['touches']): GrowthScenario => (
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
+  'reference-condition-chain': {
+    touches: 'n',
+    schema: (n) => ({
+      type: 'object',
+      properties: { g: num, e: { $ref: `#/$defs/T${n - 1}` } },
+      $defs: keyed(n, (i) => ({
+        ...(i ? { $ref: `#/$defs/T${i - 1}` } : num),
+        ...active(`/g !== ${i}`),
+      }), 'T'),
+    }),
+    value: () => ({ g: -1, e: 4 }),
+    input: write(() => '/g', (i) => -2 - i),
+  },
   'condition-on-a-shared-property-reference': {
     touches: 'constant',
     schema: (n) => ({

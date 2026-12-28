@@ -9,7 +9,7 @@ import type {
 } from '../../../../types/analysis';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { createBlueprintGate } from '../../gates/createBlueprintGate';
-import { resolveReference } from '../../references/resolveReference';
+import { type ReferenceTarget, resolveReference } from '../../references/resolveReference';
 
 /**
  * Follow a chain of `$ref`s from one declaration and add the active control of each schema it passes, so the holder
@@ -20,7 +20,7 @@ import { resolveReference } from '../../references/resolveReference';
  * @param authored - The `$ref` the declaration authors.
  * @param visiting - Authored positions currently expanded within this slot.
  * @param gates - The declaration's gates; this call appends to them.
- * @returns The target of the first reference.
+ * @returns A stack of resolved targets, first reference on top, for expanding the same chain.
  * @throws When a reference of the chain cannot be resolved.
  */
 export function collectReferenceGates(
@@ -29,14 +29,14 @@ export function collectReferenceGates(
   authored: string,
   visiting: readonly string[],
   gates: BlueprintGate[],
-): ReturnType<typeof resolveReference> | undefined {
-  let referenceTarget: ReturnType<typeof resolveReference> | undefined;
+): ReferenceTarget[] {
+  const targets: ReferenceTarget[] = [];
   let references: Set<string> | undefined;
   let reference = authored;
   let location = input.schemaPath;
   while (true) {
     const target = resolveReference(context, reference, location);
-    referenceTarget ??= target;
+    targets.push(target);
     if (
       target.schemaPath === input.schemaPath ||
       visiting.includes(target.schemaPath) ||
@@ -61,5 +61,5 @@ export function collectReferenceGates(
     reference = targetSchema.$ref;
     location = target.schemaPath;
   }
-  return referenceTarget;
+  return targets.reverse();
 }
