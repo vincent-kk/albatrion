@@ -59,7 +59,13 @@ export function resolveRead(
         ? contextSlot
         : bindOuterRead(unit, owner, contextSlot, true);
     // The first enclosing template need not declare a name that another parent supplies.
-    if (stepIndex === 0 && !readGate && !isAbsolute && crossesRecursion(unit, owner))
+    if (
+      stepIndex === 0 &&
+      owner !== unit &&
+      !readGate &&
+      !isAbsolute &&
+      crossesRecursion(unit, owner)
+    )
       return bindRecursiveRead(unit, { host, read });
     const throughShell =
       !readGate &&
