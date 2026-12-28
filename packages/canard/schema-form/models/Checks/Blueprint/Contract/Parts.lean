@@ -18,6 +18,13 @@ structure Site where
 
 def Site.under (base : List Nat) (s : Site) : Site := ⟨s.ptr,base ++ s.rank⟩
 
+-- Data edges contribute depth to precedence. Fragment edges retain their order.
+def Site.precedence (s : Site) := pairs s.rank
+where
+  pairs : List Nat → List Nat
+    | k :: i :: rest => k :: (if k = 0 then 0 else i) :: pairs rest
+    | rest => rest
+
 namespace Parts
 
 abbrev Part := Fragments.Part Gate Site
@@ -157,7 +164,8 @@ theorem loweredAt (plans : Plans) :
 def graph (b : Blueprint) (plans : Plans) (check : Raw Nat → Addr → Site → Bool) :
     Schema Nat Site where
   roots := [⟨[],[]⟩]
-  rank := some Site.rank
+  rank := some Site.precedence
+  position := some Site.rank
   properties d := (((b.lookup d.ptr).map Node.properties).getD []).zipIdx.map fun ((k,p),i) =>
     (k,⟨p,d.rank ++ [0,i]⟩)
   items d i := (b.lookup d.ptr).toList.flatMap fun n =>
