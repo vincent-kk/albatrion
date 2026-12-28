@@ -10,6 +10,7 @@ it.each([
   ['a row no declaration makes a field', { '/l/0/u': 5 }, ['/l/0/u']],
   ['a part of the value of a number', { '/a/t': 5 }, ['/a']],
   ['a key that has the value already', { '/o/k': 1 }, []],
+  ['a row that has the value already', { '/l/0': 1 }, []],
   ['a position no list has', { '/l/3': 5 }, []],
 ])('a handler that writes %s names what it changed', (_, writes, touched) => {
   const form = mount(

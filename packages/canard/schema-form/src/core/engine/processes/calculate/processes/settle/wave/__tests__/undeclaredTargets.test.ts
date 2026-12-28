@@ -386,6 +386,19 @@ describe('a handler that writes to a position a list does not have', () => {
       { x: [] },
     ],
     [
+      'a position of a field that takes an object and a list and has neither',
+      {
+        u: {
+          type: ['object', 'array'],
+          properties: { a: number },
+          items: number,
+        },
+      },
+      {},
+      { '/u/0': 5 },
+      {},
+    ],
+    [
       'a row an earlier entry took away',
       rows,
       one,
