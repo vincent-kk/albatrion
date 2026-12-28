@@ -17,6 +17,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'first-layout-audit': {
     'options.terminal': 40,
   },
+  'fold-review': {
+    'controls.inject': 5,
+  },
   'gate-audit': {
     union: 1,
   },
@@ -65,6 +68,11 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'recursive-reads': {
     array: 2,
+  },
+  'review-shared-ref': {
+    array: 69,
+    derivedContainer: 13,
+    derivedItemRoot: 91,
   },
   'review-judge': {
     'controls.inject': 24,

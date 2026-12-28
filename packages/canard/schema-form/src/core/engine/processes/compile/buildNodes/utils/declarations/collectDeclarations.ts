@@ -26,7 +26,7 @@ import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
-import { resolveReference } from '../references/resolveReference';
+import type { ReferenceTarget } from '../references/resolveReference';
 import { getResourceIndex } from '../references/resources/getResourceIndex';
 import { collectSchemaCapabilities } from './collectSchemaCapabilities';
 import { readDiscriminatorBranches } from './readDiscriminatorBranches';
@@ -58,6 +58,7 @@ const FRAGMENT_KEYWORDS = [
  * @param visiting - Authored positions currently expanded within this slot
  * @param ownerId - Root contribution whose reference and fragment overlays are expanded
  * @param result - Owner's ordered sink; omitted calls allocate their own array
+ * @param remainingTargets - Stack consumed only by reference overlays whose gates the holder already collected
  * @returns The sink after expansion, with finite reference cycles cut at re-entry
  * @throws INVALID_CONTROL_SHAPE when a root declaration can turn off the form
  */
@@ -68,6 +69,7 @@ export const collectDeclarations = (
   visiting: readonly string[] = EMPTY_ARRAY,
   ownerId?: number,
   result: PropertyDeclaration[] = [],
+  remainingTargets?: ReferenceTarget[],
 ): PropertyDeclaration[] => {
   if (visiting.includes(input.schemaPath)) return result;
   const schema = readSchemaObject(input.schema);
@@ -103,19 +105,22 @@ export const collectDeclarations = (
     const group = SCHEMA_GROUP.controls;
     const activePath = appendSegment(appendSegment(schemaPath, group), key);
     validateRootActive(context, path, input.isFragment, active, activePath);
-    gates.push(
-      createBlueprintGate({
-        kind: key,
-        schemaPath: activePath,
-        condition: active,
-        ...(input.isFragment && { isFragmentActive: true }),
-      }),
-    );
+    if (!remainingTargets)
+      gates.push(
+        createBlueprintGate({
+          kind: key,
+          schemaPath: activePath,
+          condition: active,
+          ...(input.isFragment && { isFragmentActive: true }),
+        }),
+      );
   }
-  const referenceTarget =
+  const targets = remainingTargets ?? (
     typeof schema.$ref === 'string'
       ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
-      : undefined;
+      : undefined
+  );
+  const referenceTarget = targets?.pop();
   const priority =
     input.referencePriority ??
     (referenceTarget && Object.getOwnPropertyNames(schema).length > 1
@@ -146,7 +151,7 @@ export const collectDeclarations = (
       context.discriminatorBranches.add(branchPath);
   }
   if (
-    typeof schema.$ref !== 'string' &&
+    !referenceTarget &&
     schema.allOf === undefined &&
     schema.if === undefined &&
     schema.oneOf === undefined &&
@@ -154,15 +159,12 @@ export const collectDeclarations = (
   )
     return result;
   const stack = [...visiting, input.schemaPath];
-  if (typeof schema.$ref === 'string') {
-    const target =
-      referenceTarget ??
-      resolveReference(context, schema.$ref, input.schemaPath);
+  if (referenceTarget) {
     collectDeclarations(
       context,
       {
         ...input,
-        ...target,
+        ...referenceTarget,
         gates,
         fragment,
         role: DECLARATION_ROLE_OVERLAY,
@@ -172,6 +174,7 @@ export const collectDeclarations = (
       stack,
       owner,
       result,
+      targets,
     );
   }
   for (

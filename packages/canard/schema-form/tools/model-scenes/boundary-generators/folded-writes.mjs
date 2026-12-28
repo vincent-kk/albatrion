@@ -3,10 +3,14 @@
  * `node tools/model-scenes/boundary-generators/folded-writes.mjs`. They are every small form in which two entries of one
  * wave meet at a field: what the field takes, what it holds, two or three entries in every order, from one handler or from
  * several, as a load, which protects what it brought, or as a write. Lists of lists, lists in rows and rows with a default
- * are among the fields. For these an entry also meets, one to three waves later, what an earlier one gave: their names end
- * in `later`. `missing` lists the inputs that report a position no list has, folded here over plain data, for one wave.
- * There are 171,047 forms, 113,477 of them in one wave. `boundary-answers.jsonl` holds the smallest form of each combination
- * of entries in one plain list or object that was once wrong, and a few others by even steps.
+ * are among the fields. For these an entry also meets, one to three waves later, what an earlier one gave, and for the
+ * others one wave later: their names end in `later`. The names with `recursion` give a value to a recursive field, then
+ * change it in the next wave; the model settles fewer than half of them. `missing` lists the inputs that report a position
+ * no list has, folded here over plain data, for one wave.
+ * There are 185,827 forms, 113,477 of them in one wave. `boundary-answers.jsonl` holds the smallest form of each combination
+ * of entries in one plain list or object that was once wrong, a few others by even steps, and for nested lists, later waves
+ * and recursions the smallest forms that show each pair of: the field, what it holds, the first entry, the second entry,
+ * how the entries are divided among handlers and waves, and the input.
  * Left out: a decimal name where an object stands. There it is a key, which `Answers.lean` cannot spell.
  */
 const number = { type: 'number' };
@@ -171,10 +175,18 @@ const LATER = {
   'rows with a formula in rows': [listOf(listOf(nullable(calculated))), ...NESTED['rows in rows'].slice(1)],
   'rows in rows, no row by default': [{ ...listOf(listOf(row)), default: [] }, { none: undefined }, NESTED['rows in rows'][2]],
 };
-const LATER_KNOWN = { when: 99, write: { '/go': give(Object.fromEntries('go n1 n2 n3 a l s t u v'.split(' ').map((name) => [name, 0]))) } };
-for (const [region, [field, data, entries]] of Object.entries(LATER))
-  for (const kept of ['none', 'one', 'null'].filter((name) => name in data))
-    for (const [one, first] of Object.entries(entries)) for (const [two, second] of Object.entries(entries)) for (const waves of [1, 2, 3]) {
+const NULL_AND_ROW = { 'null and row': ['', give([null, { b: 1 }])] };
+/** Fields met one wave later only. */
+const NEXT = {
+  ...Object.fromEntries(['rows', 'nullable rows', 'first row', 'plain rows', 'undeclared rows', 'numbers', 'object', 'nullable object', 'undeclared object', 'union', 'nullable union'].map((region) => [region, REGIONS[region]])),
+  'rows with a default': [listOf(nullable({ ...defaulted, properties: { ...defaulted.properties, b: number } })), ROWS, { ...LIST_ENTRIES, ...NULL_AND_ROW }],
+  'rows with a formula': [listOf(nullable({ ...calculated, properties: { ...calculated.properties, b: number } })), ROWS, { ...LIST_ENTRIES, ...NULL_AND_ROW }],
+  'list in an object': [object({ p: number, l: listOf(number) }), { none: undefined, one: { p: 1, l: [1] } }, { all: ['', give({ p: 2, l: [0] })], list: ['/l', give([3, 4])], shorter: ['/l', give([])], row: ['/l/0', 5], clear: ['', clear], 'clear list': ['/l', clear], null: ['', give(null)], field: ['/p', 6], 'without a list': ['', give({ p: 7 })] }],
+};
+const LATER_KNOWN = { when: 99, write: { '/go': give(Object.fromEntries('go n1 n2 n3 a b in l p s t u v w'.split(' ').map((name) => [name, 0]))) } };
+for (const [region, [field, data, entries]] of [...Object.entries(LATER), ...Object.entries(NEXT)])
+  for (const kept of ['none', 'one', 'field', 'null', 'list', 'object'].filter((name) => name in data))
+    for (const [one, first] of Object.entries(entries)) for (const [two, second] of Object.entries(entries)) for (const waves of region in NEXT ? [1] : [1, 2, 3]) {
       const chain = ['go', 'n1', 'n2', 'n3'].slice(0, waves + 1);
       if (!isSpelled(data[kept], [first, second])) continue;
       const inject = Object.fromEntries(chain.map((key, index) => ['#/properties/' + key, [{ when: 1, write: { ...(index === 0 && { ['/s' + first[0]]: first[1] }), ...(index === waves ? { ['/s' + second[0]]: second[1] } : { ['/' + chain[index + 1]]: 1 }) } }, ...(index === 0 ? [LATER_KNOWN] : [])]]));
@@ -182,5 +194,41 @@ for (const [region, [field, data, entries]] of Object.entries(LATER))
       const initial = data[kept] === undefined ? {} : { s: data[kept] };
       const name = `fold/${region}/${kept}/${one} + ${two}/${waves} later`;
       forms.push({ name: name + '/load', schema, initial: { go: 1, ...initial }, inject, steps: [] }, { name: name + '/write', schema, initial, inject, steps: [{ merge: { go: 1 } }] });
+    }
+/** A recursive field: how the recursion goes on, where the field stands and what the first wave gives it. */
+const ref = (name) => ({ $ref: '#/$defs/' + name });
+const node = (properties) => object({ v: number, ...properties }, ['object', 'null']);
+const RECURSIONS = {
+  object: ['next', { node: node({ next: ref('node') }) }, [null, { next: null }, { v: 1, next: { v: 2, next: null } }, {}]],
+  'object with a default': ['next', { node: node({ d: { ...number, default: 6 }, next: ref('node') }) }, [null, { next: null }, { v: 1, next: null }, {}]],
+  'object with a formula': ['next', { node: node({ d: { ...number, controls: { derived: '/s * 2' } }, next: ref('node') }) }, [null, { next: null }, { v: 1, next: { next: null } }]],
+  list: ['kids', { node: node({ kids: listOf(ref('node')) }) }, [null, { kids: [null] }, { kids: [{ v: 1 }, null] }, { kids: null }]],
+  'two definitions': ['b', { node: node({ b: ref('other') }), other: object({ w: { ...number, default: 7 }, next: ref('node') }, ['object', 'null']) }, [null, { b: null }, { b: { next: null } }, { v: 1 }]],
+};
+const RECURSION_PLACES = {
+  'in rows': [{ rows: listOf(ref('node')) }, { rows: [] }, '/rows', '/rows/0', (value) => [value]],
+  'where null stands': [{ x: ref('node') }, { x: null }, '/x', '/x', (value) => value],
+  'where nothing stands': [{ x: ref('node') }, {}, '/x', '/x', (value) => value],
+  'in a box': [{ box: object({ x: ref('node') }) }, {}, '/box/x', '/box/x', (value) => value],
+};
+const RECURSION_KNOWN = { when: 99, write: { '/s': give(Object.fromEntries('s h v w d x rows next kids b t box'.split(' ').map((name) => [name, 0]))) } };
+for (const [kind, [below, $defs, values]] of Object.entries(RECURSIONS))
+  for (const [place, [properties, initial, list, at, wrap]] of Object.entries(RECURSION_PLACES))
+    for (const value of values) {
+      const isList = kind === 'list';
+      const seconds = {
+        alone: undefined,
+        null: { [at]: give(null) },
+        'one level': { [at]: give({ v: 3, [below]: isList ? [null] : null }) },
+        key: { [at + '/t']: 5 },
+        'below it': isList ? { [at + '/kids']: give([{ v: 9 }]) } : { [`${at}/${below}/v`]: 9 },
+        clear: { [at]: clear },
+      };
+      for (const [two, second] of Object.entries(seconds)) {
+        const inject = { '#/properties/s': [{ when: 1, write: { [list]: give(wrap(value)), ...(second && { '/h': 1 }) } }, RECURSION_KNOWN], ...(second && { '#/properties/h': [{ when: 1, write: second }] }) };
+        const schema = { ...object({ s: number, h: number, ...properties }), $defs };
+        const name = `fold/recursion, ${kind}/${place}/${JSON.stringify(value)} + ${two}/${second ? '1 later' : 'alone'}`;
+        forms.push({ name: name + '/load', schema, initial: { ...initial, s: 1 }, inject, steps: [] }, { name: name + '/write', schema, initial, inject, steps: [{ merge: { s: 1 } }] });
+      }
     }
 for (const form of forms) console.log(JSON.stringify(form));
