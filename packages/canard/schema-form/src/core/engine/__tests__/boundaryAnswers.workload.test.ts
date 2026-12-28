@@ -79,6 +79,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 1,
     union: 1,
   },
+  tagged: {
+    ref: 4,
+  },
   'tuple-kinds': {
     array: 21,
     arrayProperties: 31,

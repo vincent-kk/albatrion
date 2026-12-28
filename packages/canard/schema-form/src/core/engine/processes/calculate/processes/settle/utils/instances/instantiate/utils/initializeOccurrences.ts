@@ -55,6 +55,7 @@ export function initializeOccurrences(
     state.solved[at] = undefined;
     state.published[at] = undefined;
     state.twin[at] = null;
+    state.twinEnd[at] = undefined;
     state.solvedTwin[at] = null;
     state.live[at] = false;
     state.queuedAt[at] = -1;

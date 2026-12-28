@@ -30,6 +30,7 @@ export function discardInput(
   // Before the columns are cut. A container without its own copy is built in full when it is repaired next.
   for (const column of ['twin', 'solvedTwin'] as const)
     for (const id of state.repairedTwins[column]) state[column][id] = null;
+  for (const id of state.repairedTwins.twin) state.twinEnd[id] = undefined;
   rollback(state, mounted.length);
   state.liveCount = mounted.liveCount;
   state.pending.clear();

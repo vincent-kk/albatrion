@@ -17,10 +17,5 @@ export function updateSelectedEnd(
   const { trimmedLists, ends } = state.injections!;
   trimmedLists.add(list);
   if (ends.has(list)) return;
-  ends.set(
-    list,
-    didTrim
-      ? readShownEnd(state, list)
-      : { before: undefined, last: Infinity },
-  );
+  ends.set(list, didTrim ? readShownEnd(state, list) : Infinity);
 }

@@ -45,6 +45,7 @@ const STAMPS: Partial<Record<Column, StampRule>> = {
   // Without a twin the next commit builds the container in full.
   twin: (_, value) => value === null,
   solvedTwin: (_, value) => value === null,
+  twinEnd: (_, value) => value === undefined,
 };
 
 /**

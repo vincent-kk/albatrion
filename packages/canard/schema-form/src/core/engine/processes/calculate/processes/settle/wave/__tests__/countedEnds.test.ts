@@ -17,8 +17,8 @@ vi.mock('../../utils/outputs/readFormerEnd', async (load) => {
   };
 });
 
-/** Counting passes every empty row at the end of the list. The handlers ask in each wave and the commit asks once more. */
-it('counts the empty end a list had before an input once', () => {
+/** Counting passes every empty row at the end of the list. The handlers ask in each wave, and so does the commit. */
+it('does not count the empty end a list had before an input again', () => {
   const number = { type: 'number' };
   const formula = (derived: string) => ({ ...number, controls: { derived } });
   const row = {
@@ -45,5 +45,5 @@ it('counts the empty end a list had before an input once', () => {
   counted.times = 0;
   root.find('/x')?.setValue(2);
   expect(root.outputValue).toEqual({ x: 2, rows: [{ a: 1, b: 2, c: 2 }] });
-  expect(counted.times).toBe(1);
+  expect(counted.times).toBe(0);
 });
