@@ -12,25 +12,27 @@ export function bindSelectionRules(
   plan: SelectionPlan,
 ): string | undefined {
   const { graph } = unit;
-  const derived = plan.contributions.flatMap(({ derived }) =>
-    derived ? [derived] : [],
-  );
+  if (!plan.contributions.some(({ derived }) => derived)) return undefined;
   const hasContainer = plan.twins.some((twin) => graph.kind[twin] !== LEAF);
-  if (derived.length && hasContainer)
+  if (hasContainer)
     return plan.contributions.some(({ input }) => canWriteFormula(input))
       ? REFUSAL_DERIVED_CONTAINER
       : undefined;
-  for (const twin of plan.twins)
-    if (derived.length) {
-      graph.formula[twin] = () => undefined;
-      (graph.equationDeclarations ??= new Map()).set(
-        twin,
-        readSelectedDeclaration,
-      );
-      (graph.selectedRules ??= new Set()).add(twin);
-      graph.reads[twin] = [...new Set(derived.flatMap(({ reads }) => reads))];
-      unit.holders.push(graph.reads[twin]);
-    }
+  const reads = new Set<number>();
+  for (const { derived, watch } of plan.contributions) {
+    if (derived) for (const read of derived.reads) reads.add(read);
+    if (watch) for (const read of watch) reads.add(read);
+  }
+  for (const twin of plan.twins) {
+    graph.formula[twin] = () => undefined;
+    (graph.equationDeclarations ??= new Map()).set(
+      twin,
+      readSelectedDeclaration,
+    );
+    (graph.selectedRules ??= new Set()).add(twin);
+    graph.reads[twin] = [...reads];
+    unit.holders.push(graph.reads[twin]);
+  }
   return undefined;
 }
 

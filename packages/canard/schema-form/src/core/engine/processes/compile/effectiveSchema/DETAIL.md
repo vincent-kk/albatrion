@@ -26,7 +26,7 @@
 
 ### SCHEMA-012 — 규칙은 하나의 합성 값으로 병합하지 않습니다
 
-derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 나중 값을 보존하며, 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
+derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 보존합니다. 참조하는 자리의 watch 목록은 빈 목록까지 통째로 우선합니다. 화면에 보이는 값과 그 변경 알림이 같은 경로를 따라야 하기 때문입니다. 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
 
 ### BLUEPRINT-016 — 정적 교차 실패와 값의 기각을 구별합니다
 

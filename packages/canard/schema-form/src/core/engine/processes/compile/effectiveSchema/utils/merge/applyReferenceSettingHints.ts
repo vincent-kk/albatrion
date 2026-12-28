@@ -11,7 +11,7 @@ import {
   SCHEMA_KEYWORD_MIN_PROPERTIES,
   SCHEMA_KEYWORD_NULLABLE,
 } from '@/schema-form/core/engine/processes/compile/effectiveSchema/constants/schemaKeywords';
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+import { HINT_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import {
   DECLARATION_SCOPE_NODE,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -118,7 +118,11 @@ export function applyReferenceSettingHints(
     const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema, scope }) => {
       if (typeof schema !== 'object' || !isPlainObject<Schema>(schema[group])) return [];
       if (group !== SCHEMA_GROUP.controls) return [schema[group]];
-      return scope === DECLARATION_SCOPE_NODE && hasOwnProperty(schema[group], CONTROL_KEY.default) ? [{ default: schema[group].default }] : [];
+      if (scope !== DECLARATION_SCOPE_NODE) return [];
+      const hints: Schema = {};
+      for (const key of HINT_CONTROL_KEYS)
+        if (hasOwnProperty(schema[group], key)) hints[key] = schema[group][key];
+      return [hints];
     });
     const excluded = group === SCHEMA_GROUP.controls ? excludedControls : excludedOptions;
     if (applyChangedKeys(changed, sources(authored), sources(ordered), excluded)) {

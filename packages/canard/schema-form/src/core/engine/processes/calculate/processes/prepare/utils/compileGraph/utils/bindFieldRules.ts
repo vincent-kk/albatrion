@@ -53,9 +53,11 @@ export function bindFieldRules(
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
   const derived = bindValueRules(unit, settings, id);
   if (typeof derived === 'string') return derived;
-  const watched = derived
-    ? bindWatchReads(unit, id, draft.facets, contextSlot)
-    : [];
+  let watch: ContributionInput['watch'];
+  if (derived)
+    for (const setting of settings)
+      if (setting.watch) watch = setting.watch;
+  const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
   if (typeof watched === 'string') return watched;
   const refusal =
     derived &&

@@ -22,6 +22,9 @@ export function updateSelectedLeaf(
       next,
       state.readAccepted[next](state, next, state.stored[state.slot[next]]),
     );
-  if (after.derived?.expression !== before.derived?.expression)
+  if (
+    after.derived?.expression !== before.derived?.expression ||
+    (after.derived && after.watch !== before.watch)
+  )
     enqueue(state, next);
 }

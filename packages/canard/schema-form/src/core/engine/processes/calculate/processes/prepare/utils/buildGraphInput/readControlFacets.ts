@@ -75,8 +75,9 @@ export function readControlFacets(
     ...readOutputOptions(options),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),
-    // A path authored as a single string is not a watch.
-    ...(Array.isArray(watch) && { watch: readExpressionReads(watch.map(String)) }),
+    // A single string supplies no paths, just as in the effective schema's watchValues.
+    ...(Array.isArray(watch) ? { watch: readExpressionReads(watch.map(String)) }
+      : typeof watch === 'string' ? { watch: EMPTY_ARRAY } : {}),
     ...(CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {
       inject: {
