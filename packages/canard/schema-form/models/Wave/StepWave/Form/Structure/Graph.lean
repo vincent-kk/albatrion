@@ -14,8 +14,10 @@ open Wave.Schema.Graph
 structure Schema (N D : Type) where
   roots : List D
   allows : D → Value.Kind → Bool := fun _ _ => true
-  -- Optional occurrence-relative precedence. Equal ranks keep collection order.
+  -- Precedence among declarations at one location. Ties keep collection order.
   rank : Option (D → List Nat) := none
+  -- Override the rank for listing child edges when source positions matter.
+  position : Option (D → List Nat) := none
   -- The effective terminal option closes data edges only. All source
   -- declarations remain available to the schema and validator.
   terminal : List D → Bool := fun _ => false
@@ -46,13 +48,12 @@ theorem rearranged (ds : List D) : (g.arrange ds).Perm ds := by
 
 #print axioms rearranged
 
--- A target and its use may supply different children at the same rank.
--- Interleave their property edges before taking first occurrences.
+-- Interleave property edges by position before taking first occurrences.
 def childrenAt (ds : List D) :=
   let edges := ds.flatMap g.properties
-  match g.rank with
+  match g.position <|> g.rank with
   | none => edges
-  | some rank => ranked edges (fun a b => decide (rank a.2 ≤ rank b.2))
+  | some position => ranked edges (fun a b => decide (position a.2 ≤ position b.2))
 
 theorem children_perm (ds : List D) : (g.childrenAt ds).Perm (ds.flatMap g.properties) := by
   unfold childrenAt

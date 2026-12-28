@@ -8,7 +8,9 @@ import { createInputRecord } from './createInputRecord';
  * @param engineState - The engine state after the outcome was collected and a failed input was undone. Both read the
  *   record.
  */
-export function closeInput(engineState: EngineState): void {
+export function closeInput(
+  engineState: Pick<EngineState, 'isSettling' | 'childLayouts' | 'state'>,
+): void {
   engineState.isSettling = false;
   engineState.childLayouts?.clear();
   const { state } = engineState;

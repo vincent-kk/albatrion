@@ -12,7 +12,7 @@ import { installContext } from './installContext';
  * Reset a subtree: load the target's original data into its scope as one operation that is settled and committed. Every
  * field of the scope starts over, and the conditions first read the loaded data as it stands. The first load runs
  * before the root shows.
- * @param state - The mounted state; its journal and change lists are reset for the operation.
+ * @param state - The mounted state between two inputs; the record and the journal of the last one are empty (`closeInput`).
  * @param id - The occurrence whose subtree is reset; the root (0) resets the whole form.
  * @param context - The context supplied by a whole-form load, if present.
  * @throws BudgetError when the data reaches past the depth limit or the form does not settle.
