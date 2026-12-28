@@ -6,7 +6,6 @@ import {
   SCHEMA_KEYWORD_DEFAULT,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
-import { declaresChildren } from '../../../../../../foundations/utils/selection/declaresChildren';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 import type { CallbackSite } from '../../../../structures/contract/types/calculator';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
@@ -25,7 +24,7 @@ type ControlFacets = Pick<
 >;
 
 /**
- * A fragment without child declarations supplies its own value rules and flags to the host.
+ * Read the field's value rules and flags from each applicable declaration, including a fragment's own controls.
  * String expressions use the compiled expression at their authored address.
  * @param scope - The build's caches
  * @param schema - The contribution's schema
@@ -43,10 +42,9 @@ export function readControlFacets(
   source?: Readonly<Record<string, unknown>>,
 ): ControlFacets {
   if (typeof schema !== 'object') return {};
-  const controls: Readonly<Record<string, unknown>> = isPlainObject(schema.controls) ? schema.controls : {};
-  const nodeControls = isNodeScope ? controls : {};
-  const own = isNodeScope || !declaresChildren(schema) ? controls : nodeControls;
-  const authored = source ?? controls;
+  const own: Readonly<Record<string, unknown>> = isPlainObject(schema.controls) ? schema.controls : {};
+  const nodeControls = isNodeScope ? own : {};
+  const authored = source ?? own;
   const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = readControl(scope, own, authored, schemaPath, CONTROL_KEY.derived);
   const inject = nodeControls.inject;

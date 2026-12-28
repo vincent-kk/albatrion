@@ -197,6 +197,7 @@ describe('active derive declarations', () => {
     }
   });
 
+  // CONTROLS-077: a fragment controls its host. A child rule belongs on the child.
   it('CONTROLS-077 nested fragment derived follows outer dependency after mount', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -206,8 +207,7 @@ describe('active derive declarations', () => {
           type: 'object',
           allOf: [
             {
-              controls: { derived: '../t' },
-              properties: { x: { type: 'string' } },
+              properties: { x: { type: 'string', controls: { derived: '../../t' } } },
             },
           ],
         },

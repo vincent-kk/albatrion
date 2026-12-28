@@ -78,13 +78,14 @@ const turnOff = (root: TestRoot) =>
 /** Fragment state keys that differ from every item's initial keys. */
 const LOCKED = { readOnly: true, disabled: true, visible: false };
 
+// CONTROLS-077: a fragment controls the list. Row rules belong on its item declarations.
 // filid:contract settle-item-fragment-layer
 describe('array item fragment layer', () => {
   it('CONTROLS-077 items fragment state keys follow the fragment on and off', () => {
     const { root } = createTestTree(
       gatedList(
         { items: { type: 'string' } },
-        { controls: LOCKED, items: { type: 'string' } },
+        { items: { type: 'string', controls: LOCKED } },
       ),
     );
     loadFieldNodeAtMount(
@@ -102,7 +103,7 @@ describe('array item fragment layer', () => {
     ]);
   });
 
-  it('CONTROLS-077 items fragment default fills every new item only while on', () => {
+  it('CONTROLS-077 an active fragment supplies a default on the list alone', () => {
     const schema = gatedList(
       { items: { type: 'string' } },
       { controls: { default: 'd' }, items: { type: 'string' } },
@@ -117,6 +118,8 @@ describe('array item fragment layer', () => {
       off,
       { flag: false, list: [undefined, undefined] },
     );
+    expect(on.__childrenByName__!.list!.__schema__.schema).toHaveProperty('controls.default', 'd');
+    expect(off.__childrenByName__!.list!.__schema__.schema).not.toHaveProperty('controls.default');
     expect(
       [on, off].map((root) =>
         [0, 1].map(
@@ -125,8 +128,8 @@ describe('array item fragment layer', () => {
         ),
       ),
     ).toEqual([
-      ['d', 'd'],
-      [null, null],
+      [undefined, undefined],
+      [undefined, undefined],
     ]);
   });
 
@@ -151,7 +154,10 @@ describe('array item fragment layer', () => {
       additionalItems: { type: 'string' },
     };
     const { root } = createTestTree(
-      gatedList(tail, { ...tail, controls: LOCKED }),
+      gatedList(tail, {
+        items: [{ type: 'string', controls: LOCKED }],
+        additionalItems: { type: 'string', controls: LOCKED },
+      }),
     );
     loadFieldNodeAtMount(
       root,
@@ -175,7 +181,10 @@ describe('array item fragment layer', () => {
       items: { type: 'string' },
     };
     const { root } = createTestTree(
-      gatedList(tuple, { ...tuple, controls: { ...LOCKED, default: 'd' } }),
+      gatedList(tuple, {
+        prefixItems: [{ type: 'string', controls: { ...LOCKED, default: 'd' } }],
+        items: { type: 'string', controls: { ...LOCKED, default: 'd' } },
+      }),
     );
     loadFieldNodeAtMount(
       root,
@@ -202,10 +211,10 @@ describe('array item fragment layer', () => {
           items: {
             ...inner,
             allOf: [
-              { controls: { disabled: true }, items: { type: 'string' } },
+              { items: { type: 'string', controls: { disabled: true } } },
             ],
           },
-          allOf: [{ controls: { readOnly: true }, items: inner }],
+          allOf: [{ items: { ...inner, controls: { readOnly: true } } }],
         },
       },
     });

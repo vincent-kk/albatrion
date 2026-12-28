@@ -297,7 +297,7 @@ describe('blueprint fragment ownership and strategies', () => {
     ).toMatchObject({ kind: 'virtual', fields: ['a', 'b'] });
   });
 
-  it('preserves fragment controls as direct-child rules without merging them onto the host', () => {
+  it('publishes a fragment default on the host even beside an addressed flag', () => {
     const root = blueprint({
       type: 'object',
       allOf: [
@@ -308,9 +308,11 @@ describe('blueprint fragment ownership and strategies', () => {
       ],
     }).root;
     expect(root.declarations[1].scope).toBe('fragment');
-    expect(mergeEffectiveSchema(root, []).schema).not.toHaveProperty(
-      'controls.default',
+    expect(mergeEffectiveSchema(root, []).schema).toHaveProperty(
+      'controls.default', { fragment: true },
     );
+    expect(mergeEffectiveSchema(root.childEntries[0].node, []).schema)
+      .not.toHaveProperty('controls.default');
     expect(root.childEntries[0].node.declarations[0].scope).toBe('node');
   });
 

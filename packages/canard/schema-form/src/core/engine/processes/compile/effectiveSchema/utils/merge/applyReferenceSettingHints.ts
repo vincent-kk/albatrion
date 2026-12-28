@@ -113,12 +113,11 @@ export function applyReferenceSettingHints(
   for (const group of hintGroups) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};
-    const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap((declaration) => {
-      const { schema } = declaration;
+    const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema, scope }) => {
       if (typeof schema !== 'object' || !isPlainObject<Schema>(schema[group])) return [];
       if (group !== SCHEMA_GROUP.controls) return [schema[group]];
       const hints: Schema = {};
-      for (const key of readControlHintKeys(declaration))
+      for (const key of readControlHintKeys(scope))
         if (hasOwnProperty(schema[group], key)) hints[key] = schema[group][key];
       return [hints];
     });

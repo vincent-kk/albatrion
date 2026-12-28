@@ -26,7 +26,7 @@
 
 ### SCHEMA-012 — 규칙은 하나의 합성 값으로 병합하지 않습니다
 
-derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. `controls.default`는 자식을 선언하지 않은 조각까지 포함하여, `watch`는 노드 선언에서만 단일 힌트로 보존합니다. 조각의 기본값을 힌트에서 빼면 입력기가 보는 선언과 실제 값을 채우는 선언이 달라집니다. 참조하는 자리의 watch 목록은 빈 목록까지 통째로 우선합니다. 화면에 보이는 값과 그 변경 알림이 같은 경로를 따라야 하기 때문입니다. 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
+derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. `controls.default`는 적용된 조각까지 포함하여, `watch`는 노드 선언에서만 단일 힌트로 보존합니다. 조각의 기본값을 힌트에서 빼면 입력기가 보는 선언과 실제 값을 채우는 선언이 달라집니다. 참조하는 자리의 watch 목록은 빈 목록까지 통째로 우선합니다. 화면에 보이는 값과 그 변경 알림이 같은 경로를 따라야 하기 때문입니다. 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
 
 `active: true`처럼 컴파일할 때 참으로 판정한 조건도 원 선언에는 남습니다. 선택이 고정되었어도 이런 선언은 선택된 목록 그대로 합칩니다. 활성 선언이 없다고 다시 판정하면 실제 값을 정한 조각의 힌트만 사라집니다.
 
