@@ -1,6 +1,5 @@
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingKey } from './readBindingKey';
 
 /**
@@ -16,7 +15,7 @@ export function isReferenceEdge(
   parent: number,
   edge: EdgeInput,
 ): boolean {
-  const declaration = readBindingDeclaration(edge);
+  if (edge.holder === undefined) return false;
   for (
     let index: CompileUnit | null = unit, parentOccurrence = parent;
     index !== null;
@@ -25,7 +24,7 @@ export function isReferenceEdge(
     for (let innerIndex = parentOccurrence; innerIndex >= 0; innerIndex = index.graph.parent[innerIndex]) {
       const ancestor = index.drafts[innerIndex].edge;
       if (
-        readBindingDeclaration(ancestor) === declaration &&
+        ancestor.holder === edge.holder &&
         readBindingKey([ancestor]) === readBindingKey([edge])
       )
         return !unit.compilation.admission?.recursiveProperties || index === unit;

@@ -23,11 +23,14 @@ export function needsSelection(
 ): boolean {
   if (candidates.length !== 1) return true;
   const { contributions, holder } = candidates[0];
-  if (holder !== undefined)
-    return (
-      contributions.some(({ gates, inFragment }) => gates.length > 0 || inFragment) ||
-      FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null)
-    );
+  if (holder !== undefined) {
+    let flags = 0;
+    for (const contribution of contributions) {
+      if (contribution.gates.length || contribution.inFragment) return true;
+      if (contribution.flags) flags++;
+    }
+    return flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null);
+  }
   if (contributions.length !== 1) return true;
   const [contribution] = contributions;
   if (
