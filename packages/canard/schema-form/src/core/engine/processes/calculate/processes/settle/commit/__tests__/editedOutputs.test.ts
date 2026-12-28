@@ -210,6 +210,27 @@ describe('an object a consumer edited is not handed out again by an input that v
   });
 });
 
+it('shows the value an input brings after one that did not settle, whatever a consumer wrote', () => {
+  const root = mount(
+    object({
+      on: number,
+      box: object({
+        x: number,
+        a: { ...number, controls: { derived: '/on * (../a + 1)' } },
+      }),
+    }),
+    { on: 0, box: { x: 1, a: 0 } },
+  );
+  const box = root.find('/box');
+  for (const value of [2, 3]) {
+    expect(() => root.find('/on')?.setValue(1)).toThrow();
+    Object.assign(Object(box?.outputValue), { x: value === 2 ? 2 : 88 });
+    root.find('/box/x')?.setValue(value);
+    expect(root.outputValue).toEqual({ on: 0, box: { x: value, a: 0 } });
+    expect(readKey(root.outputValue, 'box')).toBe(box?.outputValue);
+  }
+});
+
 it('tells its subscribers when a reset replaces an edited object', () => {
   const root = mount(object({ x: number }), { x: 1 });
   const events: number[] = [];
