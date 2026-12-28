@@ -71,9 +71,17 @@ export interface SettlementWork {
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parked: Map<number, ParkedValue>;
   /**
-   * Fields that were hidden as a rule ended the object or the list around them. What they kept ends as well, but only after
-   * the layout step: one that appears in it still takes what it kept (`settleSevered`).
+   * Containers that do not go on with what stood at their address and that have a place which did not show then, each with
+   * what a rule gave it, combined with what is protected in it. What such a place kept ends, but only after the layout step:
+   * one that appears in it still takes what it kept (`settleCuts`).
    */
+  readonly cut: WorkMap<unknown>;
+  /**
+   * Those of `cut` that a list given anew cuts, itself or one around it: what appears inside them does not go on either.
+   * Looked up by the containers around a field that shows, so an ended one is not asked for.
+   */
+  readonly cutByList: Set<number>;
+  /** Hidden fields that a wave wrote in an object it made. After the step each keeps what was written, if still hidden. */
   readonly severed: WorkList;
   /**
    * Objects and lists stored whole although a condition decides which declarations offer what lies below them, divided

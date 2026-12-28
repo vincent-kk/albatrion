@@ -5,21 +5,21 @@ import {
   ARRAY,
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
 import { holdRow } from '../../../utils/install/holdRow';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
-import { storeHidden } from '../../../utils/install/storeHidden';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
-import { listOpenRow } from '../../../utils/instances/listOpenRow';
 import { joinHeld } from '../install/joinHeld';
+import { isBelowCutList } from './isBelowCutList';
 import { isReservedInStep } from './isReservedInStep';
+import { takePortions } from './takePortions';
 
 /**
  * Let a container that appeared with its original or its default also take what a rule proposed there for names and rows
- * without a field. The fields of an object appear with it and choose their own values. The rows of a list appear a step
- * later: the list keeps its length, and its rows start from the proposal if the rule gave the list above as a whole,
- * which ended what they were to appear with.
+ * without a field. The fields that appear with it choose their own values. Those that do not show keep theirs, for the
+ * container goes on, unless it appeared below a list that the rule gave anew: then they have what the rule gave.
  * @param state - The state after the values the field appeared with are protected, which does not cover what joins them;
  *   journals the sources.
  * @param id - A live field.
@@ -28,25 +28,25 @@ import { isReservedInStep } from './isReservedInStep';
 export function joinProposal(
   state: State,
   id: number,
-  { value: proposed, isReplacing }: ParkedValue,
+  { value: proposed }: ParkedValue,
 ): void {
   const source = state.stored[state.slot[id]];
   if (state.kind[id] === OBJECT && isPlainObject(source)) {
     const own = keepOwnKeys(state, id, proposed, isReservedInStep);
-    if (!isPlainObject(own)) return;
-    const changes = Object.keys(own).map(
-      (key) => [key, joinHeld(getOwnProperty(source, key), own[key])] as const,
+    const changes = Object.entries(isPlainObject(own) ? own : EMPTY).map(
+      ([key, value]) =>
+        [key, joinHeld(getOwnProperty(source, key), value)] as const,
     );
     if (changes.length > 0) writeOwnKeys(state, id, changes);
   }
-  if (state.kind[id] !== ARRAY || !isArray(source)) return;
-  for (const [index, row] of state.items[id]!.entries()) {
-    const value = isArray(proposed) ? proposed[index] : undefined;
-    if (state.template[row].isUndeclared)
+  const isList = state.kind[id] === ARRAY && isArray(source);
+  if (isList)
+    for (const [index, row] of state.items[id]!.entries()) {
+      if (!state.template[row].isUndeclared) continue;
+      const value = isArray(proposed) ? proposed[index] : undefined;
       holdRow(state, row, joinHeld(state.ownRows[state.slot[row]], value));
-    else if (isReplacing) {
-      storeHidden(state, row, value);
-      listOpenRow(state, row);
     }
-  }
+  if (state.work.cutByList.size === 0) return;
+  if ((isList || state.kind[id] === OBJECT) && isBelowCutList(state, id))
+    takePortions(state, id, proposed);
 }

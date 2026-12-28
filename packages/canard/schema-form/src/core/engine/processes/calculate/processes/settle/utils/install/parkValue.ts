@@ -16,14 +16,12 @@ import { wasFieldName } from './wasFieldName';
  * @param id - An occurrence at the address.
  * @param value - The written source.
  * @param writer - Who writes it.
- * @param isReplacing - Whether a rule gave the list around a waiting row as a whole.
  */
 export function parkValue(
   state: State,
   id: number,
   value: unknown,
   writer: Writer,
-  isReplacing = false,
 ): void {
   if (
     state.template[id].isUndeclared ||
@@ -35,9 +33,5 @@ export function parkValue(
       removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS),
     );
   if (state.work.parked.size > 0) forgetParked(state, id);
-  state.work.parked.set(state.slot[id], {
-    value,
-    isPartial: false,
-    isReplacing,
-  });
+  state.work.parked.set(state.slot[id], { value, isPartial: false });
 }

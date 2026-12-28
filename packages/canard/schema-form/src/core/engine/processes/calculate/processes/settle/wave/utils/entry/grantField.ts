@@ -84,5 +84,6 @@ export function grantField(
 /** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
 function keepHiddenPortions(state: State, id: number): void {
   for (const field of listFields(state, id))
-    if (findLiveTwin(state, field) < 0) keepPortion(state, field);
+    if (findLiveTwin(state, field) < 0)
+      keepPortion(state, field, state.work.parked.get(state.slot[field]));
 }

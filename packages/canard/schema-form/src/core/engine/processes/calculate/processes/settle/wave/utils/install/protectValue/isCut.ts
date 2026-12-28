@@ -4,13 +4,14 @@ import type { Standing } from '../../../types/standing';
 import { goesOn } from './goesOn';
 
 /**
- * Tell whether what the hidden fields at an address kept ends with a value that a rule gives there. It does unless an object
- * takes the place of an object or the value is protected. Inside a list given anew protection does not help.
+ * Tell whether a container does not go on with what stood at its address when a rule gives it a value: it goes on when an
+ * object takes the place of an object or when it is protected. Inside a list given anew nothing does. What a place in it
+ * that does not show has after the step depends on this answer alone (`takePortions`).
  * @param state - The state before the value is stored; read only.
  * @param id - An occurrence at the address.
  * @param value - The proposal for the address.
  * @param standing - What the writes above the address left of what stood there.
- * @returns Whether the hidden fields below the address are to be listed in `severed`.
+ * @returns Whether the container is cut.
  */
 export function isCut(
   state: State,
