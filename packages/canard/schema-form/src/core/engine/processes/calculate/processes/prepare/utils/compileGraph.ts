@@ -1,9 +1,6 @@
 import type { CompiledGraph } from '../../../structures/graph/types/compiledGraph';
 import type { GraphInput } from '../../../structures/contract/types/graphInput';
-import {
-  REFUSAL_CONTROLS_INJECT,
-  REFUSAL_RECURSIVE_REFERENCE,
-} from '../constants/compileRefusal';
+import { REFUSAL_RECURSIVE_REFERENCE } from '../constants/compileRefusal';
 import { compileRoot } from './compileGraph/utils/compileRoot';
 import { readAdmissionFeatures } from './compileGraph/utils/readAdmissionFeatures';
 
@@ -18,7 +15,6 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
 
   const admission = readAdmissionFeatures(input.root);
   const { hasGate, hasInjection, hasReference, recursiveProperties } = admission;
-  if (hasGate && hasInjection) return REFUSAL_CONTROLS_INJECT;
   if (hasGate && recursiveProperties) return REFUSAL_RECURSIVE_REFERENCE;
   if (!hasGate && !hasInjection && !hasReference && !recursiveProperties)
     return ordinary;

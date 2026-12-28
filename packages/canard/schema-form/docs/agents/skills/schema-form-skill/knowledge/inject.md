@@ -27,6 +27,8 @@ totalPrice: {
 
 The handler returns a map of **JSONPointer path → value**; relative (`../target`) and absolute (`/root/target`) paths can mix in one result. It is a plain function — branch inside it, return different maps, inject objects/arrays as values.
 
+The second argument describes the field: `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and the form `context`. `schemaPath` is the place of the declaration that holds the handler, such as `#/allOf/0/properties/source` for a handler in an `allOf` entry.
+
 ```typescript
 source: {
   type: 'string',
@@ -63,6 +65,41 @@ title: {
 ```
 
 The handler also runs when the form mounts, so it must accept an empty source value, as the guard above does. **At the mount, the loaded data wins**: a loaded field keeps its value, and a loaded list keeps its rows and its length. A form that opens with `{ title: 'last', rows: [{ name: 'keep' }] }` still has that one row; the next change of `title` replaces the list.
+
+## Fields Behind a Condition
+
+A handler writes to the form it saw, before its own writes turn anything on. Where a condition hides the target, the place that declares the field decides:
+
+```typescript
+preset: {
+  type: 'string',
+  controls: {
+    inject: (value: string | undefined) => value === 'loan'
+      ? { '/plan': { kind: 'loan', limit: 500, rate: 3 } }
+      : {},
+  },
+},
+plan: {
+  type: 'object',
+  properties: {
+    kind: { type: 'string' },
+    // Declared here with its own condition: takes the 500 together with `kind`.
+    limit: { type: 'number', controls: { active: "../kind === 'loan'" } },
+  },
+  allOf: [
+    {
+      // Declared only by the branch that `kind` turns on: `rate` stays empty.
+      controls: { active: "./kind === 'loan'" },
+      properties: { rate: { type: 'number' } },
+    },
+  ],
+},
+```
+
+- **A field that only a branch declares (`oneOf`, `anyOf`, `then`, `else`, a conditional `allOf` entry) never takes a value from the write that turns the branch on.** Until then its name is an extra key, and the key disappears when the branch applies. Nothing is reported. `setValue` with the same object does fill it. In a handler, declare the field in `properties` with its own condition as above, or write it from the handler of the key that chooses the branch (`kind`).
+- A field that turns on takes the value it kept from before first, then its default, and the handler's value only when it has neither.
+- A field that stays hidden ignores a value written into an object that stays. It keeps the value for later when the write creates that object, or gives the list around it.
+- A list a handler gives ends what the hidden fields of its rows had kept, also when the rows look the same. An object given in the place of an object does not.
 
 Each write remounts the target's input unless it declares `controlled: true` (`field-input.md`).
 

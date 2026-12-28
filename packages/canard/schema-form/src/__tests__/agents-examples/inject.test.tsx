@@ -129,6 +129,52 @@ it('writes a row an earlier entry added, keeps an undeclared name and refuses a 
   });
 });
 
+// prettier-ignore
+const conditionalSchema = {
+  type: 'object',
+  properties: {
+preset: {
+  type: 'string',
+  controls: {
+    inject: (value: string | undefined) => value === 'loan'
+      ? { '/plan': { kind: 'loan', limit: 500, rate: 3 } }
+      : {},
+  },
+},
+plan: {
+  type: 'object',
+  properties: {
+    kind: { type: 'string' },
+    // Declared here with its own condition: takes the 500 together with `kind`.
+    limit: { type: 'number', controls: { active: "../kind === 'loan'" } },
+  },
+  allOf: [
+    {
+      // Declared only by the branch that `kind` turns on: `rate` stays empty.
+      controls: { active: "./kind === 'loan'" },
+      properties: { rate: { type: 'number' } },
+    },
+  ],
+},
+  },
+} satisfies JSONSchema;
+
+it('fills a field with its own condition, but no field of the branch the same write turns on', () => {
+  const ref = createRef<FormHandle>();
+  render(<Form ref={ref} jsonSchema={conditionalSchema} />);
+  act(() => ref.current!.findNode('/preset')!.setValue('loan'));
+  expect(ref.current!.getValue()).toEqual({
+    preset: 'loan',
+    plan: { kind: 'loan', limit: 500 },
+  });
+  act(() =>
+    ref.current!.setValue({ plan: { kind: 'loan', limit: 500, rate: 3 } }),
+  );
+  expect(ref.current!.getValue()).toEqual({
+    plan: { kind: 'loan', limit: 500, rate: 3 },
+  });
+});
+
 it('keeps loaded rows at the mount and replaces them when the source changes later', () => {
   const ref = createRef<FormHandle>();
   render(

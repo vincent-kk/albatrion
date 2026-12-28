@@ -3,17 +3,13 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../__tests__/fixtures/openJointForm';
 
 const number = { type: 'number' };
 const open = (schema: object, defaultValue: object) =>
-  openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  nodeFromJSONSchema({
         jsonSchema: { type: 'object', ...schema } as any,
         defaultValue,
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
 /** Turn a piece of the form on and off, and list what each turn called. */
 function toggle(root: FieldNode, calls: unknown[]) {
   return [1, 0, 1, 0].map((on) => {
@@ -202,4 +198,42 @@ it.each([
     root.find('/on')!.setValue(1);
     expect(root.find('/n')!.value).toBe(1);
   }
+});
+
+it('tells a handler the place of the declaration that holds it, as its schema does', () => {
+  const calls: unknown[] = [];
+  const declare = (title: string) => ({
+    ...number,
+    title,
+    controls: {
+      inject: (_: unknown, { schemaPath, jsonSchema }: any) =>
+        void calls.push([schemaPath, jsonSchema.title]),
+    },
+  });
+  const root = open(
+    {
+      properties: { on: number, y: declare('field') },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: { x: declare('first') },
+        },
+        {
+          controls: { active: '/on === 2' },
+          properties: { x: declare('second'), y: declare('piece') },
+        },
+      ],
+    },
+    { on: 1 },
+  );
+  expect(calls).toEqual([
+    ['#/properties/y', 'field'],
+    ['#/allOf/0/properties/x', 'first'],
+  ]);
+  calls.length = 0;
+  root.find('/on')!.setValue(2);
+  expect(calls).toEqual([
+    ['#/allOf/1/properties/x', 'second'],
+    ['#/allOf/1/properties/y', 'piece'],
+  ]);
 });

@@ -35,7 +35,7 @@ injected-name-into-missing-wide-objects	readView	src/core/engine/processes/calcu
 injected-name-into-missing-wide-objects	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	8
 injected-name-into-missing-wide-objects	reserveOutputKey	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	8
 injected-name-into-missing-wide-objects	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	8
-gated-injection-beside-fields	refused	controls.inject
+gated-injection-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 formula-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
 formula-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	2
 formula-reads-undeclared-name	setDataProperty	winglet/common-utils/dist/utils/object/setDataProperty/setDataProperty.mjs	2

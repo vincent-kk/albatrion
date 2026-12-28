@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../__tests__/fixtures/openJointForm';
 
 /**
  * A consumer holds the objects the form published and can write into them. What rules and handlers read, and what they
@@ -243,9 +242,7 @@ it('gives a handler a container that left and came back in one input', () => {
     box: { ...object({ k: number }), controls: { active: '/a === /b' } },
     t: { ...number, controls: { inject } },
   };
-  const root = openJointForm(() =>
-    mount(properties, { a: 1, b: 1, box: { k: 1 }, t: 1 }),
-  );
+  const root = mount(properties, { a: 1, b: 1, box: { k: 1 }, t: 1 });
   root.find('/a')?.setValue(2);
   expect(root.outputValue).toEqual({ a: 2, b: 2, box: { k: 1 }, t: 1 });
   seen.length = 0;

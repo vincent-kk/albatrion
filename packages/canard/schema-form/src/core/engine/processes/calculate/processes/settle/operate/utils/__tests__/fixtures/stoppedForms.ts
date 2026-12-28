@@ -3,6 +3,9 @@ import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/m
 import type { OperationInput } from '../../../../../../structures/contract/types/calculator';
 
 const NUMBER = { type: 'number' };
+const HIDDEN = { ...NUMBER, controls: { active: '/on === 1' } };
+/** An object with a field that shows only while `/on` is 1. */
+const HIDING = { type: 'object', properties: { h: HIDDEN, a: NUMBER } };
 /** A list whose output ends before its empty rows. */
 const TRIMMED = {
   type: 'array',
@@ -156,13 +159,6 @@ export const FORMS: Record<string, Form> = {
     initial: { rows: [{ a: 1 }] },
     steps: [{ insert: ['rows', 0, { a: 2 }] }, { remove: ['rows', 0] }],
   },
-};
-
-/** A field that hides itself as soon as `on` is 2, which never settles. */
-const LOOP = {
-  ...NUMBER,
-  default: 1,
-  controls: { active: '/on === 2 && ../loop === undefined' },
   'a handler whose entries meet in fields, keys and rows': {
     schema: {
       type: 'object',
@@ -193,6 +189,89 @@ const LOOP = {
     initial: { go: 0, o: { t: 8 }, rows: [{ a: 9 }] },
     steps: [{ set: ['go', 1] }, { set: ['go', 2] }],
   },
+  'a list given whole while its hidden fields open in the same wave': {
+    schema: {
+      type: 'object',
+      properties: { on: NUMBER, s: NUMBER, k: NUMBER, l: { type: 'array', items: HIDING } },
+    },
+    inject: {
+      '#/properties/s': [
+        { when: 1, write: { '/on': 1, '/l': { give: [{ a: 2, h: 8 }, { a: 5 }] } } },
+      ],
+      '#/properties/k': [
+        { when: 1, write: { '/l/0/a': 7, '/l': { give: [{}, {}, {}] } } },
+      ],
+    },
+    initial: { on: 0, l: [{ h: 3, a: 1 }] },
+    steps: [{ set: ['s', 1] }, { merge: { on: 0, s: 0 } }, { merge: { k: 1, s: 1 } }],
+  },
+  'a hidden object cleared, given and edited in one wave': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        t: NUMBER,
+        s: NUMBER,
+        o: { type: 'object', properties: { b: HIDING, g: HIDDEN } },
+      },
+    },
+    inject: {
+      '#/properties/t': [{ when: 1, write: { '/o/b': { clear: 1 } } }],
+      '#/properties/s': [
+        { when: 1, write: { '/o': { give: { b: { a: 2, h: 6 }, z: 1 } }, '/o/b/a': 5 } },
+      ],
+    },
+    initial: { on: 0, o: { b: { h: 3, a: 1 }, g: 2 } },
+    steps: [{ merge: { t: 1, s: 1 } }, { set: ['on', 1] }],
+  },
+  'a handler that comes and goes with its piece in one input': {
+    schema: {
+      type: 'object',
+      properties: { on: NUMBER, x: NUMBER, s: NUMBER, c: NUMBER },
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: { x: { title: 'piece' } } },
+      ],
+    },
+    inject: {
+      '#/properties/s': [{ when: 1, write: { '/on': 1 } }],
+      '#/allOf/0/properties/x': [{ write: { '/on': 0, '/c': 1 } }],
+    },
+    initial: { on: 0, x: 3 },
+    steps: [{ set: ['s', 1] }, { set: ['on', 1] }],
+  },
+  'a type that takes over what a rule gives': {
+    schema: {
+      type: 'object',
+      properties: { on: NUMBER, z: NUMBER, k: NUMBER },
+      allOf: [
+        { controls: { active: '/on !== 1' }, properties: { c: NUMBER } },
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            c: {
+              type: 'object',
+              properties: {
+                q: NUMBER,
+                h: { ...NUMBER, controls: { active: '/z === 1' } },
+              },
+            },
+          },
+        },
+      ],
+    },
+    inject: {
+      '#/properties/k': [{ when: 1, write: { '/c': { give: { q: 7 } }, '/on': 1 } }],
+    },
+    initial: { on: 1, c: { q: 1, h: 3 } },
+    steps: [{ set: ['on', 0] }, { set: ['k', 1] }, { set: ['z', 1] }],
+  },
+};
+
+/** A field that hides itself as soon as `on` is 2, which never settles. */
+const LOOP = {
+  ...NUMBER,
+  default: 1,
+  controls: { active: '/on === 2 && ../loop === undefined' },
 };
 /** Forms whose first step exceeds a limit. */
 export const ENDLESS: Record<string, Form> = {
