@@ -61,8 +61,6 @@ export type GateConditionInput =
        * let a declaration of its root apply, or whether one that a recursive property states itself holds.
        */
       readonly answer: number;
-      /** Whether some of those conditions choose a branch by a tag. */
-      readonly isTagged: boolean;
       /** The authored addresses of those conditions. */
       readonly authoredPaths: readonly string[];
     };

@@ -25,7 +25,7 @@ export function openTemplate(
   unit: CompileUnit,
   request: TemplateRequest,
   units: CompileUnit[],
-  region?: Pick<CompileUnit, 'isPropertyRegion' | 'isBelowSelection'>,
+  region?: Pick<CompileUnit, 'isPropertyRegion'>,
 ): OpenedTemplate {
   const { compilation, compareContributions, directGates } = unit;
   const { id, position, candidates } = request;

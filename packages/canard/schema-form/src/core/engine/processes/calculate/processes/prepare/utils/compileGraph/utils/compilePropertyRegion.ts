@@ -27,15 +27,16 @@ export function compilePropertyRegion(
   units: CompileUnit[],
   pending: PendingArray[],
 ): string | undefined {
+  // No kinds stand here for a property whose declarations a selection chooses, so the name tells the two apart.
   const accept = unit.graph.accept[id];
   const name = String(candidates[0].name);
   const isBelowSelection =
     unit.selectionCandidates?.has(unit.graph.slot[id]) === true;
   const { template, owners } = openTemplate(
     unit,
-    { id, candidates, name: [accept, name, isBelowSelection] },
+    { id, candidates, name: [accept, name] },
     units,
-    { isPropertyRegion: true, isBelowSelection },
+    { isPropertyRegion: true },
   );
   const { graph, drafts } = template;
   (unit.graph.propertyRegions ??= new Map()).set(id, graph);

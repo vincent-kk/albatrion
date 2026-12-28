@@ -15,7 +15,6 @@ import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions'
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
 import { describeSettings } from './bindTemplateRoot/utils/describeSettings';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
-import { isTagged } from './bindTemplateRoot/utils/isTagged';
 import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { readBindingDeclaration } from './readBindingDeclaration';
@@ -107,11 +106,7 @@ export function bindTemplateRoot(
       shape,
       layout,
       questions.map(
-        (question) =>
-          !question.order && [
-            isDecidedByFields(question),
-            question.conditionLists.some((list) => list.some(isTagged)),
-          ],
+        (question) => !question.order && isDecidedByFields(question),
       ),
       orderQuestions,
     ]),

@@ -20,8 +20,8 @@ export function buildGateCondition(
   gate: BlueprintGate,
 ): GateConditionInput {
   if (gate.answer) {
-    const { index, isTagged, authoredPaths } = gate.answer;
-    return Object.freeze({ answer: index, isTagged, authoredPaths });
+    const { index, authoredPaths } = gate.answer;
+    return Object.freeze({ answer: index, authoredPaths });
   }
   if (gate.kind === CONTROL_KEY.discriminator)
     return Object.freeze({

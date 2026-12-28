@@ -3,12 +3,15 @@ import type {
   GateInput,
   GraphInput,
 } from '../../../structures/contract/types/graphInput';
-import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
+import type {
+  ExpressionSite,
+  FieldDraft,
+} from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
-import type { GateCoordinate } from '../../../structures/graph/types/selection';
-import type { OrderQuestion, TemplatePlace } from './templatePlace';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
+import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
+import type { OrderQuestion, TemplatePlace } from './templatePlace';
 
 /** What the declarations of the whole form ask of the compiler, read before it compiles. */
 export interface Admission {
@@ -92,8 +95,6 @@ export interface CompileUnit {
   users?: CompileUnit[];
   /** True for the fields below a recursive property. Coordinate 0 stands for the property and binds no rule. */
   readonly isPropertyRegion?: boolean;
-  /** Whether a selection chooses the declarations of the property a region lies below. */
-  readonly isBelowSelection?: boolean;
   /** The graph; its fields are occurrences 0..drafts.length-1 in layout preorder. */
   readonly graph: Graph;
   /** Field drafts by local occurrence. */

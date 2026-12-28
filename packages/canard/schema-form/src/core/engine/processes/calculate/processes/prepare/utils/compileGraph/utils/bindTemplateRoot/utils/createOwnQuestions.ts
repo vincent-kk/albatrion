@@ -41,7 +41,6 @@ export function createOwnQuestions(
         schemaPath: gate.schemaPath + (isNegated ? '!' : ''),
         answer: {
           index: askOnce(names[index]),
-          isTagged: gate.kind === 'discriminator',
           authoredPaths: [gate.schemaPath],
         },
       }));
