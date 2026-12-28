@@ -1,11 +1,13 @@
 /**
  * Print the forms for the origin `gated-shapes`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/gated-shapes.mjs [table|rest]`. Without an argument both parts are printed.
- * `boundary-answers.jsonl` holds the part `table`: every recursion without a handler, and every handler beside a condition
- * that reads an undeclared key. The part `rest` holds the handlers beside a declared key and those inside a recursion; it
- * is compared outside the repository.
+ * `boundary-answers.jsonl` holds the part `table`: every recursion without a handler, every handler beside a condition
+ * that reads an undeclared key, and the `pair` inside a recursion beside such a condition. The part `rest` holds the same
+ * two kinds of handlers beside a declared key and every other handler inside a recursion; it is compared outside the
+ * repository.
  *
- * Every small form in which a condition meets a handler or a recursion. A name lists the choices in this order:
+ * Small forms in which a condition meets a handler or a recursion, in every combination of the choices below. A name
+ * lists them in this order:
  * - `inject` / `recursion` / `both`: what the condition meets;
  * - the condition: `field` states it on the field, `fragment` on a fragment of the object that holds the field, `root` on a
  *   fragment of the root, which declares the way down to the field;
@@ -15,10 +17,17 @@
  * - for a handler, where it is (`plain`: on a field without a condition, `gated`: on the conditional field) and what it
  *   writes (`target`, `key`, `undeclared`, `whole`); for a recursion, the conditional field (`value`: a number beside the
  *   next level, `next`: the next level);
+ * - for a handler inside a recursion (`both`), what it writes. The handler is on `v` of every level and writes at the first
+ *   and at the second one: `target` the number `h`, `key` the key `x`, `undeclared` a key no schema declares. A level that
+ *   arrives with its own `x` keeps it, so there `key` inside the object changes nothing. In `pair` the handler writes at
+ *   the second level alone, and a handler on the number `go` of the root writes the same `h`: in one input
+ *   together, then each alone. In `pair-undeclared` both write the same undeclared key;
  * - `written` / `reversed`: the order of the declared names;
  * - `load` / `write`: whether the first values are loaded or written into an empty form.
  * A fragment whose condition is `./x === 1` is printed a second time under `if-reading/`, whose forms the tests give to
  * the engine with an `if`.
+ *
+ * Inside a recursion no handler here is on the conditional field, and none gives a whole object or list.
  */
 const number = { type: 'number' };
 const when = (condition) => ({ controls: { active: condition } });
@@ -180,6 +189,7 @@ function printHandlers() {
  * @param {string | undefined} write - What a handler on `v`, inside every level, writes, or undefined for no handler.
  */
 function printRecursions(write) {
+  const isPair = write === 'pair' || write === 'pair-undeclared';
   for (const [condition, place] of CONDITIONS)
     for (const kind of KINDS)
       for (const key of KEYS)
@@ -211,12 +221,16 @@ function printRecursions(write) {
                 },
                 ...(allOf && { allOf }),
               };
+              // `reverse` cannot move `go` behind a `tree` that a fragment declares, so a fragment after it declares `go`.
+              const isLast = isPair && isRoot && !isValue && order === 'reversed';
+              const go = isPair && { go: number };
               const written = {
                 ...object({
+                  ...(!isLast && go),
                   ...(!isInside && x),
                   ...((!isRoot || isValue) && { tree: reference }),
                 }),
-                ...(root && { allOf: root }),
+                ...(root && { allOf: isLast ? [...root, { properties: go }] : root }),
                 $defs: { node },
               };
               const schema = order === 'reversed' ? reverse(written) : written;
@@ -225,7 +239,8 @@ function printRecursions(write) {
               const level = (value, v, inner) => ({
                 v,
                 ...(isInside && { x: value }),
-                h: v + 1,
+                // A value given with a new level wins over a handler, so no input gives what these handlers write.
+                ...(!isPair && write !== 'target' && { h: v + 1 }),
                 ...(inner !== undefined && { next: inner }),
               });
               const bottom = isEndedByGate && !isList ? undefined : end;
@@ -252,7 +267,18 @@ function printRecursions(write) {
                     { remove: [['tree', 'next'], 1] },
                   ]
                 : [];
-              const course = [
+              const both = { go: 1, ...whole(1, 1) };
+              /** Both handlers write in one input, then `go` alone, then the second level alone, then both again. */
+              const pairs = [
+                { set: ['go', 2] },
+                { merge: whole(1, 21) },
+                turn(2),
+                turn(1),
+                { merge: both },
+                ...more,
+                { set: ['go', 2] },
+              ];
+              const course = isPair ? pairs : [
                 ...below(2),
                 ...below(1),
                 turn(2),
@@ -261,29 +287,38 @@ function printRecursions(write) {
                 { merge: whole(2, 21) },
                 turn(1),
               ];
-              const inject = write && {
-                '#/$defs/node/properties/v': [
-                  { when: 1, write: { '../h': 50 } },
-                  {
-                    when: 21,
-                    write: {
-                      target: { '../h': 50 },
-                      key: { [isInside ? '../x' : '/x']: 1 },
-                      undeclared: { [isInside ? '../u' : '/u']: 5 },
-                    }[write],
-                  },
-                ],
-              };
+              const goal = write === 'pair' ? 'h' : 'u';
+              const second = '/tree/next' + (isList ? '/0/' : '/') + goal;
+              const writes = {
+                target: { '../h': 50 },
+                key: { [isInside ? '../x' : '/x']: 1 },
+                undeclared: { [isInside ? '../u' : '/u']: 5 },
+              }[write];
+              // The first values give 1, 3 and 5 to the three levels, the later ones 21, 23 and 25.
+              const inject = isPair
+                ? {
+                    '#/$defs/node/properties/v': [3, 23].map((when) => ({ when, write: { ['../' + goal]: 50 } })),
+                    [isLast ? '#/allOf/1/properties/go' : '#/properties/go']: [
+                      { when: 1, write: { [second]: 60 } },
+                      { when: 2, write: { [second]: 70 } },
+                    ],
+                  }
+                : write && {
+                    '#/$defs/node/properties/v': [
+                      ...[1, 3].map((when) => ({ when, write: { '../h': 50 } })),
+                      ...[21, 23].map((when) => ({ when, write: writes })),
+                    ],
+                  };
               const empty = { ...(!isList && !isEndedByGate && !(isRoot && !isValue) && { tree: null }) };
               const form = {
                 schema,
                 ...(inject && { inject }),
                 ...(start === 'load'
-                  ? { initial: whole(1, 1), steps: course }
-                  : { initial: empty, steps: [{ merge: whole(1, 1) }, ...course] }),
+                  ? { initial: isPair ? both : whole(1, 1), steps: course }
+                  : { initial: empty, steps: [{ merge: isPair ? both : whole(1, 1) }, ...course] }),
               };
               add(
-                write ? 'rest' : 'table',
+                !write || (write === 'pair' && key === 'undeclared') ? 'table' : 'rest',
                 [
                   write ? 'both' : 'recursion',
                   condition,
@@ -303,7 +338,7 @@ function printRecursions(write) {
 
 printHandlers();
 printRecursions();
-for (const write of ['target', 'key', 'undeclared']) printRecursions(write);
+for (const write of ['target', 'key', 'undeclared', 'pair', 'pair-undeclared']) printRecursions(write);
 const parts = process.argv[2] ? [process.argv[2]] : ['table', 'rest'];
 for (const part of parts)
   for (const form of forms[part]) console.log(JSON.stringify(form));

@@ -21,7 +21,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     union: 1,
   },
   'gated-shapes': {
-    'controls.inject': 320,
+    'controls.inject': 400,
     ref: 160,
   },
   'gate-review': {
@@ -33,7 +33,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'controls.inject': 100,
   },
   'if-reading': {
-    'controls.inject': 132,
+    'controls.inject': 188,
     ref: 64,
   },
   'lifted-refusals': {
@@ -60,6 +60,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'recursive-positions': {
     array: 4,
     ref: 104,
+  },
+  'review-judge': {
+    'controls.inject': 24,
+    ref: 6,
   },
   'row-law': {
     'controls.inject': 167,
