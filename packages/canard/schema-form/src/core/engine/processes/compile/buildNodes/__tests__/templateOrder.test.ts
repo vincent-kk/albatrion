@@ -134,6 +134,32 @@ it.each([2, 4, 8, 16])(
   },
 );
 
+it.each([2, 4, 8, 16])(
+  'builds what leads back into a known cycle once, with %i pieces',
+  (pieces) => {
+    const passTo = (name: string) => chooseByKind(pieces, () => refer(name));
+    const D = passTo('F');
+    // The short way back through `E` is found first, and every piece of `F` and `G` leads to it.
+    const $defs = {
+      D: {
+        ...D,
+        allOf: [
+          { controls: { active: './v === 99' }, properties: { e: refer('E') } },
+          ...D.allOf,
+        ],
+      },
+      E: {
+        type: ['object', 'null'],
+        properties: { v: NUMBER, back: refer('D') },
+      },
+      F: passTo('G'),
+      G: { type: ['object', 'null'], properties: { v: NUMBER, e: refer('E') } },
+    };
+    // The root and `p`, the fields of `D`, `E`, `F` and `G`, each laid out once.
+    expect(countBuilt($defs)).toBe(2 + (pieces + 2) + 2 + (pieces + 1) + 2);
+  },
+);
+
 it('compiles the condition of every template that is laid out later', () => {
   const D = chooseByKind(3, (piece) => ({
     ...refer('D'),
