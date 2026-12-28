@@ -26,7 +26,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'gate-review': {
     addressedControl: 18,
-    ref: 17,
+    ref: 13,
     union: 6,
   },
   'give-list': {
@@ -39,6 +39,15 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'lifted-refusals': {
     'controls.inject': 30,
     ref: 6,
+  },
+  'overlay-02': {
+    array: 2,
+    arrayProperties: 1,
+    derivedContainer: 2,
+    derivedItemRoot: 4,
+    'options.terminal': 2,
+    ref: 15,
+    virtualGroup: 2,
   },
   'position-laws': {
     array: 6,
@@ -64,6 +73,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'review-judge': {
     'controls.inject': 24,
     ref: 6,
+  },
+  'reference-settings': {
+    ref: 11,
   },
   'row-law': {
     'controls.inject': 167,
@@ -95,6 +107,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
+  'reference-settings/kinds 1117': {
+    'reference-settings/kinds 1117': 'input 5 /f/x',
+  },
   'inject-undeclared-name': Object.fromEntries(
     [
       'root',

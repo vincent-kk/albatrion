@@ -109,7 +109,9 @@ export const applySchemaContribution = (
         ...value,
       ];
       ownedSchemaValues.add(state.schema.allOf);
-    } else state.schema[key] = value;
+    } else if (key === SCHEMA_GROUP.presentation && state.schema[key] !== undefined)
+      state.hasMultiplePresentations = true;
+    else state.schema[key] = value;
   }
   applyConstraintKeywords(state, schema, declaration.schemaPath, options);
 };

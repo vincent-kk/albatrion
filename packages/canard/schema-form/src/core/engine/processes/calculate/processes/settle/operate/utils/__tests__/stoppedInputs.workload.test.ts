@@ -130,9 +130,9 @@ describe('a random form', () => {
   it('is stopped once, whichever it is', () => {
     expect(judged).toEqual(names);
     expect(total).toEqual({
-      forms: 4459,
-      inputs: 18_667,
-      stops: 2 * 18_667,
+      forms: 4469,
+      inputs: 18_726,
+      stops: 2 * 18_726,
     });
   });
 });

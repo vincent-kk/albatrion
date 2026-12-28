@@ -22,11 +22,11 @@
 
 ### SCHEMA-039 — 힌트 그룹은 쓰기 시 복사합니다
 
-양쪽 options가 plain object이면 각 옵션 키의 마지막 값이 그 키를 덮어씁니다. presentation은 마지막 공급자의 값으로 통째로 교체합니다. 원자 판정은 주입받아 React 요소·ref의 의미를 코어가 소유하지 않게 합니다. 평범한 options 객체의 virtual은 자식 선언이므로 힌트에서 제외합니다. 생성한 봉투와 병합으로 만든 중첩 객체만 보호하고 빌린 작성 값 내부는 동결하지 않습니다.
+양쪽 options가 plain object이면 각 옵션 키의 마지막 값이 그 키를 덮어씁니다. `presentation`은 키마다 단일 설정의 순위를 따릅니다. 참조하는 자리가 대상보다, 적용된 조각이 필드 자체보다, 같은 순위에서는 뒤의 조각이 앞의 조각보다 우선합니다. `undefined`는 생략입니다. `FieldInputProps`나 `style` 같은 키의 값은 한 선언에서 통째로 가져옵니다. 내부까지 합치면 작성자가 넘긴 객체의 참조와 의미가 달라집니다. 한 선언에만 `presentation`이 있으면 다른 힌트를 주는 조각이 있어도 표시 설정 병합을 건너뛰고 작성 객체를 그대로 씁니다. 원자 판정은 주입받아 React 요소·ref의 의미를 코어가 소유하지 않게 합니다. 평범한 options 객체의 virtual은 자식 선언이므로 힌트에서 제외합니다. 생성한 봉투와 병합으로 만든 중첩 객체만 보호하고 빌린 작성 값 내부는 동결하지 않습니다.
 
 ### SCHEMA-012 — 규칙은 하나의 합성 값으로 병합하지 않습니다
 
-derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 나중 값을 보존하며, 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
+derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 보존합니다. 참조하는 자리의 watch 목록은 빈 목록까지 통째로 우선합니다. 화면에 보이는 값과 그 변경 알림이 같은 경로를 따라야 하기 때문입니다. 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
 
 ### BLUEPRINT-016 — 정적 교차 실패와 값의 기각을 구별합니다
 
@@ -62,7 +62,7 @@ schemaType·isNullable은 정적 정체성이며, 유효 schema.type은 그 정�
 
 같은 선택과 정책의 결과는 같은 참조이며, 작성 객체는 병합과 보호 과정에서 변형되지 않습니다. SCHEMA-007·039·045의 제한을 함께 지킵니다.
 
-명시적으로 선택한 서로 다른 병합 입력은 결과 봉투가 같으면 기존 참조를 공유합니다. 같은 스키마를 게시했던 선택으로 돌아올 때 첫 방문의 인접 선택에 따라 참조가 달라지는 일을 막습니다.
+명시적으로 선택한 서로 다른 병합 입력은 결과 봉투가 같으면 기존 참조를 공유합니다. 같은 스키마를 게시했던 선택으로 돌아올 때 첫 방문의 인접 선택에 따라 참조가 달라지는 일을 막습니다. 다른 힌트만 바뀌어도 입력의 속성 객체가 달라지지 않도록, 병합한 `presentation`은 같은 메모 안에서 키와 각 값의 참조가 같은 객체를 재사용합니다.
 
 ### unconditional-effective-schema — 증명된 정규화만 재사용합니다
 

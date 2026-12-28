@@ -14,7 +14,7 @@ interface AdmissionFeatures {
 }
 
 /**
- * Find authored gates, injection declarations and reference back edges in the finite layout.
+ * Find effective gates, injection declarations and reference back edges in the finite layout.
  * @param root - The authored root binding.
  * @returns The whole-form facts and authored property bindings that recur.
  */
@@ -25,8 +25,8 @@ export function readAdmissionFeatures(root: EdgeInput): AdmissionFeatures {
   const visited = new Set<EdgeInput>();
   const active = new Set<string>();
   function collect(edge: EdgeInput): void {
-    for (const { gates, authoredGate, inject } of edge.contributions) {
-      if (authoredGate || gates.length > 0) features.hasGate = true;
+    for (const { gates, inject } of edge.contributions) {
+      if (gates.length > 0) features.hasGate = true;
       if (inject) features.hasInjection = true;
     }
     const declaration = readBindingDeclaration(edge);

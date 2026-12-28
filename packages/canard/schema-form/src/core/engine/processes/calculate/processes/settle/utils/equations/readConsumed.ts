@@ -21,11 +21,15 @@ export function readConsumed(
   graph: Graph,
   local: number,
 ): unknown[] {
-  const derived = isSelected ? readSelection(state, id)?.derived : undefined;
+  const selected = isSelected ? readSelection(state, id) : undefined;
+  const derived = selected?.derived;
   const reads = derived?.reads ?? graph.reads[local];
   const instance = state.instanceMap[id];
   const site = derived?.expression ?? graph.formulaSites[local];
   const facts: unknown[] = site ? [site] : [];
   for (const read of reads) facts.push(readShownFact(state, instance[read]));
+  if (selected?.watch)
+    for (const read of selected.watch)
+      facts.push(readShownFact(state, instance[read]));
   return facts;
 }

@@ -95,6 +95,7 @@ export const mergeEffectiveSchema = (
     declarations,
     options,
     selectedDeclarations === undefined,
+    schemas,
   );
   if (selectedDeclarations !== undefined)
     for (const existing of schemas.values())

@@ -1,4 +1,5 @@
 import {
+  DECLARATION_SCOPE_FRAGMENT,
   DECLARATION_SCOPE_NODE,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
@@ -60,10 +61,9 @@ export function buildContribution(
     role: declaration.role,
     declarationContext: declaration.context,
     admissionOnly: declaration.isAdmissionOnly === true,
-    inFragment: declaration.isDeclaredInFragment === true,
+    inFragment: declaration.scope === DECLARATION_SCOPE_FRAGMENT || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
     gates: Object.freeze(buildGates(scope, declaration.gates, binding.actives, binding.group)),
-    ...(declaration.gates.length > 0 && { authoredGate: true }),
     ...(gatedBranch && { gatedBranch }),
     ...(binding.isOwn && ownTypes !== undefined && {
       kinds: Object.freeze({
