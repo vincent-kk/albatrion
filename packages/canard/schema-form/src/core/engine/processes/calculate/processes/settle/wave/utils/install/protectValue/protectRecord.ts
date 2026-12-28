@@ -43,7 +43,10 @@ export function protectRecord(
     const kept = protect(state, child, portion);
     if (kept !== portion) keep(name, kept);
   }
-  const brought = isHeld ? (state.work.heldRecords.get(slot) ?? EMPTY) : EMPTY;
+  const held = isHeld ? state.work.heldRecords.get(slot) : undefined;
+  const brought: Readonly<Record<string, unknown>> = isPlainObject(held)
+    ? held
+    : EMPTY;
   for (const key of Object.keys(brought))
     if (
       isExtraKey(state, id, brought, key) &&

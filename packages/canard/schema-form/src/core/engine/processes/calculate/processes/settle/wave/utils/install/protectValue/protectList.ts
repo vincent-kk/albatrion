@@ -1,3 +1,4 @@
+import { EMPTY_LIST } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { joinHeld } from '../joinHeld';
@@ -26,13 +27,14 @@ export function protectList(
   const rows: unknown[] = [];
   let needed = proposed.length;
   // A row without a field is the list's own, and the list brought what is protected there.
-  const brought = isHeld ? state.work.heldRecords.get(slot) : undefined;
+  const held = isHeld ? state.work.heldRecords.get(slot) : undefined;
+  const brought: readonly unknown[] = Array.isArray(held) ? held : EMPTY_LIST;
   let isChanged = isHeld && count !== proposed.length;
   for (let index = 0; index < count; index++) {
     const item = resolveLiveItem(state, items[index]);
     const row = state.live[item]
       ? protect(state, item, proposed[index])
-      : joinHeld(brought?.[index], proposed[index]);
+      : joinHeld(brought[index], proposed[index]);
     rows.push(row);
     if (row === proposed[index]) continue;
     isChanged = true;
