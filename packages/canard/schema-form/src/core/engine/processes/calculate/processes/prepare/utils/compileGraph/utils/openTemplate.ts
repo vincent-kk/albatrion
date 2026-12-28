@@ -24,7 +24,7 @@ export function openTemplate(
   units: CompileUnit[],
   region?: Pick<CompileUnit, 'isPropertyRegion' | 'isBelowSelection'>,
 ): OpenedTemplate {
-  const { compilation, compareContributions, directGates } = unit;
+  const { compilation, compareContributions } = unit;
   const { id, position, candidates } = request;
   const { owners, questions, orderQuestions, sites, key } = bindTemplateRoot(
     unit,
@@ -40,7 +40,6 @@ export function openTemplate(
     return { template: known };
   }
   const template: CompileUnit = {
-    directGates,
     compareContributions,
     compilation,
     graph: createGraph(),

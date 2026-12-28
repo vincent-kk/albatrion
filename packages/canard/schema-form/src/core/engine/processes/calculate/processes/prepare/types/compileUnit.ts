@@ -61,8 +61,6 @@ export interface ReadCompilation {
  * enclosed one reads through it.
  */
 export interface CompileUnit {
-  /** Whether this whole-root compilation admits direct gates. */
-  readonly directGates: boolean;
   /** Compare contributions of different candidate edges. */
   readonly compareContributions: GraphInput['compareContributions'];
   /** Selected addresses and their candidate edges, indexed by first twin. */

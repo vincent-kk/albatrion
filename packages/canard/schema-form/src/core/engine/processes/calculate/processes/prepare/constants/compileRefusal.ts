@@ -1,12 +1,6 @@
 /** Compilation refusal name indicating a virtual group declaration or usage is outside the admitted layout. */
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
-/**
- * A condition or a handler the facts of the form do not hold. No form is refused by this name: the facts are read from
- * every binding the compiler lays out.
- */
-export const REFUSAL_UNBOUND_RULE = 'unboundRule';
-
 /** Compilation refusal name indicating recursive `$ref` edges are unsupported in the current compilation mode. */
 export const REFUSAL_RECURSIVE_REFERENCE = 'ref';
 

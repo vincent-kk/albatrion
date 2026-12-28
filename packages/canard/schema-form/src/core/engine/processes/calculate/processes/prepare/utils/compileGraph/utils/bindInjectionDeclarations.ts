@@ -15,10 +15,10 @@ import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
 import { readUse } from './bindInjectionDeclarations/readUse';
 
 /**
- * Index the handlers of a whole root by field, in increasing precedence: a declaration beside a `$ref` wins over the one of
+ * Index the handlers of a form by field, in increasing precedence: a declaration beside a `$ref` wins over the one of
  * its target. Each keeps the rank it has at its place, which orders the handlers of different fields. A shared template
  * carries the ranks of the place that built it, so they are followed outwards through every place that binds one.
- * @param units - Every unit, with the root first; its graph owns the schema facts.
+ * @param units - Every unit, with the root first; its graph owns the schema facts of a form with a handler.
  * @param facts - Field facts in each graph and item template.
  * @param input - Gives the ranks of the declarations and the order of the names of an object.
  */
@@ -32,11 +32,9 @@ export function bindInjectionDeclarations(
   let scope: CompiledRankScope | undefined;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
-      const handlers = orderReferenceSettings(
-        listDeclarations(graph, local, fields).filter(({ input }) => input.inject),
-        ({ input }) => input.referencePriority,
-      );
-      if (!handlers.length) continue;
+      const declared = listHandlers(graph, local, fields);
+      if (!declared.length) continue;
+      const handlers = orderReferenceSettings(declared, ({ input }) => input.referencePriority);
       if (graph.kind[local] !== LEAF) root.hasContainerInjections = true;
       scope ??= createScope(units, facts, input);
       const from = readUse(scope.uses, graph, local);
@@ -50,7 +48,8 @@ export function bindInjectionDeclarations(
       });
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
-  if (scope) bindPlacedRanks(root, scope);
+  if (!scope) return;
+  bindPlacedRanks(root, scope);
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
@@ -79,19 +78,23 @@ function createScope(
 }
 
 /**
- * Every declaration of a field with the edge that brings it, those of another type or of a piece that does not apply
- * included.
+ * Every declaration of a field that has a handler, with the edge that brings it. Those of another type or of a piece
+ * that does not apply are among them.
  */
-function listDeclarations(
+function listHandlers(
   graph: Graph,
   local: number,
   fields: readonly FieldFacts[],
 ): readonly Pick<SelectionContribution, 'edge' | 'input'>[] {
   const { edge, regionEdges, selections } = fields[local];
+  const handlers: Pick<SelectionContribution, 'edge' | 'input'>[] = [];
   // The property itself has its handlers in the graph that holds it.
-  if (regionEdges) return [];
-  return (
-    graph.selections?.get(local)?.contributions ??
-    selections.map((input) => ({ edge, input }))
-  );
+  if (regionEdges) return handlers;
+  const selected = graph.selections?.get(local)?.contributions;
+  if (!selected) {
+    for (const input of selections) if (input.inject) handlers.push({ edge, input });
+    return handlers;
+  }
+  for (const contribution of selected) if (contribution.input.inject) handlers.push(contribution);
+  return handlers;
 }

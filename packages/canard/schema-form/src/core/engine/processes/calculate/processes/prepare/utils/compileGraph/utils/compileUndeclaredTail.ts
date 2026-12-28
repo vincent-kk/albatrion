@@ -23,7 +23,6 @@ export function compileUndeclaredTail(
   graph.isUndeclared = true;
   addOccurrence(graph, LEAF, unit.graph.pointer[id], $.Root, -1, 0);
   units.push({
-    directGates: unit.directGates,
     compareContributions: unit.compareContributions,
     graph,
     drafts: [],

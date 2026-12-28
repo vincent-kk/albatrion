@@ -28,9 +28,7 @@ export function bindUnitRules(
       });
       continue;
     }
-    const refusal = unit.directGates
-      ? bindDirectGate(unit, draft, id, contextSlot)
-      : undefined;
+    const refusal = bindDirectGate(unit, draft, id, contextSlot);
     if (refusal) return refusal;
     const facts = bindFieldRules(unit, draft, id, contextSlot);
     if (typeof facts === 'string') return facts;

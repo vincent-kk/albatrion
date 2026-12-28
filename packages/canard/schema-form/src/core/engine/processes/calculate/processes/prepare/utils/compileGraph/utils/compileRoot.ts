@@ -30,9 +30,7 @@ export function compileRoot(
   input: GraphInput,
   admission: Admission,
 ): CompiledGraph | string {
-  const directGates = admission.hasGate;
   const root: CompileUnit = {
-    directGates,
     compareContributions: input.compareContributions,
     graph: createGraph(),
     drafts: [],
@@ -86,8 +84,7 @@ export function compileRoot(
     if (refusal) return refusal;
   }
   finalize(root.graph);
-  if (admission.hasInjection)
-    bindInjectionDeclarations(units, facts, input);
+  bindInjectionDeclarations(units, facts, input);
   bindCoordinates(root.graph, [...facts.keys()]);
   return {
     graph: root.graph,
