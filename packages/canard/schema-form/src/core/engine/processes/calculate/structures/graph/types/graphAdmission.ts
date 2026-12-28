@@ -1,4 +1,5 @@
 import type { SchemaSite } from '../../contract/types/calculator';
+import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
@@ -40,6 +41,8 @@ export interface GraphAdmission<T> {
   >;
   /** Handler declarations by template-local occurrence, in increasing precedence. */
   injectionRules?: Map<number, InjectionRule[]>;
+  /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
+  handlerOrder?: Map<number, HandlerOrder>;
   /** The contract compiler admits direct conditional fields. */
   contractGates?: boolean;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
