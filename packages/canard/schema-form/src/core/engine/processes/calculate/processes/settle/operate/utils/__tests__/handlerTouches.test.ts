@@ -12,6 +12,7 @@ it.each([
   ['a key that has the value already', { '/o/k': 1 }, []],
   ['a row that has the value already', { '/l/0': 1 }, []],
   ['a position no list has', { '/l/3': 5 }, []],
+  ['a name without a value in a key', { '/o/m': { u: undefined } }, []],
   ['a value and then the one that stood there', { '/a': 5, './../a': 1 }, []],
   ['one key twice', { '/o/k': 5, './../o/k': 6 }, ['/o/k']],
   ['a list and then a row of it', { '/l': [2, 3], '/l/1': 5 }, ['/l', '/l/1']],
@@ -38,7 +39,7 @@ it.each([
         l: { type: 'array' },
       },
     } as Parameters<typeof compileForm>[0]),
-    { a: 1, o: { p: 1, k: 1 }, l: [1] },
+    { a: 1, o: { p: 1, k: 1, m: {} }, l: [1] },
   );
   const { touches } = run(form, {
     kind: 'write',
