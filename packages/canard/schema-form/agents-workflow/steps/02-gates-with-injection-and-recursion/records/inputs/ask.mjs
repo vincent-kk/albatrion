@@ -1,4 +1,4 @@
-import { ModelWorker } from '../../../../../../tools/model-scenes/model-worker.mjs';
+import { ModelWorker } from '../../../../../tools/model-scenes/model-worker.mjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 const forms = readFileSync(process.argv[2], 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 const out = new Array(forms.length); const why = {};

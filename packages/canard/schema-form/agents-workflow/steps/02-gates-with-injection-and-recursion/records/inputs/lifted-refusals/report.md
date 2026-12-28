@@ -8,26 +8,22 @@
 
 | 파일 | 내용 |
 | --- | --- |
-| [answers-names.patch](answers-names.patch) | 모델 도구가 처리기의 경로에만 나오는 이름도 출력하게 합니다. 02의 첫 일로 저장소에 넣습니다. |
 | [inject.patch](inject.patch) · [shared-ref.patch](shared-ref.patch) · [overlay.patch](overlay.patch) · [recursive.patch](recursive.patch) | 거부를 하나씩 풉니다. `recursive.patch`는 깊이 60에서 예외로 멈춥니다. |
-| [smallest.answers.jsonl](smallest.answers.jsonl) | 원인마다 작은 폼과 모델의 답입니다. 아래 표의 이름으로 찾습니다. |
-| [give-list.answers.jsonl](give-list.answers.jsonl) | 처리기가 배열을 통째로 주는 폼 100개와 답입니다. |
-| [undeclared-names.answers.jsonl](undeclared-names.answers.jsonl) | 처리기가 선언에 없는 이름이나 배열에 없는 자리에 쓰는, 조건이 없는 폼 14개와 답입니다. 지금은 모두 `InjectTargetMissing`을 던지며, 12개는 던진 뒤의 값도 모델과 다릅니다. |
-| [recursive-with-conditions.gen.mjs](recursive-with-conditions.gen.mjs) | 조건이 있는 재귀 폼을 만듭니다. 인수는 출력 파일, 첫 시드, 마지막 시드의 다음, 모드입니다. |
-| [../give-object/](../give-object/) | 처리기가 객체를 통째로 주는 폼을 만들고(`give-object.mjs`) 답을 받습니다(`ask.mjs`). |
+| [경계 표](../../../../../../tools/model-scenes/boundary-answers.jsonl)의 `lifted-refusals/<이름>` | 원인마다 작은 폼과 모델의 답입니다. 아래 표의 이름으로 찾습니다. |
+| 경계 표의 `give-list/` | 처리기가 배열을 통째로 주는 폼 100개와 답입니다. |
+| 경계 표의 `undeclared-name/` | 처리기가 선언에 없는 이름이나 배열에 없는 자리에 쓰는, 조건이 없는 폼 14개와 답입니다. 이 커밋에서는 모두 `InjectTargetMissing`을 던지며, 12개는 던진 뒤의 값도 모델과 다릅니다. |
+| `answers.mjs`의 묶음 [givenObjects](../../../../../../tools/model-scenes/given-object-forms.mjs) · [gatedRecursions](../../../../../../tools/model-scenes/gated-recursion-forms.mjs) | 처리기가 객체를 통째로 주는 폼과 조건이 있는 재귀 폼을 시드마다 하나씩 만듭니다. |
+| [../ask.mjs](../ask.mjs) | 폼 파일의 답을 받습니다. 모델이 답하지 않는 폼은 빼고 이유별 수를 출력합니다. |
 | [call-counts.tsv](call-counts.tsv) | 엔진을 고치기 전의 호출 수입니다. |
 
 ```sh
 # packages/canard/schema-form에서 실행합니다. 폼과 답은 저장소 밖에 둡니다.
-I=agents-workflow/steps/02-gates-with-injection-and-recursion/records/inputs
-(cd tools/model-scenes && lake build answers)
-node $I/give-object/give-object.mjs <객체 폼> 2000
-node $I/lifted-refusals/recursive-with-conditions.gen.mjs <재귀 폼> 1 901
-node $I/give-object/ask.mjs <폼> <정답> 2
+node tools/model-scenes/answers.mjs givenObjects 2000 2 <정답>
+node tools/model-scenes/answers.mjs gatedRecursions 900 2 <정답>
 node --import tsx tools/model-scenes/compare.mts <정답> --report <보고서>
 ```
 
-**정답 도구가 이름을 빠뜨립니다.** `Answers.lean`은 폼의 JSON에 키로 나온 이름만 출력합니다. 처리기가 쓰는 이름은 경로 안에 있으므로(`"/box/t"`), 다른 곳에 키로 나오지 않으면 모델이 가진 키가 답에서 빠집니다. 패치로 고치면 `answers.jsonl` 5,322개 중 `injects 20, 24, 39, 47, 69, 163`의 여섯 답이 바뀌고 `boundary-answers.jsonl` 14,492개는 그대로입니다. 여섯은 지금 모두 거부하는 폼입니다. 아래의 수는 고친 도구로 셌습니다.
+이 명령은 정한 수의 답을 얻을 때까지 시드를 늘리고, 모델이 받지 않는 입력을 폼에서 뺍니다. 아래의 수는 시드의 범위를 정하고 입력이 하나라도 빠진 폼을 제외하여 셌으므로, 명령이 주는 폼과 수가 다릅니다.
 
 ## 판정한 폼
 
@@ -55,7 +51,7 @@ node --import tsx tools/model-scenes/compare.mts <정답> --report <보고서>
 
 ## 주입에서 처음 달라지는 지점
 
-`smallest.answers.jsonl`에서 아래 이름으로 찾습니다. 조건과 쓰기를 하나씩 남겨 만든 대표 폼입니다. 전역 최소성은 증명하지 않았습니다. 값은 **모델 → 엔진** 순서입니다. `~`는 필드는 있으나 값이 없다는 뜻이며 `[n]`은 필드가 가진 배열 길이입니다. 위치별 수는 원래 폼에서 셌고, 예시는 같은 증상을 작은 폼으로 확인했습니다.
+경계 표에서 `lifted-refusals/` 뒤에 아래 이름을 붙여 찾습니다. 조건과 쓰기를 하나씩 남겨 만든 대표 폼입니다. 전역 최소성은 증명하지 않았습니다. 값은 **모델 → 엔진** 순서입니다. `~`는 필드는 있으나 값이 없다는 뜻이며 `[n]`은 필드가 가진 배열 길이입니다. 위치별 수는 원래 폼에서 셌고, 예시는 같은 증상을 작은 폼으로 확인했습니다.
 
 | 원인 또는 첫 차이가 난 동작 | 수 | 작은 폼에서 확인한 값 |
 |---|---:|---|
@@ -85,7 +81,7 @@ node --import tsx tools/model-scenes/compare.mts <정답> --report <보고서>
 
 두 정답표에서 처리기가 배열을 직접 주는 폼은 201개입니다. 98개는 지금도 맞고, 102개는 주입을 풀면 맞고, 1개는 터미널로 남습니다. 표의 폼만으로는 결함이 보이지 않으므로 아래의 폼을 만들었습니다.
 
-`give-list.answers.jsonl`은 조건 위치 5가지에 초기 배열 4가지와 쓸 배열 5가지를 교차한 100개입니다. 처리기가 배열을 준 뒤 바깥 조건을 켭니다. 37개가 다릅니다.
+경계 표의 `give-list/`는 조건 위치 5가지에 초기 배열 4가지와 쓸 배열 5가지를 교차한 100개입니다. 처리기가 배열을 준 뒤 바깥 조건을 켭니다. 37개가 다릅니다.
 
 - 행 자신의 값으로 필드를 켜면 4개(`list-own`, `/l/0/h`가 `5 → ~`), 행의 조각을 켜면 2개(`list-fragment`, `~ → 5`)가 다릅니다.
 - 바깥 값으로 행의 필드를 뒤늦게 켜면 13개가 다릅니다. `list-later`는 `5 → ~`이고 `list-stale`은 이전 값이 남아 `~ → 3`입니다.

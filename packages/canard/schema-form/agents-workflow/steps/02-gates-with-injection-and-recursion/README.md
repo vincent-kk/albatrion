@@ -31,7 +31,7 @@
 
 | 번호 | 할 일 | 이 자리에 있는 이유 | 끝난 것으로 보는 조건 |
 | --- | --- | --- | --- |
-| 1 | 정답 도구가 빠뜨리는 이름을 고치고, 판정할 폼과 기준값을 마련합니다. | 판정할 폼이 없으면 연 모양의 결함을 볼 수 없습니다. | 아래 [자료](#inputs)의 폼이 설계 1절대로 두 정답표에 들어가 있고, 두 표의 시험이 통과합니다. |
+| 1 | 판정할 폼과 기준값을 마련합니다. | 판정할 폼이 없으면 연 모양의 결함을 볼 수 없습니다. | 아래 [자료](#inputs)의 폼이 설계 1절대로 두 정답표에 들어가 있고, 두 표의 시험이 통과합니다. |
 | 2 | 입력 하나의 기록을 한 곳에서 비우고, 끝난 행을 묻지 않고는 정착의 목록을 읽을 수 없게 합니다. | 주입이 기록과 목록을 더하기 전에 해야, 비우거나 묻는 것을 잊는 자리가 늘지 않습니다. | 비우는 줄이 한 곳에 있습니다. 끝난 행을 묻지 않는 읽기는 타입 검사가 거부합니다. |
 | 3 | 조건 없이 `allOf`나 갈래만 쓰는 폼을 엽니다(`overlay`). | 다른 기능이 필요 없는 가장 단순한 거부입니다. | `overlay`로 거부하는 폼과, 세 AJV 플러그인의 실패가 없습니다. |
 | 4 | 조건과 공유 `$ref`를 함께 엽니다. | 새 구독이나 기록이 필요 없습니다. 7번이 이 일을 바탕으로 합니다. | 재귀가 아닌 `$ref` 때문에 거부하는 폼이 없습니다. `output-setting-beside-a-reference`가 고쳐져 있습니다. |
@@ -81,7 +81,7 @@
 # 손으로 적은 폼(한 줄에 하나)의 모델 답을 받습니다. 답이 없는 폼이 하나라도 있으면 파일을 쓰지 않습니다.
 node tools/model-scenes/answers.mjs --file <폼.jsonl> <정답.jsonl>
 # 생성한 폼의 답을 받습니다. 모델이 답하지 않는 폼은 빼고 이유별 수를 출력합니다. 마지막 인수는 동시에 돌릴 수입니다.
-node agents-workflow/steps/02-gates-with-injection-and-recursion/records/inputs/give-object/ask.mjs <폼.jsonl> <정답.jsonl> 2
+node agents-workflow/steps/02-gates-with-injection-and-recursion/records/inputs/ask.mjs <폼.jsonl> <정답.jsonl> 2
 # 엔진을 그 답과 견줍니다. 틀린 폼과 가장 작게 줄인 폼을 보고서에 적습니다.
 node --import tsx tools/model-scenes/compare.mts <정답.jsonl> --report <보고서.json> --shrink 10
 # 바뀐 곳의 시험입니다. 기대 실패 목록과 양쪽으로 견줍니다.
@@ -111,6 +111,6 @@ yarn test:engine src/core/engine/<경로>
 
 조건이 있는 재귀 588개 가운데 309개는 거부만 풀어도 `ref`로 남고, 47개는 컴파일이 끝나지 않습니다.
 
-- **폼:** [처리기가 객체를 통째로 주는 폼의 생성기](records/inputs/give-object/), [배열을 통째로 주는 폼](records/inputs/lifted-refusals/give-list.answers.jsonl), [선언에 없는 이름에 쓰는 폼](records/inputs/lifted-refusals/undeclared-names.answers.jsonl), [조건이 있는 재귀의 생성기](records/inputs/lifted-refusals/recursive-with-conditions.gen.mjs), [재귀를 지나 배열의 자리를 읽는 폼](records/inputs/recursive-positions/)입니다. 생성기의 폼은 저장소에 답이 없으므로 1번에서 답을 받습니다.
+- **폼:** 두 정답표에 있습니다. 묶음과 출처의 이름, 표에 없는 나머지를 받는 방법은 [설계 1절](DESIGN.md#1-판정할-폼과-기준값을-먼저-마련합니다)에 있습니다.
 - **호출 수의 기준:** [call-counts.tsv](records/inputs/lifted-refusals/call-counts.tsv)입니다.
 - **옛 계산의 기록:** [지원 판정 연구](records/inputs/admission-one/REPORT.md)와 그 폴더의 표입니다. 네 경로가 갈라지는 자리를 옛 코드에서 조사한 것이라 파일과 줄은 지금과 다릅니다. 설계의 "폼 전체를 보는 표시와 읽는 곳"이 지금의 목록입니다.
