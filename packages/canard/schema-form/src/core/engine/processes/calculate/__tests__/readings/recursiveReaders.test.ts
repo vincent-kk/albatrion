@@ -31,3 +31,24 @@ it('tracks the current supplier after a row moves below a recursive property', (
     differences: [],
   });
 });
+
+it('keeps the readers of the whole shell after the property opens', () => {
+  const result = rebuildAnswerForm({
+    name: 'recursive-property-read-whole',
+    schema: {
+      type: 'object',
+      properties: {
+        top: next,
+        seen: { ...number, controls: { derived: '((/top/next) || {}).x' } },
+      },
+      $defs: { node },
+    },
+    initial: { top: { next: { x: 2, next: null } } },
+    steps: [{ set: [['top', 'next', 'x'], 8] }],
+    reads: [],
+  });
+  expect(result, result.differences.join('\n')).toEqual({
+    inputs: 2,
+    differences: [],
+  });
+});
