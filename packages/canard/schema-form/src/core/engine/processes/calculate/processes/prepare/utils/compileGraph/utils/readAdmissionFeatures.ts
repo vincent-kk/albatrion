@@ -5,6 +5,7 @@ import {
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { Admission } from '../../../types/compileUnit';
 import { readBindingDeclaration } from './readBindingDeclaration';
+import { readBindingKey } from './readBindingKey';
 
 /**
  * Find effective gates, injection declarations and reference back edges in the finite layout.
@@ -24,11 +25,10 @@ export function readAdmissionFeatures(root: EdgeInput): Admission {
       if (gates.length > 0) hasGate = true;
       if (inject) hasInjection = true;
     }
-    const declaration = readBindingDeclaration(edge);
-    const binding = `${edge.kind}:${declaration}`;
+    const binding = readBindingKey([edge]);
     if (active.has(binding)) {
       recursiveProperties ??= new Set();
-      if (edge.kind === EDGE_KIND_PROPERTY) recursiveProperties.add(declaration);
+      if (edge.kind === EDGE_KIND_PROPERTY) recursiveProperties.add(readBindingDeclaration(edge));
       return;
     }
     if (visited.has(edge)) return;

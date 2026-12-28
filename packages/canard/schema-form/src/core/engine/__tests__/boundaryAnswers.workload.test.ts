@@ -70,6 +70,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 2,
     dependency: 44,
   },
+  'region-keys': {
+    ref: 1,
+  },
   'review-judge': {
     'controls.inject': 24,
     ref: 6,
