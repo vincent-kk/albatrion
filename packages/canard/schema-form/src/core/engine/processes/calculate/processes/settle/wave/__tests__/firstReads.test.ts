@@ -362,3 +362,44 @@ it('reads the list of the first row again after its last reader left and another
   root.setValue({ outer: [{ inner: [{ v: 7 }] }], readers: [{}] });
   expect(read()).toBe(8);
 });
+
+// The model tool takes no default that holds a row. The condition reads `v`, which shows again before the row is there.
+it('shows an object to its first reader that left and returned before the reader came', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        mode: { ...NUMBER, controls: { derived: '/on' } },
+        v: {
+          type: 'object',
+          properties: { a: NUMBER },
+          controls: { active: '/mode !== 1' },
+        },
+        rows: {
+          type: 'array',
+          default: [{}],
+          items: {
+            type: 'object',
+            properties: {
+              p: {
+                ...NUMBER,
+                default: 1,
+                controls: { active: '/v === undefined' },
+              },
+            },
+          },
+          controls: { active: '/mode === 2' },
+        },
+      },
+    },
+    defaultValue: { on: 0, mode: 0, v: { a: 1 } },
+  });
+  root.setValue({ on: 2, mode: 1, v: { a: 1 } });
+  expect(root.outputValue).toEqual({
+    on: 2,
+    mode: 2,
+    v: { a: 1 },
+    rows: [{}],
+  });
+});

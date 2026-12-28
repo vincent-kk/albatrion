@@ -4,14 +4,13 @@ import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
-import { findLiveTwin } from '../selections/findLiveTwin';
 import { excludesContainer } from './excludesContainer';
 import { hasNullContainerSource } from './hasNullContainerSource';
 import { lacksOwnReading } from './lacksOwnReading';
+import { ownsName } from './ownsName';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
-import { readUnownedValue } from './readUnownedValue';
 
 /**
  * Build a container's output from the value each live child places in it (`placeChild`). An array keeps undefined at the position of an item that places nothing; an object has no key
@@ -21,14 +20,12 @@ import { readUnownedValue } from './readUnownedValue';
  * @param state - The state; reads `solved`, `stored` and the cached undeclared keys, which it refreshes when the
  *   stored object changed.
  * @param id - A live object or array occurrence id.
- * @param read - The frozen reaction projection when the current Solve is not the source.
  * @param reserve - Keep omitted declared keys as invisible places in a private commit twin.
  * @returns A new array or object, the stored non-plain object, or undefined for a vacant item.
  */
 export function buildOutput(
   state: FormReading,
   id: number,
-  read?: (child: number) => unknown,
   reserve = false,
 ): unknown {
   if (hasNullContainerSource(state, id)) return null;
@@ -41,7 +38,7 @@ export function buildOutput(
     const out = new Array(state.members[id]);
     for (let outIndex = 0; outIndex < out.length; outIndex++) {
       const child = list[outIndex];
-      out[outIndex] = placeChild[child](state, child, read);
+      out[outIndex] = placeChild[child](state, child);
     }
     return out;
   }
@@ -61,19 +58,15 @@ export function buildOutput(
   if (readCachedExtras(state, id, at) === undefined) readExtras(state, id, at);
   const extras = state.extrasList[at];
   const children = template.children[state.local[id]];
-  // A record the open step has yet to divide holds the names of its fields too: they show as their addresses read.
-  const isUndivided = isPlainObject(stored) && !state.ownRecords.has(stored);
   for (let childIndex = 0; childIndex < children.length; childIndex++) {
     const child = instanceMap[children[childIndex]];
-    let value = placeChild[child](state, child, read);
-    if (value === undefined && isUndivided && findLiveTwin(state, child) < 0)
-      value = readUnownedValue(state, child);
+    const value = placeChild[child](state, child);
     const key = template.key[children[childIndex]];
     if (value !== undefined) setDataProperty(out, key, value);
     else if (
       reserve &&
       !hasOwnProperty(out, key) &&
-      !extras?.some(([name]) => name === key)
+      (extras === null || !ownsName(state, id, key))
     )
       reserveOutputKey(state, id, child, out, key);
   }

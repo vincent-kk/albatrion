@@ -1,12 +1,14 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
+import { projectOutput } from '../../../../../structures/state/utils/readings/projectOutput';
 import type { HandlerFiring } from '../../types/handlerFiring';
 import {
   type HandlerWave,
   observeHandler,
 } from './observeHandlers/observeHandler';
+import { observeEnd } from './observeHandlers/observeEnd';
 import { orderFirings } from './observeHandlers/orderFirings';
-import { readRootProjection } from './readRootProjection';
+import { publishUnseen } from './observeHandlers/publishUnseen';
 
 /** The published form a wave starts with and the handlers that see something new in it. */
 interface HandlerObservation {
@@ -21,12 +23,17 @@ interface HandlerObservation {
  * @returns The root output every handler of the wave reads and the handlers to run, in their order.
  */
 export function observeHandlers(state: State): HandlerObservation {
-  const { handlerQueue } = state.work;
-  const dirty = state.injections?.dirty;
-  const isMasked = state.graph.hasMaskedInjections && dirty?.size;
-  if (!dirty || (handlerQueue.size === 0 && !isMasked))
-    return { output: undefined, firing: EMPTY_LIST };
-  const wave: HandlerWave = { output: readRootProjection(state), firing: [] };
+  const {
+    injections,
+    work: { handlerQueue },
+  } = state;
+  if (!injections) return { output: undefined, firing: EMPTY_LIST };
+  const read = new Map<number, boolean>();
+  injections.trimmedLists.takeEach(state, observeEnd, read);
+  if (handlerQueue.size === 0) return { output: undefined, firing: EMPTY_LIST };
+  publishUnseen(state, 0, read);
+  const output = projectOutput(state, 0, state.solved[0]);
+  const wave: HandlerWave = { output, firing: [] };
   handlerQueue.takeEach(state, observeHandler, wave);
   return { output: wave.output, firing: orderFirings(state, wave.firing) };
 }

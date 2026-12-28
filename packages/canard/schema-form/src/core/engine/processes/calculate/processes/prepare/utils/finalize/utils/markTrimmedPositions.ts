@@ -1,9 +1,7 @@
-import {
-  ARRAY,
-  LEAF,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { type Place, listPlacesBelow } from '../../listPlacesBelow';
+import { mayTrim } from '../../mayTrim';
 import { readTwinCoordinates } from './readTwinCoordinates';
 
 /**
@@ -29,13 +27,4 @@ export function markTrimmedPositions(graph: Graph): Place[] {
     read.push(...trimmed);
   });
   return read;
-}
-/** Tell whether some declaration of a list turns `omitTrailingEmpty` on. */
-function mayTrim([graph, id]: Place): boolean {
-  const contributions = graph.selections?.get(id)?.contributions ?? [];
-  return (
-    graph.kind[id] === ARRAY &&
-    (graph.omitTrailingEmpty?.has(id) === true ||
-      contributions.some(({ input }) => input.omitTrailingEmpty === true))
-  );
 }
