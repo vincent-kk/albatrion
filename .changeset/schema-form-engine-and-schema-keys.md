@@ -7,7 +7,17 @@ Breaking change: 1.0.0 replaces the 0.x form engine and regroups the library's s
 Fields and rows whose kind comes from `properties`, `items`, `prefixItems`, `enum`, or `const` without an applicable `type` keep `null`. Validation reports any `enum` or `const` violation. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
 These inferred fields have `isNullable: true`, so an input whose `FieldInputTestObject` requires `nullable: false` no longer matches them.
 
-Controls on a fragment previously applied to the children it declared. They now apply to the field containing the fragment. For example, `controls: { readOnly: true }` on an object fragment locks the object. To lock only its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
+Controls on a fragment previously applied to the children it declared. They now apply to the field containing the fragment. For example, `controls: { readOnly: true }` on an object fragment sets the object's own lock, and its children stay editable. To lock its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
+
+An expression reads a relative path from the field that has the control. Add one `../` when you move a control from a fragment to a child:
+
+```js
+// 0.x, after the key moved to its group
+{ type: 'object', allOf: [{ properties: { x: { type: 'number' } }, controls: { derived: './source' } }] }
+
+// 1.0.0
+{ type: 'object', allOf: [{ properties: { x: { type: 'number', controls: { derived: '../source' } } } }] }
+```
 
 Move each key to its group:
 
