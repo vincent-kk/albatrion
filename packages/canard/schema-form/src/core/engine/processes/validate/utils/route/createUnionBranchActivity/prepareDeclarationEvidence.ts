@@ -26,17 +26,24 @@ export const prepareDeclarationEvidence = (
   blueprint: Blueprint,
 ): ReadonlyMap<number, readonly DeclarationEvidence[]> => {
   const declarations = new Map<number, PropertyDeclaration>();
-  for (const node of blueprint.nodes) {
-    for (const declaration of node.declarations)
+  /** A copy at the root of a shared template has answers for its conditions; the original keeps the evidence. */
+  const keep = (declaration: PropertyDeclaration) => {
+    if (
+      !declarations.has(declaration.id) ||
+      !declaration.gates.some(({ answer }) => answer)
+    )
       declarations.set(declaration.id, declaration);
-    for (const entry of node.childEntries)
-      for (const declaration of entry.declarations)
-        declarations.set(declaration.id, declaration);
+  };
+  for (const node of blueprint.nodes) {
+    node.declarations.forEach(keep);
+    for (const entry of node.childEntries) entry.declarations.forEach(keep);
   }
   const evidence = new Map<number, readonly DeclarationEvidence[]>();
   for (const declaration of declarations.values()) {
     const bindings: DeclarationEvidence[] = [];
     for (const gate of declaration.gates) {
+      // The place of a template holds the evidence for the conditions around it.
+      if (gate.answer) continue;
       bindings.push({
         distance: gate.hostEdges.length,
         schemaPath:

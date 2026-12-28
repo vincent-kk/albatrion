@@ -8,9 +8,11 @@ import type {
   SelectionContribution,
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
-import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
+import { CONDITION_ANSWER_KEY, CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
+import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
+import { findRootSite } from '../bindTemplateRoot/utils/findRootSite';
 import { bindConjunctionGate } from './bindConjunctionGate';
 import { bindContributions } from './bindContributions';
 import { bindSelectionRules } from './bindSelectionRules';
@@ -38,7 +40,7 @@ export function bindSelectionPlan(
   const kinds = candidates[0].shape.kinds;
   const facts = new Map<string, SelectedFacts>();
   const isBranchOnly = contributions.every(({ input }) =>
-    input.gates.some(({ condition }) => CONDITION_PROPERTY_KEY in condition),
+    input.gates.some(({ condition }) => CONDITION_PROPERTY_KEY in condition || (CONDITION_ANSWER_KEY in condition && condition.isTagged)),
   );
   const scope = { twins, candidates, kinds, facts, isBranchOnly };
   const resolve = (key: string, chosen: readonly SelectionContribution[]) =>
@@ -65,8 +67,14 @@ export function bindSelectionPlan(
         graph.depth[field],
       )
     : -1;
+  const parent = graph.parent[field];
+  const roots = contributions.map(({ edge, input }) =>
+    findRootSite(unit, { parent, edge }, input),
+  );
+  const placeOrder = bindPlaceOrder(unit, roots);
   const plan: SelectionPlan = {
     ...scope,
+    ...(placeOrder && { placeOrder: { ...placeOrder, roots } }),
     initial,
     loading,
     resolve,

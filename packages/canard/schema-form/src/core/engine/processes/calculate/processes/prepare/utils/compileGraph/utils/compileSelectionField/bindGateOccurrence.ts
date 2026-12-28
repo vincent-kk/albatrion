@@ -10,14 +10,18 @@ import { GATE } from '../../../../../../structures/graph/constants/occurrenceKin
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
-import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
+import {
+  CONDITION_ANSWER_KEY,
+  CONDITION_PROPERTY_KEY,
+} from '../../../../constants/gateCondition';
 import { addOccurrence } from '../addOccurrence';
+import { getAnswerGate } from '../bindTemplateRoot/getAnswerGate';
 import { bindConditionReads } from './bindConditionReads';
 import { evaluateCondition } from './evaluateCondition';
 import { describeGate } from './describeGate';
-import { gateIdentity } from './gateIdentity';
 import { getGateRegistry } from './getGateRegistry';
 import { makeGateCoordinate } from './makeGateCoordinate';
+import { readGateNumber } from './readGateNumber';
 import { resolveGateHost } from './resolveGateHost';
 
 /** Bind the condition at its host, returning its owning graph and coordinate. */
@@ -27,14 +31,16 @@ export function bindGateOccurrence(
   definition: GateInput,
   context: number,
 ): [CompileUnit, number] | string {
+  if (CONDITION_ANSWER_KEY in definition.condition)
+    return [unit, getAnswerGate(unit, definition.condition.answer)];
   const located = resolveGateHost(unit, field, definition.host.climbSteps);
   if (!located) return REFUSAL_DEPENDENCY;
   const [owner, host] = located;
   const reads = bindConditionReads(owner, definition, host, context);
   if (typeof reads === 'string') return reads;
-  const key = gateIdentity(definition);
+  const number = readGateNumber(unit.compilation.gateNumbers, definition);
   const registry = getGateRegistry(owner, host);
-  const held = registry.get(key);
+  const held = registry.get(number);
   if (held !== undefined) return [owner, held.local];
   const prerequisites: GateCoordinate[] = [];
   for (const required of definition.prerequisites) {
@@ -72,7 +78,7 @@ export function bindGateOccurrence(
     );
   owner.graph.reads[at] = consumed;
   owner.holders.push(consumed);
-  registry.set(key, { local: at, chain: describeGate(definition) });
+  registry.set(number, { local: at, chain: describeGate(definition) });
   return [owner, at];
 }
 

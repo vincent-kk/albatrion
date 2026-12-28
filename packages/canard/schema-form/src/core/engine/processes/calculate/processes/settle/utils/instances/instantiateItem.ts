@@ -16,12 +16,18 @@ export function instantiateItem(
   array: number,
   position: number,
 ): number[] {
+  const graph = state.template[array];
+  const local = state.local[array];
   const map = instantiate(
     state,
     readItemTemplate(state, array, position),
     state.instanceMap[array],
     array,
     state.depth[array] + 1,
+    undefined,
+    graph.answersAt?.get(local)?.[
+      Math.min(position, graph.prefix[local]?.length ?? 0)
+    ],
   );
   state.pos[map[0]] = position;
   return map;

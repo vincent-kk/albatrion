@@ -8,6 +8,6 @@ import type { CompileUnit } from '../../../../../types/compileUnit';
  */
 export function crossesRecursion(unit: CompileUnit, owner: CompileUnit): boolean {
   for (let current = unit; current !== owner; current = current.parent!)
-    if (current.isRecursive || current.isPropertyRegion) return true;
+    if (current.users || current.isPropertyRegion) return true;
   return false;
 }

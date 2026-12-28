@@ -19,7 +19,7 @@ export function readWithin(
 ): ReadDecision {
   const { map } = arrival;
   const { boundGates } = state.contentTemplate[map[0]];
-  return (gate) => {
+  const readHere = (gate: number): unknown => {
     if (state.instanceMap[gate] !== map) return decide(gate);
     const former = arrival.former?.[state.local[gate]];
     const host = boundGates?.get(state.local[gate])?.host;
@@ -28,4 +28,5 @@ export function readWithin(
       ? undefined
       : readFormerLayout(state, former);
   };
+  return Object.assign(readHere, { answers: decide.answers });
 }

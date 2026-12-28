@@ -15,7 +15,8 @@ import { instantiate } from './instantiate';
  * @returns True when the existing lifetime acquired children.
  */
 export function expandPropertyRegion(state: State, id: number): boolean {
-  const region = state.template[id].propertyRegions?.get(state.local[id]);
+  const template = state.template[id];
+  const region = template.propertyRegions?.get(state.local[id]);
   if (!region || readRegion(state, id)) return false;
   const map = instantiate(
     state,
@@ -24,6 +25,7 @@ export function expandPropertyRegion(state: State, id: number): boolean {
     state.parent[id],
     state.depth[id],
     id,
+    template.answersAt?.get(state.local[id])?.[0],
   );
   enqueueReaders(state, id);
   for (const cell of state.cellReaders[state.slot[id]] ?? [])

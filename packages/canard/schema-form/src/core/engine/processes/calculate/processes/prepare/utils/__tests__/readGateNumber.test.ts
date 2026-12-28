@@ -8,7 +8,7 @@ import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import type { GateInput } from '../../../../structures/contract/types/graphInput';
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
-import { gateIdentity } from '../compileGraph/utils/compileSelectionField/gateIdentity';
+import { readGateNumber } from '../compileGraph/utils/compileSelectionField/readGateNumber';
 
 const number = { type: 'number' };
 const property = { properties: { e: { $ref: '#/$defs/A' } } };
@@ -61,15 +61,18 @@ it('keys prerequisites by polarity and distance from the gate, independent of th
     negated: false,
     prerequisites: [],
   };
+  const numbers = { byText: new Map(), byGate: new Map() };
   const key = (host: number, owner: number, negated: boolean) =>
-    gateIdentity({
+    readGateNumber(numbers, {
       ...base,
       schemaPath: '#/properties/c',
       host: { climbSteps: host },
       prerequisites: [{ ...base, host: { climbSteps: owner }, negated }],
-    }, 3);
+    });
   expect(key(0, 1, false)).toBe(key(1, 2, false));
   expect(key(0, 1, false)).not.toBe(key(0, 1, true));
   expect(key(0, 1, false)).not.toBe(key(0, 2, false));
-  expect(gateIdentity(base, 3)).toBe(gateIdentity({ ...base, negated: true }, 3));
+  expect(readGateNumber(numbers, base)).toBe(
+    readGateNumber(numbers, { ...base, negated: true }),
+  );
 });
