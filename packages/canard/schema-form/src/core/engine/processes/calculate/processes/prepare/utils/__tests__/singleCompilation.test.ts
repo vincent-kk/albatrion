@@ -115,3 +115,56 @@ it.each([2, 4, 8, 16])(
     expect(read).toHaveBeenCalledTimes(2 + (count + 1) * count);
   },
 );
+
+const nullable = (properties: object, more: object = {}) => ({
+  type: ['object', 'null'],
+  properties,
+  ...more,
+});
+const named = (name: string) => ({ $ref: '#/$defs/' + name });
+
+it.each([
+  ['the first alone', { p: named('A') }],
+  ['the second alone', { q: named('B') }],
+  ['the first, then the second', { p: named('A'), q: named('B') }],
+  ['the second, then the first', { q: named('B'), p: named('A') }],
+])(
+  'names every property of a ring of two definitions entered at %s',
+  (_, places) => {
+    const { root } = object(places, {
+      A: nullable({
+        box: { type: 'object', properties: { b: named('B') } },
+        beside: named('C'),
+      }),
+      B: nullable({ v: number, a: named('A') }),
+      C: nullable({ v: number }),
+    });
+    expect(
+      [...readAdmissionFeatures(root).recursiveProperties!].sort(),
+    ).toEqual([
+      '#/$defs/A/properties/box',
+      '#/$defs/A/properties/box/properties/b',
+      '#/$defs/B/properties/a',
+    ]);
+  },
+);
+
+it('ends below a condition that gives each row an edge of its own', () => {
+  const rows = { type: 'array', items: named('N') };
+  const { root } = object(
+    { rows },
+    {
+      N: nullable(
+        { v: number },
+        {
+          allOf: [{ controls: { active: './v === 1' }, properties: { rows } }],
+        },
+      ),
+    },
+  );
+  expect(readAdmissionFeatures(root)).toMatchObject({
+    hasGate: true,
+    hasReference: true,
+  });
+  expect(readAdmissionFeatures(root).recursiveProperties).toBeDefined();
+});

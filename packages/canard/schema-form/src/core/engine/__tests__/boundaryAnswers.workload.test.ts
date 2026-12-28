@@ -71,7 +71,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'recursive-reads': {
     array: 2,
-    dependency: 44,
+    dependency: 41,
   },
   'ref-order': {
     ref: 5,
