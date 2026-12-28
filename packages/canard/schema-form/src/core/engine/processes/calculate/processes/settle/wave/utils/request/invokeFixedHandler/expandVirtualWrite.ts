@@ -12,17 +12,12 @@ import type { InputField } from '../readInjectionInput/readInjectionInputKeys';
  * Turn an entry for a virtual group into one entry per member, at its position in the return.
  * @param write - The group's address and proposed value; `undefined` clears every member.
  * @param field - The declared group.
- * @param source - The field and the declaration of the handler, for a shape failure.
  * @returns The members' entries in order, leaving out an `undefined` position of a tuple, or the refusal of this entry.
  * @throws TypeError when a member's value contains itself.
  */
 export function expandVirtualWrite(
   write: InjectionWrite,
   field: InputField,
-  source: Pick<
-    Extract<Report, { kind: 'virtualValues' }>,
-    'host' | 'schemaPath'
-  >,
 ): InjectionWrite[] | Extract<Report, { kind: 'virtualValues' }> {
   const [graph, local] = field;
   const names = graph.members[local]!;
@@ -32,7 +27,8 @@ export function expandVirtualWrite(
   if (!Array.isArray(write.value) || write.value.length !== names.length)
     return {
       kind: OPERATION_REPORT_VIRTUAL_VALUES,
-      ...source,
+      host: write.source.host,
+      schemaPath: write.source.rule.declaration.schemaPath,
       expectedLength: names.length,
       received: write.value,
       sourcePath: formatPath(write.path),

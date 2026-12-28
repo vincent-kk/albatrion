@@ -43,7 +43,7 @@ describe('derive expression failures', () => {
         trigger: {
           type: 'string',
           controls: {
-            inject: () => ({ '../missing': 'X' }),
+            inject: () => ({ '../missing/@': 'X' }),
           },
         },
       },

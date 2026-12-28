@@ -4,7 +4,10 @@ import type { OperationInput } from '../../../../../../structures/contract/types
 
 const NUMBER = { type: 'number' };
 /** A form with its first load and the inputs after it. */
-export type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps' | 'discarded'>;
+export type Form = Pick<
+  ModelAnswer,
+  'schema' | 'initial' | 'steps' | 'discarded' | 'inject'
+>;
 
 /** Small forms that keep something between inputs which a stopped input can leave wrong. */
 export const FORMS: Record<string, Form> = {
@@ -135,6 +138,36 @@ const LOOP = {
   ...NUMBER,
   default: 1,
   controls: { active: '/on === 2 && ../loop === undefined' },
+  'a handler whose entries meet in fields, keys and rows': {
+    schema: {
+      type: 'object',
+      properties: {
+        go: NUMBER,
+        o: { type: 'object', properties: { a: NUMBER } },
+        rows: {
+          type: 'array',
+          items: { type: 'object', properties: { a: NUMBER } },
+        },
+      },
+    },
+    inject: {
+      '#/properties/go': [
+        {
+          when: 1,
+          write: {
+            '/o': { give: { a: 2, t: { u: 1 } } },
+            '/o/t/v': 3,
+            '/rows': { give: [{ a: 4 }, { t: {} }] },
+            '/rows/1/t/u': 5,
+            '/rows/7/a': 6,
+          },
+        },
+        { when: 2, write: { '/o/t': { clear: 1 }, '/rows/0/t/u': 7 } },
+      ],
+    },
+    initial: { go: 0, o: { t: 8 }, rows: [{ a: 9 }] },
+    steps: [{ set: ['go', 1] }, { set: ['go', 2] }],
+  },
 };
 /** Forms whose first step exceeds a limit. */
 export const ENDLESS: Record<string, Form> = {

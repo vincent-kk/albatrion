@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { describeThrown } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/describeThrown';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
-import { FormErrorCode } from '@/schema-form/errors';
+import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 import type { JSONSchema } from '@/schema-form/types';
 
 import { step } from '../step';
@@ -10,7 +10,10 @@ import { step } from '../step';
 interface TargetCase {
   name: string;
   entries: [string, string][];
+  /** What the step reference refuses. The engine follows the model and writes it (DECISIONS.md, "모델"). */
   refusal?: { address: string; target: string };
+  /** Declared values that end with the write, because the field cannot read what it received. */
+  ends?: 'source';
   allowsExtras?: true;
   includesExtra?: true;
   loads?: true;
@@ -21,6 +24,7 @@ const cases: TargetCase[] = [
     name: 'child of a scalar source',
     entries: [['../source/child', 'X']],
     refusal: { address: '../source/child', target: '/source/child' },
+    ends: 'source',
   },
   {
     name: 'undeclared sibling',
@@ -70,7 +74,7 @@ const cases: TargetCase[] = [
 describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
   'injections from $parentPath/source',
   ({ parentPath }) => {
-    it.each(cases)('refuses only the entry without a target: $name', (scenario) => {
+    it.each(cases)('writes every entry, declared or not: $name', (scenario) => {
       const row = {
         type: 'object',
         additionalProperties: scenario.allowsExtras ?? false,
@@ -145,15 +149,17 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         }
       }
 
-      // The step reference drops a return with a refused entry whole; the engine drops only that entry.
-      const applied = scenario.refusal
-        ? Object.fromEntries(
-            scenario.entries
-              .filter(([address]) => address !== scenario.refusal!.address)
-              .map(([address, value]) => [address.slice('../'.length), value]),
-          )
-        : {};
-      const appliedRow = { ...expectedRow, ...applied };
+      const { [scenario.ends ?? '']: _, ...appliedRow } = {
+        ...expectedRow,
+        ...(scenario.refusal &&
+          !scenario.ends &&
+          Object.fromEntries(
+            scenario.entries.map(([address, value]) => [
+              address.slice('../'.length),
+              value,
+            ]),
+          )),
+      } as Record<string, unknown>;
       expect(root.outputValue).toEqual(
         isNested ? { rows: [untouchedRow, appliedRow] } : appliedRow,
       );
@@ -162,10 +168,13 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         ? loaded
         : step(schema, loaded.state, { path: sourcePath, value: 'A' });
       expect(result.error).toBeUndefined();
+      expect(thrown).toBeUndefined();
+      // The field that received an object warns as if a caller had written it.
+      expect(reports.map(({ code }) => code)).toEqual(
+        scenario.ends ? [FormWarningCode.Misfit] : [],
+      );
       if (scenario.refusal) {
         const { address, target } = scenario.refusal;
-        expect(thrown).toBe(origin + ' ' + FormErrorCode.InjectTargetMissing);
-        expect(reports).toHaveLength(1);
         const report = {
           level: 'error',
           code: FormErrorCode.InjectTargetMissing,
@@ -173,13 +182,10 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
           path: parentPath + target,
           details: { cause: address, sourcePath },
         };
-        expect(reports[0]).toMatchObject(report);
         expect(result.readings.get('')?.output).toEqual(expected);
         expect(result.failures).toHaveLength(1);
         expect(result.failures?.[0]).toMatchObject(report);
       } else {
-        expect(thrown).toBeUndefined();
-        expect(reports).toEqual([]);
         expect(root.find(parentPath + '/box')?.source).toEqual({});
         expect(root.find(parentPath + '/box/child')?.source).toBe('X');
         expect(result.failures).toBeUndefined();

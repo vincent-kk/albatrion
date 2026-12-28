@@ -83,10 +83,8 @@ export interface SettlementWork {
   insertedItem: number | undefined;
   /** Defaults that a field could not read as it appeared, by field. They are not stored, and the outcome reports them. */
   readonly refusedDefaults: Map<number, unknown>;
-  /** Extra keys and values an appearing object brought, by address slot. */
-  readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
-  /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. */
-  readonly writtenExtents: Map<number, number>;
+  /** The object or list a field appeared with, by address slot. Its keys and rows without a field are protected. */
+  readonly heldRecords: Map<number, object>;
   /** The rules and conditions that changed in the last wave, which a failed input reports, whether or not their row has ended since. One can be listed twice. */
   readonly restless: number[];
   /** The fields whose handler ran in the last wave, reported likewise. */

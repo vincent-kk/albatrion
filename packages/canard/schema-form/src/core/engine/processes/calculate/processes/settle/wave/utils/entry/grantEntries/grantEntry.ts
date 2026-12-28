@@ -1,3 +1,4 @@
+import type { ParkedValue } from '../../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { storeHidden } from '../../../../utils/install/storeHidden';
@@ -7,8 +8,10 @@ import { grantField } from '../grantField';
 export interface GrantedStep {
   /** Whether the step is the first one of the caller's input. */
   readonly isInput: boolean;
-  /** The fields that had their turn, a field after its parent. */
-  readonly entered: number[];
+  /** The fields that keep what they appeared with until the input settles, a field after its parent. */
+  readonly claimed: number[];
+  /** What a rule proposed for fields that appeared with another value, a field after its parent. */
+  readonly proposed: (readonly [id: number, value: ParkedValue])[];
   /** The fields below a null, which the step gives nothing. */
   readonly closed: Set<number>;
 }
@@ -23,14 +26,18 @@ export interface GrantedStep {
 export function grantEntry(
   state: State,
   id: number,
-  { isInput, entered, closed }: GrantedStep,
+  { isInput, claimed, proposed, closed }: GrantedStep,
 ): void {
   if (!state.live[id]) return;
-  entered.push(id);
   const parent = state.parent[id];
-  if (!closed.has(parent) && !hasNullContainerSource(state, parent))
-    return grantField(state, id, isInput);
-  closed.add(id);
   const written = state.work.parked.get(state.slot[id]);
+  if (!closed.has(parent) && !hasNullContainerSource(state, parent)) {
+    if (!grantField(state, id, isInput)) return;
+    claimed.push(id);
+    if (written && !isInput) proposed.push([id, written]);
+    return;
+  }
+  closed.add(id);
+  claimed.push(id);
   if (written) storeHidden(state, id, written.value);
 }

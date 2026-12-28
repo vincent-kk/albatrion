@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import type { FieldNode } from '@/schema-form/core/surface';
 import { SetValueOption } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { nodeFromJSONSchema } from '../../../__tests__/fixtures/nodeFromJSONSchema';
 import {
@@ -70,8 +71,17 @@ function readWatched(root: FieldNode, watch: readonly string[]) {
 const isRefusal = (error: unknown): boolean =>
   (error as { details?: { refusal?: string } }).details?.refusal !== undefined;
 
-/** Replay a scene on the engine, keeping only what an outside reader can compare. */
-function replayOnEngine(scene: ModelScene) {
+/** The positions a handler writes to without a row there. The model writes nothing, and the engine also reports them. */
+const MISSING_POSITIONS: Readonly<Record<string, readonly string[]>> = {
+  'inject-beyond-length': ['/rows/1'],
+};
+
+/**
+ * Replay a scene on the engine, keeping only what an outside reader can compare.
+ * @param scene - The scene.
+ * @param missing - Gains the address of every reported position; the input stays.
+ */
+function replayOnEngine(scene: ModelScene, missing: string[]) {
   const requests: Requests = [];
   const document = installHandlers(scene, recordInto(requests));
   const own: string[][] = [];
@@ -98,12 +108,15 @@ function replayOnEngine(scene: ModelScene) {
   for (const [index, step] of scene.steps.entries()) {
     try {
       applyStep(root, step);
-    } catch (error) {
-      if (scene.expected.error === undefined) throw error;
-      return {
-        failedInput: Object.keys(step)[0] + ' ' + (index + 1),
-        keeps: readWatched(root, scene.watch),
-      };
+    } catch (error: any) {
+      if (error.code === FormErrorCode.InjectTargetMissing)
+        missing.push(error.details.path);
+      else if (scene.expected.error === undefined) throw error;
+      else
+        return {
+          failedInput: Object.keys(step)[0] + ' ' + (index + 1),
+          keeps: readWatched(root, scene.watch),
+        };
     }
     settle();
   }
@@ -137,7 +150,9 @@ describe('settlement engine', () => {
   it.each(readModelScenes().map((scene) => [scene.name, scene] as const))(
     'settles the model scene %s',
     (_, scene) => {
-      expect(replayOnEngine(scene)).toStrictEqual(expectedOf(scene));
+      const missing: string[] = [];
+      expect(replayOnEngine(scene, missing)).toStrictEqual(expectedOf(scene));
+      expect(missing).toEqual(MISSING_POSITIONS[scene.name] ?? []);
     },
   );
 });

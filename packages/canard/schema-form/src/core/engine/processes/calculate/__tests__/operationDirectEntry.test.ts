@@ -14,7 +14,7 @@ it('delivers a direct load failure after publishing the committed readings', () 
       source: {
         type: 'string',
         controls: {
-          inject: () => ({ '/missing': 1, '/target': 'discarded' }),
+          inject: () => ({ '/missing/@': 1, '/target': 'discarded' }),
         },
       },
       target: { type: 'string' },

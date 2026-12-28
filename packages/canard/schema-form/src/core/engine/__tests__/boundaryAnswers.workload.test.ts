@@ -17,6 +17,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'first-layout-audit': {
     'options.terminal': 40,
   },
+  'fold-review': {
+    'controls.inject': 5,
+  },
   'gate-audit': {
     union: 1,
   },
@@ -110,27 +113,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'reference-settings/kinds 1117': {
     'reference-settings/kinds 1117': 'input 5 /f/x',
   },
-  'inject-undeclared-name': Object.fromEntries(
-    [
-      'root',
-      'object',
-      'object without a value',
-      'object that is null',
-      'row',
-      'object in a row',
-      'name over an existing key',
-      'cleared',
-      'below an undeclared name',
-      'below an undeclared object',
-      'below a number',
-      'row beyond the length',
-      'row of a list without a value',
-      'beside a declared target',
-    ].map((name) => [
-      'undeclared-name/' + name,
-      'input 1 Injection target missing at #/properties/go/controls/inject',
-    ]),
-  ),
   'recursive-tuple-and-rest': {
     'recursive-reads/tuple and rest are one definition, two rows at once':
       'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
@@ -139,14 +121,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
-  },
-  'object-replaces-list': {
-    'mixed-kinds/object-replaces-list':
-      "input 1 Cannot read properties of undefined (reading 'segments')",
-  },
-  'mixed-name-formula': {
-    'structure-review/mixed-name-formula':
-      "input 2 Cannot read properties of undefined (reading 'segments')",
   },
 };
 const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
