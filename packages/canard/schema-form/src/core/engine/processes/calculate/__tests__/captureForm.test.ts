@@ -1,53 +1,26 @@
 import { isDeepStrictEqual } from 'node:util';
 import { expect, it } from 'vitest';
 
-import {
-  compileForm,
-  createEngineState,
-} from '../processes/settle/operate/utils/__tests__/fixtures/createEngineState';
-import { operate } from '../processes/settle/operate/utils/operate';
 import { journalWrite } from '../processes/settle/utils/journal/journalWrite';
-import type { EngineState } from '../structures/state/types/engineState';
 import type { CompiledGraph } from '../structures/graph/types/compiledGraph';
 import { captureForm, listFormDifferences } from './fixtures/captureForm';
 import {
   keepDefinitions,
   listDefinitionDifferences,
 } from './fixtures/keepDefinitions';
+import {
+  type OpenedForm,
+  compile,
+  findSlot,
+  openCapturedForm as open,
+} from './fixtures/openCapturedForm';
 
 const NUMBER = { type: 'number' };
-/** A form that keeps something of every kind: a selection, undeclared keys, own records and a row without a field. */
-const SCHEMA = {
-  type: 'object',
-  properties: {
-    on: NUMBER,
-    o: { type: 'object', properties: { a: NUMBER } },
-    rows: { type: 'array' },
-  },
-  allOf: [
-    { controls: { active: '/on === 1' }, properties: { b: NUMBER } },
-  ],
-};
-const VALUE = { on: 1, o: { a: 1, z: { count: 1 } }, rows: [{ heap: [1] }] };
-const compile = (schema: object): CompiledGraph =>
-  compileForm(schema as Parameters<typeof compileForm>[0]);
-const open = (compiled = compile(SCHEMA), value: object = VALUE) => {
-  const engineState: EngineState = createEngineState(compiled);
-  operate(
-    engineState,
-    { context: undefined, initialData: undefined },
-    { kind: 'load', scope: 'mount', value },
-  );
-  return engineState;
-};
-/** The slot whose stored record holds a key. */
-const findSlot = ({ state }: EngineState, key: string): number =>
-  state!.stored.findIndex((value) => Object.keys(value ?? {}).includes(key));
 
 /** One thing an undone input could leave, with the place that names it. */
 const LEFTOVERS: Record<
   string,
-  readonly [leave: (engineState: EngineState) => void, place: string]
+  readonly [leave: (form: OpenedForm) => void, place: string]
 > = {
   'a table of the graph that nothing freezes': [
     ({ compiled }) => void compiled.graph.depth[0]!++,
@@ -71,43 +44,43 @@ const LEFTOVERS: Record<
     'extrasList',
   ],
   'a mark that every name of a stored record is a key': [
-    ({ state }) => void state!.ownRecords.add(state!.loadData as object),
+    ({ state }) => void state.ownRecords.add(state.loadData as object),
     'ownRecords',
   ],
   'a copy that shows another value than the stored row': [
     ({ state }) => {
-      const row = state!.ownRows.find((value) => value !== undefined)!;
-      state!.publishedCopies.set(row, { heap: [2] });
+      const row = state.ownRows.find((value) => value !== undefined)!;
+      state.publishedCopies.set(row, { heap: [2] });
     },
     'publishedCopies',
   ],
   'a value inside an object with a key `count`': [
     (engineState) => {
       const at = findSlot(engineState, 'z');
-      const { z } = engineState.state!.stored[at] as { z: { count: number } };
+      const { z } = engineState.state.stored[at] as { z: { count: number } };
       z.count = 2;
     },
     'stored',
   ],
   'a value inside an object with a key `heap`': [
     ({ state }) => {
-      const row = state!.ownRows.find((value) => value !== undefined)!;
+      const row = state.ownRows.find((value) => value !== undefined)!;
       (row as { heap: number[] }).heap[0] = 2;
     },
     'ownRows',
   ],
   'an equal copy of the map of an instance': [
     ({ state }) => {
-      const row = state!.instanceMap.length - 1;
-      state!.instanceMap[row] = state!.instanceMap[row]!.slice();
+      const row = state.instanceMap.length - 1;
+      state.instanceMap[row] = state.instanceMap[row]!.slice();
     },
     'instanceMap',
   ],
   'a journal record from before the operation began': [
     ({ state }) => {
       // A stamp of the last operation would pass the entry over.
-      state!.savedAt[1] = -1;
-      journalWrite(state!, 'published', 1);
+      state.savedAt[1] = -1;
+      journalWrite(state, 'published', 1);
     },
     'state.journalAt',
   ],
@@ -167,7 +140,7 @@ it('finds nothing in a form nothing touched', () => {
 it.each(Object.entries(LEFTOVERS))('names %s', (_, [leave, place]) => {
   const engineState = open();
   // A form between inputs can hold no listing at a slot that has undeclared keys: its source came without a reader.
-  const { extrasSrc, extrasList } = engineState.state!;
+  const { extrasSrc, extrasList } = engineState.state;
   if (place === 'extrasList') {
     const at = findSlot(engineState, 'z');
     extrasSrc[at] = undefined;

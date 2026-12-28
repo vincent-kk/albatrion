@@ -1,5 +1,6 @@
 import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import type { WorkList } from '../../../../../../structures/state/types/workList';
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
 import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
@@ -47,7 +48,7 @@ export function projectLayout(state: State, layout: Layout): void {
     cover(slot);
     ownRows[slot] = undefined;
   }
-  const containers = new OccurrenceList();
+  const containers: WorkList = new OccurrenceList();
   for (const id of changed) {
     cover(id);
     const slot = state.slot[id];

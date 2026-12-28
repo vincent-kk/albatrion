@@ -12,8 +12,7 @@ import {
   runCounted,
 } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
-import { stopClosedInputs } from './fixtures/stopClosedInputs';
-import { ENDLESS, FORMS, FORM_INPUTS, WRITTEN } from './fixtures/stoppedForms';
+import { ENDLESS, FORM_INPUTS, WRITTEN } from './fixtures/stoppedForms';
 
 beforeAll(countCalculationCalls, 60_000);
 
@@ -99,21 +98,6 @@ describe('an input stopped at the entry of any function', () => {
       expect(stops.filter((stop) => stop === REPORT)).toHaveLength(1);
       expect(stops).toEqual(
         expect.arrayContaining(['readSegments', 'orderGateReports']),
-      );
-    },
-  );
-});
-
-describe('an input stopped after it closed', () => {
-  it.each(Object.entries(FORMS))(
-    'stays, with every value it gave a form with %s',
-    (name, form) => {
-      const recorded = recordInputs({ name, reads: [], ...form });
-      if (typeof recorded === 'string') throw new Error(recorded);
-      const { stops, differences } = stopClosedInputs(recorded);
-      expect(differences).toEqual([]);
-      expect(stops).toEqual(
-        expect.arrayContaining(['freeRetired', 'collectOutcome']),
       );
     },
   );

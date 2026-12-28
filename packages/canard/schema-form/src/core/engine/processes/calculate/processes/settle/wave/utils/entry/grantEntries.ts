@@ -1,3 +1,4 @@
+import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { divideLoaded } from './divideLoaded';
 import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
@@ -15,12 +16,17 @@ import { startInsertedItem } from './startInsertedItem';
  */
 export function grantEntries(state: State, isInput: boolean): void {
   const { entering, rows, loaded } = state.work;
-  const step: GrantedStep = { isInput, entered: [], closed: new Set() };
-  if (entering.size > 0) entering.takeByDepth(state, grantEntry, step);
+  let entered: readonly number[] = EMPTY_LIST;
+  // Most steps show no field, so what one needs is made for those that do.
+  if (entering.size > 0) {
+    const step: GrantedStep = { isInput, entered: [], closed: new Set() };
+    entering.takeByDepth(state, grantEntry, step);
+    entered = step.entered;
+  }
   const read = readDecided(state);
   if (rows.size > 0) rows.takeEach(state, holdOwnRow, read);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
   if (loaded.size > 0) loaded.takeEach(state, divideLoaded, read);
-  for (const id of step.entered) holdEntry(state, id);
+  for (const id of entered) holdEntry(state, id);
 }

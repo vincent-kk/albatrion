@@ -54,8 +54,8 @@ function stopForms(
   for (const answer of answers) {
     const recorded = recordInputs(answer);
     if (typeof recorded === 'string') continue;
-    const { stops, differences } = stopRecordedInputs(recorded, (calls) => {
-      const chosen = listStops(calls);
+    const { stops, differences } = stopRecordedInputs(recorded, (calls, index) => {
+      const chosen = listStops(calls, index);
       found.chosen += chosen.length;
       return chosen;
     });

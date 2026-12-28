@@ -16,6 +16,9 @@ it('lists a formula once until a wave takes the list', () => {
   for (const id of [1, 0, 1]) enqueue(state, id);
   expect([...ruleQueue]).toEqual([1, 0]);
   ruleQueue.clear();
+  // The wave that took the list raises the clock. Until then a formula it has taken is not listed again.
+  enqueue(state, 1);
+  expect([...ruleQueue]).toEqual([]);
   state.observation++;
   enqueue(state, 1);
   expect([...ruleQueue]).toEqual([1]);

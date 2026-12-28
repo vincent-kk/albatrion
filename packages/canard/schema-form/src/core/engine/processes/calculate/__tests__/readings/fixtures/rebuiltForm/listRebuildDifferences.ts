@@ -1,5 +1,6 @@
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import { captureForm, listFree } from '../../../fixtures/captureForm';
+import { captureForm } from '../../../fixtures/captureForm';
+import { listFree } from '../../../fixtures/captureForm/listFree';
 import { listInactiveDifferences } from './utils/listInactiveDifferences';
 import { listReaderDifferences } from './utils/listReaderDifferences';
 import { listReadingDifferences } from './utils/listReadingDifferences';

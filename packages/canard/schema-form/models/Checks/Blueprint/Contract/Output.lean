@@ -85,6 +85,20 @@ def overrideDoc := contract_json% r#"{
   "allOf":[{"properties":{"p":{"options":{"omitEmpty":false}}}}]}"#
 #guard pairs overrideDoc (contract_json% r#"{"p":""}"#) [[.key "p"]] == some [("\"\"","\"\"")]
 
+-- The leading property in D must not make its options outrank the use site.
+-- The local false flags must also take effect on the first reading.
+#guard pairs (contract_json% r##"{
+  "$defs":{"D":{"type":"object","properties":{
+    "n":{"type":"number"},"s":{"type":"string","options":{"omitEmpty":true}},
+    "a":{"type":"array","options":{"omitTrailingEmpty":true},"items":{"type":"number"}},
+    "o":{"type":"object","options":{"terminal":true},"properties":{"v":{"type":"number"}}}}}},
+  "$ref":"#/$defs/D","properties":{
+    "s":{"options":{"omitEmpty":false}},"a":{"options":{"omitTrailingEmpty":false}},
+    "o":{"options":{"terminal":false}}}}"##)
+  (contract_json% r#"{"s":"","a":[1,null],"o":{"v":4}}"#)
+  [[.key "s"],[.key "a"],[.key "o",.key "v"]] ==
+    some [("\"\"","\"\""),("length=2","length=2"),("4","4")]
+
 def extras := contract_json% r#"{"type":"object","properties":{"p":{"type":"object",
   "properties":{"x":{"type":"string"}}}}}"#
 #guard pairs extras (contract_json% r#"{"p":{"x":"","extra":false}}"#)
