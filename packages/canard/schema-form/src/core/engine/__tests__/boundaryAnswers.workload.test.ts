@@ -12,6 +12,9 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
+  'closed-recursion': {
+    ref: 12,
+  },
   'first-layout-audit': {
     'options.terminal': 40,
   },
