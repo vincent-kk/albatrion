@@ -253,3 +253,43 @@ describe('a write inside a row that waits starts from what the field of the row 
     ],
   ])('%s', (...joint) => playJointForm(...joint));
 });
+
+describe('a rule gives a list whose rows have defaults', () => {
+  const three = { ...number, default: 3 };
+  const lists = list(list(three));
+  it.each<JointCase>([
+    [
+      'a row that appears together with the list takes its default first, a later one the proposal',
+      {},
+      { on: 0, c: [[1]] },
+      { s: { '/c/0': [7, 8] } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [[3, 8]] }]],
+      turningTo(lists),
+    ],
+    [
+      'every row is later where the list around it was given too',
+      {},
+      { on: 0, c: [[1]] },
+      { s: { '/c': [[7, 8]] } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [[7, 8]] }]],
+      turningTo(lists),
+    ],
+    [
+      'so do the fields of an object that appears together with it, and a hidden one has the proposal',
+      { k: number },
+      { on: 0, c: [[{ a: 1 }]] },
+      { s: { '/c/0': [{ a: 7, h: 8, x: { a: 5, b: 6 } }] } },
+      [
+        [{ s: 1, on: 1 }, { on: 1, c: [[{ a: 3, x: { a: 3, b: 6 } }]] }],
+        [{ k: 2 }, { on: 1, k: 2, c: [[{ a: 3, h: 8, x: { a: 3, b: 6 } }]] }],
+      ],
+      turningTo(
+        list(
+          list(
+            object({ a: three, h: late, x: object({ a: three, b: number }) }),
+          ),
+        ),
+      ),
+    ],
+  ])('%s', (...joint) => playJointForm(...joint));
+});
