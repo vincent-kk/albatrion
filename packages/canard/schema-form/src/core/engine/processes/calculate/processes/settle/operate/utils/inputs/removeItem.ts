@@ -16,7 +16,7 @@ import { beginOperation } from '../writes/beginOperation';
  * Remove an item from a branch array: the item instance at `index` ends with everything it owns, as one operation that
  * is settled and committed.
  * @param state - The mounted state.
- * @param array - A live array occurrence.
+ * @param array - An array occurrence, live or hidden with its rows kept.
  * @param index - An index inside the extent, `0..length-1`.
  * @throws "unsupported: remove index ..." via refuseUnsupported when `index` is outside the extent.
  */
@@ -31,7 +31,7 @@ export function removeItem(state: State, array: number, index: number) {
   setMembers(state, array, count - 1);
   notifyItems(state, array, index, count);
   renumberItems(state, list, index);
-  markChanged(state, array);
+  if (state.live[array]) markChanged(state, array);
   shiftTemplates(state, array, index);
   settleWaves(state);
   commit(state);
