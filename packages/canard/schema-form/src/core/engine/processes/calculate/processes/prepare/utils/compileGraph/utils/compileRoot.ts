@@ -18,6 +18,7 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
+import { isBelowRecursion } from './isBelowRecursion';
 import { markArraysBelow } from './markArraysBelow';
 
 /**
@@ -46,6 +47,10 @@ export function compileRoot(
         return root;
       },
       cellsByAddress: new Map(),
+      placeRank: input.placeRank,
+      readRank: input.readRank,
+      templates: new Map(),
+      gateNumbers: { byText: new Map(), byGate: new Map() },
     },
   };
   const units = [root];
@@ -58,6 +63,9 @@ export function compileRoot(
   )
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
+  const visited = new Map<CompileUnit, boolean>();
+  if (units.some((unit) => isBelowRecursion(unit, visited)))
+    root.graph.hasRecursiveLayout = true;
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,
@@ -77,15 +85,13 @@ export function compileRoot(
   }
   finalizeBindings(units);
   for (const unit of units) {
-    if (unit.isRecursive || unit.isPropertyRegion || unit.parent?.inRecursiveRegion)
-      unit.inRecursiveRegion = true;
     const refusal = bindSourceRoutes(unit);
     if (refusal) return refusal;
   }
   finalize(root.graph);
   root.graph.contractGates = directGates;
   if (admission.hasInjection)
-    bindInjectionDeclarations(root.graph, facts, input);
+    bindInjectionDeclarations(units, facts, input);
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

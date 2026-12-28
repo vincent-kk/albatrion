@@ -2,14 +2,27 @@ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/s
 
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { PlaceAnswer } from '../../graph/types/graphAdmission';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { Twin } from './formerOutput';
 import type { Portion } from './portion';
+
+/** The place an instance stands at. */
+export interface InstancePlace {
+  /** The instance that holds the list or the recursive property; the conditions are in its coordinates. */
+  readonly enclosing: InstanceMap;
+  /** What it answers, by question. */
+  readonly answers: readonly PlaceAnswer[];
+  /** The question whose answer each local occurrence holds (`GraphAdmission.answers`). */
+  readonly questions: ReadonlyMap<number, number>;
+}
 
 /** A template's coordinates, including the decisions supplied by its enclosing shell. */
 export type InstanceMap = number[] & {
   /** Local gate to supplier occurrence, kept outside the range freed with this instance. */
   forwarded?: Map<number, number>;
+  /** What the place of the template answers, for a reading in which its conditions differ from those in effect. */
+  place?: InstancePlace;
   /** External decisions with several matching suppliers at their actual host. */
   gateSuppliers?: Map<number, readonly number[]>;
 };

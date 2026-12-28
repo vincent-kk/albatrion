@@ -9,6 +9,7 @@ import {
 } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../structures/graph/types/graph';
+import { isBelowRecursion } from './isBelowRecursion';
 
 const CONTAINERS = K_OBJECT | K_ARRAY;
 
@@ -26,7 +27,7 @@ export function bindSourceRoutes(unit: CompileUnit): string | undefined {
     const isMixed =
       !graph.selections?.has(local) && (mask & CONTAINERS) === CONTAINERS;
     if (!isMixed && (mask & K_NULL) === 0) continue;
-    if (isMixed && unit.inRecursiveRegion) return SCHEMA_TYPE_ARRAY;
+    if (isMixed && isBelowRecursion(unit)) return SCHEMA_TYPE_ARRAY;
     compilation.root.graph.hasSourceDependentLayout = true;
     (graph.sourceRoutes ??= new Map()).set(local, { isMixed });
   }

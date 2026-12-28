@@ -1,0 +1,84 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+
+import { GATE } from '../../../../../../../structures/graph/constants/occurrenceKinds';
+import type {
+  OrderedWay,
+  PlaceAnswer,
+} from '../../../../../../../structures/graph/types/graphAdmission';
+import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
+import { comesLast } from '../../../../../../../structures/state/utils/selections/comesLast';
+import type { CompileUnit } from '../../../../../types/compileUnit';
+import { addOccurrence } from '../../addOccurrence';
+import { bindPlaceOrder } from '../bindPlaceOrder';
+import { dropImplied } from './dropImplied';
+
+/**
+ * Bind one answer to an occurrence whose decision is true exactly while it is yes: the condition itself where there is only
+ * one, else an occurrence that combines them.
+ * @param unit - The unit that answers.
+ * @param field - The list or the recursive property that uses the template.
+ * @param conditionLists - The conditions behind the answer (`PlaceAnswer.conditionLists`).
+ * @param ways - Present when the question is which of two declarations comes last: the way each list belongs to.
+ */
+export function bindAnswer(
+  unit: CompileUnit,
+  field: number,
+  conditionLists: readonly (readonly GateCoordinate[])[],
+  ways?: readonly OrderedWay[],
+): PlaceAnswer {
+  if (ways) {
+    const above = bindPlaceOrder(
+      unit,
+      ways.map(({ root }) => root),
+    );
+    const order = { ways, pairs: above?.pairs ?? [] };
+    const needed = [
+      ...conditionLists.flat(),
+      ...order.pairs.map(({ gate }) => gate),
+    ];
+    const occurrence = addAnswer(unit, field, needed, (holds) =>
+      comesLast(conditionLists, order, holds),
+    );
+    return { occurrence, conditionLists, order };
+  }
+  const lists = conditionLists.map((list) => dropImplied(unit.graph, list));
+  const [[only]] = lists;
+  if (lists.length === 1 && lists[0].length === 1 && !only.negated)
+    return { occurrence: only.occurrence, conditionLists };
+  const known = (unit.answersByConditions ??= new Map());
+  const key = JSON.stringify(lists);
+  const occurrence =
+    known.get(key) ??
+    addAnswer(unit, field, lists.flat(), (holds) =>
+      lists.some((list) => list.every(holds)),
+    );
+  known.set(key, occurrence);
+  return { occurrence, conditionLists };
+}
+
+/** Add an occurrence that is decided from other decisions alone. */
+function addAnswer(
+  { graph, holders }: CompileUnit,
+  field: number,
+  needed: readonly GateCoordinate[],
+  decide: (holds: (gate: GateCoordinate) => boolean) => boolean,
+): number {
+  const occurrence = addOccurrence(
+    graph,
+    GATE,
+    graph.pointer[field],
+    $.Root,
+    -1,
+    0,
+  );
+  const consumed = [...new Set(needed.map((gate) => gate.occurrence))];
+  const places = new Map(
+    needed.map((gate) => [gate, consumed.indexOf(gate.occurrence)]),
+  );
+  graph.owner[occurrence] = field;
+  graph.formula[occurrence] = (facts) =>
+    decide((gate) => facts[places.get(gate)!] === !gate.negated);
+  graph.reads[occurrence] = consumed;
+  holders.push(consumed);
+  return occurrence;
+}

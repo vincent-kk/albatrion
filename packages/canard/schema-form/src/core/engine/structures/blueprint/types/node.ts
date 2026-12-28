@@ -36,6 +36,15 @@ interface BlueprintGateBase {
   readonly appliesWhen?: readonly BlueprintGate[];
   /** Present on the `active` of a `controls.fields` entry: it belongs to the targeted child, not to its owner. */
   readonly isFieldsEntry?: true;
+  /** Present on a condition the place of a template answers: it stands for the authored conditions around the template. */
+  readonly answer?: {
+    /** The index of the question among those the template asks. */
+    readonly index: number;
+    /** Whether some of the authored conditions choose a branch by a tag. */
+    readonly isTagged: boolean;
+    /** The authored addresses of those conditions. */
+    readonly authoredPaths: readonly string[];
+  };
   /** Present on the `active` of a fragment: it decides whether the fragment applies, not whether a field shows. */
   readonly isFragmentActive?: true;
 }

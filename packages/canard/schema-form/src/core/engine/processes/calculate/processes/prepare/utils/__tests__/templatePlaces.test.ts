@@ -1,0 +1,211 @@
+import { expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
+import { blueprint } from '@/schema-form/core/engine/processes/compile';
+
+import { buildGraphInput } from '../buildGraphInput';
+import { compileGraph } from '../compileGraph';
+
+const number = { type: 'number' };
+const link = (name: string) => ({ $ref: '#/$defs/' + name });
+const when = (active: string, schema: object = {}) => ({
+  ...schema,
+  controls: { active },
+});
+const nullable = (properties: object) => ({
+  type: ['object', 'null'],
+  properties,
+});
+const list = (item: object) => ({ type: 'array', items: item });
+
+/** Compile a form and list its graphs, the root first. */
+function compileTemplates(properties: object, $defs: object, more = {}) {
+  const compiled = compileGraph(
+    buildGraphInput(
+      blueprint({
+        type: 'object',
+        properties: { a: number, b: number, ...properties },
+        ...more,
+        $defs,
+      } as AuthoredSchema),
+    ),
+  );
+  if (typeof compiled === 'string') throw new Error(compiled);
+  return [...compiled.facts.keys()];
+}
+
+/** Build k entries of an object from their index. */
+const times = (count: number, entry: (index: number) => [string, object]) =>
+  Object.fromEntries(Array.from({ length: count }, (_, index) => entry(index)));
+
+const ring = { N: nullable({ v: number, next: link('N') }) };
+
+it.each([2, 4, 8])(
+  'shares one region among %i uses under different conditions',
+  (uses) => {
+    const properties = times(uses, (index) => [
+      'p' + index,
+      when(`../a === ${index}`, link('N')),
+    ]);
+    // The root, and one region for all uses and all levels.
+    expect(compileTemplates(properties, ring)).toHaveLength(2);
+  },
+);
+
+it.each([2, 4, 8])(
+  'compiles no more templates than places for %i lists with a condition each',
+  (lists) => {
+    const conditional = times(lists, (index) => [
+      'l' + index,
+      when(`../v === ${index}`, list(link('N'))),
+    ]);
+    const templates = compileTemplates(
+      { top: link('N') },
+      { N: nullable({ v: number, ...conditional }) },
+    );
+    expect(templates).toHaveLength(lists + 1);
+  },
+);
+
+it.each([2, 4, 8])(
+  'compiles a tuple of %i positions of one definition without their permutations',
+  (positions) => {
+    const tuple = {
+      type: 'array',
+      prefixItems: Array.from({ length: positions }, () => link('N')),
+    };
+    const templates = compileTemplates(
+      { top: link('N') },
+      { N: nullable({ v: number, next: when('../v === 1', tuple) }) },
+    );
+    expect(templates.length).toBeLessThanOrEqual(2 * positions + 2);
+  },
+);
+
+it('holds one answer for the conditions around a template however many fields below read it', () => {
+  const fields = times(6, (index) => ['f' + index, number]);
+  const templates = compileTemplates(
+    {},
+    { N: nullable({ ...fields, next: link('N') }) },
+    {
+      allOf: ['./a === 1', './b === 1'].map((active) =>
+        when(active, { properties: { top: link('N') } }),
+      ),
+    },
+  );
+  const below = templates.filter(({ answers }) => answers);
+  expect(below.map(({ answers }) => answers!.size)).toEqual([1]);
+});
+
+/** Two definitions at one object, the first one from two places around the second. */
+const around = (first: string, last: string) => ({
+  type: ['object', 'null'],
+  allOf: [
+    when(first, { allOf: [link('D')] }),
+    link('E'),
+    when(last, { allOf: [link('D')] }),
+  ],
+});
+const contested = {
+  D: nullable({
+    next: when('/a !== 9', {
+      ...link('D'),
+      properties: { z: { ...number, default: 1 } },
+    }),
+  }),
+  E: nullable({
+    next: { ...link('E'), properties: { z: { ...number, default: 2 } } },
+  }),
+};
+
+it('asks which declaration comes last only where conditions decide it', () => {
+  const readPairs = (top: object) =>
+    compileTemplates({ top }, contested).flatMap((graph) =>
+      [...(graph.selections?.values() ?? [])].flatMap(
+        ({ placeOrder }) => placeOrder?.pairs ?? [],
+      ),
+    );
+  expect(readPairs(around('../a === 1', '../b === 1'))).not.toEqual([]);
+  expect(
+    readPairs({ type: ['object', 'null'], allOf: [link('D'), link('E')] }),
+  ).toEqual([]);
+});
+
+it.each([
+  { a: 1, b: 0, last: 2 },
+  { a: 0, b: 1, last: 1 },
+  { a: 1, b: 1, last: 1 },
+])(
+  'gives a field below a recursion the default of the declaration that comes last (a $a, b $b)',
+  ({ a, b, last }) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          a: number,
+          b: number,
+          top: around('/a === 1', '/b === 1'),
+        },
+        $defs: contested,
+      } as AuthoredSchema,
+      defaultValue: { a, b, top: { next: { next: { next: null } } } } as never,
+    });
+    expect(root.find('/top/next/z')?.value).toBe(last);
+    expect(root.find('/top/next/next/z')?.value).toBe(last);
+  },
+);
+
+it('marks a recursion only where a template comes back to itself', () => {
+  const Row = nullable({ v: number });
+  const shared = compileTemplates(
+    { p: list(link('Row')), q: list(link('Row')) },
+    { Row },
+  );
+  expect(shared).toHaveLength(2);
+  expect(shared[0].hasRecursiveLayout).toBeUndefined();
+  const rows = { N: nullable({ v: number, rows: list(link('N')) }) };
+  expect(
+    compileTemplates({ rows: list(link('N')) }, rows)[0].hasRecursiveLayout,
+  ).toBe(true);
+});
+
+it('finds a recursion that closes through a template another place opened first', () => {
+  const $defs = {
+    A: nullable({ v: number, bs: list(link('B')) }),
+    B: nullable({ w: number, as: list(link('A')) }),
+  };
+  const [root] = compileTemplates(
+    { bs: list(link('B')), as: list(link('A')) },
+    $defs,
+  );
+  expect(root.hasRecursiveLayout).toBe(true);
+});
+
+it('keeps the authored addresses below a reference that names a field of the form', () => {
+  const next = { $ref: '#/properties/s' };
+  const compiled = compileTemplates(
+    { s: nullable({ v: number, d: when('../v === 1', number), next }) },
+    {},
+  );
+  // A child addressed by its place of use would be a field of its own, outside the recursion.
+  expect(compiled).toHaveLength(2);
+  const region = compiled[1];
+  expect(region.propertyRegions!.get(region.key.indexOf('next', 1))).toBe(
+    region,
+  );
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        s: nullable({
+          v: number,
+          d: { ...number, controls: { derived: '../v + 1' } },
+          next,
+        }),
+      },
+    } as AuthoredSchema,
+    defaultValue: { s: { v: 1, next: { v: 2, next: null } } } as never,
+  });
+  expect(root.find('/s/next/d')?.value).toBe(3);
+});

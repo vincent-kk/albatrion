@@ -28,7 +28,12 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const cached = plan.facts.get(key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
-  const selections = only?.contributions.length === selected.length ? only.contributions : Object.freeze(selected.map(({ input }) => input));
+  // The place of a template can put the contributions in another order.
+  const selections =
+    only?.contributions.length === selected.length &&
+    selected.every(({ input }, index) => input === only.contributions[index])
+      ? only.contributions
+      : Object.freeze(selected.map(({ input }) => input));
   const facets = selectFacets(selections);
   const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
   const typed = facets.find((facet) => facet.kinds !== undefined);

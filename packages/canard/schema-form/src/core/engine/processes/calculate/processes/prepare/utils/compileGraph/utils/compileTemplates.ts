@@ -26,7 +26,7 @@ export function compileTemplates(
   if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
     return 'arrayProperties';
   const prefix: CompileUnit[] = [];
-  for (const candidates of layout.prefix) {
+  for (const [position, candidates] of layout.prefix.entries()) {
     const feature = compileItemTemplate(
       unit,
       id,
@@ -34,6 +34,7 @@ export function compileTemplates(
       units,
       pending,
       prefix,
+      position,
     );
     if (feature !== undefined) return feature;
   }
@@ -46,6 +47,7 @@ export function compileTemplates(
       units,
       pending,
       items,
+      layout.prefix.length,
     );
     if (feature !== undefined) return feature;
     unit.graph.template[id] = items[0].graph;

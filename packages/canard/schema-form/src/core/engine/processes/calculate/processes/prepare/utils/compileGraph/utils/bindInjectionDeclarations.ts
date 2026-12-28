@@ -8,6 +8,7 @@ import { orderReferenceSettings } from '../../../../../../../foundations/utils/s
 import { markInjectionReach } from './markInjectionReach';
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
+import type { CompileUnit } from '../../../types/compileUnit';
 import { bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
 import { type RankScope, climbRank } from './bindInjectionDeclarations/climbRank';
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
@@ -17,15 +18,16 @@ import { readUse } from './bindInjectionDeclarations/readUse';
  * Index the handlers of a whole root by field, in increasing precedence: a declaration beside a `$ref` wins over the one of
  * its target. Each keeps the rank it has at its place, which orders the handlers of different fields. A shared template
  * carries the ranks of the place that built it, so they are followed outwards through every place that binds one.
- * @param root - The root graph that owns the schema facts.
+ * @param units - Every unit, with the root first; its graph owns the schema facts.
  * @param facts - Field facts in each graph and item template.
  * @param input - Gives the ranks of the declarations and the order of the names of an object.
  */
 export function bindInjectionDeclarations(
-  root: Graph,
+  units: readonly CompileUnit[],
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
   input: Pick<GraphInput, 'placeRank' | 'readRank' | 'orderHandlerNames'>,
 ): void {
+  const root = units[0].graph;
   const declarations = new Map<string, BudgetDeclaration>();
   let scope: RankScope | undefined;
   for (const [graph, fields] of facts)
@@ -36,7 +38,7 @@ export function bindInjectionDeclarations(
       );
       if (!handlers.length) continue;
       if (graph.kind[local] !== LEAF) root.hasContainerInjections = true;
-      const { uses } = (scope ??= { facts, uses: listTemplateUses(facts.keys()), input });
+      const { uses } = (scope ??= { facts, uses: listTemplateUses(units), input });
       const from = readUse(uses, graph, local);
       const rules = handlers.map(({ edge, input: contribution }) => {
         const callback = contribution.inject!;
@@ -48,7 +50,7 @@ export function bindInjectionDeclarations(
       });
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
-  if (scope) bindPlacedRanks(scope);
+  if (scope) bindPlacedRanks(root, scope);
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
@@ -57,7 +59,7 @@ export function bindInjectionDeclarations(
         input.orderHandlerNames(fields[local].selections);
       if (order) (graph.handlerOrder ??= new Map()).set(local, order);
     }
-  markInjectionReach(root, facts.keys());
+  markInjectionReach(facts.keys());
 }
 
 /**

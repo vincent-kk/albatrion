@@ -19,6 +19,10 @@ export function buildGateCondition(
   scope: BuildScope,
   gate: BlueprintGate,
 ): GateConditionInput {
+  if (gate.answer) {
+    const { index, isTagged, authoredPaths } = gate.answer;
+    return Object.freeze({ answer: index, isTagged, authoredPaths });
+  }
   if (gate.kind === CONTROL_KEY.discriminator)
     return Object.freeze({
       property: gate.condition.propertyName,

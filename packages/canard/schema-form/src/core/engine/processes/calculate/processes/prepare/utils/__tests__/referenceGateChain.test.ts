@@ -34,14 +34,15 @@ it.each([
   { length: 1, uses: 1, rows: 3 },
   { length: 3, uses: 2, rows: 3 },
   { length: 11, uses: 1, rows: 3 },
-])('binds once per use (conditions $length, uses $uses, rows $rows)', ({ length, uses, rows }) => {
+])('binds a condition once per template and evaluates it once per field (conditions $length, uses $uses, rows $rows)', ({ length, uses, rows }) => {
   const jsonSchema = chain(length, uses, rows);
   const compiled = compileGraph(buildGraphInput(blueprint(jsonSchema)));
   if (typeof compiled === 'string') throw new Error(compiled);
   let evaluators = 0;
   for (const graph of compiled.facts.keys())
     evaluators += graph.boundGates?.size ?? 0;
-  expect.soft(evaluators).toBe(length * uses);
+  // Lists of one definition share the template of their rows, and with it the conditions of a row.
+  expect.soft(evaluators).toBe(length * (rows ? 1 : uses));
 
   const isOpen = vi.fn((index: number, g: number) => g !== index + 100);
   const values = Object.fromEntries(Array.from({ length: uses }, (_, i) => [

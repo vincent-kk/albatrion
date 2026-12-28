@@ -1,6 +1,7 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind } from '../../contract/types/graphInput';
 import type { SchemaSite } from '../../contract/types/calculator';
+import type { PlaceOrder } from './graphAdmission';
 import type { StaticFlags } from './staticFlags';
 
 /** An attached condition and the polarity required by a contribution or a dependent condition. */
@@ -59,6 +60,8 @@ export interface SelectionPlan {
   readonly candidates: readonly EdgeInput[];
   /** All contributions to the address, ordered by author position. */
   readonly contributions: readonly SelectionContribution[];
+  /** Present where the place of the template decides the order of contributions: the root declaration each comes from. */
+  readonly placeOrder?: PlaceOrder & { readonly roots: readonly number[] };
   /** Whether every declaration belongs to a branch a discriminator chooses. */
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */

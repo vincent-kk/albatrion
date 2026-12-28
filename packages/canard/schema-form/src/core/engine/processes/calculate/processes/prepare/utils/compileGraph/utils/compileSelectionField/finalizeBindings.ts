@@ -21,9 +21,10 @@ export function finalizeBindings(units: readonly CompileUnit[]): void {
       if (id === plan.occurrence)
         graph.reads[id] = [
           ...new Set(
-            plan.contributions.flatMap(({ guards }) =>
-              guards.map(({ occurrence }) => occurrence),
-            ),
+            [
+              ...plan.contributions.flatMap(({ guards }) => guards),
+              ...(plan.placeOrder?.pairs ?? []).map(({ gate }) => gate),
+            ].map(({ occurrence }) => occurrence),
           ),
         ];
   }

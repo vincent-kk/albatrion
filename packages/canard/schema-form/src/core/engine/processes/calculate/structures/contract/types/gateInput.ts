@@ -31,7 +31,7 @@ export interface GateInput {
   readonly condition: GateConditionInput;
 }
 
-/** The four shapes of what decides a gate. */
+/** The shapes of what decides a gate. */
 export type GateConditionInput =
   | {
       /** An authored expression decides; its truthiness is the decision. */
@@ -54,4 +54,15 @@ export type GateConditionInput =
       readonly values: readonly unknown[];
       /** True when the host's declared tag kinds make every value unreachable. */
       readonly unreachable: boolean;
+    }
+  | {
+      /**
+       * The place that uses the template answers, by the index of the question: whether the conditions around the template
+       * let a declaration of its root apply, or whether one that a recursive property states itself holds.
+       */
+      readonly answer: number;
+      /** Whether some of those conditions choose a branch by a tag. */
+      readonly isTagged: boolean;
+      /** The authored addresses of those conditions. */
+      readonly authoredPaths: readonly string[];
     };

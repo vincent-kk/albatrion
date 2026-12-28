@@ -22,6 +22,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 18,
     union: 6,
   },
+  'handled-regions': {
+    array: 14,
+    arrayProperties: 12,
+  },
   'handler-originals': {
     array: 2,
   },

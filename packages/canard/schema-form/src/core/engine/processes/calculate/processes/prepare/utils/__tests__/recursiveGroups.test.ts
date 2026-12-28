@@ -82,8 +82,11 @@ it('links a selected pair of recursive owners back to the same named region', ()
       allOf: [{ properties: { next: ref }, controls: enabled }],
     },
   });
-  const region = graphs.find((graph) => graph.key[0] === 'next')!;
-  expect(region.propertyRegions!.get(region.key.indexOf('next', 1))).toBe(region);
+  // The first level has no condition around it; from the second one on, each asks its place whether it applies.
+  const first = graphs.find((graph) => graph.key[0] === 'next')!;
+  const second = first.propertyRegions!.get(first.key.indexOf('next', 1))!;
+  expect(second.answers!.size).toBe(first.answers!.size + 1);
+  expect(second.propertyRegions!.get(second.key.indexOf('next', 1))).toBe(second);
 });
 
 it('retains the new child supplied only after two expansions of the same reference', () => {
@@ -115,5 +118,10 @@ it('never substitutes a property region for the enclosing recursive row', () => 
   });
   const row = graphs[0].template[graphs[0].key.indexOf('rows')]!;
   const region = row.propertyRegions!.get(row.key.indexOf('next'))!;
-  expect(region.template[region.key.indexOf('rows')]).toBe(row);
+  // A row below the region asks whether it applies; its own region leads back to it.
+  const below = region.template[region.key.indexOf('rows')]!;
+  expect(below.key[0]).toBe(row.key[0]);
+  expect(below.answers!.size).toBe(1);
+  const inner = below.propertyRegions!.get(below.key.indexOf('next'))!;
+  expect(inner.template[inner.key.indexOf('rows')]).toBe(below);
 });

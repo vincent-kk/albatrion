@@ -2,6 +2,7 @@ import type { CompileUnit } from '../../../../types/compileUnit';
 import type { FieldFacts } from '../../../../../../structures/graph/types/compiledGraph';
 import { bindDirectGate } from '../bindDirectGate';
 import { bindFieldRules } from '../bindFieldRules';
+import { bindPlaceAnswers } from '../bindTemplateRoot/bindPlaceAnswers';
 import { bindSelectionPlan } from '../compileSelectionField/bindSelectionPlan';
 
 /**
@@ -39,5 +40,5 @@ export function bindUnitRules(
     const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);
     if (refusal) return refusal;
   }
-  return fields;
+  return bindPlaceAnswers(unit, contextSlot) ?? fields;
 }

@@ -21,6 +21,7 @@ import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
 import { needsSelection } from './needsSelection';
+import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
 import { readKindBits } from './readKindBits';
@@ -60,7 +61,15 @@ export function compileField(
 ): string | undefined {
   const properties = parent >= 0 && unit.compilation.admission?.recursiveProperties;
   const shells = properties
-    ? candidates.filter((candidate) => properties.has(readBindingDeclaration(candidate)))
+    ? candidates.filter(
+        (candidate) =>
+          properties.has(readBindingDeclaration(candidate)) ||
+          candidate.contributions.some(
+            ({ role, schemaPath }) =>
+              role === DECLARATION_ROLE_DECLARATION &&
+              properties.has(schemaPath),
+          ),
+      )
     : undefined;
   if (needsSelection(unit, parent, candidates))
     return compileSelectionField(
