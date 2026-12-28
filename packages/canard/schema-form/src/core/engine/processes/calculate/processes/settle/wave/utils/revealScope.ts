@@ -2,7 +2,6 @@ import { isClosedRegion } from '../../../../structures/state/utils/address/isClo
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
-import { isPastDepthLimit } from '../../utils/instances/isPastDepthLimit';
 import { restartField } from '../../utils/instances/restartField';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
@@ -24,7 +23,7 @@ export function revealScope(state: State, id: number, shown?: number): void {
   const field = shown ?? pickInitialTwin(state, id);
   if (
     field === undefined ||
-    isPastDepthLimit(state, field) ||
+    state.depth[field] > state.depthLimit ||
     (state.stored[state.slot[field]] === undefined &&
       isClosedRegion(state, field))
   ) {

@@ -2,7 +2,6 @@ import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKi
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { State } from '../../../../../../structures/state/types/state';
 import { noteStaleOccurrence } from '../../../snapshot/noteStaleOccurrence';
-import { readInstanceRank } from '../../readInstanceRank';
 
 /**
  * Initialize the allocated coordinates of one region in order.
@@ -23,6 +22,8 @@ export function initializeOccurrences(
   depth0: number,
   reused: boolean,
 ): void {
+  // Every decision comes after those of a shallower instance. An occurrence that decides nothing has no rank.
+  const firstRank = depth0 * state.graph.stride;
   for (
     let index = first, occurrenceCount = graph.count;
     index < occurrenceCount;
@@ -39,11 +40,7 @@ export function initializeOccurrences(
     state.contentTemplate[at] = graph;
     state.contentLocal[at] = state.local[at];
     state.contentMap[at] = map;
-    state.rank[at] = readInstanceRank(
-      graph.rank[index],
-      depth0,
-      state.graph.stride,
-    );
+    state.rank[at] = graph.rank[index] < 0 ? -1 : firstRank + graph.rank[index];
     state.parent[at] =
       parentOccurrence >= 0
         ? map[parentOccurrence]

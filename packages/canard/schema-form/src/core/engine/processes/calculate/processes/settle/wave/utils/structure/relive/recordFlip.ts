@@ -2,7 +2,6 @@ import { VIRTUAL } from '../../../../../../structures/graph/constants/occurrence
 import type { State } from '../../../../../../structures/state/types/state';
 import { STRUCTURE_LIMIT } from '../../../../constants/structureLimit';
 import { failSettlement } from '../../../../utils/errors/failSettlement';
-import { isPastDepthLimit } from '../../../../utils/instances/isPastDepthLimit';
 import { journalWrite } from '../../../../utils/journal/journalWrite';
 
 /**
@@ -16,7 +15,10 @@ export function recordFlip(state: State, id: number, on: boolean): void {
   journalWrite(state, 'live', id);
   state.live[id] = on;
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
-  if (state.liveCount > STRUCTURE_LIMIT || (on && isPastDepthLimit(state, id)))
+  if (
+    state.liveCount > STRUCTURE_LIMIT ||
+    (on && state.depth[id] > state.depthLimit)
+  )
     failSettlement(state, 'structureLimit');
   if (state.baseFlipAt[id] >= state.baselineOp) return;
   state.baseFlipAt[id] = state.operation;

@@ -8,7 +8,6 @@ import { holdRow } from '../install/holdRow';
 import { journalWrite } from '../journal/journalWrite';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
-import { isPastDepthLimit } from './isPastDepthLimit';
 import { prepareInitialRoute } from './prepareInitialRoute';
 import type { OriginalPolicy } from './types/originalPolicy';
 
@@ -53,6 +52,6 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
-  if (isPastDepthLimit(state, id)) return;
+  if (state.depth[id] > state.depthLimit) return;
   installInitialContents(state, id, value, kind, originals, installInitial);
 }
