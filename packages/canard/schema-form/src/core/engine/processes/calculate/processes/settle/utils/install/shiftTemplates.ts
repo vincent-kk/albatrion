@@ -46,9 +46,7 @@ export function shiftTemplates(state: State, array: number, from: number) {
       );
       state.work.rows.delete(id);
     } else if (own === undefined) carryFields(state, old, id);
-    const { arrivals } = state.work;
-    if (arrivals.has(old)) arrivals.set(id, arrivals.get(old));
-    arrivals.delete(old);
+    state.work.arrivals.move(old, id);
     retireItem(state, old);
     carryMemberOriginals(state, old, id);
     list[listIndex] = id;
