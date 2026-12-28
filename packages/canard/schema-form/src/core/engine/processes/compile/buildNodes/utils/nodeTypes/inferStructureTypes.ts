@@ -1,5 +1,6 @@
 import {
   SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
@@ -8,10 +9,16 @@ import type {
   SchemaTypeName,
 } from '../../../../../structures/blueprint';
 
-/** Structural declarations with addressed positions imply an array. */
-const arrayTypes: readonly SchemaTypeName[] = Object.freeze([SCHEMA_TYPE_ARRAY]);
-/** Structural declarations with addressed properties imply an object. */
-const objectTypes: readonly SchemaTypeName[] = Object.freeze([SCHEMA_TYPE_OBJECT]);
+/** Positions select the array node without excluding an explicit null value. */
+const arrayTypes: readonly SchemaTypeName[] = Object.freeze([
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_NULL,
+]);
+/** Named children select the object node without excluding an explicit null value. */
+const objectTypes: readonly SchemaTypeName[] = Object.freeze([
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_NULL,
+]);
 
 /**
  * Extract a declaration's structural type without traversing descendants.

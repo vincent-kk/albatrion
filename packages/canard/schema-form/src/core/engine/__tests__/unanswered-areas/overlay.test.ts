@@ -120,10 +120,17 @@ it.each([
   },
   { name: 'items', kind: 'array', inferred: { items: number } },
 ])(
-  'uses a written nullable type before or after $name',
+  'only a written type can exclude null before or after $name',
   ({ name, kind, inferred }) => {
-    const typed = { type: [kind, 'null'] };
-    for (const pieces of [[inferred, typed], [typed, inferred], [inferred]]) {
+    const nullable = { type: [kind, 'null'] };
+    const requiredType = { type: kind };
+    for (const [pieces, expected] of [
+      [[inferred], { p: null }],
+      [[inferred, nullable], { p: null }],
+      [[nullable, inferred], { p: null }],
+      [[inferred, requiredType], {}],
+      [[requiredType, inferred], {}],
+    ] as const) {
       const schema = {
         type: 'object',
         allOf: pieces.map((p) => ({ properties: { p } })),
@@ -135,9 +142,7 @@ it.each([
         steps: [],
       });
       if (typeof readings === 'string') throw new Error(readings);
-      expect(readings[0].output).toEqual(
-        pieces.length === 2 ? { p: null } : {},
-      );
+      expect(readings[0].output, JSON.stringify(pieces)).toEqual(expected);
     }
   },
 );

@@ -38,6 +38,8 @@ $defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜�
 
 ### BLUEPRINT-044 — 형 표기와 종류 접기를 구별합니다
 
+필드나 행의 `properties`로 객체를, `items`·`prefixItems`로 배열을 추론할 때는 `null`도 허용합니다. 구조 키는 자식을 구성하는 근거이며 `null`을 거부할 근거가 아닙니다. 이를 빼면 사용자가 적은 `null`을 빈칸으로 읽고 자식의 기본값으로 덮습니다. 적용된 선언에 `type`이 있으면 적힌 타입끼리의 교집합으로 허용 여부를 정합니다.
+
 알 수 없는 형·빈 type 배열·중복 원소는 UNKNOWN_JSON_SCHEMA입니다. 한 선언의 number와 integer는 number로 합치지만 교차 결과의 integer 제약은 schemaType에 남깁니다. nullable: true는 같은 객체에 type이 있을 때만 null을 더하고, 종류를 정할 때만 null을 떼고 integer를 number로 접습니다. 첫 정적 type 선언은 결과 순서의 앵커이며 의미를 우선하지 않습니다. 명시된 원시·union 호스트의 게이트 없는 분기는 검증 전용이므로 목록 밖 분기나 null 분기가 정적 목록을 바꾸지 않습니다.
 
 ### BLUEPRINT-051 — 형 없는 칸의 분기 추론
