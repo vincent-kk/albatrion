@@ -88,6 +88,94 @@ it.each([
   },
 );
 
+/** The numbers from 0 below a count. */
+const countTo = (count: number) =>
+  Array.from({ length: count }, (_, index) => index);
+
+/** A nullable object with a kind `v` and a conditional piece for each kind, whose field refers on. */
+const chooseByKind = (pieces: number, build: (piece: number) => object) => ({
+  type: ['object', 'null'],
+  properties: { v: NUMBER },
+  allOf: countTo(pieces).map((piece) => ({
+    controls: { active: `./v === ${piece}` },
+    properties: { ['r' + piece]: build(piece) },
+  })),
+});
+
+/** Count the templates a form is built with before any value needs a deferred layout. */
+const countBuilt = ($defs: object) =>
+  blueprint({ type: 'object', $defs, properties: { p: refer('D') } }).nodes
+    .length;
+
+// Each definition is laid out once, with its kind and one field for each piece; the root and `p` come on top.
+it.each([2, 4, 8, 16])(
+  'builds one template for each use a definition states, with %i pieces',
+  (pieces) => {
+    const pass = (name: string) => chooseByKind(pieces, () => refer(name));
+    expect(countBuilt({ D: pass('D') })).toBe(pieces + 3);
+    expect(countBuilt({ D: pass('E'), E: pass('D') })).toBe(
+      2 * (pieces + 1) + 2,
+    );
+    expect(countBuilt({ D: pass('E'), E: pass('F'), F: pass('D') })).toBe(
+      3 * (pieces + 1) + 2,
+    );
+    // A list and its row for each piece.
+    expect(
+      countBuilt({
+        D: chooseByKind(pieces, () => ({ type: 'array', items: refer('D') })),
+      }),
+    ).toBe(2 * pieces + 3);
+    // Beside the reference each piece adds a field, so each combination is laid out: the pieces, its kind and its own field.
+    const beside = chooseByKind(pieces, (piece) => ({
+      ...refer('D'),
+      properties: { ['a' + piece]: NUMBER },
+    }));
+    expect(countBuilt({ D: beside })).toBe(pieces * pieces + 3 * pieces + 3);
+  },
+);
+
+it('still reports what only one of the recursive uses states wrongly', () => {
+  const build = (wrong: object) => () =>
+    countBuilt({
+      D: chooseByKind(3, (piece) => ({
+        ...refer('D'),
+        ...(piece === 2 && wrong),
+      })),
+    });
+  expect(build({})).not.toThrow();
+  expect(
+    build({
+      controls: {
+        fields: [{ targets: ['none'], controls: { visible: true } }],
+      },
+    }),
+  ).toThrow('CHILDREN_TARGET_NOT_FOUND');
+  expect(build({ properties: { w: { type: 'nonsense' } } })).toThrow(
+    'nonsense',
+  );
+});
+
+it('reports a contradiction of a recursive definition used without a condition after one with a condition', () => {
+  const D = {
+    type: ['object', 'null'],
+    properties: { v: NUMBER, next: refer('D') },
+    oneOf: [{ properties: { v: { type: 'string' } } }],
+  };
+  const conditional = {
+    controls: { active: '/on === 1' },
+    properties: { first: refer('D') },
+  };
+  const open = (properties: object) => () =>
+    blueprint({
+      type: 'object',
+      $defs: { D },
+      properties: { on: NUMBER, ...properties },
+      allOf: [conditional],
+    });
+  expect(open({})).not.toThrow();
+  expect(open({ second: refer('D') })).toThrow();
+});
+
 it('ends for a list of the root itself', () => {
   const { nodes } = blueprint(
     declare({ s: NUMBER, k: { type: 'array', items: { $ref: '#' } } }),
