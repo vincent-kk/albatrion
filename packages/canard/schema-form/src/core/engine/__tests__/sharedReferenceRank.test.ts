@@ -189,6 +189,48 @@ it.each([[['first', 'last']], [['last', 'first']]])(
   },
 );
 
+it.each([[['strict']], [['tied']], [['strict', 'tied']], [['tied', 'strict']]])(
+  'tells an order of two definitions from a tie that hops decide: %s',
+  (names) => {
+    const hold = (name: string, others: object = {}) => ({
+      allOf: [{ properties: { ...others, o: refer(name) } }],
+    });
+    // In both uses `X` goes before `Y`. Only where their ranks tie does the fragment of `X` go after the field of `Y`.
+    const uses: Record<string, object> = {
+      strict: {
+        type: 'object',
+        allOf: [...hold('X').allOf, ...hold('Y').allOf],
+      },
+      tied: { ...refer('T'), ...hold('Y', { pad: NUMBER }) },
+    };
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        $defs: {
+          X: {
+            type: 'object',
+            properties: { x: NUMBER },
+            allOf: [{ properties: { s: { ...NUMBER, default: 1 } } }],
+          },
+          Y: {
+            type: 'object',
+            properties: { y: NUMBER, s: { ...NUMBER, default: 2 } },
+          },
+          T: { type: 'object', ...hold('X') },
+        },
+        properties: Object.fromEntries(names.map((name) => [name, uses[name]])),
+      } as AuthoredSchema,
+      defaultValue: Object.fromEntries(
+        names.map((name) => [name, { o: {} }]),
+      ) as never,
+    }) as FieldNode;
+    for (const name of names)
+      expect(root.find(`/${name}/o/s`)!.value, name).toBe(
+        name === 'strict' ? 2 : 1,
+      );
+  },
+);
+
 /** Declare `o` by a definition without a type of its own. */
 const hold = (name: string) => ({ properties: { o: refer(name) } });
 

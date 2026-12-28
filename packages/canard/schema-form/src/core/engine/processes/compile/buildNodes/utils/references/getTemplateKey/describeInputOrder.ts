@@ -6,11 +6,13 @@ import type { SchemaInput } from '../../../../types/analysis';
 import { rankInputs } from './rankInputs';
 
 /**
- * Describe how the inputs of one template stand to each other by rank of declaration, by precedence of single settings and
- * by layout, where that is not the order they are collected in. Only the relation is described: ranks and hop counts grow
- * with the depth of the use, so a recursive definition would never meet its own key again.
+ * Describe how the inputs of one template stand to each other where that is not the order they are collected in: by rank of
+ * declaration, by rank aligned within a reference, by precedence of single settings, which counts hops where the aligned
+ * ranks tie, and by layout. A tie is told apart from an order, because a longer rank inside one input beats a shorter one
+ * inside another only when the two inputs tie. Only the relation is described: ranks and hop counts grow with the depth of
+ * the use, so a recursive definition would never meet its own key again.
  * @param inputs - The inputs in the order they are collected.
- * @returns The three numberings, or undefined when all three are the order of collection.
+ * @returns The four numberings, or undefined when all of them are the order of collection.
  */
 export function describeInputOrder(
   inputs: readonly SchemaInput[],
@@ -20,6 +22,9 @@ export function describeInputOrder(
   const placed = inputs.filter(({ isAdmissionOnly }) => !isAdmissionOnly);
   const declared = rankInputs(placed, (left, right) =>
     compareNumberLists(left.order, right.order),
+  );
+  const aligned = rankInputs(placed, (left, right) =>
+    compareNumberLists(readPriority(left).rank, readPriority(right).rank),
   );
   const settings = rankInputs(placed, (left, right) =>
     compareReferenceSettings(readPriority(left), readPriority(right)),
@@ -31,8 +36,8 @@ export function describeInputOrder(
           placed,
           (left, right) => left.layoutPlace! - right.layoutPlace!,
         );
-  return declared || settings || layout
-    ? [declared, settings, layout]
+  return declared || aligned || settings || layout
+    ? [declared, aligned, settings, layout]
     : undefined;
 }
 
