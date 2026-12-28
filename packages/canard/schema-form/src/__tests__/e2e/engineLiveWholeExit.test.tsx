@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import type { JSONSchema } from '../../index';
+import { type JSONSchema, SetValueOption } from '../../index';
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
 it('keeps a named live write to a field that leaves', () => {
@@ -88,7 +88,7 @@ it.each([
   { shape: 'object', named: false },
   { shape: 'object', named: true },
 ] as const)(
-  'keeps a new named descendant and its slot through a $shape exit (held named=$named)',
+  'keeps what the rules wrote into a new $shape that leaves, and nothing of the old one (held named=$named)',
   ({ shape, named }) => {
     const isArray = shape === 'array';
     const address = isArray ? '/o/0' : '/o';
@@ -151,18 +151,12 @@ it.each([
     });
     root.find('/source')!.setValue(true);
     expect(root.find('/o')).toBeNull();
-    expect(
-      Object.fromEntries(
-        root.inactiveValues.map(({ path, value }) => [path, value]),
-      ),
-    ).toEqual(
-      isArray
-        ? { '/o': [{ z: 'mid', n: { y: 'latest' } }] }
-        : {
-            '/o/z': 'mid',
-            '/o/n/y': 'latest',
-            '/o/n/held': named ? 'held1' : 'held0',
-          },
-    );
+    const n = { y: 'latest', ...(named && { held: 'held1' }) };
+    const kept = { z: 'mid', n };
+    expect(root.inactiveValues).toEqual([
+      { path: '/o', value: isArray ? [kept] : kept },
+    ]);
+    root.setValue({ on: true, hold: true }, SetValueOption.Merge);
+    expect(root.find(address)!.value).toEqual(kept);
   },
 );
