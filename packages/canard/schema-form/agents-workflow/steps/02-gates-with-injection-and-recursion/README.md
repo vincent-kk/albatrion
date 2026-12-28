@@ -13,7 +13,7 @@
 
 ## 범위
 
-거부 이름 `overlay`, `controls.inject`, `ref`와, 경로를 고르는 과정에서 나오는 `fragment`, `declarationContext`, `admissionOnly`, `dependency`, `severalBindings`를 맡습니다. 기대 실패 목록에서 이 단계가 맡은 시험은 773줄입니다.
+거부 이름 `overlay`, `ref`와, 경로를 고르는 과정에서 나오는 `fragment`, `declarationContext`, `admissionOnly`, `dependency`, `severalBindings`를 맡습니다. 조건과 주입을 함께 쓴다는 이유로 거부하는 폼은 이제 없습니다. 기대 실패 목록에서 단계가 `02`인 행이 이 단계의 시험입니다.
 
 **다음 둘은 03까지 예외로 남깁니다.** 조건이 있는 폼에서는 열지 않습니다.
 
