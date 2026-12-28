@@ -100,7 +100,7 @@ VALUE-021. 원시는 SameValueZero로 비교하여 NaN끼리, -0과 0을 같은 
 
 ### fragment-owner-paths — 조각 소유권의 공통 언어
 
-CONTROLS-077. 조각이 직접 선언한 properties·prefixItems·items·additionalItems 경로를 하나의 공통 판정으로 읽습니다. 이름의 단순 접두 일치로 itemsList 같은 다른 이름을 소유 자식으로 오인하지 않습니다. 배열의 템플릿과 구체 위치 모두 같은 소유 의미를 사용하여 청사진의 색인·정착의 제어 층·파생의 대상이 갈라지지 않게 합니다. 실제 규칙 실행은 각 자식의 계약입니다.
+CONTROLS-077. 조각이 직접 선언한 properties·prefixItems·items·additionalItems 경로를 하나의 공통 판정으로 읽습니다. 이름의 단순 접두 일치로 itemsList 같은 다른 이름을 소유 자식으로 오인하지 않습니다. 배열의 템플릿과 구체 위치 모두 같은 소유 의미를 사용하여 청사진의 색인·정착의 제어 층·파생의 대상이 갈라지지 않게 합니다. 조각에서 자식의 경로를 소유한다는 사실은 조각 자체의 `controls.default`와 `controls.derived`를 그 자식에게 보낸다는 뜻이 아닙니다. 두 설정은 조각을 담은 필드의 순위에 참여합니다.
 
 ### schema-options — 열린 작성 옵션의 형
 

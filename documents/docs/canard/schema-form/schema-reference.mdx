@@ -92,6 +92,8 @@ Persist `getValue()` when you need the form's output. It omits unread and inacti
 
 A node has the following 12 control keys. `controls.fields[].controls` and fragment controls accept only the first eight keys in the list below, ending with `resetInteraction`; they cannot nest `fields`, `inject`, `discriminator`, or `watch`.
 
+An applied fragment's `controls.default` and `controls.derived` belong to the field containing the fragment. Within that fragment `controls.default` wins over the standard `default`. Use `derived: ''` to turn off the field's formula. On a fragment without child declarations, boolean `visible`, `readOnly`, and `disabled` affect that field just like expressions.
+
 | Key | Meaning |
 | --- | --- |
 | `active` | Existence gate; false removes the field from shape and output. |
