@@ -7,6 +7,6 @@ export interface ReferenceSettingPriority {
   readonly holder: string;
   /** Field rank with named-property positions within the chain aligned. */
   readonly rank: readonly number[];
-  /** Number of reference hops since entering the current fragment. */
-  readonly referenceDepth: number;
+  /** Reference hops at each child or fragment level, from the holder inward. */
+  readonly referenceDepths: readonly number[];
 }

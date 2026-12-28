@@ -130,6 +130,10 @@ const THROWS_NOTHING =
 const DECIDED_OUTPUTS: Readonly<
   Record<string, Readonly<Record<number, unknown>>>
 > = {
+  // DECISIONS.md: only the winning watch list is observed. An inactive fragment supplies no list.
+  'ignores an array watch from an inactive fragment': {
+    3: { source: 'source', watched: 2, value: 'manual' },
+  },
   // A shown object without a value has none to show, whatever its omitEmpty says, and a vacant position is undefined.
   'composes empty containers without erasing the source presence of a supplied object':
     {

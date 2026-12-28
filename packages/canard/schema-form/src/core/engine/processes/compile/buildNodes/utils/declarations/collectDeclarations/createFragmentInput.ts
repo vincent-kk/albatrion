@@ -103,7 +103,7 @@ export const createFragmentInput = (
       referencePriority: {
         ...priority,
         rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-        referenceDepth: 0,
+        referenceDepths: [...priority.referenceDepths, 0],
       },
     }),
     fragment,

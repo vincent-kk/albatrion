@@ -4,12 +4,15 @@ import { play } from './play';
 import { step } from './step';
 import { trimmedWatchSchema } from './trimmedWatchSchema';
 
+// The step reference binds every authored array. The engine comparison uses the
+// winning-watch decision in DECISIONS.md for the inactive fragment.
 it.each([
-  { watch: ['../watched'], after: 'source' },
-  { watch: '../watched', after: 'manual' },
-])(
-  'adds array watch $watch to the static dependency tuple',
-  ({ watch, after }) => {
+  ['ignores an array watch from an inactive fragment', false, ['../watched'], 'source'],
+  ['reruns the formula for the array watch from an applied fragment', true, ['../watched'], 'source'],
+  ['ignores a string watch from an inactive fragment', false, '../watched', 'manual'],
+] as const)(
+  '%s',
+  (_title, active, watch, referenceAfter) => {
     const schema = {
       type: 'object',
       properties: {
@@ -19,7 +22,7 @@ it.each([
       },
       allOf: [
         {
-          controls: { active: false },
+          controls: { active },
           properties: { value: { controls: { watch } } },
         },
       ],
@@ -31,7 +34,7 @@ it.each([
     );
     expect(manual.readings.get('/value')?.output).toBe('manual');
     const result = step(schema, manual.state, { path: '/watched', value: 2 });
-    expect(result.readings.get('/value')?.output).toBe(after);
+    expect(result.readings.get('/value')?.output).toBe(referenceAfter);
   },
 );
 
