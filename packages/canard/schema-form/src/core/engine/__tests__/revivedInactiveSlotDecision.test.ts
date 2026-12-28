@@ -5,7 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { ValidationMode } from '../foundations/types/state';
 import { WriteOption } from '../foundations/types/value';
 
-it('lets a later live whole write replace a revived right to a named inactive child', () => {
+it('keeps a hidden child of an object that leaves and returns, and of one a later write replaces', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -49,8 +49,17 @@ it('lets a later live whole write replace a revived right to a named inactive ch
     validationMode: ValidationMode.None,
   });
   root.setValue({ on: false, write: true, reopen: true }, WriteOption.Merge);
+  expect(root.value).toEqual({
+    on: true,
+    write: true,
+    reopen: true,
+    o: { y: 'old' },
+  });
+  expect(root.inactiveValues).toEqual([{ path: '/o/held', value: 'held0' }]);
+
+  root.find('/finish')!.setValue(true);
+  expect(root.find('/o')).toBeNull();
   expect(root.inactiveValues).toEqual([
-    { path: '/o/y', value: 'latest' },
-    { path: '/o/held', value: 'late' },
+    { path: '/o', value: { y: 'latest', held: 'held0' } },
   ]);
 });

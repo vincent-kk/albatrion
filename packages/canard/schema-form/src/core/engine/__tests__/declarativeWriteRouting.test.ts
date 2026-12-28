@@ -172,7 +172,7 @@ describe('a virtual write preserves an omitted child of an inactive object (WRIT
   });
 });
 
-describe('a value named for a node whose exit the settlement cancels is written to the live node (WRITE-079)', () => {
+describe('a field that leaves and returns in one input shows what it had', () => {
   const schema: AuthoredSchema = {
     type: 'object',
     properties: {
@@ -208,11 +208,11 @@ describe('a value named for a node whose exit the settlement cancels is written 
       reopen: 'r',
     };
     expect(result.batch).toEqual({
-      value: { ...expected, object: { x: 'x1', nested: { p: 'v', q: 'q0' } } },
+      value: { ...expected, object: { x: 'x1', nested: { p: 'p0', q: 'q0' } } },
       retained: {},
     });
     expect(result.merge).toEqual({
-      value: { ...expected, object: { x: 'x1', nested: { p: 'v', q: 'q0' } } },
+      value: { ...expected, object: { x: 'x1', nested: { p: 'p0', q: 'q0' } } },
       retained: {},
     });
   });
