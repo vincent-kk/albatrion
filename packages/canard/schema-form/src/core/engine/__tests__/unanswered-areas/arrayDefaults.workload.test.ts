@@ -21,7 +21,6 @@ const ENDLESS = {
 /** Pairs that open on one side only, for the reason `unrelatedData.workload.test.ts` gives. */
 const REFUSED = {
   'opens | controls.inject': 2,
-  'overlay | opens': 1,
 };
 
 const { parts, names, judged } = divideForms(listObjectForms());
@@ -54,5 +53,5 @@ it('compares every form once and leaves out only what is listed', () => {
   expect(judged).toEqual(names);
   expect(failed).toEqual(ENDLESS);
   expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(3057);
+  expect(distinct.size).toBe(3058);
 });

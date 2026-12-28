@@ -21,14 +21,12 @@ export interface ContributionInput {
   readonly declarationContext: 'conjunction' | 'declaration';
   /** Admits the field and supplies no facet. */
   readonly admissionOnly: boolean;
-  /** Authored inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */
+  /** Authored as or inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */
   readonly inFragment: boolean;
   /** Where its expressions evaluate and report; `{ climbSteps: 0 }` for the field's own declaration. */
   readonly host: HostInput;
   /** Conditions, outermost first. */
   readonly gates: readonly GateInput[];
-  /** An authored gate applies even when its literal condition adds no runtime predicate. */
-  readonly authoredGate?: true;
   /** The innermost `oneOf` branch containing this contribution, when one of its gates is authored inside that branch. */
   readonly gatedBranch?: {
     /** Authored address of the `oneOf` array. */

@@ -10,7 +10,6 @@ const REFUSED = {
   arrayProperties: 15,
   'controls.inject': 464,
   'options.terminal': 195,
-  overlay: 10,
   ref: 53,
   union: 6,
 };

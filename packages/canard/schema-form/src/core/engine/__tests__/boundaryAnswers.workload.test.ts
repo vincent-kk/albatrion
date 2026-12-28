@@ -22,7 +22,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'gate-review': {
     addressedControl: 18,
-    ref: 17,
+    ref: 13,
     union: 6,
   },
   'position-laws': {

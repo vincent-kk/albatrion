@@ -30,6 +30,7 @@ export function compilePropertyRegion(
   const region: CompileUnit = {
     ...unit,
     graph,
+    selectionCandidates: undefined,
     parent: unit,
     array: unit.graph.parent[id],
     isPropertyRegion: true,
