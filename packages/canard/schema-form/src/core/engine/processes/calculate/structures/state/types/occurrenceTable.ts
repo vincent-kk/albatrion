@@ -148,8 +148,9 @@ export interface OccurrenceTable {
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
   readonly gen: number[];
   /**
-   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1. Kind:
-   * instance structure.
+   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1, and so
+   * does every named field. It tells what an occurrence is below its parent, whatever kind the parent has by then: an
+   * address that takes both an object and a list has one occurrence, whose kind follows its value. Kind: instance structure.
    */
   readonly pos: number[];
   /** Per address slot, the stored source and the declared keys against which its extras were read. Kind: de-duplication mark. */

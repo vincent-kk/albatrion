@@ -3,7 +3,6 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
-import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
 
 /**
@@ -18,7 +17,7 @@ import type { State } from '../../types/state';
 export function readOriginal(state: State, id: number, previous = false): ModelValue {
   const keys: string[] = [];
   let at = id;
-  while (state.parent[at] >= 0 && state.kind[state.parent[at]] !== ARRAY) {
+  while (state.parent[at] >= 0 && state.pos[state.slot[at]] < 0) {
     keys.push(state.template[at].key[state.local[at]]);
     at = state.parent[at];
   }

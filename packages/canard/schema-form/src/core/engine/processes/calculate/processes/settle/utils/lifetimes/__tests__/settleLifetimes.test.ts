@@ -8,6 +8,7 @@ import {
   NUMBER,
   run,
 } from '../../../operate/utils/__tests__/fixtures/drawnInputs';
+import { readLifetimeOriginal } from '../readLifetimeOriginal';
 import type * as refs from '../readRef';
 
 /** How often a field was asked for the lifetime it holds. */
@@ -139,4 +140,62 @@ it('gives each ended field the original it had, a moved row its new address, and
       verb: { kind: 'insert', index: 0, value: { a: 4 } },
     }),
   ).toEqual({ began: ['/rows/0', '/rows/0/a'], ended: [] });
+});
+
+/** Every published field in the order of the layout, by address, with the original it has. */
+function listLayout(form: EngineState): (readonly [path: string, original: unknown])[] {
+  const fields: (readonly [string, unknown])[] = [];
+  const visit = (ref: number): void => {
+    const { segments, childRefs } = form.readings.get(ref)!;
+    fields.push(['/' + segments.join('/'), readLifetimeOriginal(form, form.state!, ref)]);
+    for (const child of childRefs ?? []) visit(child);
+  };
+  visit(0);
+  return fields;
+}
+
+describe('what ended below a parent that turned to another kind', () => {
+  const handled = { ...NUMBER, controls: { inject: () => undefined } };
+  const numbers = { type: 'array', items: NUMBER };
+  const mixed = (...type: string[]) => ({
+    type,
+    properties: { a: handled, l: numbers, o: { type: 'object', properties: { b: NUMBER } } },
+    items: NUMBER,
+  });
+  const HELD = { a: 3, l: [1, 2], o: { b: 4 } };
+  /** One address whose type a condition decides. */
+  const chosen = (...types: object[]) => ({
+    allOf: types.map((m, index) => ({
+      controls: { active: '/box/on === ' + index },
+      properties: { m },
+    })),
+  });
+  const fields = mixed('object');
+  it.each([
+    ['an object to an empty list', { properties: { m: mixed('object', 'array') } }, HELD, []],
+    ['an object to a list', { properties: { m: mixed('object', 'array') } }, HELD, [5, 6]],
+    ['a list to an object', { properties: { m: mixed('object', 'array') } }, [5, 6], HELD],
+    ['an object to null', { properties: { m: mixed('object', 'array', 'null') } }, HELD, null],
+    ['an object to a number', chosen(fields, NUMBER), HELD, 7],
+    ['a list to a number', chosen(numbers, NUMBER), [5, 6], 7],
+    ['an object to a list of another declaration', chosen(fields, numbers), HELD, [5, 6]],
+  ])('is told as it stood before the input: %s', (_, more, from, to) => {
+    const form = open(
+      { z: numbers, box: { type: 'object', ...more }, k: numbers },
+      { z: [1], box: { on: 0, m: from }, k: [8, 9] },
+    );
+    for (const [on, value] of [[1, to], [0, from], [1, to]] as const) {
+      const before = listLayout(form);
+      const refs = new Map([...form.readings].map(([ref, { segments }]) => [ref, '/' + segments.join('/')]));
+      // The lists beside it lose their rows in the same input.
+      const outcome = run(form, write('', { z: [], box: { on, m: value }, k: [8] }));
+      if (outcome.kind !== 'settled') throw new Error(outcome.kind);
+      const told = outcome.departures.map(({ ref, original }) => [refs.get(ref)!, original] as const);
+      const names = new Set(told.map(([path]) => path));
+      // An empty list and null hold no field that could end.
+      if (on === 1) expect([...names].some((path) => path.startsWith('/box/m/'))).toBe(true);
+      expect(told).toEqual(before.filter(([path]) => names.has(path)));
+      run(form, write('', { z: [1], box: { on, m: value }, k: [8, 9] }));
+    }
+  });
 });
