@@ -1,9 +1,4 @@
-import { isDeepStrictEqual } from 'node:util';
-
-import {
-  copyEmptyRecord,
-  copyRecord,
-} from '../../../../../../__tests__/fixtures/captureForm';
+import { listRecordLeft } from '../../../../../../__tests__/fixtures/captureForm/listRecordLeft';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import { operate } from '../../operate';
 import { createEngineState } from './createEngineState';
@@ -44,7 +39,7 @@ export function stopClosedInputs({
       const left = stoppedAt
         ? [
             ...listValueDifferences(steady, stopped),
-            ...listRecordLeft(stopped),
+            ...listRecordLeft(stopped.state!).map((name) => 'record ' + name),
           ]
         : ['no stop at ' + calls[at]];
       if (left.length)
@@ -58,12 +53,4 @@ export function stopClosedInputs({
     }
   }
   return { stops, differences: [] };
-}
-
-/** List the members of the record that a closed input left filled. */
-function listRecordLeft({ state }: EngineState): string[] {
-  const empty = copyEmptyRecord(state!);
-  return Object.entries(copyRecord(state!)).flatMap(([name, held]) =>
-    isDeepStrictEqual(held, empty[name]) ? [] : ['record ' + name],
-  );
 }
