@@ -2,6 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { pickDifferent } from './pickDifferent';
 import type { InputReading } from './playForm';
 
 /** What `playForm` gives: the readings of a form, or the refusal of one that does not open. */
@@ -73,9 +74,9 @@ export function comparePlays(
         name,
         'input',
         at,
-        JSON.stringify(given[at]),
+        JSON.stringify(pickDifferent(given[at]!, wanted[at]!)),
         'for',
-        JSON.stringify(wanted[at]),
+        JSON.stringify(pickDifferent(wanted[at]!, given[at]!)),
       ].join(' '),
     );
   const failures = wanted.flatMap(({ failure }, index) =>

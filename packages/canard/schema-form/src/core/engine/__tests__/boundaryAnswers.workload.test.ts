@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
+import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readModelAnswers } from './fixtures/modelAnswers';
 
@@ -85,13 +86,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ref: 30,
   },
   'shared-02': {
-    array: 107,
+    array: 29,
     derivedContainer: 76,
     derivedItemRoot: 288,
     ref: 8,
-    virtualGroup: 65,
+    virtualGroup: 29,
   },
-  'shared-ref': { array: 1, virtualGroup: 1 },
   'snapshot-review': {
     array: 17,
   },
@@ -149,6 +149,35 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
       'inject/number/group/0/load',
       'prefix/old/group/0/load',
       'prefix/old/group/1/load',
+      'policy/target/group/none/0/load',
+      'policy/target/group/none/1/load',
+      'policy/target/group/true/0/load',
+      'policy/target/group/true/1/load',
+      'policy/holder/group/none/0/load',
+      'policy/holder/group/none/1/load',
+      'policy/holder/group/true/0/load',
+      'policy/holder/group/true/1/load',
+      'policy/sibling/group/none/0/load',
+      'policy/sibling/group/none/1/load',
+      'policy/sibling/group/true/0/load',
+      'policy/sibling/group/true/1/load',
+      'reason/key/group/0/load',
+      'reason/key/group/1/load',
+      'reason/flag/group/0/load',
+      'reason/flag/group/1/load',
+      'reason/array/group/0/load',
+      'reason/array/group/1/load',
+      'reason/sibling/group/0/load',
+      'reason/sibling/group/1/load',
+      'reason/default/group/0/load',
+      'reason/default/group/1/load',
+      'inject/target/group/0/load',
+      'prefix/default/group/0/load',
+      'prefix/default/group/1/load',
+      'prefix/key/group/0/load',
+      'prefix/key/group/1/load',
+      'prefix/flag/group/0/load',
+      'prefix/flag/group/1/load',
     ].map((name) => ['shared-02/' + name, 'input 0 /g']),
     ...[
       'inside/p/group/none/0/load',
@@ -156,7 +185,15 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
       'inside/t/group/none/0/load',
       'inside/f/group/none/0/load',
       'inside/f/group/holder/0/load',
+      'inside/p/group/target/0/load',
+      'inside/p/group/holder/0/load',
+      'inside/r/group/target/0/load',
+      'inside/r/group/holder/0/load',
+      'inside/t/group/target/0/load',
+      'inside/t/group/holder/0/load',
+      'inside/f/group/target/0/load',
     ].map((name) => ['shared-02/' + name, 'input 0 /a/g']),
+    ['shared-ref/limits/group', 'input 0 /g'],
   ]),
 };
 const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
@@ -196,4 +233,16 @@ it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
     ),
     refused: REFUSED[origin] ?? {},
   });
+});
+
+it('shows every virtual group as the values of its members and the other fields as the model answers', () => {
+  const groups = Object.keys(DEFERRED['shared-virtual-group']!);
+  const answers = ANSWERS.filter(({ name }) => groups.includes(String(name)));
+  expect(answers.length).toBe(groups.length);
+  expect(
+    answers.flatMap((answer) => {
+      const difference = findGroupDifference(answer);
+      return difference ? [`${answer.name} ${difference}`] : [];
+    }),
+  ).toEqual([]);
 });

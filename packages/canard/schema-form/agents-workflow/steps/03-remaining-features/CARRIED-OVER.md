@@ -24,6 +24,19 @@
 
 원인별 수와 재지 않은 것은 [측정](records/inputs/kinds-bearing/report.md)에 있습니다. 풀 리퀘스트 767에 든 커밋 `79903ae11`의 엔진으로 잰 수이므로 시작할 때 다시 잽니다.
 
+## 폼 전체를 보는 물음을 지웁니다
+
+객체와 배열을 함께 받는 필드와 가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.allowsSourceLayouts`). 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 잰 결과입니다. 이런 모양이 있는 서로 다른 폼은 484개이고, 거부하던 118개가 새로 열립니다.
+
+| 모양 | 새로 열린 폼 | 맞은 폼 |
+| --- | ---: | ---: |
+| 객체와 배열을 함께 받는 필드 | 84 | 83 |
+| 가상 그룹(구성원과 비교) | 34 | 34 |
+
+- 틀린 하나는 `recursive-positions/route-/r/0/0/v + 1-false`입니다. 배열에서 객체로 바뀌는 행을 지나 읽는 계산식입니다. 지금도 처리기나 `$ref`가 옆에 있으면 틀리며, [미룬 결함](KNOWN-DEFECTS.md)의 `mixed-position-formula`와 함께 봅니다.
+- 02에서 물음을 이렇게 바꾸지 않은 것은 가상 그룹 때문입니다. 그룹의 쓰기, 지우기, 길이 오류와 초기화가 없는데 그룹을 열면, 엔진이 하지 못하는 일을 이름으로 거부하지 못합니다. 그 동작을 먼저 만들고 물음을 지웁니다.
+- 물음을 지우면 `unrelatedDeclarations` 시험 둘에 남은 거부 목록도 비웁니다.
+
 ## 기능을 열 때 검사가 보지 못하는 것
 
 - 필드에 직접 적은 `unsetValue`는 조용히 무시됩니다. `f: {type:'object', properties:{x:{type:'number'}}, controls:{unsetValue:true}}`를 `{f:{x:1}}`로 열면 `f`를 비워야 하지만 `{x:1}`이 남습니다. 구현할 때까지 `controls.unsetValue`로 거부할지 정합니다. 조각에 적은 `unsetValue`와 `resetInteraction`은 각각 `controls.unsetValue`와 `controls.resetInteraction`으로 거부합니다. 두 제어 모두 조각을 담은 필드에 적용합니다. 객체의 조각에서 `unsetValue`가 실행되면 기본 선언의 필드까지 객체 전체를 비웁니다.
