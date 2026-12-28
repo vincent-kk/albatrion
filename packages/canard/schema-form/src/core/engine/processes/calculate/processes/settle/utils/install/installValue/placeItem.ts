@@ -26,6 +26,7 @@ export function placeItem(
   else if (writer === 'entry') storeHidden(state, item, value);
   else if (state.live[live])
     state.installValue[live](state, live, value, writer);
-  else parkValue(state, live, value, writer, true);
+  // What the field of the row keeps is not the value the rule gives.
+  else return parkValue(state, live, value, writer, true);
   listOpenRow(state, item);
 }

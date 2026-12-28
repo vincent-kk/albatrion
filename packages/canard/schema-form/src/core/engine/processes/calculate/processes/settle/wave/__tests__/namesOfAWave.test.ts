@@ -240,3 +240,21 @@ it('a rule gives no name of a piece that ended to a row that returns with its li
     b: { l: [{ p: 1, z: 1, r: 0 }] },
   });
 });
+
+/** The output is the answer of the Lean model. */
+it('a rule gives its value to a row that a piece had declared before', () => {
+  const inject = (value: unknown) => (value === 1 ? { '/l': [5, 6] } : undefined);
+  const root = openJointForm(
+    () =>
+      nodeFromJSONSchema({
+        jsonSchema: object(
+          { on: number, go: { ...number, controls: { inject } }, l: list() },
+          piece('/on === 1', { l: { items: number } }),
+        ) as any,
+        defaultValue: { on: 1, l: [4] },
+      }) as unknown as FieldNode,
+  );
+  root.find('/on')!.setValue(0);
+  root.find('/go')!.setValue(1);
+  expect(root.outputValue).toEqual({ on: 0, go: 1, l: [5, 6] });
+});
