@@ -22,6 +22,7 @@ Behavior files run by path after each edit, so each stays fast. Workload and sca
 2. Put a costly case in the workload or scaling file beside the behavior file. Keep all widths of a trend in the same scaling file. If the group file name is taken, name the distinct role before the group word.
 3. If the slow case asserts a value, cover that same assertion on a small form in behavior unless a behavior case already covers it.
 4. Move setup used by two group files of one base name to a fixture beside them (`fixtures/<name>.setup.ts` in the same `__tests__/`). Mock registrations (`vi.mock`, `vi.hoisted`) and variables a test reassigns stay in each test file.
+5. A test that walks a table of answers, such as `tools/model-scenes/answers.jsonl`, takes it in parts of a fixed number of forms with `divideForms` (`src/core/engine/__tests__/fixtures/divideForms.ts`) and closes with a test that every form was judged once. Each step adds forms to these tables: parts make a larger table more cases, where one case over the whole table grows until it exceeds the limit.
 
 ## How the field count is checked
 
