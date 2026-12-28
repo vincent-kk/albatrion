@@ -14,12 +14,24 @@ const CURRENT_SEGMENT_PREFIX = `${$.Separator}${$.Current}`;
  * Resolve an authored dependency or reference address against its host node.
  * @param basePath - Canonical address of the host node; the empty string is the root.
  * @param pointer - `@` (context), `#` (root), a `/`- or `#/`-prefixed absolute address, or relative steps made of `.`, `..` and names.
- * @returns A canonical address, with `@` returned unchanged. A parent step above the root stays at the root, and a trailing empty name is dropped only directly after an operator (`./`, `../`).
+ * @param aboveRoot - Control paths use `absent` to distinguish a relative climb past the root from the root itself.
+ * @returns The canonical address, `@` for context, or undefined for a missing ancestor in absent mode.
  */
-export const resolvePointer = (basePath: string, pointer: string): string => {
+export function resolvePointer(basePath: string, pointer: string): string;
+export function resolvePointer(
+  basePath: string,
+  pointer: string,
+  aboveRoot: 'absent',
+): string | undefined;
+export function resolvePointer(
+  basePath: string,
+  pointer: string,
+  aboveRoot?: 'absent',
+): string | undefined {
   if (pointer === $.Context) return $.Context;
   if (pointer === $.Fragment) return $.Root;
   if (pointer === $.Parent) {
+    if (aboveRoot && basePath === $.Root) return undefined;
     const end = basePath.lastIndexOf($.Separator);
     return end > 0 ? basePath.slice(0, end) : $.Root;
   }
@@ -37,8 +49,10 @@ export const resolvePointer = (basePath: string, pointer: string): string => {
     : [...parsePointerSegments(basePath)];
   for (let index = 0; index < parsed.segments.length; index++) {
     const segment = parsed.segments[index];
-    if (segment === PointerOperator.Parent) resolved.pop();
-    else if (segment !== PointerOperator.Current) {
+    if (segment === PointerOperator.Parent) {
+      if (aboveRoot && !parsed.isAbsolute && !resolved.length) return undefined;
+      resolved.pop();
+    } else if (segment !== PointerOperator.Current) {
       if (
         segment === $.Root &&
         index === parsed.segments.length - 1 &&
@@ -50,4 +64,4 @@ export const resolvePointer = (basePath: string, pointer: string): string => {
     }
   }
   return joinPointer(resolved);
-};
+}

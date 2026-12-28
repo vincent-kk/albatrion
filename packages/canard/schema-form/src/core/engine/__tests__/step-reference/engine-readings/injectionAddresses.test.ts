@@ -24,7 +24,7 @@ describe.each([
       { address: 'x', target: [...sourceSteps, 'x'] },
       { address: './x', target: [...sourceSteps, 'x'] },
       { address: '../x', target: [...parent, 'x'] },
-      { address: '../../../up', target: ['up'] },
+      { address: '../../../up', target: sourceSteps.length === 3 ? ['up'] : null },
       { address: '/x/y', target: ['x', 'y'] },
       { address: '/a/./b', target: ['a', 'b'] },
       { address: '@', target: undefined },
@@ -64,8 +64,8 @@ describe.each([
         });
         expect(reference.error).toBeUndefined();
         const outputs = [root.outputValue, reference.readings.get('')?.output];
-        if (target) {
-          const written = setValue(expected, target, replacement);
+        if (target !== undefined) {
+          const written = target ? setValue(expected, target, replacement) : expected;
           expect(outputs).toEqual([written, written]);
           expect(thrown).toBeUndefined();
           expect(reports).toEqual([]);

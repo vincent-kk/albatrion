@@ -42,25 +42,25 @@ export function readControlFacets(
   source?: Readonly<Record<string, unknown>>,
 ): ControlFacets {
   if (typeof schema !== 'object') return {};
-  const own: Readonly<Record<string, unknown>> = isPlainObject(schema.controls) ? schema.controls : {};
-  const nodeControls = isNodeScope ? own : {};
+  const own = isPlainObject(schema.controls) ? schema.controls : undefined;
+  const controls: Readonly<Record<string, unknown>> = own ?? {};
   const authored = source ?? own;
   const options = isPlainObject(schema.options) ? schema.options : {};
-  const derived = readControl(scope, own, authored, schemaPath, CONTROL_KEY.derived);
-  const inject = nodeControls.inject;
-  const watch = nodeControls.watch;
-  const flags = {
-    visible: readControl(scope, own, authored, schemaPath, CONTROL_KEY.visible),
-    readOnly: readControl(scope, own, authored, schemaPath, CONTROL_KEY.readOnly),
-    disabled: readControl(scope, own, authored, schemaPath, CONTROL_KEY.disabled),
+  const derived = authored && readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
+  const inject = isNodeScope ? controls.inject : undefined;
+  const watch = isNodeScope ? controls.watch : undefined;
+  const flags = authored && {
+    visible: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.visible),
+    readOnly: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.readOnly),
+    disabled: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.disabled),
   };
   return {
     ...(schema.readOnly === true && { readOnly: true }),
-    ...(Object.values(flags).some((flag) => flag !== undefined) && { flags }),
-    ...(own.default !== undefined ? { default: { value: own.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
+    ...(flags && Object.values(flags).some((flag) => flag !== undefined) && { flags }),
+    ...(controls.default !== undefined ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
-      : typeof own.derived === 'string' ? {
+      : typeof controls.derived === 'string' ? {
         derived: {
           isBlank: true,
           // A switch away from this declaration changes the observed formula even if the field already has a value.
@@ -77,7 +77,7 @@ export function readControlFacets(
     // A single string supplies no paths, just as in the effective schema's watchValues.
     ...(Array.isArray(watch) ? { watch: readExpressionReads(watch.map(String)) }
       : typeof watch === 'string' ? { watch: EMPTY_ARRAY } : {}),
-    ...(CONTROL_KEY.resetInteraction in nodeControls && { resetInteraction: readControl(scope, nodeControls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
+    ...(isNodeScope && authored && CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {
       inject: {
         schemaPath: getControlPath(schemaPath, 'inject'),

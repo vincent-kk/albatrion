@@ -2,7 +2,7 @@ import type { EdgeInput } from '../../../../../structures/contract/types/graphIn
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { compileField } from './compileField';
 import { createGraph } from './createGraph';
-import { readBindingDeclaration } from './readBindingDeclaration';
+import { readBindingKey } from './readBindingKey';
 
 /** Bind a recursive property to the one graph that expands its own declaration. */
 export function compilePropertyRegion(
@@ -14,12 +14,12 @@ export function compilePropertyRegion(
 ): string | undefined {
   units[0].graph.hasRecursiveLayout = true;
   const regions = (unit.graph.propertyRegions ??= new Map());
-  const authored = readBindingDeclaration(edge);
+  const binding = readBindingKey([edge]);
   const compiled = units.find(
     ({ isPropertyRegion, drafts }) =>
       isPropertyRegion &&
       drafts[0] &&
-      readBindingDeclaration(drafts[0].edge) === authored,
+      readBindingKey([drafts[0].edge]) === binding,
   );
   if (compiled) {
     regions.set(id, compiled.graph);
