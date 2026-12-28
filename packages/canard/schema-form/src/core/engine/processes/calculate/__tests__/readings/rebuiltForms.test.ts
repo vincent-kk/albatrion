@@ -19,6 +19,35 @@ type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps' | 'inject'>;
 
 /** Small forms, one per part of a form that is kept between inputs. */
 const FORMS: Record<string, Form> = {
+  'a condition in a row that comes into a hidden list with the object around it': {
+    schema: {
+      type: 'object',
+      properties: {
+        box: {
+          type: 'object',
+          properties: {
+            h: NUMBER,
+            rows: {
+              type: 'array',
+              controls: { active: '../h === 1' },
+              items: {
+                type: 'object',
+                properties: {
+                  h: NUMBER,
+                  x: { ...NUMBER, controls: { active: '../h === 1' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    initial: {},
+    steps: [
+      { merge: { box: { rows: [{ h: 1, x: 2 }] } } },
+      { set: [['box', 'h'], 1] },
+    ],
+  },
   'a condition that reads rows declared twice': {
     schema: {
       type: 'object',
