@@ -5,11 +5,16 @@ import type { FormerOutput } from '../../../../structures/state/types/formerOutp
 
 /**
  * Read how many rows the output of an array had before the input without the empty ones at its end, by the rule of
- * `omitTrailingEmptyArray`. The published array cannot tell: a consumer may have edited it.
- * @param former - What the twin of the array held before the input.
+ * `omitTrailingEmptyArray`. The published array cannot tell: a consumer may have edited it. The rows are counted for the
+ * first one who asks.
+ * @param former - What the twin of the array held before the input; keeps the number.
  * @returns The number of rows; 0 for a container that had no array.
  */
-export function readFormerEnd({ twin, places }: FormerOutput): number {
+export function readFormerEnd(former: FormerOutput): number {
+  return (former.end ??= countFormerRows(former));
+}
+/** Count from the end, past every row that was empty. */
+function countFormerRows({ twin, places }: FormerOutput): number {
   if (!isArray(twin)) return 0;
   let end = twin.length;
   while (end > 0) {

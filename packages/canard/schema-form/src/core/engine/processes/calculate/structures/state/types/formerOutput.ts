@@ -13,4 +13,6 @@ export interface FormerOutput {
    * places that are missing here still hold what they did. No map until a place is patched.
    */
   places: Map<string | number, unknown> | undefined;
+  /** How many rows a list showed without the empty ones at its end (`readFormerEnd`); undefined until somebody asks. */
+  end: number | undefined;
 }

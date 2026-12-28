@@ -17,12 +17,13 @@ import { readFormerEnd } from '../readFormerEnd';
 export function showsFormerRows(
   state: State,
   id: number,
-  { twin, places }: FormerOutput,
+  former: FormerOutput,
   wasWhole: boolean,
   output: unknown,
 ): boolean {
+  const { twin, places } = former;
   if (!isArray(twin) || !isArray(output)) return false;
-  const end = wasWhole ? twin.length : readFormerEnd({ twin, places });
+  const end = wasWhole ? twin.length : readFormerEnd(former);
   if (end !== output.length) return false;
   const isSameRow = (before: unknown, position: number): boolean =>
     isSamePlace(state, state.items[id]![position], before, output[position]);

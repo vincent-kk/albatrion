@@ -27,7 +27,10 @@ export function repairOutput(
   const twin = state.twin[id];
   let former: FormerOutput | undefined = state.formerOutputs.get(id);
   if (former === undefined)
-    state.formerOutputs.set(id, (former = { twin, places: undefined }));
+    state.formerOutputs.set(
+      id,
+      (former = { twin, places: undefined, end: undefined }),
+    );
   if (
     twin !== null &&
     children !== null &&
