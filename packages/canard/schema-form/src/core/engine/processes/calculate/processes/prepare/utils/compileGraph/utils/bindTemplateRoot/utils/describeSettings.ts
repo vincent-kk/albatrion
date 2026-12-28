@@ -19,29 +19,28 @@ export function describeSettings(
       ),
   );
   const holders = [...new Set(priorities.map(({ holder }) => holder))];
+  const places = holders.map((holder) => {
+    const peers = priorities.filter((priority) => priority.holder === holder);
+    return {
+      ranks: indexLists(peers.map(({ rank }) => rank)),
+      depths: indexLists(peers.map(({ referenceDepths }) => referenceDepths)),
+    };
+  });
   return ({ referencePriority }) => {
     if (!referencePriority) return 0;
     const { holder, rank, referenceDepths } = referencePriority;
-    const peers = priorities.filter((priority) => priority.holder === holder);
-    return [
-      holders.indexOf(holder),
-      findPlace(
-        rank,
-        peers.map((peer) => peer.rank),
-      ),
-      findPlace(
-        referenceDepths,
-        peers.map((peer) => peer.referenceDepths),
-      ),
-    ];
+    const at = holders.indexOf(holder);
+    const { ranks, depths } = places[at];
+    return [at, ranks.get(rank.join()), depths.get(referenceDepths.join())];
   };
 }
 
-/** Find the place of a list among the distinct ones in order. */
-const findPlace = (
-  list: readonly number[],
+/** Number the distinct lists in their order, by what is in them. */
+const indexLists = (
   lists: readonly (readonly number[])[],
-): number =>
-  [...new Map(lists.map((each) => [each.join(), each])).values()]
-    .sort(compareNumberLists)
-    .findIndex((each) => each.join() === list.join());
+): ReadonlyMap<string, number> =>
+  new Map(
+    [...new Map(lists.map((each) => [each.join(), each]))]
+      .sort(([, left], [, right]) => compareNumberLists(left, right))
+      .map(([text], index) => [text, index]),
+  );

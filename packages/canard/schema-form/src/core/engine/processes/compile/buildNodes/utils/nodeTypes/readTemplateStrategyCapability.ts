@@ -34,6 +34,9 @@ export function readTemplateStrategyCapability(
   rows: ReadonlyMap<number, BlueprintNode>,
 ): StrategyCapability {
   const { declarations, strategyCapability } = node;
+  // Rows that all publish the same need no proof of which of them can apply.
+  if ([...rows.values()].every((row) => row.strategyCapability === strategyCapability))
+    return strategyCapability;
   const prior: ReadonlyMap<string, boolean>[] = [];
   let range: StrategyCapability | undefined;
   for (const declaration of declarations) {
