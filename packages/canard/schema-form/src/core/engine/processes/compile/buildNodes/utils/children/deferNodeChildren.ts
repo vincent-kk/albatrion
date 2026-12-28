@@ -1,3 +1,4 @@
+import { BOUND_RANKS } from '../../../../../foundations/utils/ranks/boundRanks';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 
 /**
@@ -23,6 +24,7 @@ export function deferNodeChildren(
     itemCandidates: { get: () => layout?.itemCandidates },
     prefixItems: { get: () => layout?.prefixItems },
     prefixItemCandidates: { get: () => layout?.prefixItemCandidates },
+    [BOUND_RANKS]: { get: () => layout?.[BOUND_RANKS] },
     materializeChildren: {
       value() {
         if (layout) return;

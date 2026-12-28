@@ -91,6 +91,7 @@ export function allocateState(
     containerRevision: 0,
     operation: 0,
     freeRanges: new Map<Graph, number[]>(),
+    installedRanks: new WeakMap(),
     publishedCopies: new WeakMap(),
     solvedCopies: new WeakMap(),
     ownRecords: new WeakSet(),

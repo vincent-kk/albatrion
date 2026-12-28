@@ -77,12 +77,14 @@ export const populateSoleDeclaration = (
           order: [...declaration.order, 0, index],
           ...priority && inheritReferencePriority(priority),
         };
+        const inputs = [input];
         appendChildEntries(
+          context,
           node,
           name,
           path,
-          input.schemaPath,
-          build(context, [input], path),
+          inputs,
+          build(context, inputs, path),
         );
       }
       populateVirtualNodes(context, node);

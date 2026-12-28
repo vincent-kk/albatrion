@@ -23,11 +23,11 @@ export function reportEntry(
   { owner, source, place }: Pick<InjectionWrite, 'owner' | 'source' | 'place'>,
   report: HandlerReport,
 ): void {
-  const { rule, path } = source;
+  const { rule, rank, path } = source;
   const failures = (state.injections!.failures ??= new Map());
-  const key = `${owner}:${rule.rank}`;
+  const key = `${owner}:${rule.declaration.schemaPath}`;
   const known = failures.get(key);
   if (known && known.place <= place) return;
-  failures.set(key, { owner, rule, path, place, report });
+  failures.set(key, { owner, rule, rank, path, place, report });
   markReportSource(state, REPORT_SOURCE_INJECTION);
 }
