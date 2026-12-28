@@ -93,8 +93,6 @@ export interface GraphAdmission<T> {
   rootExternals?: Map<number, number>;
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
-  /** On the root: some template of the form has such an argument, so the readers of a list follow its rows. */
-  hasRecursiveReads?: true;
   /** Direct and selected decisions by host slot and authored identity. */
   siteGates?: Map<number, GateRegistry>;
   /** External coordinates whose decision belongs to an actual ancestor. */
