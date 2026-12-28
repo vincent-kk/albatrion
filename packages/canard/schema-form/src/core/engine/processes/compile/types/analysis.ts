@@ -95,9 +95,7 @@ export interface AnalysisContext {
   constructing: Map<string, string>;
   /** Variants of the shapes on a cycle of definitions, each of which was laid out once. */
   recurrentVariants?: Set<string>;
-  /** Recursive children may append templates after publication. */
-  hasRecursiveShapes?: true;
-  /** True after the cold graph and its static diagnostics have been published. */
+  /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
   discriminatorBranches?: Set<string>;

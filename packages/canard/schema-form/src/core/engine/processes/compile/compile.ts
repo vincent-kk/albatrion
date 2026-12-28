@@ -109,21 +109,12 @@ export const blueprint = (
     fragments: context.fragments,
     expressions,
   };
-  if (context.hasRecursiveShapes)
-    Object.defineProperties(result, {
-      nodes: { enumerable: true, get: () => context.nodes },
-      fragments: { enumerable: true, get: () => context.fragments },
-    });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,
     });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(context.capabilities);
-    if (!context.hasRecursiveShapes) {
-      Object.freeze(context.nodes);
-      Object.freeze(context.fragments);
-    }
     if (!context.capabilities.hasExpressions && !context.capabilities.hasWatch)
       Object.freeze(expressions);
     Object.freeze(result);

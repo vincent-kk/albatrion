@@ -168,6 +168,13 @@ export interface BlueprintNode {
   readonly childEntries: readonly BlueprintChildEntry[];
   /** Construct descendant templates when a recursive occurrence reaches this node. */
   readonly materializeChildren?: () => void;
+  /**
+   * Make this template again for its declarations with other gates or in another order, which its children inherit. The new template
+   * and what is built below it are ordinary members of the blueprint. Absent where the template has no child layout.
+   */
+  readonly rebind?: (
+    declarations: readonly PropertyDeclaration[],
+  ) => BlueprintNode;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**
