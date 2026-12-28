@@ -33,7 +33,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'controls.inject': 100,
   },
   'if-reading': {
-    'controls.inject': 128,
+    'controls.inject': 132,
     ref: 64,
   },
   'lifted-refusals': {
