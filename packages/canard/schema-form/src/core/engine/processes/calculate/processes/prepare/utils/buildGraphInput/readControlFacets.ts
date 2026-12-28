@@ -29,7 +29,6 @@ type ControlFacets = Pick<
  * @param scope - The build's caches
  * @param schema - The contribution's schema
  * @param schemaPath - The contribution's authored address
- * @param isNodeScope - Whether this declaration supplies node-only controls
  * @param source - The controls authored at `schemaPath` when `schema` is a reduced copy of them (a group element's);
  * absent when `schema` holds them
  * @returns The members, each absent when not authored
@@ -38,7 +37,6 @@ export function readControlFacets(
   scope: BuildScope,
   schema: BlueprintSchema,
   schemaPath: string,
-  isNodeScope: boolean,
   source?: Readonly<Record<string, unknown>>,
 ): ControlFacets {
   if (typeof schema !== 'object') return {};
@@ -47,8 +45,7 @@ export function readControlFacets(
   const authored = source ?? own;
   const options = isPlainObject(schema.options) ? schema.options : {};
   const derived = authored && readControl(scope, controls, authored, schemaPath, CONTROL_KEY.derived);
-  const inject = isNodeScope ? controls.inject : undefined;
-  const watch = isNodeScope ? controls.watch : undefined;
+  const { inject, watch } = controls;
   const flags = authored && {
     visible: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.visible),
     readOnly: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.readOnly),
@@ -77,7 +74,7 @@ export function readControlFacets(
     // A single string supplies no paths, just as in the effective schema's watchValues.
     ...(Array.isArray(watch) ? { watch: readExpressionReads(watch.map(String)) }
       : typeof watch === 'string' ? { watch: EMPTY_ARRAY } : {}),
-    ...(isNodeScope && authored && CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
+    ...(authored && CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {
       inject: {
         schemaPath: getControlPath(schemaPath, 'inject'),
