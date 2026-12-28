@@ -15,7 +15,6 @@ export function isReferenceEdge(
   parent: number,
   edge: EdgeInput,
 ): boolean {
-  if (edge.holder === undefined) return false;
   for (
     let index: CompileUnit | null = unit, parentOccurrence = parent;
     index !== null;
@@ -24,8 +23,10 @@ export function isReferenceEdge(
     for (let innerIndex = parentOccurrence; innerIndex >= 0; innerIndex = index.graph.parent[innerIndex]) {
       const ancestor = index.drafts[innerIndex].edge;
       if (
-        ancestor.holder === edge.holder &&
-        readBindingKey([ancestor]) === readBindingKey([edge])
+        ancestor === edge ||
+        (edge.holder !== undefined &&
+          ancestor.holder === edge.holder &&
+          readBindingKey([ancestor]) === readBindingKey([edge]))
       )
         return !unit.compilation.admission?.recursiveProperties || index === unit;
     }

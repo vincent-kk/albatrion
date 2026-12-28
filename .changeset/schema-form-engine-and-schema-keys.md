@@ -58,6 +58,8 @@ When you reuse a field with `$ref`, a single-valued setting beside the reference
 
 The form combines `presentation` one key at a time. A field with `presentation: { required: true }` beside a `$ref` keeps its target's `inputType`. For the same key, a setting beside the reference takes precedence over the target, an applied fragment takes precedence over the field, and later fragments win at the same rank. A key set to `undefined` inherits its value. When a fragment stops applying, its own keys disappear and earlier settings return. The form takes each `style`, `FieldInputProps` or `errorMessages` object as a whole. When overriding one of these objects, include every property you still need.
 
+An array can reuse an ancestor schema with a bare reference such as `items: { $ref: "#" }`. Compilation ends even when the reference has no other settings.
+
 Relative paths that climb past the form root have no value. Formulas, conditions, flags and `controls.watch` use the actual depth of each field, including each occurrence in a recursive form. An injection handler skips a write above the root and keeps its other writes. Use an absolute path when the root is the intended starting point.
 
 ```ts
