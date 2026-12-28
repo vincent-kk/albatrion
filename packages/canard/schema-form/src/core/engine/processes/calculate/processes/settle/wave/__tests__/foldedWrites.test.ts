@@ -179,3 +179,29 @@ describe('the requests of one wave', () => {
     expect(root.find('/rows')!.outputValue).toEqual(rows);
   });
 });
+
+/** `go` returns the entries at 1; the load data has `a` 2. */
+describe('a return that contains itself', () => {
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  it.each([
+    ['', { '/a': 3, '/t': cycle }],
+    [
+      ' and names a missing position first',
+      { '/rows/9/a': 3, '/a': 3, '/t': cycle },
+    ],
+  ])(
+    'is refused as a whole, also when an entry before is good%s',
+    (_, write) => {
+      const { root, output, error } = fireHandler(
+        { a: number, rows: list },
+        { a: 2, rows: [{ a: 1 }] },
+        write,
+      );
+      expect(error).toMatchObject({ code: FormErrorCode.ExpressionThrew });
+      expect(output).toEqual({ a: 2, rows: [{ a: 1 }] });
+      root.find('/go')!.setValue(0);
+      expect(root.find('/a')!.value).toBe(2);
+    },
+  );
+});
