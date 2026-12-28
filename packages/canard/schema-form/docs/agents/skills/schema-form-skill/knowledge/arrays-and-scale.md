@@ -77,6 +77,8 @@ A terminal array reads the whole value according to the array field's selected t
 
 ## Tuples
 
+In a recursive array, `prefixItems` and `items` can reference the same definition. Declare the rest on each array that accepts it. A nested array can have a different prefix length from its parent.
+
 ```typescript
 {
   type: 'array',

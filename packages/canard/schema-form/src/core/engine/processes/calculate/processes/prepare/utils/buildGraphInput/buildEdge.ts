@@ -12,7 +12,7 @@ import { collectFieldActives } from './collectFieldActives';
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
- * template, the parent's own declaration list): the layout of a declaration list is built once, so a recursive
+ * template at one position, the parent's own declaration list): the layout of a declaration list is built once, so a recursive
  * reference meets its pair's edge again. Its contributions are the child's own declarations (validation-only ones
  * left out) and what its parent addresses to it, in total order; its layout is read on first demand. When no
  * contribution carries a gate, the merge of its schema facets is made here, once, and kept on the edge.
@@ -49,6 +49,7 @@ export function buildEdge(
       ...(isConstant && { schema: mergeSelectedSchema(node, scope.blueprint.isAtomic, readOwnDeclarations(contributions), true) }),
     }),
     name: child.name,
+    ...(child.firstIndex !== undefined && { firstIndex: child.firstIndex }),
     kind: child.kind,
     shape: buildShape(node),
     contributions: Object.freeze(contributions),

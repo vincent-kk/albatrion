@@ -137,12 +137,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
       'input 1 Injection target missing at #/properties/go/controls/inject',
     ]),
   ),
-  'recursive-tuple-and-rest': {
-    'recursive-reads/tuple and rest are one definition, two rows at once':
-      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
-    'recursive-reads/tuple and rest are one definition, then another input':
-      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
-  },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },

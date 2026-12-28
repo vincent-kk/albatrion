@@ -31,7 +31,10 @@ export function compileItemTemplate(
   )
     return 'derivedItemRoot';
   const itemKey = unit.compilation.admission?.recursiveProperties
-    ? readBindingKey(candidates)
+    ? JSON.stringify([
+        readBindingKey(candidates),
+        candidates.map(({ firstIndex }) => firstIndex),
+      ])
     : undefined;
   const recursive = itemKey && readAncestorTemplate(unit, itemKey);
   if (recursive) {
@@ -60,7 +63,7 @@ export function compileItemTemplate(
 }
 
 /**
- * Find the nearest enclosing row with the same declarations.
+ * Find the nearest enclosing row with the same declarations and position domain.
  * @param unit - The template containing the list.
  * @param itemKey - The ordered binding key of the row to compile.
  * @returns The reusable row, or undefined for a new layout.

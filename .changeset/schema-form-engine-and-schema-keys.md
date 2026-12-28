@@ -60,6 +60,8 @@ The form combines `presentation` one key at a time. A field with `presentation: 
 
 Relative paths that climb past the form root have no value. Formulas, conditions, flags and `controls.watch` use the actual depth of each field, including each occurrence in a recursive form. An injection handler skips a write above the root and keeps its other writes. Use an absolute path when the root is the intended starting point.
 
+Recursive arrays can use the same `$ref` for a tuple position and the remaining items. Loading or writing nested rows respects each array’s own prefix length.
+
 ```ts
 // Before, a field directly under the root could reach a by climbing too far.
 const shown = { type: 'number', default: 7, controls: { active: '../../a === 1' } };

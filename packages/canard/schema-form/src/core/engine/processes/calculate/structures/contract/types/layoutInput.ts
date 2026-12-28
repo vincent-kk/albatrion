@@ -16,6 +16,8 @@ export interface EdgeInput {
   readonly authored: AuthoredEdge;
   /** Property name, item position, or group name. */
   readonly name: string | number;
+  /** An array host can supply entries at this prefix index or from this rest index onward. */
+  readonly firstIndex?: number;
   /** How the edge joins host and child. */
   readonly kind: 'property' | 'item' | 'prefix' | 'virtual';
   /** Storage identity. */
