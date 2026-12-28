@@ -30,7 +30,7 @@ export function compileItemTemplate(
     })
   )
     return 'derivedItemRoot';
-  const itemKey = unit.ungatedReferences
+  const itemKey = unit.compilation.admission?.recursiveProperties
     ? readBindingKey(candidates)
     : undefined;
   const recursive = itemKey && readAncestorTemplate(unit, itemKey);

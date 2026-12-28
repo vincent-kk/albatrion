@@ -7,7 +7,7 @@ import {
   K_NULL,
   K_OBJECT,
 } from '../../../../../structures/contract/utils/kinds/kindBits';
-import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF, VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 
 const CONTAINERS = K_OBJECT | K_ARRAY;
@@ -19,14 +19,25 @@ const CONTAINERS = K_OBJECT | K_ARRAY;
  */
 export function bindSourceRoutes(unit: CompileUnit): string | undefined {
   const { graph, compilation, drafts } = unit;
+  const { sourceLimits } = compilation;
+  if (sourceLimits && graph.keyAddresses?.size) sourceLimits.hasKeyRead = true;
   const count = drafts.length;
   for (let local = 0; local < count; local++) {
     if (graph.kind[local] === LEAF) continue;
+    if (sourceLimits) {
+      if (graph.kind[local] === VIRTUAL) sourceLimits.hasVirtualGroup = true;
+      if (graph.defaults[local] !== undefined) sourceLimits.hasContainerDefault = true;
+    }
     const mask = readPossibleKinds(graph, local);
     const isMixed =
       !graph.selections?.has(local) && (mask & CONTAINERS) === CONTAINERS;
     if (!isMixed && (mask & K_NULL) === 0) continue;
     if (isMixed && unit.inRecursiveRegion) return SCHEMA_TYPE_ARRAY;
+    if (isMixed && sourceLimits) {
+      const template = graph.template[local];
+      if (graph.prefix[local]?.length || (template && !template.isUndeclared))
+        sourceLimits.hasMixedRows = true;
+    }
     compilation.root.graph.hasSourceDependentLayout = true;
     (graph.sourceRoutes ??= new Map()).set(local, { isMixed });
   }

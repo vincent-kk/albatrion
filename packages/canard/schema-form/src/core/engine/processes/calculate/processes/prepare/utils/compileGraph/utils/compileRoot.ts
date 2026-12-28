@@ -1,3 +1,4 @@
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
@@ -9,7 +10,7 @@ import type {
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import {
   REFUSAL_CONTROLS_INJECT,
-  REFUSAL_RECURSIVE_REFERENCE,
+  REFUSAL_VIRTUAL_GROUP,
 } from '../../../constants/compileRefusal';
 import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
@@ -22,7 +23,6 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
-import { hasUnsupportedReferenceRules } from './hasUnsupportedReferenceRules';
 import { markArraysBelow } from './markArraysBelow';
 
 /**
@@ -49,6 +49,7 @@ export function compileRoot(
     holders: [],
     compilation: {
       admission,
+      sourceLimits: ungatedReferences && !admission.recursiveProperties ? {} : undefined,
       get root() {
         return root;
       },
@@ -98,8 +99,11 @@ export function compileRoot(
     )
   )
     return REFUSAL_CONTROLS_INJECT;
-  if (ungatedReferences && hasUnsupportedReferenceRules(units))
-    return REFUSAL_RECURSIVE_REFERENCE;
+  const limits = root.compilation.sourceLimits;
+  if (limits && (limits.hasContainerDefault || limits.hasKeyRead)) {
+    if (limits.hasMixedRows) return SCHEMA_TYPE_ARRAY;
+    if (limits.hasVirtualGroup) return REFUSAL_VIRTUAL_GROUP;
+  }
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

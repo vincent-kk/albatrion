@@ -22,10 +22,24 @@ export interface Admission {
   readonly recursiveProperties?: ReadonlySet<string>;
 }
 
+/** Interactions that cannot publish every child in a fixed finite reference layout. */
+export interface SourceLimits {
+  /** A non-leaf field supplies a fixed default. */
+  hasContainerDefault?: boolean;
+  /** An argument reads an undeclared key. */
+  hasKeyRead?: boolean;
+  /** A mixed container carries row lifetimes when it changes shape. */
+  hasMixedRows?: boolean;
+  /** A source-less group would publish an additional own value. */
+  hasVirtualGroup?: boolean;
+}
+
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
 export interface ReadCompilation {
   /** Undefined when ordinary compilation needs no exceptions. */
   readonly admission?: Admission;
+  /** Shared only by the units of a finite reference form with source layouts. */
+  readonly sourceLimits?: SourceLimits;
   /** The root unit owns the graph used by absolute addresses. */
   readonly root: CompileUnit;
   /** One cell coordinate per declaring template and canonical address. */

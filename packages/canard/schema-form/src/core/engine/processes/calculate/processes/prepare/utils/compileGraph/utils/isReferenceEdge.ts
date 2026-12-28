@@ -23,7 +23,7 @@ export function isReferenceEdge(
     for (let innerIndex = parentOccurrence; innerIndex >= 0; innerIndex = index.graph.parent[innerIndex]) {
       const ancestor = index.drafts[innerIndex].edge;
       if (ancestor.shape === edge.shape && ancestor.layout() === edge.layout())
-        return !unit.ungatedReferences || index === unit;
+        return !unit.compilation.admission?.recursiveProperties || index === unit;
     }
   return false;
 }

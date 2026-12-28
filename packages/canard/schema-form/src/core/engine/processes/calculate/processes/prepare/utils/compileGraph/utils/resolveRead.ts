@@ -83,7 +83,7 @@ export function resolveRead(
   if (at >= 0 && readGate) at = owner.graph.ownGate[at];
   if (at < 0) return REFUSAL_DEPENDENCY;
   if (owner === unit) return at;
-  if (unit.ungatedReferences && READ_INPUT_CLIMB_STEPS_KEY in read)
+  if (unit.compilation.admission?.recursiveProperties && READ_INPUT_CLIMB_STEPS_KEY in read)
     return bindRecursiveRead(unit, { host, read });
   return bindOuterRead(unit, owner, at, isAbsolute);
 }

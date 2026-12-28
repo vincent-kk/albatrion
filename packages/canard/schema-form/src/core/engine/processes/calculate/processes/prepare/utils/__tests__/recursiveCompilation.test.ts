@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { CompileUnit } from '../../types/compileUnit';
+import * as outer from '../compileGraph/utils/resolveRead/utils/bindOuterRead';
 import * as origins from '../compileGraph/utils/resolveRead/utils/listReadOrigins';
 import * as parents from '../compileGraph/utils/resolveRead/utils/indexParents';
 import * as relative from '../compileGraph/utils/resolveRead/utils/resolveRelativeCells';
@@ -54,22 +54,10 @@ it('shares the reverse index and each route across sibling readers of two recurs
   expect(maps[2]).not.toBe(maps[0]);
 });
 
-it('does not look for the root again or index parents for a finite reference', () => {
+it('binds finite external reads directly without resolving recursive routes or indexing parents', () => {
   const index = vi.spyOn(parents, 'indexParents');
-  let climbs = 0;
-  const track = (unit: CompileUnit): CompileUnit =>
-    new Proxy(unit, {
-      get(target, key) {
-        if (key !== 'parent') return Reflect.get(target, key);
-        if (!target.parent) return null;
-        climbs++;
-        return track(target.parent);
-      },
-    });
-  const resolve = relative.resolveRelativeCells;
-  const routes = vi
-    .spyOn(relative, 'resolveRelativeCells')
-    .mockImplementation((unit, read) => resolve(track(unit), read));
+  const routes = vi.spyOn(relative, 'resolveRelativeCells');
+  const direct = vi.spyOn(outer, 'bindOuterRead');
   const fields = {
     x: number,
     d: { ...number, controls: { derived: '../../../x + 1' } },
@@ -95,7 +83,7 @@ it('does not look for the root again or index parents for a finite reference', (
   });
   expect(root.find('/sub/0/d')!.value).toBe(2);
   expect(root.find('/sub/0/sub/0/d')!.value).toBe(5);
-  expect(routes).toHaveBeenCalledTimes(2);
+  expect(direct).toHaveBeenCalledTimes(2);
+  expect(routes).not.toHaveBeenCalled();
   expect(index).not.toHaveBeenCalled();
-  expect(climbs).toBe(0);
 });
