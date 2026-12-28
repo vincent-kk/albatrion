@@ -26,7 +26,7 @@ export type Portion =
   | {
       /** An object. */
       readonly kind: 'object';
-      /** The keys the object owns itself; undefined when it has no source. */
+      /** The keys the object owns itself, a record of `ownRecords`; undefined when it has no source. */
       readonly own: Readonly<Record<string, unknown>> | undefined;
       /** The originals of its fields by name. */
       readonly fields: ReadonlyMap<string, Portion>;
