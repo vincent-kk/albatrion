@@ -46,6 +46,8 @@ export interface ReadCompilation {
   readonly root: CompileUnit;
   /** One cell coordinate per declaring template and canonical address. */
   readonly cellsByAddress: Map<Graph, Map<string, number>>;
+  /** Property groups interned before descent so a back edge can link to a graph still being built. */
+  regionsByBinding?: Map<string, Graph>;
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
   parents?: ReadonlyMap<Graph, readonly Place[]>;
   /** Sibling formulas share their remaining climb and descent. Only the selected route tables survive binding. */
@@ -95,10 +97,11 @@ export interface CompileUnit {
   readonly compilation: ReadCompilation;
 }
 
-/** An array field compiled in a unit whose item and prefix templates are compiled after it. */
+/** Deferred array templates or a recursive property, with its complete ordered group of owners. */
 export type PendingArray = readonly [
   unit: CompileUnit,
   id: number,
   edge: EdgeInput,
-  layout?: readonly EdgeInput[] | true,
+  owners?: readonly EdgeInput[],
+  isPropertyRegion?: true,
 ];

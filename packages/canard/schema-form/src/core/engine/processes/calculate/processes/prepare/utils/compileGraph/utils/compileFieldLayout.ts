@@ -32,7 +32,7 @@ export function compileFieldLayout(
   if (graph.kind[id] === ARRAY && (graph.accept[id] & K_OBJECT) !== 0)
     graph.childByKey[id] = new Map();
   if (isPropertyShell && graph.kind[id] === OBJECT) {
-    pending.push([unit, id, edge, true]);
+    pending.push([unit, id, edge, [edge], true]);
     return undefined;
   }
   if (

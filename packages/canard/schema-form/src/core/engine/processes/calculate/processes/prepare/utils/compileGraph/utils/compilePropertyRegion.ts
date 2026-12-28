@@ -4,35 +4,39 @@ import { compileField } from './compileField';
 import { createGraph } from './createGraph';
 import { readBindingKey } from './readBindingKey';
 
-/** Bind a recursive property to the one graph that expands its own declaration. */
+/**
+ * Reserve a graph before expanding its ordered group, including any back edge to itself.
+ * @param unit - Enclosing unit at the first or a subsequent use.
+ * @param id - Object slot reserved for the group.
+ * @param owners - Every object owner at the address, in candidate order.
+ * @param units - Compilation order, with the root first.
+ * @param pending - Queue for arrays and regions below the group.
+ * @returns The first unsupported feature, or undefined when linked.
+ */
 export function compilePropertyRegion(
   unit: CompileUnit,
   id: number,
-  edge: EdgeInput,
+  owners: readonly EdgeInput[],
   units: CompileUnit[],
   pending: PendingArray[],
 ): string | undefined {
   units[0].graph.hasRecursiveLayout = true;
   const regions = (unit.graph.propertyRegions ??= new Map());
-  const binding = readBindingKey([edge]);
-  const compiled = units.find(
-    ({ isPropertyRegion, drafts }) =>
-      isPropertyRegion &&
-      drafts[0] &&
-      readBindingKey([drafts[0].edge]) === binding,
-  );
+  const edge = owners[0];
+  const binding = JSON.stringify([unit.graph.kind[id], edge.name, readBindingKey(owners)]);
+  const registry = (unit.compilation.regionsByBinding ??= new Map());
+  const compiled = registry.get(binding);
   if (compiled) {
-    regions.set(id, compiled.graph);
+    regions.set(id, compiled);
     return undefined;
   }
   const graph = createGraph();
   graph.level = unit.graph.level + 1;
   const region: CompileUnit = {
-    ...unit,
+    directGates: unit.directGates,
+    compareContributions: unit.compareContributions,
+    compilation: unit.compilation,
     graph,
-    selectionCandidates: undefined,
-    itemKey: undefined,
-    isRecursive: undefined,
     parent: unit,
     array: unit.graph.parent[id],
     isPropertyRegion: true,
@@ -41,6 +45,7 @@ export function compilePropertyRegion(
     sites: new Map(),
   };
   units.push(region);
+  registry.set(binding, graph);
   regions.set(id, graph);
-  return compileField(region, edge, -1, undefined, pending);
+  return compileField(region, edge, -1, undefined, pending, owners);
 }

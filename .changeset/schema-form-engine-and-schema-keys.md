@@ -62,6 +62,8 @@ Relative paths that climb past the form root have no value. Formulas, conditions
 
 Recursive arrays can use the same `$ref` for a tuple position and the remaining items. Loading or writing nested rows respects each array’s own prefix length.
 
+An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
+
 ```ts
 // Before, a field directly under the root could reach a by climbing too far.
 const shown = { type: 'number', default: 7, controls: { active: '../../a === 1' } };

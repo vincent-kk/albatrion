@@ -45,7 +45,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
-    ref: 1,
     virtualGroup: 2,
   },
   'position-laws': {
@@ -67,9 +66,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'recursive-reads': {
     array: 2,
     dependency: 44,
-  },
-  'region-keys': {
-    ref: 1,
   },
   'review-judge': {
     'controls.inject': 24,

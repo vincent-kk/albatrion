@@ -19,10 +19,10 @@ export function compileTemplates(
   units: CompileUnit[],
   pending: PendingArray[],
 ): string | undefined {
-  const [unit, id, edge, declaration] = entry;
-  if (declaration === true)
-    return compilePropertyRegion(unit, id, edge, units, pending);
-  const layout = readItemCandidates(declaration ?? [edge]);
+  const [unit, id, edge, owners = [edge], isPropertyRegion] = entry;
+  if (isPropertyRegion)
+    return compilePropertyRegion(unit, id, owners, units, pending);
+  const layout = readItemCandidates(owners);
   if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
     return 'arrayProperties';
   const prefix: CompileUnit[] = [];
