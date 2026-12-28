@@ -18,6 +18,7 @@ import { applySchemaContribution } from '../apply/applySchemaContribution';
 import { finalizeEffectiveSchema } from '../finalize/finalizeEffectiveSchema';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';
 import { applyReferenceSettingHints } from './applyReferenceSettingHints';
+import { mergePresentation } from './mergePresentation';
 import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
 
 /**
@@ -26,6 +27,7 @@ import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
  * @param declarations - Applicable contributions already in total order.
  * @param options - Error collection and atomic group-merge policy.
  * @param hasStaticTypeAnchor - Whether the node's analyzed types are the field's starting restriction.
+ * @param schemas - Earlier results for this node and policy that can share presentation hints.
  * @returns Owned result envelope, frozen in development; a contributing false schema forbids values.
  */
 export const mergeSchemaContributions = (
@@ -33,6 +35,7 @@ export const mergeSchemaContributions = (
   declarations: readonly PropertyDeclaration[],
   options: EffectiveSchemaOptions,
   hasStaticTypeAnchor = true,
+  schemas?: ReadonlyMap<string, EffectiveSchema>,
 ): EffectiveSchema => {
   const single = mergeSingleStaticContribution(node, declarations, options);
   if (single !== undefined) return single;
@@ -61,6 +64,8 @@ export const mergeSchemaContributions = (
   }
   if (declarations.length > 1) {
     const ordered = orderReferenceSettings(declarations, declaration => declaration[REFERENCE_SETTING_PRIORITY]);
+    if (state.hasMultiplePresentations)
+      state.schema.presentation = mergePresentation(ordered, schemas);
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
   }
   return finalizeEffectiveSchema(state, node, !hasStaticTypeAnchor);

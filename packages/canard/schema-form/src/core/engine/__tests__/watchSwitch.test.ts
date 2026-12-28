@@ -27,6 +27,7 @@ function mount(first: string[], second: string[], b: number): FieldNode {
   return root;
 }
 
+// DECISIONS.md, "watch" list changes (Vincent, 12-28): switching paths alone preserves manual edits.
 it.each([
   { first: ['/a'], second: ['/b'], b: 2 },
   { first: ['/a'], second: ['/b'], b: 1 },

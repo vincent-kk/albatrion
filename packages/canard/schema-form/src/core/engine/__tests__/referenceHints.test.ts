@@ -44,11 +44,79 @@ it('selects hints by setting and intersects constraints', () => {
     });
 });
 
-it('takes presentation as one value, including keys unique to the use', () => {
+it('keeps distinct presentation keys and resolves conflicts at the use', () => {
   const target = { presentation: { inputType: 'target', required: true } };
   const local = { presentation: { inputType: 'local', controlled: true } };
   for (const node of mount(target, local))
-    expect(node.jsonSchema).toHaveProperty('presentation', local.presentation);
+    expect(node.jsonSchema).toHaveProperty('presentation', {
+      inputType: 'local', required: true, controlled: true,
+    });
+});
+
+it('keeps target keys omitted with undefined and takes a supplied object whole', () => {
+  const inherited = { inputType: 'target', required: false, extension: 'kept' };
+  const target = {
+    presentation: {
+      ...inherited, style: { color: 'red' }, FieldInputProps: { a: 1 }, errorMessages: { a: 'A' },
+    },
+  };
+  const overrides = {
+    style: { width: 2 }, FieldInputProps: { b: 2, a: undefined }, errorMessages: { b: 'B' },
+  };
+  const local = { presentation: { inputType: undefined, required: undefined, ...overrides } };
+  for (const node of mount(target, local)) {
+    const { presentation } = node.jsonSchema as { presentation: typeof overrides };
+    expect(presentation).toStrictEqual({ ...inherited, ...overrides });
+    expect(presentation.style).toBe(overrides.style);
+    expect(presentation.FieldInputProps).toBe(overrides.FieldInputProps);
+    expect(presentation.errorMessages).toBe(overrides.errorMessages);
+    expect(Object.isFrozen(presentation)).toBe(true);
+    expect(Object.isFrozen(overrides.style)).toBe(false);
+  }
+});
+
+it('retains the input type when a reference supplies only required', () => {
+  const target = { presentation: { inputType: 'target' } };
+  for (const node of mount(target, { presentation: { required: true } }))
+    expect(node.jsonSchema).toHaveProperty('presentation', { inputType: 'target', required: true });
+});
+
+it('borrows the sole supplier even when the other group contains only undefined', () => {
+  const given = { presentation: { inputType: 'given' } };
+  const absent = { presentation: { inputType: undefined } };
+  for (const node of [...mount(given, absent), ...mount(absent, given)]) {
+    const { presentation } = node.jsonSchema as { presentation: unknown };
+    expect(presentation).toBe(given.presentation);
+  }
+});
+
+it('resolves every key across a chain without forwarding discarded nested props', () => {
+  const middle = { placeholder: 'middle' };
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      $defs: {
+        base: {
+          type: 'string',
+          presentation: { inputType: 'base', label: 'base', FieldInputProps: { color: 'red' } },
+        },
+        next: {
+          $ref: '#/$defs/base',
+          presentation: { inputType: 'middle', required: true, FieldInputProps: middle },
+        },
+      },
+      properties: {
+        field: {
+          presentation: { inputType: 'local', required: false, FieldInputProps: undefined },
+          $ref: '#/$defs/next',
+        },
+      },
+    } as AuthoredSchema,
+  }) as FieldNode;
+  const field = root.find('/field')!;
+  expect(field.jsonSchema).toHaveProperty('presentation', {
+    inputType: 'local', label: 'base', required: false, FieldInputProps: middle,
+  });
 });
 
 it('keeps a presentation through an undefined setting on either side', () => {
