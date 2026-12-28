@@ -17,9 +17,9 @@ export const getWatchDeliveryPaths = <Self extends FieldNodeRecord<Self>>(
   const watch = readValidatedControls(schema)?.watch;
   if (!isArray(watch)) return EMPTY_ARRAY;
   const paths: string[] = [];
-  for (const path of watch)
-    paths.push(
-      getStateDependencyPlan(node.runtime, node.path, path, node).path,
-    );
+  for (const dependency of watch) {
+    const plan = getStateDependencyPlan(node.runtime, node.path, dependency, node);
+    if (plan) paths.push(plan.path);
+  }
   return paths;
 };

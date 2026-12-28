@@ -4,6 +4,8 @@
 
 ## ArrayNode Mutations
 
+Use `items: { $ref: "#" }` to give each row the root schema. A nested list creates rows only for its actual items.
+
 Obtain a candidate via `formRef.current?.findNode('/items')` and narrow it with `isArrayNode`, or receive the required `node` inside a `FieldInput` and narrow its kind. Methods: `push`, `pop`, `update`, `remove`, `insert`, `clear` (shapes in `dist/*.d.ts`). Behavior the signatures do not show:
 
 - `push(value?)` returns the array **length after the push** (a number, synchronously), not the new item's index. It is never refused: `maxItems` and `items: false` do not stop it, and validation reports the violation.

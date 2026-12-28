@@ -29,7 +29,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'gate-review': {
     addressedControl: 18,
-    ref: 13,
     union: 6,
   },
   'give-list': {
@@ -41,7 +40,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'lifted-refusals': {
     'controls.inject': 30,
-    ref: 6,
+    ref: 5,
   },
   'overlay-02': {
     array: 2,
@@ -49,14 +48,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
-    ref: 15,
+    ref: 1,
     virtualGroup: 2,
   },
   'position-laws': {
     array: 6,
     'controls.inject': 1,
     'options.terminal': 16,
-    ref: 6,
   },
   'position-ownership': {
     array: 30,
@@ -70,19 +68,34 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 4,
   },
   'recursive-reads': {
-    'controls.inject': 5,
-    ref: 39,
+    array: 2,
+    dependency: 44,
+  },
+  'region-keys': {
+    ref: 1,
+  },
+  'review-shared-ref': {
+    array: 67,
+    dependency: 2,
+    derivedContainer: 13,
+    derivedItemRoot: 91,
   },
   'review-judge': {
     'controls.inject': 24,
     ref: 6,
   },
-  'reference-settings': {
-    ref: 11,
-  },
   'row-law': {
     'controls.inject': 167,
   },
+  'shared-02': {
+    array: 104,
+    'controls.inject': 12,
+    derivedContainer: 73,
+    derivedItemRoot: 288,
+    ref: 8,
+    virtualGroup: 62,
+  },
+  'shared-ref': { array: 1, virtualGroup: 1 },
   'snapshot-review': {
     array: 17,
   },
@@ -122,6 +135,33 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },
+  'shared-virtual-group': Object.fromEntries([
+    ...[
+      'policy/plain/group/none/0/load',
+      'policy/plain/group/none/1/load',
+      'policy/plain/group/true/0/load',
+      'policy/plain/group/true/1/load',
+      'policy/recursive/group/none/0/load',
+      'policy/recursive/group/none/1/load',
+      'policy/recursive/group/true/0/load',
+      'policy/recursive/group/true/1/load',
+      'reason/scalar/group/0/load',
+      'reason/scalar/group/1/load',
+      'reason/blank/group/0/load',
+      'reason/blank/group/1/load',
+      'inject/none/group/0/load',
+      'inject/number/group/0/load',
+      'prefix/old/group/0/load',
+      'prefix/old/group/1/load',
+    ].map((name) => ['shared-02/' + name, 'input 0 /g']),
+    ...[
+      'inside/p/group/none/0/load',
+      'inside/r/group/none/0/load',
+      'inside/t/group/none/0/load',
+      'inside/f/group/none/0/load',
+      'inside/f/group/holder/0/load',
+    ].map((name) => ['shared-02/' + name, 'input 0 /a/g']),
+  ]),
 };
 const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
 

@@ -71,13 +71,13 @@ export function compileField(
   if (edge.kind === NODE_TYPE_VIRTUAL) return compileVirtualField(unit, edge, parent);
   const isPropertyShell =
     parent >= 0 &&
-    unit.recursiveProperties?.has(readBindingDeclaration(edge)) === true;
+    unit.compilation.admission?.recursiveProperties?.has(readBindingDeclaration(edge)) === true;
   const feature = readBindingFeature(unit, edge, parent, isPropertyShell);
   if (feature) return feature;
   const facets = selectFacets(edge.contributions);
   const solved = solveKinds(facets, edge.shape.kinds);
   if (solved.conflict) return REFUSAL_TYPE_CONFLICT;
-  const bits = readKindBits(solved.kinds, unit.fixedInjections);
+  const bits = readKindBits(solved.kinds, unit.compilation.admission?.allowsSourceLayouts);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
   const kind =

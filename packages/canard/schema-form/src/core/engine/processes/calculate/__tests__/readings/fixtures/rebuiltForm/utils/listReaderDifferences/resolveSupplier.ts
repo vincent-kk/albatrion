@@ -1,3 +1,4 @@
+import { ABSENT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { RecursiveRead } from '../../../../../../structures/graph/types/recursiveRead';
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveCell } from '../resolveCell';
@@ -18,12 +19,11 @@ export function resolveSupplier(
 ): number {
   let start = 'fromRoot' in read ? 0 : map[host]!;
   if ('climbSteps' in read)
-    for (
-      let level = 0;
-      level < read.climbSteps && state.parent[start]! >= 0;
-      level++
-    )
+    for (let level = 0; level < read.climbSteps; level++) {
+      if (state.parent[start]! < 0)
+        return map.find((id) => state.kind[id] === ABSENT) ?? -1;
       start = state.parent[start]!;
+    }
   const path = read.steps.map((step) =>
     Number.isSafeInteger(Number(step)) &&
     Number(step) >= 0 &&

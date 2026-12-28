@@ -101,12 +101,14 @@ const JUDGED_BY_WAVES = [
   'recreates both ownership trees when their container type changes',
 ];
 /**
- * The cases whose field selects its own type. Such an input does not settle and is discarded whole, so a form does not
+ * A self-typing field or unbounded recursive object can prevent settlement. The input is discarded whole, so a form does not
  * open with it and a write leaves the form as it was. The value tells which histories end with one.
  */
 const DISCARDED: Readonly<
   Record<string, (history: readonly Operation[]) => boolean>
 > = {
+  // DECISIONS.md: a recursive object without an exit exhausts the structure limit on load.
+  'charges repeated recursive shape demand to the active declaration': () => true,
   'a typing selector reads the current formula result': (history) =>
     history.length === 2 || readLoaded(history, 'a') === 2,
   'narrows its own target while another target stays inactive with p declared first':
@@ -130,6 +132,10 @@ const THROWS_NOTHING =
 const DECIDED_OUTPUTS: Readonly<
   Record<string, Readonly<Record<number, unknown>>>
 > = {
+  // DECISIONS.md: only the winning watch list is observed. An inactive fragment supplies no list.
+  'ignores an array watch from an inactive fragment': {
+    3: { source: 'source', watched: 2, value: 'manual' },
+  },
   // A shown object without a value has none to show, whatever its omitEmpty says, and a vacant position is undefined.
   'composes empty containers without erasing the source presence of a supplied object':
     {

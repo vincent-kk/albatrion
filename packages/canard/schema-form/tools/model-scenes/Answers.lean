@@ -69,7 +69,7 @@ def locate (s : String) : Option Nat × Addr :=
   let down := (parts.filter fun x => x ≠ "." && x ≠ "..").map step
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
-/-- Above the root the model reads nothing. The product stops at the root (see OPEN-QUESTIONS.md). -/
+/-- A relative reference above the root has no value. -/
 def resolve (s : String) (p : Addr) : Option Addr :=
   match locate s with
   | (none,q) => some q

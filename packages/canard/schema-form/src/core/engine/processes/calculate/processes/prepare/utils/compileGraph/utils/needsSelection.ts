@@ -7,6 +7,7 @@ import type { EdgeInput } from '../../../../../structures/contract/types/graphIn
 import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { inheritsSelectedGate } from './inheritsSelectedGate';
+import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
 /**
  * Tell whether an address needs selected facts for fragment or alternative candidates.
@@ -22,9 +23,14 @@ export function needsSelection(
 ): boolean {
   if (candidates.length !== 1) return true;
   const { contributions, holder } = candidates[0];
-  // A holder and its referent already share a fixed binding. A fragment adds its own candidates.
-  if (unit.ungatedReferences && holder !== undefined)
-    return contributions.some((item) => item.inFragment);
+  if (holder !== undefined) {
+    let flags = 0;
+    for (const contribution of contributions) {
+      if (contribution.gates.length || contribution.inFragment) return true;
+      if (contribution.flags) flags++;
+    }
+    return flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null);
+  }
   if (contributions.length !== 1) return true;
   const [contribution] = contributions;
   if (

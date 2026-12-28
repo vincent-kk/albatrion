@@ -44,7 +44,8 @@ function readShownList(state: State, id: number): unknown {
 function listReads(state: State, map: readonly number[], id: number): number[] {
   const local = state.local[id]!;
   const graph = state.template[id]!;
-  if (!graph.selectedRules?.has(local))
+  // A selected flag has its own fixed argument list. Only a leaf chooses among formulas.
+  if (state.kind[id] !== LEAF || !graph.selectedRules?.has(local))
     return graph.reads[local]!.map((read) => map[read]!);
   const facts = state.solved[map[state.selectionAt[id]!.occurrence]!];
   const chosen = isPlainObject(facts)

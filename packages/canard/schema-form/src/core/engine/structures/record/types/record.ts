@@ -138,9 +138,10 @@ export interface FieldNodeRecord<Self> {
   /** Resolved syntax of this host's authored dependencies, bound to `hostPath` and rebuilt when the host moves. */
   __stateDependencyPlans__?: {
     readonly hostPath: string;
+    /** A null plan preserves the watch position without indexing any path. */
     readonly dependencies: Map<
       string,
-      {
+      null | {
         /** Absolute dependency address, including the context sentinel. */
         readonly path: string;
         /** Decoded names and operators reused by emitted-value traversal. */

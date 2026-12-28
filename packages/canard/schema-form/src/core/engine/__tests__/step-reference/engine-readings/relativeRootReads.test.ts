@@ -5,7 +5,7 @@ import type { JSONSchema } from '@/schema-form/types';
 
 import { play } from '../play';
 
-it('stops extra parent steps at the root in derived expressions and gates', () => {
+it('reads nothing after a relative step above the root in expressions and gates', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -27,7 +27,7 @@ it('stops extra parent steps at the root in derived expressions and gates', () =
     },
   } satisfies JSONSchema;
   const input = { s: 3, box: { s: 8 } };
-  const expected = { s: 3, top: 3, box: { s: 8, read: 3, matched: true } };
+  const expected = { s: 3, box: { s: 8 } };
   const { root, reports, thrownErrors } = startSceneRun({ schema }, input);
   expect(reports).toEqual([]);
   expect(thrownErrors).toEqual([]);

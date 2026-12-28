@@ -108,3 +108,43 @@ it('delivers the events of one input in the order of the fields', () => {
   root.find('/field')!.setValue({ d: 2, c: 2, b: 2, a: 2 } as never);
   expect(seen).toEqual(['a', 'b', 'c', 'd']);
 });
+
+/** Show a field or a fragment while `on` is 1. */
+const CONDITION = { controls: { active: '/on === 1' } };
+
+/** Open a form whose `on` is a field of the root beside the object with the reference. */
+const openWithCondition = (target: object, place: object, on: number) =>
+  nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      $defs: { target: { type: 'object', ...target } },
+      properties: { on: NUMBER, field: { ...refer('target'), ...place } },
+    } as AuthoredSchema,
+    defaultValue: { on, field: give('abcd') } as never,
+  }) as FieldNode;
+
+it('keeps the fields that stand when a fragment of the target turns on', () => {
+  const target = { ...declare('a'), allOf: [{ ...CONDITION, ...declare('b') }] };
+  const root = openWithCondition(target, declare('c'), 0);
+  const read = () => {
+    const node = root.find('/field')!;
+    return isObjectNode(node) ? node.children! : [];
+  };
+  const before = read();
+  expect(listNames(root)).toBe('ac');
+  root.find('/on')!.setValue(1 as never);
+  expect(listNames(root)).toBe('abc');
+  expect([read()[0], read()[2]]).toEqual(before);
+  expect(read()[0]).toBe(before[0]);
+});
+
+it('lists what hidden fields keep in the same order', () => {
+  const hidden = { ...NUMBER, ...CONDITION };
+  const properties = (names: string) => ({
+    properties: Object.fromEntries([...names].map((name) => [name, hidden])),
+  });
+  const root = openWithCondition(properties('ab'), properties('cd'), 0);
+  expect(root.inactiveValues.map(({ path }) => path)).toEqual(
+    ['a', 'b', 'c', 'd'].map((name) => '/field/' + name),
+  );
+});

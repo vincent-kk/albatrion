@@ -1,3 +1,4 @@
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
@@ -9,10 +10,9 @@ import type {
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import {
   REFUSAL_CONTROLS_INJECT,
-  REFUSAL_DERIVED_CONTAINER,
-  REFUSAL_RECURSIVE_REFERENCE,
+  REFUSAL_VIRTUAL_GROUP,
 } from '../../../constants/compileRefusal';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
@@ -23,29 +23,21 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
-import { hasUnsupportedReferenceRules } from './hasUnsupportedReferenceRules';
 import { markArraysBelow } from './markArraysBelow';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
  * @param input - The contract describing the static root.
- * @param directGates - Whether to support authored direct activation.
- * @param fixedInjections - Whether the layout supports fixed-route injection declarations.
- * @param recursiveProperties - Back edges to materialize on demand during reference compilation.
+ * @param admission - Exceptions and recursive edges for a second pass.
  * @returns The compiled graph or the first unsupported feature.
  */
 export function compileRoot(
   input: GraphInput,
-  directGates: boolean,
-  fixedInjections = false,
-  recursiveProperties?: ReadonlySet<string>,
+  admission?: Admission,
 ): CompiledGraph | string {
-  const ungatedReferences = recursiveProperties !== undefined;
+  const directGates = admission?.hasGate ?? false;
   const root: CompileUnit = {
     directGates,
-    fixedInjections,
-    ungatedReferences,
-    recursiveProperties,
     compareContributions: input.compareContributions,
     graph: createGraph(),
     drafts: [],
@@ -54,6 +46,11 @@ export function compileRoot(
     sites: new Map(),
     holders: [],
     compilation: {
+      admission,
+      sourceLimits:
+        admission?.hasReference && admission.allowsSourceLayouts && !admission.recursiveProperties
+          ? {}
+          : undefined,
       get root() {
         return root;
       },
@@ -88,20 +85,24 @@ export function compileRoot(
     arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
-  for (const [graph, fields] of facts)
-    bindSourceRoutes(root.graph, graph, fields.length);
+  for (const unit of units) {
+    if (unit.isRecursive || unit.isPropertyRegion || unit.parent?.inRecursiveRegion)
+      unit.inRecursiveRegion = true;
+    const refusal = bindSourceRoutes(unit);
+    if (refusal) return refusal;
+  }
   finalize(root.graph);
   root.graph.contractGates = directGates;
   if (
-    fixedInjections &&
-    !bindInjectionDeclarations(root.graph, facts, input) &&
-    !ungatedReferences
+    admission?.hasInjection &&
+    !bindInjectionDeclarations(root.graph, facts, input)
   )
     return REFUSAL_CONTROLS_INJECT;
-  if (ungatedReferences && hasUnsupportedReferenceRules(units))
-    return root.graph.hasRecursiveLayout
-      ? REFUSAL_DERIVED_CONTAINER
-      : REFUSAL_RECURSIVE_REFERENCE;
+  const limits = root.compilation.sourceLimits;
+  if (limits && (limits.hasContainerDefault || limits.hasKeyRead || limits.hasCombinedFlags)) {
+    if (limits.hasMixedRows) return SCHEMA_TYPE_ARRAY;
+    if (limits.hasVirtualGroup) return REFUSAL_VIRTUAL_GROUP;
+  }
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,
