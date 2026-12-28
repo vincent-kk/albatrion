@@ -1,4 +1,3 @@
-import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
@@ -8,9 +7,6 @@ import type {
   FieldFacts,
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import {
-  REFUSAL_VIRTUAL_GROUP,
-} from '../../../constants/compileRefusal';
 import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
@@ -27,14 +23,14 @@ import { markArraysBelow } from './markArraysBelow';
 /**
  * Compile the whole root and its templates with a single set of admission rules.
  * @param input - The contract describing the static root.
- * @param admission - Exceptions and recursive edges for a second pass.
+ * @param admission - What the declarations of the whole form ask of the compiler.
  * @returns The compiled graph or the first unsupported feature.
  */
 export function compileRoot(
   input: GraphInput,
-  admission?: Admission,
+  admission: Admission,
 ): CompiledGraph | string {
-  const directGates = admission?.hasGate ?? false;
+  const directGates = admission.hasGate;
   const root: CompileUnit = {
     directGates,
     compareContributions: input.compareContributions,
@@ -46,10 +42,6 @@ export function compileRoot(
     holders: [],
     compilation: {
       admission,
-      sourceLimits:
-        admission?.hasReference && admission.allowsSourceLayouts && !admission.recursiveProperties
-          ? {}
-          : undefined,
       get root() {
         return root;
       },
@@ -92,13 +84,8 @@ export function compileRoot(
   }
   finalize(root.graph);
   root.graph.contractGates = directGates;
-  if (admission?.hasInjection)
+  if (admission.hasInjection)
     bindInjectionDeclarations(root.graph, facts, input);
-  const limits = root.compilation.sourceLimits;
-  if (limits && (limits.hasContainerDefault || limits.hasKeyRead || limits.hasCombinedFlags)) {
-    if (limits.hasMixedRows) return SCHEMA_TYPE_ARRAY;
-    if (limits.hasVirtualGroup) return REFUSAL_VIRTUAL_GROUP;
-  }
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

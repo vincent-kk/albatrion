@@ -10,7 +10,7 @@ export interface HandlerPlace {
 
 /**
  * The order in which the handlers below the children of one object are asked when their rank and item positions are equal:
- * the places of each child name, ascending. It is not the layout, which lists the fields of a `$ref`'s place before those of
- * its target.
+ * the places of each child name, ascending. It is not the layout, which lists all fields of a `$ref`'s target before those
+ * its place adds.
  */
 export type HandlerOrder = ReadonlyMap<string, readonly HandlerPlace[]>;

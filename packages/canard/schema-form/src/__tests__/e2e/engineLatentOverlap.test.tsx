@@ -8,8 +8,8 @@ import {
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
 /*
- * Settle DETAIL WRITE-079 applies overlapping winners of one round in rank order, so the higher one
- * decides the address they share.
+ * The rules of one wave apply in rank order, so the higher one decides the address both name. Neither reaches a field that
+ * was hidden when the wave began: it keeps its source and shows it again when it appears.
  */
 
 const schema: AuthoredSchema = {
@@ -42,15 +42,10 @@ const schema: AuthoredSchema = {
   },
 };
 
-const EXPECTED = {
-  value: { on: false, o: { p: 'Pp' }, parent: 'P', leaf: 'L' },
-  retained: [{ path: '/o/q', value: 'Lleaf' }],
-};
-
-const run = (mode: 'sequence' | 'batch' | 'merge') => {
+const run = (mode: 'sequence' | 'batch' | 'merge', on: boolean) => {
   const root = mountEngineForm({
     jsonSchema: schema,
-    defaultValue: { on: false, o: { p: 'p0', q: 'q0' } },
+    defaultValue: { on, o: { p: 'p0', q: 'q0' } },
     validationMode: ValidationMode.None,
   });
   if (mode === 'merge')
@@ -63,17 +58,30 @@ const run = (mode: 'sequence' | 'batch' | 'merge') => {
     if (mode === 'batch') root.batch(calls);
     else calls();
   }
-  return {
-    value: root.value,
-    retained: root.inactiveValues.map(({ path, value }) => ({ path, value })),
-  };
+  return root;
 };
 
-describe('a higher own-path write to an inactive child of a lower whole object write (WRITE-079)', () => {
-  it.each(['sequence', 'batch', 'merge'] as const)(
-    'the %s form keeps the higher value',
-    (mode) => {
-      expect(run(mode)).toEqual(EXPECTED);
-    },
-  );
-});
+describe.each(['sequence', 'batch', 'merge'] as const)(
+  'a whole write and a higher write to a child of the object (%s)',
+  (mode) => {
+    it('leave a child that was hidden before them as it was', () => {
+      const root = run(mode, false);
+      expect(root.value).toEqual({
+        on: false,
+        o: { p: 'Pp' },
+        parent: 'P',
+        leaf: 'L',
+      });
+      expect(root.inactiveValues).toEqual([{ path: '/o/q', value: 'q0' }]);
+      root.find('/on')!.setValue(true);
+      expect(root.find('/o')!.value).toEqual({ p: 'Pp', q: 'q0' });
+    });
+
+    it('give a child that shows the value of the higher one', () => {
+      expect(run(mode, true).find('/o')!.value).toEqual({
+        p: 'Pp',
+        q: 'Lleaf',
+      });
+    });
+  },
+);

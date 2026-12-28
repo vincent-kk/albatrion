@@ -84,33 +84,42 @@ const DEFAULT_VALUES: Record<Shape, Record<string, unknown>> = {
   groupUnderLeavingParent: { on: true, o: { a: 'old', b: 'old' } },
 };
 
-/** Values the injection writes into fields that already departed in an earlier operation. */
-const NAMED: Record<Shape, Record<string, unknown>> = {
-  leaf: { '/y': 'new' },
-  leafUnderLiveParent: { '/o/y': 'new' },
-  leafUnderLeavingParent: { '/o/y': 'new' },
-  groupUnderLeavingParent: { '/o/a': 'new', '/o/b': 'newb' },
+/** What every form keeps of the field that left before the rule wrote. */
+const KEPT: Record<Shape, Record<string, unknown>> = {
+  leaf: { '/y': 'old' },
+  leafUnderLiveParent: { '/o/y': 'old' },
+  leafUnderLeavingParent: { '/o': { y: 'old' } },
+  groupUnderLeavingParent: { '/o': { a: 'old', b: 'old' } },
 };
 
-const run = (shape: Shape, mode: 'sequence' | 'batch' | 'merge') => {
+/** What the rule writes where the field shows. */
+const WRITTEN: Record<Shape, Record<string, unknown>> = {
+  leaf: { y: 'new' },
+  leafUnderLiveParent: { o: { y: 'new' } },
+  leafUnderLeavingParent: { o: { y: 'new' } },
+  groupUnderLeavingParent: { o: { a: 'new', b: 'newb' } },
+};
+
+const run = (
+  shape: Shape,
+  mode: 'sequence' | 'batch' | 'merge',
+  on: boolean,
+) => {
   const root = nodeFromJSONSchema({
     jsonSchema: createSchema(shape),
     defaultValue: DEFAULT_VALUES[shape],
     validationMode: ValidationMode.None,
   });
-  if (mode === 'merge')
-    root.setValue({ on: false, src: 'new' }, WriteOption.Merge);
+  if (mode === 'merge') root.setValue({ on, src: 'new' }, WriteOption.Merge);
   else {
     const calls = () => {
-      root.find('/on')!.setValue(false);
+      root.find('/on')!.setValue(on);
       root.find('/src')!.setValue('new');
     };
     if (mode === 'batch') root.batch(calls);
     else calls();
   }
-  return Object.fromEntries(
-    root.inactiveValues.map(({ path, value }) => [path, value]),
-  );
+  return root;
 };
 
 const SHAPES = [
@@ -119,12 +128,28 @@ const SHAPES = [
   'leafUnderLeavingParent',
   'groupUnderLeavingParent',
 ] as const;
+const MODES = ['sequence', 'batch', 'merge'] as const;
 
-describe('a leaving field keeps a declarative write of the same operation (WRITE-079)', () => {
+/** The input hides the field before the rule runs, so the rule finds a hidden field. */
+describe('a rule leaves a field that the same input hides as it was', () => {
   it.each(SHAPES)('%s', (shape) => {
-    const sequence = run(shape, 'sequence');
-    expect(sequence).toMatchObject(NAMED[shape]);
-    expect(run(shape, 'batch')).toEqual(sequence);
-    expect(run(shape, 'merge')).toEqual(sequence);
+    for (const mode of MODES) {
+      const root = run(shape, mode, false);
+      const retained = root.inactiveValues.map(({ path, value }) => [
+        path,
+        value,
+      ]);
+      expect(Object.fromEntries(retained), mode).toEqual(KEPT[shape]);
+      root.find('/on')!.setValue(true);
+      expect(root.value, mode).toEqual({
+        ...DEFAULT_VALUES[shape],
+        src: 'new',
+      });
+      expect(run(shape, mode, true).value, mode).toEqual({
+        on: true,
+        src: 'new',
+        ...WRITTEN[shape],
+      });
+    }
   });
 });

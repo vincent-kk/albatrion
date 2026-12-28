@@ -2,8 +2,8 @@
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
 /**
- * The reason the first compilation, which binds no condition and no handler, stops at one. It names no refused form:
- * `compileGraph` compiles a form with either again under the rules that bind it.
+ * A condition or a handler the facts of the form do not hold. No form is refused by this name: the facts are read from
+ * every binding the compiler lays out.
  */
 export const REFUSAL_UNBOUND_RULE = 'unboundRule';
 

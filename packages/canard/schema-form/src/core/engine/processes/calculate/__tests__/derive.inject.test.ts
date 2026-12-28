@@ -222,8 +222,10 @@ describe('inject and same-target settlement', () => {
     expect(inject).toHaveBeenCalledOnce();
   });
 
-  it('CONTROLS-053 latent target receives injection before it becomes active', () => {
-    const inject = vi.fn(() => ({ '../target': 'latent' }));
+  it('CONTROLS-053 a hidden target takes no injection', () => {
+    const inject = vi.fn((value: unknown) => ({
+      '../target': 'from ' + value,
+    }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -240,8 +242,16 @@ describe('inject and same-target settlement', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('latent');
+    const target = root.__childrenByName__!.target!;
+    expect(target.source).toBeUndefined();
     expect(inject).toHaveBeenCalledOnce();
+    writeFieldNode(
+      root.__childrenByName__!.source,
+      'B',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__!.target!.source).toBe('from B');
   });
 
   it('CONTROLS-054 inactive source does not call inject', () => {

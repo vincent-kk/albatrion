@@ -5,7 +5,7 @@ import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKin
 import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import { wasFieldName } from '../../../utils/install/wasFieldName';
 
 /**
  * Hand the portions of a value written to an address that was hidden to the children of the object that appears there.
@@ -32,7 +32,7 @@ export function parkPortions(
     if (
       state.kind[child] === VIRTUAL ||
       state.work.parked.has(state.slot[child]) ||
-      (!isInput && !isReservedName(state.snapshot, child))
+      (!isInput && !wasFieldName(state, child))
     )
       continue;
     state.work.parked.set(state.slot[child], {
