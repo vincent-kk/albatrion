@@ -1,5 +1,6 @@
 import { EMPTY_LIST } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
+import { isReservedName } from '../../../../../../structures/state/utils/readings/isReservedName';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { joinHeld } from '../joinHeld';
@@ -27,7 +28,8 @@ export function protectList(
   const count = state.members[id];
   const rows: unknown[] = [];
   let needed = proposed.length;
-  // A row without a field is the list's own, and the list brought what is protected there.
+  // A row without a field is the list's own, and the list brought what is protected there. The record can have names of
+  // fields in it, so a row whose field is still to appear takes the proposal alone, and its own original comes first.
   const held = readHeldRecord(state, slot);
   const brought: readonly unknown[] = Array.isArray(held) ? held : EMPTY_LIST;
   let isChanged = isHeld && count !== proposed.length;
@@ -35,7 +37,9 @@ export function protectList(
     const item = resolveLiveItem(state, items[index]);
     const row = state.live[item]
       ? protect(state, item, proposed[index])
-      : joinHeld(brought[index], proposed[index]);
+      : isReservedName(state, item)
+        ? proposed[index]
+        : joinHeld(brought[index], proposed[index]);
     rows.push(row);
     if (row === proposed[index]) continue;
     isChanged = true;

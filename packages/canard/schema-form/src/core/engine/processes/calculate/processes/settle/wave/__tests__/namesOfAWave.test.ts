@@ -205,3 +205,38 @@ it.each([
     expect(root.outputValue).toEqual(output);
   },
 );
+
+/** The output is the answer of the Lean model. */
+it('a rule gives no name of a piece that ended to a row that returns with its list', () => {
+  const inject = (value: unknown) =>
+    value === 1 ? { '/b': { l: [{ z: 1 }] } } : undefined;
+  const row = object({ p: number });
+  const root = openJointForm(
+    () =>
+      nodeFromJSONSchema({
+        jsonSchema: object({
+          on: { ...number, controls: { inject } },
+          k: number,
+          b: object(
+            { l: { ...list(row), controls: { active: '/on === 1' } } },
+            piece('/k === 1', {
+              l: { items: { properties: { s: { ...number, default: 7 } } } },
+            }),
+          ),
+        }) as any,
+        defaultValue: { on: 1, k: 1, b: { l: [{ p: 1, r: 0 }] } },
+      }) as unknown as FieldNode,
+  );
+  expect(root.outputValue).toEqual({
+    on: 1,
+    k: 1,
+    b: { l: [{ p: 1, s: 7, z: 1, r: 0 }] },
+  });
+  root.setValue({ on: 2, k: 0 }, SetValueOption.Merge);
+  root.setValue({ on: 1 }, SetValueOption.Merge);
+  expect(root.outputValue).toEqual({
+    on: 1,
+    k: 0,
+    b: { l: [{ p: 1, z: 1, r: 0 }] },
+  });
+});
