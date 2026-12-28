@@ -27,8 +27,6 @@ totalPrice: {
 
 The handler returns a map of **JSONPointer path → value**; relative (`../target`) and absolute (`/root/target`) paths can mix in one result. It is a plain function — branch inside it, return different maps, inject objects/arrays as values.
 
-Each firing resolves its targets against the shape at its start. If one return both opens a terminal field and writes one of its future children, `FormErrorCode.InjectTargetMissing` refuses that entire return, including the switch. A return can close a branch and replace the container itself because that container already exists. To open a field and then write a child, return the switch in one firing and the child write in a later firing.
-
 ```typescript
 source: {
   type: 'string',
@@ -36,6 +34,25 @@ source: {
     inject: (value: string | undefined) => value !== undefined && value.length > 5
       ? { '../longTarget': value }
       : { '../shortTarget': value, '/audit/lastShort': value },
+  },
+},
+```
+
+The entries of one return apply in the order you return them. A path goes as far as fields go, and the rest is written into the value of the last field:
+
+- A name your schema does not declare stays as an extra key of its object, like an extra key in the initial data. Nothing is reported, and `undefined` removes the key.
+- A path below a field that holds no fields, such as a number, gives that field an object, as `setValue` with an object does: a number field shows no value and the form warns with `FormWarningCode.Misfit`.
+- **A list position that does not exist is an error**, whether the names after it are declared or not. The form drops that entry, keeps the input and the other entries, and `setValue` throws `FormErrorCode.InjectTargetMissing`.
+
+A write to a position never adds a row, so give the whole list. A position is looked up when its entry is written, so a later entry of the same return can go into a row that an earlier one gave:
+
+```typescript
+title: {
+  type: 'string',
+  controls: {
+    inject: (value: string | undefined) => value === undefined
+      ? {}
+      : { '/rows': [{ name: 'first' }, {}], '/rows/1/name': value },
   },
 },
 ```

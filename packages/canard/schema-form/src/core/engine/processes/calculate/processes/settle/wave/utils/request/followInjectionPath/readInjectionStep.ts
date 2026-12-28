@@ -9,7 +9,7 @@ import type { InputField } from '../readInjectionInput/readInjectionInputKeys';
  * @param field - The declaration of the parent, including an unbound recursive shell.
  * @param kind - The parent's effective container route.
  * @param name - The decoded property name or array position.
- * @returns The typed coordinate and child declaration, or absence when the route does not declare the step.
+ * @returns The typed coordinate and child declaration, or absence when the route gives no field at the step.
  */
 export function readInjectionStep(
   field: InputField,
@@ -33,5 +33,5 @@ export function readInjectionStep(
   )
     return undefined;
   const item = graph.prefix[local]?.[index] ?? graph.template[local];
-  return item ? [index, [item, 0]] : undefined;
+  return item && !item.isUndeclared ? [index, [item, 0]] : undefined;
 }

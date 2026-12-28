@@ -15,10 +15,10 @@ import { getDispatchChild } from './fixtures/getDispatchChild';
 describe('ERROR-017 ERROR-195 59C-01 automatic write source details', () => {
   it.each([
     {
-      target: '../absent',
+      target: '../absent/@',
       value: 'X',
       code: 'INJECT_TARGET_MISSING',
-      path: '/absent',
+      path: '/absent/@',
     },
     {
       target: '../v',

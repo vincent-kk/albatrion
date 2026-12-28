@@ -5,53 +5,32 @@ import {
 import type { ReactionPath } from '../../../../../structures/state/types/reactionPath';
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
-import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
-import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
-import { touchChildren } from '../../../utils/queue/touchChildren';
-import { finishAtList } from './position/finishAtList';
-import { hasPosition } from './position/hasPosition';
+import { NOTHING_WRITTEN } from '../../constants/unwritten';
+import { openContainer } from './openContainer';
+import { reachPosition } from './position/reachPosition';
 
 /**
- * Follow a handler's address to the occurrence it writes, live or hidden. A container on the way that holds another
- * route, or a recursive property without fields yet, opens for the write unless its value is protected.
+ * Follow a handler's address to the occurrence it writes, live or hidden, and open the containers on the way.
  * @param state - The state in the reaction phase.
  * @param path - The address from the root.
- * @returns The occurrence, or undefined for a position past the length an array has or was given earlier in this wave.
+ * @returns The occurrence, or why the write reaches none.
  */
-export function reachTarget(
-  state: State,
-  path: ReactionPath,
-): number | undefined {
+export function reachTarget(state: State, path: ReactionPath): number {
   let id = 0;
   for (const step of path) {
-    const route = typeof step === 'number' ? ARRAY : OBJECT;
-    if (isClosed(state, id, route)) return undefined;
-    if (state.kind[id] !== route) {
-      state.installValue[id](state, id, route === ARRAY ? [] : {}, 'rule');
-    }
-    if (typeof step === 'number') {
-      if (!hasPosition(state, id, step)) {
-        finishAtList(state, id);
-        return undefined;
-      }
-      id = resolveLiveItem(state, state.items[id]![step]);
+    const isPosition = typeof step === 'number';
+    if (!openContainer(state, id, isPosition ? ARRAY : OBJECT))
+      return NOTHING_WRITTEN;
+    if (isPosition) {
+      id = reachPosition(state, id, step);
+      if (id < 0) return id;
       continue;
     }
-    if (expandPropertyRegion(state, id)) touchChildren(state, id);
     const first =
       state.template[id].childByKey[state.local[id]]?.get(step)?.[0];
-    if (first === undefined) return undefined;
+    if (first === undefined) return NOTHING_WRITTEN;
     const live = findLiveChild(state, id, step);
     id = live < 0 ? state.instanceMap[id][first] : live;
   }
   return id;
-}
-/** Tell a protected container that holds no value of the kind the address goes through, such as an accepted null. */
-function isClosed(state: State, id: number, route: number): boolean {
-  const slot = state.slot[id];
-  return (
-    state.heldAt[slot] === state.operation &&
-    !matchesContainerKind(route, state.stored[slot])
-  );
 }

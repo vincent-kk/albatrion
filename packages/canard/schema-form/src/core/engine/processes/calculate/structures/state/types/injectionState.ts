@@ -18,10 +18,24 @@ export interface InjectionRule {
   readonly declaration: BudgetDeclaration;
 }
 
+/** One run of a handler, which a report about its entries names. */
+interface InjectionSource {
+  readonly rule: InjectionRule;
+  /** The field's address, which orders the reports. */
+  readonly path: ReactionPath;
+  readonly host: Extract<Report, { kind: 'injectTarget' }>['host'];
+}
+
 /** A validated entry in the canonical order of one wave. */
 export interface InjectionWrite {
-  /** Address validated against the layout the wave started with. */
+  /** The part of the address that fields take in the layout the wave started with. */
   readonly path: ReactionPath;
+  /** The names after `path`, which no field takes: they lie inside the value of the last field. */
+  readonly below: readonly string[];
+  /** The address as the handler wrote it. */
+  readonly pointer: string;
+  /** The run that returned the entry. */
+  readonly source: InjectionSource;
   /** Occurrence that supplied the proposal. */
   readonly owner: number;
   /** Private copy of the proposed write; undefined clears the address. */

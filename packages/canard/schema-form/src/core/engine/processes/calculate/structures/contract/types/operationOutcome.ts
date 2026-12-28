@@ -189,7 +189,7 @@ export type Report =
       readonly cause: unknown;
     }
   | {
-      /** A handler addressed a field that does not exist. */
+      /** A handler wrote to a position its list does not have, or returned an address the form's data cannot have. */
       readonly kind: 'injectTarget';
       /** The handler's host. */
       readonly host: Place;

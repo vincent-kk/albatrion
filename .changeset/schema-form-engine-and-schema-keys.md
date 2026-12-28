@@ -55,3 +55,24 @@ Migrate schema configuration first, component and type imports next, and node st
 A failing `if` guard at Form mount throws an error with code `FormErrorCode.GuardFailed` in both development and production builds. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
 
 A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change.
+
+Breaking change: a `controls.inject` handler that writes to a list position that does not exist now makes `setValue`, or the mount, throw `FormErrorCode.InjectTargetMissing`; 0.x ignored the entry without a word. Only that entry is dropped: the input and the other entries of the same return stay applied. Give the whole list; a later entry of the same return can write into its rows, because a position is looked up when its entry is written.
+
+Before, with one row in `rows`:
+
+```ts
+injectTo: (name) => ({ '/rows/1/name': name }), // ignored
+```
+
+After:
+
+```ts
+controls: {
+  inject: (name) => ({
+    '/rows': [{ name: 'first' }, {}],
+    '/rows/1/name': name,
+  }),
+},
+```
+
+A handler that writes to a name the schema does not declare now keeps the value as an extra key of the parent object, as the initial data does, where 0.x ignored it. Return only names you want in the submitted value.
