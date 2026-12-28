@@ -1,0 +1,118 @@
+import { expect, it } from 'vitest';
+
+import { mountFieldNode } from '@/schema-form/core/surface';
+import { SchemaFormError } from '@/schema-form/errors';
+
+import { openAnswerForm } from '../fixtures/openAnswerForm';
+
+const formula = {
+  type: 'number',
+  controls: { derived: 'JSON.parse(/source).x' },
+};
+
+it.each([
+  {
+    name: 'plain',
+    properties: { z: formula, a: formula },
+    allOf: undefined,
+    order: ['#/properties/z', '#/properties/a'],
+  },
+  {
+    name: 'fixed and selected',
+    properties: { z: formula },
+    allOf: [{ properties: { a: formula } }],
+    order: ['#/properties/z', '#/allOf/0/properties/a'],
+  },
+  {
+    name: 'two selected in reverse field order',
+    properties: {},
+    allOf: [
+      { properties: { z: formula, a: formula } },
+      { properties: { z: formula } },
+    ],
+    order: ['#/allOf/0/properties/a', '#/allOf/1/properties/z'],
+  },
+])(
+  'reports and clears $name failures in declaration order',
+  ({ name, properties, allOf, order }) => {
+    const failures = order.map((path) => path + '/controls/derived');
+    for (const active of [undefined, true, '../source !== undefined']) {
+      const root = openAnswerForm({
+        name,
+        schema: {
+          type: 'object',
+          properties: {
+            source: { type: 'string' },
+            idle: {
+              type: 'number',
+              ...(active !== undefined && { controls: { active } }),
+            },
+            ...properties,
+          },
+          ...(allOf && { allOf }),
+        },
+        initial: { source: '{' },
+        steps: [],
+        reads: [],
+      });
+      if (typeof root === 'string') throw new Error(root);
+      expect(failingExpressions(() => mountFieldNode(root as any))).toEqual(
+        failures,
+      );
+      const write = (source: string) =>
+        failingExpressions(() => root.find('/source')!.setValue(source));
+      expect(write('!')).toEqual(failures);
+      expect(write('{"x":3}')).toEqual([]);
+      expect(root.find('/a')!.value).toBe(3);
+      expect(write('{')).toEqual(failures);
+    }
+  },
+);
+
+/** Return every throwing expression's declaration in delivery order. */
+function failingExpressions(run: () => void) {
+  try {
+    run();
+  } catch (error) {
+    if (!(error instanceof SchemaFormError)) throw error;
+    const errors = (error.details.errors as SchemaFormError[]) ?? [error];
+    return errors.map(({ details }) => details.schemaPath);
+  }
+  return [];
+}
+
+it('orders failures of the same declaration alike with no condition, a literal or an unrelated predicate', () => {
+  const reports = [undefined, true, '../source !== undefined'].map((active) => {
+    const expression = 'JSON.parse(/source).x';
+    const root = openAnswerForm({
+      name: 'same declaration',
+      schema: {
+        type: 'object',
+        properties: {
+          source: { type: 'string' },
+          idle: {
+            type: 'number',
+            ...(active !== undefined && { controls: { active } }),
+          },
+          a: {
+            type: 'number',
+            controls: {
+              derived: expression,
+              visible: expression,
+              readOnly: expression,
+              disabled: expression,
+            },
+          },
+        },
+      },
+      initial: { source: '{' },
+      steps: [],
+      reads: [],
+    });
+    if (typeof root === 'string') throw new Error(root);
+    return failingExpressions(() => mountFieldNode(root as any));
+  });
+  expect(reports[0]).toHaveLength(4);
+  expect(reports[1]).toEqual(reports[0]);
+  expect(reports[2]).toEqual(reports[0]);
+});

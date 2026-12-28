@@ -26,11 +26,7 @@ export function orderGateReports(
   reports: readonly Report[] = EMPTY_LIST,
   conflicts?: readonly Conflict[],
 ): readonly Report[] {
-  if (
-    !conflicts &&
-    (reports.length < 2 || !engineState.compiled.graph.contractGates)
-  )
-    return reports;
+  if (!conflicts && reports.length < 2) return reports;
   const declarations: Declaration[] = reports.filter(
     (report): report is Failure => report.kind === OPERATION_REPORT_FAILURE,
   );
