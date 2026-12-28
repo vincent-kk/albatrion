@@ -255,6 +255,7 @@ it('keeps the pooled evidence of a const beside an empty or null-only enum', () 
     ])
       compareLiteralKindHistory({
         name: 'kind-giving pool',
+        engineTypes: ['string'],
         schema,
         source: value('a'),
         expected: [

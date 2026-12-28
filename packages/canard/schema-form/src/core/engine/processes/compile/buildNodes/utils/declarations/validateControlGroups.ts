@@ -22,7 +22,7 @@ import { isControlFieldsEntry } from './validateControlGroups/isControlFieldsEnt
  * @param context - Error collector and authored root
  * @param schema - Schema whose controls belong to this position
  * @param schemaPath - Original diagnostic location
- * @param fragment - Whether controls are scoped to a fragment's direct children
+ * @param fragment - Whether this fragment or fields entry uses the restricted key list
  * @returns Nothing; malformed extension declarations throw a schema error
  */
 export const validateControlGroups = (

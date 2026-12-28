@@ -9,10 +9,8 @@ import type { State } from '../../../../structures/state/types/state';
 import { collectFailureReports } from './collectFailureReports';
 import { collectInjectionReports } from './collectInjectionReports';
 
-type Failure = Extract<Report, { kind: 'failure' }>;
-
 /**
- * Collect the refused writes, then the pending failures of handlers and declarations.
+ * Collect the refused writes, then the pending failures of handlers and declarations, which `orderGateReports` ranks.
  * @param engineState - The engine after the settlement, committed or about to be discarded.
  * @param state - The settled state and its pending report sources, when any.
  * @param previousOperation - The operation number on entry, undefined when mounting.
@@ -35,26 +33,7 @@ export function appendOperationReports(
   const failures = sources.has(OPERATION_REPORT_FAILURE)
     ? collectFailureReports(engineState)
     : undefined;
-  if (injectionReports?.length) {
-    (reports ??= []).push(
-      ...orderInjectionReports(engineState, injectionReports, failures),
-    );
-  } else if (failures?.length) {
-    (reports ??= []).push(...failures);
-  }
+  if (injectionReports?.length) (reports ??= []).push(...injectionReports);
+  if (failures?.length) (reports ??= []).push(...failures);
   return reports;
-}
-
-/** Rank the failures of handlers and of other rules together, by the authored host declaration. */
-function orderInjectionReports(
-  engineState: EngineState,
-  reports: ReturnType<typeof collectInjectionReports>,
-  failures: readonly Failure[] | undefined,
-): Report[] {
-  return [...reports, ...(failures ?? [])].sort((left, right) =>
-    engineState.compiled.compareContributions(
-      left.host.edge.contributions[0],
-      right.host.edge.contributions[0],
-    ),
-  );
 }

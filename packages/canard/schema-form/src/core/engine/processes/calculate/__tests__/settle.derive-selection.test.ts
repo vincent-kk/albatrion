@@ -17,7 +17,7 @@ import {
 
 // filid:contract settle-derive-selection
 describe('active derive declarations', () => {
-  it('FRAGMENT-050 a nested if attaches derived to a shared node immediately', () => {
+  it('FRAGMENT-050 a formula attached by a nested if leaves the manual value until its source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -33,9 +33,8 @@ describe('active derive declarations', () => {
             required: ['enabled'],
           },
           then: {
-            controls: { derived: './s' },
             properties: {
-              x: { type: 'string' },
+              x: { type: 'string', controls: { derived: '../s' } },
             },
           },
         },
@@ -55,7 +54,16 @@ describe('active derive declarations', () => {
       WriteOption.Overwrite,
     );
     expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
-      'S1',
+      'own',
+    );
+    writeFieldNode(
+      root.__childrenByName__!.H.__childrenByName__!.s,
+      'S2',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.H?.__childrenByName__?.x?.source).toBe(
+      'S2',
     );
   });
 
@@ -74,8 +82,7 @@ describe('active derive declarations', () => {
             required: ['enabled'],
           },
           then: {
-            controls: { resetInteraction: 'true' },
-            properties: { x: { type: 'string' } },
+            properties: { x: { type: 'string', controls: { resetInteraction: 'true' } } },
           },
         },
       },
@@ -99,7 +106,7 @@ describe('active derive declarations', () => {
     expect(target.__state__[FieldNodeState.Touched]).toBe(true);
   });
 
-  it('FRAGMENT-050 a deeply nested if attaches derived to a shared node immediately', () => {
+  it('FRAGMENT-050 a formula attached by a deeply nested if leaves the manual value until its source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -118,9 +125,8 @@ describe('active derive declarations', () => {
                 required: ['enabled'],
               },
               then: {
-                controls: { derived: './s' },
                 properties: {
-                  x: { type: 'string' },
+                  x: { type: 'string', controls: { derived: '../s' } },
                 },
               },
             },
@@ -139,10 +145,16 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(
-      root.__childrenByName__?.G?.__childrenByName__?.H?.__childrenByName__?.x
-        ?.source,
-    ).toBe('S1');
+    const fields =
+      root.__childrenByName__!.G.__childrenByName__!.H.__childrenByName__!;
+    expect(fields.x.source).toBe('own');
+    writeFieldNode(
+      fields.s,
+      'S2',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(fields.x.source).toBe('S2');
   });
 
   it('SETTLE-003 non-root effective schema and selection match a fresh load on both flips', () => {
@@ -161,9 +173,8 @@ describe('active derive declarations', () => {
             required: ['enabled'],
           },
           then: {
-            controls: { derived: './s' },
             properties: {
-              x: { type: 'string', minLength: 3 },
+              x: { type: 'string', minLength: 3, controls: { derived: '../s' } },
               extra: { type: 'string' },
             },
           },
@@ -197,6 +208,7 @@ describe('active derive declarations', () => {
     }
   });
 
+  // CONTROLS-077: a fragment controls its host. A child rule belongs on the child.
   it('CONTROLS-077 nested fragment derived follows outer dependency after mount', () => {
     const { root } = createTestTree({
       type: 'object',
@@ -206,8 +218,7 @@ describe('active derive declarations', () => {
           type: 'object',
           allOf: [
             {
-              controls: { derived: '../t' },
-              properties: { x: { type: 'string' } },
+              properties: { x: { type: 'string', controls: { derived: '../../t' } } },
             },
           ],
         },
@@ -444,7 +455,7 @@ describe('active derive declarations', () => {
     expect(root.__childrenByName__?.target?.source).toBe('A');
   });
 
-  it('FRAGMENT-050 then derived reacts when attached and when its source changes', () => {
+  it('FRAGMENT-050 a formula attached by then leaves the manual value until its source changes', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -454,9 +465,8 @@ describe('active derive declarations', () => {
       },
       if: { properties: { enabled: { const: true } }, required: ['enabled'] },
       then: {
-        controls: { derived: './s' },
         properties: {
-          x: { type: 'string' },
+          x: { type: 'string', controls: { derived: '../s' } },
         },
       },
     });
@@ -470,7 +480,7 @@ describe('active derive declarations', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.x?.source).toBe('S1');
+    expect(root.__childrenByName__?.x?.source).toBe('own');
     writeFieldNode(
       root.__childrenByName__!.s,
       'S2',
@@ -489,9 +499,8 @@ describe('active derive declarations', () => {
       },
       if: { properties: { enabled: { const: true } }, required: ['enabled'] },
       then: {
-        controls: { derived: './s' },
         properties: {
-          x: { type: 'string' },
+          x: { type: 'string', controls: { derived: '../s' } },
         },
       },
     });

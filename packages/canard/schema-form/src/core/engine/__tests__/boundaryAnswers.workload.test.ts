@@ -36,6 +36,11 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'if-reading': {
     'controls.inject': 188,
   },
+  'inferred-kind': {
+    array: 160,
+    arrayProperties: 60,
+    union: 20,
+  },
   'lifted-refusals': {
     'controls.inject': 30,
   },
@@ -65,6 +70,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'recursive-reads': {
     array: 2,
+  },
+  'returning-rows': {
+    'controls.inject': 38,
   },
   'review-shared-ref': {
     array: 69,

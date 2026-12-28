@@ -32,6 +32,8 @@ export type NodeEdit =
       readonly value: unknown;
       /** Whether a write had to make a container inside the value. */
       readonly hasOpened?: boolean;
+      /** Whether the value is what stood there, edited inside, and not one a write gave the address. */
+      readonly isEdited?: boolean;
       /** Whether the value is the result of the field's own formula, which is stored without a comparison. */
       readonly isOwnResult?: boolean;
     };
@@ -63,4 +65,15 @@ export interface Proposal {
   readonly root: ProposalNode;
   /** The containers this proposal made or copied, which it edits in place. */
   readonly copies: WeakSet<object>;
+  /**
+   * The objects of whole values that stand where an earlier write of the wave had ended the object before. What stood
+   * there has no part in them, however much they look like it.
+   */
+  readonly fresh: WeakSet<object>;
+}
+
+/** What the installation of a proposal reads and notes. */
+export interface Installation extends Pick<Proposal, 'fresh'> {
+  /** Gains every write that changed the value at its address. */
+  readonly touched: Touches;
 }

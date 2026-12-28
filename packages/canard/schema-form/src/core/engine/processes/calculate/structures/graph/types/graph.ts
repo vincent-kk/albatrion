@@ -55,7 +55,11 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Array input route for each coordinate, or -1 when no layout declares one. */
   copyArrayAt?: number[];
   /** Output placement selected by the declared layout at each coordinate. */
-  placeChild?: ((state: FormReading, id: number) => unknown)[];
+  placeChild?: ((
+    state: FormReading,
+    id: number,
+    outputs?: readonly unknown[],
+  ) => unknown)[];
   /** Source installation selected for each compiled storage layout. */
   installValue?: ((
     state: State,

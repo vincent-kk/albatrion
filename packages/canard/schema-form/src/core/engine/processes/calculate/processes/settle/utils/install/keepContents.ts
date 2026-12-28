@@ -1,3 +1,4 @@
+import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { matchesContainerKind } from '../../../../structures/state/utils/readings/matchesContainerKind';
 import { clearContents } from './clearContents';
@@ -5,12 +6,16 @@ import { divideWholeRecord } from './divideWholeRecord';
 
 /**
  * Let a container that shows again go on with what lies below it. What lies below stays at its addresses while the
- * address shows another type or nothing, so a container whose source is of another kind, or that has none, first ends it.
+ * address shows another type or nothing, so a container whose source is of another kind, or a list that has none, first
+ * ends it. Below an object without a source something is left only if a rule cleared it in this wave, and a field that
+ * appears still takes that.
  * @param state - The state; journals the change.
  * @param id - An object or an array that keeps its source.
  */
 export function keepContents(state: State, id: number): void {
-  if (matchesContainerKind(state.kind[id], state.stored[state.slot[id]]))
+  const source = state.stored[state.slot[id]];
+  if (matchesContainerKind(state.kind[id], source))
     divideWholeRecord(state, id);
-  else clearContents(state, id);
+  else if (source !== undefined || state.kind[id] === ARRAY)
+    clearContents(state, id);
 }

@@ -5,7 +5,7 @@ import { mountPublicTree } from './fixtures/mountPublicTree';
 import { runOnStepReference } from './fixtures/runOnStepReference';
 
 it.each(['oneOf', 'anyOf'] as const)(
-  'selects %s fragment controls at each child the fragment declares',
+  'selects the controls of each child a %s fragment declares',
   (keyword) => {
     const schema: BlueprintSchema = {
       type: 'object',
@@ -16,8 +16,9 @@ it.each(['oneOf', 'anyOf'] as const)(
       },
       [keyword]: [
         {
-          properties: { target: { type: 'string' } },
-          controls: { derived: './source' },
+          properties: {
+            target: { type: 'string', controls: { derived: '../source' } },
+          },
         },
       ],
     };

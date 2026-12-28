@@ -5,18 +5,22 @@ import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKin
 import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
+import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 
 /**
  * Hand the portions of a value written to an address that was hidden to the children of the object that appears there.
- * A name a whole value leaves out is handed on as an absence; what another write gave a child stays.
+ * A name a whole value leaves out is handed on as an absence; what another write gave a child stays. A rule wrote to the
+ * form the wave started with, so a name no declaration offered then was a key of its object, also when its field appears.
  * @param state - The state; the children's addresses join `parked`.
  * @param id - The object that appears.
  * @param written - The value written to its address.
+ * @param isInput - Whether the caller wrote it, whose value the new declarations divide.
  */
 export function parkPortions(
   state: State,
   id: number,
   written: ParkedValue,
+  isInput: boolean,
 ): void {
   if (written.isPartial) return;
   const record = isPlainObject(written.value) ? written.value : EMPTY;
@@ -27,7 +31,8 @@ export function parkPortions(
     const child = map[first];
     if (
       state.kind[child] === VIRTUAL ||
-      state.work.parked.has(state.slot[child])
+      state.work.parked.has(state.slot[child]) ||
+      (!isInput && !isReservedName(state.snapshot, child))
     )
       continue;
     state.work.parked.set(state.slot[child], {

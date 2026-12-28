@@ -1,7 +1,6 @@
-import {
-  DECLARATION_SCOPE_FRAGMENT,
-  DECLARATION_SCOPE_NODE,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
+import { isPlainObject } from '@winglet/common-utils/filter';
+
+import { DECLARATION_SCOPE_FRAGMENT } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import {
@@ -52,8 +51,11 @@ export function buildContribution(
 ): ContributionInput {
   const { schema, ownTypes, strategyVote } = declaration;
   const referencePriority = declaration[REFERENCE_SETTING_PRIORITY];
-  const facets = readControlFacets(scope, schema, declaration.schemaPath, declaration.scope === DECLARATION_SCOPE_NODE, binding.source);
+  const facets = readControlFacets(scope, schema, declaration.schemaPath, binding.source);
   const gatedBranch = readGatedBranch(declaration);
+  const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
+  const controls: Readonly<Record<string, unknown>> | undefined =
+    typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;
   return Object.freeze({
     authored: Object.freeze({ declaration, node: binding.node }),
     schemaPath: declaration.schemaPath,
@@ -61,7 +63,7 @@ export function buildContribution(
     role: declaration.role,
     declarationContext: declaration.context,
     admissionOnly: declaration.isAdmissionOnly === true,
-    inFragment: declaration.scope === DECLARATION_SCOPE_FRAGMENT || declaration.isDeclaredInFragment === true,
+    inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
     gates: Object.freeze(buildGates(scope, declaration.gates, binding.actives, binding.group)),
     ...(gatedBranch && { gatedBranch }),
@@ -71,6 +73,7 @@ export function buildContribution(
         explicit: typeof schema === 'object' && schema.type !== undefined,
       }),
     }),
+    ...(isFragment && controls?.unsetValue !== undefined && { unsetsHost: true }),
     ...(schema === false && { forbidding: true }),
     ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),
     ...facets,

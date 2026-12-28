@@ -126,3 +126,74 @@ it.each([
     });
   },
 );
+
+const numbers = { type: 'array', prefixItems: [number], items: number };
+const copies = { ...number, controls: { inject: (x: unknown) => ({ '/x': x }) } };
+/** A row whose `d` has a formula, and one whose `d` has none. */
+const [counted, plain] = [sibling, row({ v: number, d: number })];
+
+/** Every output is the answer of the Lean model. */
+it.each<
+  [title: string, list: object, initial: object, inputs: readonly Input[], output: object]
+>([
+  [
+    'a handler that only the first place has',
+    { ...numbers, prefixItems: [copies] },
+    { l: [1] },
+    [{ insert: ['/l', 0, 2] }, { remove: ['/l', 0] }],
+    { x: 1, l: [1] },
+  ],
+  [
+    'a handler that only the other places have',
+    { ...numbers, items: copies },
+    { l: [7, 1] },
+    [
+      { remove: ['/l', 0] },
+      { set: ['/x', 0] },
+      { insert: ['/l', 0, 2] },
+    ],
+    { x: 1, l: [2, 1] },
+  ],
+  [
+    'a formula that only the first place has',
+    { type: 'array', prefixItems: [counted], items: plain },
+    { l: [{ v: 1 }] },
+    [
+      { set: ['/l/0/d', 9] },
+      { insert: ['/l', 0, { v: 5 }] },
+      { set: ['/l/1/v', 3] },
+      { remove: ['/l', 0] },
+    ],
+    { l: [{ v: 3, d: 9 }] },
+  ],
+  [
+    'the formula of both places after the new one has hidden it',
+    {
+      type: 'array',
+      prefixItems: [{ $ref: '#/$defs/node' }],
+      items: { $ref: '#/$defs/node', controls: { active: '/on === 1' } },
+    },
+    { on: 0, x: 1, l: [{ v: 1 }] },
+    [
+      { set: ['/l/0/d', 9] },
+      { insert: ['/l', 0, { v: 2 }] },
+      { set: ['/x', 5] },
+      { set: ['/on', 1] },
+    ],
+    {
+      on: 1,
+      x: 5,
+      l: [
+        { v: 2, d: 6 },
+        { v: 1, d: 9 },
+      ],
+    },
+  ],
+])('a moved row is new to %s', (_title, l, initial, inputs, output) => {
+  const schema = {
+    type: 'object',
+    properties: { on: number, x: number, l },
+    $defs: { node: row({ v: number, d: derived('/x + 1') }) },
+  } as unknown as AuthoredSchema;
+  expect(replayInputs(schema, initial, inputs).outputs.at(-1)).toEqual(output);
+});

@@ -149,13 +149,17 @@ export interface OccurrenceTable {
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
-   * The engine's own copy of a live container's output (`buildOutput` on the state of the last wave or commit that repaired it),
-   * patched from the children that changed (`repairOutput`); null when the container keeps none. Never published, never
-   * handed to an expression, a listener or the contract: `solved` receives a copy (`exposeOutput`). Null wherever an
-   * occurrence is allocated or reused (`instantiate`), once a container has left, and after an input that is undone. Kind:
-   * rule state (`outputTwins.test.ts` compares it with `buildOutput`).
+   * The engine's own copy of what a live container published last, patched by the commit from the children that changed
+   * (`repairOutput`); null when the container keeps none. Never handed out: `published` receives a copy (`exposeOutput`).
+   * Null wherever an occurrence is allocated or reused (`instantiate`), once a container has left, and after an input that is
+   * undone while it commits. Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).
    */
   readonly twin: (Twin | null)[];
+  /**
+   * The same for the output rules and handlers read (`solved`), patched by the waves. Null for a container nothing reads,
+   * whose `solved` is what it published, and after an input that is undone.
+   */
+  readonly solvedTwin: (Twin | null)[];
   /** Operation in which some entry of an occurrence was last journaled. Kind: stamp. */
   readonly savedAt: number[];
   /** The columns whose entry the operation of `savedAt` journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */
@@ -208,6 +212,7 @@ export const OCCURRENCE_COLUMNS = [
   'ownRows',
   'extrasList',
   'twin',
+  'solvedTwin',
   'savedAt',
   'savedColumns',
   'containersAt',

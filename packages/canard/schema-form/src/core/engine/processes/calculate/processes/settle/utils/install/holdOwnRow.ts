@@ -1,20 +1,20 @@
-import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
-import type { State } from '../../../../../structures/state/types/state';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
-import { readPayload } from '../../../../../structures/state/utils/readings/readPayload';
-import { holdRow } from '../../../utils/install/holdRow';
-import { storeHidden } from '../../../utils/install/storeHidden';
+import type { ReadDecision } from '../../../../structures/state/types/readDecision';
+import type { State } from '../../../../structures/state/types/state';
+import { isReservedName } from '../../../../structures/state/utils/readings/isReservedName';
+import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
+import { holdRow } from './holdRow';
+import { storeHidden } from './storeHidden';
 
 /**
  * Give a row that got a value to its array where no declaration that applies offers a field.
  * @param state - The state; journals the row the array takes.
  * @param row - A row that got a value and that only a condition declares.
- * @param read - Reads the conditions that offer the row.
+ * @param read - Reads the conditions that offer the row when they are not the ones in effect.
  */
 export function holdOwnRow(
   state: State,
   row: number,
-  read: ReadDecision,
+  read?: ReadDecision,
 ): void {
   const isHeld = !isReservedName(state, row, read);
   const value = readPayload(state, state.slot[row]);

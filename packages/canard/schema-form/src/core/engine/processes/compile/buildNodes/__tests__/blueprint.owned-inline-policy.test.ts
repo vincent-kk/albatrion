@@ -266,8 +266,12 @@ describe('owned-inline ownership and protection', () => {
     const result = mergeEffectiveSchema(blueprint(schema).root, []);
     const publicSchema = result.schema as Record<string, any>;
     expect(Object.isFrozen(publicSchema.options)).toBe(true);
-    expect(publicSchema.presentation).toBe(presentation);
-    expect(Object.isFrozen(publicSchema.presentation)).toBe(false);
+    // DECISIONS.md: the merged group owns its keys and borrows each winning value whole.
+    expect(publicSchema.presentation).not.toBe(presentation);
+    expect(Object.isFrozen(publicSchema.presentation)).toBe(true);
+    expect(publicSchema.presentation.FieldInputProps).toBe(right);
+    expect(publicSchema.presentation.borrowed).toBe(authoredStyle);
+    expect(Object.isFrozen(presentation)).toBe(false);
     expect(publicSchema.options.borrowed).toBe(authoredStyle);
     const props = publicSchema.options.FieldInputProps;
     for (const value of [props, props.style, props.style.deep])

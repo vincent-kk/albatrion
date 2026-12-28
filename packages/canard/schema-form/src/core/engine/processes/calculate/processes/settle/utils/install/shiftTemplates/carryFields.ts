@@ -9,7 +9,8 @@ import { resolveLiveItem } from '../../../../../structures/state/utils/selection
 /**
  * Let the fields of a row that moves into another template continue there: they take no default and are not protected,
  * and what their rules observed last moves with them. It names the rule, so a formula or a handler that the new template
- * declares elsewhere still compares anew.
+ * declares elsewhere still compares anew. A place without a formula or a handler forgets it, so that the rule of the old
+ * place sees the field as a new one when the row returns.
  * @param state - The state before the old row ends; the live addresses of the row join `carried`.
  * @param previous - The old occurrence.
  * @param next - The occurrence at the same address in the new row.
@@ -26,8 +27,11 @@ export function carryFields(
   const entering = twin < 0 ? next : twin;
   state.work.carried.add(slot);
   const former = state.slot[live];
-  state.key[slot] = state.key[former];
-  state.injectKey[slot] = state.injectKey[former];
+  const graph = state.template[entering];
+  const place = state.local[entering];
+  if (graph.formula[place]) state.key[slot] = state.key[former];
+  if (graph.injectionRules?.has(place))
+    state.injectKey[slot] = state.injectKey[former];
   if (state.kind[live] === ARRAY && state.kind[entering] === ARRAY) {
     const items = state.items[entering]!;
     state.items[live]!.forEach((item, index) => {

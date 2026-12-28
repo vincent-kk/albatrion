@@ -11,7 +11,7 @@ import { storeSelections } from './structure/storeSelections';
 export function openLayout(state: State): void {
   state.work.layoutQueue.add(0);
   advanceSnapshot(state);
-  applyLayout(state, storeSelections(state));
+  applyLayout(state, storeSelections(state), true);
   state.work.reaches.clear();
   // The first input reads in the snapshot which fields it found.
   advanceSnapshot(state);

@@ -1,6 +1,5 @@
 import {
   OPERATION_REPORT_BUDGET,
-  OPERATION_REPORT_FAILURE,
   OPERATION_REPORT_TYPE_CONFLICT,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
@@ -11,11 +10,13 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import { compareReactionPaths } from '../compareReactionPaths';
 
 type Conflict = Extract<Report, { kind: 'typeConflict' }>;
-type Failure = Extract<Report, { kind: 'failure' }>;
+/** What an authored rule did wrong: it threw, or a handler named a target or gave a group what the form cannot have. */
+type Failure = Extract<Report, { readonly host: unknown }>;
 type Declaration = Conflict | Failure;
 
 /**
- * Order the surviving declaration reports together, between operation warnings and the settlement error.
+ * Order the surviving declaration reports together, those of handlers included, between operation warnings and the
+ * settlement error.
  * @param engineState - The engine's committed readings and authored declaration comparator.
  * @param reports - Warnings and failures already collected for this operation.
  * @param conflicts - The declaration conflicts found at the published readings.
@@ -27,22 +28,24 @@ export function orderGateReports(
   conflicts?: readonly Conflict[],
 ): readonly Report[] {
   if (!conflicts && reports.length < 2) return reports;
-  const declarations: Declaration[] = reports.filter(
-    (report): report is Failure => report.kind === OPERATION_REPORT_FAILURE,
-  );
+  const declarations: Declaration[] = reports.filter(isFailure);
   if (conflicts) declarations.push(...conflicts);
   declarations.sort((left, right) =>
     compareDeclarations(engineState, left, right),
   );
   const warnings = reports.filter(
     (report) =>
-      report.kind !== OPERATION_REPORT_FAILURE &&
-      report.kind !== OPERATION_REPORT_BUDGET,
+      !isFailure(report) && report.kind !== OPERATION_REPORT_BUDGET,
   );
   const errors = reports.filter(
     (report) => report.kind === OPERATION_REPORT_BUDGET,
   );
   return [...warnings, ...declarations, ...errors];
+}
+
+/** Tell whether a report is about an authored rule at a host. */
+function isFailure(report: Report): report is Failure {
+  return 'host' in report;
 }
 
 /** Use the authored clause's declaration, falling back to the reporting host's declaration. */
@@ -55,6 +58,7 @@ function declarationOf(engineState: EngineState, report: Declaration) {
       (item) =>
         item.gates.some((gate) => gate.schemaPath === report.schemaPath) ||
         item.derived?.expression.schemaPath === report.schemaPath ||
+        item.inject?.schemaPath === report.schemaPath ||
         (item.flags &&
           Object.values(item.flags).some(
             (flag) =>

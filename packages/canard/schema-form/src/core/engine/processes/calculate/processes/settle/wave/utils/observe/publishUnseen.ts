@@ -1,6 +1,6 @@
-import type { State } from '../../../../../../structures/state/types/state';
-import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
-import { renewOutput } from '../../publish/renewOutput';
+import type { State } from '../../../../../structures/state/types/state';
+import { isOutputRead } from '../../../utils/outputs/isOutputRead';
+import { renewOutput } from '../publish/renewOutput';
 
 /**
  * Bring the output of a container up to date for the handlers, everything below it first, where something changed since they

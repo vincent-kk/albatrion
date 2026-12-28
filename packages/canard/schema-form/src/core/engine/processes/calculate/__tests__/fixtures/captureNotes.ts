@@ -10,11 +10,15 @@ import { isDefinition } from './keepDefinitions';
 interface ObjectNote {
   /** Whether every name of the record is a key of its object (`State.ownRecords`). */
   readonly isOwn: boolean;
-  /** The copy the output shows of the object (`State.publishedCopies`). */
-  readonly shown: unknown;
-  /** What that copy held. */
-  readonly content: unknown;
+  /** The copy each kind of output shows of the object, and what that copy held. */
+  readonly copies: Record<
+    CopyColumn,
+    { readonly shown: unknown; readonly content: unknown }
+  >;
 }
+/** Where a state keeps the copies of what it stores. */
+const COPY_COLUMNS = ['publishedCopies', 'solvedCopies'] as const;
+type CopyColumn = (typeof COPY_COLUMNS)[number];
 
 /** The source and the declared keys a listing was made with. */
 type Listing = readonly [source: unknown, declared: unknown];
@@ -47,11 +51,16 @@ export function captureNotes(state: State): FormNotes {
   const objects = new Map<object, ObjectNote>();
   for (const name of HOLDERS)
     for (const object of collectObjects(state[name])) {
-      const shown = state.publishedCopies.get(object);
+      const readCopy = (column: CopyColumn) => {
+        const shown = state[column].get(object);
+        return { shown, content: copyEntry(shown) };
+      };
       objects.set(object, {
         isOwn: state.ownRecords.has(object),
-        shown,
-        content: copyEntry(shown),
+        copies: {
+          publishedCopies: readCopy('publishedCopies'),
+          solvedCopies: readCopy('solvedCopies'),
+        },
       });
     }
   return {
@@ -99,19 +108,22 @@ export function listNoteDifferences(
   isSame: (left: unknown, right: unknown) => boolean,
 ): string[] {
   const differences: string[] = [];
-  for (const [object, { isOwn, shown, content }] of before.objects) {
+  for (const [object, { isOwn, copies }] of before.objects) {
     if (state.ownRecords.has(object) !== isOwn)
       differences.push('ownRecords of ' + JSON.stringify(object));
-    const now = state.publishedCopies.get(object);
-    // A copy made since is one of the object; none is known by `undefined` alone (`readPublishedCopy`).
-    const made =
-      now === undefined
-        ? undefined
-        : copyEntry(removeUndefined(object, COPY_REMOVE_UNDEFINED_OPTIONS));
-    const isKept = shown === undefined || now === shown;
-    const wanted = shown === undefined ? made : content;
-    if (!isKept || !isSame(copyEntry(now), wanted))
-      differences.push('publishedCopies of ' + JSON.stringify(object));
+    for (const column of COPY_COLUMNS) {
+      const { shown, content } = copies[column];
+      const now = state[column].get(object);
+      // A copy made since is one of the object; none is known by `undefined` alone (`readStoredCopy`).
+      const made =
+        now === undefined
+          ? undefined
+          : copyEntry(removeUndefined(object, COPY_REMOVE_UNDEFINED_OPTIONS));
+      const isKept = shown === undefined || now === shown;
+      const wanted = shown === undefined ? made : content;
+      if (!isKept || !isSame(copyEntry(now), wanted))
+        differences.push(column + ' of ' + JSON.stringify(object));
+    }
   }
   for (const [slot, listing] of before.listed)
     if (listing.some((member, at) => state.extrasSrc[slot]?.[at] !== member))

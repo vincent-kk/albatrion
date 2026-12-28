@@ -54,7 +54,7 @@ it('neither gives out nor shows an entry that ended before its turn, and gives o
   expect(taken).toEqual([0, 2]);
   expect([...waiting]).toEqual([1]);
   state.work.layoutQueue.add(row);
-  applyLayout(state, []);
+  applyLayout(state, [], false);
   expect(state.live[row]).toBe(false);
 });
 

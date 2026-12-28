@@ -2,7 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { listLeavingPlaces } from '../structure/listLeavingPlaces';
 import { isLeaving } from './divideLeaving/isLeaving';
 import { divideLoaded } from './divideLoaded';
-import { holdOwnRow } from './holdOwnRow';
+import { holdOwnRow } from '../../../utils/install/holdOwnRow';
 import { readDecided } from './readDecided';
 
 /**

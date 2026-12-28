@@ -7,7 +7,7 @@ import { isSameOutput } from '../../../../structures/state/utils/values/isSameOu
  * Tell whether the object a container published still shows what its twin holds. A consumer can have written into the
  * object, and then the container does not hand it out again, although its value is the one it had.
  * @param state - The state at commit, before it publishes; the outputs below the container are settled.
- * @param id - A container that ends the input as it began (`isFormerOutput`).
+ * @param id - A container that ends the input as it began.
  * @param children - The occurrences whose places the input visited; null where it built the container in full, and then the
  *   whole object is compared, the order of its names included.
  * @returns False where the input finds something the consumer changed.
