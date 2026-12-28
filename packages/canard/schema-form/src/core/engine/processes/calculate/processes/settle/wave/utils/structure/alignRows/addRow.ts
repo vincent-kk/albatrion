@@ -18,7 +18,7 @@ import { renewSnapshot } from './renewSnapshot';
 export function addRow(state: State, array: number, position: number): number {
   const { newlyRead, layoutQueue } = state.work;
   const map = instantiateItem(state, array, position);
-  if (newlyRead.length > 0) renewSnapshot(state, newlyRead.splice(0));
+  if (newlyRead.size > 0) newlyRead.takeEach(state, renewSnapshot, undefined);
   const graph = state.template[map[0]];
   for (let local = 0; local < graph.count; local++) {
     copyOccurrence(state, map[local]);

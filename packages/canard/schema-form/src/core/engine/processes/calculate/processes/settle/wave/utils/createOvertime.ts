@@ -35,12 +35,12 @@ export function createOvertime(state: State): Overtime {
     if (!places.has(place)) places.set(place, id);
     return places.get(place)!;
   };
+  const noteRow = (_: State, id: number) => {
+    if (state.kind[state.parent[id]] === ARRAY) reached.add(represent(id));
+  };
   let waves = 0;
   return {
-    noteRows: () => {
-      for (const id of entering)
-        if (state.kind[state.parent[id]] === ARRAY) reached.add(represent(id));
-    },
+    noteRows: () => entering.showEach(state, noteRow, undefined),
     isAdvancing: () => {
       for (const id of restless) reached.add(represent(id));
       for (const id of restlessHandlers) handlers.add(represent(id));

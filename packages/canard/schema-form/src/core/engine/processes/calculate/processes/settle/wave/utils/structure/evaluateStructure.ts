@@ -13,20 +13,18 @@ import { decideGate } from './decideGate';
  * @returns Whether the layout step has something to do.
  */
 export function evaluateStructure(state: State): boolean {
-  while (!state.work.heap.isEmpty()) {
-    const id = state.work.heap.pop()!;
-    if (state.work.ended.has(id)) continue;
-    if (state.kind[id] === SELECTION) {
-      proposeSelection(state, id);
-      continue;
-    }
-    const gate = state.template[id].boundGates?.get(state.local[id]);
-    if (gate) decideBoundGate(state, id, gate);
-    else decideGate(state, id);
-  }
+  const { heap } = state.work;
+  if (heap.size > 0) heap.takeEach(state, decide);
   // A condition reached from now on belongs to the next layout step.
   state.revision++;
   return state.work.layoutQueue.size > 0 || state.work.selected.size > 0;
+}
+/** Decide one condition or selection. */
+function decide(state: State, id: number): void {
+  if (state.kind[id] === SELECTION) return proposeSelection(state, id);
+  const gate = state.template[id].boundGates?.get(state.local[id]);
+  if (gate) decideBoundGate(state, id, gate);
+  else decideGate(state, id);
 }
 /** Hold the facts an address will have once every condition is decided. */
 function proposeSelection(state: State, id: number): void {

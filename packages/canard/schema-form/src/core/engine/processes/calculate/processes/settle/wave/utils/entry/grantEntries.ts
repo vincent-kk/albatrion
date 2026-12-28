@@ -1,14 +1,10 @@
-import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
-import { storeHidden } from '../../../utils/install/storeHidden';
 import { divideLoaded } from './divideLoaded';
-import { grantField } from './grantField';
+import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
 import { holdEntry } from './holdEntry';
-import { holdOwnRows } from './holdOwnRows';
+import { holdOwnRow } from './holdOwnRow';
 import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
-import { takeEach } from './takeEach';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
@@ -17,47 +13,14 @@ import { takeEach } from './takeEach';
  * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
  */
-export function grantEntries(
-  state: State,
-  isInput: boolean,
-): void {
-  const entered = takeEntering(state);
-  const closed = new Set<number>();
-  for (const id of entered)
-    if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
+export function grantEntries(state: State, isInput: boolean): void {
+  const { entering, rows, loaded } = state.work;
+  const step: GrantedStep = { isInput, entered: [], closed: new Set() };
+  if (entering.size > 0) entering.takeByDepth(state, grantEntry, step);
   const read = readDecided(state);
-  holdOwnRows(state, takeEach(state, state.work.rows), read);
+  if (rows.size > 0) rows.takeEach(state, holdOwnRow, read);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, takeEach(state, state.work.loaded), read);
-  for (const id of entered) holdEntry(state, id);
-}
-/**
- * Give nothing to a field below a null: it leaves with the next step. What was written there still ends the source it kept.
- * @param state - The state after a layout step; journals the cleared source.
- * @param id - A live field that appears; its parent has been handled.
- * @param closed - The fields this step gives nothing; gains the field.
- * @returns Whether the field lies below a null.
- */
-function closeBelowNull(
-  state: State,
-  id: number,
-  closed: Set<number>,
-): boolean {
-  const parent = state.parent[id];
-  if (!closed.has(parent) && !hasNullContainerSource(state, parent))
-    return false;
-  closed.add(id);
-  const written = state.work.parked.get(state.slot[id]);
-  if (written) storeHidden(state, id, written.value);
-  return true;
-}
-/** Empty `entering` into the order the fields take their values: a field after its parent. */
-function takeEntering(state: State): readonly number[] {
-  if (state.work.entering.size === 0) return EMPTY_LIST;
-  const levels: number[][] = [];
-  for (const id of state.work.entering)
-    if (state.live[id]) (levels[state.depth[id]] ??= []).push(id);
-  state.work.entering.clear();
-  return levels.flat();
+  if (loaded.size > 0) loaded.takeEach(state, divideLoaded, read);
+  for (const id of step.entered) holdEntry(state, id);
 }

@@ -1,11 +1,7 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
-import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
-import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
-import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
-import { journalWrite } from '../../../utils/journal/journalWrite';
-import { readSelectedHandler } from '../../../utils/selections/readSelectedHandler';
 import type { HandlerFiring } from '../../types/handlerFiring';
+import { type HandlerWave, observeHandler } from './observeHandlers/observeHandler';
 import { orderFirings } from './observeHandlers/orderFirings';
 import { readRootProjection } from './readRootProjection';
 
@@ -29,24 +25,7 @@ export function observeHandlers(state: State): HandlerObservation {
   const isMasked = state.graph.hasMaskedInjections && injections?.dirty.size;
   if (!injections || (handlerQueue.size === 0 && !isMasked))
     return { output: undefined, firing: EMPTY_LIST };
-  const output = readRootProjection(state);
-  const firing: HandlerFiring[] = [];
-  for (const owner of handlerQueue) {
-    const rule = state.live[owner]
-      ? readSelectedHandler(state, owner)
-      : undefined;
-    if (!rule) continue;
-    const path = readTypedPath(state, owner);
-    const value = readAtPath(output, path);
-    const slot = state.slot[owner];
-    const last = state.injectKey[slot];
-    if (last && last[0] === rule.declaration && isDeepSame(last[1], value))
-      continue;
-    journalWrite(state, 'injectKey', slot);
-    state.injectKey[slot] = [rule.declaration, value];
-    state.work.restlessHandlers.push(owner);
-    firing.push({ owner, rule, path });
-  }
-  handlerQueue.clear();
-  return { output, firing: orderFirings(state, firing) };
+  const wave: HandlerWave = { output: readRootProjection(state), firing: [] };
+  handlerQueue.takeEach(state, observeHandler, wave);
+  return { output: wave.output, firing: orderFirings(state, wave.firing) };
 }

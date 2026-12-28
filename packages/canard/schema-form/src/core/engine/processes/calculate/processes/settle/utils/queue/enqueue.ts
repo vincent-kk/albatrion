@@ -22,6 +22,6 @@ export function enqueue(state: State, id: number): void {
   else if (kind === FLAG) state.work.flagQueue.add(id);
   else if (state.queuedAt[id] !== state.observation) {
     state.queuedAt[id] = state.observation;
-    state.work.ruleQueue.push(id);
+    state.work.ruleQueue.add(id);
   }
 }

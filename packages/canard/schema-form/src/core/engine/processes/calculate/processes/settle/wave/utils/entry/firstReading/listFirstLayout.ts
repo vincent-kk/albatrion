@@ -8,13 +8,13 @@ export type Layout = Map<number, unknown>;
  * List where the first layout of an input differs from the layout the form has now. The conditions of the first step
  * read the input through the declarations of the places it reaches, before any of them is decided again.
  * @param state - The state with the input installed and not published, so the snapshot shows the form the input found;
- *   reads `arrivals`.
+ *   empties `arrivals`.
  * @returns The entries that differ.
  */
 export function listFirstLayout(state: State): Layout {
   const layout: Layout = new Map();
-  for (const [row, occupant] of state.work.arrivals)
-    collectFirstLayout(state, row, occupant, layout);
+  const { arrivals } = state.work;
+  if (arrivals.size > 0) arrivals.takeEach(state, collectFirstLayout, layout);
   for (const [id, shown] of layout) {
     const own = typeof shown === 'boolean' ? state.live[id] : state.solved[id];
     if (own === shown) layout.delete(id);

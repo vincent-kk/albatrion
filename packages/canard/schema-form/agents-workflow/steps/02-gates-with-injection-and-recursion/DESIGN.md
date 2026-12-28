@@ -29,11 +29,13 @@
 
 결정의 ‘한도를 넘긴 입력’대로 실패하면 직전 정착 상태를 유지하고 최초 실패는 폼을 남기지 않습니다. 끝난 행의 대기 작업이 새 행을 바꾸면 안 됩니다.
 
-성공하면 `runOperation`, `beginOperation`, `settle`, `freeRetired`, `collectOutcome`와 `operate` 등이 기록을 나눠 비웁니다. `discardInput`은 되돌릴 때 `createSettlementWork`로 작업을 교체합니다. 칸을 더하면서 비우는 줄을 빠뜨리면 앞 입력의 일이 다음 입력에서 실행됩니다. 주입이 기록을 더하기 전에 합쳐야 칸이 더 늘지 않습니다. 입력 단위의 기록은 보고와 복구가 끝난 경계에서 한 번에 교체합니다. 파동별 목록과 다음 입력에도 필요한 `pending`·관측·원본은 분리합니다. `settleBaseline` 확정 뒤 오류는 되돌리지 않습니다. 한 번에 교체하는 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 3에 있습니다. 그때 바꾼 내용은 [패치](records/inputs/input-records/replace-at-once.patch)로 남아 있으며, 앞선 엔진의 것이라 적용되지 않으므로 바꿀 자리를 찾는 데만 씁니다. 두 정답표가 그대로였고, 되돌리기 시험의 도구인 `captureForm.ts`가 건너뛰는 이름 20개가 하나로 줄었습니다.
+입력 하나의 기록은 `InputRecord` 하나이며, 보고와 복구가 끝난 뒤 `closeInput`에서 통째로 바꿉니다. 정착의 할 일은 반복자가 없는 목록(`WorkList`, `WorkMap`, `WorkHeap`)에 있어, 끝난 행인지 묻지 않고는 읽을 수 없습니다. 규칙과 이유는 [settle/DETAIL.md](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#입력-하나의-기록)에 있고, 비용과 고르지 않은 방법은 [알고리즘](ALGORITHMS.md#고른-방법)에 있습니다. 뒤의 절이 지킬 것은 셋입니다.
 
-`retireItem`은 끝난 번호를 `work.ended`에 넣고 `pending`에서 뺍니다. `SettlementWork`의 작업 목록은 직접 순회할 수 없게 하고 `takeEach`처럼 끝난 번호를 거르는 함수와 깊이순으로 꺼내는 함수로 읽습니다. 순위 힙과 배열·집합·맵의 순서는 유지합니다. 복사본인 `applyLayout`의 선택 변경과 `installRequests`의 `WaveRequests.derived`는 소비 직전 검사도 남깁니다. 이미 관측한 주입 요청과 끝난 행에서 새로 실행할 작업을 구별합니다.
+- 6번과 7번이 더하는 칸은 `InputRecord`나 `SettlementWork`에 둡니다. 비우는 줄은 따로 더하지 않습니다. 다음 입력이 읽을 것이면 기록에 두지 않고, 실패했을 때 되돌리는 방법을 함께 정합니다.
+- 더하는 목록은 `WorkList`로 둡니다. 이미 관측한 주입의 요청에는 끝난 행인지 묻지 않습니다. 끝난 행에서 새로 실행할 작업과 다릅니다.
+- 재귀를 지나는 읽기는 스냅숏으로 읽다가도 독자 등록을 옮기고 저널에 적습니다(`readRecursiveConsumed`). 지금은 조건과 재귀를 함께 쓰는 폼을 거부하여 그런 읽기가 실행되지 않습니다. 7번에서 열 때, 버린 입력의 등록이 되돌아오는지 확인합니다.
 
-표시와 거부를 유지합니다. `stoppedInputs`, `captureForm.ts`, `rebuiltForms`로 최초 입력, 실패 전후의 성공, 행 재사용을 확인합니다. [검사가 보지 못하는 것](CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)에 적힌 캐시와 중단 지점의 공백을 먼저 메웁니다. 목록의 타입에서 반복자를 빼면 타입 검사가 고칠 파일(제품 10개, 시험 도구 1개)을 알려 줍니다. 해 본 방법은 [구조 검토](../01-gates-second-half/records/inputs/reviews/structure-of-the-last-repairs.md)의 "Question 2: one rule, one place"에 있습니다.
+확인은 `stoppedInputs`, `stoppedCalls`, `captureForm.ts`와 `rebuiltForms`로 합니다. 최초 입력, 실패 전후의 성공과 행 재사용을 봅니다.
 
 ## 3. 명시적인 조건 없이 조각을 쓰는 폼을 엽니다
 

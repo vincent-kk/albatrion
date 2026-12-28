@@ -46,9 +46,9 @@ describe('an input stopped at the entry of any function, callback or compiled re
         (index) => index === stopped,
       );
       expect(differences).toEqual([]);
-      // A function `settleWaves` keeps to itself, and the closures of the compiled form.
+      // Two functions their modules keep to themselves, one of the waves and one of the commit.
       expect(stops).toEqual(
-        expect.arrayContaining(['takeEntering', 'publishChanges']),
+        expect.arrayContaining(['staysField', 'publishChanges']),
       );
     },
   );

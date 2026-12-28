@@ -1,6 +1,7 @@
-import { RankedIndexHeap } from '@winglet/common-utils/lib';
-
 import type { SettlementWork } from '../../../../structures/state/types/settlementWork';
+import { OccurrenceHeap } from '../../utils/lists/OccurrenceHeap';
+import { OccurrenceList } from '../../utils/lists/OccurrenceList';
+import { OccurrenceMap } from '../../utils/lists/OccurrenceMap';
 
 /**
  * Create the empty queues and notes a settlement works through.
@@ -9,25 +10,25 @@ import type { SettlementWork } from '../../../../structures/state/types/settleme
  */
 export function createSettlementWork(rank: number[]): SettlementWork {
   return {
-    heap: new RankedIndexHeap(rank),
-    ruleQueue: [],
-    handlerQueue: new Set(),
+    heap: new OccurrenceHeap(rank),
+    ruleQueue: new OccurrenceList(),
+    handlerQueue: new OccurrenceList(),
     retries: new Set(),
     reaches: new Map(),
     overlong: new Set(),
     ended: new Set(),
-    flagQueue: new Set(),
-    publishQueue: new Set(),
-    cellQueue: new Set(),
-    newlyRead: [],
-    layoutQueue: new Set(),
-    selected: new Map(),
-    entering: new Set(),
+    flagQueue: new OccurrenceList(),
+    publishQueue: new OccurrenceList(),
+    cellQueue: new OccurrenceList(),
+    newlyRead: new OccurrenceList(),
+    layoutQueue: new OccurrenceList(),
+    selected: new OccurrenceMap(),
+    entering: new OccurrenceList(),
     carried: new Set(),
     parked: new Map(),
-    loaded: new Set(),
-    rows: new Set(),
-    arrivals: new Map(),
+    loaded: new OccurrenceList(),
+    rows: new OccurrenceList(),
+    arrivals: new OccurrenceMap(),
     coveredEntries: new Map(),
     insertedItem: undefined,
     refusedDefaults: new Map(),

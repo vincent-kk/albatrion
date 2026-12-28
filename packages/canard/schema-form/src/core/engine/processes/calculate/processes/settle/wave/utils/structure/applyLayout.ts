@@ -3,7 +3,8 @@ import { evaluateStructure } from './evaluateStructure';
 import { relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { settleFlips } from './settleFlips';
-import { type SelectionChange, storeSelections } from './storeSelections';
+import { storeSelections } from './storeSelections';
+import type { SelectionChange } from './storeSelections/storeSelection';
 
 /**
  * Let the stored conditions and selections take effect at once, the second half of a layout step: every reached field
@@ -22,19 +23,14 @@ export function applyLayout(
   const all = [...changes];
   const flips: number[] = [];
   for (;;) {
-    const levels: number[][] = [];
-    for (const id of layoutQueue) (levels[state.depth[id]] ??= []).push(id);
-    layoutQueue.clear();
-    for (const level of levels)
-      for (const id of level ?? [])
-        // An outer list can end a row that waits for its turn.
-        if (!ended.has(id)) relive(state, id, flips);
+    layoutQueue.takeByDepth(state, relive, flips);
     if (layoutQueue.size === 0) break;
     // A list that shows can bring rows no condition has seen. They are decided by the same snapshot, in the same step.
     evaluateStructure(state);
     all.push(...storeSelections(state));
   }
   settleFlips(state, flips);
+  // A copy of the selections, whose rows this step may have ended.
   for (const [id, before, after] of all)
     if (!ended.has(id)) applySelection(state, id, before, after);
 }

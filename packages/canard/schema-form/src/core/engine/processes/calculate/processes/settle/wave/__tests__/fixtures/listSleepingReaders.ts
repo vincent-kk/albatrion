@@ -10,6 +10,7 @@ import {
   SELECTION,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
+import { listWaitingConditions } from '../../../../../__tests__/fixtures/captureForm';
 import type { State } from '../../../../../structures/state/types/state';
 import { isShownKind, readShownArgument } from './readShownArgument';
 
@@ -99,12 +100,14 @@ export function listSleepingReaders(
   state: State,
   last: ReadArguments,
 ): string[] {
-  const { heap, ruleQueue, flagQueue } = state.work;
-  const asked = new Set([...heap.toArray(), ...ruleQueue, ...flagQueue]);
+  const { ruleQueue, flagQueue } = state.work;
+  const conditions = new Set(listWaitingConditions(state.work));
+  const isAsked = (id: number): boolean =>
+    conditions.has(id) || ruleQueue.has(id) || flagQueue.has(id);
   const sleeping: string[] = [];
   for (const [id, at] of walkArguments(state)) {
     const key = id + ' ' + at;
-    if (asked.has(id) || !last.has(key)) continue;
+    if (isAsked(id) || !last.has(key)) continue;
     const before = last.get(key);
     const now = readShownArgument(state, at);
     if (isDeepStrictEqual(before, now)) continue;

@@ -1,8 +1,11 @@
+import { RankedIndexHeap } from '@winglet/common-utils/lib';
+
 import { createInputRecord } from '../../processes/settle/operate/utils/createInputRecord';
 import { SNAPSHOT_COLUMNS } from '../../structures/state/constants/snapshotColumns';
 import type { EngineState } from '../../structures/state/types/engineState';
 import type { InputRecord } from '../../structures/state/types/inputRecord';
 import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
+import type { SettlementWork } from '../../structures/state/types/settlementWork';
 import type { State } from '../../structures/state/types/state';
 import {
   type FormNotes,
@@ -98,12 +101,20 @@ export function copyRecord(state: State): Record<string, unknown> {
 export const copyEmptyRecord = (state: State): Record<string, unknown> =>
   copyRecord({ ...state, ...createInputRecord(state) });
 /** Copy what a settlement left to do. */
-const copyWork = ({
-  work: { heap, ...rest },
-}: Pick<State, 'work'>): unknown => ({
-  heap: heap.toArray(),
-  ...(copyEntry(rest) as object),
+const copyWork = ({ work }: State): unknown => ({
+  ...(copyEntry(work) as object),
+  heap: listWaitingConditions(work),
 });
+/**
+ * List the conditions and selections that wait to be decided.
+ * @param work - The work of a settlement; read only.
+ * @returns Their occurrences in heap order, ended ones included.
+ * @throws Error when the queue is another structure, which a check would take for an empty one.
+ */
+export function listWaitingConditions({ heap }: SettlementWork): number[] {
+  if (heap instanceof RankedIndexHeap) return heap.toArray();
+  throw new Error('no ranked heap');
+}
 
 const keep = (value: unknown): unknown => value;
 

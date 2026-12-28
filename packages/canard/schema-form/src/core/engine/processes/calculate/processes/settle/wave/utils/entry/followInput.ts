@@ -14,7 +14,6 @@ import { showFirstLayout } from './showFirstLayout';
  */
 export function followInput(state: State): void {
   const layout = listFirstLayout(state);
-  state.work.arrivals.clear();
   publishWave(state);
   showFirstLayout(state, layout);
   evaluateStructure(state);
