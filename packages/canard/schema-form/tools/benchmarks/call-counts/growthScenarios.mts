@@ -96,6 +96,25 @@ const moveRows = (root: any) => { const node = root.find('/rows'); return (i: nu
 /** A field that reads the first row of `rows`, by its position. */
 const placeReader = { first: formula('/rows/0/a + 1') };
 
+/** Move the first child of a recursive row. Only its siblings read the new first amount. */
+const movingChildren = (touches: GrowthScenario['touches']): GrowthScenario => ({
+  touches,
+  schema: () => ({
+    ...list({ $ref: '#/$defs/branch' }, { first: formula('/rows/0/children/0/amount + 1') }),
+    $defs: { branch: { ...recursiveRow, properties: { ...recursiveRow.properties, first: formula('../../0/amount + 1') } } },
+  }),
+  value: (n) => ({
+    rows: [
+      { amount: 1, children: counted(touches === 'n' ? n : 2).map((amount) => ({ amount })) },
+      recursiveRows(n),
+    ],
+  }),
+  input: (root) => {
+    const children = root.find('/rows/0/children');
+    return (i) => (i % 2 ? children.remove(0) : children.insert(0, { amount: i }));
+  },
+});
+
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
@@ -140,6 +159,37 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'first-row': { touches: 'n', schema: () => list(row), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
   'last-row-beside-a-place-reader': { touches: 'constant', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${n - 1}/a`, (i) => 1e6 + i) },
   'first-row-beside-a-place-reader': { touches: 'n', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
+  'move-among-recursive-readers': movingChildren('n'),
+  'move-beside-recursive-readers': movingChildren('constant'),
+  'read-many-fields-at-one-position': {
+    touches: 'n',
+    schema: (n) => {
+      const next = { $ref: '#/$defs/node' };
+      const r = { type: 'array', items: flat(n) };
+      return {
+        type: 'object',
+        properties: { top: next, ...keyed(n, (i) => formula(`/top/next/next/r/0/f${i} + 1`), 'd') },
+        $defs: { node: { type: ['object', 'null'], properties: { r, next } } },
+      };
+    },
+    value: (n) => ({ top: { next: { next: { r: [keyed(n, (i) => i)], next: null } } } }),
+  },
+  'read-above-deep-recursion': {
+    touches: 'n',
+    schema: () => {
+      const next = { $ref: '#/$defs/node' };
+      return {
+        type: 'object', properties: { top: next, seen: formula('((/top) || {}).x') },
+        $defs: { node: { type: ['object', 'null'], properties: { x: num, next } } },
+      };
+    },
+    value: (n) => {
+      let top: object | null = null;
+      for (let x = 0; x < n; x++) top = { x, next: top };
+      return { top };
+    },
+    input: write((n) => '/top' + '/next'.repeat(n - 1) + '/x', (i) => 1e6 + i),
+  },
   'row-beside-rows-that-read-the-first': { touches: 'constant', schema: () => list({ type: 'object', properties: { a: num, d: formula('/rows/0/a + 1') } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'place-read-in-a-list-that-hides': { touches: 'n', schema: () => ({ type: 'object', properties: { on: num, rows: { type: 'array', items: row, ...active('/on === 1') }, ...placeReader } }), value: (n) => rows(n, (i) => ({ a: i })), input: write(() => '/on', (i) => i % 2) },
   'quiet-field-beside-readers-of-many-rows': { touches: 'constant', isUnchanged: true, schema: () => ({ type: 'object', properties: { x: quietText, anchor: { type: 'array', items: num }, rows: { type: 'array', items: { type: 'object', properties: { d: formula('/x === undefined ? (/anchor/0) + 1 : 2') } } } } }), value: (n) => ({ anchor: [3], rows: counted(n).map((v) => ({ v })) }), input: writeQuietly('/x') },

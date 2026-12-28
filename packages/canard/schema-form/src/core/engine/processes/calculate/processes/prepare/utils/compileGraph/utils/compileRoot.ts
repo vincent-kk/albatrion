@@ -9,6 +9,7 @@ import type {
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import {
   REFUSAL_CONTROLS_INJECT,
+  REFUSAL_DERIVED_CONTAINER,
   REFUSAL_RECURSIVE_REFERENCE,
 } from '../../../constants/compileRefusal';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
@@ -52,7 +53,12 @@ export function compileRoot(
     array: -1,
     sites: new Map(),
     holders: [],
-    cells: new Map(),
+    compilation: {
+      get root() {
+        return root;
+      },
+      cellsByAddress: new Map(),
+    },
   };
   const units = [root];
   const pending: PendingArray[] = [];
@@ -95,7 +101,9 @@ export function compileRoot(
   )
     return REFUSAL_CONTROLS_INJECT;
   if (ungatedReferences && hasUnsupportedReferenceRules(units))
-    return REFUSAL_RECURSIVE_REFERENCE;
+    return root.graph.hasRecursiveLayout
+      ? REFUSAL_DERIVED_CONTAINER
+      : REFUSAL_RECURSIVE_REFERENCE;
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

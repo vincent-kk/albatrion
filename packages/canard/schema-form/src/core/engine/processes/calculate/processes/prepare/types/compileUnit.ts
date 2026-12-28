@@ -4,7 +4,21 @@ import type {
 } from '../../../structures/contract/types/graphInput';
 import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
+import type { Place } from '../utils/listPlacesBelow';
+
+/** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
+export interface ReadCompilation {
+  /** The root unit owns the graph used by absolute addresses. */
+  readonly root: CompileUnit;
+  /** One cell coordinate per declaring template and canonical address. */
+  readonly cellsByAddress: Map<Graph, Map<string, number>>;
+  /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
+  parents?: ReadonlyMap<Graph, readonly Place[]>;
+  /** Sibling formulas share their remaining climb and descent. Only the selected route tables survive binding. */
+  routesByParent?: Map<Graph, Map<string, RecursiveRead['cellsByOrigin']>>;
+}
 
 /**
  * One graph being compiled from `GraphInput`: the form's graph or an item template, with the enclosing unit a read
@@ -44,8 +58,9 @@ export interface CompileUnit {
   readonly sites: Map<number, ExpressionSite>;
   /** Read lists holding a placeholder `-(e + 2)` for the unit's own external `e`, rewritten to `count + e` once the unit's occurrences are all added. */
   readonly holders: number[][];
-  /** Position cells by address (`I_1` and the steps from the first position), one per address, shared by its readers. */
-  readonly cells: Map<string, number>;
+
+  /** Direct access to the root and its shared read indices, including from a repeated template. */
+  readonly compilation: ReadCompilation;
 }
 
 /** An array field compiled in a unit whose item and prefix templates are compiled after it. */

@@ -14,12 +14,13 @@ export function drainOutputs(
   publish: (id: number) => boolean,
 ): void {
   const levels: Set<number>[] = [];
+  const read = new Map<number, boolean>();
   containers.takeEach(state, addToLevel, levels);
   for (let depth = levels.length - 1; depth >= 0; depth--)
     for (const id of levels[depth] ?? []) {
       if (!publish(id)) continue;
       const up = state.parent[id];
-      if (isOutputRead(state, up)) addToLevel(state, up, levels);
+      if (isOutputRead(state, up, read)) addToLevel(state, up, levels);
     }
   // The climb has visited what the publications listed on their way.
   containers.clear();

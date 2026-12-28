@@ -25,6 +25,8 @@ export function expandPropertyRegion(state: State, id: number): boolean {
     id,
   );
   enqueueReaders(state, id);
+  for (const cell of state.cellReaders[state.slot[id]] ?? [])
+    state.rebinds.add(cell);
   switchRegion(state, id, region, map);
   activate(state, region, map);
   if (state.injections) (state.injections.regions ??= new Set()).add(id);
