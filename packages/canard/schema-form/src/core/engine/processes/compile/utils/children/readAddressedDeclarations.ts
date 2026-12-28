@@ -17,8 +17,8 @@ import type {
 import { descendGateHosts } from './descendGateHosts';
 
 /**
- * Bind the controls a parent's own declarations address to one child, as declarations of the child: a fragment's
- * controls for the children it declares, and each `controls.fields` entry that targets the child by name. Each
+ * Bind the controls a parent's declarations address to one child, excluding a fragment's own value rules.
+ * Include each `controls.fields` entry that targets the child by name. Each
  * keeps its author's identity and rank, is an overlay at its author's address, and carries its author's gates
  * (and the entry's own active gate) rebased onto the child. Validation-only authors are skipped.
  * @param parentOwn - The parent's own declarations
@@ -44,7 +44,10 @@ export function readAddressedDeclarations(
     const { schema } = owner;
     if (owner.isValidationOnly || typeof schema !== 'object' || !isPlainObject(schema.controls)) continue;
     if (owner.scope === DECLARATION_SCOPE_FRAGMENT && declaresChild(schema, name)) {
-      const { active: _active, fields: _fields, discriminator: _discriminator, ...controls } = schema.controls;
+      const {
+        active: _active, fields: _fields, discriminator: _discriminator,
+        default: _default, derived: _derived, ...controls
+      } = schema.controls;
       if (Object.keys(controls).length > 0) bind(owner, owner.schemaPath, controls);
     }
     const { fields } = schema.controls;
