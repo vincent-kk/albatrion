@@ -50,7 +50,6 @@ export function compileRoot(
       placeRank: input.placeRank,
       readRank: input.readRank,
       templates: new Map(),
-      gateNumbers: { byText: new Map(), byGate: new Map() },
     },
   };
   const units = [root];

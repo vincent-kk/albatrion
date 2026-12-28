@@ -45,12 +45,9 @@ export function bindTemplateRoot(
   isRegion: boolean,
 ): BoundTemplate {
   const { candidates, name } = request;
-  const { gateNumbers } = unit.compilation;
   const { sites, isTied } = listRootSites(unit, request);
-  const { questions, ask } = createQuestions(gateNumbers);
-  const askOwn = isRegion
-    ? createOwnQuestions(sites, gateNumbers, ask)
-    : undefined;
+  const { questions, ask } = createQuestions();
+  const askOwn = isRegion ? createOwnQuestions(sites, ask) : undefined;
   const readSettings = describeSettings(sites);
   const boundByCandidate = candidates.map(
     () => new Map<ContributionInput, BoundDeclaration>(),

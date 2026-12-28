@@ -11,6 +11,8 @@ import type { CompileUnit } from '../../../../../types/compileUnit';
 import { addOccurrence } from '../../addOccurrence';
 import { bindPlaceOrder } from '../bindPlaceOrder';
 import { dropImplied } from './dropImplied';
+import { joinLists } from './joinLists';
+import { nameLists } from './nameLists';
 
 /**
  * Bind one answer to an occurrence whose decision is true exactly while it is yes: the condition itself where there is only
@@ -41,18 +43,23 @@ export function bindAnswer(
     );
     return { occurrence, conditionLists, order };
   }
-  const lists = conditionLists.map((list) => dropImplied(unit.graph, list));
+  const { graph } = unit;
+  const known = (unit.answersByConditions ??= new Map());
+  const lists = joinLists(
+    graph,
+    conditionLists.map((list) => dropImplied(graph, list)),
+    known,
+  );
   const [[only]] = lists;
   if (lists.length === 1 && lists[0].length === 1 && !only.negated)
     return { occurrence: only.occurrence, conditionLists };
-  const known = (unit.answersByConditions ??= new Map());
-  const key = JSON.stringify(lists);
+  const name = nameLists(lists);
   const occurrence =
-    known.get(key) ??
+    known.get(name) ??
     addAnswer(unit, field, lists.flat(), (holds) =>
       lists.some((list) => list.every(holds)),
     );
-  known.set(key, occurrence);
+  known.set(name, occurrence);
   return { occurrence, conditionLists };
 }
 

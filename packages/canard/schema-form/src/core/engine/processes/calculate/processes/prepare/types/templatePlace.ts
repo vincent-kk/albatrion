@@ -34,6 +34,8 @@ export interface RootWay {
   readonly root: number;
   /** Its position among all ways, by rank. */
   readonly position: number;
+  /** Present on a declaration that only refers to the one of the next way and says nothing itself. */
+  readonly isBare?: true;
 }
 
 /** A declaration at the root of a template, however many ways lead there. */

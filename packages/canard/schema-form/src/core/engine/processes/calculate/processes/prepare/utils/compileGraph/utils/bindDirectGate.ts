@@ -16,7 +16,7 @@ import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { getAnswerGate } from './bindTemplateRoot/getAnswerGate';
 import { getGateRegistry } from './compileSelectionField/getGateRegistry';
-import { readGateNumber } from './compileSelectionField/readGateNumber';
+import { nameGate } from './compileSelectionField/nameGate';
 import { resolveGateHost } from './compileSelectionField/resolveGateHost';
 import { readDirectGate } from './readDirectGate';
 
@@ -43,8 +43,7 @@ export function bindDirectGate(
   graph.owner[gate] = id;
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
-  const number = readGateNumber(unit.compilation.gateNumbers, definition);
-  getGateRegistry(unit, id).set(number, gate);
+  getGateRegistry(unit, id).set(nameGate(definition), gate);
   const ancestors: number[] = [];
   for (const required of definition.prerequisites) {
     if (CONDITION_ANSWER_KEY in required.condition) {

@@ -1,5 +1,4 @@
 import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
-import type { GateNumbers } from '../../../../../types/compileUnit';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { describeCondition } from './describeCondition';
 
@@ -15,13 +14,12 @@ export interface Questions {
 
 /**
  * Collect what a template asks its place, each question once.
- * @param numbers - The conditions the compilation has numbered.
  */
-export function createQuestions(numbers: GateNumbers): Questions {
+export function createQuestions(): Questions {
   const questions: PlaceQuestion[] = [];
   const indices = new Map<string, number>();
   const describe = (list: readonly GateInput[]) =>
-    list.map((gate) => describeCondition(numbers, gate)).join();
+    list.map(describeCondition).join();
   const ask: Questions['ask'] = (conditionLists) => {
     const lists = new Map(conditionLists.map((list) => [describe(list), list]));
     if (lists.has('')) return -1;

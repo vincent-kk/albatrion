@@ -5,6 +5,7 @@ import type {
 } from '../../../structures/contract/types/graphInput';
 import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { OrderQuestion, TemplatePlace } from './templatePlace';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { Place } from '../utils/listPlacesBelow';
@@ -23,12 +24,18 @@ export interface Admission {
   readonly recursiveProperties?: ReadonlySet<string>;
 }
 
-/** Numbers that tell conditions apart: equal for two that are the same condition below the same prerequisites. */
-export interface GateNumbers {
-  /** By the authored address, the shape and the numbers of the prerequisites. */
-  readonly byText: Map<string, number>;
-  /** By the bound condition, so that each is spelled once. */
-  readonly byGate: Map<GateInput, number>;
+/** The ways a condition is needed: each time a declaration needs it below other conditions. */
+export interface GateWays {
+  /** The condition as the first declaration states it. */
+  readonly input: GateInput;
+  /** The field it reads. */
+  readonly host: number;
+  /** What its rule reads; gains what it waits for. */
+  readonly consumed: number[];
+  /** The bound forms of the condition met so far. */
+  readonly known: Set<GateInput>;
+  /** The conditions that lead to it on each way, by what they are. */
+  readonly lists: Map<string, readonly GateCoordinate[]>;
 }
 
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
@@ -45,8 +52,6 @@ export interface ReadCompilation {
   readonly placeRank: GraphInput['placeRank'];
   /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */
   readonly readRank: GraphInput['readRank'];
-  /** The numbers of the conditions met so far. */
-  readonly gateNumbers: GateNumbers;
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
   parents?: ReadonlyMap<Graph, readonly Place[]>;
   /** Sibling formulas share their remaining climb and descent. Only the selected route tables survive binding. */
@@ -67,8 +72,10 @@ export interface CompileUnit {
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
-  /** The occurrence that decides each condition of this graph, by the slot of its host and its number. */
-  boundGateIds?: Map<number, Map<number, number>>;
+  /** The occurrence that decides each condition of this graph, by the slot of its host and its name. */
+  boundGateIds?: Map<number, Map<string, number>>;
+  /** The ways to each condition that still waits for its prerequisites, by its occurrence. */
+  gateWays?: Map<number, GateWays>;
   /** The edges of the root of the template, in the order of the edges every place offers for it. */
   readonly owners?: readonly EdgeInput[];
   /** The ranks of the declarations at the root of the template, by their index in what it asks its place. */
