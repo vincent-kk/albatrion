@@ -7,8 +7,8 @@ import { grantField } from '../grantField';
 export interface GrantedStep {
   /** Whether the step is the first one of the caller's input. */
   readonly isInput: boolean;
-  /** The fields that had their turn, a field after its parent. */
-  readonly entered: number[];
+  /** The fields that keep what they appeared with until the input settles, a field after its parent. */
+  readonly claimed: number[];
   /** The fields below a null, which the step gives nothing. */
   readonly closed: Set<number>;
 }
@@ -23,14 +23,16 @@ export interface GrantedStep {
 export function grantEntry(
   state: State,
   id: number,
-  { isInput, entered, closed }: GrantedStep,
+  { isInput, claimed, closed }: GrantedStep,
 ): void {
   if (!state.live[id]) return;
-  entered.push(id);
   const parent = state.parent[id];
-  if (!closed.has(parent) && !hasNullContainerSource(state, parent))
-    return grantField(state, id, isInput);
+  if (!closed.has(parent) && !hasNullContainerSource(state, parent)) {
+    if (grantField(state, id, isInput)) claimed.push(id);
+    return;
+  }
   closed.add(id);
+  claimed.push(id);
   const written = state.work.parked.get(state.slot[id]);
   if (written) storeHidden(state, id, written.value);
 }

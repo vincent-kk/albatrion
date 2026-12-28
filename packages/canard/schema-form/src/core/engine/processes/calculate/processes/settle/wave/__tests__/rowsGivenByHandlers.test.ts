@@ -123,3 +123,36 @@ describe('the rows of a list a handler writes', () => {
     expect([0, 1].map((at) => root.find(`/rows/${at}/a`))).toEqual(fields);
   });
 });
+
+/** A value only a rule proposed is not protected when its field appears. Every output is the answer of the Lean model. */
+describe('what a handler gave a field that appears', () => {
+  const row = {
+    type: ['object', 'null'],
+    properties: { a: { ...number, default: 6 }, b: number },
+  };
+  const box = {
+    type: 'object',
+    properties: { p: number, l: { type: 'array', items: number } },
+  };
+  const both = { p: 2, l: [0] };
+  it.each<[string, object, unknown, unknown, object]>([
+    ['goes with its object', box, both, { '/s': undefined }, {}],
+    ['goes with its list', box, both, { '/s/l': undefined }, { s: { p: 2 } }],
+    ['shrinks', box, both, { '/s/l': [] }, { s: { p: 2 } }],
+    [
+      'keeps the default of a row beside it',
+      { type: 'array', items: row },
+      [{ a: 1, b: 2 }],
+      { '/s': [] },
+      { s: [{ a: 6 }] },
+    ],
+  ])('%s', (_, s, given, write, output) => {
+    const inject = (value: unknown) => (value === 1 ? write : undefined);
+    const { next: _next, ...settled } = fireHandler(
+      { next: { ...number, controls: { inject } }, s },
+      {},
+      { '/s': given, '/next': 1 },
+    ).output;
+    expect(settled).toEqual(output);
+  });
+});

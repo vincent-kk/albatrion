@@ -8,19 +8,19 @@ import { startInsertedItem } from './startInsertedItem';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
- * default. A value a rule wrote to the address before the field appeared counts only when there is neither. Whatever
- * value a field appears with is protected from the rules until the input settles.
+ * default. A value a rule wrote to the address before the field appeared counts only when there is neither. Any
+ * other value a field appears with is protected from the rules until the input settles.
  * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
  */
 export function grantEntries(state: State, isInput: boolean): void {
   const { entering, rows, loaded } = state.work;
-  const step: GrantedStep = { isInput, entered: [], closed: new Set() };
+  const step: GrantedStep = { isInput, claimed: [], closed: new Set() };
   if (entering.size > 0) entering.takeByDepth(state, grantEntry, step);
   const read = readDecided(state);
   if (rows.size > 0) rows.takeEach(state, holdOwnRow, read);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
   if (loaded.size > 0) loaded.takeEach(state, divideLoaded, read);
-  for (const id of step.entered) holdEntry(state, id);
+  for (const id of step.claimed) holdEntry(state, id);
 }

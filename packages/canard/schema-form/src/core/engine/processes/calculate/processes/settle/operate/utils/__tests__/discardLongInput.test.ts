@@ -25,9 +25,11 @@ vi.mock('../../../utils/journal/rollback', async (load) => {
 const number = { type: 'number' };
 const SERVICES = { context: undefined, initialData: undefined };
 
+/** Each case names the rows the input makes. The handler gives the second row back in every fourth wave, 256 times in 1,024. */
 it.each([
   [
     'formulas that raise each other',
+    0,
     {
       type: 'object',
       properties: {
@@ -51,6 +53,7 @@ it.each([
   ],
   [
     'handlers that rewrite a list',
+    256,
     {
       type: 'object',
       properties: {
@@ -75,7 +78,7 @@ it.each([
   ],
 ])(
   'undoes an input of more waves than an input may take, and saves every place once: %s',
-  (_, schema) => {
+  (_, made, schema) => {
     const form = createEngineState(compileForm(schema));
     operate(form, SERVICES, {
       kind: 'load',
@@ -96,6 +99,8 @@ it.each([
     });
     expect(listFormDifferences(form, before, isDeepStrictEqual)).toEqual([]);
     expect(new Set(journal.saved).size).toBe(journal.saved.length);
-    expect(journal.calls).toBeLessThan(20);
+    // One record undoes each row that was made; nothing else grows with the waves.
+    expect(journal.calls - made).toBeLessThan(20);
+    expect(journal.calls).toBeGreaterThanOrEqual(made);
   },
 );
