@@ -55,7 +55,7 @@ export function bindFieldRules(
   const formula = bindValueRules(unit, settings, id);
   if (typeof formula === 'string') return formula;
   const derived = formula?.derived?.expression;
-  const isDerived = canWriteFormula(formula);
+  const isDerived = formula !== undefined && canWriteFormula(formula);
   let watch: ContributionInput['watch'];
   if (isDerived)
     for (const setting of settings)

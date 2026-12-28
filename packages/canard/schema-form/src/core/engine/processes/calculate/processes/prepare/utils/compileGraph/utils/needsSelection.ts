@@ -25,18 +25,20 @@ export function needsSelection(
   // A holder and its referent already share a fixed binding. A fragment adds its own candidates.
   if (unit.ungatedReferences && holder !== undefined)
     return contributions.some((item) => item.inFragment);
+  if (contributions.length !== 1) return true;
+  const [contribution] = contributions;
+  if (
+    contribution.inFragment ||
+    contribution.admissionOnly ||
+    contribution.role !== DECLARATION_ROLE_DECLARATION ||
+    contribution.declarationContext !== DECLARATION_CONTEXT_CONJUNCTION
+  )
+    return true;
+  // From here on only a condition the declaration states or inherits can ask for a selection.
+  if (contribution.gates.length === 0) return false;
   return (
-    contributions.length !== 1 ||
-    contributions.some(
-      (contribution) =>
-        contribution.inFragment ||
-        contribution.admissionOnly ||
-        contribution.role !== DECLARATION_ROLE_DECLARATION ||
-        contribution.declarationContext !== DECLARATION_CONTEXT_CONJUNCTION ||
-        contribution.gates.some(
-          ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
-        ) ||
-        inheritsSelectedGate(unit, parent, contribution),
-    )
+    contribution.gates.some(
+      ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
+    ) || inheritsSelectedGate(unit, parent, contribution)
   );
 }
