@@ -42,9 +42,12 @@ The entries of one return apply in the order you return them. A path goes as far
 
 - A name your schema does not declare stays as an extra key of its object, like an extra key in the initial data. Nothing is reported, and `undefined` removes the key.
 - A path below a field that holds no fields, such as a number, gives that field an object, as `setValue` with an object does: a number field shows no value and the form warns with `FormWarningCode.Misfit`.
-- **A list position that does not exist is an error**, whether the names after it are declared or not. The form drops that entry, keeps the input and the other entries, and `setValue` throws `FormErrorCode.InjectTargetMissing`.
+- **A list position that does not exist is an error**, `FormErrorCode.InjectTargetMissing`, whether the names after it are declared or not. The value is dropped; the input and the other entries stay. Objects and lists on the way to the position are still created: `{ '/t/0': 9 }` in a form without `t` leaves `t: []`.
+- An address no form can have is the same error: a step below a virtual group, such as `/period/0`, or an operator such as `@`.
 
-A write to a position never adds a row, so give the whole list. A position is looked up when its entry is written, so a later entry of the same return can go into a row that an earlier one gave:
+One return reports one error, for the first failed entry in the order of the return. `setValue` throws it after the input was applied. At the mount the form still appears, with `diagnostics.status` `degraded`: `onError` receives the error once, and the browser reports it once as an uncaught error, which no `try` around the render catches.
+
+A write to a position never adds a row, so give the whole list. A position is looked up in what the earlier entries of the return left, so a later entry can go into a row that an earlier one gave:
 
 ```typescript
 title: {
@@ -57,7 +60,7 @@ title: {
 },
 ```
 
-The handler also runs when the form mounts, so it must accept an empty source value.
+The handler also runs when the form mounts, so it must accept an empty source value, as the guard above does. **At the mount, the loaded data wins**: a loaded field keeps its value, and a loaded list keeps its rows and its length. A form that opens with `{ title: 'last', rows: [{ name: 'keep' }] }` still has that one row; the next change of `title` replaces the list.
 
 Each write remounts the target's input unless it declares `controlled: true` (`field-input.md`).
 

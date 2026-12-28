@@ -128,3 +128,18 @@ it('writes a row an earlier entry added, keeps an undeclared name and refuses a 
     note: 'x',
   });
 });
+
+it('keeps loaded rows at the mount and replaces them when the source changes later', () => {
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={listSchema}
+      defaultValue={{ title: 'last', rows: [{ name: 'keep' }] }}
+    />,
+  );
+  const node = (path: string) => ref.current!.findNode(path)!;
+  expect(node('/rows').value).toEqual([{ name: 'keep' }]);
+  act(() => node('/title').setValue('next'));
+  expect(node('/rows').value).toEqual([{ name: 'first' }, { name: 'next' }]);
+});

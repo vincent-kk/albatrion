@@ -314,3 +314,24 @@ it('TEST-020 mount shared conflict renders the degraded form instead of a fallba
   ).toBe(true);
   expect(form.container.textContent?.length).toBeGreaterThan(0);
 });
+
+it('a handler that writes past a list at the mount is reported once, and the form stays with what else it wrote', async () => {
+  form = await renderForm(
+    {
+      type: 'object',
+      properties: {
+        go: {
+          type: 'number',
+          controls: { inject: () => ({ '/t/0': 9, '/k': 6 }) },
+        },
+      },
+    },
+    { defaultValue: { go: 1 } },
+  );
+  const isMissing = (error: unknown) =>
+    Object(error).code === 'SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING';
+  expect(form.errorRecords().filter(isMissing)).toHaveLength(1);
+  expect(form.sinkErrors().filter(isMissing)).toHaveLength(1);
+  expect(form.field('/go')).not.toBeNull();
+  expect(form.handle.getValue()).toEqual({ go: 1, t: [], k: 6 });
+});
