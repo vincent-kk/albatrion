@@ -2,11 +2,7 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
-import type {
-  ContributionInput,
-  ExpressionInput,
-  FlagsInput,
-} from '../../../../../structures/contract/types/graphInput';
+import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import { FLAG } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type {
@@ -22,8 +18,7 @@ import { bindValueRules } from './bindValueRules';
 import { bindWatchReads } from './bindWatchReads';
 import { canWriteFormula } from './canWriteFormula';
 import { readEmptyStart } from './readEmptyStart';
-
-const FLAG_NAMES = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
+import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
 /** The flag occurrences of a field with no flag expression, shared by every such field. */
 const NO_FLAG_CELLS: FlagCells = Object.freeze({
@@ -76,8 +71,7 @@ export function bindFieldRules(
   let cells: Record<keyof FlagCells, number> | undefined;
   for (const name of FLAG_NAMES) {
     const expression = readFlagExpression(draft.facets, name);
-    if (expression === null) return 'severalFlagExpressions';
-    if (expression === undefined) continue;
+    if (!expression) continue;
     const flag = addOccurrence(graph, FLAG, graph.pointer[id], $.Root, -1, 0);
     graph.owner[flag] = id;
     if (name === CONTROL_KEY.visible) graph.flagOf[id] = flag;
@@ -104,19 +98,4 @@ export function bindFieldRules(
     flagCells: cells ? Object.freeze(cells) : NO_FLAG_CELLS,
     isDerived,
   });
-}
-
-/** The one expression the facets state for a flag: undefined for none, null for several. */
-function readFlagExpression(
-  facets: readonly ContributionInput[],
-  name: keyof FlagsInput,
-): ExpressionInput | null | undefined {
-  let found: ExpressionInput | undefined;
-  for (const facet of facets) {
-    const flag = facet.flags?.[name];
-    if (typeof flag !== 'object') continue;
-    if (found) return null;
-    found = flag;
-  }
-  return found;
 }

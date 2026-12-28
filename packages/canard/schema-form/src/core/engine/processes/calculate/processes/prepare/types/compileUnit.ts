@@ -28,6 +28,8 @@ export interface SourceLimits {
   hasContainerDefault?: boolean;
   /** An argument reads an undeclared key. */
   hasKeyRead?: boolean;
+  /** One fixed reference combines several expressions of the same flag. */
+  hasCombinedFlags?: boolean;
   /** A mixed container carries row lifetimes when it changes shape. */
   hasMixedRows?: boolean;
   /** A source-less group would publish an additional own value. */

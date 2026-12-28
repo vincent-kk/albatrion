@@ -100,7 +100,7 @@ export function compileRoot(
   )
     return REFUSAL_CONTROLS_INJECT;
   const limits = root.compilation.sourceLimits;
-  if (limits && (limits.hasContainerDefault || limits.hasKeyRead)) {
+  if (limits && (limits.hasContainerDefault || limits.hasKeyRead || limits.hasCombinedFlags)) {
     if (limits.hasMixedRows) return SCHEMA_TYPE_ARRAY;
     if (limits.hasVirtualGroup) return REFUSAL_VIRTUAL_GROUP;
   }
