@@ -188,6 +188,14 @@ describe('the first failed entry of a return is the reported one', () => {
     expect(output).toEqual({ r: [1], x: 7 });
   });
 
+  it('two groups with a wrong number of values', () => {
+    const received = (entries: unknown) =>
+      fireHandler(properties, {}, entries).error;
+    const other = ['./../box/range', [1, 2, 3]];
+    expect(received([shape, other])).toEqual(received([shape]));
+    expect(received([shape, other])).not.toEqual(received([other]));
+  });
+
   it('a group with a wrong number of values, then a position', () => {
     const { output, error } = fireHandler(properties, { r: [1] }, [
       shape,

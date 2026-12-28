@@ -27,7 +27,7 @@ export interface ProposalNode {
   value: unknown;
   /** Whether a write had to make a container inside the value. */
   isOpened: boolean;
-  /** Whether the value is the result of the field's own formula. */
+  /** Whether the value is the result of the field's own formula, which is stored without a comparison with what stands. */
   isCalculated: boolean;
 }
 
