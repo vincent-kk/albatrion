@@ -98,7 +98,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: { on: 1 },
       steps: [{ merge: { on: 0 } }, { merge: { on: 1 } }],
     },
-    beside('opens | ref', ...RECURSIONS),
+    {},
   ],
   [
     {
@@ -132,7 +132,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: { rows: [{ x: 1, rows: [{ x: 2 }] }] },
       steps: [{ insert: ['rows', 0, { x: 3 }] }, { merge: { rows: [] } }],
     },
-    beside('opens | ref', ...CONDITIONS),
+    {},
   ],
 ];
 
