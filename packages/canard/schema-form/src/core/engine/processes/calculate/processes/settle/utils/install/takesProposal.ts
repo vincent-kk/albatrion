@@ -2,9 +2,9 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../structures/state/types/state';
 import { isExtraKey } from '../../../../structures/state/utils/readings/isExtraKey';
-import { isReservedName } from '../../../../structures/state/utils/readings/isReservedName';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 import { readHeldRecord } from './readHeldRecord';
+import { wasFieldName } from './wasFieldName';
 
 /**
  * Tell whether a field takes what a rule gives to its name in an object. A name that no declaration in effect offers is a
@@ -14,12 +14,17 @@ import { readHeldRecord } from './readHeldRecord';
  * @returns False for a key of the object.
  */
 export function takesProposal(state: State, child: number): boolean {
-  if (!isReservedName(state, child)) return false;
+  if (!wasFieldName(state, child)) return false;
   const object = state.parent[child];
   const held = readHeldRecord(state, state.slot[object]);
   return !(
     isPlainObject(held) &&
-    isExtraKey(state, object, held, state.template[child].key[state.local[child]]) &&
+    isExtraKey(
+      state,
+      object,
+      held,
+      state.template[child].key[state.local[child]],
+    ) &&
     findLiveTwin(state, child) < 0
   );
 }

@@ -3,9 +3,9 @@ import { removeUndefined } from '@winglet/common-utils/object';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
 import type { Writer } from '../../../../structures/state/types/writer';
-import { isReservedName } from '../../../../structures/state/utils/readings/isReservedName';
 import { forgetParked } from './forgetParked';
 import { holdRow } from './holdRow';
+import { wasFieldName } from './wasFieldName';
 
 /**
  * Keep a value written to an address that no live field owns until the next layout step, which either gives it to the
@@ -27,7 +27,7 @@ export function parkValue(
 ): void {
   if (
     state.template[id].isUndeclared ||
-    (writer === 'rule' && !isReservedName(state, id))
+    (writer === 'rule' && !wasFieldName(state, id))
   )
     return holdRow(
       state,

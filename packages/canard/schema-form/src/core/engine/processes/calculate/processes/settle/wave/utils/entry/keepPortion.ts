@@ -1,16 +1,7 @@
-import {
-  ARRAY,
-  OBJECT,
-  VIRTUAL,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
-import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
-import { divideRecord } from '../../../utils/install/divideRecord';
-import { holdOwnRow } from '../../../utils/install/holdOwnRow';
+import { listFields } from '../../../utils/install/listFields';
 import { storeHidden } from '../../../utils/install/storeHidden';
-import { readDecided } from './readDecided';
+import { divideKept } from './keepPortion/divideKept';
 
 /**
  * Let a field that stays hidden keep what a rule gave its address, and nothing of what it kept before. What was written at
@@ -24,31 +15,8 @@ export function keepPortion(state: State, id: number): void {
   const written = parked.get(state.slot[id]);
   storeHidden(state, id, written?.value);
   if (!written) return;
-  divideKept(state, id, readDecided(state.snapshot));
+  divideKept(state, id);
   if (!written.isPartial) return;
-  const map = state.instanceMap[id];
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
-  ]!.values())
-    if (parked.has(state.slot[map[first]])) keepPortion(state, map[first]);
-}
-/**
- * Divide a kept value by the declarations that applied as the wave started: the others left their names to the object and
- * their rows to the list.
- */
-function divideKept(state: State, at: number, read: ReadDecision): void {
-  const id = findSourceLayout(state, at);
-  const map = state.instanceMap[id];
-  if (state.kind[id] === ARRAY)
-    for (const row of state.items[id]!.slice(0, state.members[id])) {
-      state.work.rows.delete(row);
-      holdOwnRow(state, row, read);
-      divideKept(state, row, read);
-    }
-  if (state.kind[id] !== OBJECT) return;
-  divideRecord(state, id, (_, child) => isReservedName(state, child, read));
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
-  ]!.values())
-    if (state.kind[map[first]] !== VIRTUAL) divideKept(state, map[first], read);
+  for (const field of listFields(state, id))
+    if (parked.has(state.slot[field])) keepPortion(state, field);
 }

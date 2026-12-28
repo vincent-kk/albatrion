@@ -1,5 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+import { wasFieldName } from '../../../utils/install/wasFieldName';
 
 /**
  * Tell whether a name belongs to its field before or after the open layout step. What a rule proposed there is no key of
@@ -9,5 +10,5 @@ import { isReservedName } from '../../../../../structures/state/utils/readings/i
  * @returns False for a name that no declaration offers in either form.
  */
 export function isReservedInStep(state: State, child: number): boolean {
-  return isReservedName(state.snapshot, child) || isReservedName(state, child);
+  return wasFieldName(state, child) || isReservedName(state, child);
 }
