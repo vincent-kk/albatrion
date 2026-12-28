@@ -9,11 +9,13 @@ import { rebuildAnswerForm } from '../../../../../__tests__/readings/fixtures/re
 const NUMBER = { type: 'number' } as const;
 
 /**
- * Forms whose rule reads a list as a whole and stops in the input that writes the list, with the answers of the Lean model.
- * The list passes through a value without its default before it holds what it held.
+ * Forms whose rule reads a list as a whole in an input that writes the list, with the answers of the Lean model. The list
+ * passes through a value without its default before it holds what it held. Where the reader leaves in that input, the
+ * commit has to build the list again. The last two are the cases next to it, whose lists hold the right value before the
+ * commit: a hidden rule stays registered, and a position cell follows the rows before anything is published.
  */
 const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
-  'its row ends': {
+  'whose reader leaves because its row ends': {
     schema: {
       type: 'object',
       properties: {
@@ -58,7 +60,7 @@ const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
       },
     ],
   },
-  'its place takes another type': {
+  'whose reader leaves because its place takes another type': {
     schema: {
       type: 'object',
       properties: {
@@ -124,7 +126,7 @@ const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
       },
     ],
   },
-  'a condition hides its list': {
+  'whose reader is hidden but stays registered': {
     schema: {
       type: 'object',
       properties: {
@@ -183,7 +185,7 @@ const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
       },
     ],
   },
-  'its position cell follows another row': {
+  'whose position cell went to another row before the list was published': {
     schema: {
       type: 'object',
       properties: {
@@ -285,7 +287,7 @@ const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
 };
 
 it.each(Object.entries(FORMS))(
-  'commits the whole value of a list whose reader leaves because %s',
+  'commits the whole value of a list %s',
   (name, form) => {
     const answer = { name, ...form };
     expect(judgeModelAnswer(answer)).toEqual({ kind: 'same' });

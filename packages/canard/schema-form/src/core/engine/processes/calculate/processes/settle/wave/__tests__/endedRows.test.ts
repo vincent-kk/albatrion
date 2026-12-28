@@ -98,6 +98,49 @@ it('decides no condition of a row that has ended, and keeps none of it for the n
   expect(readEngineState(engines[0]!).state!.pending.size).toBe(0);
 });
 
+it('reports what a condition threw while its row stood, although it would not throw after the row ended', () => {
+  const number = { type: 'number' } as const;
+  const w = {
+    ...number,
+    controls: { active: '/u !== undefined && (/s).a === 1' },
+  };
+  const d = { ...number, controls: { derived: '/x + 1' } };
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        x: { ...number, default: 5 },
+        on: number,
+        s: { type: 'object', properties: { a: number } },
+      },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            u: {
+              type: 'array',
+              prefixItems: [
+                { type: 'object', properties: { w } },
+                { type: 'object', properties: { w, d } },
+              ],
+            },
+          },
+        },
+      ],
+    },
+    defaultValue: { u: [[], {}] },
+  });
+  const failure = (path: string) =>
+    expect.objectContaining({ details: expect.objectContaining({ path }) });
+  // The formula takes the value of `/u` away, and without it the condition ends before it reads `/s`.
+  expect(() => root.setValue({ on: 1 }, SetValueOption.Merge)).toThrow(
+    expect.objectContaining({
+      details: { errors: [failure('/u/0/w'), failure('/u/1/w')] },
+    }),
+  );
+  expect(root.outputValue).toEqual({ x: 5, on: 1 });
+});
+
 it('decides no presentation rule of a row that a handler took away', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
