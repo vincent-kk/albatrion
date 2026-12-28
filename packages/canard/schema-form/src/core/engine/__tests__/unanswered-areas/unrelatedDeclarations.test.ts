@@ -98,10 +98,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: { on: 1 },
       steps: [{ merge: { on: 0 } }, { merge: { on: 1 } }],
     },
-    {
-      ...beside('opens | controls.inject', 'an idle handler'),
-      ...beside('opens | ref', ...RECURSIONS),
-    },
+    beside('opens | ref', ...RECURSIONS),
   ],
   [
     {
@@ -119,7 +116,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
         ],
       },
     },
-    beside('opens | controls.inject', ...CONDITIONS),
+    {},
   ],
   [
     {

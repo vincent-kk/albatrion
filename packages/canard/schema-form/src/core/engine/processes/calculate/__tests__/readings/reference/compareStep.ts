@@ -132,6 +132,10 @@ const THROWS_NOTHING =
 const DECIDED_OUTPUTS: Readonly<
   Record<string, Readonly<Record<number, unknown>>>
 > = {
+  // CONTROLS-077: the fragment default belongs to the object. The child keeps its own default.
+  'chooses between node and fragment defaults by declaration order': {
+    1: { value: 'node' },
+  },
   // DECISIONS.md: only the winning watch list is observed. An inactive fragment supplies no list.
   'ignores an array watch from an inactive fragment': {
     3: { source: 'source', watched: 2, value: 'manual' },

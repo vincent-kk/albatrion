@@ -57,6 +57,8 @@ export interface SharedState {
   readonly freeRanges: Map<Graph, number[]>;
   /** The published copy of each stored array or object that an array holds at a position without a field, by the stored value (never mutated in place), so an unchanged value keeps its published object. */
   readonly publishedCopies: WeakMap<object, unknown>;
+  /** The same for the outputs rules and handlers read, also of what an object holds at an undeclared key. Kind: memo. */
+  readonly solvedCopies: WeakMap<object, unknown>;
   /**
    * The stored object records whose every name reads as a key of the object; any other record still holds the portions
    * of its declared names. Whether a record still has to be divided is what `loaded` says. Holds only records the engine

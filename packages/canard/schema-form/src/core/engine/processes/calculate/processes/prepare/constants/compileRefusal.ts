@@ -2,13 +2,10 @@
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
 /**
- * A condition the facts of the form do not hold. No form is refused by this name: the facts are read from every binding
- * the compiler lays out.
+ * A condition or a handler the facts of the form do not hold. No form is refused by this name: the facts are read from
+ * every binding the compiler lays out.
  */
-export const REFUSAL_UNBOUND_CONDITION = 'unboundCondition';
-
-/** Compilation refusal name indicating `controls.inject` handlers are unsupported in the current compilation mode. */
-export const REFUSAL_CONTROLS_INJECT = 'controls.inject';
+export const REFUSAL_UNBOUND_RULE = 'unboundRule';
 
 /** Compilation refusal name indicating recursive `$ref` edges are unsupported in the current compilation mode. */
 export const REFUSAL_RECURSIVE_REFERENCE = 'ref';

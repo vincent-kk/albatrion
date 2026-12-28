@@ -46,7 +46,10 @@ export function collectItemInputs(
   context: AnalysisContext,
   declaration: PropertyDeclaration,
   schema: ReturnType<typeof readSchemaObject>,
-  base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'>,
+  base: Pick<
+    SchemaInput,
+    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+  >,
   collected: ItemInputs,
 ): void {
   const { items: itemInputs, tuples, tails: tailInputs } = collected;
@@ -77,7 +80,7 @@ export function collectItemInputs(
           index,
         ),
         order: [...declaration.order, 0, index],
-        ...priority && inheritReferencePriority(priority, index),
+        ...priority && inheritReferencePriority(priority),
       };
       input.gates = descendGateHosts(input.gates, EDGE_KIND_PREFIX);
       const existing = tuples.get(index);
@@ -102,7 +105,7 @@ export function collectItemInputs(
       schema: schema.items,
       schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ITEMS),
       order: [...declaration.order, 0, 0],
-      ...priority && inheritReferencePriority(priority, 0),
+      ...priority && inheritReferencePriority(priority),
     };
     itemInputs.push({
       ...input,
@@ -124,7 +127,7 @@ export function collectItemInputs(
       schema: additionalItems,
       schemaPath: appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_ADDITIONAL_ITEMS),
       order: [...declaration.order, 0, schema.items.length],
-      ...priority && inheritReferencePriority(priority, schema.items.length),
+      ...priority && inheritReferencePriority(priority),
     };
     itemInputs.push({
       ...input,

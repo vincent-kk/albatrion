@@ -73,6 +73,7 @@ export function allocateState(
     ownRows: [],
     extrasList: [],
     twin: [],
+    solvedTwin: [],
     savedAt: [],
     containersAt: [],
     savedColumns: [],
@@ -91,6 +92,7 @@ export function allocateState(
     operation: 0,
     freeRanges: new Map<Graph, number[]>(),
     publishedCopies: new WeakMap(),
+    solvedCopies: new WeakMap(),
     ownRecords: new WeakSet(),
     liveCount: 0,
   };

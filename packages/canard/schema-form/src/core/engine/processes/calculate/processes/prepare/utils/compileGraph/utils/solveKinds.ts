@@ -1,6 +1,7 @@
 import {
   SCHEMA_TYPE_ARRAY,
   SCHEMA_TYPE_INTEGER,
+  SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_NUMBER,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
@@ -43,7 +44,13 @@ export function solveKinds(
       continue;
     }
     const met = intersectKinds(established, kinds.names);
-    if (met.length === 0) return { kinds: first!, conflict: facet };
+    if (met.length === 0) {
+      // A written type excluded the inferred null. Reporting the first kind must not restore it.
+      const kinds = inferred && first === inferred && inferred.length > 1
+        ? inferred.filter((kind) => kind !== SCHEMA_TYPE_NULL)
+        : first!;
+      return { kinds, conflict: facet };
+    }
     established = met;
   }
   return { kinds: established ?? inferred ?? staticKinds };

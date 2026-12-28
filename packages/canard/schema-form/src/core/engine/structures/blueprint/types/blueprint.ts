@@ -68,6 +68,8 @@ export interface BlueprintExpression {
   readonly equality?: { readonly literals: readonly EqualityLiteral[] };
   /** Pure compiled callable; execution belongs to settlement, never blueprint. */
   readonly evaluate: Fn<[dependencies: any[]], any>;
+  /** Set where the call can change a list or an object among its dependencies; the caller gives it copies. */
+  readonly mayWriteArguments?: true;
 }
 
 /** Caller-owned cached result keyed by schema and renderer predicate identity. */

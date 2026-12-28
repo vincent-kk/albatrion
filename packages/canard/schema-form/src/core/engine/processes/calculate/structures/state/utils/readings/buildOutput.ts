@@ -1,6 +1,6 @@
 import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
-import { setDataProperty } from '@winglet/common-utils/object';
+import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
@@ -11,6 +11,7 @@ import { ownsName } from './ownsName';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
+import { readStoredCopy } from './readStoredCopy';
 
 /**
  * Build a container's output from the value each live child places in it (`placeChild`). An array keeps undefined at the position of an item that places nothing; an object has no key
@@ -21,12 +22,14 @@ import { readExtras } from './readExtras';
  *   stored object changed.
  * @param id - A live object or array occurrence id.
  * @param reserve - Keep omitted declared keys as invisible places in a private commit twin.
+ * @param outputs - The outputs of the containers below, as `placeChild` takes them.
  * @returns A new array or object, the stored non-plain object, or undefined for a vacant item.
  */
 export function buildOutput(
   state: FormReading,
   id: number,
   reserve = false,
+  outputs: readonly unknown[] = state.solved,
 ): unknown {
   if (hasNullContainerSource(state, id)) return null;
   if (excludesContainer(state, id)) return undefined;
@@ -38,7 +41,7 @@ export function buildOutput(
     const out = new Array(state.members[id]);
     for (let outIndex = 0; outIndex < out.length; outIndex++) {
       const child = list[outIndex];
-      out[outIndex] = placeChild[child](state, child);
+      out[outIndex] = placeChild[child](state, child, outputs);
     }
     return out;
   }
@@ -60,7 +63,7 @@ export function buildOutput(
   const children = template.children[state.local[id]];
   for (let childIndex = 0; childIndex < children.length; childIndex++) {
     const child = instanceMap[children[childIndex]];
-    const value = placeChild[child](state, child);
+    const value = placeChild[child](state, child, outputs);
     const key = template.key[children[childIndex]];
     if (value !== undefined) setDataProperty(out, key, value);
     else if (
@@ -71,8 +74,15 @@ export function buildOutput(
       reserveOutputKey(state, id, child, out, key);
   }
   if (extras !== null)
-    for (let extraIndex = 0; extraIndex < extras.length; extraIndex++)
-      setDataProperty(out, extras[extraIndex][0], extras[extraIndex][1]);
+    for (let extraIndex = 0; extraIndex < extras.length; extraIndex++) {
+      const [key, copy] = extras[extraIndex];
+      // Consumers hold the copy, so rules get their own of what the object stores.
+      const isShared = typeof copy === 'object' && outputs !== state.published;
+      const value = isShared
+        ? readStoredCopy(state.solvedCopies, getOwnProperty(Object(stored), key))
+        : copy;
+      setDataProperty(out, key, value);
+    }
   return isVacant && isEmptyObject(out) ? undefined : out;
 }
 

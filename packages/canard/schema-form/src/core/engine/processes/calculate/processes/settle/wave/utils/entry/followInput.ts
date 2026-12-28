@@ -17,7 +17,7 @@ export function followInput(state: State): void {
   publishWave(state);
   showFirstLayout(state, layout);
   evaluateStructure(state);
-  followLayout(state);
+  followLayout(state, true);
   dropHiddenCarried(state);
   completeWave(state, true);
 }

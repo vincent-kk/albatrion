@@ -15,14 +15,13 @@ import type { ContributionInput, GraphInput } from '../../../../../structures/co
  * @param root - The root graph that owns the schema facts.
  * @param facts - Field facts in each graph and item template.
  * @param input - Gives the rank of the declarations and the order of the names of an object.
- * @returns Whether the root has attached handlers.
  */
-export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph, readonly FieldFacts[]>, input: Pick<GraphInput, 'compareContributions' | 'orderHandlerNames'>): boolean {
+export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph, readonly FieldFacts[]>, input: Pick<GraphInput, 'compareContributions' | 'orderHandlerNames'>): void {
   const attachments: { graph: Graph; local: number; handlers: readonly ContributionInput[] }[] = [];
   for (const [graph, fields] of facts) {
     for (let local = 0; local < fields.length; local++) {
       const handlers = orderReferenceSettings(
-        fields[local].selections.filter(({ inject }) => inject),
+        listDeclarations(graph, local, fields).filter(({ inject }) => inject),
         ({ referencePriority }) => referencePriority,
       );
       if (!handlers.length) continue;
@@ -49,16 +48,18 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
         return { contribution, rank: ranks.get(contribution)!, callback, declaration };
       }),
     );
-  if (attachments.length) {
-    root.injectionFacts = facts;
-    for (const [graph, fields] of facts)
-      for (let local = 0; local < fields.length; local++) {
-        const order =
-          graph.children[local].length > 1 &&
-          input.orderHandlerNames(fields[local].selections);
-        if (order) (graph.handlerOrder ??= new Map()).set(local, order);
-      }
-    markInjectionReach(root, facts.keys());
-  }
-  return attachments.length !== 0;
+  root.injectionFacts = facts;
+  for (const [graph, fields] of facts)
+    for (let local = 0; local < fields.length; local++) {
+      const order =
+        graph.children[local].length > 1 &&
+        input.orderHandlerNames(fields[local].selections);
+      if (order) (graph.handlerOrder ??= new Map()).set(local, order);
+    }
+  markInjectionReach(root, facts.keys());
+}
+
+/** Every declaration of a field, those of another type or of a piece that does not apply included. */
+function listDeclarations(graph: Graph, local: number, fields: readonly FieldFacts[]): readonly ContributionInput[] {
+  return graph.selections?.get(local)?.contributions.map(({ input }) => input) ?? fields[local].selections;
 }

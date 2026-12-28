@@ -8,6 +8,7 @@ import { followLayout } from './entry/followLayout';
 import { settleFlags } from './flags/settleFlags';
 import { installRequests } from './install/installRequests';
 import { observeRules } from './observe/observeRules';
+import { publishUnseen } from './observe/publishUnseen';
 import { retryPending } from './observe/retryPending';
 import { publishWave } from './publish/publishWave';
 import { evaluateStructure } from './structure/evaluateStructure';
@@ -40,9 +41,11 @@ export function settleWaves(state: State): void {
       publishWave(state);
       evaluateStructure(state);
     }
-    followLayout(state);
+    followLayout(state, false);
     overtime?.noteRows();
     completeWave(state, false);
   }
+  // What no handler looked at has to be up to date for the first one of the next input.
+  if (state.injections?.unseen) publishUnseen(state, 0, new Map());
   settleFlags(state);
 }

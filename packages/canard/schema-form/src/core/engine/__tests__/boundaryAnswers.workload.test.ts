@@ -12,35 +12,34 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
-  'feedback-review': {
-    'controls.inject': 72,
-  },
   'first-layout-audit': {
     'options.terminal': 40,
-  },
-  'fold-review': {
-    'controls.inject': 5,
   },
   'gate-audit': {
     union: 1,
   },
   'gated-shapes': {
-    'controls.inject': 400,
-    ref: 160,
+    ref: 240,
   },
   'gate-review': {
     addressedControl: 18,
     union: 6,
   },
-  'give-list': {
-    'controls.inject': 100,
+  'handler-conditions': {
+    ref: 402,
+  },
+  'handler-originals': {
+    array: 2,
   },
   'if-reading': {
-    'controls.inject': 188,
-    ref: 64,
+    ref: 120,
+  },
+  'inferred-kind': {
+    array: 160,
+    arrayProperties: 60,
+    union: 20,
   },
   'lifted-refusals': {
-    'controls.inject': 30,
     ref: 5,
   },
   'overlay-02': {
@@ -54,7 +53,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'position-laws': {
     array: 6,
-    'controls.inject': 1,
     'options.terminal': 16,
   },
   'position-ownership': {
@@ -72,6 +70,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 2,
     dependency: 44,
   },
+  'ref-order': {
+    ref: 5,
+  },
   'region-keys': {
     ref: 1,
   },
@@ -82,19 +83,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedItemRoot: 91,
   },
   'review-judge': {
-    'controls.inject': 24,
-    ref: 6,
-  },
-  'row-law': {
-    'controls.inject': 167,
+    ref: 30,
   },
   'shared-02': {
-    array: 26,
-    'controls.inject': 12,
-    derivedContainer: 73,
+    array: 29,
+    derivedContainer: 76,
     derivedItemRoot: 288,
     ref: 8,
-    virtualGroup: 26,
+    virtualGroup: 29,
   },
   'snapshot-review': {
     array: 17,

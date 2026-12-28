@@ -26,8 +26,9 @@ export function commit(state: State) {
 /** Rebuild and publish what the changed occurrences alter. */
 function publishChanges(state: State): number[] {
   const notify = listChangedLeaves(state);
-  rebuildOutputs(state, collectDirty(state, state.changed), notify);
+  // The containers take the published value of what lies in them.
   publishValues(state, notify);
+  rebuildOutputs(state, collectDirty(state, state.changed), notify);
   publishGroups(state, notify);
   return notify;
 }

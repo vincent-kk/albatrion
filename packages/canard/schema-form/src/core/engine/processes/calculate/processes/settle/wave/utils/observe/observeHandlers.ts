@@ -8,7 +8,7 @@ import {
 } from './observeHandlers/observeHandler';
 import { observeEnd } from './observeHandlers/observeEnd';
 import { orderFirings } from './observeHandlers/orderFirings';
-import { publishUnseen } from './observeHandlers/publishUnseen';
+import { publishUnseen } from './publishUnseen';
 
 /** The published form a wave starts with and the handlers that see something new in it. */
 interface HandlerObservation {

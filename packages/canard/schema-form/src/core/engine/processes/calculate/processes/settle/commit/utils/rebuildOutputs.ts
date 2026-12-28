@@ -1,19 +1,22 @@
+import { hasHandlers } from '../../../../structures/graph/utils/hasHandlers';
+import type { FormerOutput } from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../../utils/journal/journalWrite';
 import type { DirtyOutputs } from '../../utils/outputs/collectDirty';
+import { isOutputRead } from '../../utils/outputs/isOutputRead';
+import { isSameTwin } from '../../utils/outputs/isSameTwin';
 import { repairOutput } from '../../utils/outputs/repairOutput';
-import { isFormerOutput } from './isFormerOutput';
 import { keepOutput } from './keepOutput';
 import { listTrimmedItems } from './listTrimmedItems';
-import { restoreFormerTwin } from './restoreFormerTwin';
 import { showsTwin } from './showsTwin';
 
 /**
- * Rebuild the output of every container an input changed something in, deepest first, and append each one whose output
- * object differs from its published one to `notify`. The value the waves left is not relied on: nothing keeps it up to date
- * once its last reader left (`isOutputRead`), and its objects are not published. A container that ends the input as it
- * began keeps the object it published, and one that changed the object at its place where that is equal (`keepOutput`).
- * @param state - The mounted state at commit; sets `solved` and `twin` of each container and stamps `builtAt`.
+ * Publish the output of every container an input changed something in, deepest first, and append each one whose output
+ * object is another one to `notify`. A container that ends the input as it began keeps the object it published, and one that
+ * changed the object at its place where that is equal (`keepOutput`). Rules and handlers go on reading the output the waves
+ * left them. A container none of them reads has one output for both.
+ * @param state - The mounted state at commit, whose leaves are published; journals `published` and `solved`, sets `twin` and
+ *   stamps `builtAt`.
  * @param dirty - The containers, each with the children that changed over the whole input.
  * @param notify - The occurrences to publish; this function appends to it.
  */
@@ -22,31 +25,44 @@ export function rebuildOutputs(
   dirty: DirtyOutputs,
   notify: number[],
 ): void {
+  const read = new Map<number, boolean>();
   for (let depth = dirty.length - 1; depth >= 0; depth--)
     for (const [id, children] of dirty[depth] ?? []) {
-      const isFirstRepair = !state.formerOutputs.has(id);
-      const isPatched = repairOutput(state, id, children);
+      const former: FormerOutput = {
+        twin: state.twin[id],
+        places: undefined,
+        end: state.injections?.ends.get(id)?.before,
+      };
+      const isPatched = repairOutput(state, id, children, 'twin', former);
       state.builtAt[id] = state.operation;
-      const former = state.formerOutputs.get(id)!;
-      if (state.live[id]) {
-        const isReplaced = state.twin[id] !== former.twin;
-        if (isReplaced) restoreFormerTwin(former);
-        // A patch compares each place with the one before, which is the former one unless a wave was here.
-        const isUnchanged =
-          isFirstRepair && isPatched !== undefined
-            ? !isPatched
-            : isFormerOutput(state, id, former);
-        const output =
-          isUnchanged && showsTwin(state, id, isReplaced ? null : children)
-            ? state.published[id]
-            : keepOutput(state, id, former);
-        if (output !== state.solved[id]) {
+      const isKept =
+        isPatched === undefined
+          ? isFormer(state, id, former) && showsTwin(state, id, null)
+          : !isPatched && showsTwin(state, id, children);
+      const output = isKept
+        ? state.published[id]
+        : state.live[id]
+          ? keepOutput(state, id, former)
+          : undefined;
+      if (!hasHandlers(state.graph) && !isOutputRead(state, id, read)) {
+        state.solvedTwin[id] = null;
+        if (state.solved[id] !== output) {
           journalWrite(state, 'solved', id);
           state.solved[id] = output;
         }
       }
-      if (state.published[id] === state.solved[id]) continue;
-      listTrimmedItems(state, id, former, notify);
+      if (state.published[id] === output) continue;
+      listTrimmedItems(state, id, output, former, notify);
       notify.push(id);
+      state.replacedOutputs.set(id, state.published[id]);
+      journalWrite(state, 'published', id);
+      state.published[id] = output;
     }
+}
+/** Tell whether a twin made anew shows what the one before did. */
+function isFormer(state: State, id: number, { twin }: FormerOutput): boolean {
+  const now = state.twin[id];
+  return (
+    twin !== null && now !== null && isSameTwin(state, id, twin, now, 'twin')
+  );
 }

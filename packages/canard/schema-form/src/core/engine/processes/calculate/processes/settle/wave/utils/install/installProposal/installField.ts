@@ -1,6 +1,13 @@
+import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { installAt } from '../../../../utils/install/installAt';
-import type { NodeEdit, ProposedNode, Touches } from '../../../types/proposal';
+import { installLeaf } from '../../../../utils/install/installValue/installLeaf';
+import { CONNECTED } from '../../../constants/connection';
+import type {
+  Installation,
+  NodeEdit,
+  ProposedNode,
+} from '../../../types/proposal';
 import { installFormula } from '../installFormula';
 import { protectValue } from '../protectValue';
 import { isKept } from './isKept';
@@ -12,21 +19,28 @@ import { noteTouches } from './noteTouches';
  * @param state - The state in the reaction phase; journals the sources.
  * @param node - The node of the field.
  * @param edit - Its whole value.
- * @param touched - Gains the writes that changed something.
+ * @param installation - The fresh objects of the proposal; gains the writes that changed something.
  * @param isInMade - Whether the wave made the object around the field.
  */
 export function installField(
   state: State,
   node: ProposedNode,
   edit: Extract<NodeEdit, { form: 'whole' }>,
-  touched: Touches,
+  { touched, fresh }: Installation,
   isInMade: boolean,
 ): void {
   const { id } = node;
   if (edit.isOwnResult) return installFormula(state, id, edit.value);
-  const value = protectValue(state, id, edit.value);
+  // What a write ends is noted before the comparison: an equal value can come with another origin.
+  const value = protectValue(state, id, edit.value, {
+    fresh,
+    connection: CONNECTED,
+  });
   if (!isInMade && state.live[id] && isKept(state, id, value)) return;
   if (isInMade || state.live[id])
     noteTouches(state, node, value, touched, isInMade);
+  // An edit inside what a leaf holds is the leaf's own: the hidden layouts of its address keep what they have.
+  if (edit.isEdited && state.kind[id] === LEAF)
+    return installLeaf(state, id, value);
   installAt(state, id, value, 'rule');
 }

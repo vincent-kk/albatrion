@@ -27,6 +27,7 @@ import type {
 import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
+import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
@@ -34,6 +35,7 @@ import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
 import { getTemplateKey } from './utils/references/getTemplateKey';
+import { isRecurring } from './utils/references/isRecurring';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
 
@@ -53,12 +55,14 @@ export const buildNodes = (
   path: string,
   constructing = context.constructing,
 ): MutableNode[] => {
-  const { key, shape } = getTemplateKey(context, inputs);
+  const identity = getTemplateKey(context, inputs);
+  const { key, shape, variant } = identity;
   const cached = context.templates.get(key);
   if (cached) return cached;
-  const recurring = constructing.get(shape);
+  const recurring = isRecurring(context, identity, constructing);
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
+    const firstId = context.declarationId;
     collectDeclarations(
       context,
       inputs[index],
@@ -67,6 +71,8 @@ export const buildNodes = (
       undefined,
       declarations,
     );
+    if (inputs.length > 1)
+      noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
   }
   const groups = resolveNodeTypes(context, declarations);
   const nodes: MutableNode[] = [];
@@ -136,7 +142,7 @@ export const buildNodes = (
   }
   context.templates.set(key, nodes);
   const ancestry = recurring ? new Map(constructing) : constructing;
-  if (!recurring) ancestry.set(shape, nodes);
+  ancestry.set(shape, variant);
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     const populate = (draft: MutableNode) => {

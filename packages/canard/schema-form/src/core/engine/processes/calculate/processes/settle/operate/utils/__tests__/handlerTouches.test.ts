@@ -64,6 +64,43 @@ it.each([
   ).toEqual(touched);
 });
 
+it('names a key and a row that only a piece without effect gives a field', () => {
+  const inject = (value: unknown) =>
+    value === 1 ? { '/o/x': 5, '/l/0': 5 } : undefined;
+  const form = mount(
+      compileForm({
+        type: 'object',
+        properties: {
+          go: { ...NUMBER, controls: { inject } },
+          o: { type: 'object' },
+          l: { type: 'array' },
+        },
+        allOf: [
+          {
+            controls: { active: '/go === 2' },
+            properties: {
+              o: { properties: { x: NUMBER } },
+              l: { items: NUMBER },
+            },
+          },
+        ],
+      } as Parameters<typeof compileForm>[0]),
+      { o: { k: 1 }, l: [1] },
+    );
+  const { touches } = run(form, {
+    kind: 'write',
+    target: { segments: ['go'] },
+    mode: 'replace',
+    origin: 'call',
+    value: 1,
+  }) as SettledOutcome;
+  expect(
+    touches
+      .filter(({ writer }) => writer !== 'caller')
+      .map(({ segments }) => '/' + segments.join('/')),
+  ).toEqual(['/o/x', '/l/0']);
+});
+
 it('names a field whose formula ran in the same wave, but nothing below a null that came with the input', () => {
   const inject = (value: unknown) =>
     value === 1

@@ -92,12 +92,20 @@ describe('inject and same-target settlement', () => {
       type: 'object',
       allOf: [
         {
-          controls: { derived: './seed + " first"' },
-          properties: { target: { type: 'string' } },
+          properties: {
+            target: {
+              type: 'string',
+              controls: { derived: '../seed + " first"' },
+            },
+          },
         },
         {
-          controls: { derived: './seed + " second"' },
-          properties: { target: { type: 'string' } },
+          properties: {
+            target: {
+              type: 'string',
+              controls: { derived: '../seed + " second"' },
+            },
+          },
         },
       ],
       properties: { seed: { type: 'string' } },

@@ -54,6 +54,30 @@ afterEach(() => {
 });
 
 // filid:contract schema-merge-mount
+it('keeps hints of a branch whose literal gate was resolved at compilation', () => {
+  vi.mocked(mergePresentation).mockClear();
+  const field = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'number',
+      presentation: { inputType: 'count' },
+      oneOf: [{
+        type: 'number',
+        controls: { active: true },
+        title: 'Selected',
+        presentation: { required: true },
+      }],
+    } as AuthoredSchema,
+  });
+  const schema = field.jsonSchema;
+  expect(schema).toMatchObject({
+    title: 'Selected',
+    presentation: { inputType: 'count', required: true },
+  });
+  field.setValue(2);
+  expect(field.jsonSchema).toBe(schema);
+  expect(mergePresentation).toHaveBeenCalledOnce();
+});
+
 it('skips presentation merging for title-only pieces and reuses a combined selection', () => {
   vi.mocked(mergePresentation).mockClear();
   const root = nodeFromJSONSchema({

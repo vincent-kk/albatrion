@@ -348,6 +348,42 @@ it('spends a cyclic default once per field lifetime or load', () => {
   expect(warnings()).toEqual(['/field', '/field', '/field', '/field']);
 });
 
+it('reports the cyclic default of an object once each time the object appears, and not again below it', () => {
+  const cycle: Record<string, unknown> = {};
+  cycle.self = cycle;
+  const report = vi.fn<FormErrorReporter['report']>();
+  const { root } = createDispatchTree(
+    {
+      type: 'object',
+      properties: {
+        enabled: { type: 'boolean' },
+        field: {
+          type: 'object',
+          properties: { self: { type: 'object' } },
+          controls: { active: '../enabled === true' },
+          default: cycle,
+        },
+      },
+    },
+    undefined,
+    undefined,
+    { hasConsumer: () => true, report },
+  );
+  const warnings = () =>
+    report.mock.calls
+      .filter(([{ code }]) => code === FormWarningCode.NonJsonWholeValue)
+      .map(([{ path }]) => path);
+
+  dispatchMount(root, { enabled: true });
+  expect(warnings()).toEqual(['/field']);
+  const enabled = root.__childrenByName__?.enabled;
+  if (!enabled) throw new Error('Expected the controlling field');
+  dispatchSetValue(enabled, false);
+  expect(warnings()).toEqual(['/field']);
+  dispatchSetValue(enabled, true);
+  expect(warnings()).toEqual(['/field', '/field']);
+});
+
 it('releases a formula after refusing its selected load default', () => {
   const cycle: Record<string, unknown> = {};
   cycle.self = cycle;

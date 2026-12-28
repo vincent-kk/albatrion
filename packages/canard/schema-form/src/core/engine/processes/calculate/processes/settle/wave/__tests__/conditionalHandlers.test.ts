@@ -3,7 +3,6 @@ import { expect, it, vi } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../__tests__/fixtures/openJointForm';
 
 const number = { type: 'number' };
 const text = { type: 'string' };
@@ -13,13 +12,10 @@ const whileOn = (on: number, piece: object) => ({
   ...piece,
 });
 const open = (schema: object, defaultValue: object) =>
-  openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  nodeFromJSONSchema({
         jsonSchema: { type: 'object', ...schema } as any,
         defaultValue,
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
 /** Two pieces that give the rows of `/l` another type each. */
 const switchedRows = (items: object) => ({
   properties: { on: number, l: { type: 'array', items } },
@@ -106,4 +102,30 @@ it('asks the handler of a row that a piece no longer cuts off the end', () => {
   inject.mockClear();
   root.find('/l/2')!.setValue('c');
   expect(inject.mock.calls.map(([value]) => value)).toEqual(['', 'c']);
+});
+
+/** The Lean model asks the handler, which sees no value: the two types share none. */
+it('runs the handler of a declaration whose type is not the one the field shows', () => {
+  const inject = vi.fn();
+  const root = open(
+    {
+      properties: { on: number },
+      allOf: [
+        {
+          controls: { active: '/on !== 2' },
+          properties: { x: { ...number, controls: { inject } } },
+        },
+        { controls: { active: '/on !== 0' }, properties: { x: text } },
+      ],
+    },
+    { on: 2, x: 3 },
+  );
+  expect(root.find('/x')!.value).toBe('3');
+  expect(inject).not.toHaveBeenCalled();
+  // The handler forgets what it saw each time its declaration ends, also while the other type shows.
+  for (const times of [1, 2]) {
+    expect(() => root.find('/on')!.setValue(1)).toThrow('conflict');
+    expect(inject.mock.calls).toEqual(Array(times).fill([undefined, expect.anything()]));
+    root.find('/on')!.setValue(2);
+  }
 });

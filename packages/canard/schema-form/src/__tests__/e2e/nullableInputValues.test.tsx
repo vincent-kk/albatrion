@@ -13,6 +13,8 @@ import {
 afterEach(cleanup);
 
 it.each([
+  ['inferred array', { items: { type: 'string' } }],
+  ['inferred object', { properties: { a: { type: 'string', default: 'x' } } }],
   ['branch array', { type: ['array', 'null'], items: { type: 'string' } }],
   [
     'terminal array',

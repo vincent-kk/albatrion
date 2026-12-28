@@ -25,6 +25,7 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   entering: new Set(),
   carried: new Set(),
   parked: new Map(),
+  severed: new Set(),
   loaded: new Set(),
   rows: new Set(),
   arrivals: new Map(),
@@ -58,7 +59,8 @@ const EMPTY_RECORD: Readonly<
   committedFlips: undefined,
   retiredNow: [],
   changed: [],
-  formerOutputs: new Map(),
+  repairedTwins: { twin: new Set(), solvedTwin: new Set() },
+  replacedOutputs: new Map(),
   lastNotify: [],
 };
 

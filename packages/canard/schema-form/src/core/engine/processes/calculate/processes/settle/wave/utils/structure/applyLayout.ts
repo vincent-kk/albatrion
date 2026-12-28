@@ -1,6 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { evaluateStructure } from './evaluateStructure';
-import { relive } from './relive';
+import { type LayoutStep, relive } from './relive';
 import { applySelection } from './selection/applySelection';
 import { settleFlips } from './settleFlips';
 import { storeSelections } from './storeSelections';
@@ -13,23 +13,25 @@ import type { SelectionChange } from './storeSelections/storeSelection';
  * @param state - The state after `storeSelections`; journals liveness, lists the fields that appear and forgets the
  *   decisions before the step.
  * @param changes - What `storeSelections` returned.
+ * @param isInput - Whether the step is the first one of the caller's input.
  * @throws BudgetError when more fields are live, or lie deeper, than a form may have.
  */
 export function applyLayout(
   state: State,
   changes: readonly SelectionChange[],
+  isInput: boolean,
 ): void {
   const { ended, layoutQueue } = state.work;
   const all = [...changes];
-  const flips: number[] = [];
+  const step: LayoutStep = { isInput, flips: [] };
   for (;;) {
-    layoutQueue.takeByDepth(state, relive, flips);
+    layoutQueue.takeByDepth(state, relive, step);
     if (layoutQueue.size === 0) break;
     // A list that shows can bring rows no condition has seen. They are decided by the same snapshot, in the same step.
     evaluateStructure(state);
     all.push(...storeSelections(state));
   }
-  settleFlips(state, flips);
+  settleFlips(state, step.flips);
   // A copy of the selections, whose rows this step may have ended.
   for (const [id, before, after] of all)
     if (!ended.has(id)) applySelection(state, id, before, after);

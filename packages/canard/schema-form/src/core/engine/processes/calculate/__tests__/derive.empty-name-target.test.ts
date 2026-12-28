@@ -8,8 +8,9 @@ it('targets an empty-name child from a oneOf fragment and preserves its object h
     properties: { source: { type: 'string' } },
     oneOf: [
       {
-        properties: { '': { type: 'string' } },
-        controls: { derived: './source' },
+        properties: {
+          '': { type: 'string', controls: { derived: '../source' } },
+        },
       },
     ],
   });

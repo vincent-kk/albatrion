@@ -1,6 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
+import { JSONPointer as $, appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
 import { FormErrorCode } from '../../../../../errors';
@@ -15,6 +15,7 @@ import {
 import { getPathManager } from './getPathManager';
 import { recognizeEqualityExpression } from './recognizeEqualityExpression';
 import { createEqualityEvaluator } from './utils/createEqualityEvaluator';
+import { mayWriteArguments } from './utils/mayWriteArguments';
 import { validateBlueprintDependency } from './utils/validateBlueprintDependency';
 import { visitControlGroups } from './utils/visitControlGroups';
 
@@ -50,6 +51,7 @@ export const compileBlueprintExpressions = (
       const manager = getPathManager();
       let evaluate;
       let equality;
+      let isWriting = false;
       try {
         const prepared = substituteDependencyPaths(manager, source);
         const paths = manager.get();
@@ -62,6 +64,7 @@ export const compileBlueprintExpressions = (
           : key === CONTROL_KEY.derived
             ? createDynamicFunction(manager, key, source, false, prepared)
             : createDynamicFunction(manager, key, source, true, prepared);
+        isWriting = mayWriteArguments(prepared, paths.includes($.Context));
       } catch (cause) {
         throwBlueprintError(
           FormErrorCode.CreateDynamicFunction,
@@ -83,6 +86,7 @@ export const compileBlueprintExpressions = (
         dependencies,
         evaluate,
         ...(key === CONTROL_KEY.active && equality ? { equality } : {}),
+        ...(isWriting ? { mayWriteArguments: true } : {}),
       };
       if (process.env.NODE_ENV !== 'production') {
         Object.freeze(dependencies);

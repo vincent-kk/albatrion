@@ -7,7 +7,6 @@ import type {
   FieldFacts,
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import { REFUSAL_CONTROLS_INJECT } from '../../../constants/compileRefusal';
 import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
@@ -85,11 +84,8 @@ export function compileRoot(
   }
   finalize(root.graph);
   root.graph.contractGates = directGates;
-  if (
-    admission.hasInjection &&
-    !bindInjectionDeclarations(root.graph, facts, input)
-  )
-    return REFUSAL_CONTROLS_INJECT;
+  if (admission.hasInjection)
+    bindInjectionDeclarations(root.graph, facts, input);
   bindCoordinates(root.graph, [...facts.keys()], directGates);
   return {
     graph: root.graph,

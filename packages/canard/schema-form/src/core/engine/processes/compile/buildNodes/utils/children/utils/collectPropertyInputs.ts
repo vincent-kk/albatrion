@@ -46,7 +46,10 @@ export function collectPropertyInputs(
   ownerPath: string,
   declaration: PropertyDeclaration,
   authored: Readonly<Record<string, BlueprintSchema>>,
-  base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'>,
+  base: Pick<
+    SchemaInput,
+    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+  >,
   fieldControls: readonly FieldControl[],
   properties: Map<string, { path: string; inputs: SchemaInput[] }>,
 ): void {
@@ -74,7 +77,7 @@ export function collectPropertyInputs(
         appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
       ),
       order: [...declaration.order, 0, index],
-      ...priority && inheritReferencePriority(priority, index, 'property'),
+      ...priority && inheritReferencePriority(priority),
     };
     const gates = [...input.gates];
     for (const { entry, gate } of fieldControls)

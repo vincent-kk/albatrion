@@ -3,7 +3,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
- * Publish the solved value of each listed field. A presentation rule keeps its decision and publishes nothing.
+ * Publish the solved value of each listed leaf. A presentation rule keeps its decision and publishes nothing.
  * @param state - The mounted state at commit; journals `published`.
  * @param notify - The occurrences this commit publishes.
  */

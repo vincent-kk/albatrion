@@ -38,6 +38,11 @@ export interface SchemaInput {
   context: PropertyDeclaration['context'];
   gates: readonly BlueprintGate[];
   order: readonly number[];
+  /**
+   * Place of the declaration that states this input among those of its owner, by the order in which they lay out fields.
+   * Absent when the owner lists its fields in the order of its declarations.
+   */
+  layoutPlace?: number;
   /** Precedence carried to this field through a reference scope. */
   referencePriority?: ReferenceSettingPriority;
   role: PropertyDeclaration['role'];
@@ -47,6 +52,15 @@ export interface SchemaInput {
   isDeclaredInFragment?: true;
   /** A discriminator tag lift that admits its address without giving facets. */
   isAdmissionOnly?: true;
+}
+/** What a template is known by while the graph is built. */
+export interface TemplateIdentity {
+  /** Uses with one key share the template. */
+  readonly key: string;
+  /** The set of authored locations the template combines. */
+  readonly shape: string;
+  /** The shape with the inputs that have no gate told apart, because only those can contradict each other in the analysis. */
+  readonly variant: string;
 }
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<
@@ -72,8 +86,15 @@ export interface AnalysisContext {
   fragments: MutableFragment[];
   declarationId: number;
   declarationOwners: Optional<Map<number, number>>;
+  /** Last declaration of the target that a declaration with a `$ref` refers to, by id; absent without a reference. */
+  targetEnds?: Map<number, number>;
+  /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */
+  layoutPlaces?: Map<number, number>;
   templates: Map<string, MutableNode[]>;
-  constructing: Map<string, MutableNode[]>;
+  /** Shapes on the path under construction, outermost first, each with its variant (`TemplateIdentity`). */
+  constructing: Map<string, string>;
+  /** Variants of the shapes on a cycle of definitions, each of which was laid out once. */
+  recurrentVariants?: Set<string>;
   /** Recursive children may append templates after publication. */
   hasRecursiveShapes?: true;
   /** True after the cold graph and its static diagnostics have been published. */

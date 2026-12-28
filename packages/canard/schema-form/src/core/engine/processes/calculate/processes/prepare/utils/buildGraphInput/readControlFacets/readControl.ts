@@ -7,7 +7,7 @@ import { getControlPath } from './getControlPath';
  * Read one control of a contribution: a literal boolean, else the compiled expression at its address. The blueprint
  * compiles an expression only for a control authored as a string, so the address is looked up only then.
  * @param scope - The build's caches
- * @param controls - The controls that count for the contribution (empty for a fragment's)
+ * @param controls - The controls supplied by this contribution
  * @param authored - The controls authored at the contribution's address, whatever their scope
  * @param schemaPath - The contribution's authored address
  * @param key - The control's name

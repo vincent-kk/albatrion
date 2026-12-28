@@ -1,0 +1,22 @@
+import type { State } from '../../../../../structures/state/types/state';
+import { listFields } from '../../../utils/install/listFields';
+import { storeHidden } from '../../../utils/install/storeHidden';
+import { divideKept } from './keepPortion/divideKept';
+
+/**
+ * Let a field that stays hidden keep what a rule gave its address, and nothing of what it kept before. What was written at
+ * single names below an object that a write made on its way follows, name by name.
+ * @param state - The state after the grants of a layout step, while the values of the rule are still parked; journals the
+ *   sources.
+ * @param id - An occurrence at the address, which no live field has.
+ */
+export function keepPortion(state: State, id: number): void {
+  const { parked } = state.work;
+  const written = parked.get(state.slot[id]);
+  storeHidden(state, id, written?.value);
+  if (!written) return;
+  divideKept(state, id);
+  if (!written.isPartial) return;
+  for (const field of listFields(state, id))
+    if (parked.has(state.slot[field])) keepPortion(state, field);
+}

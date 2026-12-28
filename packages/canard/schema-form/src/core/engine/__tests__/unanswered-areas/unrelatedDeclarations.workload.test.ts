@@ -23,7 +23,6 @@ const UNREAD = [
 /** A condition closes an object-or-list field and a group, which step 03 opens in every form. */
 const BESIDE_A_CONDITION = [
   'opens | array',
-  'opens | controls.inject',
   'opens | ref',
   'opens | virtualGroup',
 ];
@@ -35,19 +34,15 @@ const BESIDE_A_RECURSION = [
 ];
 /**
  * Pairs of which one side does not open, or that are refused by two names: `<the form alone> | <with the declaration>`.
- * The compiler still asks what else a form declares. A condition with a handler (`controls.inject`) or with a recursion
- * (`ref`) is refused before the form is read, and a handler or a reference opens an object-or-list field; step 02 ends
- * the first two and `dependency`, step 03 the rest. The list says which pairs there are and not how many, so that a
- * form added to the tables changes nothing here.
+ * The compiler still asks what else a form declares. A condition with a recursion (`ref`) is refused before the form is
+ * read, and a handler or a reference opens an object-or-list field; step 02 ends the first and `dependency`, step 03 the
+ * rest. The list says which pairs there are and not how many, so that a form added to the tables changes nothing here.
  */
 const REFUSED: Record<UnrelatedName, readonly string[]> = {
   'a condition that holds': BESIDE_A_CONDITION,
   'a condition that does not hold': BESIDE_A_CONDITION,
   'a condition that reads nothing': BESIDE_A_CONDITION,
-  'an idle handler': [
-    ...[...UNREAD, 'ref'].map((name) => name + ' | controls.inject'),
-    'array | opens',
-  ],
+  'an idle handler': ['array | opens'],
   'a reference': ['array | opens'],
   'rows that recur': BESIDE_A_RECURSION,
   'a property that recurs': BESIDE_A_RECURSION,

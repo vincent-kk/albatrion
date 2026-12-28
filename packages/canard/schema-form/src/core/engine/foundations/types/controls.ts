@@ -7,7 +7,7 @@ import type { Dictionary, Nullable } from '@aileron/declare';
 export type InjectContext<Schema> = {
   /** Data path of the source node. */
   dataPath: string;
-  /** Authored schema location of the source declaration. */
+  /** Authored schema location of the declaration that holds the handler. */
   schemaPath: string;
   /** Effective schema of the source node. */
   jsonSchema: Schema;

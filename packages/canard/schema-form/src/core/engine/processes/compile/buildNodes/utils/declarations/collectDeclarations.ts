@@ -38,8 +38,8 @@ import { collectReferenceGates } from './utils/collectReferenceGates';
 import { createDeclaration } from './collectDeclarations/createDeclaration';
 import { createFragmentInput } from './collectDeclarations/createFragmentInput';
 
-/** Annotates the lazily created `declarationOwners`; an argument-less `new Map()` would be `Map<any, any>`. */
-type DeclarationOwners = Map<number, number>;
+/** Annotates the lazily created maps by declaration id; an argument-less `new Map()` would be `Map<any, any>`. */
+type DeclarationIds = Map<number, number>;
 
 /** Keyword ranks form the authored total order, independent of object insertion order. */
 const FRAGMENT_KEYWORDS = [
@@ -138,7 +138,7 @@ export const collectDeclarations = (
   result.push(declaration);
   const owner = ownerId ?? declaration.id;
   if (!context.capabilities.isBranchless) {
-    const owners: DeclarationOwners = (context.declarationOwners ??= new Map());
+    const owners: DeclarationIds = (context.declarationOwners ??= new Map());
     owners.set(declaration.id, owner);
   }
   const discriminators =
@@ -176,6 +176,11 @@ export const collectDeclarations = (
       result,
       targets,
     );
+    const { id } = result[result.length - 1];
+    if (id !== declaration.id) {
+      const ends: DeclarationIds = (context.targetEnds ??= new Map());
+      ends.set(declaration.id, id);
+    }
   }
   for (
     let keywordIndex = 0;

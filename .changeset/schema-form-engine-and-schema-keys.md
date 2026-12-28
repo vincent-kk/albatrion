@@ -4,6 +4,21 @@
 
 Breaking change: 1.0.0 replaces the 0.x form engine and regroups the library's schema keys under `presentation`, `controls` and `options`. The 0.x spellings have no compatibility aliases, and the form neither reads nor warns about an old top-level key, so a schema that is not migrated silently loses that setting.
 
+Fields and rows whose kind comes from `properties`, `items`, `prefixItems`, `enum`, or `const` without an applicable `type` keep `null`. Validation reports any `enum` or `const` violation. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
+These inferred fields have `isNullable: true`, so an input whose `FieldInputTestObject` requires `nullable: false` no longer matches them.
+
+Controls on a fragment previously applied to the children it declared. They now apply to the field containing the fragment. For example, `controls: { readOnly: true }` on an object fragment sets the object's own lock, and its children stay editable. To lock its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
+
+An expression reads a relative path from the field that has the control. Add one `../` when you move a control from a fragment to a child:
+
+```js
+// 0.x, after the key moved to its group
+{ type: 'object', allOf: [{ properties: { x: { type: 'number' } }, controls: { derived: './source' } }] }
+
+// 1.0.0
+{ type: 'object', allOf: [{ properties: { x: { type: 'number', controls: { derived: '../source' } } } }] }
+```
+
 Move each key to its group:
 
 | 0.x key | 1.0.0 location |
@@ -54,7 +69,9 @@ Migrate schema configuration first, component and type imports next, and node st
 
 A failing `if` guard at Form mount throws an error with code `FormErrorCode.GuardFailed` in both development and production builds. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
 
-When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks.
+When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks.
+
+Properties beside a `$ref` add fields to its target. The target's fields come first, in the target's own order, and the added fields follow, both on the screen and in the keys of the form value. With `a` and `b` in the target and `c` beside the reference, the form shows `a`, `b`, `c`. A field declared in both places stays where the target has it, and names that look like whole numbers, such as `1`, still come before all others, as in every JavaScript object.
 
 The form combines `presentation` one key at a time. A field with `presentation: { required: true }` beside a `$ref` keeps its target's `inputType`. For the same key, a setting beside the reference takes precedence over the target, an applied fragment takes precedence over the field, and later fragments win at the same rank. A key set to `undefined` inherits its value. When a fragment stops applying, its own keys disappear and earlier settings return. The form takes each `style`, `FieldInputProps` or `errorMessages` object as a whole. When overriding one of these objects, include every property you still need.
 
@@ -84,6 +101,8 @@ const totalWithBothWatches = {
 ```
 
 A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change.
+
+An expression may change a list or an object it reads, as `(../items).sort()` does. It works on a copy of its own, so the form, other expressions and `controls.inject` handlers keep what they had. The `context` object, a `Date` and a class instance are passed as they are.
 
 Breaking change: a `controls.inject` handler that writes to a list position that does not exist now fails with `FormErrorCode.InjectTargetMissing`; 0.x ignored the entry without a word. `setValue` throws the error after the input was applied; at the mount the form still appears, `onError` receives the error once and the browser reports it as uncaught. Only that value is dropped: the input and the other entries of the same return stay, and objects or lists on the way to the position are created empty. A step below a virtual group and an operator such as `@` fail the same way. Give the whole list; a later entry of the same return can write into its rows. At the mount a loaded list keeps its rows and its length, whatever the handler returns.
 
