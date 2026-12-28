@@ -3,6 +3,7 @@ field-in-flat-form	sameModelValue	src/core/engine/processes/calculate/structures
 merge-one-key	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
 merge-one-key	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 merge-one-key	readDeclaredKeySnapshot	src/core/engine/processes/calculate/processes/settle/operate/utils/writes/copyInput/readDeclaredKeySnapshot.ts	2
+formula-in-unconditional-pieces	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	12
 formula-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 injection-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 gated-injection-beside-fields	refused	controls.inject
