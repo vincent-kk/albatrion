@@ -263,10 +263,13 @@ describe('settled controls', () => {
     });
     root.setValue({ first: 'a', second: 'b', target: 't' });
     const target = root.find('/target');
-    expect(target?.watchValues).toEqual(['b']);
+    // DECISIONS.md: the referring place supplies the whole watch list.
+    expect(target?.watchValues).toEqual(['a']);
     expect(target?.watchValues).toBe(target?.watchValues);
     expect(root.find('/single')?.watchValues).toEqual([]);
     root.find('/second')?.setValue('c');
+    expect(target?.watchValues).toEqual(['a']);
+    root.find('/first')?.setValue('c');
     expect(target?.watchValues).toEqual(['c']);
   });
 
