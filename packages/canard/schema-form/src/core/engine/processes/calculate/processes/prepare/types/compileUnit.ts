@@ -64,6 +64,8 @@ export interface CompileUnit {
   readonly compareContributions: GraphInput['compareContributions'];
   /** Selected addresses and their candidate edges, indexed by first twin. */
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
+  /** Shared immutable absence for paths that climb above this form. */
+  absentRead?: number;
   /** Conditions already bound in this graph, by authored id. */
   boundGateIds?: Map<string, number>;
   /** Aliased gate coordinates whose external indices need finalizing. */

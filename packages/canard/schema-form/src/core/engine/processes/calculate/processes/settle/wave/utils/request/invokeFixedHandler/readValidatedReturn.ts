@@ -30,6 +30,7 @@ export function readValidatedReturn(
   let missing: string | undefined;
   for (const { pointer, value } of readInjectEntries(returned)) {
     const target = validateFixedTarget(state, from, pointer);
+    if (target === null) continue;
     if (target) entries.push({ ...target, value });
     else missing ??= pointer;
   }

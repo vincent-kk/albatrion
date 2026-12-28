@@ -58,6 +58,16 @@ When you reuse a field with `$ref`, a single-valued setting beside the reference
 
 The form combines `presentation` one key at a time. A field with `presentation: { required: true }` beside a `$ref` keeps its target's `inputType`. For the same key, a setting beside the reference takes precedence over the target, an applied fragment takes precedence over the field, and later fragments win at the same rank. A key set to `undefined` inherits its value. When a fragment stops applying, its own keys disappear and earlier settings return. The form takes each `style`, `FieldInputProps` or `errorMessages` object as a whole. When overriding one of these objects, include every property you still need.
 
+Relative paths that climb past the form root have no value. Formulas, conditions, flags and `controls.watch` use the actual depth of each field, including each occurrence in a recursive form. An injection handler skips a write above the root and keeps its other writes. Use an absolute path when the root is the intended starting point.
+
+```ts
+// Before, a field directly under the root could reach a by climbing too far.
+const shown = { type: 'number', default: 7, controls: { active: '../../a === 1' } };
+
+// After, name a from the root to keep showing 7 when a is 1.
+const shownFromRoot = { type: 'number', default: 7, controls: { active: '/a === 1' } };
+```
+
 A `controls.watch` list beside a reference replaces the target's entire list. Only the selected list feeds `node.watchValues`, change notifications and the formula's extra dependencies. An inactive fragment's watch no longer causes a formula to overwrite a manual edit. Switching only the watch list preserves a manual edit. A newly watched path triggers the formula when its value next changes. Use `watch: []` to clear inherited watches. To keep a target's `/price` watch while adding `/tax`, include both paths at the use.
 
 ```ts

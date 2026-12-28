@@ -18,14 +18,14 @@ type StateDependencyPlan = NonNullable<
  * @param hostPath - Current absolute address anchoring relative dependencies
  * @param dependency - Authored pointer or context token
  * @param owner - Actual host whose `__stateDependencyPlans__` retains the syntax
- * @returns The retained syntax plan, rebound when the host address changes
+ * @returns The retained syntax plan or null above the root, rebound when the host moves
  */
 export const getStateDependencyPlan = (
   runtime: object,
   hostPath: string,
   dependency: string,
   owner: Pick<FieldNodeRecord<unknown>, '__stateDependencyPlans__'>,
-): StateDependencyPlan => {
+): StateDependencyPlan | null => {
   let plans = owner.__stateDependencyPlans__;
   if (!plans || plans.hostPath !== hostPath)
     owner.__stateDependencyPlans__ = plans = {
@@ -33,9 +33,11 @@ export const getStateDependencyPlan = (
       dependencies: new Map(),
     };
   let plan = plans.dependencies.get(dependency);
-  if (!plan) {
+  if (plan === undefined) {
     const path = resolveDependencyPath(hostPath, dependency);
-    plan = { path, segments: getCachedPointerSegments(runtime, path) };
+    plan = path === undefined
+      ? null
+      : { path, segments: getCachedPointerSegments(runtime, path) };
     plans.dependencies.set(dependency, plan);
   }
   return plan;

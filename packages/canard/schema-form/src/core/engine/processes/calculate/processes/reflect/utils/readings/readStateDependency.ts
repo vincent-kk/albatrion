@@ -32,12 +32,14 @@ export const readStateDependency = <Self extends FieldNodeRecord<Self>>(
   owner: Pick<FieldNodeRecord<unknown>, '__stateDependencyPlans__'>,
   absentContext?: object,
 ): unknown => {
-  const { segments } = getStateDependencyPlan(
+  const plan = getStateDependencyPlan(
     root.runtime,
     hostPath,
     dependency,
     owner,
   );
+  if (!plan) return undefined;
+  const { segments } = plan;
   if (segments[0] === PointerOperator.Context)
     return (
       (snapshot ? snapshot.context : root.runtime.context) ??

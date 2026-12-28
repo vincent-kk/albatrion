@@ -6,10 +6,11 @@ import {
 import { ESCAPED_CONTEXT_SEGMENT } from '@/schema-form/constants/pointerEscape';
 
 import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ABSENT, ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
+import { addOccurrence } from './addOccurrence';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
 import { climbUnits } from './resolveRead/utils/climbUnits';
@@ -49,7 +50,13 @@ export function resolveRead(
   }
   if (READ_INPUT_CONTEXT_KEY in read)
     return owner === unit ? at : bindOuterRead(unit, owner, at, true);
-  if (READ_INPUT_CLIMB_STEPS_KEY in read) [owner, at] = climbUnits(unit, read.climbSteps, host);
+  if (READ_INPUT_CLIMB_STEPS_KEY in read) {
+    [owner, at] = climbUnits(unit, read.climbSteps, host);
+    // A repeated template can have a longer path to the root than its first occurrence.
+    if (!readGate && owner !== unit && crossesRecursion(unit, owner))
+      return bindRecursiveRead(unit, { host, read, absent: bindAbsence(unit) });
+    if (at < 0) return readGate ? REFUSAL_DEPENDENCY : bindAbsence(unit);
+  }
   const steps = read.steps;
   for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
     const step = steps[stepIndex];
@@ -58,9 +65,6 @@ export function resolveRead(
       return owner === unit
         ? contextSlot
         : bindOuterRead(unit, owner, contextSlot, true);
-    // The first enclosing template need not declare a name that another parent supplies.
-    if (stepIndex === 0 && !readGate && !isAbsolute && crossesRecursion(unit, owner))
-      return bindRecursiveRead(unit, { host, read });
     const throughShell =
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
@@ -83,8 +87,6 @@ export function resolveRead(
   if (at >= 0 && readGate) at = owner.graph.ownGate[at];
   if (at < 0) return REFUSAL_DEPENDENCY;
   if (owner === unit) return at;
-  if (unit.compilation.admission?.recursiveProperties && READ_INPUT_CLIMB_STEPS_KEY in read)
-    return bindRecursiveRead(unit, { host, read });
   return bindOuterRead(unit, owner, at, isAbsolute);
 }
 
@@ -93,4 +95,9 @@ function crossesRecursion(unit: CompileUnit, owner: CompileUnit): boolean {
   for (let current = unit; current !== owner; current = current.parent!)
     if (current.isRecursive || current.isPropertyRegion) return true;
   return false;
+}
+
+/** No root key or output can wake a reader with no such ancestor. */
+function bindAbsence(unit: CompileUnit): number {
+  return (unit.absentRead ??= addOccurrence(unit.graph, ABSENT, '', '', -1, 0));
 }
