@@ -54,7 +54,12 @@ function declarationOf(engineState: EngineState, report: Declaration) {
     contributions.find(
       (item) =>
         item.gates.some((gate) => gate.schemaPath === report.schemaPath) ||
-        item.derived?.expression.schemaPath === report.schemaPath,
+        item.derived?.expression.schemaPath === report.schemaPath ||
+        (item.flags &&
+          Object.values(item.flags).some(
+            (flag) =>
+              typeof flag === 'object' && flag.schemaPath === report.schemaPath,
+          )),
     ) ?? contributions[0]
   );
 }

@@ -116,3 +116,65 @@ it('orders failures of the same declaration alike with no condition, a literal o
   expect(reports[1]).toEqual(reports[0]);
   expect(reports[2]).toEqual(reports[0]);
 });
+
+it.each(['visible', 'readOnly', 'disabled'])(
+  'orders the failing %s of a fragment after the formula it follows',
+  (flag) => {
+    const number = { type: 'number' };
+    const root = openAnswerForm({
+      name: flag,
+      schema: {
+        type: 'object',
+        properties: { source: { type: 'string' }, x: number, y: number },
+        allOf: [
+          {
+            properties: {
+              y: formula,
+              x: { controls: { [flag]: 'JSON.parse(/source).x' } },
+            },
+          },
+        ],
+      },
+      initial: { source: '{' },
+      steps: [],
+      reads: [],
+    });
+    if (typeof root === 'string') throw new Error(root);
+    expect(failingExpressions(() => mountFieldNode(root as any))).toEqual([
+      '#/allOf/0/properties/y/controls/derived',
+      '#/allOf/0/properties/x/controls/' + flag,
+    ]);
+  },
+);
+
+it('clears an earlier selected failure when the same expression succeeds in a later wave', () => {
+  const root = openAnswerForm({
+    name: 'later wave',
+    schema: {
+      type: 'object',
+      properties: {
+        n: { type: 'number' },
+        source: { type: 'number', controls: { derived: '/n + 1' } },
+      },
+      allOf: [
+        {
+          properties: {
+            x: {
+              type: 'number',
+              controls: {
+                derived:
+                  '/source === undefined ? JSON.parse("bad") : /source + 1',
+              },
+            },
+          },
+        },
+      ],
+    },
+    initial: { n: 1 },
+    steps: [],
+    reads: [],
+  });
+  if (typeof root === 'string') throw new Error(root);
+  expect(failingExpressions(() => mountFieldNode(root as any))).toEqual([]);
+  expect(root.find('/x')!.value).toBe(3);
+});
