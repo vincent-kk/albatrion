@@ -10,6 +10,7 @@ import {
  * @param initial - The data beside `go`.
  * @param write - What the handler returns while `go` is 1.
  * @param first - Whether the load or a write after it makes `go` 1, or nothing yet.
+ * @param $defs - The definitions the fields refer to.
  * @returns The form, its value without `go`, and the error the input threw, if any.
  */
 export function fireHandler(
@@ -17,6 +18,7 @@ export function fireHandler(
   initial: object,
   write: unknown,
   first: 'load' | 'write' | 'none' = 'write',
+  $defs: Readonly<Record<string, unknown>> = {},
 ) {
   const inject = (value: unknown) => (value === 1 ? write : undefined);
   const root = buildFieldNodeTree({
@@ -26,6 +28,7 @@ export function fireHandler(
         go: { type: 'number', controls: { inject } },
         ...properties,
       },
+      $defs,
     } as any,
     defaultValue: first === 'load' ? { go: 1, ...initial } : initial,
   }) as unknown as FieldNode;

@@ -23,6 +23,8 @@ it.each([
     { '/o/k': 5, '/o': { p: 1, k: 1, m: {} } },
     [],
   ],
+  ['no value to a field of a missing object', { '/n/p': undefined }, ['/n/p']],
+  ['no value to a field of an object', { '/o/q': undefined }, []],
   [
     'two keys of an object, one with its own value',
     { '/o/k': 1, '/o/t': 2 },
@@ -40,7 +42,8 @@ it.each([
           },
         },
         a: NUMBER,
-        o: { type: 'object', properties: { p: NUMBER } },
+        o: { type: 'object', properties: { p: NUMBER, q: NUMBER } },
+        n: { type: 'object', properties: { p: NUMBER } },
         l: { type: 'array' },
       },
     } as Parameters<typeof compileForm>[0]),

@@ -40,8 +40,6 @@ export function makeContainer(
   node.edit = isDivided
     ? { form: 'made', container }
     : { form: 'whole', value: container };
-  // What the wave wrote into a list that stood ends with it.
-  node.edits.clear();
 }
 /** Tell whether a field that takes an object gives a decimal name to a row and not to a declared key. */
 function hasRow(
