@@ -55,3 +55,42 @@ it('follows the rows that take the places of others with the same kept values', 
   run(form, set(0));
   expect(listKept()).toEqual(kept);
 });
+
+/** Shows while `/on` is 3 or 4, and its field while it is 3. */
+const asObject = {
+  controls: { active: '/on === 3 || /on === 4' },
+  properties: {
+    s: {
+      type: 'object',
+      properties: {
+        x: { ...NUMBER, default: 3, controls: { active: '/on !== 4' } },
+      },
+    },
+  },
+};
+const asList = {
+  controls: { active: '/on === 1' },
+  properties: { s: { type: 'array', items: NUMBER } },
+};
+
+it.each([
+  ['an object', 'a list', [asObject, asList], ['/s/x', '/s/0', '/s/1']],
+  ['a list', 'an object', [asList, asObject], ['/s/0', '/s/1', '/s/x']],
+])(
+  'lists what an address keeps as %s before what it keeps as %s, which is declared later',
+  (_first, _second, allOf, order) => {
+    const form = mount(
+      compileForm({
+        type: 'object',
+        properties: { on: NUMBER },
+        allOf,
+      } as Parameters<typeof compileForm>[0]),
+      { on: 1, s: [4, 5] },
+    );
+    run(form, set(3));
+    run(form, set(4));
+    expect(
+      form.inactive!.owners.get(0)?.entries.map(({ path }) => path),
+    ).toEqual(order);
+  },
+);
