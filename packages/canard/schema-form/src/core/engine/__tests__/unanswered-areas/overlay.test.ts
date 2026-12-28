@@ -111,3 +111,33 @@ it('applies a piece of the recursive declaration at every level', () => {
     t: { x: 3, kids: [{ x: 3, kids: [{ x: 3 }] }] },
   });
 });
+
+it.each([
+  {
+    name: 'properties',
+    kind: 'object',
+    inferred: { properties: { v: number } },
+  },
+  { name: 'items', kind: 'array', inferred: { items: number } },
+])(
+  'uses a written nullable type before or after $name',
+  ({ name, kind, inferred }) => {
+    const typed = { type: [kind, 'null'] };
+    for (const pieces of [[inferred, typed], [typed, inferred], [inferred]]) {
+      const schema = {
+        type: 'object',
+        allOf: pieces.map((p) => ({ properties: { p } })),
+      };
+      const readings = playForm({
+        name,
+        schema,
+        initial: { p: null },
+        steps: [],
+      });
+      if (typeof readings === 'string') throw new Error(readings);
+      expect(readings[0].output).toEqual(
+        pieces.length === 2 ? { p: null } : {},
+      );
+    }
+  },
+);
