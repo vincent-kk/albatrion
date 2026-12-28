@@ -5,7 +5,7 @@ import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
 import { findLostList } from '../structure/findLostList';
-import { isBelowHeldNull } from './installFormula/isBelowHeldNull';
+import { isBelowHeldNull } from './isBelowHeldNull';
 import { finishAtList } from './position/finishAtList';
 import { protectValue } from './protectValue';
 
