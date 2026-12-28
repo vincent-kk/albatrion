@@ -6,11 +6,11 @@
 
 ## 범위와 순서
 
-`compileGraph`는 일반 컴파일 실패 뒤 `readAdmissionFeatures`를 봅니다. 조건에 주입이 겹치면 `controls.inject`, 다음으로 재귀가 겹치면 `ref`를 반환하고 나머지 조건 폼은 조건 경로로 보냅니다. 조건이 없으면 `controls.inject`·`array`·`union`·`virtualGroup` 거부에 주입 경로를, 남은 `ref`에 참조 경로를 시도합니다. 조건 경로는 자체 결과를 반환합니다. 나머지는 주입 경로의 `options.terminal` 외에는 재시도가 실패하면 최초 거부를 반환합니다.
+`compileGraph`는 `readAdmissionFeatures`로 폼 전체의 사실을 먼저 읽습니다. 조건에 재귀가 겹치면 `ref`를 반환하고, 나머지 폼은 그 사실로 한 번 컴파일합니다. 7번이 이 거부를 없앱니다.
 
-**03까지 세 예외를 유지합니다.** 객체·배열 겸용 필드와 가상 그룹은 조건이 없고 주입이나 `$ref`가 있는 폼에서만, 컨테이너의 계산식은 조건이 없고 재귀가 있는 폼에서만 열립니다. 조건이 있는 폼에서는 열지 않습니다. 4번이 조건 없는 `$ref` 폼을 더 열면(예: 컨테이너의 기본값이 있는 폼) 그 안의 겸용 필드와 가상 그룹도 함께 열립니다. 그런 폼도 모델과 비교하고, 틀리면 그 조합을 `array`나 `virtualGroup`으로 거부하여 03에 넘깁니다. 조건을 추가해 새로 열릴 조합은 `array`, `virtualGroup`, `derivedContainer` 등 해당 이유로 거부합니다. `union`, `options.terminal`과 `SelectionPlan.twins`의 종류 선택 개편도 03에 남깁니다.
+**03까지 두 예외를 유지합니다.** 객체·배열 겸용 필드와 가상 그룹은 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열립니다. 조건이 있는 폼에서는 열지 않습니다. 컨테이너의 계산식은 재귀가 있는 폼을 포함해 모든 폼에서 `derivedContainer`로 거부합니다. 조건을 추가해 새로 열릴 조합은 `array`, `virtualGroup`, `derivedContainer` 등 해당 이유로 거부합니다. `union`, `options.terminal`과 `SelectionPlan.twins`의 종류 선택 개편도 03에 남깁니다.
 
-**세 예외를 여는 조건은 이름 있는 물음 하나로 모읍니다.** 지금은 어느 재시도가 성공하는지로 정해집니다. 참조 경로도 `fixedInjections`를 켜고 처리기 부착 검사를 면제하므로, 주입 없이 숫자 필드를 공유 `$ref`로 쓰기만 해도 형제인 겸용 필드와 가상 그룹이 열립니다. 4번에서 유한 참조를 일반 경로로 열면 참조 경로로 다시 시도하지 않으므로 이 두 폼이 말없이 닫힙니다. 그래서 4번에서 위의 세 조건을 폼에서 한 번 읽는 함수로 적고, 겸용 필드·가상 그룹·컨테이너 계산식의 허용은 그 답만 보게 합니다. 마지막 단계까지 남는 폼 전체의 표시는 이것뿐이며 03이 지웁니다.
+**두 예외를 여는 조건은 이름 있는 물음 하나로 모읍니다.** 주입 없이 숫자 필드를 공유 `$ref`로 쓰기만 해도 형제인 겸용 필드와 가상 그룹이 열립니다. 위의 조건은 폼에서 한 번 읽는 함수가 정하고, 겸용 필드와 가상 그룹의 허용은 그 답만 봅니다. 마지막 단계까지 남는 폼 전체의 표시는 이것뿐이며 03이 지웁니다.
 
 ## 1. 판정할 폼과 기준값을 먼저 마련합니다
 
@@ -122,7 +122,7 @@
 
 ## 9. 한 번만 컴파일합니다
 
-‘선언 순서’, ‘현재 속성’, ‘결과 재사용’에 따라 `compileGraph.ts`에서 `compileRoot`를 한 번만 부릅니다. 선언 방문 중 처리기를 모으고 틀이 다 모이면 읽기를 연결해 `finalize`와 `bindCoordinates`로 마칩니다. `directGates`, 경로 선택용 `hasGate`·`hasInjection`·`hasReference`와 중간 거부 `unboundCondition`, 재시도를 없앱니다. 03 경계는 보존합니다.
+‘선언 순서’, ‘현재 속성’, ‘결과 재사용’에 따라 `compileGraph.ts`는 `compileRoot`를 한 번만 부릅니다. 선언 방문 중 처리기를 모으고 틀이 다 모이면 읽기를 연결해 `finalize`와 `bindCoordinates`로 마칩니다. `directGates`, 경로 선택용 `hasGate`·`hasInjection`·`hasReference`와 이제 아무 폼도 만나지 않는 거부 `unboundRule`을 없앱니다. 03 경계는 보존합니다.
 
 합치기 전에 고정·조건 경로 모두로 열리는 폼의 선언·좌표·읽기·결과를 대조합니다. `inheritsSelectedGate`는 선택된 조상의 조건을 상속할 때 필요합니다. 시험용 `Instrument`와 `readTarget`의 `segments` 유지 여부와 파일 배치는 마지막에 정합니다.
 
@@ -132,25 +132,18 @@
 
 | 표시 | 읽는 곳과 판단 |
 | --- | --- |
-| `hasGate`, `hasInjection`, `hasReference` | 첫 컴파일이 거부되면 `readAdmissionFeatures`가 조건·주입·참조를 확인하고 `compileGraph`가 재시도와 거부를 정합니다. `readBindingFeature` → `readContributionFeature`와 `compileRoot`가 주입을 허용하고 연결합니다. |
-| `recursiveProperties` | `readAdmissionFeatures`가 활성 경로에서 같은 바인딩 키를 다시 만나면 집합을 만들고 재귀 속성의 선언을 넣습니다. 행만 재귀이면 빈 집합입니다. `compileGraph`·`compileRoot`는 허용 여부, `compileField`·`compileItemTemplate`·`isReferenceEdge`는 재귀 경계, `resolveArgument`·`bindOuterRead`는 읽기 연결을 정합니다. |
+| `hasGate`, `hasInjection`, `hasReference` | `readAdmissionFeatures`가 조건·주입·참조를 확인하고 `compileGraph`가 조건과 재귀가 함께 있을 때의 거부를 정합니다. `readBindingFeature` → `readContributionFeature`와 `compileRoot`가 주입을 허용하고 연결합니다. |
+| `recursiveProperties` | `readAdmissionFeatures`가 순환을 찾으면 집합을 만들고 순환 위에 있는 속성의 선언을 모두 넣습니다. 행만 재귀이면 빈 집합입니다. `compileGraph`·`compileRoot`는 허용 여부, `compileField`·`compileItemTemplate`·`isReferenceEdge`는 재귀 경계, `resolveArgument`·`bindOuterRead`는 읽기 연결을 정합니다. |
 | `directGates` | `readBindingFeature`와 `collectSelectionRows`가 `readContributionFeature`로 조건을 허용하고, `bindUnitRules`가 직접 조건을 연결합니다. `compileRoot`가 `contractGates`와 `bindCoordinates`로 전달합니다. |
-| `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 열고, `compileRoot`가 유한 참조의 제한을 켭니다. |
-| `sourceLimits` | `compileRoot`가 조건과 재귀가 없는 참조 폼을 다시 컴파일할 때 모든 단위가 공유합니다. `bindSourceRoutes`는 고정 컨테이너 기본값·미선언 키 읽기·가상 그룹·행이나 튜플 자리가 선언된 겸용 필드를, `bindSelectionPlan`은 한 참조의 플래그 식 중복을 기록합니다. 기본값·키 읽기·중복 식 중 하나라도 있으면 `compileRoot`가 행이나 튜플 자리를 선언한 겸용 필드를 먼저 `array`로, 가상 그룹을 `virtualGroup`으로 거부합니다. 기본값과 제한 대상이 서로 다른 주소여도 폼 전체가 닫힙니다. 03에서 아래 두 결함을 고칠 때까지 결과에 닿는 제한입니다. |
-| `contractGates` | `bindCoordinates` → `bindEquations`는 조건 평가기를 고릅니다. `createCalculator`는 자식 변경·비활성 기록을, `allocateState`는 읽기 후보를 만듭니다. `settleBaseline`은 뒤집힘을 보관합니다. `readTarget`은 숨은 배열 편집, `setMembers`는 원본 변경 추적, `installContext`는 변경 표시, `orderGateReports`는 충돌 목록이 없을 때 여러 보고의 정렬을 바꿉니다. 결과가 같다고 단정할 수 없습니다. `evaluateGuard`·`setSelectedFailure`의 실패 기록과 `collectChanged`의 후보 교체는 조건·선택이 없을 때만 생략해도 됩니다. |
+| `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. |
+| `contractGates` | `bindCoordinates` → `bindEquations`는 조건 평가기를 고릅니다. `createCalculator`는 자식 변경·비활성 기록을, `createInputRecord`는 읽기 후보를 만듭니다. `settleBaseline`은 뒤집힘을 보관합니다. `readTarget`은 숨은 배열 편집, `setMembers`는 원본 변경 추적, `installContext`는 변경 표시를 바꿉니다. 결과가 같다고 단정할 수 없습니다. `evaluateGuard`·`setSelectedFailure`의 실패 기록과 `collectChanged`의 후보 교체는 조건·선택이 없을 때만 생략해도 됩니다. |
 | `hasSourceDependentLayout` | `bindSourceRoutes`가 기록합니다. `createCalculator`, `settleBaseline`, `reliveGroup`은 수명 기록을 바꿉니다. 고정 경로에서는 생략할 수 있습니다. |
-| `hasRecursiveLayout` | `compilePropertyRegion`·`compileItemTemplate`이 기록합니다. `refuseExcessDepth`와 `recordFlip` 안 `isTooDeep`의 한도, `orderByLayout` 안 `readLayoutKey`의 순서, `buildReading`과 `readRequired`의 필수 여부가 결과에 닿습니다. `beginOperation`은 주입 없이도 영역 기록을 만들고 `notifyItems`는 외부 독자를 깨우며 `markInjectionReach`는 도달 범위를 반복 전파합니다. 주입도 재귀도 없을 때 이 일은 생략합니다. `isOutputRead`는 `produced`인 곳에서 실제 독자 검사를 생략해 더 계산합니다. 구독을 옮긴 뒤 이 예외를 없앱니다. |
+| `hasRecursiveLayout` | `compilePropertyRegion`·`compileItemTemplate`이 기록합니다. `refuseExcessDepth`와 `recordFlip` 안 `isTooDeep`의 한도, `orderByLayout` 안 `readLayoutKey`의 순서, `buildReading`과 `readRequired`의 필수 여부가 결과에 닿습니다. `beginOperation`은 주입 없이도 영역 기록을 만들고 `notifyItems`는 외부 독자를 깨우며 `markInjectionReach`는 도달 범위를 반복 전파합니다. 주입도 재귀도 없을 때 이 일은 생략합니다. |
 | `hasContainerDefaults`, `hasContainerInjections`, `injectionReach` | 각각 `bindCoordinates`, `bindInjectionDeclarations`, `markInjectionReach`가 기록합니다. `readEntryDefault`의 부모 기본값 탐색, `markChanged`의 조상 처리기 탐색, `noteUnseen`이 적는, 끝이 처리기를 가릴 수 있는 배열의 확인만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
-| `injectionFacts` | `beginOperation`에서 주입과 재귀가 모두 없으면 기록 생성을 생략합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. `state.injections`가 있을 때만 `publishGroups`가 통지하고 `diffInjectionLifetimes`와 `readLiveChildren`이 영역 변경을 봅니다. |
+| `injectionFacts` | `beginOperation`에서 주입과 재귀가 모두 없으면 기록 생성을 생략합니다. `installRequests`는 처리기가 없는 폼의 계산식을 제안으로 모으지 않고 바로 설치하며, 결과는 두 방법이 같아야 합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. `state.injections`가 있을 때만 `diffInjectionLifetimes`와 `readLiveChildren`이 영역 변경을 봅니다. |
+| 루트의 `hasArraysBelow` | `markSourceAncestors`와 `diffLifetimes`가 배열이 없는 폼에서 일을 생략합니다. |
 
-`compileItemTemplate`·`compileUndeclaredTail`은 `directGates`와 공용 `compilation`을 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다.
-
-두 최소 반례는 객체 루트에 `$defs.D = {type: "array", default: []}`와 속성 `d = {$ref: "#/$defs/D"}`를 둡니다. `sourceLimits`의 최종 거부만 빼면 다음 문제가 생깁니다.
-
-- `shared-ref/limits/rows`는 속성 `u = {type: ["object", "array"], items: {type: "number"}}`를 둡니다. `{u:[4]}`에 `{u:{}}`를 병합하면 모델에서 사라진 `/u/0`에 엔진은 4를 남깁니다.
-- `shared-ref/limits/group`은 숫자 속성 `s`와 `options.virtual.g.fields = ["s"]`를 둡니다. `{s:1}`에 `{s:2}`를 병합하면 `s`와 출력은 2로 바뀌어도 `g.value`는 `[1]`에 머뭅니다. 모델 도구는 그룹을 독립 필드로 기록하지 않습니다. 그룹 값은 ‘가상 그룹’ 결정에 따라 구성원과 대조합니다.
-
-`shared-02`에서 거부된 547개 중 이 제한만 빼면 114개가 열립니다. `array` 78개 중 29개는 행이 남고 41개는 예외가 나며 8개는 일치합니다. `virtualGroup` 36개는 실제 필드와 출력이 모두 일치하지만 35개에서 구성원을 바꿔도 그룹 값이 바뀌지 않습니다. `shared-02/inject/target/group/0/load` 한 개는 그룹 값도 일치하고 도구의 개별 값 목록에 그룹이 빠진 차이만 남습니다.
+`compileItemTemplate`·`compileUndeclaredTail`은 `directGates`와 공용 `compilation`을 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다. `inRecursiveRegion`도 단위별 표시이며, `bindSourceRoutes`가 재귀 영역 안의 겸용 필드를 거부할 때만 읽습니다.
 
 시험의 `createEngineState.ts`는 `contractGates`와 `hasSourceDependentLayout`으로 제품의 기록 할당을 재현합니다. `stateLayout.test.ts`는 `injectionFacts`와 `hasRecursiveLayout`으로 기록 생성을 검증합니다. `listReaderDifferences`는 재귀일 때 외부 독자·셀·위치 구독 대조를 생략하므로 7에서 보강합니다.
 

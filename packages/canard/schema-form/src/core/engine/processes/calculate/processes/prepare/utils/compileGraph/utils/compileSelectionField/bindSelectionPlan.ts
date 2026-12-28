@@ -32,15 +32,6 @@ export function bindSelectionPlan(
   context: number,
 ): string | undefined {
   const { graph } = unit;
-  const { sourceLimits } = unit.compilation;
-  // Without a fragment or gate a single reference needs a plan only for combined flag expressions.
-  if (
-    sourceLimits &&
-    candidates.length === 1 &&
-    candidates[0].holder !== undefined &&
-    !candidates[0].contributions.some(({ inFragment }) => inFragment)
-  )
-    sourceLimits.hasCombinedFlags = true;
   const contributions = bindContributions(unit, field, candidates, context);
   if (typeof contributions === 'string') return contributions;
   const twins = [field, ...(graph.twinsAfter[field] ?? [])];

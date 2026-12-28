@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 import type {
@@ -8,7 +10,8 @@ import { readOwnDeclarations } from '../../../../structures/contract/utils/decla
 
 /**
  * Number the child names of an object in the order of the model: by the rank of the name in its own `properties`, and at one
- * rank the target of a `$ref` before its place. A target is collected after its place, so the later declaration goes first.
+ * rank the target of a `$ref` before its place, in their own names as in those of their fragments: the more references lead
+ * to a declaration, the earlier it goes.
  * @param contributions - Every contribution to the object.
  * @returns The places of each name, or undefined when one declaration gives all names and the layout has this order already.
  */
@@ -24,14 +27,15 @@ export function orderHandlerNames(
     return Object.keys(schema.properties).map((name, index) => ({
       name,
       owner,
-      id: own.id,
+      references: owner.referencePriority?.referenceDepths ?? EMPTY_ARRAY,
       rank: [...own.order, 0, index],
     }));
   });
   if (count < 2) return undefined;
   names.sort(
     (left, right) =>
-      compareNumberLists(left.rank, right.rank) || right.id - left.id,
+      compareNumberLists(left.rank, right.rank) ||
+      compareNumberLists(right.references, left.references),
   );
   const places = new Map<string, HandlerPlace[]>();
   names.forEach(({ name, owner }, place) => {

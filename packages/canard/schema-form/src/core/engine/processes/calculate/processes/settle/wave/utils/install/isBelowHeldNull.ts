@@ -1,6 +1,6 @@
-import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
+import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 
 /**
  * Tell whether a field lies below a null the input is to keep, which a value there would replace.

@@ -46,7 +46,7 @@ describe('round7 derive port', () => {
     root.resetSubtree();
     expect(root.outputValue).toEqual({ src: 'x', tgt: 'custom' });
   });
-  it('r7-port.mjs:427 X15 discards an intermediate fragment injection', () => {
+  it('r7-port.mjs:427 X15 keeps what a field wrote that a later wave removes', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -71,9 +71,9 @@ describe('round7 derive port', () => {
       ],
     });
     root.setValue({});
-    expect(root.outputValue).toEqual({ kind: 'b' });
+    expect(root.outputValue).toEqual({ kind: 'b', y: 'd(X)' });
     expect(root.find('/x')).toBeNull();
-    expect(root.find('/y')?.source).toBeUndefined();
+    expect(root.find('/y')?.source).toBe('d(X)');
     expect(root.diagnostics.status).toBe('stable');
   });
   it('r7-port.mjs:444 FRAGMENT-050 29C-01 X16 keeps the birth-edge write after retracting c', () => {

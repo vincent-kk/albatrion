@@ -40,6 +40,6 @@ it('clears a live child omitted by a whole injection before its parent leaves', 
   root.subscribe(listener);
   root.find('/start')!.setValue(true);
   expect(root.value).toEqual({ on: false, start: true, close: true });
-  expect(root.inactiveValues).toEqual([{ path: '/o/z', value: 'middle' }]);
+  expect(root.inactiveValues).toEqual([{ path: '/o', value: { z: 'middle' } }]);
   expect(listener).toHaveBeenCalledOnce();
 });
