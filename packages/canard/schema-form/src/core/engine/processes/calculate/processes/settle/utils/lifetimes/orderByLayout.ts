@@ -1,7 +1,7 @@
 import type { State } from '../../../../structures/state/types/state';
 import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import { readChildPosition } from '../../../../structures/state/utils/address/readChildPosition';
-import { readRecursiveLayoutKey } from '../../../../structures/state/utils/address/readRecursiveLayoutKey';
+import { readLayoutKey } from '../../../../structures/state/utils/address/readLayoutKey';
 import { listInPreorder } from './listInPreorder';
 
 /**
@@ -36,14 +36,4 @@ export function orderByLayout(state: State, run: readonly number[], changed: Set
   }
   while (index < keyed.length) out.push(keyed[index++][1]);
   return out;
-}
-
-/** The layout key of an occurrence: from the root, an own-graph id, then per enclosing item its position and local index. */
-function readLayoutKey(state: State, id: number): number[] {
-  if (state.graph.hasRecursiveLayout) return readRecursiveLayoutKey(state, id);
-  const key: number[] = [];
-  let at = id;
-  for (; state.template[at] !== state.graph; at = state.parent[state.instanceMap[at][0]]) key.push(state.local[at], state.pos[state.instanceMap[at][0]]);
-  key.push(at);
-  return key.reverse();
 }
