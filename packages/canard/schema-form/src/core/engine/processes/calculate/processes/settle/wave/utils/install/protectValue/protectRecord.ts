@@ -6,6 +6,7 @@ import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
+import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { joinHeld } from '../joinHeld';
 
 /**
@@ -43,7 +44,7 @@ export function protectRecord(
     const kept = protect(state, child, portion);
     if (kept !== portion) keep(name, kept);
   }
-  const held = isHeld ? state.work.heldRecords.get(slot) : undefined;
+  const held = readHeldRecord(state, slot);
   const brought: Readonly<Record<string, unknown>> = isPlainObject(held)
     ? held
     : EMPTY;

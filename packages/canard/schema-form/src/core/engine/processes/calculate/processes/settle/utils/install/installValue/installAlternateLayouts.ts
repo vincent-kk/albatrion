@@ -1,36 +1,55 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import type { Writer } from '../../../../../structures/state/types/writer';
 import { clearContents } from '../clearContents';
+import { holdOwnRow } from '../holdOwnRow';
 import { parkValue } from '../parkValue';
+import { takesProposal } from '../takesProposal';
 import { installRows } from './installRows';
 
 /**
  * Hand the portions of a value to the other object and array layouts of its address. The rows of an array layout keep
  * theirs. The fields of an object layout are hidden, so they keep their originals and take a portion only if the same
- * input shows them; a value that is no object clears them.
+ * input shows them; a value that is no object clears them. A rule wrote to the form it saw: a name and a row that only
+ * declarations without effect offer there belong to the value, also when the same wave turns the address to their type.
  * @param state - The state and operation journal; the source of the address itself stays for the live layout to replace.
  * @param id - The live occurrence receiving the value.
  * @param value - The supplied value.
+ * @param writer - Who installs it.
  */
 export function installAlternateLayouts(
   state: State,
   id: number,
   value: unknown,
+  writer: Writer,
 ): void {
   installRows(state, id, value);
+  const isRule = writer === 'rule';
   const map = state.instanceMap[id];
   for (const local of state.selectionAt[id]!.twins) {
     const twin = map[local];
-    if (twin === id || state.kind[twin] !== OBJECT) continue;
+    if (twin === id) continue;
+    if (isRule && state.kind[twin] === ARRAY)
+      for (const row of state.items[twin]!) holdOwnRow(state, row);
+    if (state.kind[twin] !== OBJECT) continue;
     if (!isPlainObject(value)) {
       clearContents(state, twin);
       continue;
     }
     const layout = state.template[twin];
     for (const child of layout.children[local])
-      parkValue(state, map[child], getOwnProperty(value, layout.key[child]));
+      if (!isRule || takesProposal(state, map[child]))
+        parkValue(
+          state,
+          map[child],
+          getOwnProperty(value, layout.key[child]),
+          writer,
+        );
   }
 }

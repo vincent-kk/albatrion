@@ -7,13 +7,13 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { holdRow } from '../../../utils/install/holdRow';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { listOpenRow } from '../../../utils/instances/listOpenRow';
 import { joinHeld } from '../install/joinHeld';
+import { isReservedInStep } from './isReservedInStep';
 
 /**
  * Let a container that appeared with its original or its default also take what a rule proposed there for names and rows
@@ -32,7 +32,7 @@ export function joinProposal(
 ): void {
   const source = state.stored[state.slot[id]];
   if (state.kind[id] === OBJECT && isPlainObject(source)) {
-    const own = keepOwnKeys(state, id, proposed, isReservedName);
+    const own = keepOwnKeys(state, id, proposed, isReservedInStep);
     if (!isPlainObject(own)) return;
     const changes = Object.keys(own).map(
       (key) => [key, joinHeld(getOwnProperty(source, key), own[key])] as const,

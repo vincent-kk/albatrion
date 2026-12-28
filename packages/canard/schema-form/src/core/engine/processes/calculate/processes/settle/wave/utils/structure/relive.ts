@@ -17,19 +17,27 @@ import { isLiveAt } from './isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
 
+/** What one layout step changes. */
+export interface LayoutStep {
+  /** Whether it is the first step of the caller's input, whose values the new declarations divide. */
+  readonly isInput: boolean;
+  /** The fields whose liveness changed, a parent before its children. */
+  readonly flips: number[];
+}
+
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
  * source; one that appears reads nothing until `grantEntries` supplies it. The children follow at once, except those the
  * conditions of this step could not read (`readReach`).
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
- * @param flips - Gains every field whose liveness changed, a parent before its children.
+ * @param step - The step; notes every field whose liveness changed, a parent before its children.
  * @throws BudgetError when the form grows past the structure limit.
  */
 export function relive(
   state: State,
   id: number,
-  flips: number[],
+  step: LayoutStep,
 ): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
@@ -44,21 +52,21 @@ export function relive(
   const map = state.instanceMap[id];
   const reliveTwins = () => {
     for (const twin of graph.twinsAfter[local] ?? [])
-      relive(state, map[twin], flips);
+      relive(state, map[twin], step);
   };
   const reliveAll = (locals: readonly number[] | null) => {
     for (const child of locals ?? [])
-      relive(state, map[child], flips);
+      relive(state, map[child], step);
   };
   if (on === state.live[id]) {
     if (isOpened) reliveAll(graph.children[local]);
     return reliveTwins();
   }
   recordFlip(state, id, on);
-  flips.push(id);
+  step.flips.push(id);
   if (state.kind[id] === OBJECT) {
     const written = on && state.work.parked.get(state.slot[id]);
-    if (written) parkPortions(state, id, written);
+    if (written) parkPortions(state, id, written, step.isInput);
   }
   if (graph.flagNames) reliveSelectedFlags(state, id, on);
   reliveTwins();
@@ -70,7 +78,7 @@ export function relive(
   }
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
-    for (const item of state.items[id]!) relive(state, item, flips);
+    for (const item of state.items[id]!) relive(state, item, step);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
 }

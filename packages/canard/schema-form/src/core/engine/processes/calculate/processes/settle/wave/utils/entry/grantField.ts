@@ -13,6 +13,7 @@ import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
+import { isReservedInStep } from './isReservedInStep';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
 
@@ -55,7 +56,11 @@ export function grantField(
       journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
-      if (written) value = written.value;
+      if (written)
+        value =
+          isInput || !isObject
+            ? written.value
+            : keepOwnKeys(state, id, written.value, isReservedInStep);
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))

@@ -1,6 +1,7 @@
 import { EMPTY_LIST } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
+import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { joinHeld } from '../joinHeld';
 
 /**
@@ -27,7 +28,7 @@ export function protectList(
   const rows: unknown[] = [];
   let needed = proposed.length;
   // A row without a field is the list's own, and the list brought what is protected there.
-  const held = isHeld ? state.work.heldRecords.get(slot) : undefined;
+  const held = readHeldRecord(state, slot);
   const brought: readonly unknown[] = Array.isArray(held) ? held : EMPTY_LIST;
   let isChanged = isHeld && count !== proposed.length;
   for (let index = 0; index < count; index++) {

@@ -22,7 +22,7 @@ export function installValue(
   value: unknown,
   writer: Writer,
 ): void {
-  if (!state.live[id]) return parkValue(state, id, value);
+  if (!state.live[id]) return parkValue(state, id, value, writer);
   const kind = state.kind[id];
   if (kind === LEAF) return installLeaf(state, id, value);
   if (kind === ARRAY) return installArray(state, id, value, writer);

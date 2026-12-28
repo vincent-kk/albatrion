@@ -32,9 +32,9 @@ export function installLayout(
   value: unknown,
   writer: Writer,
 ): void {
-  if (!state.live[id]) return parkValue(state, id, value);
+  if (!state.live[id]) return parkValue(state, id, value, writer);
   const isReceived = !isPlainObject(state.stored[state.slot[id]]);
-  if (state.selectionAt[id]) installAlternateLayouts(state, id, value);
+  if (state.selectionAt[id]) installAlternateLayouts(state, id, value, writer);
   const current = state.kind[id];
   if (current === LEAF) {
     installLeaf(state, id, value);

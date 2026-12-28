@@ -9,6 +9,7 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
+import { isReservedName } from '../../../../../../structures/state/utils/readings/isReservedName';
 import { readPayload } from '../../../../../../structures/state/utils/readings/readPayload';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
@@ -72,23 +73,27 @@ function readHeld(state: State, id: number): unknown {
     held = readPayload(state, slot);
   return isContainer(held) ? held : undefined;
 }
-/** Find who has a name of an object: the field declared there, or the object. */
+/**
+ * Find who has a name of an object: the field that a declaration in effect as the wave starts puts there, shown or hidden,
+ * or the object. A piece that applies later in the wave does not take the name.
+ */
 function findNamed(
   state: State,
   id: number,
   name: string,
   source: Readonly<Record<string, unknown>>,
 ): ProposalNode {
-  const first = state.template[id].childByKey[state.local[id]]!.get(name)?.[0];
-  if (first === undefined)
+  const local = state.template[id].childByKey[state.local[id]]!.get(name)?.[0];
+  const first = local === undefined ? -1 : state.instanceMap[id][local];
+  if (first < 0 || !isReservedName(state, first))
     return createNode('container', id, name, getOwnProperty(source, name));
   const live = findLiveChild(state, id, name);
-  return createNode('field', live < 0 ? state.instanceMap[id][first] : live);
+  return createNode('field', live < 0 ? first : live);
 }
-/** Find who has a position of a list: the field of the row, or the list. */
+/** Find who has a position of a list by the same rule: the field of the row, or the list. */
 function findRow(state: State, id: number, name: string): ProposalNode {
   const row = resolveLiveItem(state, state.items[id]![Number(name)]);
-  return state.template[row].isUndeclared
-    ? createNode('container', id, name, state.ownRows[state.slot[row]])
-    : createNode('field', row);
+  return isReservedName(state, row)
+    ? createNode('field', row)
+    : createNode('container', id, name, state.ownRows[state.slot[row]]);
 }
