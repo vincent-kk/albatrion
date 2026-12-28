@@ -1,0 +1,223 @@
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts
+@@ -52,26 +52,7 @@
+ ];
+ /** Form-level members an operation empties or sets before it reads them. */
+ const SCRATCH: readonly (keyof State)[] = [
+-  'changed',
+-  'lastNotify',
+-  'readingCandidates',
+-  'journalColumn',
+-  'journalAt',
+-  'journalBefore',
+-  'journalUndo',
+-  'reportSources',
+-  'inputReports',
+-  'gateFailures',
+-  'ruleFailures',
+-  'selectedFailures',
+-  'refusedInput',
+-  'sourceTouched',
+-  'sourceBefore',
+-  'committedFlips',
+   'publishedCopies',
+-  'injections',
+-  'buckets',
+-  'childOccurrences',
+ ];
+ /** Counters that never go back, with the least an undone operation leaves. */
+ const COUNTERS = [
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectOutcome.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectOutcome.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectOutcome.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/collect/utils/collectOutcome.ts
+@@ -74,7 +74,6 @@
+     if (reading.isMisfit && (!previous?.isMisfit || inScope))
+       (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, inScope, reading.segments) });
+   }
+-  state.work.refusedDefaults.clear();
+   return composeSettledOutcome(scope, entering, arrivals, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
+     orderGateReports(engineState, scope.reports, conflicts));
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/settleBaseline.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/settleBaseline.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/settleBaseline.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/settleBaseline.ts
+@@ -12,5 +12,4 @@
+       .slice()
+       .sort((left, right) => depth[left] - depth[right] || left - right);
+   state.baselineOp = state.operation + 1;
+-  flipped.length = 0;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopInputs.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopInputs.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopInputs.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/fixtures/stopInputs.ts
+@@ -29,7 +29,7 @@
+ 
+ /** Count a call. The chosen one stops the input, and so does every later one, whoever catches the error. */
+ function countCall(name: string): void {
+-  if (!running || name === EMPTY) return;
++  if (!running || name === EMPTY || name === 'createOperationScratch' || name === 'createSettlementWork') return;
+   if (name === UNDO) return void (running = undefined);
+   running.calls.push(name);
+   if (running.calls.length > running.stopAt) {
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/stoppedInputs.test.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/stoppedInputs.test.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/stoppedInputs.test.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/stoppedInputs.test.ts
+@@ -128,7 +128,7 @@
+         calls += names.length;
+         return [...names.keys()];
+       });
+-      expect(differences).toEqual([]);
++      if (differences.length) throw new Error(differences.join(' || '));
+       expect(stops).toHaveLength(calls);
+       expect(stops.filter((name) => name === CLOSE)).toHaveLength(
+         recorded.inputs.length,
+@@ -145,7 +145,7 @@
+         recorded,
+         listReportingCalls,
+       );
+-      expect(differences).toEqual([]);
++      if (differences.length) throw new Error(differences.join(' || '));
+       expect(stops.filter((stop) => stop === REPORT)).toHaveLength(1);
+       expect(stops).toEqual(
+         expect.arrayContaining(['readSegments', 'orderGateReports']),
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createOperationScratch.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createOperationScratch.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createOperationScratch.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createOperationScratch.ts
+@@ -0,0 +1,15 @@
++import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
++import type { State } from '../../../../structures/state/types/state';
++import { createSettlementWork } from './createSettlementWork';
++
++/** Everything one operation writes down for itself. Nothing of it outlives the operation, settled or failed. */
++export const createOperationScratch = ({ graph, rank }: Pick<State, 'graph' | 'rank'>) => ({
++  changed: [], lastNotify: EMPTY_LIST, committedFlips: undefined, flipped: [],
++  readingCandidates: graph.contractGates ? new Set<number>() : undefined,
++  journalColumn: [], journalAt: [], journalBefore: [], journalUndo: [],
++  reportSources: undefined, inputReports: undefined, refusedWrites: undefined,
++  gateFailures: undefined, ruleFailures: undefined, selectedFailures: undefined, refusedInput: false,
++  sourceTouched: [], sourceBefore: [], previousOriginals: undefined, injections: undefined,
++  retiredNow: [], buckets: [], childOccurrences: [],
++  work: createSettlementWork(rank),
++});
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/discardInput.ts
+@@ -2,7 +2,6 @@
+ import type { State } from '../../../../structures/state/types/state';
+ import { rollback } from '../../utils/journal/rollback';
+ import type { InputEntry } from '../types/inputEntry';
+-import { createSettlementWork } from './createSettlementWork';
+ import { dropForm } from './discardInput/dropForm';
+ 
+ /**
+@@ -33,24 +32,16 @@
+   for (const id of mounted.pending) state.pending.add(id);
+   // The next operation compares liveness with the restored form.
+   state.baselineOp = state.operation + 1;
+-  state.flipped.length = 0;
+-  emptyWorkLists(state);
++  for (const cell of state.rebinds)
++    if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
++  state.rebinds.length = 0;
+ }
+ 
+ /** Give up the outputs a commit was rebuilding. The next commit builds a container without a twin in full. */
+ function dropRebuilds(state: State): void {
+-  for (const bucket of state.buckets) if (bucket) bucket.length = 0;
+   state.builtAt.forEach((operation, id) => {
+     if (operation !== state.operation) return;
+     state.twin[id] = null;
+-    state.childOccurrences[id].length = 0;
+   });
+ }
+ 
+-/** Give up what the failed settlement left unfinished. */
+-function emptyWorkLists(state: State): void {
+-  for (const cell of state.rebinds)
+-    if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
+-  for (const list of [state.rebinds, state.retiredNow]) list.length = 0;
+-  state.work = createSettlementWork(state.rank);
+-}
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/operate.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/operate.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/operate.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/operate.ts
+@@ -19,6 +19,7 @@
+ import { readSegments } from '../../utils/lifetimes/readSegments';
+ import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
+ import { captureInputEntry } from './captureInputEntry';
++import { createOperationScratch } from './createOperationScratch';
+ import { discardInput } from './discardInput';
+ import { openForm } from './openForm';
+ import { readAppliedInput } from './readAppliedInput';
+@@ -93,7 +94,7 @@
+   } finally {
+     engineState.isSettling = false;
+     const { state } = engineState;
+-    if (state) state.previousOriginals = state.injections = undefined;
++    if (state) Object.assign(state, createOperationScratch(state));
+   }
+   return outcome;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/runOperation.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/runOperation.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/runOperation.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/runOperation.ts
+@@ -69,10 +69,6 @@
+     return mountState(engineState, input);
+   engineState.childLayouts?.clear();
+   for (const ref of engineState.departed.splice(0)) engineState.idOf.delete(ref);
+-  state.ruleFailures = state.gateFailures = state.selectedFailures = undefined;
+-  state.inputReports = state.refusedWrites = undefined;
+-  state.sourceTouched.length = state.sourceBefore.length = 0;
+-  state.committedFlips = undefined;
+   const before = state.operation;
+   const touches: Touch[] = [];
+   const began: number[] = [];
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/settle.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/settle.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/settle.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/settle.ts
+@@ -9,7 +9,4 @@
+  */
+ export function settle(state: State): void {
+   settleWaves(state);
+-  state.work.heldRecords.clear();
+-  state.work.carried.clear();
+-  state.work.compared = undefined;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/beginOperation.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/beginOperation.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/beginOperation.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/beginOperation.ts
+@@ -1,5 +1,4 @@
+ import type { State } from '../../../../../structures/state/types/state';
+-import { clearJournal } from '../../../utils/journal/clearJournal';
+ 
+ /**
+  * Begin an operation, whose working memory ends with it: count the operation, the revision and the observation, and empty the previous
+@@ -12,9 +11,6 @@
+   state.observation++;
+   // A rollback puts sources back without a mark.
+   state.containerRevision++;
+-  state.changed.length = 0;
+-  state.readingCandidates?.clear();
+-  state.reportSources = undefined;
+   if (state.graph.injectionFacts || state.graph.hasRecursiveLayout) {
+     state.injections = {
+       regions: undefined,
+@@ -27,5 +23,4 @@
+       activeHandler: undefined,
+     };
+   }
+-  clearJournal(state);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts
+@@ -44,8 +44,5 @@
+     overtime?.noteRows();
+     completeWave(state, false);
+   }
+-  state.work.restless.length = 0;
+-  state.work.restlessHandlers.length = 0;
+-  state.work.waves = 0;
+   settleFlags(state);
+ }

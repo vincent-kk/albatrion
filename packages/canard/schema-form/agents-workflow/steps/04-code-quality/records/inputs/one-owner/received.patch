@@ -1,0 +1,256 @@
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createSettlementWork.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createSettlementWork.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createSettlementWork.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/createSettlementWork.ts
+@@ -25,7 +25,6 @@
+     carried: new Set(),
+     parked: new Map(),
+     loaded: [],
+-    received: new Set(),
+     replaced: new Set(),
+     rows: new Set(),
+     arrivals: new Map(),
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/openObject.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/openObject.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/openObject.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/openObject.ts
+@@ -1,7 +1,6 @@
+ import { EMPTY } from '../../../../../../structures/state/constants/empty';
+ import type { State } from '../../../../../../structures/state/types/state';
+ import { createContainers } from '../../../../utils/install/createContainers';
+-import { noteReceived } from '../../../../utils/install/noteReceived';
+ import { setObjectSource } from '../../../../utils/install/setObjectSource';
+ import { copyOwnRecord } from './copyOwnRecord';
+ 
+@@ -14,7 +13,6 @@
+ export function openObject(state: State, id: number): void {
+   createContainers(state, id);
+   if (state.live[id]) {
+-    noteReceived(state, id);
+     return setObjectSource(state, id, EMPTY);
+   }
+   state.work.parked.set(state.slot[id], {
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts
+@@ -42,7 +42,7 @@
+   );
+   const record = isRecord ? value : EMPTY;
+   setObjectSource(state, id, own);
+-  if (isReceived) noteReceived(state, id);
++  if (isReceived) noteReceived(state, id, value);
+   if (!isRecord) clearHiddenChildren(state, id);
+   const map = state.instanceMap[id];
+   for (const [name, list] of declared) {
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepWhole.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepWhole.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepWhole.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepWhole.ts
+@@ -28,5 +28,5 @@
+     keepOwnKeys(state, map[layout], source, () => false),
+   );
+   if (isReceived && isPlainObject(source))
+-    noteReceived(state, map[layout]);
++    noteReceived(state, map[layout], source);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/noteReceived.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/noteReceived.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/noteReceived.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/noteReceived.ts
+@@ -1,11 +1,32 @@
++import { isPlainObject } from '@winglet/common-utils/filter';
++import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
++
++import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+ import type { State } from '../../../../structures/state/types/state';
++import { setStored } from '../cells/setStored';
++import { isShownName } from './isShownName';
++import { storeHidden } from './storeHidden';
+ 
+ /**
+- * Note an object that arrives where none was, so the layout step divides it as it divides loaded data. Until then its
+- * hidden names are keys, which the conditions read as they were written.
+- * @param state - The state before the conditions follow the write; `received` gains the object.
++ * Keep an object that arrives where none was as loaded data is kept: whole, with the portions of its hidden fields, until
++ * the layout step divides it.
++ * @param state - The state before the conditions follow the write; `loaded` gains the object.
+  * @param id - The occurrence that declares the names of the object, live or not.
++ * @param value - The object as it was written.
+  */
+-export function noteReceived(state: State, id: number): void {
+-  if (state.graph.hasConditions) state.work.received.add(id);
++export function noteReceived(state: State, id: number, value: unknown): void {
++  if (!state.graph.hasConditions || !isPlainObject(value)) return;
++  const record: Record<string, unknown> = {};
++  for (const name of Object.keys(value))
++    setDataProperty(record, name, value[name]);
++  setStored(state, state.slot[id], record);
++  const map = state.instanceMap[id];
++  for (const [name, [first]] of state.template[id].childByKey[
++    state.local[id]
++  ]!) {
++    const child = map[first];
++    if (state.kind[child] !== VIRTUAL && !isShownName(state, child))
++      storeHidden(state, child, getOwnProperty(value, name));
++  }
++  state.work.loaded.push(id);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLeaving.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLeaving.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLeaving.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLeaving.ts
+@@ -3,7 +3,6 @@
+ import { type Standing, readStanding } from './divideLeaving/readStanding';
+ import { divideLoaded } from './divideLoaded';
+ import { takeMatching } from './divideLoaded/takeMatching';
+-import { divideObject } from './divideObject';
+ import { holdOwnRows } from './holdOwnRows';
+ 
+ /**
+@@ -14,19 +13,14 @@
+  *   `loaded` and `rows`, and journals the records and the originals.
+  */
+ export function divideLeaving(state: State): void {
+-  const { received, loaded, rows } = state.work;
+-  if (received.size === 0 && loaded.length === 0 && rows.size === 0) return;
++  const { loaded, rows } = state.work;
++  if (loaded.length === 0 && rows.size === 0) return;
+   const places = listLeavingPlaces(state);
+   if (places.slots.size === 0 && places.objects.size === 0) return;
+   const known = new Map<number, Standing>();
+   const isLeaving = (id: number) =>
+     readStanding(state, places, known, id) === 'leaves';
+   const read = (id: number) => state.work.first!.former[id];
+-  for (const id of received)
+-    if (isLeaving(id)) {
+-      received.delete(id);
+-      divideObject(state, id, read);
+-    }
+   const leavingRows = [...rows].filter(isLeaving);
+   for (const row of leavingRows) rows.delete(row);
+   holdOwnRows(state, leavingRows, read);
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideObject.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideObject.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideObject.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideObject.ts
+@@ -1,38 +0,0 @@
+-import { isPlainObject } from '@winglet/common-utils/filter';
+-import { hasOwnProperty } from '@winglet/common-utils/lib';
+-
+-import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
+-import type { State } from '../../../../../structures/state/types/state';
+-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
+-import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
+-import { setObjectSource } from '../../../utils/install/setObjectSource';
+-import { storeHidden } from '../../../utils/install/storeHidden';
+-
+-/**
+- * Divide an object written where none was as a load divides it: a hidden field takes its value as its original when a
+- * declaration that applies offers its name, and the object keeps the other names. The record holds no name of a live
+- * field, which has taken its value already.
+- * @param state - The state; journals the record and the originals, and lists in `loaded` what is still to be divided.
+- * @param id - The occurrence that declares the names of the object.
+- * @param read - Reads the conditions that offer the names.
+- */
+-export function divideObject(
+-  state: State,
+-  id: number,
+-  read: ReadDecision,
+-): void {
+-  const record = state.stored[state.slot[id]];
+-  if (!isPlainObject(record)) return;
+-  const own = keepOwnKeys(state, id, record, (form, child) =>
+-    isReservedName(form, child, read),
+-  );
+-  setObjectSource(state, id, own);
+-  const declared = state.template[id].childByKey[state.local[id]]!;
+-  for (const name of Object.keys(record))
+-    if (!hasOwnProperty(own, name))
+-      storeHidden(
+-        state,
+-        state.instanceMap[id][declared.get(name)![0]],
+-        record[name],
+-      );
+-}
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideReceived.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideReceived.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideReceived.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideReceived.ts
+@@ -1,19 +0,0 @@
+-import type { State } from '../../../../../structures/state/types/state';
+-import { divideLoaded } from './divideLoaded';
+-import { divideObject } from './divideObject';
+-import { readDecided } from './readDecided';
+-
+-/**
+- * Divide the objects written where none was by the declarations that apply now. Those that left with the step were
+- * divided before it (`divideLeaving`).
+- * @param state - The state after a layout step; empties `received`, journals the records and the originals.
+- */
+-export function divideReceived(state: State): void {
+-  const { received, loaded } = state.work;
+-  if (received.size === 0) return;
+-  const waiting = loaded.length;
+-  const read = readDecided(state);
+-  for (const id of received) divideObject(state, id, read);
+-  received.clear();
+-  divideLoaded(state, state, loaded.splice(waiting), read);
+-}
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followLayout.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followLayout.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followLayout.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/followLayout.ts
+@@ -3,7 +3,6 @@
+ import { storeSelections } from '../structure/storeSelections';
+ import { divideLeaving } from './divideLeaving';
+ import { divideLoaded } from './divideLoaded';
+-import { divideReceived } from './divideReceived';
+ import { readDecided } from './readDecided';
+ 
+ /**
+@@ -19,6 +18,5 @@
+     divideLeaving(state);
+     applyLayout(state, layout);
+   }
+-  divideReceived(state);
+   divideLoaded(state, state, loaded.splice(0), readDecided(state));
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
+@@ -17,7 +17,8 @@
+ import { noteReceived } from '../../../utils/install/noteReceived';
+ import { journalWrite } from '../../../utils/journal/journalWrite';
+ import { touchChildren } from '../../../utils/queue/touchChildren';
+-import { divideReceived } from './divideReceived';
++import { divideLoaded } from './divideLoaded';
++import { readDecided } from './readDecided';
+ import { readEntryDefault } from './readEntryDefault';
+ import { storeEntry } from './storeEntry';
+ 
+@@ -36,13 +37,14 @@
+   const written = state.work.parked.get(slot);
+   state.work.parked.delete(slot);
+   let value = state.stored[slot];
++  let arrived: unknown;
+   const isReceived = !isPlainObject(value);
+   if (isInput && written) {
+     value = isObject
+       ? keepOwnKeys(state, id, written.value, isShownName)
+       : written.value;
+     if (isObject && isReceived && isPlainObject(value))
+-      noteReceived(state, id);
++      arrived = written.value;
+   }
+   if (!isReadable(state, id, value)) {
+     const offered = readEntryDefault(state, id);
+@@ -61,14 +63,15 @@
+     }
+   }
+   storeEntry(state, id, value);
++  if (arrived !== undefined) noteReceived(state, id, arrived);
+   // The step showed nothing below the null the field did not take.
+   if (written?.value === null && value !== null) touchChildren(state, id);
+   if (written && state.kind[id] === ARRAY)
+     for (const row of state.items[id]!) state.work.layoutQueue.add(row);
+   if (written && !isObject) keepWhole(state, id, isReceived);
+-  divideReceived(state);
+   if (!isObject) return;
+   if (isInput && written && !written.isPartial && !isPlainObject(value))
+     clearHiddenChildren(state, id);
+-  divideRecord(state, id);
++  if (arrived === undefined) divideRecord(state, id);
++  else divideLoaded(state, state, state.work.loaded.splice(0), readDecided(state));
+ }

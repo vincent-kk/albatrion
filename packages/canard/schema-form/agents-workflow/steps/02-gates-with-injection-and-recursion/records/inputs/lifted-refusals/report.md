@@ -1,6 +1,6 @@
 # 02단계에서 거부를 풀면 어디서 값이 달라지는가
 
-커밋 `1571b26a1`에서 거부를 하나씩 풀고 모델의 답과 견주었습니다. 조건과 주입을 함께 허용하면 두 정답표와 객체 생성분에서 거부 2,083개가 풀리고, 그중 **112개에서 값이 다릅니다.** 조건과 공유 참조 72개, `overlay` 7개는 모두 맞습니다. 재귀 속성에서는 컴파일을 멈추는 검사를 먼저 넣어야 합니다.
+커밋 `b3dce63ad`의 제품 코드에서 거부를 하나씩 풀고 모델의 답과 견주었습니다. 조건과 주입을 함께 허용하면 두 정답표와 객체 생성분에서 거부 2,083개가 풀리고, 그중 **112개에서 값이 다릅니다.** 조건과 공유 참조 72개, `overlay` 7개는 모두 맞습니다. 재귀 속성에서는 컴파일을 멈추는 검사를 먼저 넣어야 합니다.
 
 ## 다시 재는 방법
 
@@ -113,7 +113,7 @@ node --import tsx tools/model-scenes/compare.mts <정답> --report <보고서>
 
 ## 호출 수와 측정 범위
 
-고치기 전의 엔진에서 Node.js 24.20.0으로 `tools/benchmarks/call-counts/counts.mts`의 기본 장면 11개와 배열 장면 24개를 크기 64와 256에서 실행했습니다. 합계는 [call-counts.tsv](call-counts.tsv)에 있습니다. 함수마다의 수가 필요하면 커밋 `1571b26a1`에서 다시 셉니다. `loop-discovery`는 `derivedContainer`로 거부되어 수가 없습니다.
+고치기 전의 엔진에서 Node.js 24.20.0으로 `tools/benchmarks/call-counts/counts.mts`의 기본 장면 11개와 배열 장면 24개를 크기 64와 256에서 실행했습니다. 합계는 [call-counts.tsv](call-counts.tsv)에 있습니다. 함수마다의 수가 필요하면 커밋 `b3dce63ad`에서 다시 셉니다. `loop-discovery`는 `derivedContainer`로 거부되어 수가 없습니다.
 
 ```sh
 node --import tsx tools/benchmarks/call-counts/counts.mts leaf-write 64,256 <결과.json>

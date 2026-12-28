@@ -5,6 +5,7 @@
 | 일 | 작업자 | 모델 | 추론 수준 |
 | --- | --- | --- | --- |
 | 알고리즘, 계획, 모델의 규칙, 값과 되돌리기의 검토 | `codex` | `gpt-6.3-astra` | `high`, `xhigh` |
+| 구현. Orca로 시작하며, 지시서 말고는 아는 것이 없습니다. | `claude` | `claude-opus-5-6` | `high`, `xhigh` |
 | 구조와 코드 냄새의 검토 | `claude` | `claude-opus-5-6` | `high`, `xhigh` |
 | 세 번째 의견 | `antigravity` | `gemini-4-neon` | `high` |
 

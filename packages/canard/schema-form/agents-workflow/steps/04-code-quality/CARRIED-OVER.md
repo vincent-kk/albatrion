@@ -6,7 +6,7 @@
 
 모델은 필드의 원본(`root`)과 객체나 배열이 가진 값(`Data.keys`, `Data.slot`)을 따로 두며, 행과 객체를 다르게 다루지 않습니다. 엔진은 두 값을 한 칸에 두고 표시로 가립니다. 행의 값은 배열의 칸(`OccurrenceTable.ownRows`)에 따로 있고, 객체는 아직 한 칸입니다. 아래 셋은 같은 원인이므로 함께 고칩니다.
 
-- **객체의 기록을 처음부터 나눕니다.** 그러면 `ownRecords`가 없어집니다. 두 번 시도해 폼 197개와 152개가 새로 틀렸고, 남은 원인은 [값의 자리](records/inputs/one-owner/step-01-value-places.md)에 있습니다.
+- **객체의 기록을 처음부터 나눕니다.** 그러면 `ownRecords`가 없어집니다. 두 번 시도해 폼 197개와 152개가 새로 틀렸고, 남은 원인은 [값의 자리](records/inputs/one-owner/step-01-value-places.md)에 있습니다. 그때 바꾼 내용은 [기록 나누기](records/inputs/one-owner/own-records.patch)와 [`received`를 `loaded`에 합치기](records/inputs/one-owner/received.patch)에 있습니다.
 - **다시 만들 출력을 손으로 알리지 않습니다.** `markChanged`를 부르는 곳이 열일곱입니다. `divideRecord`와 `holdOwnRows`의 둘은 주인이 정해질 때까지만 보이던 값이 사라지는 것을 알립니다. 빠뜨리면 조건이 옛 값을 읽어 필드가 잘못 켜집니다. 조건의 독자는 이미 바뀐 자리를 스냅숏과 견주어 찾으므로(`staleOccurrences`), 출력도 같은 규칙에서 나오게 합니다. 지금의 목록은 `items`, `members`, `kind`와 `work.rows`의 변화를 담지 않고 `markChanged`는 커밋과 처리기도 맡으므로, 객체의 기록을 나눈 뒤에 원인별 변경 기록으로 합칩니다. 순서와 함정은 [자리 읽기의 검토](../05-speed/records/inputs/position-reads/report.md)의 "Can one journal replace the output notices?"에 있습니다. 특히 게시가 쓴 `solved`를 다시 원인으로 삼지 않고, 자식의 출력 설정이 바뀌면 자식의 값이 같아도 부모를 다시 만들며, 최종 출력만이 아니라 파동마다 전체를 다시 만든 것과 견줍니다.
 - **`grantEntries` 안에서 배치를 한 번 더 정하는 반복을 없앱니다.** 객체가 이미 있던 자리에서 켜지는 배열은 값을 받은 뒤에야 행이 생기기 때문에 있습니다. 빼면 정답표에서 113개, 더한 폼에서 62개가 틀립니다. 근거와 거친 실험은 [넣는 방법의 장부](records/inputs/one-owner/step-01-install-paths.md)에 있습니다.
 

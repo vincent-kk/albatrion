@@ -29,7 +29,7 @@
 
 결정의 ‘한도를 넘긴 입력’대로 실패하면 직전 정착 상태를 유지하고 최초 실패는 폼을 남기지 않습니다. 끝난 행의 대기 작업이 새 행을 바꾸면 안 됩니다.
 
-성공하면 `runOperation`, `beginOperation`, `settle`, `freeRetired`, `collectOutcome`와 `operate` 등이 기록을 나눠 비웁니다. `discardInput`은 되돌릴 때 `createSettlementWork`로 작업을 교체합니다. 칸을 더하면서 비우는 줄을 빠뜨리면 앞 입력의 일이 다음 입력에서 실행됩니다. 주입이 기록을 더하기 전에 합쳐야 칸이 더 늘지 않습니다. 입력 단위의 기록은 보고와 복구가 끝난 경계에서 한 번에 교체합니다. 파동별 목록과 다음 입력에도 필요한 `pending`·관측·원본은 분리합니다. `settleBaseline` 확정 뒤 오류는 되돌리지 않습니다. 한 번에 교체하는 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 3에 있습니다. 두 정답표가 그대로였고, 되돌리기 시험의 도구인 `captureForm.ts`가 건너뛰는 이름 20개가 하나로 줄었습니다.
+성공하면 `runOperation`, `beginOperation`, `settle`, `freeRetired`, `collectOutcome`와 `operate` 등이 기록을 나눠 비웁니다. `discardInput`은 되돌릴 때 `createSettlementWork`로 작업을 교체합니다. 칸을 더하면서 비우는 줄을 빠뜨리면 앞 입력의 일이 다음 입력에서 실행됩니다. 주입이 기록을 더하기 전에 합쳐야 칸이 더 늘지 않습니다. 입력 단위의 기록은 보고와 복구가 끝난 경계에서 한 번에 교체합니다. 파동별 목록과 다음 입력에도 필요한 `pending`·관측·원본은 분리합니다. `settleBaseline` 확정 뒤 오류는 되돌리지 않습니다. 한 번에 교체하는 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 3에 있습니다. 그때 바꾼 내용은 [패치](records/inputs/input-records/replace-at-once.patch)로 남아 있으며, 앞선 엔진의 것이라 적용되지 않으므로 바꿀 자리를 찾는 데만 씁니다. 두 정답표가 그대로였고, 되돌리기 시험의 도구인 `captureForm.ts`가 건너뛰는 이름 20개가 하나로 줄었습니다.
 
 `retireItem`은 끝난 번호를 `work.ended`에 넣고 `pending`에서 뺍니다. `SettlementWork`의 작업 목록은 직접 순회할 수 없게 하고 `takeEach`처럼 끝난 번호를 거르는 함수와 깊이순으로 꺼내는 함수로 읽습니다. 순위 힙과 배열·집합·맵의 순서는 유지합니다. 복사본인 `applyLayout`의 선택 변경과 `installRequests`의 `WaveRequests.derived`는 소비 직전 검사도 남깁니다. 이미 관측한 주입 요청과 끝난 행에서 새로 실행할 작업을 구별합니다.
 

@@ -1,0 +1,336 @@
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/allocateState.ts
+@@ -108,7 +108,6 @@
+     retiredNow: [],
+     publishedCopies: new WeakMap(),
+     refusedInput: false,
+-    ownRecords: new WeakSet(),
+     work: createSettlementWork(rank),
+     liveCount: 0,
+   };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/inputs/merge/collectMergeWrites.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/inputs/merge/collectMergeWrites.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/inputs/merge/collectMergeWrites.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/inputs/merge/collectMergeWrites.ts
+@@ -103,7 +103,5 @@
+   id: number,
+ ): Record<string, unknown> | undefined {
+   const record = state.stored[state.slot[id]];
+-  return isPlainObject(record) && state.ownRecords.has(record)
+-    ? record
+-    : undefined;
++  return isPlainObject(record) ? record : undefined;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/copyOwnRecord.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/copyOwnRecord.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/copyOwnRecord.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/writes/runWrites/copyOwnRecord.ts
+@@ -16,6 +16,5 @@
+   const slot = state.slot[id];
+   const source = state.work.parked.get(slot)?.value ?? state.stored[slot];
+   const record = isPlainObject(source) ? readOwnKeys(state, id, source) : {};
+-  state.ownRecords.add(record);
+   return record;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideAtOnce.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideAtOnce.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideAtOnce.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideAtOnce.ts
+@@ -0,0 +1,33 @@
++import { isPlainObject } from '@winglet/common-utils/filter';
++
++import { OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
++import type { State } from '../../../../structures/state/types/state';
++import { expandPropertyRegion } from '../instances/expandPropertyRegion';
++import { keepOwnKeys } from './keepOwnKeys';
++
++/**
++ * Divide a value as it arrives, before the conditions around it are decided: a name some declaration offers without a
++ * condition goes with its field, the object has every other one.
++ * @param state - The state.
++ * @param id - An occurrence at the address the value is stored at.
++ * @param value - The value.
++ * @returns What the address stores: the object's own record, or a value that is no object as it is.
++ */
++export function divideAtOnce(state: State, id: number, value: unknown): unknown {
++  if (!state.graph.hasConditions || !isPlainObject(value)) return value;
++  const map = state.instanceMap[id];
++  const layout =
++    state.kind[id] === OBJECT
++      ? id
++      : map[
++          state.selectionAt[id]?.twins.find(
++            (twin) => state.kind[map[twin]] === OBJECT,
++          ) ?? -1
++        ];
++  if (layout === undefined) return value;
++  if (layout === id) expandPropertyRegion(state, id);
++  return keepOwnKeys(state, layout, value, (_, child) => {
++    const plan = state.selectionAt[child];
++    return !plan || plan.initial.selections.length > 0;
++  });
++}
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideRecord.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideRecord.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideRecord.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/divideRecord.ts
+@@ -1,4 +1,5 @@
+ import { isPlainObject } from '@winglet/common-utils/filter';
++import { hasOwnProperty } from '@winglet/common-utils/lib';
+ 
+ import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+ import type { State } from '../../../../structures/state/types/state';
+@@ -8,8 +9,8 @@
+ import { storeHidden } from './storeHidden';
+ 
+ /**
+- * Divide a record that is still stored as it was loaded, now that the conditions around it are decided. A name no
+- * applied declaration offers stays with the object, and the field that could read it there keeps nothing.
++ * Decide who has the names that arrived with an object and that both its field and the object keep so far. A name an
++ * applied declaration offers is the field's; the field of any other keeps nothing.
+  * @param state - The state; journals the record and the cleared sources.
+  * @param id - An object.
+  * @param isReserved - Tells whether a name belongs to its field.
+@@ -20,24 +21,16 @@
+   isReserved: (state: State, child: number) => boolean = isReservedName,
+ ): void {
+   const source = state.stored[state.slot[id]];
+-  if (
+-    !state.graph.hasConditions ||
+-    !isPlainObject(source) ||
+-    state.ownRecords.has(source)
+-  )
+-    return;
++  if (!state.graph.hasConditions || !isPlainObject(source)) return;
+   setObjectSource(state, id, keepOwnKeys(state, id, source, isReserved));
+   const map = state.instanceMap[id];
+   for (const [name, [first]] of state.template[id].childByKey[
+     state.local[id]
+-  ]!) {
+-    const child = map[first];
++  ]!)
+     if (
+-      source[name] === undefined ||
+-      state.kind[child] === VIRTUAL ||
+-      isReserved(state, child)
++      hasOwnProperty(source, name) &&
++      state.kind[map[first]] !== VIRTUAL &&
++      !isReserved(state, map[first])
+     )
+-      continue;
+-    storeHidden(state, child, undefined);
+-  }
++      storeHidden(state, map[first], undefined);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepContents.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepContents.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepContents.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepContents.ts
+@@ -1,7 +1,6 @@
+ import type { State } from '../../../../structures/state/types/state';
+ import { matchesContainerKind } from '../../../../structures/state/utils/readings/matchesContainerKind';
+ import { clearContents } from './clearContents';
+-import { divideRecord } from './divideRecord';
+ 
+ /**
+  * Let a container that shows again go on with what lies below it. What lies below stays at its addresses while the
+@@ -10,7 +9,6 @@
+  * @param id - An object or an array that keeps its source.
+  */
+ export function keepContents(state: State, id: number): void {
+-  if (matchesContainerKind(state.kind[id], state.stored[state.slot[id]]))
+-    divideRecord(state, id);
+-  else clearContents(state, id);
++  if (!matchesContainerKind(state.kind[id], state.stored[state.slot[id]]))
++    clearContents(state, id);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepOwnKeys.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepOwnKeys.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepOwnKeys.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/keepOwnKeys.ts
+@@ -31,6 +31,5 @@
+     )
+       setDataProperty(record, name, value[name]);
+   }
+-  state.ownRecords.add(record);
+   return record;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/placePortion.ts
+@@ -33,7 +33,6 @@
+       portion.kind === 'object'
+         ? portion
+         : { own: source && { ...source }, fields: undefined };
+-    if (own) state.ownRecords.add(own);
+     setObjectSource(state, id, own);
+     const rest = new Map(fields);
+     for (const [name, [first]] of state.template[id].childByKey[
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/install/releaseKey.ts
+@@ -20,11 +20,9 @@
+   const key = state.template[id].key[state.local[id]];
+   if (
+     !isPlainObject(record) ||
+-    !state.ownRecords.has(record) ||
+     !hasOwnProperty(record, key)
+   )
+     return;
+   const { [key]: _, ...rest } = record;
+-  state.ownRecords.add(rest);
+   setObjectSource(state, parent, rest, [key]);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/installInitial.ts
+@@ -7,6 +7,7 @@
+ import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
+ import type { State } from '../../../../structures/state/types/state';
+ import { clearUnplaced } from '../install/clearUnplaced';
++import { divideAtOnce } from '../install/divideAtOnce';
+ import { holdRow } from '../install/holdRow';
+ import { journalWrite } from '../journal/journalWrite';
+ import { installInitialContents } from './installInitial/installInitialContents';
+@@ -52,10 +53,14 @@
+     );
+   holdRow(state, id, undefined);
+   if (kind === LEAF) {
+-    state.stored[at] = removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS);
++    state.stored[at] = divideAtOnce(
++      state,
++      id,
++      removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS),
++    );
+     return;
+   }
+   if (kind === OBJECT) touchOwnKeys(state, id, value);
+-  state.stored[at] = value;
++  state.stored[at] = divideAtOnce(state, id, value);
+   installInitialContents(state, id, value, kind, originals, installInitial);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/divideLoaded.ts
+@@ -32,7 +32,6 @@
+   for (const id of ids) {
+     const source = state.stored[state.slot[id]];
+     if (!matchesContainerKind(state.kind[id], source)) continue;
+-    if (!isDeclaredPlace(form, id, read)) continue;
+     // The step's own choice, also below a place it takes away: a list that declares no rows shows the written ones itself.
+     const facts = readSelection(state, id);
+     const field = facts?.field ?? state.local[id];
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts
+@@ -1,3 +1,5 @@
++import { isPlainObject } from '@winglet/common-utils/filter';
++import { hasOwnProperty } from '@winglet/common-utils/lib';
+ import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
+ import {
+   CELL,
+@@ -33,7 +35,7 @@
+     else {
+       // A place the layout declares is a field's, not its array's.
+       if (((shown as SelectedFacts | undefined)?.selections.length ?? 0) > 0)
+-        view.held[state.slot[state.instanceMap[id][state.template[id].selections!.get(state.local[id])!.twins[0]]]] = undefined;
++        leaveToField(view, state.instanceMap[id][state.template[id].selections!.get(state.local[id])!.twins[0]]);
+       for (const twin of state.template[id].selections!.get(state.local[id])!
+         .twins)
+         changed.add(state.instanceMap[id][twin]);
+@@ -66,4 +68,16 @@
+       changed.add(reader);
+     }
+   return form;
++}
++/** Take a place the layout declares from the container that held a value there without a field. */
++function leaveToField(view: FormCopy['view'], child: number): void {
++  view.held[view.slot[child]] = undefined;
++  const parent = view.parent[child];
++  if (parent < 0) return;
++  const slot = view.slot[parent];
++  const record = view.stored[slot];
++  const key = view.template[child].key[view.local[child]];
++  if (!isPlainObject(record) || !hasOwnProperty(record, key)) return;
++  const { [key]: _, ...rest } = record;
++  view.stored[slot] = rest;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/grantField.ts
+@@ -36,6 +36,7 @@
+   const written = state.work.parked.get(slot);
+   state.work.parked.delete(slot);
+   let value = state.stored[slot];
++  let isNew = false;
+   const isReceived = !isPlainObject(value);
+   if (isInput && written) {
+     value = isObject
+@@ -51,6 +52,7 @@
+     const fallback = isCyclic ? undefined : offered;
+     if (isReadable(state, id, fallback)) {
+       value = fallback;
++      isNew = true;
+       journalWrite(state, 'markedAt', id);
+       state.markedAt[id] = state.operation;
+     } else {
+@@ -70,5 +72,5 @@
+   if (!isObject) return;
+   if (isInput && written && !written.isPartial && !isPlainObject(value))
+     clearHiddenChildren(state, id);
+-  divideRecord(state, id);
++  if (isNew) divideRecord(state, id);
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/sharedState.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/sharedState.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/sharedState.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/sharedState.ts
+@@ -92,7 +92,6 @@
+    * its declared names. Holds only records the engine made: a mark on the caller's data would outlast a rollback and hold
+    * at every address that data reaches. Kind: de-duplication mark.
+    */
+-  readonly ownRecords: WeakSet<object>;
+   /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */
+   refusedInput: boolean;
+   /** What the running settlement still has to do; nothing is left in it between operations. Kind: operation scratch. */
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/isExtraKey.ts
+@@ -11,14 +11,14 @@
+  * @returns True when the object owns the key and it holds a value.
+  */
+ export function isExtraKey(
+-  state: Pick<FormReading, 'ownRecords' | 'template' | 'local'>,
++  state: Pick<FormReading, 'graph' | 'template' | 'local'>,
+   id: number,
+   record: Readonly<Record<string, unknown>>,
+   key: string,
+ ): boolean {
+   if (record[key] === undefined) return false;
+   return (
+-    state.ownRecords.has(record) ||
++    state.graph.hasConditions ||
+     !state.template[id].childByKey[state.local[id]]!.has(key)
+   );
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/readings/readUnownedValue.ts
+@@ -6,7 +6,6 @@
+ import { findLiveTwin } from '../selections/findLiveTwin';
+ import { excludesContainer } from './excludesContainer';
+ import { isExtraKey } from './isExtraKey';
+-import { isHiddenField } from './isHiddenField';
+ import { isOwnRow } from './isOwnRow';
+ import { readPayload } from './readPayload';
+ import { readMember } from './readUnownedValue/readMember';
+@@ -40,14 +39,6 @@
+   const key = state.template[at].key[state.local[at]];
+   const record = state.stored[state.slot[up]];
+   if (!isPlainObject(record)) return undefined;
+-  // A record not divided yet also holds the names of fields, whose values no condition reads while they are hidden.
+-  if (!isExtraKey(state, up, record, key) && isFieldName(state, up, key))
+-    return undefined;
++  if (!isExtraKey(state, up, record, key)) return undefined;
+   return steps.reduceRight<unknown>(readMember, getOwnProperty(record, key));
+-}
+-/** Tell whether a name of a stored record belongs to a field, which a divided record holds no portion of. */
+-function isFieldName(state: FormReading, id: number, key: string): boolean {
+-  if (state.ownRecords.has(Object(state.stored[state.slot[id]]))) return true;
+-  const [first] = state.template[id].childByKey[state.local[id]]!.get(key)!;
+-  return isHiddenField(state, state.instanceMap[id][first]);
+ }
