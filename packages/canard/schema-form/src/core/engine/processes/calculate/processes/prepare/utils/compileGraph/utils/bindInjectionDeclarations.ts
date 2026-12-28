@@ -5,6 +5,7 @@ import type { BudgetDeclaration } from '../../../../../structures/state/types/bu
 import type { FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
+import { collectTemplates } from '../../collectTemplates';
 import { markInjectionReach } from './markInjectionReach';
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
@@ -29,13 +30,15 @@ export function bindInjectionDeclarations(
 ): void {
   const root = units[0].graph;
   const declarations = new Map<string, BudgetDeclaration>();
+  /** The graphs with a handler that observes a whole object or list. */
+  const observing = new Set<Graph>();
   let scope: CompiledRankScope | undefined;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
       const declared = listHandlers(graph, local, fields);
       if (!declared.length) continue;
       const handlers = orderReferenceSettings(declared, ({ input }) => input.referencePriority);
-      if (graph.kind[local] !== LEAF) root.hasContainerInjections = true;
+      if (graph.kind[local] !== LEAF) observing.add(graph);
       scope ??= createScope(units, facts, input);
       const from = readUse(scope.uses, graph, local);
       const rules = handlers.map(({ edge, input: contribution }) => {
@@ -49,6 +52,7 @@ export function bindInjectionDeclarations(
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
   if (!scope) return;
+  for (const graph of collectTemplates(observing)) graph.hasHandlerAround = true;
   bindPlacedRanks(scope);
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)

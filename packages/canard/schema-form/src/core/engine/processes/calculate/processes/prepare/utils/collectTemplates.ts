@@ -1,12 +1,12 @@
-import type { Graph } from '../../../../../structures/graph/types/graph';
+import type { Graph } from '../../../structures/graph/types/graph';
 
 /**
- * List the form's graph and every item, prefix and property template below it, each once, an enclosing one first.
- * @param root - The form's graph.
+ * List graphs and every item, prefix and property template below them, each once.
+ * @param roots - The graphs to begin with; from the form's graph alone, an enclosing template comes first.
  * @returns The graphs; a recursive declaration reaches its own template again and adds nothing.
  */
-export function collectTemplates(root: Graph): Graph[] {
-  const graphs = new Set([root]);
+export function collectTemplates(roots: Iterable<Graph>): Graph[] {
+  const graphs = new Set(roots);
   for (const graph of graphs) {
     for (const template of graph.template) if (template) graphs.add(template);
     for (const prefix of graph.prefix)

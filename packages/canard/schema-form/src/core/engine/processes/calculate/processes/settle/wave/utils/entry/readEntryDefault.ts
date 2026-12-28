@@ -15,7 +15,11 @@ import { readDefault } from './readDefault';
 export function readEntryDefault(state: State, id: number): unknown {
   const own = readDefault(state, id);
   const parent = state.parent[id];
-  if (own !== undefined || parent < 0 || !state.graph.hasContainerDefaults)
+  if (
+    own !== undefined ||
+    parent < 0 ||
+    !state.template[parent].hasDefaultAround
+  )
     return own;
   const outer = readEntryDefault(state, parent);
   if (state.kind[parent] === ARRAY)

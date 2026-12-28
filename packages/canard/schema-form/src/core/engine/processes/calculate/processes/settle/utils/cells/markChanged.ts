@@ -15,7 +15,7 @@ import { listChanged } from './listChanged';
 export function markChanged(state: State, id: number) {
   const { injections } = state;
   if (injections) noteUnseen(state, injections, id);
-  if (state.graph.hasContainerInjections) markAncestorRules(state, id);
+  if (state.template[id].hasHandlerAround) markAncestorRules(state, id);
   listChanged(state, id);
   // Readers of a container see a change only if its published output differs.
   const up = state.parent[id];

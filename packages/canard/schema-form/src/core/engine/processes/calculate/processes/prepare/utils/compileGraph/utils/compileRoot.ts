@@ -85,7 +85,7 @@ export function compileRoot(
   }
   finalize(root.graph);
   bindInjectionDeclarations(units, facts, input);
-  bindCoordinates(root.graph, [...facts.keys()]);
+  bindCoordinates([...facts.keys()]);
   return {
     graph: root.graph,
     fields: facts.get(root.graph)!,

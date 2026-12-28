@@ -1,5 +1,5 @@
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import { collectTemplates } from '../../../../finalize/utils/collectTemplates';
+import { collectTemplates } from '../../../../collectTemplates';
 import type { Place } from '../../../../listPlacesBelow';
 
 /**
@@ -14,7 +14,7 @@ export function indexParents(root: Graph): Map<Graph, Place[]> {
     list.push(place);
     parents.set(child, list);
   };
-  for (const graph of collectTemplates(root)) {
+  for (const graph of collectTemplates([root])) {
     graph.template.forEach((row, id) => {
       if (row) add(row, [graph, id]);
     });

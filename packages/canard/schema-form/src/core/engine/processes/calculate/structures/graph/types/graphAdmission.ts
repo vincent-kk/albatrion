@@ -104,8 +104,8 @@ export interface GraphAdmission<T> {
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
-  /** Whether a declared reaction observes a composed container. */
-  hasContainerInjections?: boolean;
+  /** A handler of this graph, or of one around a place that uses it, observes a whole object or list. */
+  hasHandlerAround?: true;
   /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
   sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
   /** The address each `KEY` occurrence reads. */
@@ -146,6 +146,6 @@ export interface GraphAdmission<T> {
   handlerOrder?: Map<number, HandlerOrder>;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
   gatePrerequisites?: Map<number, number[]>;
-  /** Whether some object or array of the form states a default, which its fields then inherit. */
-  hasContainerDefaults?: boolean;
+  /** An object or list of this graph, or of one around a place that uses it, states a default, which the fields below inherit. */
+  hasDefaultAround?: true;
 }
