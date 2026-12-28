@@ -1,12 +1,9 @@
 import { resolve } from 'node:path';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
-import * as compiler from '../processes/calculate/processes/prepare/utils/compileGraph';
-import { compileRoot } from '../processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot';
-import { readAdmissionFeatures } from '../processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures';
 import { replayInputs } from '../processes/calculate/processes/settle/wave/__tests__/fixtures/replayInputs';
 import { readCell } from '../processes/calculate/processes/settle/wave/utils/publish/readCell';
 import * as bound from '../processes/calculate/processes/settle/wave/utils/structure/decideBoundGate';
@@ -14,28 +11,35 @@ import { CELL } from '../processes/calculate/structures/graph/constants/occurren
 import * as structure from '../processes/calculate/processes/settle/wave/utils/structure/settleFlips';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readModelAnswers } from './fixtures/modelAnswers';
+import { openAnswerForm } from './fixtures/openAnswerForm';
 
 const ref = { $ref: '#/$defs/N' };
 const number = { type: 'number' };
 const node = { type: ['object', 'null'], properties: { v: number, next: ref } };
 const table = resolve(__dirname, '../../../../tools/model-scenes/boundary-answers.jsonl');
+const cases = readModelAnswers(table).filter(({ name }) =>
+  name === 'recursive-admission/shell' ||
+  /^(if-reading\/)?gated-shapes\/recursion\/fragment\/list\/(inside|outside)\/declared\/next\/(written|reversed)\/(load|write)$/.test(String(name)),
+);
 
-beforeEach(() => {
-  vi.spyOn(compiler, 'compileGraph').mockImplementation((input) =>
-    compileRoot(input, readAdmissionFeatures(input.root)),
-  );
-});
 afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('admits a condition reading through a recursive shell and still refuses a handler with it', () => {
+  const shell = cases.find(({ name }) => name === 'recursive-admission/shell')!;
+  expect(judgeModelAnswer(shell)).toEqual({ kind: 'same' });
+  expect(openAnswerForm({
+    ...shell,
+    inject: { '/properties/v': [{ write: { '/rows/v': 1 } }] },
+  })).toBe('controls.inject');
+});
+
 it('uses an inherited decision above a list for every recursive fragment', () => {
-  const cases = readModelAnswers(table).filter(({ name }) =>
-    /^(if-reading\/)?gated-shapes\/recursion\/fragment\/list\/(inside|outside)\/declared\/next\/(written|reversed)\/(load|write)$/.test(String(name)),
-  );
-  expect(cases).toHaveLength(12);
-  expect(cases.map((answer) => [answer.name, judgeModelAnswer(answer)])).toEqual(
-    cases.map(({ name }) => [name, { kind: 'same' }]),
+  const fragments = cases.filter(({ name }) => name !== 'recursive-admission/shell');
+  expect(fragments).toHaveLength(12);
+  expect(fragments.map((answer) => [answer.name, judgeModelAnswer(answer)])).toEqual(
+    fragments.map(({ name }) => [name, { kind: 'same' }]),
   );
 });
 

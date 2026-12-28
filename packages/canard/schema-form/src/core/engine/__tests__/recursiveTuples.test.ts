@@ -3,7 +3,6 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
-import { openAnswerForm } from './fixtures/openAnswerForm';
 
 /** Each use of the same row definition must still resolve through the enclosing array. */
 const row = { $ref: '#/$defs/row' } as const;
@@ -32,10 +31,9 @@ it.each([
   expect(list.find('1')!.value).toEqual({});
 });
 
-it('keeps the recursive condition boundary on a shared tuple and tail', () => {
-  expect(openAnswerForm({
-    name: 'recursive tuple with a condition',
-    schema: {
+it('applies the condition in both the tuple and the tail of a nested list', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
       type: 'object',
       properties: { n: { type: 'array', prefixItems: [row] } },
       $defs: {
@@ -48,9 +46,12 @@ it('keeps the recursive condition boundary on a shared tuple and tail', () => {
           },
         },
       },
-    },
-    initial: {},
-    steps: [],
-    reads: [],
-  })).toBe('ref');
+    } as AuthoredSchema,
+    defaultValue: {} as never,
+  });
+  const input = { n: [{ v: 1, h: 3, n: [{ v: 1, h: 2 }, { v: 1, h: 3 }] }] };
+  root.setValue(input as never);
+  expect(root.outputValue).toEqual(input);
+  expect(root.find('/n/0/n/0/h')!.value).toBe(2);
+  expect(root.find('/n/0/n/1/h')!.value).toBe(3);
 });

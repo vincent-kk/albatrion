@@ -109,6 +109,7 @@ const DISCARDED: Readonly<
 > = {
   // DECISIONS.md: a recursive object without an exit exhausts the structure limit on load.
   'charges repeated recursive shape demand to the active declaration': () => true,
+  'bounds recursive shape growth through one inherited default declaration': () => true,
   'a typing selector reads the current formula result': (history) =>
     history.length === 2 || readLoaded(history, 'a') === 2,
   'narrows its own target while another target stays inactive with p declared first':

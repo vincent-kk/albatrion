@@ -1,21 +1,9 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
-import * as compiler from '../../../../prepare/utils/compileGraph';
-import { compileRoot } from '../../../../prepare/utils/compileGraph/utils/compileRoot';
-import { readAdmissionFeatures } from '../../../../prepare/utils/compileGraph/utils/readAdmissionFeatures';
 import { isAttached } from '../../../wave/utils/observe/isAttached';
 import { followInjectionPath } from '../../../wave/utils/request/followInjectionPath';
 import { compileForm } from './fixtures/createEngineState';
 import { NUMBER, mount, run } from './fixtures/drawnInputs';
-
-beforeEach(() => {
-  vi.spyOn(compiler, 'compileGraph').mockImplementation((input) =>
-    compileRoot(input, readAdmissionFeatures(input.root)),
-  );
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 const ref = { $ref: '#/$defs/N' };
 const gate = { controls: { active: '/on === 1' } };

@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { ErrorVisibility } from '@/schema-form';
+import { ErrorVisibility, FormErrorCode } from '@/schema-form';
 import { type FieldRendererProps, Form, type JSONSchema } from '@/schema-form';
 
 import { renderForm } from '../renderForm';
@@ -126,7 +126,7 @@ describe('VALIDATE-010 / VALIDATE-036 split render disposition', () => {
     }
   });
 
-  it('LANDING-207 accepts ungated recursive object variants and renders the levels the schema admits', async () => {
+  it('LANDING-207 rejects an unbounded object variant when no null ends the recursion', async () => {
     const schema: JSONSchema = {
       $defs: {
         node: {
@@ -138,14 +138,26 @@ describe('VALIDATE-010 / VALIDATE-036 split render disposition', () => {
       },
       $ref: '#/$defs/node',
     };
-    const form = await renderForm(schema);
+    const form = await renderForm(schema, { validator: true });
     try {
-      expect(form.errorRecords().map(({ code }) => code)).toEqual([]);
-      expect(form.container.textContent).not.toContain('Unable to load form.');
-      // The reference admits the same levels: the repeated holder stays deferred until data or a gate demands it.
-      expect(form.renderedPaths()).toEqual(['', '/next', '/next/next']);
+      expect(form.errorRecords().map(({ code }) => code)).toEqual([
+        FormErrorCode.BudgetExceeded,
+      ]);
+      expect(form.renderedPaths()).toEqual([]);
     } finally {
       form.unmount();
+    }
+
+    const ended = await renderForm(schema, {
+      validator: true,
+      defaultValue: { next: { next: null } },
+    });
+    try {
+      expect(ended.errorRecords()).toEqual([]);
+      expect(ended.container.textContent).not.toContain('Unable to load form.');
+      expect(ended.renderedPaths()).toEqual(['', '/next', '/next/next']);
+    } finally {
+      ended.unmount();
     }
   });
 });

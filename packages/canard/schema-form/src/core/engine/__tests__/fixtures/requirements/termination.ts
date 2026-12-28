@@ -249,6 +249,13 @@ export const terminationEntries: readonly RequirementEntry[] = [
         budget: 'default',
         iterations: undefined,
       },
+      decided: {
+        sequential: {
+          thrown: [`load ${FormErrorCode.BudgetExceeded}`],
+          budget: 'structure',
+          iterations: undefined,
+        },
+      },
     },
   },
   {

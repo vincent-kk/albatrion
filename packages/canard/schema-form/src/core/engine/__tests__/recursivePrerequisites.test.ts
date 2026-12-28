@@ -1,24 +1,12 @@
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { SetValueOption } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
-import * as compiler from '../processes/calculate/processes/prepare/utils/compileGraph';
-import { compileRoot } from '../processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot';
-import { readAdmissionFeatures } from '../processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures';
 
 const number = { type: 'number' };
 const ref = { $ref: '#/$defs/N' };
-
-beforeEach(() => {
-  vi.spyOn(compiler, 'compileGraph').mockImplementation((input) =>
-    compileRoot(input, readAdmissionFeatures(input.root)),
-  );
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 it.each([
   ['allOf', 'object', 'a'],

@@ -1,8 +1,5 @@
-import { afterEach, beforeAll, beforeEach, expect, it, vi } from 'vitest';
+import { beforeAll, expect, it } from 'vitest';
 
-import * as compiler from '../../../../prepare/utils/compileGraph';
-import { compileRoot } from '../../../../prepare/utils/compileGraph/utils/compileRoot';
-import { readAdmissionFeatures } from '../../../../prepare/utils/compileGraph/utils/readAdmissionFeatures';
 import { compileForm } from './fixtures/createEngineState';
 import { NUMBER, mount, run } from './fixtures/drawnInputs';
 import { recordInputs } from './fixtures/recordInputs';
@@ -10,15 +7,6 @@ import { countCalculationCalls, runCounted } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
 
 beforeAll(countCalculationCalls, 120_000);
-beforeEach(() => {
-  vi.spyOn(compiler, 'compileGraph').mockImplementation((input) =>
-    compileRoot(input, readAdmissionFeatures(input.root)),
-  );
-});
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 const ref = { $ref: '#/$defs/N' };
 const next = { ...ref, controls: { active: '../v === 1' } };
 const form = (node: object) => ({

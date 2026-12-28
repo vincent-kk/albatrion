@@ -25,7 +25,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'gated-shapes': {
     'controls.inject': 400,
-    ref: 160,
   },
   'gate-review': {
     addressedControl: 18,
@@ -36,11 +35,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'if-reading': {
     'controls.inject': 188,
-    ref: 64,
   },
   'lifted-refusals': {
     'controls.inject': 30,
-    ref: 5,
   },
   'overlay-02': {
     array: 2,
@@ -76,18 +73,16 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'review-judge': {
     'controls.inject': 24,
-    ref: 6,
   },
   'row-law': {
     'controls.inject': 167,
   },
   'shared-02': {
-    array: 104,
+    array: 106,
     'controls.inject': 12,
-    derivedContainer: 73,
+    derivedContainer: 75,
     derivedItemRoot: 288,
-    ref: 8,
-    virtualGroup: 62,
+    virtualGroup: 64,
   },
   'shared-ref': { array: 1, virtualGroup: 1 },
   'snapshot-review': {
@@ -96,7 +91,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'structure-review': {
     array: 3,
     'options.terminal': 1,
-    ref: 1,
     union: 1,
   },
   'tuple-kinds': {
