@@ -76,6 +76,19 @@ it('asks the innermost target of a chain first, whatever the key order', () => {
   expect(calls).toEqual(['a', 'b', 'c']);
 });
 
+it('asks the fragments of a target before those of its place, name by name', () => {
+  const calls = listCalls(
+    (handled) => ({
+      $defs: {
+        base: { type: 'object', allOf: [declare(handled, 'a', 'b')] },
+      },
+      field: { ...REFERENCE, allOf: [declare(handled, 'c', 'd')] },
+    }),
+    { a: 'a', b: 'b', c: 'c', d: 'd' },
+  );
+  expect(calls).toEqual(['a', 'c', 'b', 'd']);
+});
+
 it('orders the handlers below two objects by the places of the objects', () => {
   const calls = listCalls(
     (handled) => ({
