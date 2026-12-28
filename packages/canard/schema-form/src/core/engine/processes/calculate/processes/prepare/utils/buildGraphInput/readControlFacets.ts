@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
@@ -59,9 +60,18 @@ export function readControlFacets(
     ...(Object.values(flags).some((flag) => flag !== undefined) && { flags }),
     ...(CONTROL_KEY.default in controls ? { default: { value: controls.default, schemaPath: getControlPath(schemaPath, CONTROL_KEY.default) } }
       : SCHEMA_KEYWORD_DEFAULT in schema ? { default: { value: schema.default } } : {}),
-    // A blank string holds no expression, yet it is a declaration that takes the place of an earlier formula.
     ...(typeof derived === 'object' ? { derived: { expression: derived } }
-      : typeof controls.derived === 'string' ? { derived: undefined } : {}),
+      : typeof controls.derived === 'string' ? {
+        derived: {
+          isBlank: true,
+          // A switch away from this declaration changes the observed formula even if the field already has a value.
+          expression: Object.freeze({
+            schemaPath: getControlPath(schemaPath, CONTROL_KEY.derived),
+            reads: EMPTY_ARRAY,
+            evaluate: () => undefined,
+          }),
+        },
+      } : {}),
     ...readOutputOptions(options),
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),

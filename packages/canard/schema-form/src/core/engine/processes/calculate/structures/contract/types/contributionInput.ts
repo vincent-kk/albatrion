@@ -54,6 +54,8 @@ export interface ContributionInput {
   };
   /** Formula; `element` selects one entry of a virtual group's tuple result of the stated length. */
   readonly derived?: {
+    /** A blank formula supplies an observation identity but can never request a write. */
+    readonly isBlank?: true;
     /** The formula. */
     readonly expression: ExpressionInput;
     /** The member's position in the group's tuple and the tuple's length. */

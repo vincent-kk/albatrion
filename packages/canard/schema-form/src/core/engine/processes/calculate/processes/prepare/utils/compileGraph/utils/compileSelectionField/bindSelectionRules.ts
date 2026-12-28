@@ -4,6 +4,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
 import { REFUSAL_DERIVED_CONTAINER } from '../../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import { canWriteFormula } from '../canWriteFormula';
 
 /** Link prepared rule reads and refuse a formula for a field that can be a container. */
 export function bindSelectionRules(
@@ -15,7 +16,10 @@ export function bindSelectionRules(
     derived ? [derived] : [],
   );
   const hasContainer = plan.twins.some((twin) => graph.kind[twin] !== LEAF);
-  if (derived.length && hasContainer) return REFUSAL_DERIVED_CONTAINER;
+  if (derived.length && hasContainer)
+    return plan.contributions.some(({ input }) => canWriteFormula(input))
+      ? REFUSAL_DERIVED_CONTAINER
+      : undefined;
   for (const twin of plan.twins)
     if (derived.length) {
       graph.formula[twin] = () => undefined;

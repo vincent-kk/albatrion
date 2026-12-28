@@ -1,5 +1,3 @@
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
-
 import type {
   ContributionInput,
   ExpressionInput,
@@ -11,6 +9,8 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { REFUSAL_DERIVED_CONTAINER } from '../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../types/compileUnit';
+import { canWriteFormula } from './canWriteFormula';
+import { readLastFormula } from './readLastFormula';
 
 /**
  * Select and install the value rules of a compiled field.
@@ -26,18 +26,15 @@ export function bindValueRules(
 ): ExpressionInput | string | undefined {
   const { graph } = unit;
   let fallback: ContributionInput | undefined;
-  let formula: ContributionInput | undefined;
-  for (const facet of facets) {
-    if (facet.default) fallback = facet;
-    if (CONTROL_KEY.derived in facet) formula = facet;
-  }
-  const derived = formula?.derived?.expression;
-  const isLeaf = graph.kind[id] === LEAF;
+  for (const facet of facets) if (facet.default) fallback = facet;
+  const formula = readLastFormula(facets);
   const defaultValue = fallback?.default?.value;
-  if (formula?.derived && !isLeaf && !bindLayoutFormula(unit, id, formula))
-    return REFUSAL_DERIVED_CONTAINER;
   if (defaultValue !== undefined) graph.defaults[id] = defaultValue;
-  return derived;
+  if (formula && graph.kind[id] !== LEAF) {
+    if (!canWriteFormula(formula)) return undefined;
+    if (!bindLayoutFormula(unit, id, formula)) return REFUSAL_DERIVED_CONTAINER;
+  }
+  return formula?.derived?.expression;
 }
 
 /** Record the authored authority of an ungated calculated container. */
