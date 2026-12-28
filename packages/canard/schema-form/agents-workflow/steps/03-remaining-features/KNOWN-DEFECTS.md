@@ -19,6 +19,6 @@
 
 다음 폼들은 참조를 쓰는 폼에 조건을 허용하기 전에도 같은 값을 내거나 같은 입력에서 던집니다. [경계표 시험](../../../src/core/engine/__tests__/boundaryAnswers.workload.test.ts)은 각 폼의 전체 이름과 처음 다른 입력을 원인별로 고정합니다.
 
-- `shared-virtual-group` 21개에서 모델 도구의 개별 값 목록에는 가상 그룹 자체가 없습니다. 엔진은 그룹의 구성원을 모아 `/g` 또는 `/a/g`에 배열로 보여 줍니다. 예를 들어 `shared-02/policy/plain/group/none/0/load`에서 엔진은 `/g`에 `[2]`를 줍니다. 그룹의 관측 범위를 정할 때 도구와 대조합니다.
+- `shared-virtual-group` 21개에서 모델 도구의 개별 값 목록에는 가상 그룹 자체가 없습니다. 엔진은 그룹의 구성원을 모아 `/g` 또는 `/a/g`에 배열로 보여 줍니다. 답안표에서 `[2]`는 길이 2를 뜻하므로, 구성원 값이 바뀌면 그룹의 실제 배열도 따로 확인해야 합니다. 21개 중 15개에서 그룹이 처음 값을 유지합니다. `shared-02/policy/plain/group/none/0/load`에서 `s`를 1에서 0으로 바꿔도 `g.value`는 `[0,2]` 대신 `[1,2]`입니다. 나머지 6개는 주입이나 재귀가 있는 폼입니다. `publishGroups`가 `state.injections`가 있을 때만 그룹을 통지 목록에 넣는 조건을 확인합니다. 같은 문제로 거부하는 폼은 [02 설계 9절](../02-gates-with-injection-and-recursion/DESIGN.md#9-한-번만-컴파일합니다)의 `sourceLimits`에 있습니다.
 - `mixed-row-after-object` 13개에서 배열을 객체로 바꾸면 모델은 첫 행을 없애지만 엔진에는 이전 행이 남습니다. 예를 들어 `shared-02/route/p/none/items/load`에서 세 번째 입력 뒤 `/a/u/0`이 4입니다. 속성도 선언한 `object-replaces-list` 21개는 같은 전환에서 `segments`를 읽다가 던집니다.
 - 외부 비교 자료에서 같은 전환을 보이는 기존 차이 15개는 `step-01-last-ended/` 뒤에 `minimal|[[1],[],{"x":3}]`, `minimal|[{"x":1},[1],{}]`, `minimal|[{"x":1},[1],{"x":3}]`과 `mixed|{number,array}/{array,object}//{memo/0,p/0,p/1}`의 모든 조합을 붙인 이름입니다. 함께 받는 종류만 보고 이 폼을 닫으면 이미 일치하는 8개도 닫힙니다.

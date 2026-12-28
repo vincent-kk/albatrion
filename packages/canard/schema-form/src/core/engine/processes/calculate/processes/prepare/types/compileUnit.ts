@@ -68,7 +68,7 @@ export interface CompileUnit {
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
-  /** Conditions already bound in this graph, by authored id. */
+  /** Decisions shared by gates with the same host and prerequisites in this graph. */
   boundGateIds?: Map<string, number>;
   /** Aliased gate coordinates whose external indices need finalizing. */
   gateCoordinates?: GateCoordinate[];

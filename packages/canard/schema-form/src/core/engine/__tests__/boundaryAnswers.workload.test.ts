@@ -82,6 +82,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ref: 8,
     virtualGroup: 62,
   },
+  'shared-ref': { array: 1, virtualGroup: 1 },
   'snapshot-review': {
     array: 17,
   },
