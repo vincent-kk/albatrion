@@ -7,14 +7,14 @@ import type {
 
 /**
  * Tell whether a merged schema's keywords already say the solved kinds, so the merge is kept: inline, an array `type` equal to the kinds and
- * no `nullable`; split, the same non-null `type`, the same nullability, and no stray `nullable` on a merge built from
- * the static kinds.
+ * no `nullable`; split, the same non-null `type`, the same nullability, and no stray `nullable` on a merge that
+ * may not state one.
  * @param schema - The merged schema, not a boolean
  * @param kinds - The solved kinds
- * @param nullable - Whether the kinds include `null`
+ * @param nullable - Whether the kinds include a written `null`
  * @param inline - Whether the kinds stay inline in `type`
  * @param sameType - Whether `type` already names the non-null kinds
- * @param usesStaticKinds - Whether no selected facet states kinds
+ * @param mayStateFalse - Whether `nullable: false` tells that a selected type removed a written `null`
  * @returns Whether the merge needs no retyped copy
  */
 export function isStated(
@@ -23,9 +23,9 @@ export function isStated(
   nullable: boolean,
   inline: boolean,
   sameType: boolean,
-  usesStaticKinds: boolean,
+  mayStateFalse: boolean,
 ): boolean {
   const sameNullable = nullable === (schema.nullable === true || schema.type === SCHEMA_TYPE_NULL);
   return inline ? schema.nullable === undefined && Array.isArray(schema.type) && sameList(schema.type, kinds)
-    : sameType && sameNullable && (!usesStaticKinds || nullable || schema.nullable === undefined);
+    : sameType && sameNullable && (mayStateFalse || nullable || schema.nullable === undefined);
 }

@@ -5,7 +5,7 @@ import {
   EFFECTIVE_SCHEMA_MODE_RUNTIME,
 } from '@/schema-form/core/constants/effectiveSchemaMode';
 
-import { selectFacetDeclarations } from '../../../../../structures/blueprint';
+import { selectFacetDeclarations, writesNull } from '../../../../../structures/blueprint';
 import type {
   Blueprint,
   BlueprintNode,
@@ -38,7 +38,7 @@ export function mergeSelectedSchema(
     merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, useStatic ? undefined : facets),
     hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     // With no selected kind the row comes from the whole address, including ungated alternatives.
-    inferredOnly: !(typed ? facets : node.declarations).some(({ schema }) => typeof schema === 'object' && schema.type !== undefined),
+    writesNull: (typed ? facets : node.declarations).some(({ schema }) => writesNull(schema)),
     ...(typed && { typed }),
   };
 }

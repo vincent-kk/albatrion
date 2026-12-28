@@ -51,3 +51,43 @@ it.each([false, true])('excludes null on the first row of a literal conflict (ov
     { mode: 0 }, { mode: 0 }, { mode: 1 }, { mode: 1 },
   ]);
 });
+
+it.each([
+  // Inferred null: nobody wrote it, so its removal is not published either.
+  { field: { enum: [1, 2] }, on: 'absent', off: 'absent', isNullable: false },
+  { field: { properties: {} }, on: 'absent', off: 'absent', isNullable: false },
+  // Written null: the key follows the applied types, and the row keeps its static identity.
+  { field: { properties: {}, nullable: true }, on: false, off: true, isNullable: true },
+  { field: { type: 'number', nullable: true }, on: false, off: true, isNullable: true },
+])(
+  'publishes nullable for $field only where an author wrote null',
+  ({ field, on, off, isNullable }) => {
+    const type = 'enum' in field || 'type' in field ? 'number' : 'object';
+    const hints: unknown[] = [];
+    const rows: boolean[] = [];
+    const result = playForm(
+      {
+        name: 'written null',
+        schema: {
+          type: 'object',
+          properties: {
+            s: { type: 'number' },
+            f: { ...field, allOf: [{ type, controls: { active: '/s === 1' } }] },
+          },
+        },
+        initial: { s: 0 },
+        steps: [{ set: ['s', 1] }, { set: ['s', 0] }],
+      },
+      undefined,
+      (root) => {
+        const f = root.find('/f')!;
+        const schema = f.jsonSchema as Record<string, unknown>;
+        hints.push('nullable' in schema ? schema.nullable : 'absent');
+        rows.push(f.isNullable);
+      },
+    );
+    if (typeof result === 'string') throw new Error(result);
+    expect(hints).toEqual([off, on, off]);
+    expect(rows).toEqual([true, isNullable, true]);
+  },
+);

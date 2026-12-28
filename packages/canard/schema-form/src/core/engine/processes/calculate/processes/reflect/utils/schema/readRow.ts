@@ -1,6 +1,6 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { selectFacetDeclarations } from '../../../../../../structures/blueprint';
+import { selectFacetDeclarations, writesNull } from '../../../../../../structures/blueprint';
 import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
@@ -23,7 +23,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
   if (!source) return readFallbackRow(anchor.node, site.kinds);
   const row = source.node.declarationRows?.get(source.declaration.id) ?? source.node;
   const { schema, ownTypes } = source.declaration;
-  return ownTypes && typeof schema === 'object' && schema.type === undefined && row.isNullable && !site.kinds.includes(SCHEMA_TYPE_NULL)
+  return ownTypes && row.isNullable && !writesNull(schema) && !site.kinds.includes(SCHEMA_TYPE_NULL)
     ? readFallbackRow(row, ownTypes.filter((kind) => kind !== SCHEMA_TYPE_NULL))
     : row;
 }
