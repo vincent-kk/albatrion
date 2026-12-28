@@ -1,0 +1,132 @@
+import { expect, it } from 'vitest';
+
+import { playForm } from './fixtures/playForm';
+
+const number = { type: 'number' };
+
+it('keeps the outer choice out of the recursive property region', () => {
+  const ref = { $ref: '#/$defs/n' };
+  const schema = {
+    type: 'object',
+    properties: { t: ref },
+    allOf: [
+      {
+        properties: {
+          t: { properties: { next: { properties: { v: { default: 5 } } } } },
+        },
+      },
+    ],
+    $defs: {
+      n: { type: ['object', 'null'], properties: { v: number, next: ref } },
+    },
+  };
+  const initial = { t: { next: { next: null } } };
+  const readings = playForm({
+    name: 'property at one depth',
+    schema,
+    initial,
+    steps: [],
+  });
+  if (typeof readings === 'string') throw new Error(readings);
+  expect(readings[0].output).toEqual({ t: { next: { v: 5, next: null } } });
+});
+
+it.each([
+  { base: 'null', piece: 'string' },
+  { base: 'string', piece: 'null' },
+])(
+  'binds and reads the object shared by a row allowing $base and a piece allowing $piece',
+  ({ base, piece }) => {
+    const schema = {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          items: { $ref: '#/$defs/row', allOf: [{ type: ['object', piece] }] },
+        },
+      },
+      $defs: { row: { type: ['object', base] } },
+    };
+    const readings = playForm({
+      name: 'fixed kinds',
+      schema,
+      initial: { rows: [] },
+      steps: [{ push: ['rows'] }],
+    });
+    if (typeof readings === 'string') throw new Error(readings);
+    expect(readings[1].values['/rows/0']).toEqual({});
+    expect(readings[1].output).toEqual({ rows: [{}] });
+  },
+);
+
+it('selects the last formula written in pieces beside a reference', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      source: number,
+      idle: number,
+      p: {
+        $ref: '#/$defs/field',
+        allOf: [1, 2].map((add) => ({
+          controls: { derived: '/source + ' + add },
+        })),
+      },
+    },
+    $defs: { field: number },
+  };
+  const readings = playForm({
+    name: 'formula beside reference',
+    schema,
+    initial: { source: 1 },
+    steps: [{ set: ['source', 4] }],
+  });
+  if (typeof readings === 'string') throw new Error(readings);
+  expect(readings.map(({ output }) => output)).toEqual([
+    { source: 1, p: 3 },
+    { source: 4, p: 6 },
+  ]);
+});
+
+it('refuses a conditional array with object properties even when all declarations admit null', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      on: number,
+      s: { type: ['object', 'null'], properties: { x: number } },
+    },
+    allOf: [
+      {
+        controls: { active: '/on !== 3' },
+        properties: { s: { type: ['array', 'null'], items: number } },
+      },
+    ],
+  };
+  expect(
+    playForm({
+      name: 'conditional array properties',
+      schema,
+      initial: { on: 3, s: { x: 4 } },
+      steps: [],
+    }),
+  ).toBe('arrayProperties');
+});
+
+it('checks a bare alternative separately from the object at its address', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      p: {
+        type: ['object', 'null'],
+        anyOf: [{ type: ['object', 'string'] }],
+      },
+    },
+  };
+  expect(
+    playForm({
+      name: 'alternative with a mixed type',
+      schema,
+      initial: { p: {} },
+      steps: [],
+    }),
+  ).toBe('union');
+});
