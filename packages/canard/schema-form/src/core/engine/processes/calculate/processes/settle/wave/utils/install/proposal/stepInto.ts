@@ -9,6 +9,7 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
+import { readPayload } from '../../../../../../structures/state/utils/readings/readPayload';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import type { ProposalNode } from '../../../types/proposal';
@@ -18,7 +19,8 @@ import { makeContainer } from './makeContainer';
 /**
  * Follow one name below a field the wave has not given a whole value. A container that stands is divided into the
  * addresses below it, and so is one the write makes where none stands. A container that no field divides is edited as a
- * whole: one of a kind the field does not show. What stands there tells whether a decimal name is a key or a position.
+ * whole: one of a kind the field does not show, or one in a row that waits to appear. What stands there, also in such a
+ * row, tells whether a decimal name is a key or a position.
  * @param state - The form as the wave found it.
  * @param node - A field without a whole value; gains the address below it, or becomes made or whole.
  * @param name - A key or a position.
@@ -60,9 +62,14 @@ export function stepInto(
 function isDivided(state: State, id: number, held: unknown): boolean {
   return state.live[id] && state.kind[id] === (isArray(held) ? ARRAY : OBJECT);
 }
-/** Read the container a field that shows holds. */
+/** Read the container a field holds, also in a row that has its value and appears with the next layout step. */
 function readHeld(state: State, id: number): unknown {
-  const held = state.live[id] ? state.stored[state.slot[id]] : undefined;
+  const parent = state.parent[id];
+  const slot = state.slot[id];
+  let held: unknown;
+  if (state.live[id]) held = state.stored[slot];
+  else if (state.kind[parent] === ARRAY && state.live[parent])
+    held = readPayload(state, slot);
   return isContainer(held) ? held : undefined;
 }
 /** Find who has a name of an object: the field declared there, or the object. */

@@ -11,8 +11,14 @@ import { holdRow } from './holdRow';
  * @param state - The state; the address joins `parked`, replacing what an earlier write parked at or below it.
  * @param id - An occurrence at the address.
  * @param value - The written source.
+ * @param isReplacing - Whether a rule gave the list around a waiting row as a whole.
  */
-export function parkValue(state: State, id: number, value: unknown): void {
+export function parkValue(
+  state: State,
+  id: number,
+  value: unknown,
+  isReplacing = false,
+): void {
   if (state.template[id].isUndeclared)
     return holdRow(
       state,
@@ -20,5 +26,9 @@ export function parkValue(state: State, id: number, value: unknown): void {
       removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS),
     );
   if (state.work.parked.size > 0) forgetParked(state, id);
-  state.work.parked.set(state.slot[id], { value, isPartial: false });
+  state.work.parked.set(state.slot[id], {
+    value,
+    isPartial: false,
+    isReplacing,
+  });
 }
