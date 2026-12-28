@@ -92,7 +92,7 @@ options는 소비자와 플러그인의 확장에 열려 있으며 미지 키에
 
 ### CONTROLS-030 — 자식 제어는 한 홉의 선언입니다
 
-controls.fields의 targets는 직계 자식 이름이고 controls와 별도의 봉투를 사용합니다. 항목·조각 범위에는 자식 제어 키만 허용하며 fields·inject·discriminator·watch를 다시 넣지 않습니다. 허용 키 목록만으로 적용 대상을 정하지 않습니다. 조각의 `controls.default`와 `controls.derived`는 자식을 직접 선언한 조각에서도 그 조각을 담은 필드의 선언입니다. 자식을 선언하지 않은 조각의 `visible`·`readOnly`·`disabled`도 같은 필드에 적용하며 리터럴과 식을 똑같이 취급합니다. 항목 active의 appliesWhen은 소유 선언의 게이트를 보존하며 단순 AND로 합치지 않습니다. 소유 선언이 꺼진 경우와 대상 자체를 끄는 경우를 혼동하지 않기 위해서입니다. 완성 후 대상 존재 확인은 validateChildTargets가 맡습니다.
+controls.fields의 targets는 직계 자식 이름이고 controls와 별도의 봉투를 사용합니다. 항목·조각 범위에는 자식 제어 키만 허용하며 fields·inject·discriminator·watch를 다시 넣지 않습니다. 허용 키 목록만으로 적용 대상을 정하지 않습니다. 직접 자식을 선언한 조각은 그 자식의 제어를 소유합니다. 자식 선언이 없는 조각의 `controls.default`와 `controls.derived`는 조각을 담은 필드의 선언입니다. 자식을 선언하지 않은 조각의 `visible`·`readOnly`·`disabled`도 같은 필드에 적용하며 리터럴과 식을 똑같이 취급합니다. 항목 active의 appliesWhen은 소유 선언의 게이트를 보존하며 단순 AND로 합치지 않습니다. 소유 선언이 꺼진 경우와 대상 자체를 끄는 경우를 혼동하지 않기 위해서입니다. 완성 후 대상 존재 확인은 validateChildTargets가 맡습니다.
 
 ### FRAGMENT-049 — 전순서는 JSON 키 순서와 독립적입니다
 
