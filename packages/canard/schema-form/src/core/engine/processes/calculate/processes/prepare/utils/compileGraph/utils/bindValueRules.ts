@@ -1,7 +1,4 @@
-import type {
-  ContributionInput,
-  ExpressionInput,
-} from '../../../../../structures/contract/types/graphInput';
+import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import {
   ARRAY,
   LEAF,
@@ -17,13 +14,13 @@ import { readLastFormula } from './readLastFormula';
  * @param unit - The template receiving the selected default or extent authority.
  * @param facets - Selected contributions in single-value setting order.
  * @param id - The field's local coordinate.
- * @returns The selected expression, no formula, or the first refusal.
+ * @returns The selected formula's supplier, no formula, or the first refusal.
  */
 export function bindValueRules(
   unit: CompileUnit,
   facets: readonly ContributionInput[],
   id: number,
-): ExpressionInput | string | undefined {
+): ContributionInput | string | undefined {
   const { graph } = unit;
   let fallback: ContributionInput | undefined;
   for (const facet of facets) if (facet.default) fallback = facet;
@@ -34,7 +31,7 @@ export function bindValueRules(
     if (!canWriteFormula(formula)) return undefined;
     if (!bindLayoutFormula(unit, id, formula)) return REFUSAL_DERIVED_CONTAINER;
   }
-  return formula?.derived?.expression;
+  return formula;
 }
 
 /** Record the authored authority of an ungated calculated container. */

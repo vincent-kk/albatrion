@@ -20,6 +20,7 @@ import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
 import { bindWatchReads } from './bindWatchReads';
+import { canWriteFormula } from './canWriteFormula';
 import { readEmptyStart } from './readEmptyStart';
 
 const FLAG_NAMES = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
@@ -51,10 +52,12 @@ export function bindFieldRules(
   const settings = orderReferenceSettings(draft.facets, (input) => input.referencePriority);
   bindProjectionOptions(graph, id, settings);
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
-  const derived = bindValueRules(unit, settings, id);
-  if (typeof derived === 'string') return derived;
+  const formula = bindValueRules(unit, settings, id);
+  if (typeof formula === 'string') return formula;
+  const derived = formula?.derived?.expression;
+  const isDerived = canWriteFormula(formula);
   let watch: ContributionInput['watch'];
-  if (derived)
+  if (isDerived)
     for (const setting of settings)
       if (setting.watch) watch = setting.watch;
   const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
@@ -99,7 +102,7 @@ export function bindFieldRules(
     isRequired,
     flags,
     flagCells: cells ? Object.freeze(cells) : NO_FLAG_CELLS,
-    isDerived: derived !== undefined,
+    isDerived,
   });
 }
 
