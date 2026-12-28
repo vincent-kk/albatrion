@@ -81,3 +81,18 @@ it.each([
   mountFieldNode(root);
   expect(root.outputValue).toEqual(output);
 });
+
+/** Every output is the answer of the Lean model. */
+it.each([
+  ['the tag of another branch', { p: { kind: 1 } }],
+  ['no tag', { p: { v: 2 } }],
+  ['the tag of its branch', { p: { v: 1, kind: 0 } }],
+])('leaves a tag shown by the condition of one branch: %s', (_, data) => {
+  const root = buildFieldNodeTree({
+    jsonSchema: form({ controls: { active: '../v === 1' } }) as any,
+    defaultValue: data,
+  });
+  mountFieldNode(root);
+  expect(root.outputValue).toEqual(data);
+  expect(root.find('/p/kind')).not.toBeNull();
+});

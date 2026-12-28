@@ -105,7 +105,7 @@ export const collectDeclarations = (
     const group = SCHEMA_GROUP.controls;
     const activePath = appendSegment(appendSegment(schemaPath, group), key);
     validateRootActive(context, path, input.isFragment, active, activePath);
-    if (!remainingTargets)
+    if (!remainingTargets && !input.isAdmissionOnly)
       gates.push(
         createBlueprintGate({
           kind: key,
