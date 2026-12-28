@@ -45,7 +45,7 @@ export function mountState(
   const admitted = admitSubtree(engineState, state, 0, []);
   const reports = collectOperationReports(engineState, state);
   const touches: Touch[] = [];
-  appendInjectionTouches(state, -1, touches);
+  if (state.injections) appendInjectionTouches(state, -1, touches);
   return {
     candidates: admitted,
     entering: ENTERING_KIND_ARRIVAL,

@@ -129,7 +129,7 @@ export function runOperation(
     for (const id of listSubtree(state, loadScope)) changed.add(id);
   markSourceAncestors(engineState, state, changed);
   const reports = collectOperationReports(engineState, state, before);
-  appendInjectionTouches(state, target, touches);
+  if (state.injections) appendInjectionTouches(state, target, touches);
   return {
     candidates: orderByLayout(state, inOrder, changed),
     entering: isArrival

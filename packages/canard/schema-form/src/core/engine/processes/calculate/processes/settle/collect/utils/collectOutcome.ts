@@ -43,7 +43,7 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  * @returns The settled outcome, its lists in new-layout order.
  */
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
-  const inactiveChanges = engineState.inactive ? collectInactiveChanges(engineState, state, scope) : EMPTY_LIST;
+  const inactiveChanges = collectInactiveChanges(engineState, state, scope);
   for (const { ref } of scope.departures) endLifetime(engineState, ref);
   let conflicts: PlacedReport[] | undefined;
   let entering: OccurrenceRef[] | undefined;
@@ -76,7 +76,7 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
       (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, inScope, reading.segments) });
   }
   return composeSettledOutcome(scope, entering, arrivals, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
-    orderGateReports(engineState, state, scope.reports, conflicts));
+    scope.reports || conflicts ? orderGateReports(engineState, state, scope.reports, conflicts) : EMPTY_LIST);
 }
 
 function attributeSource(engineState: EngineState, state: State, id: number, scope: OperationScope, ref: OccurrenceRef, segments: Reading['segments']): SourceChange {

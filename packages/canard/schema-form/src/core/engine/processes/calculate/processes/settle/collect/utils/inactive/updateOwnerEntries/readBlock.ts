@@ -19,7 +19,7 @@ import type { State } from '../../../../../../structures/state/types/state';
  * @returns The entries; none for a row its list no longer has.
  */
 export function readBlock(engineState: EngineState, state: State, owner: number, child: number): readonly InactiveEntry[] {
-  const inactive = engineState.inactive!;
+  const inactive = engineState.inactive;
   const position = state.pos[child];
   if (position >= 0 && (position >= state.members[owner] || state.items[owner]?.[position] !== child)) return EMPTY_ARRAY;
   const live = findLiveTwin(state, child);

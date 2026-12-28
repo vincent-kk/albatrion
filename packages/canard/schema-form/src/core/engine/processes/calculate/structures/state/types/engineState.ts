@@ -20,8 +20,8 @@ export interface EngineState {
   isSettling: boolean;
   /** Changed child places by owner in the current operation. Kind: operation scratch. */
   readonly childLayouts: Map<number, Set<number>>;
-  /** Published retained entries for a conditional form. Kind: derived projection. */
-  readonly inactive?: InactiveState;
+  /** Published values of the fields that do not show. Kind: derived projection. */
+  readonly inactive: InactiveState;
   /** The reading of each live lifetime at the last boundary, by ref. Kind: rule state. */
   readonly readings: Map<number, Reading>;
   /** The form context at the last boundary. Kind: rule state. */

@@ -21,24 +21,28 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
   const work: InactiveWork = new Map();
   const { live, kind, parent, selectionAt, itemsAt } = state;
   const { readings, refOf } = engineState;
-  const { owners } = engineState.inactive!;
+  const { owners } = engineState.inactive;
+  const { ended } = state.work;
   for (const id of scope.candidates) {
     if (!live[id]) markPath(state, id, work);
+    // While nothing is kept, only what this input stored below a hidden field can be, and that is marked below.
+    else if (owners.size === 0) continue;
     else if (!readings.has(refOf[id])) {
       // A field that appears takes over what its address kept; the children that stay hidden did not change themselves.
-      if (owners.size) markPath(state, id, work);
+      markPath(state, id, work);
       if (kind[id] !== LEAF || selectionAt[id]) markHiddenBelow(state, id, work);
-    } else if (owners.size) {
+    } else {
       const owner = owners.get(refOf[id]);
       if (!owner) continue;
       const list = selectionAt[id] ? findLayoutTwin(state, id, ARRAY) : id;
       if (itemsAt[list] === state.operation) for (const child of owner.order) markPath(state, child, work);
     }
   }
-  // Below another field that left, the outer one keeps the value.
+  // Below another field that left, the outer one keeps the value. A row that ended keeps none.
   for (const id of state.flipped)
-    if (!live[id] && (live[parent[id]] || selectionAt[parent[id]])) markHidden(state, id, work);
-  for (const at of state.sourceTouched) if (!live[at]) markHidden(state, at, work);
+    if (!live[id] && !ended.has(id) && (live[parent[id]] || selectionAt[parent[id]])) markHidden(state, id, work);
+  // The context has a source too, and nothing around it.
+  for (const at of state.sourceTouched) if (!live[at] && parent[at] >= 0) markHidden(state, at, work);
   if (owners.size)
     for (const { ref } of scope.relocations)
       for (const child of owners.get(ref)?.order ?? []) markPath(state, child, work);

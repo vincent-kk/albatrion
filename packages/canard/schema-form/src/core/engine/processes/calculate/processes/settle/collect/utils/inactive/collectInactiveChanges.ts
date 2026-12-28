@@ -19,7 +19,7 @@ import { updateOwnerEntries } from './updateOwnerEntries';
  * @returns Continuing owners with changed list identity, in current layout order.
  */
 export function collectInactiveChanges(engineState: EngineState, state: State, scope: OperationScope): readonly OccurrenceRef[] {
-  const inactive = engineState.inactive!;
+  const inactive = engineState.inactive;
   const work = readInactiveWork(engineState, state, scope);
   if (inactive.owners.size)
     for (const { ref } of scope.departures) inactive.owners.delete(ref);

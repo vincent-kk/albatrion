@@ -8,11 +8,10 @@ import { bindStorage } from './bindStorage';
 export function bindCoordinates(
   root: Graph,
   templates: readonly Graph[],
-  contractGates: boolean,
 ): void {
   root.hasContainerDefaults = templates.some(hasContainerDefault);
   for (const graph of templates) {
-    bindEquations(graph, contractGates);
+    bindEquations(graph);
     bindPlacements(graph);
     bindStorage(graph);
     bindInputLayouts(graph);

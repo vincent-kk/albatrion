@@ -41,7 +41,6 @@ export function orderGateReports(
   reports?: OperationReports,
   conflicts?: readonly PlacedReport[],
 ): readonly Report[] {
-  if (!reports && !conflicts) return EMPTY_LIST;
   const placed = [...(reports?.failures ?? []), ...(conflicts ?? [])];
   const warnings = reports?.warnings ?? EMPTY_LIST;
   if (placed.length < 2)

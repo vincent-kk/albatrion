@@ -24,8 +24,8 @@ export interface InputRecord {
   refusedWrites: Extract<Report, { kind: 'writeRefused' }>[] | undefined;
   /** What handlers and other automatic writes note, from the start of the operation in a form that needs it. */
   injections: InjectionState | undefined;
-  /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays; undefined in a form without conditions. */
-  readonly readingCandidates: Set<number> | undefined;
+  /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays. */
+  readonly readingCandidates: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */
   selectedFailures: Map<number, Map<ExpressionInput, unknown>> | undefined;
   /** Latest cause of each formula or flag that threw and has not returned since, keyed by occurrence. */

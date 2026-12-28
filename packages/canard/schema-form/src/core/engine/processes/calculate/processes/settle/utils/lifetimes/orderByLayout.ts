@@ -21,7 +21,9 @@ import { listInPreorder } from './listInPreorder';
 export function orderByLayout(state: State, run: readonly number[], changed: Set<number>): number[] {
   for (const id of run) changed.delete(id);
   let rest = [...changed];
-  if (rest.every((id) => state.template[id] === state.graph)) rest.sort((left, right) => left - right);
+  let isNumbered = true;
+  for (const id of rest) isNumbered &&= state.template[id] === state.graph;
+  if (isNumbered) rest.sort((left, right) => left - right);
   else rest = listInPreorder(state, changed, (id) => readChildPosition(state, id));
   if (!run.length) return rest;
   const keyed = rest.map((id): readonly [number[], number] => [readLayoutKey(state, id), id]);

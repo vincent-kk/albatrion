@@ -112,7 +112,7 @@ export function allocateState(
   };
   const state: State = {
     ...form,
-    ...createInputRecord({ graph, rank }),
+    ...createInputRecord({ rank }),
     snapshot,
   };
   for (const [local, plan] of graph.selections ?? [])

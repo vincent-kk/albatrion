@@ -86,10 +86,9 @@ export function compileRoot(
     if (refusal) return refusal;
   }
   finalize(root.graph);
-  root.graph.contractGates = directGates;
   if (admission.hasInjection)
     bindInjectionDeclarations(units, facts, input);
-  bindCoordinates(root.graph, [...facts.keys()], directGates);
+  bindCoordinates(root.graph, [...facts.keys()]);
   return {
     graph: root.graph,
     fields: facts.get(root.graph)!,

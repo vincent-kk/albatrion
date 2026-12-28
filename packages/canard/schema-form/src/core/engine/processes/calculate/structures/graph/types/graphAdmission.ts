@@ -148,8 +148,6 @@ export interface GraphAdmission<T> {
   injectionRules?: Map<number, InjectionRule[]>;
   /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
   handlerOrder?: Map<number, HandlerOrder>;
-  /** The contract compiler admits direct conditional fields. */
-  contractGates?: boolean;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
   gatePrerequisites?: Map<number, number[]>;
   /** Whether some object or array of the form states a default, which its fields then inherit. */
