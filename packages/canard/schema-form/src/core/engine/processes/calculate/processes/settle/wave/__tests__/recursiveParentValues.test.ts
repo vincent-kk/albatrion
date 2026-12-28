@@ -5,6 +5,35 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 const number = { type: 'number' } as const;
 const formula = (derived: string) => ({ ...number, controls: { derived } });
 
+it('publishes an object whose only readers live in repeated property regions', () => {
+  const a = { $ref: '#/$defs/a' } as const;
+  const b = { $ref: '#/$defs/b' } as const;
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        m: { type: ['object', 'null'], properties: { v: number } },
+        t: b,
+      },
+      $defs: {
+        b: { type: ['object', 'null'], properties: { n: a } },
+        a: {
+          type: ['object', 'null'],
+          properties: { d: formula('(/m)?.v ?? 0'), n: b },
+        },
+      },
+    },
+    defaultValue: { m: { v: 1 }, t: { n: { n: { n: { n: null } } } } },
+  });
+  const values = () =>
+    ['/t/n/d', '/t/n/n/n/d'].map((path) => root.find(path)!.value);
+  expect(values()).toEqual([1, 1]);
+  root.find('/m/v')!.setValue(6);
+  expect(values()).toEqual([6, 6]);
+  root.find('/m')!.setValue(null);
+  expect(values()).toEqual([0, 0]);
+});
+
 it.each([false, true])(
   'uses every parent when the recursive property is first: %s',
   (first) => {
