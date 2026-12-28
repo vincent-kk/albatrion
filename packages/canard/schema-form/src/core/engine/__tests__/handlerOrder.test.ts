@@ -114,3 +114,26 @@ it('lets the place write last when both sides write one address', () => {
   });
   expect(root.outputValue).toEqual({ out: 2, field: { e: 5, f: 6 } });
 });
+
+it('reports handlers that throw by the rank of their declaration, then by address', () => {
+  const inject = () => {
+    throw new Error('refused');
+  };
+  const failing = { type: 'number', controls: { inject } };
+  const reported: unknown[] = [];
+  const open = () =>
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        $defs: { base: { type: 'object', ...declare(failing, 'b', 'd') } },
+        properties: { field: { ...REFERENCE, ...declare(failing, 'c', 'a') } },
+      } as AuthoredSchema,
+      defaultValue: { field: { a: 1, b: 1, c: 1, d: 1 } } as never,
+      errorReporter: {
+        hasConsumer: () => true,
+        report: ({ path }) => reported.push(path),
+      },
+    });
+  expect(open).toThrow('Multiple dispatch errors');
+  expect(reported.filter(Boolean)).toEqual(['/field/b', '/field/c', '/field/a', '/field/d']);
+});

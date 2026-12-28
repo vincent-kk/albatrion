@@ -1,4 +1,4 @@
-import { compareNumberLists } from '../compute/compareNumberLists';
+import { compareReferenceSettings } from './compareReferenceSettings';
 import type { ReferenceSettingPriority } from './referenceSettingPriority';
 
 /** A holder keeps its original slots among declarations from other holders. */
@@ -33,14 +33,16 @@ export function orderReferenceSettings<Entry>(
   let ordered: Entry[] | undefined;
   for (const group of groups?.values() ?? []) {
     if (group.length < 2) continue;
-    const sorted = group.slice().sort(({ priority: left }, { priority: right }) =>
-      compareNumberLists(left.rank, right.rank) ||
-      compareNumberLists(right.referenceDepths, left.referenceDepths),
-    );
+    const sorted = group
+      .slice()
+      .sort((left, right) =>
+        compareReferenceSettings(left.priority, right.priority),
+      );
     for (let index = 0; index < group.length; index++) {
       const source = sorted[index].index;
       const destination = group[index].index;
-      if (source !== destination) (ordered ??= authored.slice())[destination] = authored[source];
+      if (source !== destination)
+        (ordered ??= authored.slice())[destination] = authored[source];
     }
   }
   return ordered ?? authored;
