@@ -1,6 +1,7 @@
 import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
+import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readModelAnswers } from './fixtures/modelAnswers';
 
@@ -200,4 +201,16 @@ it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
     ),
     refused: REFUSED[origin] ?? {},
   });
+});
+
+it('shows every virtual group as the values of its members and the other fields as the model answers', () => {
+  const groups = Object.keys(DEFERRED['shared-virtual-group']!);
+  const answers = ANSWERS.filter(({ name }) => groups.includes(String(name)));
+  expect(answers.length).toBe(groups.length);
+  expect(
+    answers.flatMap((answer) => {
+      const difference = findGroupDifference(answer);
+      return difference ? [`${answer.name} ${difference}`] : [];
+    }),
+  ).toEqual([]);
 });
