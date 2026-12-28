@@ -119,7 +119,7 @@ export const collectDeclarations = (
   const priority =
     input.referencePriority ??
     (referenceTarget && Object.getOwnPropertyNames(schema).length > 1
-      ? { holder: input.schemaPath, rank: input.order, referenceDepth: 0 }
+      ? { holder: input.schemaPath, rank: input.order, referenceDepths: [0] }
       : undefined);
   const { declaration, fragment } = createDeclaration(
     context,
@@ -166,10 +166,7 @@ export const collectDeclarations = (
         gates,
         fragment,
         role: DECLARATION_ROLE_OVERLAY,
-        referencePriority: priority && {
-          ...priority,
-          referenceDepth: priority.referenceDepth + 1,
-        },
+        referencePriority: priority && followReference(priority),
       },
       path,
       stack,
@@ -220,3 +217,14 @@ export const collectDeclarations = (
   }
   return result;
 };
+
+/**
+ * Follow one reference without losing its enclosing owners.
+ * @param priority - Setting precedence at the use, with a slot for the current level.
+ * @returns The target's precedence at the same rank.
+ */
+function followReference(priority: NonNullable<SchemaInput['referencePriority']>) {
+  const referenceDepths = priority.referenceDepths.slice();
+  referenceDepths[referenceDepths.length - 1]++;
+  return { ...priority, referenceDepths };
+}

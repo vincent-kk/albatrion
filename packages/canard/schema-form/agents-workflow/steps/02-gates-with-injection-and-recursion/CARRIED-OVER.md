@@ -12,12 +12,67 @@
 - **`grantEntries`의 마지막 나누기는 `holdEntry`보다 앞이어야 할 수 있습니다.** 순서가 정하는 표시(`ownRecords`)는 규칙이 객체 전체를 쓸 때만 읽힙니다. 지금은 조건이 있는 폼에서 그런 쓰기를 거부하므로, 둘을 바꾸어도 폼 448개 가운데 달라지는 것이 없었습니다. 설계의 6번에서 순서를 지키는 시험을 더합니다. 03에서 객체 전체를 쓰는 계산식을 열 때도 같습니다.
 - **`inheritsSelectedGate`는 지금 열리는 폼으로만 확인했습니다.** "상속한 조건이 선택으로 정하는 조상에 적혀 있는가"를 묻습니다. 늘 거짓이면 값이 틀리고, 늘 참이면 값은 그대로입니다. 설계의 6번과 7번을 연 뒤에 다시 확인합니다.
 
-## 참조 양쪽에서 같은 자식에 적은 기본값
+## 참조 양쪽에서 같은 자식에 적은 설정
 
-대상 `D`가 `n`, `m` 순서로 자식을 선언하고 `m`에 기본값 2를 적습니다. `p`는 `D`를 참조하면서 `m`을 첫 자식으로 선언하고 기본값 3을 적습니다. 모델은 각 선언 안의 자식 순번을 비교해 순번이 큰 대상의 2를 쓰고, 엔진은 사용처의 3을 씁니다. 대상에서 `n`을 빼면 순번이 같아 양쪽 모두 3입니다. 참조 사용처의 설정이 우선한다는 결정이 양쪽에서 선언한 자식에도 적용되는지 정할 때까지 다음 다섯 폼을 정답표에서 뺍니다. 모두 첫 로드의 `/p/m`이 모델 2, 엔진 3입니다.
+대상 `D`가 `n`, `m` 순서로 자식을 선언하고 `m`에 기본값 2를 적습니다. `p`는 `D`를 참조하면서 `m`을 첫 자식으로 선언하고 기본값 3을 적습니다. 모델은 각 선언 안의 자식 순번을 비교해 순번이 큰 대상의 2를 씁니다. 엔진은 [참조 양쪽의 같은 자식 결정](../../behavior/DECISIONS.md)에 따라 사용처의 3을 씁니다. 대상에서 `n`을 빼면 순번이 같아 양쪽 모두 3입니다. 모델이 이 결정을 반영할 때까지 아래 폼을 정답표에서 뺍니다. 다음 여섯 폼은 첫 로드의 `/p/m`이 모델 2, 엔진 3입니다.
 
 - `overlay-02/review/hand/r120/plain`
 - `overlay-02/review/hand/r120/unrelated-piece`
 - `overlay-02/review/hand/r120/same-type`
 - `overlay-02/review/hand/r120/loaded`
 - `overlay-02/review/drawn/refs/120`
+- `ref-order/child`
+
+`ref-order/child-piece`는 사용처의 `m`에 `allOf: [{ default: 8 }]`도 있습니다. 첫 로드의 `/p/m`은 모델 2, 엔진 8입니다.
+
+아래 폼도 같은 자식 앞에 다른 속성을 둔 위치만으로 순위가 달라집니다. `target-later`는 대상에서, `place-later`는 사용처에서 `f` 앞에 `k`가 있습니다. 첫 로드에서 처음 달라지는 값을 적었습니다. `output`은 폼 전체의 출력입니다.
+
+| 위치 | 모델 | 엔진 | 폼 |
+| --- | --- | --- | --- |
+| `/o/f` | `1` | `2` | `ref-order/both/default/target-later`, `ref-order/chain-two/default/target-later`, `ref-order/inside/default/target-later`, `ref-order/inside-two/default/target-later`, `ref-order/both/controls.default/target-later`, `ref-order/chain-two/controls.default/target-later`, `ref-order/inside/controls.default/target-later`, `ref-order/inside-two/controls.default/target-later` |
+| `/o/f` | `5` | `8` | `ref-order/target-piece/default/place-later` |
+| `/o/f` | `7` | `8` | `ref-order/both-pieces/default/target-later` |
+| `/o/f` | `1` | `8` | `ref-order/second-piece/default/target-later` |
+| `/o/f` | `1` | `3` | `ref-order/chain-three/default/target-later`, `ref-order/chain-three/controls.default/target-later` |
+| `/o/f` | `1` | `5` | `ref-order/chain-place/default/target-later`, `ref-order/place-ref-own/default/target-later`, `ref-order/chain-place/controls.default/target-later`, `ref-order/place-ref-own/controls.default/target-later` |
+| `/o/f` | `2` | `3` | `ref-order/inside-both/default/target-later`, `ref-order/inside-both/controls.default/target-later`, `ref-order/both/derived/target-later`, `ref-order/chain-two/derived/target-later`, `ref-order/inside/derived/target-later`, `ref-order/inside-two/derived/target-later` |
+| `/o/f` | `1` | `7` | `ref-order/inside-piece/default/target-later` |
+| `/o/f` | `7` | `2` | `ref-order/piece-inside/default/target-later` |
+| `/o/f` | `6` | `9` | `ref-order/target-piece/derived/place-later` |
+| `/o/f` | `8` | `9` | `ref-order/both-pieces/derived/target-later` |
+| `/o/f` | `2` | `9` | `ref-order/second-piece/derived/target-later` |
+| `/o/f` | `2` | `4` | `ref-order/chain-three/derived/target-later` |
+| `/o/f` | `2` | `6` | `ref-order/chain-place/derived/target-later`, `ref-order/place-ref-own/derived/target-later` |
+| `/o/f` | `3` | `4` | `ref-order/inside-both/derived/target-later` |
+| `/o/f` | `2` | `8` | `ref-order/inside-piece/derived/target-later` |
+| `/o/f` | `8` | `3` | `ref-order/piece-inside/derived/target-later` |
+| `output` | `{}` | `{"o":{"f":""}}` | `ref-order/both/omitEmpty/target-later`, `ref-order/target-piece/omitEmpty/place-later`, `ref-order/both-pieces/omitEmpty/target-later`, `ref-order/second-piece/omitEmpty/target-later`, `ref-order/chain-two/omitEmpty/target-later`, `ref-order/inside/omitEmpty/target-later`, `ref-order/inside-two/omitEmpty/target-later`, `ref-order/piece-inside/omitEmpty/target-later` |
+| `output` | `{"o":{"f":""}}` | `{}` | `ref-order/inside-both/omitEmpty/target-later` |
+| `output` | `{"o":{"f":["a"]}}` | `{"o":{"f":["a",""]}}` | `ref-order/both/omitTrailingEmpty/target-later`, `ref-order/target-piece/omitTrailingEmpty/place-later`, `ref-order/both-pieces/omitTrailingEmpty/target-later`, `ref-order/second-piece/omitTrailingEmpty/target-later`, `ref-order/chain-two/omitTrailingEmpty/target-later`, `ref-order/inside/omitTrailingEmpty/target-later`, `ref-order/inside-two/omitTrailingEmpty/target-later`, `ref-order/piece-inside/omitTrailingEmpty/target-later` |
+| `output` | `{"o":{"f":["a",""]}}` | `{"o":{"f":["a"]}}` | `ref-order/inside-both/omitTrailingEmpty/target-later` |
+| `/out` | `1` | `2` | `ref-order/inside/inject/target-later`, `ref-order/inside-two/inject/target-later` |
+| `/out` | `2` | `3` | `ref-order/inside-both/inject/target-later` |
+| `/out` | `1` | `5` | `ref-order/place-ref-own/inject/target-later` |
+
+검토 자료 `review-presentation/forms.answers.jsonl`에도 같은 차이가 있습니다. 처음 값이 달라지는 입력과 위치입니다.
+
+| 폼 | 입력 | 위치 | 모델 | 엔진 |
+| --- | --- | --- | --- | --- |
+| `F as B, a plain default in the target too` | 로드 | `/o/f` | 3 | 8 |
+| `n before m` | 로드 | `/p/m` | 2 | 3 |
+| `recursion-settings 6` | 로드 | `/t/x` | 7 | 6 |
+| `recursion-settings 9` | 로드 | `/t/x` | 5 | 7 |
+| `recursion-settings 38` | 로드 | `/t/x` | 8 | 4 |
+| `recursion-settings 41` | 로드 | `/t/x` | 5 | 3 |
+| `recursion-settings 42` | 첫 입력 | `/t/x` | 3 | 5 |
+| `recursion-settings 49` | 로드 | `/t/kids/0/x` | 6 | 4 |
+| `recursion-settings 50` | 두 번째 입력 | `/t/x` | 6 | 11 |
+| `recursion-settings 54` | 로드 | `/t/next/next/x` | 6 | 7 |
+| `recursion-settings 64` | 로드 | `/t/kids/0/x` | 9 | 3 |
+| `recursion-settings 73` | 로드 | `/t/kids/0/kids/0/x` | 6 | 7 |
+| `recursion-settings 81` | 로드 | `/t/x` | 8 | 5 |
+| `recursion-settings 85` | 로드 | `/t/kids/0/x` | 1 | 8 |
+| `recursion-settings 89` | 로드 | `/t/x` | 8 | 4 |
+| `recursion-settings 102` | 로드 | `/t/x` | 2 | 1 |
+| `recursion-settings 108` | 첫 입력 | `/t/x` | 9 | 2 |
+| `recursion-settings 111` | 로드 | `/t/x` | 1 | 4 |
