@@ -6,12 +6,25 @@ import {
   mountFieldNode,
 } from '@/schema-form/core/surface';
 
+import type * as finding from '../../../../structures/state/utils/address/findLiveChild';
 import type * as installing from '../../utils/install/installAt';
 import type * as comparing from '../utils/install/installProposal/countChangedNames';
 import type * as folding from '../utils/install/proposal/foldWrite';
 
 /** How often each part of the fold ran. */
-const calls = vi.hoisted(() => ({ fold: 0, compare: 0, install: 0 }));
+const calls = vi.hoisted(() => ({ fold: 0, compare: 0, install: 0, find: 0 }));
+vi.mock(
+  '../../../../structures/state/utils/address/findLiveChild',
+  async (load) => {
+    const { findLiveChild } = await load<typeof finding>();
+    return {
+      findLiveChild: (...call: Parameters<typeof findLiveChild>) => {
+        calls.find++;
+        return findLiveChild(...call);
+      },
+    };
+  },
+);
 vi.mock('../utils/install/proposal/foldWrite', async (load) => {
   const { foldWrite } = await load<typeof folding>();
   return {
@@ -47,7 +60,7 @@ const open = (schema: object, initial: object) => {
     defaultValue: initial,
   }) as unknown as FieldNode;
   mountFieldNode(root);
-  Object.assign(calls, { fold: 0, compare: 0, install: 0 });
+  Object.assign(calls, { fold: 0, compare: 0, install: 0, find: 0 });
   return root;
 };
 /** A field whose handler returns the entries while it is 1. */
@@ -56,6 +69,21 @@ const at1 = (entries: unknown) => ({
   controls: {
     inject: (value: unknown) => (value === 1 ? entries : undefined),
   },
+});
+
+it('looks up no field beside the written one when the objects around it are missing', () => {
+  const counts = [3, 30].map((width) => {
+    const wide = Object.fromEntries(
+      Array.from({ length: width }, (_, index) => ['f' + index, number]),
+    );
+    const inside = { type: 'object', properties: wide };
+    const o = { type: 'object', properties: { ...wide, inside } };
+    const root = open({ properties: { s: at1({ '/o/inside/f0': 5 }), o } }, {});
+    root.find('/s')!.setValue(1);
+    expect(root.find('/o')!.value).toEqual({ inside: { f0: 5 } });
+    return calls.find;
+  });
+  expect(counts[1]).toBe(counts[0]);
 });
 
 it('compares only the entries that no later one replaced', () => {

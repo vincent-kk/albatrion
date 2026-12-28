@@ -5,7 +5,7 @@ import {
   NUMBER,
   mount,
 } from '../../../operate/utils/__tests__/fixtures/drawnInputs';
-import { copyOwnRecord } from '../copyOwnRecord';
+import { copyOwnKeys } from '../copyOwnKeys';
 
 /** A record that is not divided yet still has the values of the fields, which are no keys of the object. */
 it.each([
@@ -23,7 +23,7 @@ it.each([
   const record = { a: 1, t: 2 };
   state.stored[state.slot[0]] = record;
   if (isDivided) state.ownRecords.add(record);
-  const copy = copyOwnRecord(state, 0);
+  const copy = copyOwnKeys(state, 0);
   expect(copy).toEqual(own);
   expect(copy).not.toBe(record);
 });

@@ -9,7 +9,7 @@ import { readOwnKeys } from './readOwnKeys';
  * @param id - The object, whose record is the parked one while it is hidden.
  * @returns The copy, to be changed by the caller.
  */
-export function copyOwnRecord(
+export function copyOwnKeys(
   state: State,
   id: number,
 ): Record<string, unknown> {

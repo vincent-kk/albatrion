@@ -1,4 +1,3 @@
-import { hasHandlers } from '../../../../structures/graph/utils/hasHandlers';
 import type { State } from '../../../../structures/state/types/state';
 import { enqueue } from '../queue/enqueue';
 
@@ -22,7 +21,7 @@ export function notifyItems(
   before?: readonly number[],
 ): void {
   state.itemsAt[array] = state.operation;
-  if (hasHandlers(state.graph)) state.injections?.dirty.add(array);
+  state.injections?.dirty?.add(array);
   state.injections?.arrays.add(array);
   if (state.graph.hasRecursiveLayout && state.extReaders[array])
     for (const occurrence of state.extReaders[array])

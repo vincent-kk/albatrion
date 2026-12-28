@@ -48,8 +48,8 @@ export interface InjectionWrite {
 export interface InjectionState {
   /** Property lifetimes that gained a region in this settlement. */
   regions: Set<number> | undefined;
-  /** Fields whose output could differ from the last root projection. */
-  readonly dirty: Set<number>;
+  /** Fields whose output could differ from the last root projection; undefined where no handler reads one. */
+  readonly dirty: Set<number> | undefined;
   /** Latest projected outputs, indexed by reached occurrence. */
   readonly output: Map<number, unknown>;
   /** Arrays whose membership an automatic write changed. */

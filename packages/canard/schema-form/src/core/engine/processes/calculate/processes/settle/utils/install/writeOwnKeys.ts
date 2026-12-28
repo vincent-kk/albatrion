@@ -1,7 +1,7 @@
 import { setDataProperty } from '@winglet/common-utils/object';
 
 import type { State } from '../../../../structures/state/types/state';
-import { copyOwnRecord } from './copyOwnRecord';
+import { copyOwnKeys } from './copyOwnKeys';
 import { createContainers } from './createContainers';
 import { setObjectSource } from './setObjectSource';
 
@@ -18,7 +18,7 @@ export function writeOwnKeys(
   changes: readonly (readonly [key: string, value: unknown])[],
 ): void {
   createContainers(state, id);
-  const record = copyOwnRecord(state, id);
+  const record = copyOwnKeys(state, id);
   for (const [key, value] of changes)
     if (value === undefined) delete record[key];
     else setDataProperty(record, key, value);
