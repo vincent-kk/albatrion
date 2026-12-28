@@ -1,7 +1,7 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueue } from '../../../utils/queue/enqueue';
-import { relive } from '../structure/relive';
+import { type LayoutStep, relive } from '../structure/relive';
 import { settleFlips } from '../structure/settleFlips';
 
 /**
@@ -23,10 +23,10 @@ export function pickInitialTwin(state: State, id: number): number | undefined {
     enqueue(state, selector);
   }
   const { field } = plan.loading;
-  const flips: number[] = [];
+  const step: LayoutStep = { isInput: true, flips: [] };
   for (const local of plan.twins)
     if (local !== field && state.live[map[local]])
-      relive(state, map[local], flips);
-  settleFlips(state, flips);
+      relive(state, map[local], step);
+  settleFlips(state, step.flips);
   return field < 0 ? undefined : map[field];
 }

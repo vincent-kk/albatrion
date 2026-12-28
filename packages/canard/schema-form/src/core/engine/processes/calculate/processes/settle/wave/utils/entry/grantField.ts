@@ -1,9 +1,13 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import {
+  OBJECT,
+  VIRTUAL,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
+import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
@@ -13,6 +17,8 @@ import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
+import { isReservedInStep } from './isReservedInStep';
+import { keepPortion } from './keepPortion';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
 
@@ -55,7 +61,11 @@ export function grantField(
       journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
-      if (written) value = written.value;
+      if (written)
+        value =
+          isInput || !isObject
+            ? written.value
+            : keepOwnKeys(state, id, written.value, isReservedInStep);
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))
@@ -68,5 +78,15 @@ export function grantField(
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
+  if (!isClaimed && state.graph.contractGates) keepHiddenPortions(state, id);
   return isClaimed;
+}
+/** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
+function keepHiddenPortions(state: State, id: number): void {
+  const map = state.instanceMap[id];
+  for (const [first] of state.template[id].childByKey[
+    state.local[id]
+  ]!.values())
+    if (state.kind[map[first]] !== VIRTUAL && findLiveTwin(state, map[first]) < 0)
+      keepPortion(state, map[first]);
 }

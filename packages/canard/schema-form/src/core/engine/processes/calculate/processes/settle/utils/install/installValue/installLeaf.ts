@@ -7,9 +7,10 @@ import { setLeaf } from '../../cells/setLeaf';
 import { setStored } from '../../cells/setStored';
 
 /**
- * Install a value into a live leaf's stored source; its reading follows the source.
+ * Install a value into the stored source of a leaf that shows, or of a row that appears with the next layout step; its
+ * reading follows the source.
  * @param state - The state; journals and writes the stored source and the reading.
- * @param id - A live leaf occurrence.
+ * @param id - The leaf occurrence.
  * @param value - The source; undefined clears it.
  */
 export function installLeaf(state: State, id: number, value: unknown): void {

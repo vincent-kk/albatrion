@@ -2,6 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { publishWave } from '../publish/publishWave';
 import { queueUnreached } from '../structure/queueUnreached';
 import { grantEntries } from './grantEntries';
+import { settleSevered } from './settleSevered';
 
 /**
  * Supply the fields that appeared in a layout step and publish the result.
@@ -10,7 +11,8 @@ import { grantEntries } from './grantEntries';
  */
 export function completeWave(state: State, isInput: boolean): void {
   grantEntries(state, isInput);
-  // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
+  if (state.work.severed.size > 0) settleSevered(state);
+  // What is left was written to a field that stays hidden in an object that goes on, so the field does not take it.
   if (state.work.parked.size > 0) state.work.parked.clear();
   // The rules of a row without a value observe the form in the wave to come, and the step after it ends the row.
   for (const array of state.work.overlong) state.work.layoutQueue.add(array);

@@ -107,3 +107,29 @@ it('asks the handler of a row that a piece no longer cuts off the end', () => {
   root.find('/l/2')!.setValue('c');
   expect(inject.mock.calls.map(([value]) => value)).toEqual(['', 'c']);
 });
+
+/** The Lean model asks the handler, which sees no value: the two types share none. */
+it('runs the handler of a declaration whose type is not the one the field shows', () => {
+  const inject = vi.fn();
+  const root = open(
+    {
+      properties: { on: number },
+      allOf: [
+        {
+          controls: { active: '/on !== 2' },
+          properties: { x: { ...number, controls: { inject } } },
+        },
+        { controls: { active: '/on !== 0' }, properties: { x: text } },
+      ],
+    },
+    { on: 2, x: 3 },
+  );
+  expect(root.find('/x')!.value).toBe('3');
+  expect(inject).not.toHaveBeenCalled();
+  // The handler forgets what it saw each time its declaration ends, also while the other type shows.
+  for (const times of [1, 2]) {
+    expect(() => root.find('/on')!.setValue(1)).toThrow('conflict');
+    expect(inject.mock.calls).toEqual(Array(times).fill([undefined, expect.anything()]));
+    root.find('/on')!.setValue(2);
+  }
+});

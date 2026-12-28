@@ -17,14 +17,17 @@ export function observeEnd(
   list: number,
   read: Map<number, boolean>,
 ): void {
-  if (!trimsOutput(state, list)) return;
-  publishUnseen(state, list, read);
   const { ends } = state.injections!;
+  const isTrimmed = trimsOutput(state, list);
+  // Every row shows, as it did.
+  if (!isTrimmed && !ends.has(list)) return;
+  publishUnseen(state, list, read);
   const former = state.formerOutputs.get(list);
+  const before =
+    ends.get(list) ?? (former && readEndBefore(state, list, former));
   // Nobody repaired the list, so it shows what it did.
-  if (former === undefined) return;
-  const before = ends.get(list) ?? readEndBefore(state, list, former);
-  const after = readEnd(state, list, state.solved[list]);
+  if (before === undefined) return;
+  const after = isTrimmed ? readEnd(state, list, state.solved[list]) : Infinity;
   ends.set(list, after);
   const items = state.items[list]!;
   const last = Math.min(Math.max(before, after), items.length);

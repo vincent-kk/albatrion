@@ -40,7 +40,7 @@ export function settleWaves(state: State): void {
       publishWave(state);
       evaluateStructure(state);
     }
-    followLayout(state);
+    followLayout(state, false);
     overtime?.noteRows();
     completeWave(state, false);
   }

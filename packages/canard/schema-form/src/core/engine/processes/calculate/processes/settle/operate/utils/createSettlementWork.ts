@@ -27,6 +27,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     entering: new OccurrenceList(),
     carried: new Set(),
     parked: new Map(),
+    severed: new OccurrenceList(),
     loaded: new OccurrenceList(),
     rows: new OccurrenceList(),
     arrivals: new OccurrenceMap(),

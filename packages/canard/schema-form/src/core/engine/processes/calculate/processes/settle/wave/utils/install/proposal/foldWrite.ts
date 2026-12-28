@@ -2,6 +2,7 @@ import type { InjectionWrite } from '../../../../../../structures/state/types/in
 import type { State } from '../../../../../../structures/state/types/state';
 import type { Proposal } from '../../../types/proposal';
 import { editWithin } from './editWithin';
+import { markFreshBelow } from './markFreshBelow';
 import { stepInto } from './stepInto';
 
 /**
@@ -32,9 +33,10 @@ export function foldWrite(
     depth++;
   }
   const below = names.slice(depth);
-  if (below.length === 0)
+  if (below.length === 0) {
+    markFreshBelow(proposal.fresh, node, value);
     node.edit = { form: 'whole', value, isOwnResult: write === undefined };
-  else if (!editWithin(proposal.copies, node, below, value)) return false;
+  } else if (!editWithin(proposal, node, below, value)) return false;
   if (write) node.writes.push({ names: below, write });
   return true;
 }

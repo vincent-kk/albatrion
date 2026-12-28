@@ -4,6 +4,7 @@ import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKi
 import type { State } from '../../../../../../structures/state/types/state';
 import { isDeepSame } from '../../../../../../structures/state/utils/values/isDeepSame';
 import type { NodeEdit, ProposedNode, Touches } from '../../../types/proposal';
+import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { joinHeld } from '../joinHeld';
 import { noteTouches } from './noteTouches';
 
@@ -25,10 +26,7 @@ export function settleOwnValue(
 ): { readonly value: unknown } | undefined {
   const { id, name } = node;
   const slot = state.slot[id];
-  const brought =
-    state.heldAt[slot] === state.operation
-      ? getOwnProperty(state.work.heldRecords.get(slot) ?? {}, name)
-      : undefined;
+  const brought = getOwnProperty(Object(readHeldRecord(state, slot)), name);
   const value = joinHeld(brought, edit.value);
   const isTouched = noteTouches(state, node, value, touched, isInMade);
   if (isTouched) return { value };

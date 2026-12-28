@@ -6,19 +6,19 @@ import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
 import { clearHiddenChildren } from '../clearHiddenChildren';
 import { isShownName } from '../isShownName';
 import { keepOwnKeys } from '../keepOwnKeys';
 import { parkValue } from '../parkValue';
 import { receiveObject } from '../receiveObject';
 import { setObjectSource } from '../setObjectSource';
+import { takesProposal } from '../takesProposal';
 
 /**
  * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
  * hidden child stays with the object like any undeclared key, and is parked for the case that the child appears now. An
  * object that arrives where none was is stored as a whole (`receiveObject`). A value that is no object takes the
- * originals of hidden children with it.
+ * originals of hidden children with it. What a rule gives a name that no field takes stays with the object.
  * @param state - The working state and operation journal.
  * @param id - The live target object.
  * @param value - Its incoming source.
@@ -33,17 +33,20 @@ export function installObjectValue(
   const at = state.slot[id];
   const declared = state.template[id].childByKey[state.local[id]]!;
   const isRecord = isPlainObject(value);
+  // A rule proposes to the form a wave already shows, and what its hidden fields keep stands until the step has granted
+  // the fields that appear (`settleSevered`).
+  const isRule = writer === 'rule';
   const isReceived =
-    isRecord && !isPlainObject(state.stored[at]);
-  const belongsToField = writer === 'input' ? isShownName : isReservedName;
+    !isRule && isRecord && !isPlainObject(state.stored[at]);
+  const belongsToField = writer === 'input' ? isShownName : takesProposal;
   const record = isRecord ? value : EMPTY;
   if (isReceived) receiveObject(state, id, value, belongsToField);
   else
     setObjectSource(state, id, keepOwnKeys(state, id, value, belongsToField));
-  // Only an input is first read through the place it reaches: a rule proposes to the form a wave already shows.
+  // Only an input is first read through the place it reaches.
   const isInput = isReceived && writer === 'input';
   if (isInput) state.work.arrivals.set(id, id);
-  if (!isRecord) clearHiddenChildren(state, id);
+  if (!isRecord && !isRule) clearHiddenChildren(state, id);
   const map = state.instanceMap[id];
   for (const [name, list] of declared) {
     const first = map[list[0]];
@@ -51,6 +54,11 @@ export function installObjectValue(
     const live = findLiveChild(state, id, name);
     const portion = getOwnProperty(record, name);
     if (live >= 0) state.installValue[live](state, live, portion, writer);
-    else if (isRecord && !isInput) parkValue(state, first, portion);
+    else if (
+      isRecord &&
+      !isInput &&
+      (!isRule || belongsToField(state, first))
+    )
+      parkValue(state, first, portion, writer);
   }
 }
