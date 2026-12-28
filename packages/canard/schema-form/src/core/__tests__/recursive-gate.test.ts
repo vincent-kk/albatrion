@@ -73,12 +73,14 @@ describe('if/then/else gates inside a recursive $ref (211C-01 B)', () => {
     expect(root.outputValue).toEqual(three);
   });
 
-  it('opens an empty children list when a deep file becomes a folder and sizes the top when it becomes a file', () => {
+  it('opens an unset children list when a deep file becomes a folder and sizes the top when it becomes a file', () => {
     const root = mountTree(three);
     const deep = root.find(`${ROOT}/children/0/children/0`)!;
     deep.find('kind')!.setValue('folder');
     expect(shape(deep)).toEqual(['kind', 'children']);
-    expect(deep.find('children')!.value).toEqual([]);
+    const children = deep.find('children')!;
+    expect(children.value).toBeUndefined();
+    expect(shape(children)).toEqual([]);
     const top = root.find(ROOT)!;
     top.find('kind')!.setValue('file');
     expect(shape(top)).toEqual(['kind', 'size']);

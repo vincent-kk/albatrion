@@ -15,7 +15,7 @@ it.each([
   [
     'requirements/recursive-child-whose-default-opens-the-next-child',
     {
-      budget: 'default',
+      budget: 'structure',
       thrown: ['load ' + FormErrorCode.BudgetExceeded],
     },
   ],

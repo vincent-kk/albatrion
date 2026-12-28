@@ -132,6 +132,9 @@ export const intermediateEffectEntries: readonly RequirementEntry[] = [
       modes: ['sequential'],
       state: 'expected',
       expected: { log: ['go'], 'value /t': 'final', 'value /y': null },
+      decided: {
+        sequential: { log: ['go'], 'value /t': 'mid', 'value /y': null },
+      },
     },
   },
   {

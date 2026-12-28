@@ -1,7 +1,7 @@
 import type { Report } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import { appendOperationReports } from './appendOperationReports';
 import { collectBudgetReport } from './collectBudgetReport';
+import { collectOperationReports } from './collectOperationReports';
 import { orderGateReports } from './collectOutcome/orderGateReports';
 
 /**
@@ -17,7 +17,8 @@ export function collectDiscardedReports(
   return [
     ...orderGateReports(
       engineState,
-      appendOperationReports(engineState, state),
+      state,
+      collectOperationReports(engineState, state),
     ),
     collectBudgetReport(state),
   ];

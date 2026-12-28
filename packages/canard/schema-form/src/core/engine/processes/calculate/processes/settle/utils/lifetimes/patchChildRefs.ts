@@ -6,6 +6,7 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 import type { State } from '../../../../structures/state/types/state';
 import { readChildPosition } from '../../../../structures/state/utils/address/readChildPosition';
 import { resolveLiveItem } from '../../../../structures/state/utils/selections/resolveLiveItem';
+import { findPlace } from './findPlace';
 
 /**
  * Replace the changed places in the previous child layout.
@@ -23,7 +24,7 @@ export function patchChildRefs(engineState: EngineState, state: State, parent: n
     readChildPosition(state, state.slot[engineState.idOf.get(ref)!]);
   for (const slot of places) {
     const position = readChildPosition(state, slot);
-    const index = lowerBound(refs, readPosition, position);
+    const index = findPlace(refs, readPosition, position);
     const ref = refs[index];
     const before = ref !== undefined && readPosition(ref) === position ? ref : undefined;
     const child = resolveLiveItem(state, slot);
@@ -38,15 +39,4 @@ export function patchChildRefs(engineState: EngineState, state: State, parent: n
   const next = Object.freeze(refs);
   childRefEdits.set(next, { edits, readPosition });
   return next;
-}
-
-/** Locate the next address in the immutable layout's ordering. */
-function lowerBound(refs: readonly OccurrenceRef[], readPosition: (ref: OccurrenceRef) => number, position: number): number {
-  let lo = 0, hi = refs.length;
-  while (lo < hi) {
-    const middle = (lo + hi) >>> 1;
-    if (readPosition(refs[middle]) < position) lo = middle + 1;
-    else hi = middle;
-  }
-  return lo;
 }

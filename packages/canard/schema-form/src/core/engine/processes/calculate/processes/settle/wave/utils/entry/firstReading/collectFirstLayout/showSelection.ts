@@ -5,7 +5,6 @@ import { collectOffered } from '../collectOffered';
 import type { Layout } from '../listFirstLayout';
 import { readFormerLayout } from '../readFormerLayout';
 import type { Arrival } from '../types/arrival';
-import { findFormer } from './findFormer';
 
 /**
  * Show the declarations selected at an address: the former ones where a field stood, else those its parent offers
@@ -26,8 +25,8 @@ export function showSelection(
   layout: Layout,
 ): void {
   if (plan.occurrence < 0) return;
-  const id = state.instanceMap[arrival.root][plan.occurrence];
-  const former = findFormer(state, arrival, plan.occurrence);
+  const id = arrival.map[plan.occurrence];
+  const former = arrival.former?.[plan.occurrence];
   if (stood && former !== undefined)
     return void layout.set(id, readFormerLayout(state, former));
   const { key, applied } = collectOffered(state, id, plan, decide);

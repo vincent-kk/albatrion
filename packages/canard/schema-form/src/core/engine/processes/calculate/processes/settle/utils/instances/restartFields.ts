@@ -32,7 +32,9 @@ export function restartFields(state: State, id: number): void {
       if (field < 0) enterRow(state, item);
       else restartFields(state, field);
     }
-  const map = state.instanceMap[id];
-  for (const child of state.template[id].children[state.local[id]])
+  const map = state.contentMap[id];
+  for (const child of state.contentTemplate[id].children[
+    state.contentLocal[id]
+  ])
     restartFields(state, map[child]);
 }

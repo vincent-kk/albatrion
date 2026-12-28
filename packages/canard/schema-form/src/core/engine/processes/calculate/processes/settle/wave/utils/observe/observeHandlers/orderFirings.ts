@@ -5,7 +5,7 @@ import type { HandlerFiring } from '../../../types/handlerFiring';
 import { readHandlerPlaces } from './readHandlerPlaces';
 
 /**
- * Order the handlers of one wave: by the authored rank of the declaration, then by the item positions of the field from
+ * Order the handlers of one wave: by the rank of the declaration at its place, then by the item positions of the field from
  * the outermost array inwards, then by the place of the field among the handlers of one rank. The order decides which of
  * several writes to one address wins.
  * @param state - The state at the start of the wave.
@@ -26,7 +26,7 @@ export function orderFirings(
   }));
   keyed.sort(
     (left, right) =>
-      left.each.rule.rank - right.each.rule.rank ||
+      compareNumberLists(left.each.rank, right.each.rank) ||
       compareNumberLists(left.positions, right.positions) ||
       compareNumberLists(left.places, right.places),
   );

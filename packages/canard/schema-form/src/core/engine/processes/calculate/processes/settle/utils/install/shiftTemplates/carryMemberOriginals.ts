@@ -9,20 +9,20 @@ import type { State } from '../../../../../structures/state/types/state';
  * @param entering - Its occurrence under the destination template.
  */
 export function carryMemberOriginals(state: State, previous: number, entering: number): void {
-  const old = state.template[previous];
-  const next = state.template[entering];
-  const from = state.local[previous];
-  const to = state.local[entering];
+  const old = state.contentTemplate[previous];
+  const next = state.contentTemplate[entering];
+  const from = state.contentLocal[previous];
+  const to = state.contentLocal[entering];
   state.original[entering] = state.original[previous];
-  if (old.ntype[from] !== next.ntype[to]) return;
+  if (state.template[previous].ntype[state.local[previous]] !== state.template[entering].ntype[state.local[entering]]) return;
   if (state.kind[entering] === ARRAY) {
     const before = state.items[previous]!;
     const after = state.items[entering]!;
     const limit = Math.min(state.members[previous], state.members[entering]);
     for (let index = 0; index < limit; index++) carryMemberOriginals(state, before[index], after[index]);
   } else if (state.kind[entering] === OBJECT) {
-    const before = state.instanceMap[previous];
-    const after = state.instanceMap[entering];
+    const before = state.contentMap[previous];
+    const after = state.contentMap[entering];
     for (const child of next.children[to]) {
       const oldChild = old.childByKey[from]!.get(next.key[child])?.[0];
       if (oldChild !== undefined) carryMemberOriginals(state, before[oldChild], after[child]);

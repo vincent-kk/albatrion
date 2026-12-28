@@ -2,11 +2,11 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 import { mayTrim } from '../../mayTrim';
 
 /**
- * Index only branches that can reach an attached occurrence through a projected mask.
- * @param root - The observing layout.
+ * Index only branches that can reach an attached occurrence through a projected mask. A template can be used by one
+ * compiled after it, so the search goes on until nothing is added.
  * @param graphs - Completed templates in outermost-first order.
  */
-export function markInjectionReach(root: Graph, graphs: Iterable<Graph>): void {
+export function markInjectionReach(graphs: Iterable<Graph>): void {
   const layout = [...graphs].reverse();
   if (!layout.some(hasTrimmedList)) return;
   let grew: boolean;
@@ -20,7 +20,7 @@ export function markInjectionReach(root: Graph, graphs: Iterable<Graph>): void {
         grew = true;
       }
     }
-  } while (grew && root.hasRecursiveLayout);
+  } while (grew);
 }
 
 /** A subscription at the field or below any of its declared routes. */

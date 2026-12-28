@@ -6,8 +6,8 @@ import type {
   TwinColumn,
 } from '../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../structures/state/types/state';
+import { OUTPUT_COLUMNS } from '../../../constants/outputColumns';
 import { isSamePlace } from '../isSamePlace';
-import { readOutputColumn } from '../readOutputColumn';
 import { setPlace } from '../setPlace';
 
 /**
@@ -27,7 +27,7 @@ export function patchTwin(
   column: TwinColumn,
   former?: FormerOutput,
 ): boolean {
-  const outputs = readOutputColumn(state, column);
+  const outputs = state[OUTPUT_COLUMNS[column]];
   let isChanged = false;
   for (const child of children) {
     const place = isArray(twin)

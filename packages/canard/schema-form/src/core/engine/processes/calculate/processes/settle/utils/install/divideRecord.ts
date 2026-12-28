@@ -26,9 +26,9 @@ export function divideRecord(
   setObjectSource(state, id, keepOwnKeys(state, id, source, isReserved));
   // The output showed every name while the record was whole, and a field that cannot read its portion changes nothing.
   if (wasWhole && state.live[id]) markChanged(state, id);
-  const map = state.instanceMap[id];
-  for (const [name, [first]] of state.template[id].childByKey[
-    state.local[id]
+  const map = state.contentMap[id];
+  for (const [name, [first]] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!) {
     const child = map[first];
     if (

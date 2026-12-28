@@ -64,8 +64,11 @@ function enter(
   const names = types
     .filter((id) => id !== list)
     .flatMap((id) => [
-      state.template[id]!.childByKey[state.local[id]!]?.get(String(step))?.[0],
+      ...(
+        state.contentTemplate[id].childByKey[state.contentLocal[id]]
+          ?.get(String(step))
+          ?.slice(0, 1) ?? []
+      ).map((local) => state.contentMap[id][local]!),
     ]);
-  const local = names.find((name) => name !== undefined);
-  return local === undefined ? undefined : map[local];
+  return names[0];
 }

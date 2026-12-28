@@ -24,8 +24,8 @@ export interface InputRecord {
   refusedWrites: Extract<Report, { kind: 'writeRefused' }>[] | undefined;
   /** What handlers and other automatic writes note, from the start of the operation in a form that needs it. */
   injections: InjectionState | undefined;
-  /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays; undefined in a form without conditions. */
-  readonly readingCandidates: Set<number> | undefined;
+  /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays. */
+  readonly readingCandidates: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */
   selectedFailures: Map<number, Map<ExpressionInput, unknown>> | undefined;
   /** Latest cause of each formula or flag that threw and has not returned since, keyed by occurrence. */
@@ -49,10 +49,11 @@ export interface InputRecord {
   readonly work: SettlementWork;
   /** The position cells whose way has to be followed again: new ones, and those a list told of another row. The flush empties it. */
   readonly rebinds: Set<number>;
-  /** Fields whose liveness flipped. */
+  /**
+   * The fields and groups whose liveness the input changed, those of ended rows included, once each in the order of the
+   * first change: a field that appears stands after its parent. The lifetimes of the operation are settled from it (`settleLifetimes`).
+   */
   readonly flipped: number[];
-  /** The flipped fields once the operation has closed, an outer one first; undefined in a form whose layout is fixed. */
-  committedFlips: readonly number[] | undefined;
   /** Instances the operation retired, freed at its commit. */
   readonly retiredNow: [Graph, number][];
   /** Occurrences listed for the commit's rebuild and notification. */

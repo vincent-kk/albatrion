@@ -54,17 +54,13 @@ it('does not bring a retired candidate into a newly grown array position', () =>
   const old = root.find('/o/list/0')!;
   root.find('/kind')!.setValue('text');
   root.find('/kind')!.setValue('number');
-  expect(root.find('/o/list/0')!.value).toBeUndefined();
+  // The row keeps its source and reads it as the type that applies.
+  expect(root.find('/o/list/0')!.value).toBe(7);
   root.find('/kind')!.setValue('text');
   root.find('/start')!.setValue(true);
-  expect(root.inactiveValues).toContainEqual({
-    path: '/o/list',
-    value: ['latest'],
-  });
-  expect(root.inactiveValues).not.toContainEqual({
-    path: '/o/list/0',
-    value: 7,
-  });
+  expect(root.inactiveValues).toEqual([
+    { path: '/o', value: { z: 'middle', list: ['latest'] } },
+  ]);
   root.setValue({ on: true, kind: 'number' }, WriteOption.Merge);
   expect(root.find('/o/list/0')!.source).toBe('latest');
   expect(root.find('/o/list/0')!.value).toBe(undefined);

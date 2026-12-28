@@ -11,7 +11,8 @@ import { renewOutput } from './renewOutput';
 export function publishOutput(state: State, id: number): boolean {
   const { parent, work } = state;
   if (!renewOutput(state, id, work.changedPlaces.get(id) ?? null)) return false;
-  if (parent[id] >= 0) queueOutput(state, parent[id], id);
+  // An entry for the parent of the root is dropped with the rest of the queue.
+  queueOutput(state, parent[id], id);
   if (state.instrument) state.instrument.producedChanges++;
   return true;
 }

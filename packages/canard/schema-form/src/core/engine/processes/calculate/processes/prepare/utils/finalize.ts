@@ -16,6 +16,7 @@ export function finalize(root: Graph): void {
   markProduced(graphs);
   for (const graph of graphs) bindReaders(graph);
   for (const graph of graphs) {
+    if (graph.count >= root.stride) root.stride = graph.count + 1;
     rankConditions(graph);
     graph.layoutChoices = listLayoutChoices(graph);
   }

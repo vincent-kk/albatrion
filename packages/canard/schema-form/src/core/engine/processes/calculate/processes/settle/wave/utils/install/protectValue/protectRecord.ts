@@ -39,7 +39,7 @@ export function protectRecord(
     standing.connection === CUT_BY_LIST || goesOn(state, id, value, standing)
       ? standing
       : { fresh: standing.fresh, connection: CUT };
-  const declared = state.template[id].childByKey[state.local[id]]!;
+  const declared = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   const proposed: Readonly<Record<string, unknown>> = isPlainObject(value)
     ? value
     : EMPTY;

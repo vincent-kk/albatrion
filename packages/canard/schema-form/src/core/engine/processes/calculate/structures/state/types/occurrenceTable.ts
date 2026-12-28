@@ -2,9 +2,30 @@ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/s
 
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { PlaceAnswer } from '../../graph/types/graphAdmission';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { Twin } from './formerOutput';
 import type { Portion } from './portion';
+
+/** The place an instance stands at. */
+export interface InstancePlace {
+  /** The instance that holds the list or the recursive property; the conditions are in its coordinates. */
+  readonly enclosing: InstanceMap;
+  /** What it answers, by question. */
+  readonly answers: readonly PlaceAnswer[];
+  /** The question whose answer each local occurrence holds (`GraphAdmission.answers`). */
+  readonly questions: ReadonlyMap<number, number>;
+}
+
+/** A template's coordinates, including the decisions supplied by its enclosing shell. */
+export type InstanceMap = number[] & {
+  /** Local gate to supplier occurrence, kept outside the range freed with this instance. */
+  forwarded?: Map<number, number>;
+  /** What the place of the template answers, for a reading in which its conditions differ from those in effect. */
+  place?: InstancePlace;
+  /** External decisions with several matching suppliers at their actual host. */
+  gateSuppliers?: Map<number, readonly number[]>;
+};
 
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
@@ -16,7 +37,18 @@ export interface OccurrenceTable {
   /** Local index of each occurrence in its template. Kind: instance structure. */
   readonly local: number[];
   /** Instance map of each occurrence: local index to occurrence id, externals after the template's own count. Kind: instance structure. */
-  readonly instanceMap: number[][];
+  readonly instanceMap: InstanceMap[];
+  /**
+   * Template of the fields below each occurrence. It is `template`, except at a recursive property that opened: what the
+   * address decides stays with the template that holds the property, and its fields come from a template of their own. The
+   * first occurrence of an instance names the template of the instance here. Journaled, as the next two. Kind: instance
+   * structure.
+   */
+  readonly contentTemplate: Graph[];
+  /** Coordinate of each occurrence in `contentTemplate`; 0 at a recursive property that opened. Kind: instance structure. */
+  readonly contentLocal: number[];
+  /** Instance map of the fields below, by the coordinates of `contentTemplate`. Kind: instance structure. */
+  readonly contentMap: InstanceMap[];
   /** Propagation rank of each occurrence, from its template. Kind: instance structure. */
   readonly rank: number[];
   /** Mounted coordinates holding a compiled selection plan. */
@@ -148,6 +180,11 @@ export interface OccurrenceTable {
    */
   readonly twin: (Twin | null)[];
   /**
+   * How many rows a list that leaves its empty end out published last, beside its `twin`; undefined for any other field, and
+   * where nobody counted since the twin was given up. Counting passes every empty row (`readFormerEnd`). Kind: rule state.
+   */
+  readonly twinEnd: (number | undefined)[];
+  /**
    * The same for the output rules and handlers read (`solved`), patched by the waves. Null for a container nothing reads,
    * whose `solved` is what it published, and after an input that is undone.
    */
@@ -165,6 +202,9 @@ export const OCCURRENCE_COLUMNS = [
   'template',
   'local',
   'instanceMap',
+  'contentTemplate',
+  'contentLocal',
+  'contentMap',
   'rank',
   'selectionAt',
   'placeChild',
@@ -204,6 +244,7 @@ export const OCCURRENCE_COLUMNS = [
   'ownRows',
   'extrasList',
   'twin',
+  'twinEnd',
   'solvedTwin',
   'savedAt',
   'savedColumns',

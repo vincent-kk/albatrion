@@ -7,11 +7,8 @@ import { ValidationMode } from '../foundations/types/state';
 import { WriteOption } from '../foundations/types/value';
 
 /*
- * Settle DETAIL WRITE-079 applies overlapping winners of one round in rank order, so the higher one
- * decides the address they share. Known defect: when the lower winner writes a live object whole and
- * the higher winner names an inactive child of it by its own path, the compute after the higher write
- * replays the lower winner's distribution into the child's slot. The sequence of the same two calls
- * keeps the higher value; one batch and one Merge write keep the lower one.
+ * The rules of one wave apply in rank order, so the higher one decides the address both name. Neither reaches a field that
+ * was hidden when the wave began: it keeps its source and shows it again when it appears.
  */
 
 const schema: AuthoredSchema = {
@@ -44,15 +41,10 @@ const schema: AuthoredSchema = {
   },
 };
 
-const EXPECTED = {
-  value: { on: false, o: { p: 'Pp' }, parent: 'P', leaf: 'L' },
-  retained: [{ path: '/o/q', value: 'Lleaf' }],
-};
-
-const run = (mode: 'sequence' | 'batch' | 'merge') => {
+const run = (mode: 'sequence' | 'batch' | 'merge', on: boolean) => {
   const root = nodeFromJSONSchema({
     jsonSchema: schema,
-    defaultValue: { on: false, o: { p: 'p0', q: 'q0' } },
+    defaultValue: { on, o: { p: 'p0', q: 'q0' } },
     validationMode: ValidationMode.None,
   });
   if (mode === 'merge')
@@ -65,24 +57,70 @@ const run = (mode: 'sequence' | 'batch' | 'merge') => {
     if (mode === 'batch') root.batch(calls);
     else calls();
   }
-  return {
-    value: root.value,
-    retained: root.inactiveValues.map(({ path, value }) => ({ path, value })),
-  };
+  return root;
 };
 
-describe('a higher own-path write to an inactive child of a lower whole object write (WRITE-079)', () => {
-  it('the sequence keeps the higher value', () => {
-    expect(run('sequence')).toEqual(EXPECTED);
-  });
+describe.each(['sequence', 'batch', 'merge'] as const)(
+  'a whole write and a higher write to a child of the object (%s)',
+  (mode) => {
+    it('leave a child that was hidden before them as it was', () => {
+      const root = run(mode, false);
+      expect(root.value).toEqual({
+        on: false,
+        o: { p: 'Pp' },
+        parent: 'P',
+        leaf: 'L',
+      });
+      expect(root.inactiveValues).toEqual([{ path: '/o/q', value: 'q0' }]);
+      root.find('/on')!.setValue(true);
+      expect(root.find('/o')!.value).toEqual({ p: 'Pp', q: 'q0' });
+    });
 
-  it('one batch keeps the higher value', () => {
-    expect(run('batch')).toEqual(EXPECTED);
-  });
+    it('give a child that shows the value of the higher one', () => {
+      expect(run(mode, true).find('/o')!.value).toEqual({
+        p: 'Pp',
+        q: 'Lleaf',
+      });
+    });
+  },
+);
 
-  it('one Merge write keeps the higher value', () => {
-    expect(run('merge')).toEqual(EXPECTED);
+it('a whole write leaves every hidden child below it as it was, named or not', () => {
+  const hidden = {
+    type: 'string',
+    controls: { active: '/on === true' },
+  } as const;
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        object: {
+          type: 'object',
+          properties: {
+            y: hidden,
+            nested: { type: 'object', properties: { q: hidden } },
+          },
+        },
+        source: {
+          type: 'boolean',
+          controls: {
+            inject: (value: unknown) =>
+              value ? { '../object': { nested: { q: 'new' } } } : {},
+          },
+        },
+      },
+    },
+    defaultValue: { on: false, object: { y: 'y0', nested: { q: 'q0' } } },
+    validationMode: ValidationMode.None,
   });
+  root.find('/source')!.setValue(true);
+  expect(root.inactiveValues).toEqual([
+    { path: '/object/y', value: 'y0' },
+    { path: '/object/nested/q', value: 'q0' },
+  ]);
+  root.find('/on')!.setValue(true);
+  expect(root.find('/object')!.value).toEqual({ y: 'y0', nested: { q: 'q0' } });
 });
 
 describe('a higher constituent winner overlaps a lower virtual group winner at the constituent address (WRITE-079)', () => {

@@ -4,6 +4,7 @@ import { readSelection } from '../../../../../structures/state/utils/selections/
 import { resolveSelection } from '../../../../../structures/state/utils/selections/resolveSelection';
 import { decideBoundGate } from './decideBoundGate';
 import { decideGate } from './decideGate';
+import { publishDecision } from './publishDecision';
 
 /**
  * Decide every reached condition and selection from the values as the fields read them now, except those of a row that
@@ -22,7 +23,11 @@ export function evaluateStructure(state: State): boolean {
 /** Decide one condition or selection. */
 function decide(state: State, id: number): void {
   if (state.kind[id] === SELECTION) return proposeSelection(state, id);
-  const gate = state.template[id].boundGates?.get(state.local[id]);
+  const local = state.local[id];
+  const supplier = state.instanceMap[id].forwarded?.get(local);
+  if (supplier !== undefined)
+    return publishDecision(state, id, state.solved[supplier]);
+  const gate = state.template[id].boundGates?.get(local);
   if (gate) decideBoundGate(state, id, gate);
   else decideGate(state, id);
 }

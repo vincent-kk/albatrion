@@ -1,9 +1,12 @@
 import type {
   EdgeInput,
+  GateInput,
   GraphInput,
 } from '../../../structures/contract/types/graphInput';
 import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { GateRegistry } from '../../../structures/graph/types/graphAdmission';
+import type { OrderQuestion, TemplatePlace } from './templatePlace';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
@@ -22,6 +25,14 @@ export interface Admission {
   readonly recursiveProperties?: ReadonlySet<string>;
 }
 
+/** Numbers that tell conditions apart: equal for two that are the same condition below the same prerequisites. */
+export interface GateNumbers {
+  /** By the authored address, the shape and the numbers of the prerequisites. */
+  readonly byText: Map<string, number>;
+  /** By the bound condition, so that each is spelled once. */
+  readonly byGate: Map<GateInput, number>;
+}
+
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
 export interface ReadCompilation {
   /** The facts of the whole form. */
@@ -30,6 +41,14 @@ export interface ReadCompilation {
   readonly root: CompileUnit;
   /** One cell coordinate per declaring template and canonical address. */
   readonly cellsByAddress: Map<Graph, Map<string, number>>;
+  /** Templates by what they ask their place (`BoundTemplate.key`), entered before descent so that a back edge finds them. */
+  readonly templates: Map<string, CompileUnit>;
+  /** Expresses the rank of a declaration one step further out (`GraphInput.placeRank`). */
+  readonly placeRank: GraphInput['placeRank'];
+  /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */
+  readonly readRank: GraphInput['readRank'];
+  /** The numbers of the conditions met so far. */
+  readonly gateNumbers: GateNumbers;
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
   parents?: ReadonlyMap<Graph, readonly Place[]>;
   /** Sibling formulas share their remaining climb and descent. Only the selected route tables survive binding. */
@@ -51,17 +70,27 @@ export interface CompileUnit {
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
   /** Decisions shared by gates with the same host and prerequisites in this graph. */
-  boundGateIds?: Map<string, number>;
+  boundGateIds?: Map<number, GateRegistry>;
   /** Aliased gate coordinates whose external indices need finalizing. */
   gateCoordinates?: GateCoordinate[];
-  /** The unit is a repeated region or lies below one. */
-  inRecursiveRegion?: boolean;
-  /** Ordered candidate identity for a row that can be the target of a recursive item. */
-  readonly itemKey?: string;
-  /** True when an array below this template lists rows of the template itself. */
-  isRecursive?: boolean;
-  /** True when this unit expands one previously bound property. */
+  /** The edges of the root of the template, in the order of the edges every place offers for it. */
+  readonly owners?: readonly EdgeInput[];
+  /** The ranks of the declarations at the root of the template, by their index in what it asks its place. */
+  readonly rootRanks?: readonly (readonly number[])[];
+  /** The pairs of those declarations whose order the place decides. */
+  readonly orderQuestions?: readonly OrderQuestion[];
+  /** Local occurrences that hold the answers of the place, by question. */
+  answerGates?: number[];
+  /** The places in this unit that use a template. */
+  places?: TemplatePlace[];
+  /** Occurrences that combine several conditions into one answer, by what they combine. */
+  answersByConditions?: Map<string, number>;
+  /** The units that use the template beside its parent. */
+  users?: CompileUnit[];
+  /** True for the fields below a recursive property. Coordinate 0 stands for the property and binds no rule. */
   readonly isPropertyRegion?: boolean;
+  /** Whether a selection chooses the declarations of the property a region lies below. */
+  readonly isBelowSelection?: boolean;
   /** The graph; its fields are occurrences 0..drafts.length-1 in layout preorder. */
   readonly graph: Graph;
   /** Field drafts by local occurrence. */
@@ -79,10 +108,11 @@ export interface CompileUnit {
   readonly compilation: ReadCompilation;
 }
 
-/** An array field compiled in a unit whose item and prefix templates are compiled after it. */
+/** Deferred array templates or a recursive property, with its complete ordered group of owners. */
 export type PendingArray = readonly [
   unit: CompileUnit,
   id: number,
   edge: EdgeInput,
-  layout?: readonly EdgeInput[] | true,
+  owners?: readonly EdgeInput[],
+  isPropertyRegion?: true,
 ];

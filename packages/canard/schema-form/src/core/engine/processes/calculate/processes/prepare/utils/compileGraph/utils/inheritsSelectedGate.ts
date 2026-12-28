@@ -1,5 +1,6 @@
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
+import { CONDITION_ANSWER_KEY } from '../../../constants/gateCondition';
 
 /**
  * Tell whether a declaration inherits a condition written on an ancestor whose declarations a selection chooses. The
@@ -16,8 +17,9 @@ export function inheritsSelectedGate(
   contribution: ContributionInput,
 ): boolean {
   return contribution.gates.some(
-    ({ host: { climbSteps } }) =>
-      climbSteps > 0 && isSelectedAncestor(unit, parent, climbSteps),
+    ({ host: { climbSteps }, condition }) =>
+      CONDITION_ANSWER_KEY in condition ||
+      (climbSteps > 0 && isSelectedAncestor(unit, parent, climbSteps)),
   );
 }
 /** Tell whether a selection chooses the declarations of the ancestor some steps above a field. */
@@ -32,5 +34,7 @@ function isSelectedAncestor(
     );
   if (steps > 1)
     return isSelectedAncestor(unit, unit.graph.parent[parent], steps - 1);
+  if (parent === 0 && unit.isPropertyRegion)
+    return unit.isBelowSelection === true;
   return unit.selectionCandidates?.has(unit.graph.slot[parent]) === true;
 }

@@ -15,10 +15,11 @@ export function compileSelectionField(
   required: readonly string[] | undefined,
   pending: PendingArray[],
   compileChild: Parameters<typeof compileChildren>[5],
+  shells: readonly EdgeInput[] | undefined,
 ): string | undefined {
   const { graph } = unit;
   const coordinates = new Map<number, EdgeInput[]>();
-  const refusal = collectSelectionRows(unit, edges, parent, coordinates);
+  const refusal = collectSelectionRows(unit, edges, parent, coordinates, shells);
   if (refusal) return refusal;
   const segments =
     parent < 0 ? [] : [...unit.drafts[parent].segments, String(edges[0].name)];
@@ -38,7 +39,9 @@ export function compileSelectionField(
     graph.twinsAfter[id] =
       index + 1 === twins.length ? null : twins.slice(index + 1);
     if (graph.kind[id] === ARRAY) pending.push([unit, id, edge, owners]);
-    if (graph.kind[id] === OBJECT) {
+    if (graph.kind[id] === OBJECT && shells && owners.some((owner) => shells.includes(owner)))
+      pending.push([unit, id, edge, owners, true]);
+    else if (graph.kind[id] === OBJECT) {
       const feature = compileChildren(
         unit,
         edge,

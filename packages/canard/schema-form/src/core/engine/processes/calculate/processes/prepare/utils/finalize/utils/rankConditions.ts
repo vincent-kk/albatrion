@@ -3,16 +3,14 @@ import {
   SELECTION,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import { LEVEL_SPAN } from '../../../constants/levelSpan';
 
 /**
- * Rank conditions and selections so that each is decided after every condition it depends on: those of an enclosing
- * graph first, then inside one graph by their reads. Other occurrences are not ordered.
+ * Place each decision after its prerequisites in this template. Its enclosing instances precede it by depth.
  * @param graph - A graph whose reads are compiled; gains `rank`.
  */
 export function rankConditions(graph: Graph): void {
   graph.rank = new Array<number>(graph.count).fill(-1);
-  let next = graph.level * LEVEL_SPAN;
+  let next = 0;
   const place = (id: number): void => {
     if (id >= graph.count || graph.rank[id] >= 0 || !isCondition(graph, id))
       return;

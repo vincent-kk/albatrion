@@ -11,6 +11,7 @@ import {
 } from '@/schema-form/core/engine/processes/compile/constants/effectiveSchemaMode';
 import {
   NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN,
+  NODE_PROPERTY_REBIND,
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
@@ -27,6 +28,7 @@ import type {
 import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
+import { rebindNode } from './utils/children/rebindNode';
 import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
@@ -141,6 +143,10 @@ export const buildNodes = (
     nodes.push(node);
   }
   context.templates.set(key, nodes);
+  context.templateRanks.set(
+    nodes,
+    inputs.map(({ order }) => order),
+  );
   const ancestry = recurring ? new Map(constructing) : constructing;
   ancestry.set(shape, variant);
   for (const node of nodes) {
@@ -150,10 +156,12 @@ export const buildNodes = (
         buildNodes(owner, entries, location, ancestry),
       );
     };
-    if (recurring) {
-      deferNodeChildren(context, node, populate);
-      if (!context.isPublished) context.hasRecursiveShapes = true;
-    } else populate(node);
+    Object.defineProperty(node, NODE_PROPERTY_REBIND, {
+      value: (own: readonly PropertyDeclaration[]) =>
+        rebindNode(context, node, own, populate),
+    });
+    if (recurring) deferNodeChildren(context, node, populate);
+    else populate(node);
   }
   if (!recurring) ancestry.delete(shape);
   return nodes;

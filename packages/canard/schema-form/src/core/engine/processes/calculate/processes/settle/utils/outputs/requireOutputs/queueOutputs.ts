@@ -15,9 +15,12 @@ export function queueOutputs(state: State, id: number): void {
     const graph = state.template[twin];
     if (!graph.produced[local] || isOutputRead(state, twin)) continue;
     for (const row of state.items[twin] ?? []) queueOutputs(state, row);
-    for (const child of graph.children[local] ?? [])
-      if (state.slot[map[child]] === map[child])
-        queueOutputs(state, map[child]);
+    const below = state.contentMap[twin];
+    for (const child of state.contentTemplate[twin].children[
+      state.contentLocal[twin]
+    ] ?? [])
+      if (state.slot[below[child]] === below[child])
+        queueOutputs(state, below[child]);
     // What changed before the first reading was noted nowhere.
     queueOutput(state, twin, twin);
     noteFirstRead(state, twin);

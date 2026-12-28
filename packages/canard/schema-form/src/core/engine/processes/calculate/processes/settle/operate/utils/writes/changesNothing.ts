@@ -32,9 +32,9 @@ export function changesNothing(
 function keepsUnread(state: State, id: number): boolean {
   if (isMisfit(state, id)) return true;
   if (state.kind[id] !== OBJECT) return false;
-  const map = state.instanceMap[id];
-  return state.template[id].children[state.local[id]].some((child) =>
-    keepsUnread(state, map[child]),
+  const map = state.contentMap[id];
+  return state.contentTemplate[id].children[state.contentLocal[id]].some(
+    (child) => keepsUnread(state, map[child]),
   );
 }
 /** Tell whether a value has rows for the field or for an array below it. */

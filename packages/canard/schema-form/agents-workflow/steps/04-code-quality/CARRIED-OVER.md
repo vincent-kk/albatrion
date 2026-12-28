@@ -23,7 +23,7 @@
 
 [01의 마지막 구조 검토](records/inputs/step-01-reviews/review-structure-end.md) 4절입니다. 답은 바꾸지 않습니다.
 
-- **"이 길이 닫혀 있는가"를 여섯 곳이 따로 답합니다.** `isAdmitted`, `grantEntry`, `isBelowHeldNull`, `isClosed`, `isOpened`, `measureReach`입니다. 모델에는 `Program.reaches` 하나입니다.
+- **"이 길이 닫혀 있는가"를 여섯 곳이 따로 답합니다.** `isAdmitted`, `grantEntry`, `isBelowHeldWhole`, `isClosed`, `isOpened`, `measureReach`입니다. 모델에는 `Program.reaches` 하나입니다.
 - **객체를 필드와 키로 나누는 일이 다섯 함수에 있습니다.** `installObjectValue`, `receiveObject`, `divideRecord`, `keepWhole`, `grantField`입니다. `placePortion`의 짝(`own`, `field`)이 가장 일반적인 모양이므로, 나머지는 짝을 만들고 놓는 일은 한 곳이 합니다. 1번과 함께 합니다.
 - **`grantField`가 바뀔 까닭이 다섯입니다.** 값을 고르고, 순환하는 기본값을 거르고, 보고를 남기고, `null`을 되돌리고, 기록을 나눕니다.
 - **객체가 없던 자리에 객체가 오는 일의 이름이 넷입니다.** `isReceived`, `isArriving`, `arrivals`, `written`입니다. `loaded`는 "나눌 기록"인데 불러온 것으로 읽힙니다.

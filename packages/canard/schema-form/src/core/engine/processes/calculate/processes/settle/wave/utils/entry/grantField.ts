@@ -78,7 +78,7 @@ export function grantField(
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
-  if (!isClaimed && state.graph.contractGates) keepHiddenPortions(state, id);
+  if (!isClaimed) keepHiddenPortions(state, id);
   return isClaimed;
 }
 /** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */

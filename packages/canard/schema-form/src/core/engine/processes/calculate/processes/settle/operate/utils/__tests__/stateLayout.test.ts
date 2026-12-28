@@ -5,7 +5,6 @@ import { compileForm } from './fixtures/createEngineState';
 import {
   FORMS,
   LOADS,
-  NUMBER,
   createRandom,
   drawInput,
   mount,
@@ -44,38 +43,8 @@ it.each(Object.keys(FORMS))(
       expect(engineState.state).toBe(state);
       expect(Object.keys(state)).toEqual(keys);
     }
-    const { injectionFacts, hasRecursiveLayout } = state.graph;
-    expect(injections.size > 0).toBe(
-      Boolean(injectionFacts || hasRecursiveLayout),
-    );
+    expect(injections.size > 0).toBe(Boolean(state.graph.injectionFacts));
     for (const [held, started] of injections)
       expect(Object.keys(held)).toEqual(started);
   },
 );
-
-it('keeps the properties of an input that opens a recursive property', () => {
-  const engineState = mount(
-    compileForm({
-      type: 'object',
-      properties: { t: { $ref: '#/$defs/node' } },
-      $defs: {
-        node: {
-          type: ['object', 'null'],
-          properties: { v: NUMBER, next: { $ref: '#/$defs/node' } },
-        },
-      },
-    }),
-    { t: null },
-  );
-  const injections = noteInjections(engineState.state!);
-  run(engineState, {
-    kind: 'write',
-    target: { segments: ['t'] },
-    mode: 'replace',
-    origin: 'call',
-    value: { v: 1, next: null },
-  });
-  const [[held, started] = []] = injections;
-  expect(held).toMatchObject({ regions: new Set([expect.any(Number)]) });
-  expect(Object.keys(held!)).toEqual(started);
-});

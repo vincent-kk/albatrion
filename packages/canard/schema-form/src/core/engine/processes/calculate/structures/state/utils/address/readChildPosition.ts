@@ -12,7 +12,7 @@ export function readChildPosition(state: State, at: number): number {
   const up = state.parent[at];
   if (state.kind[up] === ARRAY) return state.pos[state.slot[at]];
   const local = state.local[at];
-  if (state.instanceMap[at] === state.instanceMap[up]) return local;
-  const named = state.template[up].childByKey[state.local[up]];
+  if (state.instanceMap[at] === state.contentMap[up]) return local;
+  const named = state.contentTemplate[up].childByKey[state.contentLocal[up]];
   return named?.get(state.template[at].key[local])?.[0] ?? local;
 }

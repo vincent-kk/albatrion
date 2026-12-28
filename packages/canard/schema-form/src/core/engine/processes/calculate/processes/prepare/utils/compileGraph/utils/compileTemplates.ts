@@ -3,7 +3,7 @@ import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
 import { compileUndeclaredTail } from './compileUndeclaredTail';
-import { readItemCandidates } from './compileTemplates/readItemCandidates';
+import { readItemCandidates } from '../../../../../structures/graph/utils/ranks/readItemCandidates';
 
 /**
  * Compile the item template and the tuple prefix templates of one array field: each is a unit of
@@ -19,14 +19,16 @@ export function compileTemplates(
   units: CompileUnit[],
   pending: PendingArray[],
 ): string | undefined {
-  const [unit, id, edge, declaration] = entry;
-  if (declaration === true)
-    return compilePropertyRegion(unit, id, edge, units, pending);
-  const layout = readItemCandidates(declaration ?? [edge]);
+  const [unit, id, edge, owners = [edge], isPropertyRegion] = entry;
+  if (owners.length > 1)
+    unit.drafts[id] = { ...unit.drafts[id], typeEdges: owners };
+  if (isPropertyRegion)
+    return compilePropertyRegion(unit, id, owners, units, pending);
+  const layout = readItemCandidates(owners);
   if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
     return 'arrayProperties';
   const prefix: CompileUnit[] = [];
-  for (const candidates of layout.prefix) {
+  for (const [position, candidates] of layout.prefix.entries()) {
     const feature = compileItemTemplate(
       unit,
       id,
@@ -34,6 +36,7 @@ export function compileTemplates(
       units,
       pending,
       prefix,
+      position,
     );
     if (feature !== undefined) return feature;
   }
@@ -46,6 +49,7 @@ export function compileTemplates(
       units,
       pending,
       items,
+      layout.prefix.length,
     );
     if (feature !== undefined) return feature;
     unit.graph.template[id] = items[0].graph;

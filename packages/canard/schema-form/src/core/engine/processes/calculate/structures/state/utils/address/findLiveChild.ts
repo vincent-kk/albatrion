@@ -9,9 +9,9 @@ import type { FormReading } from '../../types/formReading';
  * @returns The child's occurrence id, or -1 when the name is undeclared or no child of that name is live.
  */
 export function findLiveChild(state: FormReading, id: number, key: string): number {
-  const list = state.template[id].childByKey[state.local[id]]!.get(key);
+  const list = state.contentTemplate[id].childByKey[state.contentLocal[id]]!.get(key);
   if (list === undefined) return -1;
-  const instanceMap = state.instanceMap[id];
+  const instanceMap = state.contentMap[id];
   for (let listIndex = 0; listIndex < list.length; listIndex++)
     if (state.live[instanceMap[list[listIndex]]]) return instanceMap[list[listIndex]];
   return -1;

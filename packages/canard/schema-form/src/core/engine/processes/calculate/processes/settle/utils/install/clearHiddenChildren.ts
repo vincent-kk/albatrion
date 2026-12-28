@@ -9,9 +9,9 @@ import { storeHidden } from './storeHidden';
  * @param id - The object.
  */
 export function clearHiddenChildren(state: State, id: number): void {
-  const map = state.instanceMap[id];
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
+  const map = state.contentMap[id];
+  for (const [first] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!.values())
     if (state.kind[map[first]] !== VIRTUAL && !isShownName(state, map[first]))
       storeHidden(state, map[first], undefined);

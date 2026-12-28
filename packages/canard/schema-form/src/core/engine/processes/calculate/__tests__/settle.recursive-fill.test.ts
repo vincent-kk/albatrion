@@ -218,7 +218,7 @@ describe('92C-04 게이트 없는 객체 순환', () => {
     },
   );
 
-  it('조건이 순환을 담은 필드를 켜도 예산 오류 없이 같은 자리에서 멈춘다', () => {
+  it('조건이 끝없는 객체 순환을 열면 구조 한도로 입력을 버리고 닫힌 상태를 복원한다', () => {
     const schema: BlueprintSchema = {
       type: 'object',
       $defs: {
@@ -235,18 +235,25 @@ describe('92C-04 게이트 없는 객체 순환', () => {
         },
       },
     };
-    runOnStepReference(schema, () => {
-      const root = loadGeneric(schema, { open: false, tree: {} });
+    const root = runOnStepReference(schema, () =>
+      loadGeneric(schema, { open: false, tree: {} }),
+    );
+    expect(() =>
       writeFieldNode(
         root.__childrenByName__!.open,
         true,
         FieldNodeWriteKind.Input,
         WriteOption.Overwrite,
-      );
-      const tree = root.__childrenByName__!.tree;
-      const next = tree.__childrenByName__!.next;
-      expect(next.__childrenByName__!.next.path).toBe('/tree/next/next');
-      expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
+      ),
+    ).toThrow(
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+    );
+    expect(root.runtime.diagnostics).toMatchObject({
+      status: 'degraded',
+      cause: 'budget',
+      exceededBudget: 'structure',
     });
+    expect(root.__outputValue__).toEqual({ open: false });
+    expect(root.__childrenByName__!.tree).toBeUndefined();
   });
 });

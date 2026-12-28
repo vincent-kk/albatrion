@@ -5,13 +5,13 @@ import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
 import { findLostList } from '../structure/findLostList';
-import { isBelowHeldNull } from './isBelowHeldNull';
+import { isBelowHeldWhole } from './isBelowHeldWhole';
 import { finishAtList } from './position/finishAtList';
 import { protectValue } from './protectValue';
 
 /**
- * Give a formula's result to its own field, unless its row has no value or the field's value or the null around it is
- * protected.
+ * Give a formula's result to its own field, unless its row has no value or the field's value or a value read whole
+ * around it is protected.
  * @param state - The state in the reaction phase; journals the source.
  * @param id - The field.
  * @param value - The result.
@@ -23,7 +23,7 @@ export function installFormula(state: State, id: number, value: unknown): void {
   if (lost >= 0) return finishAtList(state, lost);
   const isStored =
     state.containersAt[state.parent[id]] === state.containerRevision;
-  if (!isStored && isBelowHeldNull(state, id)) return;
+  if (!isStored && isBelowHeldWhole(state, id)) return;
   if (state.kind[id] !== LEAF)
     return installAt(state, id, protectValue(state, id, value), 'rule');
   const slot = state.slot[id];

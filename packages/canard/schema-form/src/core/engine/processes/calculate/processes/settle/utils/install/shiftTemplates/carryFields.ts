@@ -39,16 +39,17 @@ export function carryFields(
     });
   }
   if (state.kind[live] !== OBJECT || state.kind[entering] !== OBJECT) return;
-  const named = state.template[live].childByKey[state.local[live]]!;
-  for (const [name, [local]] of state.template[entering].childByKey[
-    state.local[entering]
+  const named =
+    state.contentTemplate[live].childByKey[state.contentLocal[live]]!;
+  for (const [name, [local]] of state.contentTemplate[entering].childByKey[
+    state.contentLocal[entering]
   ]!) {
     const child = named.get(name)?.[0];
     if (child !== undefined)
       carryFields(
         state,
-        state.instanceMap[live][child],
-        state.instanceMap[entering][local],
+        state.contentMap[live][child],
+        state.contentMap[entering][local],
       );
   }
 }

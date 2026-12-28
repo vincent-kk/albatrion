@@ -13,7 +13,7 @@ import type { NodeEdit } from '../../../types/proposal';
  * @param state - The state in the reaction phase; journals the source, or parks the object of a hidden address.
  * @param id - The field.
  * @param container - What it starts as.
- * @returns False when the null that stands there is protected, which keeps out everything below it.
+ * @returns False when the value read whole that stands there is protected, which keeps out everything below it.
  */
 export function installMade(
   state: State,

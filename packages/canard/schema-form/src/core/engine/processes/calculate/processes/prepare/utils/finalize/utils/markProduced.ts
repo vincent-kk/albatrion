@@ -11,7 +11,8 @@ import { readTwinCoordinates } from './readTwinCoordinates';
 /**
  * Mark the containers whose output is kept while the form settles: a container some expression reads, an
  * array that trims its output and is read by position, and every container inside them. Every declaration of a template's
- * root is produced as soon as one of the arrays or properties it serves is: any of them may be the one that shows.
+ * root is produced as soon as one of the arrays or properties it serves is: any of them may be the one that shows. A
+ * recursive property and the coordinate that stands for it in its region are one container.
  * @param graphs - Every graph of the form; each gains `produced`.
  */
 export function markProduced(graphs: readonly Graph[]): void {
@@ -23,10 +24,18 @@ export function markProduced(graphs: readonly Graph[]): void {
       if (read[id]) open.push([graph, id]);
     open.push(...markTrimmedPositions(graph));
   }
+  const properties = new Map<Graph, Place[]>();
+  for (const graph of graphs)
+    for (const [id, region] of graph.propertyRegions ?? []) {
+      const places = properties.get(region) ?? [];
+      places.push([graph, id]);
+      properties.set(region, places);
+    }
   for (let next = open.pop(); next; next = open.pop()) {
     const [graph, id] = next;
     if (graph.produced[id] || !isContainer(graph.kind[id])) continue;
     graph.produced[id] = true;
+    if (id === 0) open.push(...(properties.get(graph) ?? []));
     for (const child of graph.children[id]) open.push([graph, child]);
     for (const template of listInner(graph, id))
       for (const root of readTwinCoordinates(template, 0))

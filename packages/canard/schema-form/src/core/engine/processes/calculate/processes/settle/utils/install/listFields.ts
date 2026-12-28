@@ -13,9 +13,12 @@ export function listFields(
   id: number,
   local: number = state.local[id],
 ): number[] {
-  const map = state.instanceMap[id];
+  const object = state.instanceMap[id][local];
+  const map = state.contentMap[object];
   const fields: number[] = [];
-  for (const [first] of state.template[id].childByKey[local]!.values())
+  for (const [first] of state.contentTemplate[object].childByKey[
+    state.contentLocal[object]
+  ]!.values())
     if (state.kind[map[first]] !== VIRTUAL) fields.push(map[first]);
   return fields;
 }

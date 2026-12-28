@@ -10,6 +10,7 @@ import {
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { readPayload } from '../../../../../../structures/state/utils/readings/readPayload';
+import { findLayoutTwin } from '../../../../../../structures/state/utils/selections/findLayoutTwin';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
@@ -20,8 +21,8 @@ import { openClosedProperty } from './stepInto/openClosedProperty';
 
 /**
  * Follow one name below a field the wave has not given a whole value. A container that stands is divided into the
- * addresses below it, and so is one the write makes where none stands. A container that no field divides is edited as a
- * whole: one of a kind the field does not show, or one in a row that waits to appear. What stands there, also in such a
+ * addresses below it, and so is one the write makes where none stands. A container that no type of the address divides is
+ * edited as a whole, and so is one in a row that waits to appear. What stands there, also in such a
  * row, tells whether a decimal name is a key or a position.
  * @param state - The form as the wave found it; a recursive property that is still closed opens, journaled.
  * @param node - A field without a whole value; gains the address below it, or becomes made or whole.
@@ -40,6 +41,7 @@ export function stepInto(
   const held =
     node.edit.form === 'made' ? node.edit.container : readHeld(state, id);
   const isRow = isCanonicalArrayIndex(name) && !isPlainObject(held);
+  let layout = id;
   if (!(isRow ? isArray(held) : isPlainObject(held)))
     makeContainer(
       state,
@@ -47,22 +49,31 @@ export function stepInto(
       name,
       node.edit.form === 'stands' && isArray(held),
     );
-  else if (node.edit.form === 'stands' && !isDivided(state, id, held))
-    node.edit = { form: 'whole', value: held, isEdited: true };
+  else if (node.edit.form === 'stands') {
+    layout = findLayout(state, id, held);
+    if (layout < 0) node.edit = { form: 'whole', value: held, isEdited: true };
+  }
   if (node.edit.form === 'whole') return undefined;
   const container = node.edit.form === 'made' ? node.edit.container : held;
   let next: ProposalNode;
-  if (isPlainObject(container)) next = findNamed(state, id, name, container);
+  if (isPlainObject(container))
+    next = findNamed(state, layout, name, container);
   // A list the write made has no position.
-  else if (node.edit.form === 'made' || Number(name) >= state.members[id])
+  else if (node.edit.form === 'made' || Number(name) >= state.members[layout])
     return 'missing';
-  else next = findRow(state, id, name);
+  else next = findRow(state, layout, name);
   node.edits.set(name, next);
   return next;
 }
-/** Tell whether a container is divided into the addresses below its field: it shows there and has the kind of the field. */
-function isDivided(state: State, id: number, held: unknown): boolean {
-  return state.live[id] && state.kind[id] === (isArray(held) ? ARRAY : OBJECT);
+/**
+ * Find the type of an address that divides the container it holds. It need not be the one that shows: a number can hold a
+ * list whose rows another type declares.
+ * @returns A negative id without such a type, and in a row that waits to appear.
+ */
+function findLayout(state: State, id: number, held: unknown): number {
+  if (!state.live[id]) return -1;
+  const layout = findLayoutTwin(state, id, isArray(held) ? ARRAY : OBJECT);
+  return layout >= 0 && isArray(held) && !state.items[layout] ? -1 : layout;
 }
 /** Read the container a field holds, also in a row that has its value and appears with the next layout step. */
 function readHeld(state: State, id: number): unknown {
@@ -86,8 +97,11 @@ function findNamed(
   source: Readonly<Record<string, unknown>>,
 ): ProposalNode {
   openClosedProperty(state, id);
-  const local = state.template[id].childByKey[state.local[id]]!.get(name)?.[0];
-  const first = local === undefined ? -1 : state.instanceMap[id][local];
+  const local =
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!.get(
+      name,
+    )?.[0];
+  const first = local === undefined ? -1 : state.contentMap[id][local];
   if (first < 0 || !wasFieldName(state, first))
     return createNode('container', id, name, getOwnProperty(source, name));
   const live = findLiveChild(state, id, name);

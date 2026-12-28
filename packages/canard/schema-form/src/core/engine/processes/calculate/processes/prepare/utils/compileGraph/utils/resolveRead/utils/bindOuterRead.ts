@@ -9,7 +9,7 @@ export function bindOuterRead(
   fromRoot: boolean,
 ): number {
   const binding = reachExternal(unit, owner, at);
-  if (unit.compilation.admission?.recursiveProperties && fromRoot)
+  if (fromRoot)
     (unit.graph.rootExternals ??= new Map()).set(-binding - 2, at);
   return binding;
 }

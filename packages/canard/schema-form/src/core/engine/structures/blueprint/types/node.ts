@@ -1,4 +1,8 @@
 import type {
+  BOUND_RANKS,
+  BoundRanks,
+} from '../../../foundations/utils/ranks/boundRanks';
+import type {
   REFERENCE_SETTING_PRIORITY,
   ReferenceSettingPriority,
 } from '../../../foundations/utils/selection/referenceSettingPriority';
@@ -32,6 +36,15 @@ interface BlueprintGateBase {
   readonly appliesWhen?: readonly BlueprintGate[];
   /** Present on the `active` of a `controls.fields` entry: it belongs to the targeted child, not to its owner. */
   readonly isFieldsEntry?: true;
+  /** Present on a condition the place of a template answers: it stands for the authored conditions around the template. */
+  readonly answer?: {
+    /** The index of the question among those the template asks. */
+    readonly index: number;
+    /** Whether some of the authored conditions choose a branch by a tag. */
+    readonly isTagged: boolean;
+    /** The authored addresses of those conditions. */
+    readonly authoredPaths: readonly string[];
+  };
   /** Present on the `active` of a fragment: it decides whether the fragment applies, not whether a field shows. */
   readonly isFragmentActive?: true;
 }
@@ -129,7 +142,9 @@ export interface SchemaFragment {
   readonly declares: readonly number[];
   /** Constraint-only declaration IDs contributed by this fragment. */
   readonly overlays: readonly number[];
-  /** Nested fragment IDs; references never recursively copy the target graph. */
+  /** The fragment this one is nested in; absent at the root. A copy that is made after publication names it as well. */
+  readonly parentId?: number;
+  /** Nested fragments made before publication, by ID; references never recursively copy the target graph. */
   readonly children: readonly number[];
 }
 
@@ -166,6 +181,13 @@ export interface BlueprintNode {
   readonly childEntries: readonly BlueprintChildEntry[];
   /** Construct descendant templates when a recursive occurrence reaches this node. */
   readonly materializeChildren?: () => void;
+  /**
+   * Make this template again for its declarations with other gates or in another order, which its children inherit. The new template
+   * and what is built below it are ordinary members of the blueprint. Absent where the template has no child layout.
+   */
+  readonly rebind?: (
+    declarations: readonly PropertyDeclaration[],
+  ) => BlueprintNode;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**
@@ -184,6 +206,13 @@ export interface BlueprintNode {
   readonly prefixItemCandidates?: readonly (readonly BlueprintNode[])[];
   /** Ordered real-field names backing a virtual node. */
   readonly fields?: readonly string[];
+  /** The ranks of item templates that another place built; absent while this node built all of them. */
+  readonly [BOUND_RANKS]?: {
+    /** For the repeated item. */
+    readonly item?: BoundRanks;
+    /** By tuple position. */
+    readonly prefix?: readonly Optional<BoundRanks>[];
+  };
 }
 
 /** One data-host binding of a child template, including recursive references. */
@@ -194,4 +223,6 @@ export interface BlueprintChildEntry {
   readonly node: BlueprintNode;
   /** Referring host's authored contributions aligned with the template's declarations, with the gates entering through a property or virtual edge. */
   readonly declarations: readonly PropertyDeclaration[];
+  /** The ranks of a template that another place built. */
+  readonly [BOUND_RANKS]?: BoundRanks;
 }

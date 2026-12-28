@@ -99,7 +99,10 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 
-  it('재귀 게이트의 상대 읽기가 원본 조상에 닿는 동안 유한 기본값 확장을 허용한다', () => {
+  it.each([
+    ['../allow === true', { allow: true, children: [{ allow: false }] }],
+    ['../../../../../allow === true', { allow: true }],
+  ] as const)('재귀 기본값은 실제 조상에서 %s가 참일 때만 펼친다', (active, output) => {
     const root = loadGeneric(
       {
         type: 'object',
@@ -111,7 +114,7 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
           Children: {
             type: 'array',
             default: [{ allow: false }],
-            controls: { active: '../../../../../allow === true' },
+            controls: { active },
             items: { $ref: '#/$defs/Node' },
           },
           Node: {
@@ -125,15 +128,7 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
       },
       { allow: true },
     );
-    expect(root.__outputValue__).toEqual({
-      allow: true,
-      children: [
-        {
-          allow: false,
-          children: [{ allow: false, children: [{ allow: false }] }],
-        },
-      ],
-    });
+    expect(root.__outputValue__).toEqual(output);
     expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
   });
 });

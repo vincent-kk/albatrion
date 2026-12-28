@@ -44,10 +44,10 @@ export function placePortion(
           };
     setObjectSource(state, id, own);
     const rest = new Map(fields);
-    for (const [name, [first]] of state.template[id].childByKey[
-      state.local[id]
+    for (const [name, [first]] of state.contentTemplate[id].childByKey[
+      state.contentLocal[id]
     ]!) {
-      placeBelow(state, state.instanceMap[id][first], rest.get(name));
+      placeBelow(state, state.contentMap[id][first], rest.get(name));
       rest.delete(name);
     }
     if (rest.size > 0)

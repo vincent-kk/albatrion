@@ -28,6 +28,7 @@ type Column = (typeof OCCURRENCE_COLUMNS)[number];
 /** Columns that hold compiled objects and functions, compared by identity. */
 const COMPILED: readonly Column[] = [
   'template',
+  'contentTemplate',
   'selectionAt',
   'placeChild',
   'installValue',
@@ -49,6 +50,7 @@ const IDENTICAL = [
   'original',
   // `retireItem` tells a recursive region from the row around it by the map alone.
   'instanceMap',
+  'contentMap',
 ] as const;
 /** Members of the state that are compared another way. */
 const COMPARED_APART: ReadonlySet<string> = new Set([

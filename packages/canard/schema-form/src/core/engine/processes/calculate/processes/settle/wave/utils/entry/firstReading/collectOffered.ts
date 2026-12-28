@@ -6,6 +6,7 @@ import type {
 import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
+import { matchesGate } from '../../../../../../structures/state/utils/selections/matchesGate';
 
 /**
  * Read which declarations offer an address while the conditions of its row are undecided.
@@ -23,7 +24,7 @@ export function collectOffered(
 ): { key: string; applied: SelectionContribution[]; isStated: boolean } {
   const instance = state.instanceMap[id];
   const holds = (guard: GateCoordinate): boolean =>
-    decide(instance[guard.occurrence]) === !guard.negated;
+    matchesGate(state, instance, guard, decide);
   const [key, applied] = collectSelected(state, id, plan, holds);
   const isStated = applied.some(({ conditions }) =>
     conditions.some(({ appliesWhen }) => appliesWhen.every(holds)),

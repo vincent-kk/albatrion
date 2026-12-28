@@ -46,7 +46,7 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   }
   else if (kind !== ARRAY && isPlainObject(stored)) {
     const out: Record<string, unknown> = { ...readSourcePair(engineState, state, layout, ref)[1] };
-    const byKey = state.template[layout].childByKey[state.local[layout]]!;
+    const byKey = state.contentTemplate[layout].childByKey[state.contentLocal[layout]]!;
     for (const [name, alternatives] of byKey) {
       const child = findSourceChild(state, layout, name, alternatives, out);
       if (child < 0) continue;

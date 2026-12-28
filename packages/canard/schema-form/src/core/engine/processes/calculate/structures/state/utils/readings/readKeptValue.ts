@@ -15,7 +15,16 @@ import { isExtraKey } from './isExtraKey';
  */
 export function readKeptValue(state: FormReading, id: number): unknown {
   const own = state.ownRows[state.slot[id]];
-  if (own !== undefined) return own;
+  return own === undefined ? readKeptField(state, id) : own;
+}
+
+/**
+ * Fold what the field at an address keeps, leaving out the value a list has itself at that row.
+ * @param state - The committed core state.
+ * @param id - The retained occurrence at a surviving address.
+ * @returns The kept value or undefined when the field keeps none.
+ */
+export function readKeptField(state: FormReading, id: number): unknown {
   const source = state.stored[state.slot[id]];
   id = findSourceLayout(state, id);
   if (state.kind[id] === ARRAY) {
@@ -26,11 +35,11 @@ export function readKeptValue(state: FormReading, id: number): unknown {
     );
   }
   if (state.kind[id] !== OBJECT) return source;
-  const graph = state.template[id];
-  const local = state.local[id];
+  const graph = state.contentTemplate[id];
+  const local = state.contentLocal[id];
   const value: Record<string, unknown> = {};
   for (const [name, children] of graph.childByKey[local]!) {
-    const portion = readKeptValue(state, state.instanceMap[id][children[0]]);
+    const portion = readKeptValue(state, state.contentMap[id][children[0]]);
     if (portion !== undefined) setDataProperty(value, name, portion);
   }
   if (isPlainObject(source)) {

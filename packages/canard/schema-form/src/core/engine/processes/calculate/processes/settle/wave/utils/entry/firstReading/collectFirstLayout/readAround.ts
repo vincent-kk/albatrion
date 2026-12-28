@@ -7,12 +7,13 @@ import { findLiveTwin } from '../../../../../../../structures/state/utils/select
  * @param state - The state after the input was installed; read only.
  * @returns The reader.
  */
-export const readAround =
-  (state: State): ReadDecision =>
-  (gate) => {
+export function readAround(state: State): ReadDecision {
+  const readHere = (gate: number): unknown => {
     const host = state.template[gate].boundGates?.get(state.local[gate])?.host;
     return host === undefined ||
       findLiveTwin(state, state.instanceMap[gate][host]) >= 0
       ? state.solved[gate]
       : undefined;
   };
+  return Object.assign(readHere, { answers: new Map() });
+}

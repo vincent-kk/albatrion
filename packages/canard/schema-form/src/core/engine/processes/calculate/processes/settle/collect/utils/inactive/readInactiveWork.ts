@@ -1,54 +1,50 @@
-import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import type { State } from '../../../../../structures/state/types/state';
 import type { OperationScope } from '../../../../../structures/state/types/operationScope';
+import type { State } from '../../../../../structures/state/types/state';
 import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
-import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
-import { readChildren } from '../../../utils/lifetimes/readChildren';
-import { readRef } from '../../../utils/lifetimes/readRef';
+import { markHidden } from './readInactiveWork/markHidden';
+import { markHiddenBelow } from './readInactiveWork/markHiddenBelow';
+import { type InactiveWork, markPath } from './readInactiveWork/markPath';
 
 /**
- * Build the affected owner paths from installed portions, liveness, and changed addresses. A field that begins to show
- * takes over the children of every layout of its address, since one kept from before has not changed itself.
- * @param engineState - The engine with the previous publication and the new refs.
+ * List the addresses whose kept values can differ: one that stopped showing, one whose source or declarations changed
+ * while it did not show, the hidden children of a field that appears, and what a list or a moved row kept, because the
+ * addresses there changed. A hidden field that the input does not reach is none of them, so a write beside it finds no
+ * work, and a field that shows is no reason either.
+ * @param engineState - The readings before the operation, which tell a new field, and the kept values it left.
  * @param state - The committed core.
- * @param scope - The new-layout candidates, departures, and relocations.
- * @returns The directly affected children of each affected ancestor.
+ * @param scope - The new-layout candidates and the relocations.
+ * @returns The affected children of each container around them; empty when there is no work.
  */
-export function readInactiveWork(engineState: EngineState, state: State, scope: OperationScope): Map<number, Set<number>> {
-  const work = new Map<number, Set<number>>();
+export function readInactiveWork(engineState: EngineState, state: State, scope: OperationScope): InactiveWork {
+  const work: InactiveWork = new Map();
+  const { live, kind, parent, selectionAt, itemsAt } = state;
+  const { readings, refOf } = engineState;
+  const { owners } = engineState.inactive;
+  const { ended } = state.work;
   for (const id of scope.candidates) {
-    markPath(state, id, work);
-    const list = findLayoutTwin(state, id, ARRAY);
-    if (list >= 0 && state.itemsAt[list] === state.operation) {
-      const live = findLiveTwin(state, id);
-      const owner = live < 0 ? undefined : engineState.inactive!.owners.get(readRef(engineState, state, live));
-      for (const child of owner?.blocks.keys() ?? []) markPath(state, child, work);
+    if (!live[id]) markPath(state, id, work);
+    // While nothing is kept, only what this input stored below a hidden field can be, and that is marked below.
+    else if (owners.size === 0) continue;
+    else if (!readings.has(refOf[id])) {
+      // A field that appears takes over what its address kept; the children that stay hidden did not change themselves.
+      markPath(state, id, work);
+      if (kind[id] !== LEAF || selectionAt[id]) markHiddenBelow(state, id, work);
+    } else {
+      const owner = owners.get(refOf[id]);
+      if (!owner) continue;
+      const list = selectionAt[id] ? findLayoutTwin(state, id, ARRAY) : id;
+      if (itemsAt[list] === state.operation) for (const child of owner.order) markPath(state, child, work);
     }
-    if (state.live[id] && !engineState.readings.get(readRef(engineState, state, id)))
-      for (const kind of [OBJECT, ARRAY]) {
-        const layout = findLayoutTwin(state, id, kind);
-        if (layout < 0) continue;
-        for (const child of readChildren(state, layout)) markPath(state, child, work);
-      }
   }
-  for (const id of state.committedFlips ?? []) markPath(state, id, work);
-  for (const id of state.sourceTouched) markPath(state, id, work);
-  for (const { ref } of scope.departures) markPath(state, engineState.idOf.get(ref)!, work);
-  for (const { ref } of scope.relocations) {
-    const owner = engineState.inactive!.owners.get(ref);
-    for (const child of owner?.blocks.keys() ?? []) markPath(state, child, work);
-  }
+  // Below another field that left, the outer one keeps the value. A row that ended keeps none.
+  for (const id of state.flipped)
+    if (!live[id] && !ended.has(id) && (live[parent[id]] || selectionAt[parent[id]])) markHidden(state, id, work);
+  // The context has a source too, and nothing around it.
+  for (const at of state.sourceTouched) if (!live[at] && parent[at] >= 0) markHidden(state, at, work);
+  if (owners.size)
+    for (const { ref } of scope.relocations)
+      for (const child of owners.get(ref)?.order ?? []) markPath(state, child, work);
   return work;
-}
-
-/** Mark an affected child once per containing owner, stopping at an already marked path. */
-function markPath(state: State, child: number, work: Map<number, Set<number>>): void {
-  for (let parent = state.parent[child]; parent >= 0; child = parent, parent = state.parent[child]) {
-    let children = work.get(parent);
-    if (!children) work.set(parent, children = new Set());
-    const address = state.slot[child];
-    if (children.has(address)) return;
-    children.add(address);
-  }
 }

@@ -22,23 +22,32 @@ export function compareKeys(
   const old = isPlainObject(former) ? former : EMPTY;
   const next = isPlainObject(current) ? current : EMPTY;
   const keys = state.template[slot].keysBelow?.get(state.local[slot]);
-  const declared = state.template[id].childByKey[state.local[id]]!;
+  const contents = state.contentMap[id];
+  const inner =
+    contents === state.instanceMap[id]
+      ? undefined
+      : state.contentTemplate[id].keysBelow?.get(0);
+  const declared =
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   const compareName = (name: string) => {
     if (Object.is(old[name], next[name])) return;
     for (const key of keys?.get(name) ?? [])
       enqueueIfChanged(state, state.instanceMap[slot][key]);
+    for (const key of inner?.get(name) ?? [])
+      enqueueIfChanged(state, contents[key]);
     const child = declared.get(name)?.[0];
-    if (child !== undefined) compare(state.instanceMap[id][child]);
+    if (child !== undefined) compare(state.contentMap[id][child]);
   };
   const names = state.staleOccurrences.get(slot);
   if (Array.isArray(names)) return names.forEach(compareName);
   // Only a declared name or one an expression reads has a reader, so the shorter list gives the same answer.
   const held = Object.keys(next);
-  if (held.length < declared.size + (keys?.size ?? 0)) {
+  if (held.length < declared.size + (keys?.size ?? 0) + (inner?.size ?? 0)) {
     held.forEach(compareName);
     for (const name of Object.keys(old)) if (!(name in next)) compareName(name);
     return;
   }
   for (const name of declared.keys()) compareName(name);
   for (const name of keys?.keys() ?? []) compareName(name);
+  for (const name of inner?.keys() ?? []) compareName(name);
 }

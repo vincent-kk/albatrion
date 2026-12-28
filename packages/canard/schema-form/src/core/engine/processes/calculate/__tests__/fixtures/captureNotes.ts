@@ -136,7 +136,8 @@ export function listNoteDifferences(
     instrument: undefined,
   };
   state.slot.forEach((slot, id) => {
-    const declared = state.template[id]!.childByKey[state.local[id]!];
+    const declared =
+      state.contentTemplate[id]!.childByKey[state.contentLocal[id]!];
     if (!isListed(state, slot) || state.extrasSrc[slot]![1] !== declared)
       return;
     readExtras(bare, id, slot);

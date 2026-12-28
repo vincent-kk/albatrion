@@ -1,3 +1,4 @@
+import type { BlueprintGate } from '../../../../../structures/blueprint';
 import type { AuthoredEdge } from './authoredFacts';
 import type { ContributionInput } from './contributionInput';
 import type { Kind } from './kindInput';
@@ -16,6 +17,8 @@ export interface EdgeInput {
   readonly authored: AuthoredEdge;
   /** Property name, item position, or group name. */
   readonly name: string | number;
+  /** An array host can supply entries at this prefix index or from this rest index onward. */
+  readonly firstIndex?: number;
   /** How the edge joins host and child. */
   readonly kind: 'property' | 'item' | 'prefix' | 'virtual';
   /** Storage identity. */
@@ -31,6 +34,13 @@ export interface EdgeInput {
    * @returns The same object on every call
    */
   layout(): LayoutInput;
+  /**
+   * Bind the same child with some of its contributions, each under other conditions, which its children inherit.
+   * @param gates - The conditions of every contribution that stays, in the terms of the blueprint.
+   */
+  rebind(
+    gates: ReadonlyMap<ContributionInput, readonly BlueprintGate[]>,
+  ): EdgeInput;
 }
 
 /** Children of one edge. */

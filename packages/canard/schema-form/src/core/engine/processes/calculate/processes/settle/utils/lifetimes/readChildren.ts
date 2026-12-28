@@ -14,7 +14,7 @@ export function readChildren(state: State, id: number): readonly number[] {
     const children = state.items[id] ?? [];
     return children.map((child) => resolveLiveItem(state, child));
   }
-  if (state.template[id] === state.graph) return state.graph.children[id];
-  const map = state.instanceMap[id];
-  return state.template[id].children[state.local[id]].map((local) => map[local]);
+  if (state.contentTemplate[id] === state.graph) return state.graph.children[id];
+  const map = state.contentMap[id];
+  return state.contentTemplate[id].children[state.contentLocal[id]].map((local) => map[local]);
 }

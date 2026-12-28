@@ -18,7 +18,7 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
-import { markArraysBelow } from './markArraysBelow';
+import { isBelowRecursion } from './isBelowRecursion';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
@@ -46,6 +46,10 @@ export function compileRoot(
         return root;
       },
       cellsByAddress: new Map(),
+      placeRank: input.placeRank,
+      readRank: input.readRank,
+      templates: new Map(),
+      gateNumbers: { byText: new Map(), byGate: new Map() },
     },
   };
   const units = [root];
@@ -58,6 +62,9 @@ export function compileRoot(
   )
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
+  const visited = new Map<CompileUnit, boolean>();
+  if (units.some((unit) => isBelowRecursion(unit, visited)))
+    root.graph.hasRecursiveLayout = true;
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,
@@ -68,32 +75,25 @@ export function compileRoot(
   );
   root.graph.contextSlots.push([$.Context, contextSlot]);
   const facts = new Map<Graph, readonly FieldFacts[]>();
-  const arraysBelow = new Map<Graph, readonly boolean[]>();
   for (const unit of units) {
     const bound = bindUnitRules(unit, contextSlot);
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
-    arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
   for (const unit of units) {
-    if (unit.isRecursive || unit.isPropertyRegion || unit.parent?.inRecursiveRegion)
-      unit.inRecursiveRegion = true;
     const refusal = bindSourceRoutes(unit);
     if (refusal) return refusal;
   }
   finalize(root.graph);
-  root.graph.contractGates = directGates;
   if (admission.hasInjection)
-    bindInjectionDeclarations(root.graph, facts, input);
-  bindCoordinates(root.graph, [...facts.keys()], directGates);
+    bindInjectionDeclarations(units, facts, input);
+  bindCoordinates(root.graph, [...facts.keys()]);
   return {
     graph: root.graph,
     fields: facts.get(root.graph)!,
     facts,
-    arraysBelow,
     sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
-    compareContributions: (left, right) =>
-      input.compareContributions(left, right),
+    ranks: input,
   };
 }

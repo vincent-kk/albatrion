@@ -41,9 +41,9 @@ export interface Blueprint {
   readonly resourceIndex?: SchemaResourceIndex;
   /** Root template. */
   readonly root: BlueprintNode;
-  /** Finite templates indexed by id. */
+  /** Templates indexed by id. Finite for finite data; grows when a reader asks for a deferred layout or makes a template again. */
   readonly nodes: readonly BlueprintNode[];
-  /** Finite fragment table indexed by id. */
+  /** Fragments indexed by id; grows with the templates. */
   readonly fragments: readonly SchemaFragment[];
   /** Compiled authored expressions with relative dependencies for per-edge rebinding. */
   readonly expressions: readonly BlueprintExpression[];

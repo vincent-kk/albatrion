@@ -1,30 +1,65 @@
 import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
+import { FormWarningCode } from '@/schema-form/errors';
 
-import { transientAlternatives } from '../../../../../__tests__/step-reference/fixtures/transientAlternatives';
-import { step } from '../../../../../__tests__/step-reference/step';
+import type { AuthoredSchema } from '../../../../../foundations/types/jsonSchema';
 
-it('publishes the selected container without reporting its retained other-kind input as a misfit', () => {
-  const form = transientAlternatives.find(
-    ({ container }) => container === '/value',
+/** `/value` is an array while `/numeric` is true and an object while it is not; `/phase` opens the array for two waves. */
+const SCHEMA: AuthoredSchema = {
+  type: 'object',
+  properties: {
+    numeric: { type: 'boolean' },
+    phase: {
+      type: 'number',
+      controls: {
+        inject: (value: unknown) => {
+          if (value === 1) return { '/numeric': true, '/phase': 2 };
+          if (value === 2) return { '/value/0': 7, '/phase': 3 };
+          return value === 3 ? { '/numeric': false } : {};
+        },
+      },
+    },
+  },
+  allOf: [
+    {
+      controls: { active: '!./numeric' },
+      properties: {
+        value: { type: 'object', properties: { '0': { type: 'string' } } },
+      },
+    },
+    {
+      controls: { active: './numeric' },
+      properties: { value: { type: 'array', items: { type: 'number' } } },
+    },
+  ],
+};
+
+it('keeps an array the selected object cannot read, says so once, and shows it when the array returns', () => {
+  const { root, reports, thrownErrors } = startSceneRun(
+    { schema: SCHEMA },
+    { numeric: true, value: [4], phase: 0 },
   );
-  if (!form) throw Error('Expected the mixed container witness');
-  const { schema, initial } = form;
-  const { root, reports, thrownErrors } = startSceneRun({ schema }, initial);
-  let reference = step(schema, undefined, { kind: 'load', value: initial });
-  expect(root.outputValue).toEqual(reference.readings.get('')?.output);
-  expect(reports).toEqual(reference.failures ?? []);
+  expect(reports).toEqual([]);
 
-  for (const [path, value] of [
-    ['/numeric', false],
-    ['/phase', 1],
-    ['/numeric', true],
-  ] as const) {
-    root.find(path)!.setValue(value);
-    reference = step(schema, reference.state, { path, value });
-    expect(root.outputValue).toEqual(reference.readings.get('')?.output);
-    expect(reports).toEqual(reference.failures ?? []);
-  }
+  root.find('/numeric')!.setValue(false);
+  expect(root.outputValue).toEqual({ numeric: false, phase: 0 });
+  expect(root.find('/value')!.isMisfit).toBe(true);
+  const warning = {
+    level: 'warning',
+    code: FormWarningCode.Misfit,
+    details: { path: '/value' },
+  };
+  expect(reports).toMatchObject([warning]);
+
+  // The row that shows for two waves arrives with its 4, which the rule cannot replace in this input.
+  root.find('/phase')!.setValue(1);
+  expect(root.outputValue).toEqual({ numeric: false, phase: 3 });
+
+  root.find('/numeric')!.setValue(true);
+  expect(root.outputValue).toEqual({ numeric: true, phase: 3, value: [4] });
+  expect(root.find('/value')!.isMisfit).toBe(false);
+  expect(root.find('/value/0')!.value).toBe(4);
+  expect(reports).toMatchObject([warning]);
   expect(thrownErrors).toEqual([]);
 });

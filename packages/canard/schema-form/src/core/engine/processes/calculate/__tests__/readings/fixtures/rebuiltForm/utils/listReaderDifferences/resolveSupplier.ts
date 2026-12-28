@@ -32,8 +32,8 @@ export function resolveSupplier(
       : step,
   );
   const { places, watched } = resolveCell(state, [start], { start: 0, path });
-  const graph = state.template[start]!;
-  const instance = state.instanceMap[start]!;
+  const graph = state.contentTemplate[start];
+  const instance = state.contentMap[start];
   const cell = graph.position.findIndex((address) => {
     if (!address) return false;
     const offset = path.length - address.path.length;

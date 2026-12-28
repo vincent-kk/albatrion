@@ -28,6 +28,22 @@ export interface GraphInput {
    */
   compareContributions(left: ContributionInput, right: ContributionInput): number;
   /**
+   * Read the rank of a contribution in the coordinates of its template. Pure.
+   * @param contribution - A field's own contribution
+   */
+  readRank(contribution: ContributionInput): readonly number[];
+  /**
+   * Express a rank of an edge's template in the coordinates of the template that holds the edge. Pure.
+   * @param rank - A rank below the edge
+   * @param edge - The edge; the root has no place
+   * @param position - The position of a tuple edge
+   */
+  placeRank(
+    rank: readonly number[],
+    edge: EdgeInput,
+    position: number,
+  ): readonly number[];
+  /**
    * Number the child names of an object in the order their handlers are asked at one rank. Pure.
    * @param contributions - Every contribution to the object
    * @returns The places of each name, or undefined when the layout has the same order

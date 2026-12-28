@@ -22,11 +22,7 @@ export function resolveRelativeCells(
   { host, read }: RecursiveRead,
 ): RecursiveRead['cellsByOrigin'] {
   const { compilation } = unit;
-  if (
-    !compilation.root.graph.hasRecursiveLayout ||
-    !(READ_INPUT_CLIMB_STEPS_KEY in read)
-  )
-    return;
+  if (!(READ_INPUT_CLIMB_STEPS_KEY in read)) return undefined;
   const parent = unit.graph.parent[host];
   const sharesParent = read.climbSteps > 0 && parent >= 0;
   const local = sharesParent ? parent : host;

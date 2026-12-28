@@ -91,13 +91,16 @@ export interface AnalysisContext {
   /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */
   layoutPlaces?: Map<number, number>;
   templates: Map<string, MutableNode[]>;
+  /** The ranks of the inputs each list of templates was built from; a place with others shares the templates. */
+  templateRanks: WeakMap<
+    readonly MutableNode[],
+    readonly (readonly number[])[]
+  >;
   /** Shapes on the path under construction, outermost first, each with its variant (`TemplateIdentity`). */
   constructing: Map<string, string>;
   /** Variants of the shapes on a cycle of definitions, each of which was laid out once. */
   recurrentVariants?: Set<string>;
-  /** Recursive children may append templates after publication. */
-  hasRecursiveShapes?: true;
-  /** True after the cold graph and its static diagnostics have been published. */
+  /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
   discriminatorBranches?: Set<string>;

@@ -93,6 +93,7 @@ it('keeps a supplied recursive frontier when a nested item alternative becomes a
       $defs: {
         tree: {
           ...branch,
+          type: ['object', 'null'],
           properties: {
             ...branch.properties,
             next: { $ref: '#/$defs/tree' },
@@ -109,7 +110,7 @@ it('keeps a supplied recursive frontier when a nested item alternative becomes a
             a: true,
             b: false,
             list: ['7'],
-            next: { a: true, b: false, list: ['8'] },
+            next: { a: true, b: false, list: ['8'], next: null },
           },
         },
       },

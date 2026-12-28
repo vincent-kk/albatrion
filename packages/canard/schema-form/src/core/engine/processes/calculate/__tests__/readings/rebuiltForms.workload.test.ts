@@ -1,7 +1,11 @@
+import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
-import { readOpeningAnswers } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
+import {
+  readModelAnswers,
+  readOpeningAnswers,
+} from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 
@@ -31,5 +35,27 @@ it.each(parts)(
 /** Counted by the tests above, so it holds only when all of them run. */
 it('compares every form that opens once', () => {
   expect(judged).toEqual(names);
-  expect(compared).toEqual({ forms: 4637, inputs: 19_354 });
+  expect(compared).toEqual({ forms: 5251, inputs: 22_085 });
+});
+
+/**
+ * The forms of the boundary table whose object holds the value at the name of a hidden field itself. An output of which only
+ * the places that changed are made again has to keep that value.
+ */
+const OWN_NAMES = readModelAnswers(
+  resolve(
+    __dirname,
+    '../../../../../../../tools/model-scenes/boundary-answers.jsonl',
+  ),
+).filter(({ name }) => String(name).startsWith('own-name/'));
+
+it('holds what it derives again where an object holds the name of a hidden field itself', () => {
+  const different: Record<string, readonly string[]> = {};
+  for (const answer of OWN_NAMES) {
+    const { refusal, differences } = rebuildAnswerForm(answer);
+    if (refusal || differences.length)
+      different[answer.name] = refusal ? [refusal] : differences;
+  }
+  expect(different).toEqual({});
+  expect(OWN_NAMES.length).toBe(720);
 });

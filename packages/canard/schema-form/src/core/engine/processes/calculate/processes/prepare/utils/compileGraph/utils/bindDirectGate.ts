@@ -7,10 +7,16 @@ import {
 import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
-import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
+import {
+  CONDITION_ANSWER_KEY,
+  CONDITION_EXPRESSION_KEY,
+} from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
-import { gateIdentity } from './compileSelectionField/gateIdentity';
+import { describeGate } from './compileSelectionField/describeGate';
+import { getAnswerGate } from './bindTemplateRoot/getAnswerGate';
+import { getGateRegistry } from './compileSelectionField/getGateRegistry';
+import { readGateNumber } from './compileSelectionField/readGateNumber';
 import { readDirectGate } from './readDirectGate';
 import { resolveRead } from './resolveRead';
 
@@ -37,15 +43,20 @@ export function bindDirectGate(
   graph.owner[gate] = id;
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
-  (unit.boundGateIds ??= new Map()).set(
-    gateIdentity(definition, graph.slot[id]),
-    gate,
-  );
+  const number = readGateNumber(unit.compilation.gateNumbers, definition);
+  getGateRegistry(unit, id).set(number, {
+    local: gate,
+    chain: describeGate(definition),
+  });
   const ancestors: number[] = [];
-  for (const { host } of definition.prerequisites) {
-    const { climbSteps } = host;
+  for (const required of definition.prerequisites) {
+    if (CONDITION_ANSWER_KEY in required.condition) {
+      ancestors.push(getAnswerGate(unit, required.condition.answer));
+      continue;
+    }
+    const { climbSteps } = required.host;
     const read = { climbSteps, steps: [] };
-    const at = resolveRead(unit, read, id, contextSlot, true);
+    const at = resolveRead(unit, read, id, contextSlot, required);
     if (typeof at === 'string') return at;
     ancestors.push(at);
   }

@@ -21,14 +21,20 @@ import { solveKinds } from '../solveKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
 
-/** Collect each reachable node type with the first candidate supplying its structural layout. */
-export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInput[], parent: number, coordinates: Map<number, EdgeInput[]>): string | undefined {
+/** Group every reachable type's owners, allowing back edges only at reserved property shells. */
+export function collectSelectionRows(
+  unit: CompileUnit,
+  edges: readonly EdgeInput[],
+  parent: number,
+  coordinates: Map<number, EdgeInput[]>,
+  shells: readonly EdgeInput[] | undefined,
+): string | undefined {
   const fixed = isFixedConjunction(edges);
   // Only a declaration that admits and declares nothing asks for them.
   let addressKinds: readonly Kind[] | undefined;
   for (const edge of edges) {
     if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
-    if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
+    if (!shells?.includes(edge) && isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
       const refusal = readContributionFeature(contribution, unit.directGates, unit.compilation.admission?.hasInjection);

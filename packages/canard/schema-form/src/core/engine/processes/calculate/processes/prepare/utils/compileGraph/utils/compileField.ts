@@ -21,6 +21,7 @@ import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
 import { needsSelection } from './needsSelection';
+import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
 import { readKindBits } from './readKindBits';
@@ -58,6 +59,18 @@ export function compileField(
   pending: PendingArray[],
   candidates: readonly EdgeInput[] = [edge],
 ): string | undefined {
+  const properties = parent >= 0 && unit.compilation.admission?.recursiveProperties;
+  const shells = properties
+    ? candidates.filter(
+        (candidate) =>
+          properties.has(readBindingDeclaration(candidate)) ||
+          candidate.contributions.some(
+            ({ role, schemaPath }) =>
+              role === DECLARATION_ROLE_DECLARATION &&
+              properties.has(schemaPath),
+          ),
+      )
+    : undefined;
   if (needsSelection(unit, parent, candidates))
     return compileSelectionField(
       unit,
@@ -66,12 +79,11 @@ export function compileField(
       required,
       pending,
       compileField,
+      shells,
     );
   const { graph, drafts } = unit;
   if (edge.kind === NODE_TYPE_VIRTUAL) return compileVirtualField(unit, edge, parent);
-  const isPropertyShell =
-    parent >= 0 &&
-    unit.compilation.admission?.recursiveProperties?.has(readBindingDeclaration(edge)) === true;
+  const isPropertyShell = shells?.includes(edge) === true;
   const feature = readBindingFeature(unit, edge, parent, isPropertyShell);
   if (feature) return feature;
   const facets = selectFacets(edge.contributions);

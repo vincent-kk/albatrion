@@ -1,4 +1,5 @@
-import type { Report, SettledOutcome, Touch } from '../../contract/types/operationOutcome';
+import type { SettledOutcome, Touch } from '../../contract/types/operationOutcome';
+import type { OperationReports } from './operationReports';
 
 /** What one operation did, as the engine's operation step reports it, for the outcome to be read from. */
 export interface OperationScope {
@@ -18,8 +19,8 @@ export interface OperationScope {
   readonly interactionResets?: SettledOutcome['interactionResets'];
   /** Addresses written, exact. */
   readonly touches: readonly Touch[];
-  /** Warnings and failures in delivery order. */
-  readonly reports: readonly Report[] | undefined;
+  /** Warnings and failures; undefined when there is none. */
+  readonly reports: OperationReports | undefined;
   /** The value an input-origin write showed. */
   readonly emission?: { readonly value: unknown };
   /** Lifetimes that ended, in previous-layout preorder, with the load original each had. */

@@ -1,18 +1,17 @@
-import type { Report } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
+import type { PlacedReport } from '../../../../structures/state/types/operationReports';
 import { collectGateFailureReports } from './collectFailureReports/collectGateFailureReports';
 import { collectRuleFailureReports } from './collectFailureReports/collectRuleFailureReports';
 import { collectSelectedFailures } from './collectFailureReports/collectSelectedFailures';
 
 /**
- * Deliver surviving rule failures in authored declaration order. Repeated instances of a declaration retain their
- * layout order.
+ * List the rule failures that survive the operation.
  * @param engineState - The engine state; reads the causes recorded in this operation and the compiled facts.
- * @returns The failure reports in delivery order.
+ * @returns The failure reports, in no order.
  */
 export function collectFailureReports(
   engineState: EngineState,
-): Extract<Report, { kind: 'failure' }>[] {
+): PlacedReport[] {
   return [
     ...collectRuleFailureReports(engineState),
     ...collectGateFailureReports(engineState),

@@ -31,7 +31,7 @@ export function listRebuildDifferences(engineState: EngineState): string[] {
     ...listReaderDifferences(state, tree),
     ...listValueDifferences(state, bare, tree),
     ...listReadingDifferences(engineState, bare),
-    ...listInactiveDifferences(engineState, state),
+    ...listInactiveDifferences(engineState, state, tree),
     ...listSettlementDifferences(engineState, tree, before),
   ];
 }

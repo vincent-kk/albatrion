@@ -40,6 +40,7 @@ function differs(
     return now === null || !isSameTwin(state, id, before, now, 'solvedTwin');
   // Until something reads a container, `solved` is the object a consumer holds.
   if (state.solved[id] === state.published[id]) return true;
+  // No copy stands for null, for a stored Date and for nothing at all.
   const output = now ?? (state.live[id] ? buildOutput(state, id) : undefined);
   return !isSameOutput(state.solved[id], output);
 }

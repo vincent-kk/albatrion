@@ -9,12 +9,13 @@ import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { recordFlip } from '../../../utils/lifetimes/recordFlip';
 import { isOutputRead } from '../../../utils/outputs/isOutputRead';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
+import { extendSnapshot } from './extendSnapshot';
 import { isLiveAt } from './isLiveAt';
-import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
 
 /** What one layout step changes. */
@@ -42,6 +43,11 @@ export function relive(
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
+  if (isOpened) {
+    extendSnapshot(state, state.contentMap[id], 1);
+    // As a new row does: the step goes on until the conditions of its fields are decided.
+    state.work.layoutQueue.add(id);
+  }
   if (
     state.kind[id] === ARRAY &&
     (on !== state.live[id] || state.work.overlong.has(id))
@@ -54,12 +60,15 @@ export function relive(
     for (const twin of graph.twinsAfter[local] ?? [])
       relive(state, map[twin], step);
   };
+  const layout = state.contentTemplate[id];
+  const at = state.contentLocal[id];
+  const below = state.contentMap[id];
   const reliveAll = (locals: readonly number[] | null) => {
     for (const child of locals ?? [])
-      relive(state, map[child], step);
+      relive(state, below[child], step);
   };
   if (on === state.live[id]) {
-    if (isOpened) reliveAll(graph.children[local]);
+    if (isOpened) reliveAll(layout.children[at]);
     return reliveTwins();
   }
   recordFlip(state, id, on);
@@ -79,6 +88,6 @@ export function relive(
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
     for (const item of state.items[id]!) relive(state, item, step);
-  reliveAll(graph.children[local]);
-  reliveAll(graph.groups[local]);
+  reliveAll(layout.children[at]);
+  reliveAll(layout.groups[at]);
 }

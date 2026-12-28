@@ -12,7 +12,7 @@ it('follows a row selection in first-reach order even when the root has no condi
     ]),
   };
   const state = {
-    graph: { contractGates: false },
+    graph: {},
     readingCandidates: new Set([1, 0, 2]),
     template: [{}, row, row],
     local: [0, 0, 1],

@@ -34,6 +34,9 @@ export function allocateState(
     template: [],
     local: [],
     instanceMap: [],
+    contentTemplate: [],
+    contentLocal: [],
+    contentMap: [],
     rank,
     selectionAt: new Array(graph.count),
     placeChild: graph.placeChild!.slice(),
@@ -73,6 +76,7 @@ export function allocateState(
     ownRows: [],
     extrasList: [],
     twin: [],
+    twinEnd: [],
     solvedTwin: [],
     savedAt: [],
     containersAt: [],
@@ -91,6 +95,7 @@ export function allocateState(
     containerRevision: 0,
     operation: 0,
     freeRanges: new Map<Graph, number[]>(),
+    installedRanks: new WeakMap(),
     publishedCopies: new WeakMap(),
     solvedCopies: new WeakMap(),
     ownRecords: new WeakSet(),
@@ -107,7 +112,7 @@ export function allocateState(
   };
   const state: State = {
     ...form,
-    ...createInputRecord({ graph, rank }),
+    ...createInputRecord({ rank }),
     snapshot,
   };
   for (const [local, plan] of graph.selections ?? [])

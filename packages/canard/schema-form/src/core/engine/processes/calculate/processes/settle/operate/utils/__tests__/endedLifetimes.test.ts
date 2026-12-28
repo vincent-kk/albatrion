@@ -109,3 +109,48 @@ it.each([...Object.entries(FORMS), ['hidden rows', HIDING] as const])(
     }
   },
 );
+
+// A cleared list keeps the ranges of its rows for the next ones, which can be long in coming or never come.
+it('keeps no copy of the output of a row that ended, until a row takes its place', () => {
+  const form = mount(
+    compileForm({
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              o: { type: 'object', properties: { a: NUMBER } },
+              l: {
+                type: 'array',
+                items: { type: ['string', 'null'] },
+                options: { omitTrailingEmpty: true },
+              },
+              copy: { ...NUMBER, controls: { derived: '../o.a' } },
+            },
+          },
+        },
+      },
+    }),
+    { rows: [] },
+  );
+  const { state } = form;
+  const countCopies = () =>
+    state!.kind.reduce<number>(
+      (count, _, id) =>
+        count +
+        Number(Boolean(state!.twin[id])) +
+        Number(Boolean(state!.solvedTwin[id])) +
+        Number(state!.twinEnd[id] !== undefined),
+      0,
+    );
+  const empty = countCopies();
+  const rows = Array.from({ length: 20 }, (_, a) => ({ o: { a }, l: ['x', ''] }));
+  for (let time = 0; time < 2; time++) {
+    run(form, write('rows', rows));
+    expect(countCopies()).toBeGreaterThan(empty + 40);
+    run(form, write('rows', []));
+    expect(countCopies()).toBe(empty);
+  }
+});

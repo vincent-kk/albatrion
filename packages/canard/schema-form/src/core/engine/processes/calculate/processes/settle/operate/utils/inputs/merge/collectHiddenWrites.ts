@@ -5,6 +5,7 @@ import {
   VIRTUAL,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { isClosedRegion } from '../../../../../../structures/state/utils/address/isClosedRegion';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { findLayoutTwin } from '../../../../../../structures/state/utils/selections/findLayoutTwin';
 import type { FieldWrite } from '../../writes/runWrites';
@@ -28,7 +29,7 @@ export function collectHiddenWrites(
   const layout = findLayoutTwin(state, address, OBJECT);
   const id = layout < 0 ? address : layout;
   const stored = state.stored[state.slot[id]];
-  const isRegion = state.template[id].propertyRegions?.has(state.local[id]);
+  const isRegion = isClosedRegion(state, id);
   if (!isPlainObject(portion) || state.kind[id] !== OBJECT || isRegion)
     return void writes.push({
       kind: 'value',
@@ -39,7 +40,7 @@ export function collectHiddenWrites(
     });
   const own = isPlainObject(stored) ? stored : undefined;
   if (!own) writes.push({ kind: 'object', target: id });
-  const named = state.template[id].childByKey[state.local[id]]!;
+  const named = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   for (const key of Object.keys(portion)) {
     const value = portion[key];
     const before =
@@ -52,6 +53,6 @@ export function collectHiddenWrites(
     });
     const [first] = named.get(key) ?? [];
     if (first !== undefined)
-      collectHiddenWrites(state, state.instanceMap[id][first], value, writes);
+      collectHiddenWrites(state, state.contentMap[id][first], value, writes);
   }
 }

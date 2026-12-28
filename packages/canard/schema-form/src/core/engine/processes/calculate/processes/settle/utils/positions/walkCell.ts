@@ -34,8 +34,8 @@ function readNext(form: FormReading, id: number, step: string | number): number 
       if (typeof step === 'number' && step < form.members[twin]) return form.items[twin]?.[step];
       continue;
     }
-    const child = form.template[twin].childByKey[form.local[twin]]?.get(String(step))?.[0];
-    if (child !== undefined) return map[child];
+    const child = form.contentTemplate[twin].childByKey[form.contentLocal[twin]]?.get(String(step))?.[0];
+    if (child !== undefined) return form.contentMap[twin][child];
   }
   return undefined;
 }

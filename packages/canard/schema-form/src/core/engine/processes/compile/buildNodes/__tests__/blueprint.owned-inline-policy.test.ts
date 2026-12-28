@@ -143,8 +143,10 @@ describe('owned-inline ownership and protection', () => {
             `duplicate ${index}.${field}: ${owners.get(value)}`,
           ).toBe(false);
           owners.set(value, `${index}.${field}`);
+          // The two tables of a blueprint grow when a reader asks for a template.
+          const isGrowing = value === analysis.nodes || value === analysis.fragments;
           expect(Object.isFrozen(value), `${index}.${field}`).toBe(
-            DEVELOPMENT || shared,
+            (DEVELOPMENT && !isGrowing) || shared,
           );
           if (field === 'appliesWhen') appliesWhen++;
         }

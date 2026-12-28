@@ -20,6 +20,7 @@ import type {
   BlueprintGate,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
+import { FRAGMENT_PROPERTY_PARENT_ID } from '../../../constants/nodeProperties';
 import { collectFieldActiveGates } from '../../gates/collectFieldActiveGates';
 import type { SchemaTypeName } from '../../../../../../structures/blueprint';
 
@@ -55,8 +56,12 @@ export const createDeclaration = (
     children: [],
   };
   context.fragments.push(fragment);
-  if (input.fragment && !context.isPublished)
-    input.fragment.children.push(fragment.id);
+  if (input.fragment) {
+    Object.defineProperty(fragment, FRAGMENT_PROPERTY_PARENT_ID, {
+      value: input.fragment.id,
+    });
+    if (!context.isPublished) input.fragment.children.push(fragment.id);
+  }
   const childActiveGates = collectFieldActiveGates({
     schema: input.schema,
     schemaPath: input.schemaPath,

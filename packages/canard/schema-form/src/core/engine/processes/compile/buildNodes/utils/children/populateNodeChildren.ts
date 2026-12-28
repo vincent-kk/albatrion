@@ -103,7 +103,7 @@ export const populateNodeChildren = (
   for (const [name, entry] of properties) {
     const { inputs, path } = entry;
     const children = build(context, inputs, path);
-    appendChildEntries(node, name, path, inputs[0].schemaPath, children);
+    appendChildEntries(context, node, name, path, inputs, children);
   }
   if (places) arrangeProperties(node, properties);
   bindArrayItems(context, node, itemInputs, tuples, build);

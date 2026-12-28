@@ -98,7 +98,7 @@ export interface Graph extends GraphAdmission<Graph> {
     graph: Graph,
     local: number,
   ) => unknown)[];
-  /** Order in which conditions and selections are decided; -1 for every other occurrence. */
+  /** Local order in which conditions and selections are decided; -1 for every other occurrence. */
   rank: number[];
   /** Visible flag of each field (-1 when none). */
   flagOf: number[];
@@ -112,8 +112,8 @@ export interface Graph extends GraphAdmission<Graph> {
   gated: number[][];
   /** [context key, occurrence] pairs of the context keys some expression reads. */
   contextSlots: [string, number][];
-  /** Nesting level: 0 for the form, enclosing level + 1 for an item template. */
-  level: number;
+  /** On the form root, the gap between the decision ranks of consecutive instance depths. */
+  stride: number;
   /** Item template of each array occurrence (null otherwise). */
   template: (Graph | null)[];
   /** Enclosing-graph ids this template reads; local index count + e stands for externals[e]. */

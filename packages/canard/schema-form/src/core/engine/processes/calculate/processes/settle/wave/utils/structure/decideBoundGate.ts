@@ -5,11 +5,10 @@ import type { State } from '../../../../../structures/state/types/state';
 import { matchesGate } from '../../../../../structures/state/utils/selections/matchesGate';
 import { THREW } from '../../../constants/threw';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
 import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
+import { publishDecision } from './publishDecision';
 import { evaluateGuard } from './selection/evaluateGuard';
-import { setDecision } from './setDecision';
 
 /**
  * Decide a condition that applies contributions, once the conditions around it hold. Without them it has no decision.
@@ -55,15 +54,4 @@ function keepFacts(
   if (state.key[id] === facts) return;
   journalWrite(state, 'key', id);
   state.key[id] = facts;
-}
-/** Journal and send the decision only when it changed. */
-function publishDecision(
-  state: State,
-  id: number,
-  decision: boolean | undefined,
-): void {
-  if (state.solved[id] === decision) return;
-  setDecision(state, id, decision);
-  state.work.restless.push(id);
-  enqueueReaders(state, id);
 }

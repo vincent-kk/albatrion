@@ -11,7 +11,10 @@ import type { FormReading } from '../../types/formReading';
  * @returns True when the object owns the key and it holds a value.
  */
 export function isExtraKey(
-  state: Pick<FormReading, 'ownRecords' | 'template' | 'local'>,
+  state: Pick<
+    FormReading,
+    'ownRecords' | 'template' | 'local' | 'contentTemplate' | 'contentLocal'
+  >,
   id: number,
   record: Readonly<Record<string, unknown>>,
   key: string,
@@ -19,6 +22,6 @@ export function isExtraKey(
   if (record[key] === undefined) return false;
   return (
     state.ownRecords.has(record) ||
-    !state.template[id].childByKey[state.local[id]]!.has(key)
+    !state.contentTemplate[id].childByKey[state.contentLocal[id]]!.has(key)
   );
 }

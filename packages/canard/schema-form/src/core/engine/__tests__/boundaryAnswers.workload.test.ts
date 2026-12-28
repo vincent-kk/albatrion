@@ -12,38 +12,27 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
-  'closed-recursion': {
-    ref: 12,
-  },
   'first-layout-audit': {
     'options.terminal': 40,
   },
   'gate-audit': {
     union: 1,
   },
-  'gated-shapes': {
-    ref: 240,
-  },
   'gate-review': {
     addressedControl: 18,
     union: 6,
   },
-  'handler-conditions': {
-    ref: 402,
+  'handled-regions': {
+    array: 14,
+    arrayProperties: 12,
   },
   'handler-originals': {
     array: 2,
-  },
-  'if-reading': {
-    ref: 120,
   },
   'inferred-kind': {
     array: 160,
     arrayProperties: 60,
     union: 20,
-  },
-  'lifted-refusals': {
-    ref: 5,
   },
   'overlay-02': {
     array: 2,
@@ -51,7 +40,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
-    ref: 1,
     virtualGroup: 2,
   },
   'position-laws': {
@@ -71,29 +59,17 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'recursive-reads': {
     array: 2,
-    dependency: 41,
-  },
-  'ref-order': {
-    ref: 5,
-  },
-  'region-keys': {
-    ref: 1,
   },
   'review-shared-ref': {
-    array: 67,
-    dependency: 2,
+    array: 69,
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
-  'review-judge': {
-    ref: 30,
-  },
   'shared-02': {
-    array: 29,
-    derivedContainer: 76,
+    array: 31,
+    derivedContainer: 78,
     derivedItemRoot: 288,
-    ref: 8,
-    virtualGroup: 29,
+    virtualGroup: 31,
   },
   'snapshot-review': {
     array: 17,
@@ -101,8 +77,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'structure-review': {
     array: 3,
     'options.terminal': 1,
-    ref: 1,
     union: 1,
+  },
+  tagged: {
+    ref: 4,
   },
   'tuple-kinds': {
     array: 21,
@@ -124,12 +102,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'reference-settings/kinds 1117': {
     'reference-settings/kinds 1117': 'input 5 /f/x',
-  },
-  'recursive-tuple-and-rest': {
-    'recursive-reads/tuple and rest are one definition, two rows at once':
-      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
-    'recursive-reads/tuple and rest are one definition, then another input':
-      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
   },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',

@@ -1,46 +1,62 @@
-import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
-import { compileField } from './compileField';
-import { createGraph } from './createGraph';
-import { readBindingKey } from './readBindingKey';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
-/** Bind a recursive property to the one graph that expands its own declaration. */
+import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import { addOccurrence } from './addOccurrence';
+import { compileChildren } from './compileChildren';
+import { compileField } from './compileField';
+import { openTemplate } from './openTemplate';
+import { readRequiredNames } from './readRequiredNames';
+
+/**
+ * Compile the fields below a recursive property, once for all properties that ask their place the same. The property
+ * itself stays in the graph that holds it, with its conditions, its flags and the other types of its address. Coordinate 0
+ * stands for it, so that its fields have a parent.
+ * @param unit - The unit that holds the property; gains what it has to answer.
+ * @param id - The property, at its object type.
+ * @param candidates - Every object owner at the address, in layout order.
+ * @param units - Compilation order, with the root first; gains a new template.
+ * @param pending - Collects the lists and regions below a new template.
+ * @returns The first unsupported feature, or undefined.
+ */
 export function compilePropertyRegion(
   unit: CompileUnit,
   id: number,
-  edge: EdgeInput,
+  candidates: readonly EdgeInput[],
   units: CompileUnit[],
   pending: PendingArray[],
 ): string | undefined {
-  units[0].graph.hasRecursiveLayout = true;
-  const regions = (unit.graph.propertyRegions ??= new Map());
-  const binding = readBindingKey([edge]);
-  const compiled = units.find(
-    ({ isPropertyRegion, drafts }) =>
-      isPropertyRegion &&
-      drafts[0] &&
-      readBindingKey([drafts[0].edge]) === binding,
+  const accept = unit.graph.accept[id];
+  const name = String(candidates[0].name);
+  const isBelowSelection =
+    unit.selectionCandidates?.has(unit.graph.slot[id]) === true;
+  const { template, owners } = openTemplate(
+    unit,
+    { id, candidates, name: [accept, name, isBelowSelection] },
+    units,
+    { isPropertyRegion: true, isBelowSelection },
   );
-  if (compiled) {
-    regions.set(id, compiled.graph);
-    return undefined;
-  }
-  const graph = createGraph();
-  graph.level = unit.graph.level + 1;
-  const region: CompileUnit = {
-    ...unit,
-    graph,
-    selectionCandidates: undefined,
-    itemKey: undefined,
-    isRecursive: undefined,
-    parent: unit,
-    array: unit.graph.parent[id],
-    isPropertyRegion: true,
-    drafts: [],
-    holders: [],
-    sites: new Map(),
+  const { graph, drafts } = template;
+  (unit.graph.propertyRegions ??= new Map()).set(id, graph);
+  if (!owners) return undefined;
+  const [edge] = owners;
+  const root = addOccurrence(graph, OBJECT, $.Root, name, -1, 0);
+  graph.accept[root] = accept;
+  graph.ntype[root] = unit.graph.ntype[id];
+  drafts[root] = {
+    ...unit.drafts[id],
+    edge,
+    regionEdges: owners,
+    segments: [],
   };
-  units.push(region);
-  regions.set(id, graph);
-  return compileField(region, edge, -1, undefined, pending);
+  return compileChildren(
+    template,
+    edge,
+    root,
+    isBelowSelection ? undefined : readRequiredNames(unit.drafts[id].facets),
+    pending,
+    compileField,
+    owners,
+  );
 }

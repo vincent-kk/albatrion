@@ -5,7 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { ValidationMode } from '../foundations/types/state';
 import { WriteOption } from '../foundations/types/value';
 
-it('keeps the text source of a revived field that changes its candidate and leaves', () => {
+it('keeps the text of a field that leaves and returns, and lets a later write change its type', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -60,15 +60,20 @@ it('keeps the text source of a revived field that changes its candidate and leav
     validationMode: ValidationMode.None,
   });
   root.setValue({ on: false, write: true, reopen: true }, WriteOption.Merge);
+  expect(root.value).toEqual({
+    on: true,
+    kind: 'text',
+    write: true,
+    reopen: true,
+    o: { y: 'old' },
+  });
+
+  root.find('/o/y')!.setValue('named');
   expect(root.value).toMatchObject({
     on: false,
     kind: 'number',
     switchKind: true,
     closeAgain: true,
   });
-
-  root.setValue({ on: true, kind: 'text' }, WriteOption.Merge);
-  const reopened = root.find('/o/y');
-  expect(reopened).not.toBeNull();
-  expect(reopened?.value).toBe('named');
+  expect(root.inactiveValues).toEqual([{ path: '/o', value: { y: 7 } }]);
 });

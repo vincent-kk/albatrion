@@ -16,7 +16,7 @@ import { showsTwin } from './showsTwin';
  * changed the object at its place where that is equal (`keepOutput`). Rules and handlers go on reading the output the waves
  * left them. A container none of them reads has one output for both.
  * @param state - The mounted state at commit, whose leaves are published; journals `published` and `solved`, sets `twin` and
- *   stamps `builtAt`.
+ *   `twinEnd` and stamps `builtAt`.
  * @param dirty - The containers, each with the children that changed over the whole input.
  * @param notify - The occurrences to publish; this function appends to it.
  */
@@ -31,7 +31,7 @@ export function rebuildOutputs(
       const former: FormerOutput = {
         twin: state.twin[id],
         places: undefined,
-        end: state.injections?.ends.get(id)?.before,
+        end: state.twinEnd[id],
       };
       const isPatched = repairOutput(state, id, children, 'twin', former);
       state.builtAt[id] = state.operation;
@@ -44,7 +44,11 @@ export function rebuildOutputs(
         : state.live[id]
           ? keepOutput(state, id, former)
           : undefined;
-      if (!hasHandlers(state.graph) && !isOutputRead(state, id, read)) {
+      // Most containers have no reader; one without its own copy needs no question.
+      const hasReaders =
+        state.solvedTwin[id] !== null &&
+        (hasHandlers(state.graph) || isOutputRead(state, id, read));
+      if (!hasReaders) {
         state.solvedTwin[id] = null;
         if (state.solved[id] !== output) {
           journalWrite(state, 'solved', id);

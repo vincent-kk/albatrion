@@ -578,15 +578,21 @@ describe('active derive declarations', () => {
       entered,
       { flag: false, source: 'A' },
     );
+    expect(entered.__outputValue__).toEqual({ flag: false, source: 'A' });
     writeFieldNode(
       entered.__childrenByName__!.flag,
       true,
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(entered.__childrenByName__?.['source']?.source).toBe('A');
-    expect(inject).toHaveBeenCalledWith('A', expect.any(Object));
-    expect(entered.__childrenByName__?.output?.source).toBe('from-A');
+    // The value under the undeclared name `source` is not the value of the field that a fragment declares there later.
+    const source = entered.__childrenByName__!['source']!;
+    expect(source.source).toBeUndefined();
+    expect(inject).toHaveBeenCalledExactlyOnceWith(
+      undefined,
+      expect.any(Object),
+    );
+    expect(entered.__childrenByName__?.output?.source).toBe('from-undefined');
   });
 });
 
