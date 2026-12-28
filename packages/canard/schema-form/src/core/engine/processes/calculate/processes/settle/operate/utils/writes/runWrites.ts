@@ -2,10 +2,10 @@ import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
 import { forgetParked } from '../../../utils/install/forgetParked';
 import { installAt } from '../../../utils/install/installAt';
+import { writeOwnKey } from '../../../utils/install/writeOwnKey';
 import { settle } from '../settle';
 import { beginOperation } from './beginOperation';
 import { openObject } from './runWrites/openObject';
-import { writeOwnKey } from './runWrites/writeOwnKey';
 
 /** One change of an input that writes several places, with its value copied on entry. */
 export type FieldWrite =

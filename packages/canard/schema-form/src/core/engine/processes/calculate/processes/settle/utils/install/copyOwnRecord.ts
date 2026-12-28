@@ -1,7 +1,7 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import type { State } from '../../../../../../structures/state/types/state';
-import { readOwnKeys } from '../../../../utils/install/readOwnKeys';
+import type { State } from '../../../../structures/state/types/state';
+import { readOwnKeys } from './readOwnKeys';
 
 /**
  * Copy the record of the keys an object owns, as the input left it so far.

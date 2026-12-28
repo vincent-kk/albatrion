@@ -1,10 +1,10 @@
 import { removeUndefined, setDataProperty } from '@winglet/common-utils/object';
 
-import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../../structures/state/constants/copyRemoveUndefinedOptions';
-import type { State } from '../../../../../../structures/state/types/state';
-import { createContainers } from '../../../../utils/install/createContainers';
-import { setObjectSource } from '../../../../utils/install/setObjectSource';
+import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
+import type { State } from '../../../../structures/state/types/state';
 import { copyOwnRecord } from './copyOwnRecord';
+import { createContainers } from './createContainers';
+import { setObjectSource } from './setObjectSource';
 
 /**
  * Write one key an object owns and leave its declared children as they are. The record of a hidden object is parked

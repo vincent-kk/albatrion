@@ -1,6 +1,6 @@
 import type { State } from '../../../../../../structures/state/types/state';
 import { createContainers } from '../../../../utils/install/createContainers';
-import { copyOwnRecord } from './copyOwnRecord';
+import { copyOwnRecord } from '../../../../utils/install/copyOwnRecord';
 
 /**
  * Give a hidden object without a source an empty one and leave its declared children as they are. The record is parked
