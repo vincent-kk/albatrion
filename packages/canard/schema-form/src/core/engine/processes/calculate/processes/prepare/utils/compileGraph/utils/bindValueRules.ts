@@ -1,3 +1,5 @@
+import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+
 import type {
   ContributionInput,
   ExpressionInput,
@@ -24,19 +26,15 @@ export function bindValueRules(
 ): ExpressionInput | string | undefined {
   const { graph } = unit;
   let fallback: ContributionInput | undefined;
-  let derived: ExpressionInput | undefined;
   let formula: ContributionInput | undefined;
   for (const facet of facets) {
     if (facet.default) fallback = facet;
-    if (facet.derived && derived) return 'severalDerived';
-    if (facet.derived) {
-      derived = facet.derived.expression;
-      formula = facet;
-    }
+    if (CONTROL_KEY.derived in facet) formula = facet;
   }
+  const derived = formula?.derived?.expression;
   const isLeaf = graph.kind[id] === LEAF;
   const defaultValue = fallback?.default?.value;
-  if (derived && !isLeaf && !bindLayoutFormula(unit, id, formula!))
+  if (formula?.derived && !isLeaf && !bindLayoutFormula(unit, id, formula))
     return REFUSAL_DERIVED_CONTAINER;
   if (defaultValue !== undefined) graph.defaults[id] = defaultValue;
   return derived;
