@@ -54,6 +54,7 @@ type Schema = Record<string, unknown>;
 
 /** Schema attributes governed by structure, conjunction, or a separate rule. */
 const structural = new Set([
+  SCHEMA_GROUP.presentation,
   SCHEMA_KEYWORD_REFERENCE,
   '$defs',
   'definitions',

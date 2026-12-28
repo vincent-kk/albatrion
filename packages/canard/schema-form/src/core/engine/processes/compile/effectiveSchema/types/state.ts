@@ -18,6 +18,8 @@ export interface EffectiveSchemaState {
   readonly schema: EffectiveSchemaFields;
   /** Distinct patterns in authored order, finalized into pattern plus allOf. */
   readonly patterns: string[];
+  /** Only competing presentation groups need a second pass in single-setting order. */
+  hasMultiplePresentations?: true;
   /** Accepted type intersection, including null; absent for virtual nodes. */
   allowedTypes: Optional<readonly SchemaTypeName[]>;
   /** A conflicting const stays impossible even when later constants are added. */
