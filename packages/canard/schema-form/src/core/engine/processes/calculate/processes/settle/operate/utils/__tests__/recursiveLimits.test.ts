@@ -84,6 +84,28 @@ it('keeps raw data outside a closed fragment and checks depth when it opens', ()
   expect(open(nullable, top, 1, true).result).toMatchObject(limit);
 });
 
+it.each([
+  ['its own condition', { properties: { next: { ...ref, ...gate } } }],
+  ['a fragment', { allOf: [{ ...gate, properties: { next: ref } }] }],
+])(
+  'keeps the data below a level that %s closes, however deep, and checks depth when it opens',
+  (_, next) => {
+    const closing = { type: ['object', 'null'], ...next };
+    const settled = { kind: 'settled', reports: [] };
+    const deep = chain(700);
+    const { engine, result } = open(closing, deep);
+    expect(result).toMatchObject(settled);
+    expect(write(engine, 'top', chain(2))).toMatchObject(settled);
+    expect(write(engine, 'top', deep)).toMatchObject(settled);
+    expect(engine.state!.liveCount).toBe(3);
+    const before = captureForm(engine);
+    expect(write(engine, 'on', 1)).toMatchObject(limit);
+    expect(listFormDifferences(engine, before, isDeepStrictEqual)).toEqual([]);
+    expect(open(closing, chain(511), 1).result).toMatchObject(settled);
+    expect(open(closing, chain(512), 1).result).toMatchObject(limit);
+  },
+);
+
 it('stops eager installation below the last permitted field without cutting the source', () => {
   const top = chain(700);
   const { engine, result } = open(nullable, top, 0, true);
