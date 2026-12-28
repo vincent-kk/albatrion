@@ -1,0 +1,26 @@
+import type { State } from '../../../../../../structures/state/types/state';
+import { readChildPosition } from '../../../../../../structures/state/utils/address/readChildPosition';
+import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
+
+/**
+ * Read where a field stands among the handlers of one rank, from the root to the field. The first applied declaration of a
+ * name gives its place, so a fragment that does not apply cannot move a field.
+ * @param state - The state at the start of the wave.
+ * @param id - A field with a handler.
+ * @returns One number per level; a prefix precedes its descendants.
+ */
+export function readHandlerPlaces(state: State, id: number): number[] {
+  const places: number[] = [];
+  for (let at = id; state.parent[at] >= 0; at = state.parent[at]) {
+    const up = state.parent[at];
+    const named = state.template[up].handlerOrder
+      ?.get(state.local[up])
+      ?.get(state.template[at].key[state.local[at]]);
+    const applied = named && readSelection(state, up)?.selections;
+    const first = applied
+      ? named.find(({ owner }) => applied.includes(owner))
+      : named?.[0];
+    places.push(first ? first.place : readChildPosition(state, at));
+  }
+  return places.reverse();
+}

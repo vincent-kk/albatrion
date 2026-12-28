@@ -94,9 +94,7 @@ export function compileRoot(
   root.graph.contractGates = directGates;
   if (
     fixedInjections &&
-    !bindInjectionDeclarations(root.graph, facts, (left, right) =>
-      input.compareContributions(left, right),
-    ) &&
+    !bindInjectionDeclarations(root.graph, facts, input) &&
     !ungatedReferences
   )
     return REFUSAL_CONTROLS_INJECT;

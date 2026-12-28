@@ -4,6 +4,8 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
+const REFERENCE = { $ref: '#/$defs/base' };
+
 /**
  * Open a form whose field or list items are declared by a `$ref` and beside it, and record the values its handlers see.
  * @param build - Gets a declaration with a handler that records its value.
@@ -19,7 +21,7 @@ function listCalls(
     calls.push(seen);
     return {};
   };
-  const { $defs, field } = build({ type: 'number', controls: { inject } });
+  const { $defs, field } = build({ type: ['number', 'string'], controls: { inject } });
   nodeFromJSONSchema({
     jsonSchema: { type: 'object', $defs, properties: { field } } as AuthoredSchema,
     defaultValue: { field: value } as never,
@@ -33,7 +35,7 @@ it('asks the handlers of one row before those of the next when a target and its 
       $defs: { base: { type: 'object', properties: { e: handled } } },
       field: {
         type: 'array',
-        items: { $ref: '#/$defs/base', properties: { f: handled } },
+        items: { ...REFERENCE, properties: { f: handled } },
       },
     }),
     [
@@ -42,4 +44,73 @@ it('asks the handlers of one row before those of the next when a target and its 
     ],
   ) as number[];
   expect(calls.map((seen) => Math.floor(seen / 10))).toEqual([0, 0, 1, 1]);
+});
+
+/** Declare names that all have a handler. */
+const declare = (handled: object, ...names: string[]) => ({
+  properties: Object.fromEntries(names.map((name) => [name, handled])),
+});
+
+it('asks by the place of a name in its own properties, and the target of a reference before its place', () => {
+  const calls = listCalls(
+    (handled) => ({
+      $defs: { base: { type: 'object', ...declare(handled, 'a', 'b') } },
+      field: { ...REFERENCE, ...declare(handled, 'c', 'd') },
+    }),
+    { a: 'a', b: 'b', c: 'c', d: 'd' },
+  );
+  expect(calls).toEqual(['a', 'c', 'b', 'd']);
+});
+
+it('asks the innermost target of a chain first, whatever the key order', () => {
+  const calls = listCalls(
+    (handled) => ({
+      $defs: {
+        inner: { type: 'object', ...declare(handled, 'a') },
+        base: { ...declare(handled, 'b'), $ref: '#/$defs/inner' },
+      },
+      field: { ...declare(handled, 'c'), ...REFERENCE },
+    }),
+    { c: 'c', b: 'b', a: 'a' },
+  );
+  expect(calls).toEqual(['a', 'b', 'c']);
+});
+
+it('orders the handlers below two objects by the places of the objects', () => {
+  const calls = listCalls(
+    (handled) => ({
+      $defs: {
+        base: {
+          type: 'object',
+          properties: { left: { type: 'object', ...declare(handled, 'a') } },
+        },
+      },
+      field: {
+        ...REFERENCE,
+        properties: { right: { type: 'object', ...declare(handled, 'b') } },
+      },
+    }),
+    { left: { a: 'a' }, right: { b: 'b' } },
+  );
+  expect(calls).toEqual(['a', 'b']);
+});
+
+it('lets the place write last when both sides write one address', () => {
+  const number = { type: 'number' };
+  const write = (value: number) => ({
+    ...number,
+    controls: { inject: () => ({ '/out': value }) },
+  });
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      $defs: { base: { type: 'object', properties: { e: write(1) } } },
+      properties: {
+        out: number,
+        field: { ...REFERENCE, properties: { f: write(2) } },
+      },
+    } as AuthoredSchema,
+    defaultValue: { field: { e: 5, f: 6 } } as never,
+  });
+  expect(root.outputValue).toEqual({ out: 2, field: { e: 5, f: 6 } });
 });

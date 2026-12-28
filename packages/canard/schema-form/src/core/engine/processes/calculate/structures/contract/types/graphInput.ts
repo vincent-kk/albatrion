@@ -5,6 +5,7 @@
  */
 import type { ContributionInput } from './contributionInput';
 import type { GateInput } from './gateInput';
+import type { HandlerOrder } from './handlerOrder';
 import type { EdgeInput } from './layoutInput';
 
 export type { ContributionInput } from './contributionInput';
@@ -26,6 +27,12 @@ export interface GraphInput {
    * `$ref` and its place
    */
   compareContributions(left: ContributionInput, right: ContributionInput): number;
+  /**
+   * Number the child names of an object in the order their handlers are asked at one rank. Pure.
+   * @param contributions - Every contribution to the object
+   * @returns The places of each name, or undefined when the layout has the same order
+   */
+  orderHandlerNames(contributions: readonly ContributionInput[]): HandlerOrder | undefined;
 }
 
 /** What the mount supplies beside the input. */
