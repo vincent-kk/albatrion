@@ -2,6 +2,7 @@ import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKi
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { State } from '../../../../../../structures/state/types/state';
 import { noteStaleOccurrence } from '../../../snapshot/noteStaleOccurrence';
+import { readInstanceRank } from '../../readInstanceRank';
 
 /**
  * Initialize the allocated coordinates of one region in order.
@@ -35,7 +36,8 @@ export function initializeOccurrences(
     state.template[at] = graph;
     state.local[at] = index;
     state.instanceMap[at] = map;
-    state.rank[at] = graph.rank[index];
+    const rank = graph.rank[index];
+    state.rank[at] = rank < 0 ? -1 : readInstanceRank(rank, depth0, state.graph.stride);
     state.parent[at] =
       parentOccurrence >= 0
         ? map[parentOccurrence]

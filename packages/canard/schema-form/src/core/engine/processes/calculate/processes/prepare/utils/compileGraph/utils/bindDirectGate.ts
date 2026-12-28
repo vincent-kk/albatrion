@@ -10,6 +10,7 @@ import type { FieldDraft } from '../../../../../structures/graph/types/compiledG
 import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
+import { describeGate } from './compileSelectionField/describeGate';
 import { gateIdentity } from './compileSelectionField/gateIdentity';
 import { getGateRegistry } from './compileSelectionField/getGateRegistry';
 import { readDirectGate } from './readDirectGate';
@@ -38,7 +39,10 @@ export function bindDirectGate(
   graph.owner[gate] = id;
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
-  getGateRegistry(unit, id).set(gateIdentity(definition), gate);
+  getGateRegistry(unit, id).set(gateIdentity(definition), {
+    local: gate,
+    chain: describeGate(definition),
+  });
   const ancestors: number[] = [];
   for (const required of definition.prerequisites) {
     const { climbSteps } = required.host;

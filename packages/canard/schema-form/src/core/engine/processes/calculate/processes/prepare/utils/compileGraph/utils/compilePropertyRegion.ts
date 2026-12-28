@@ -31,7 +31,6 @@ export function compilePropertyRegion(
     return undefined;
   }
   const graph = createGraph();
-  graph.level = unit.graph.level + 1;
   const region: CompileUnit = {
     directGates: unit.directGates,
     compareContributions: unit.compareContributions,

@@ -1,6 +1,8 @@
 import type { GateCoordinate } from '../../../graph/types/selection';
 import type { FormReading } from '../../types/formReading';
+import type { InstanceMap } from '../../types/occurrenceTable';
 import type { ReadDecision } from '../../types/readDecision';
+import { readSuppliedDecision } from './readSuppliedDecision';
 
 /**
  * Test whether an attached decision passes its required polarity.
@@ -12,10 +14,13 @@ import type { ReadDecision } from '../../types/readDecision';
  */
 export function matchesGate(
   state: Pick<FormReading, 'solved'>,
-  instance: readonly number[],
+  instance: InstanceMap,
   coordinate: GateCoordinate,
   read?: ReadDecision,
 ): boolean {
+  const suppliers = instance.gateSuppliers?.get(coordinate.occurrence);
+  if (suppliers)
+    return readSuppliedDecision(suppliers, state.solved, read) === !coordinate.negated;
   const gate = instance[coordinate.occurrence];
   return (read ? read(gate) : state.solved[gate]) === !coordinate.negated;
 }

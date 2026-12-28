@@ -27,7 +27,8 @@ export function readConsumed(
   const instance = state.instanceMap[id];
   const site = derived?.expression ?? graph.formulaSites[local];
   const facts: unknown[] = site ? [site] : [];
-  for (const read of reads) facts.push(readShownFact(state, instance[read]));
+  for (const read of reads)
+    facts.push(readShownFact(state, instance[read], instance.gateSuppliers?.get(read)));
   if (selected?.watch)
     for (const read of selected.watch)
       facts.push(readShownFact(state, instance[read]));

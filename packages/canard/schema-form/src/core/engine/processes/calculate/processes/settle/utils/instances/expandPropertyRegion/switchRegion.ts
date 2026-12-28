@@ -2,6 +2,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { State } from '../../../../../structures/state/types/state';
 import { journalWrite } from '../../journal/journalWrite';
 import { toggleReader } from '../../readers/toggleReader';
+import { readInstanceRank } from '../readInstanceRank';
 
 /** Rebind a shell's compiled coordinate without changing its source or lifetime. */
 export function switchRegion(
@@ -32,5 +33,6 @@ export function switchRegion(
   state.template[id] = region;
   state.local[id] = 0;
   state.instanceMap[id] = map;
-  state.rank[id] = region.rank[0];
+  const rank = region.rank[0];
+  state.rank[id] = rank < 0 ? -1 : readInstanceRank(rank, state.depth[id], state.graph.stride);
 }

@@ -4,6 +4,7 @@ import type {
 } from '../../../structures/contract/types/graphInput';
 import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { GateRegistry } from '../../../structures/graph/types/graphAdmission';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
@@ -69,7 +70,7 @@ export interface CompileUnit {
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
   /** Decisions shared by gates with the same host and prerequisites in this graph. */
-  boundGateIds?: Map<number, Map<string, number>>;
+  boundGateIds?: Map<number, GateRegistry>;
   /** Aliased gate coordinates whose external indices need finalizing. */
   gateCoordinates?: GateCoordinate[];
   /** The unit is a repeated region or lies below one. */

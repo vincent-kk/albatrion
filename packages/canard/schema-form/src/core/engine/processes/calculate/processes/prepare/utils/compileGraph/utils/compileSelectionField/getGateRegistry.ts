@@ -1,3 +1,4 @@
+import type { GateRegistry } from '../../../../../../structures/graph/types/graphAdmission';
 import type { CompileUnit } from '../../../../types/compileUnit';
 
 /**
@@ -6,7 +7,7 @@ import type { CompileUnit } from '../../../../types/compileUnit';
  * @param host - One of the field occurrences at the address.
  * @returns The decisions at this slot by authored condition and prerequisites.
  */
-export function getGateRegistry(unit: CompileUnit, host: number): Map<string, number> {
+export function getGateRegistry(unit: CompileUnit, host: number): GateRegistry {
   const slots = (unit.boundGateIds ??= new Map());
   if (unit.compilation.admission?.recursiveProperties) unit.graph.siteGates = slots;
   const slot = unit.graph.slot[host];

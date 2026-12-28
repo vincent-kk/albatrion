@@ -9,6 +9,8 @@ import type { Portion } from './portion';
 export type InstanceMap = number[] & {
   /** Local gate to supplier occurrence, kept outside the range freed with this instance. */
   forwarded?: Map<number, number>;
+  /** External decisions with several matching suppliers at their actual host. */
+  gateSuppliers?: Map<number, readonly number[]>;
 };
 
 /**

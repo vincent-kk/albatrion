@@ -30,7 +30,7 @@ export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRea
   const site = derived?.expression ?? template.formulaSites[local];
   const values = (selected?.watch ? [...reads, ...selected.watch] : reads).map((index) => {
     const binding = bindings.get(index - template.count);
-    if (!binding) return readShownFact(state, map[index]);
+    if (!binding) return readShownFact(state, map[index], map.gateSuppliers?.get(index));
     const { target, anchor } = readOccurrenceBinding(state, map, binding);
     if (anchor !== map[index]) {
       const former = map[index];

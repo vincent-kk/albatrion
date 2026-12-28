@@ -3,6 +3,20 @@ import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
 
+/**
+ * The authored condition followed outwards through its prerequisites.
+ * Distances start at the condition consuming each prerequisite.
+ */
+export type GateChain = readonly [
+  path: string,
+  kind: string,
+  distance: number,
+  prerequisites: readonly (readonly [negated: boolean, chain: GateChain])[],
+];
+
+/** Decisions at one slot, keyed by the complete chain for sharing and forwarding. */
+export type GateRegistry = Map<string, { readonly local: number; readonly chain: GateChain }>;
+
 /** A condition reached from a mounted field in another instance. */
 export interface GateBinding {
   /** The local field from which this read climbs. */
@@ -10,7 +24,7 @@ export interface GateBinding {
   /** Parent steps before the first possible host. */
   readonly climbSteps: number;
   /** Identity at that host, including its prerequisite chain. */
-  readonly site: string;
+  readonly site: GateChain;
 }
 
 /** Whole-root admission facts and rules selected in one compiled template. */
@@ -22,7 +36,7 @@ export interface GraphAdmission<T> {
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
   /** Direct and selected decisions by host slot and authored identity. */
-  siteGates?: Map<number, Map<string, number>>;
+  siteGates?: Map<number, GateRegistry>;
   /** External coordinates whose decision belongs to an actual ancestor. */
   gateBindings?: Map<number, GateBinding>;
   /** Whether a declared reaction observes a composed container. */

@@ -44,7 +44,6 @@ export function compileItemTemplate(
     return undefined;
   }
   const graph = createGraph();
-  graph.level = unit.graph.level + 1;
   const template: CompileUnit = {
     itemKey,
     directGates: unit.directGates,

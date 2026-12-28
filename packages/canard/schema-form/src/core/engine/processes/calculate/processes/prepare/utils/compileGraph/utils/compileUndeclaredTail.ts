@@ -20,7 +20,6 @@ export function compileUndeclaredTail(
   units: CompileUnit[],
 ): Graph {
   const graph = createGraph();
-  graph.level = unit.graph.level + 1;
   graph.isUndeclared = true;
   addOccurrence(graph, LEAF, unit.graph.pointer[id], $.Root, -1, 0);
   units.push({

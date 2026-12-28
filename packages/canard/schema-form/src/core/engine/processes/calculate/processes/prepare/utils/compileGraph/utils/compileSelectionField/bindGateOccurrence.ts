@@ -14,6 +14,7 @@ import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import { addOccurrence } from '../addOccurrence';
 import { bindConditionReads } from './bindConditionReads';
 import { evaluateCondition } from './evaluateCondition';
+import { describeGate } from './describeGate';
 import { gateIdentity } from './gateIdentity';
 import { getGateRegistry } from './getGateRegistry';
 import { makeGateCoordinate } from './makeGateCoordinate';
@@ -34,7 +35,7 @@ export function bindGateOccurrence(
   const key = gateIdentity(definition);
   const registry = getGateRegistry(owner, host);
   const held = registry.get(key);
-  if (held !== undefined) return [owner, held];
+  if (held !== undefined) return [owner, held.local];
   const prerequisites: GateCoordinate[] = [];
   for (const required of definition.prerequisites) {
     const bound = bindGateOccurrence(unit, field, required, context);
@@ -71,7 +72,7 @@ export function bindGateOccurrence(
     );
   owner.graph.reads[at] = consumed;
   owner.holders.push(consumed);
-  registry.set(key, at);
+  registry.set(key, { local: at, chain: describeGate(definition) });
   return [owner, at];
 }
 

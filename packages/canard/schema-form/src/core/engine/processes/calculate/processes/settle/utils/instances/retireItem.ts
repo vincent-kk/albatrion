@@ -54,7 +54,7 @@ export function retireItem(state: State, item: number, property = false) {
     )
       for (const readOccurrence of template.reads[templateOccurrence])
         if (readOccurrence >= template.count)
-          for (const target of readExternalTargets(state, map[readOccurrence]))
+          for (const target of readExternalTargets(state, map, readOccurrence))
             toggleReader(state, target, id, false);
   }
 }

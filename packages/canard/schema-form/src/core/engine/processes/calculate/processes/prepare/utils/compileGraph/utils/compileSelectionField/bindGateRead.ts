@@ -1,6 +1,6 @@
 import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { gateIdentity } from './gateIdentity';
+import { describeGate } from './describeGate';
 
 /**
  * Reserve a decision read whose owner can differ between instances.
@@ -20,7 +20,7 @@ export function bindGateRead(
   const index = graph.externals.push(-1) - 1;
   (graph.gateBindings ??= new Map()).set(index, {
     field,
-    site: gateIdentity(gate),
+    site: describeGate(gate),
     climbSteps: gate.host.climbSteps - from,
   });
   return -index - 2;
