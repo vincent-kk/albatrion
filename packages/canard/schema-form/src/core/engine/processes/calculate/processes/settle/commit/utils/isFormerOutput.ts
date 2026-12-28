@@ -5,14 +5,13 @@ import type {
 import type { State } from '../../../../structures/state/types/state';
 import { isSamePlace } from '../../utils/outputs/isSamePlace';
 import { isSameTwin } from '../../utils/outputs/isSameTwin';
-import { setPlace } from '../../utils/outputs/setPlace';
 
 /**
  * Tell whether the output of a container ends an input as it began, whatever the waves made of it meanwhile. Only the
  * places that were patched are compared as long as the twin is the same one.
  * @param state - The state at commit; the outputs below the container are settled.
  * @param id - The container, whose twin is current.
- * @param former - What its twin held before the input; a twin that was replaced gets its places back.
+ * @param former - What its twin held before the input. A twin that was replaced has its places back (`restoreFormerTwin`).
  * @returns Whether the published output still holds. False where there was no twin to compare with.
  */
 export function isFormerOutput(
@@ -22,10 +21,7 @@ export function isFormerOutput(
 ): boolean {
   const now = state.twin[id];
   if (before === null || now === null) return false;
-  if (before !== now) {
-    places?.forEach((value, place) => setPlace(before, place, value));
-    return isSameTwin(state, id, before, now);
-  }
+  if (before !== now) return isSameTwin(state, id, before, now);
   for (const [place, value] of places ?? [])
     if (!isSamePlace(state, readChild(state, id, now, place), value, Reflect.get(now, place)))
       return false;

@@ -5,6 +5,7 @@ import { repairOutput } from '../../utils/outputs/repairOutput';
 import { isFormerOutput } from './isFormerOutput';
 import { keepOutput } from './keepOutput';
 import { listTrimmedItems } from './listTrimmedItems';
+import { restoreFormerTwin } from './restoreFormerTwin';
 import { showsTwin } from './showsTwin';
 
 /**
@@ -28,14 +29,15 @@ export function rebuildOutputs(
       state.builtAt[id] = state.operation;
       const former = state.formerOutputs.get(id)!;
       if (state.live[id]) {
+        const isReplaced = state.twin[id] !== former.twin;
+        if (isReplaced) restoreFormerTwin(former);
         // A patch compares each place with the one before, which is the former one unless a wave was here.
         const isUnchanged =
           isFirstRepair && isPatched !== undefined
             ? !isPatched
             : isFormerOutput(state, id, former);
-        const visited = state.twin[id] === former.twin ? children : null;
         const output =
-          isUnchanged && showsTwin(state, id, visited)
+          isUnchanged && showsTwin(state, id, isReplaced ? null : children)
             ? state.published[id]
             : keepOutput(state, id, former);
         if (output !== state.solved[id]) {
