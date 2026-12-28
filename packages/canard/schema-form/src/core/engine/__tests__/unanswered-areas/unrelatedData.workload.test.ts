@@ -13,7 +13,7 @@ import { omitUnrelated } from './fixtures/unrelatedData';
  */
 const REFUSED = {
   'opens | ref': 208,
-  'opens | controls.inject': 28,
+  'opens | controls.inject': 33,
   'overlay | opens': 7,
   'overlay | controls.inject': 2,
   'overlay | ref': 1,

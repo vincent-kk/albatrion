@@ -80,9 +80,7 @@ export function createAnswerSchema({
   schema,
   inject = {},
 }: ModelAnswer): Record<string, unknown> {
-  const document = String(name).startsWith(IF_READING)
-    ? writeConditionsAsIf(schema)
-    : structuredClone(schema);
+  const document = structuredClone(schema);
   for (const [pointer, rows] of Object.entries(inject)) {
     const target = pointer
       .split('/')
@@ -110,7 +108,10 @@ export function createAnswerSchema({
       },
     };
   }
-  return document;
+  // After the handlers: their pointers lead through the fragments the model read, which an `if` moves below its `then`.
+  return String(name).startsWith(IF_READING)
+    ? writeConditionsAsIf(document)
+    : document;
 }
 
 /** Read one written value for an observed one. */
