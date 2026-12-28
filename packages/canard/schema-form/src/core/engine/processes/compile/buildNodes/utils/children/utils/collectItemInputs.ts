@@ -46,7 +46,10 @@ export function collectItemInputs(
   context: AnalysisContext,
   declaration: PropertyDeclaration,
   schema: ReturnType<typeof readSchemaObject>,
-  base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'>,
+  base: Pick<
+    SchemaInput,
+    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+  >,
   collected: ItemInputs,
 ): void {
   const { items: itemInputs, tuples, tails: tailInputs } = collected;
