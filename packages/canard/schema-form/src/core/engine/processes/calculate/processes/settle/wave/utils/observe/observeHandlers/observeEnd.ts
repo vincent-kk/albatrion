@@ -1,5 +1,6 @@
 import type { State } from '../../../../../../structures/state/types/state';
 import { trimsOutput } from '../../../../../../structures/state/utils/readings/trimsOutput';
+import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { readEnd } from '../../../../utils/outputs/readEnd';
 import { readEndBefore } from '../../../../utils/outputs/readEndBefore';
 import { publishUnseen } from './publishUnseen';
@@ -32,5 +33,5 @@ export function observeEnd(
   const items = state.items[list]!;
   const last = Math.min(Math.max(before, after), items.length);
   for (let index = Math.min(before, after); index < last; index++)
-    queueHandlersBelow(state, items[index]);
+    queueHandlersBelow(state, resolveLiveItem(state, items[index]));
 }

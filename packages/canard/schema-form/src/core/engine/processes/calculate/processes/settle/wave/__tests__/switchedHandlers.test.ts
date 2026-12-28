@@ -171,3 +171,35 @@ it('runs the handler of a field when a piece leaves its empty value out', () => 
   expect(calls).toEqual(['']);
   expect(toggle(root, calls)).toEqual([[], [undefined], [''], [undefined]]);
 });
+
+/** A piece that applies while the condition holds. */
+const piece = (active: string, l: object) => ({
+  controls: { active },
+  properties: { l },
+});
+
+it.each([
+  ['a string', { type: 'string' }, 'v', ''],
+  ['an object', { type: 'object', properties: { h: number } }, { h: 1 }, {}],
+  ['a list', { type: 'array', items: number }, [1], []],
+])('runs the handler of %s that a piece cuts off, whichever type of the row is written first', (_, type, full, empty) => {
+  const inject = (value: unknown) => ({ '/n': value === undefined ? 1 : 2 });
+  const row = { ...type, controls: { inject } };
+  const types = [
+    piece('/k !== 1', { items: number }),
+    piece('/k === 1', { items: row }),
+  ];
+  const trims = piece('/on === 1', { options: { omitTrailingEmpty: true } });
+  for (const pieces of [types, [...types].reverse()]) {
+    const root = open(
+      {
+        properties: { on: number, k: number, n: number, l: { type: 'array' } },
+        allOf: [...pieces, trims],
+      },
+      { on: 0, k: 1, l: [full, empty] },
+    );
+    root.find('/n')!.setValue(0);
+    root.find('/on')!.setValue(1);
+    expect(root.find('/n')!.value).toBe(1);
+  }
+});
