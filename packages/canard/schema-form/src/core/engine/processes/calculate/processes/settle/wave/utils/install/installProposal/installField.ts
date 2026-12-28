@@ -31,12 +31,14 @@ export function installField(
 ): void {
   const { id } = node;
   if (edit.isOwnResult) return installFormula(state, id, edit.value);
-  // What a write ends is noted before the comparison: an equal value can come with another origin.
+  // Where something is cut an equal value has another origin, so its portions are handed out all the same.
+  const cuts = state.work.cut.size;
   const value = protectValue(state, id, edit.value, {
     fresh,
     connection: CONNECTED,
   });
-  if (!isInMade && state.live[id] && isKept(state, id, value)) return;
+  const isConnected = !isInMade && state.work.cut.size === cuts;
+  if (isConnected && state.live[id] && isKept(state, id, value)) return;
   if (isInMade || state.live[id])
     noteTouches(state, node, value, touched, isInMade);
   // An edit inside what a leaf holds is the leaf's own: the hidden layouts of its address keep what they have.

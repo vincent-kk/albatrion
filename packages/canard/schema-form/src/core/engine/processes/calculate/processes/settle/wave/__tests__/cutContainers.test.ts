@@ -190,3 +190,37 @@ describe('a place that does not show, below a list that a rule gives anew, has w
     ],
   ])('%s', (...joint) => playJointForm(...joint));
 });
+
+describe('a list that is cut hands out what it was given, also when the value it shows is the same', () => {
+  it.each<JointCase>([
+    [
+      'to a row that appears',
+      {},
+      { on: 0, c: [1] },
+      { s: { '/c': [1] } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [1] }]],
+      turningTo(list(number)),
+    ],
+    [
+      'to a row with a field that its own value shows',
+      {},
+      { on: 0, c: [{ a: 1, h: 4 }] },
+      { s: { '/c': [{ a: 1, h: 4 }] } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [{ a: 1, h: 4 }] }]],
+      turningTo(
+        list(object({ a: number, h: { ...number, ...active('../a === 1') } })),
+      ),
+    ],
+    [
+      'to a row that stays hidden',
+      { k: number },
+      { on: 0, k: 1, c: [[1]] },
+      { s: { '/c': [[1]] } },
+      [
+        [{ s: 1, on: 1 }, { on: 1, k: 1, c: [[undefined]] }],
+        [{ k: 0 }, { on: 1, k: 0, c: [[1]] }],
+      ],
+      piece('/on === 1', { c: list(rows) }),
+    ],
+  ])('%s', (...joint) => playJointForm(...joint));
+});
