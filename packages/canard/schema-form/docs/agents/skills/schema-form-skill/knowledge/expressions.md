@@ -39,6 +39,8 @@ Text inside a string literal is never a path: `../unit === "km /h"` compares wit
 
 Wildcards (`*`) are NOT valid in expressions. The most common expression bug is `/toggle` where `../toggle` was intended — see `troubleshooting.md`.
 
+An expression may change a list or an object it reads, as `(../items).sort()` does. It works on a copy of its own, so the form, other expressions and `inject` handlers keep what they had. The `context` object, a `Date` and a class instance are passed as they are.
+
 ## active vs visible
 
 The single most consequential choice in this file:

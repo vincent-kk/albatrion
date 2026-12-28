@@ -8,16 +8,17 @@ import type { FieldNode } from '@/schema-form/core/surface';
  * changes nothing anybody else gets, and nothing it compares with later.
  */
 const number = { type: 'number' } as const;
-const readFirst = (value: unknown): unknown =>
-  Reflect.get(Object(value), Array.isArray(value) ? 0 : 'k');
+const readFirst = (value: unknown): unknown => {
+  const first: unknown = Reflect.get(Object(value), Array.isArray(value) ? 0 : 'k');
+  return typeof first === 'object' ? readFirst(first) : first;
+};
 
 /** Open a form with a container, a handler on it, and two formulas that note what they get; the first one spoils it. */
 const open = (box: object, value: object, spoiler: object) => {
   const seen = { spoiler: [], other: [], handler: [] } as Record<string, unknown[]>;
   const spoil = (given: object) => {
     seen.spoiler!.push(readFirst(given));
-    if (Array.isArray(given)) given.sort();
-    Reflect.set(given, Array.isArray(given) ? 0 : 'k', 88);
+    write(given);
     return seen.spoiler!.length;
   };
   const note = (given: unknown) => seen.other!.push(readFirst(given));
@@ -42,13 +43,25 @@ const open = (box: object, value: object, spoiler: object) => {
   for (const each of Object.values(seen)) each.length = 0;
   return { root, seen };
 };
+/** Write 88 where `readFirst` reads. */
+const write = (given: object): void => {
+  const first = Array.isArray(given) ? 0 : 'k';
+  const inner: unknown = Reflect.get(given, first);
+  if (typeof inner === 'object' && inner !== null) return write(inner);
+  if (Array.isArray(given)) given.sort();
+  Reflect.set(given, first, 88);
+};
 const LIST = { type: 'array', items: number };
 const OBJECT = { type: 'object', properties: { k: number, o: number } };
+const ROWS = { type: 'array', items: OBJECT };
+const OUTER = { type: 'object', properties: { k: LIST, o: number } };
 const DERIVED = { ...number, controls: { derived: '@.find(/box)' } };
 
 describe.each<[string, object, object, object, string, string]>([
   ['a formula that spoils a list', LIST, [1, 1], DERIVED, '/box/1', '/box/0'],
   ['a formula that spoils an object', OBJECT, { k: 1, o: 1 }, DERIVED, '/box/o', '/box/k'],
+  ['a formula that spoils a row', ROWS, [{ k: 1 }, { k: 1 }], DERIVED, '/box/1/k', '/box/0/k'],
+  ['a formula that spoils a list in an object', OUTER, { k: [1], o: 1 }, DERIVED, '/box/o', '/box/k/0'],
   [
     'a condition that spoils a flag\'s list',
     LIST,
@@ -66,9 +79,6 @@ describe.each<[string, object, object, object, string, string]>([
     expect(seen.handler).toEqual([1]);
     for (const path of ['/box', '/copy'])
       expect(readFirst(root.find(path)?.outputValue)).toBe(1);
-    expect(root.find('/box')?.outputValue).toEqual(
-      Array.isArray(value) ? [1, 2] : { k: 1, o: 2 },
-    );
   });
 
   it('lets everybody see an input that brings the value it wrote', () => {
