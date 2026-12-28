@@ -20,6 +20,7 @@ import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectDeclarations } from '../declarations/collectDeclarations';
+import { compareNumberLists } from '../../../../../foundations/utils/compute/compareNumberLists';
 import { sameList } from '../../../../../foundations/utils/compute/sameList';
 import { readVirtualFields } from './populateVirtualNodes/readVirtualFields';
 import { appendVirtualNode } from './populateVirtualNodes/appendVirtualNode';
@@ -30,8 +31,8 @@ type VirtualGroup = {
   fields: readonly string[];
   /** Group declarations in authored order. */
   declarations: PropertyDeclaration[];
-  /** Place of the first declaration that lays the group out. */
-  place: number;
+  /** Where the first declaration in layout order gives the group: the place of the declaration, then the group's own. */
+  place: readonly number[];
 };
 
 /**
@@ -53,7 +54,7 @@ export const populateVirtualNodes = (
     const options = readSchemaObject(declaration.schema).options;
     const virtual = isPlainObject(options) ? options.virtual : undefined;
     if (virtual === undefined) continue;
-    for (const [name, value] of Object.entries(virtual)) {
+    for (const [index, [name, value]] of Object.entries(virtual).entries()) {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Virtual entries are authored values read before shape validation; callables and primitives reach the fields check, so a guard would narrow what is accepted.
       const schema = readSchemaObject(value as Dictionary<unknown>);
       const schemaPath = appendSegment(
@@ -90,15 +91,16 @@ export const populateVirtualNodes = (
         input,
         appendSegment(host.path, name),
       );
+      const place = [places?.get(declaration.id) ?? 0, index];
       const owner: VirtualGroup = group ?? {
         fields:
           process.env.NODE_ENV !== 'production'
             ? Object.freeze([...fields])
             : [...fields],
         declarations: [],
-        place: Infinity,
+        place,
       };
-      owner.place = Math.min(owner.place, places?.get(declaration.id) ?? 0);
+      if (compareNumberLists(place, owner.place) < 0) owner.place = place;
       if (process.env.NODE_ENV !== 'production')
         for (const declaration of declarations) Object.freeze(declaration);
       owner.declarations.push(...declarations);
@@ -107,7 +109,9 @@ export const populateVirtualNodes = (
   }
   const arranged = [...groups];
   if (places)
-    arranged.sort(([, left], [, right]) => left.place - right.place);
+    arranged.sort(([, left], [, right]) =>
+      compareNumberLists(left.place, right.place),
+    );
   for (const [name, group] of arranged) {
     appendVirtualNode(context, host, name, group.fields, group.declarations);
   }
