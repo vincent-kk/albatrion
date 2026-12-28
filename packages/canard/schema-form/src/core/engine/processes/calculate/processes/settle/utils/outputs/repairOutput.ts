@@ -6,9 +6,9 @@ import type {
 } from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
+import { OUTPUT_COLUMNS } from '../../constants/outputColumns';
 import { needsFullBuild } from './repairOutput/needsFullBuild';
 import { patchTwin } from './repairOutput/patchTwin';
-import { readOutputColumn } from './readOutputColumn';
 
 /**
  * Bring a container's twin to the output of the current state (`buildOutput`), the one way to make it. Only the places of
@@ -43,7 +43,7 @@ export function repairOutput(
   )
     return patchTwin(state, twin, children, column, former);
   const output = state.live[id]
-    ? buildOutput(state, id, true, readOutputColumn(state, column))
+    ? buildOutput(state, id, true, state[OUTPUT_COLUMNS[column]])
     : undefined;
   twins[id] = isArray(output) || isPlainObject(output) ? output : null;
   return undefined;

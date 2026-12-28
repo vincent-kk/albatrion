@@ -51,7 +51,10 @@ export function buildContribution(
 ): ContributionInput {
   const { schema, ownTypes, strategyVote } = declaration;
   const referencePriority = declaration[REFERENCE_SETTING_PRIORITY];
-  const facets = readControlFacets(scope, schema, declaration.schemaPath, binding.source);
+  // The copy of a tag that only admits its values holds none of its branch's conditions, so no setting may follow it.
+  const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
+    ? {}
+    : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
   const gatedBranch = readGatedBranch(declaration);
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =

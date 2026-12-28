@@ -76,6 +76,7 @@ export function allocateState(
     ownRows: [],
     extrasList: [],
     twin: [],
+    twinEnd: [],
     solvedTwin: [],
     savedAt: [],
     containersAt: [],
