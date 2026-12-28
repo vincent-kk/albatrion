@@ -66,6 +66,8 @@ Recursive arrays can use the same `$ref` for a tuple position and the remaining 
 
 An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
 
+Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
+
 ```ts
 // Before, a field directly under the root could reach a by climbing too far.
 const shown = { type: 'number', default: 7, controls: { active: '../../a === 1' } };

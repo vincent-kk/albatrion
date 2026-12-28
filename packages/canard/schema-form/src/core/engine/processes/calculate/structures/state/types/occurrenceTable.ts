@@ -5,6 +5,12 @@ import type { SelectionPlan } from '../../graph/types/selection';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { Portion } from './portion';
 
+/** A template's coordinates, including the decisions supplied by its enclosing shell. */
+export type InstanceMap = number[] & {
+  /** Local gate to supplier occurrence, kept outside the range freed with this instance. */
+  forwarded?: Map<number, number>;
+};
+
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
  * its entry at each new occurrence; `rollback` truncates every column to the occurrence count it restores.
@@ -15,7 +21,7 @@ export interface OccurrenceTable {
   /** Local index of each occurrence in its template. Kind: instance structure. */
   readonly local: number[];
   /** Instance map of each occurrence: local index to occurrence id, externals after the template's own count. Kind: instance structure. */
-  readonly instanceMap: number[][];
+  readonly instanceMap: InstanceMap[];
   /** Propagation rank of each occurrence, from its template. Kind: instance structure. */
   readonly rank: number[];
   /** Mounted coordinates holding a compiled selection plan. */

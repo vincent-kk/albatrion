@@ -81,6 +81,8 @@ A terminal array reads the whole value according to the array field's selected t
 
 In a recursive array, `prefixItems` and `items` can reference the same definition. Declare the rest on each array that accepts it. A nested array can have a different prefix length from its parent.
 
+In a recursive object, a child formula such as `../aux + 1` reads the key on that occurrence of the object even when the schema omits `aux`.
+
 ```typescript
 {
   type: 'array',

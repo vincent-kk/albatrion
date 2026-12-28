@@ -20,8 +20,7 @@ export function resolveArgument(
   contextSlot: number,
 ): number | string {
   const at = resolveRead(unit, read, host, contextSlot);
-  // The region of a recursive property is compiled apart, so a name can be declared where this unit does not see it.
-  return at === REFUSAL_DEPENDENCY && !unit.compilation.admission?.recursiveProperties
+  return at === REFUSAL_DEPENDENCY
     ? bindKeyRead(unit, read, host)
     : at;
 }

@@ -24,7 +24,7 @@ export function appliesFromAbove(
   return guards.every((guard) => {
     if (guard.isOfField) return true;
     const gate = instance[guard.occurrence];
-    const { host } = state.template[gate].boundGates!.get(state.local[gate])!;
+    const host = state.template[gate].owner[state.local[gate]];
     return (
       findLiveTwin(state, state.instanceMap[gate][host], read) >= 0 &&
       matchesGate(state, instance, guard, read)

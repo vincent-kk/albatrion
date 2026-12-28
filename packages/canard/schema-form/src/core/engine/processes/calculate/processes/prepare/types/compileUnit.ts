@@ -69,7 +69,7 @@ export interface CompileUnit {
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
   /** Decisions shared by gates with the same host and prerequisites in this graph. */
-  boundGateIds?: Map<string, number>;
+  boundGateIds?: Map<number, Map<string, number>>;
   /** Aliased gate coordinates whose external indices need finalizing. */
   gateCoordinates?: GateCoordinate[];
   /** The unit is a repeated region or lies below one. */

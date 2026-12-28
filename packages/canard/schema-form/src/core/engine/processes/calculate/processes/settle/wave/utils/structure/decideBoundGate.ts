@@ -23,6 +23,9 @@ export function decideBoundGate(
   gate: BoundGate,
 ): void {
   const instance = state.instanceMap[id];
+  const supplier = instance.forwarded?.get(state.local[id]);
+  if (supplier !== undefined)
+    return publishDecision(state, id, state.solved[supplier]);
   if (
     !gate.prerequisites.every((coordinate) =>
       matchesGate(state, instance, coordinate),
@@ -60,7 +63,7 @@ function keepFacts(
 function publishDecision(
   state: State,
   id: number,
-  decision: boolean | undefined,
+  decision: unknown,
 ): void {
   if (state.solved[id] === decision) return;
   setDecision(state, id, decision);

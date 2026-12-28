@@ -15,6 +15,7 @@ import { addOccurrence } from '../addOccurrence';
 import { bindConditionReads } from './bindConditionReads';
 import { evaluateCondition } from './evaluateCondition';
 import { gateIdentity } from './gateIdentity';
+import { getGateRegistry } from './getGateRegistry';
 import { makeGateCoordinate } from './makeGateCoordinate';
 import { resolveGateHost } from './resolveGateHost';
 
@@ -30,8 +31,8 @@ export function bindGateOccurrence(
   const [owner, host] = located;
   const reads = bindConditionReads(owner, definition, host, context);
   if (typeof reads === 'string') return reads;
-  const key = gateIdentity(definition, owner.graph.slot[host]);
-  const registry = (owner.boundGateIds ??= new Map());
+  const key = gateIdentity(definition);
+  const registry = getGateRegistry(owner, host);
   const held = registry.get(key);
   if (held !== undefined) return [owner, held];
   const prerequisites: GateCoordinate[] = [];
@@ -39,7 +40,7 @@ export function bindGateOccurrence(
     const bound = bindGateOccurrence(unit, field, required, context);
     if (typeof bound === 'string') return bound;
     prerequisites.push(
-      makeGateCoordinate(owner, bound[0], bound[1], required),
+      makeGateCoordinate(owner, bound, required, host, definition.host.climbSteps),
     );
   }
   const at = addOccurrence(

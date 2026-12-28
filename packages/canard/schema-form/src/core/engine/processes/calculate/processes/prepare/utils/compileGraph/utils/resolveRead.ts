@@ -5,16 +5,17 @@ import {
 
 import { ESCAPED_CONTEXT_SEGMENT } from '@/schema-form/constants/pointerEscape';
 
-import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
+import type { GateInput, ReadInput } from '../../../../../structures/contract/types/graphInput';
 import { ABSENT, ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
+import { bindGateRead } from './compileSelectionField/bindGateRead';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
 import { climbUnits } from './resolveRead/utils/climbUnits';
-import { hasDeclaredPath } from './resolveRead/utils/hasDeclaredPath';
+import { crossesRecursion } from './resolveRead/utils/crossesRecursion';
 import { readLayoutStep } from './resolveRead/utils/readLayoutStep';
 import { resolvePosition } from './resolveRead/utils/resolvePosition';
 
@@ -39,7 +40,7 @@ export function resolveRead(
   read: ReadInput,
   host: number,
   contextSlot: number,
-  readGate = false,
+  readGate?: GateInput,
 ): number | string {
   let at = host;
   let owner = unit;
@@ -53,8 +54,10 @@ export function resolveRead(
   if (READ_INPUT_CLIMB_STEPS_KEY in read) {
     [owner, at] = climbUnits(unit, read.climbSteps, host);
     // A repeated template can have a longer path to the root than its first occurrence.
-    if (!readGate && owner !== unit && crossesRecursion(unit, owner))
-      return bindRecursiveRead(unit, { host, read, absent: bindAbsence(unit) });
+    if (owner !== unit && crossesRecursion(unit, owner))
+      return readGate
+        ? bindGateRead(unit, host, readGate)
+        : bindRecursiveRead(unit, { host, read, absent: bindAbsence(unit) });
     if (at < 0) return readGate ? REFUSAL_DEPENDENCY : bindAbsence(unit);
   }
   const steps = read.steps;
@@ -65,10 +68,7 @@ export function resolveRead(
       return owner === unit
         ? contextSlot
         : bindOuterRead(unit, owner, contextSlot, true);
-    const throughShell =
-      !readGate &&
-      owner.graph.propertyRegions?.has(at) &&
-      hasDeclaredPath(owner.graph, at, steps.slice(stepIndex));
+    const throughShell = owner.graph.propertyRegions?.has(at);
     // A step at an array is a position (`GraphInput` may spell it as a string, as buildGraphInput does).
     const [parent, child] = readLayoutStep(owner.graph, at, step);
     if (throughShell || (parent >= 0 && owner.graph.kind[parent] === ARRAY)) {
@@ -88,13 +88,6 @@ export function resolveRead(
   if (at < 0) return REFUSAL_DEPENDENCY;
   if (owner === unit) return at;
   return bindOuterRead(unit, owner, at, isAbsolute);
-}
-
-/** A repeated unit can belong to a different parent from the one that compiled it. */
-function crossesRecursion(unit: CompileUnit, owner: CompileUnit): boolean {
-  for (let current = unit; current !== owner; current = current.parent!)
-    if (current.isRecursive || current.isPropertyRegion) return true;
-  return false;
 }
 
 /** No root key or output can wake a reader with no such ancestor. */

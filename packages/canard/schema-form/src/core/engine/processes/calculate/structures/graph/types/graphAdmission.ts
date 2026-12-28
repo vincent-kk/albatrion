@@ -3,6 +3,16 @@ import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
 
+/** A condition reached from a mounted field in another instance. */
+export interface GateBinding {
+  /** The local field from which this read climbs. */
+  readonly field: number;
+  /** Parent steps before the first possible host. */
+  readonly climbSteps: number;
+  /** Identity at that host, including its prerequisite chain. */
+  readonly site: string;
+}
+
 /** Whole-root admission facts and rules selected in one compiled template. */
 export interface GraphAdmission<T> {
   /** On-demand expansions of property shells, by their local binding. */
@@ -11,6 +21,10 @@ export interface GraphAdmission<T> {
   rootExternals?: Map<number, number>;
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
+  /** Direct and selected decisions by host slot and authored identity. */
+  siteGates?: Map<number, Map<string, number>>;
+  /** External coordinates whose decision belongs to an actual ancestor. */
+  gateBindings?: Map<number, GateBinding>;
   /** Whether a declared reaction observes a composed container. */
   hasContainerInjections?: boolean;
   /** Whether an installed source can open, close or switch a container route. */

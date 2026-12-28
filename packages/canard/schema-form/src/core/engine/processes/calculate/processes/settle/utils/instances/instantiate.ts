@@ -3,6 +3,7 @@ import type { Graph } from '../../../../structures/graph/types/graph';
 import { markCreatedCells } from '../positions/markCreatedCells';
 import { journalCall } from '../journal/journalCall';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
+import { connectGates } from './instantiate/utils/connectGates';
 import { registerExternalReaders } from './instantiate/utils/registerExternalReaders';
 
 import { mountCoordinateColumns } from './instantiate/utils/mountCoordinateColumns';
@@ -48,6 +49,8 @@ export function instantiate(
     if (graph.externals[externalIndex] >= 0) map[templateCount + externalIndex] = graph.rootExternals?.get(externalIndex) ?? enclosing![graph.externals[externalIndex]];
   if (enclosing !== null) mountCoordinateColumns(state, graph, map, prefix);
   initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
+  if (graph.gateBindings || (heldRoot !== undefined && graph.siteGates))
+    connectGates(state, graph, map, heldRoot);
   for (const [external, binding] of graph.recursiveReads ?? [])
     map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
   // A position cell is created unbound; its first rebind, at the next flush, queues it.

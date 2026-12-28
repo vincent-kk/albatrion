@@ -11,6 +11,7 @@ import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { gateIdentity } from './compileSelectionField/gateIdentity';
+import { getGateRegistry } from './compileSelectionField/getGateRegistry';
 import { readDirectGate } from './readDirectGate';
 import { resolveRead } from './resolveRead';
 
@@ -37,15 +38,12 @@ export function bindDirectGate(
   graph.owner[gate] = id;
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
-  (unit.boundGateIds ??= new Map()).set(
-    gateIdentity(definition, graph.slot[id]),
-    gate,
-  );
+  getGateRegistry(unit, id).set(gateIdentity(definition), gate);
   const ancestors: number[] = [];
-  for (const { host } of definition.prerequisites) {
-    const { climbSteps } = host;
+  for (const required of definition.prerequisites) {
+    const { climbSteps } = required.host;
     const read = { climbSteps, steps: [] };
-    const at = resolveRead(unit, read, id, contextSlot, true);
+    const at = resolveRead(unit, read, id, contextSlot, required);
     if (typeof at === 'string') return at;
     ancestors.push(at);
   }

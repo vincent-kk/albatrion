@@ -21,6 +21,9 @@ import { readExternalTargets } from './readExternalTargets';
 export function retireItem(state: State, item: number, property = false) {
   const map = state.instanceMap[item];
   const template = state.template[item];
+  if (map.forwarded)
+    for (const [local, supplier] of map.forwarded)
+      toggleReader(state, supplier, map[local], false);
   if (!property || template.count > 1)
     state.retiredNow.push([template, map[property ? 1 : 0]]);
   for (
