@@ -20,6 +20,7 @@ import { isDefaultFill } from './isDefaultFill';
 import { isSameReading } from './isSameReading';
 import { isWithin } from '../../../../structures/state/utils/address/isWithin';
 import { readFacts } from '../../utils/lifetimes/readFacts';
+import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
 import { endLifetime } from '../../utils/lifetimes/endLifetime';
 import { readRef } from '../../utils/lifetimes/readRef';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
@@ -83,7 +84,8 @@ function attributeSource(engineState: EngineState, state: State, id: number, sco
   if (touchPaths && coversInjectionSource(touchPaths, segments)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
   if (isDefaultFill(state, id)) return { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC };
   if (id === scope.target || scope.addressed.includes(id)) return { ref, attribution: SOURCE_ATTRIBUTION_ADDRESSED };
-  return readFacts(engineState, state, id).isDerived ? { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC } : { ref };
+  const { isDerived } = readSelection(state, id) ?? readFacts(engineState, state, id);
+  return isDerived ? { ref, attribution: SOURCE_ATTRIBUTION_AUTOMATIC } : { ref };
 }
 
 function readMisfitOrigin(state: State, id: number, scope: OperationScope, inScope: boolean, segments: Reading['segments']): MisfitNotice['origin'] {
