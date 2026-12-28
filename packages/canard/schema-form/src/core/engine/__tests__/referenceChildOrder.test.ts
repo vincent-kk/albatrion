@@ -94,6 +94,19 @@ it('lists the virtual groups of the target first, after every property', () => {
   expect(listNames(open($defs, field, {}))).toBe('acTP');
 });
 
+it.each([
+  ['its own items before a position of a fragment', declare('f'), [{ prefixItems: [declare('a')] }], 'fa'],
+  ['its own position before the items of a fragment', undefined, [{ prefixItems: [declare('a')] }, { items: declare('f') }], 'af'],
+  ['two fragments in their order', undefined, [{ items: declare('f') }, { prefixItems: [declare('a')] }], 'fa'],
+])('lays out a row by %s, with and without a reference', (_, items, fragments, expected) => {
+  const read = (allOf: object[]) => {
+    const field = { type: 'array', ...(items && { items: { type: 'object', ...items } }), allOf };
+    return listNames(open({ list: { type: 'array' } }, field, [{}]), '/field/0');
+  };
+  expect(read(fragments)).toBe(expected);
+  expect(read([...fragments, refer('list')])).toBe(expected);
+});
+
 it('keeps the order without a reference', () => {
   const field = { type: 'object', ...declare('c'), allOf: [declare('a'), declare('b')] };
   expect(listNames(open({}, field, {}))).toBe('cab');

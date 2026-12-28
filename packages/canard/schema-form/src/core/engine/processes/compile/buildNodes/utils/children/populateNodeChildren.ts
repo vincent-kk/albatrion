@@ -83,7 +83,15 @@ export const populateNodeChildren = (
       typeof schema.properties === 'object'
     )
       collectPropertyInputs(context, node.path, declaration, schema.properties, base, fieldControls, properties);
-    if (bindItems) collectItemInputs(context, declaration, schema, base, collected);
+    if (bindItems)
+      collectItemInputs(
+        context,
+        declaration,
+        schema,
+        // A position takes the rest items of every declaration after the tuples, so it needs the places in any list.
+        places ? base : { ...base, layoutPlace: declaration.id },
+        collected,
+      );
   }
   for (const [index, inputs] of tuples)
     for (const { firstIndex, input } of tailInputs)
