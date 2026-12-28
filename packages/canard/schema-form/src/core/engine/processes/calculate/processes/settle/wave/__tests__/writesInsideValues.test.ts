@@ -215,3 +215,18 @@ it('reports a path below a virtual group, which holds no value, and writes the g
   });
   expect(output).toEqual({ box: { from: 3, to: 4 } });
 });
+
+/** The field shows no such value, but it stands: the other rows and names of it stay. */
+it.each([
+  ['an object in a number', number, { u: 1 }, '/x/t', { u: 1, t: 5 }],
+  [
+    'a list in an object',
+    { type: 'object', properties: { a: number } },
+    [1, 2],
+    '/x/0',
+    [5, 2],
+  ],
+])('changes %s and keeps the rest of it', (_, x, held, address, source) => {
+  const { root } = fireHandler({ x }, { x: held }, { [address]: 5 });
+  expect(root.find('/x')!.source).toEqual(source);
+});

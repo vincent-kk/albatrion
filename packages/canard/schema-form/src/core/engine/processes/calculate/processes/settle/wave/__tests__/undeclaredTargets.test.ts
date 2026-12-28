@@ -172,6 +172,13 @@ describe('a decimal name', () => {
       { u: { a: 1, 1: 5 } },
     ],
     [
+      'is a key of a declared object without a value',
+      { box: { type: 'object', properties: { a: number } } },
+      {},
+      { '/box/1': 5 },
+      { box: { 1: 5 } },
+    ],
+    [
       'is a position where a list stands',
       {},
       { x: [1, 2] },

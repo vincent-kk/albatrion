@@ -36,7 +36,6 @@ export function foldWrite(
   if (below.length > 0) {
     if (!editWithin(proposal.copies, node, below, value)) return false;
   } else {
-    node.edits.clear();
     node.writes = [];
     node.isWhole = true;
     node.isOpened = false;
