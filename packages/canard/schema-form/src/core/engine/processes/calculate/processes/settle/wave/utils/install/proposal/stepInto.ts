@@ -9,7 +9,6 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
-import { readPayload } from '../../../../../../structures/state/utils/readings/readPayload';
 import { findLayoutTwin } from '../../../../../../structures/state/utils/selections/findLayoutTwin';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
@@ -75,14 +74,15 @@ function findLayout(state: State, id: number, held: unknown): number {
   const layout = findLayoutTwin(state, id, isArray(held) ? ARRAY : OBJECT);
   return layout >= 0 && isArray(held) && !state.items[layout] ? -1 : layout;
 }
-/** Read the container a field holds, also in a row that has its value and appears with the next layout step. */
+/**
+ * Read the container a field holds, also in a row that has its value and appears with the next layout step. A value the list
+ * shows there itself is not the field's.
+ */
 function readHeld(state: State, id: number): unknown {
   const parent = state.parent[id];
-  const slot = state.slot[id];
-  let held: unknown;
-  if (state.live[id]) held = state.stored[slot];
-  else if (state.kind[parent] === ARRAY && state.live[parent])
-    held = readPayload(state, slot);
+  const hasValue =
+    state.live[id] || (state.kind[parent] === ARRAY && state.live[parent]);
+  const held = hasValue ? state.stored[state.slot[id]] : undefined;
   return isContainer(held) ? held : undefined;
 }
 /**

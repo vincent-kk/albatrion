@@ -224,3 +224,32 @@ describe('a list that is cut hands out what it was given, also when the value it
     ],
   ])('%s', (...joint) => playJointForm(...joint));
 });
+
+describe('a write inside a row that waits starts from what the field of the row holds', () => {
+  const pairs = list(object({ a: number, b: number }));
+  it.each<JointCase>([
+    [
+      'the original it kept, which is protected',
+      { c: { ...pairs, ...shown } },
+      { on: 0, c: [{ a: 1, b: 2 }] },
+      { s: { '/c/0/a': 7, '/c/0/z': 8 } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [{ a: 1, b: 2, z: 8 }] }]],
+    ],
+    [
+      'nothing where the list showed the value as its own',
+      {},
+      { on: 0, c: [{ a: 1, b: 2, z: 3 }] },
+      { s: { '/c/0/a': 7 } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [{ a: 7 }] }]],
+      turningTo(pairs),
+    ],
+    [
+      'nothing there also for a write that clears',
+      {},
+      { on: 0, c: [{ a: 1, b: 2 }] },
+      { s: { '/c/0/a': undefined } },
+      [[{ s: 1, on: 1 }, { on: 1, c: [{}] }]],
+      turningTo(pairs),
+    ],
+  ])('%s', (...joint) => playJointForm(...joint));
+});
