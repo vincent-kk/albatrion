@@ -120,6 +120,14 @@ export const stagedRuleEntries: readonly RequirementEntry[] = [
         'value /log': 'CLEAN',
         'find /m': false,
       },
+      decided: {
+        sequential: {
+          thrown: [],
+          'value /t': 1,
+          'value /log': 'BAD',
+          'find /m': false,
+        },
+      },
     },
   },
   {

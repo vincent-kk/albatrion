@@ -2,6 +2,7 @@ import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKin
 import type { State } from '../../../../../../structures/state/types/state';
 import { installAt } from '../../../../utils/install/installAt';
 import { installLeaf } from '../../../../utils/install/installValue/installLeaf';
+import { CONNECTED } from '../../../constants/connection';
 import type {
   Installation,
   NodeEdit,
@@ -31,7 +32,10 @@ export function installField(
   const { id } = node;
   if (edit.isOwnResult) return installFormula(state, id, edit.value);
   // What a write ends is noted before the comparison: an equal value can come with another origin.
-  const value = protectValue(state, id, edit.value, fresh);
+  const value = protectValue(state, id, edit.value, {
+    fresh,
+    connection: CONNECTED,
+  });
   if (!isInMade && state.live[id] && isKept(state, id, value)) return;
   if (isInMade || state.live[id])
     noteTouches(state, node, value, touched, isInMade);

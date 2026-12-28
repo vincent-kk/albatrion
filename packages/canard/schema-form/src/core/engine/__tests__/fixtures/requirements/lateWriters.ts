@@ -92,6 +92,14 @@ export const lateWriterEntries: readonly RequirementEntry[] = [
         'inactive /alarm': [],
         output: { x: 1, k: true, t: 'pushed', s: 'pushed' },
       },
+      decided: {
+        sequential: {
+          'value /t': 'pushed',
+          'find /alarm': false,
+          'inactive /alarm': ['FIRED'],
+          output: { x: 1, k: true, t: 'pushed', s: 'pushed' },
+        },
+      },
     },
   },
   {

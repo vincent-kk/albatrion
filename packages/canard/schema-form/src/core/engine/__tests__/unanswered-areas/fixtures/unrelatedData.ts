@@ -5,6 +5,9 @@ import type { InputReading } from './playForm';
 
 /** Starts the names of the fields added beside those of a form. */
 const PREFIX = 'unrelated';
+/** Tell a name or an address of such a field, or an address below one. A form that names its root has them in each expansion. */
+export const isUnrelated = (address: string): boolean =>
+  address.split('/').some((name) => name.startsWith(PREFIX));
 const NUMBER = { type: 'number' };
 
 /** Fields no expression of a form reads: a number, rows with a condition, and an object and rows it hides. */
@@ -76,8 +79,6 @@ export const omitUnrelated = (
 const omitFields = (value: unknown): unknown =>
   isPlainObject(value)
     ? Object.fromEntries(
-        Object.entries(value).filter(
-          ([name]) => !name.replace('/', '').startsWith(PREFIX),
-        ),
+        Object.entries(value).filter(([name]) => !isUnrelated(name)),
       )
     : value;

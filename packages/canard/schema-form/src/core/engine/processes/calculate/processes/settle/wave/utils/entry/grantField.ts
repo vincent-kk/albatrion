@@ -1,9 +1,6 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import {
-  OBJECT,
-  VIRTUAL,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
@@ -15,6 +12,7 @@ import { divideWholeRecord } from '../../../utils/install/divideWholeRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
+import { listFields } from '../../../utils/install/listFields';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
 import { isReservedInStep } from './isReservedInStep';
@@ -85,10 +83,6 @@ export function grantField(
 }
 /** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
 function keepHiddenPortions(state: State, id: number): void {
-  const map = state.contentMap[id];
-  for (const [first] of state.contentTemplate[id].childByKey[
-    state.contentLocal[id]
-  ]!.values())
-    if (state.kind[map[first]] !== VIRTUAL && findLiveTwin(state, map[first]) < 0)
-      keepPortion(state, map[first]);
+  for (const field of listFields(state, id))
+    if (findLiveTwin(state, field) < 0) keepPortion(state, field);
 }

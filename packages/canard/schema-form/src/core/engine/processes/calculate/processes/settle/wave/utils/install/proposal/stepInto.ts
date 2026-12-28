@@ -9,10 +9,10 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
-import { isReservedName } from '../../../../../../structures/state/utils/readings/isReservedName';
 import { readPayload } from '../../../../../../structures/state/utils/readings/readPayload';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
+import { wasFieldName } from '../../../../utils/install/wasFieldName';
 import type { ProposalNode } from '../../../types/proposal';
 import { createNode } from './createNode';
 import { makeContainer } from './makeContainer';
@@ -88,7 +88,7 @@ function findNamed(
       name,
     )?.[0];
   const first = local === undefined ? -1 : state.contentMap[id][local];
-  if (first < 0 || !isReservedName(state, first))
+  if (first < 0 || !wasFieldName(state, first))
     return createNode('container', id, name, getOwnProperty(source, name));
   const live = findLiveChild(state, id, name);
   return createNode('field', live < 0 ? first : live);
@@ -96,7 +96,7 @@ function findNamed(
 /** Find who has a position of a list by the same rule: the field of the row, or the list. */
 function findRow(state: State, id: number, name: string): ProposalNode {
   const row = resolveLiveItem(state, state.items[id]![Number(name)]);
-  return isReservedName(state, row)
+  return wasFieldName(state, row)
     ? createNode('field', row)
     : createNode('container', id, name, state.ownRows[state.slot[row]]);
 }

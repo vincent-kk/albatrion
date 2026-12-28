@@ -7,11 +7,9 @@ import { ValidationMode } from '../foundations/types/state';
 import { WriteOption } from '../foundations/types/value';
 
 /*
- * Settle DETAIL WRITE-079: where a declarative value lands is decided by the state of its address
- * when the write is applied. A live node is written, a node leaving in the settlement (or below one)
- * keeps the value, a node whose exit the settlement cancels is written live, and any other inactive
- * address keeps the value in its slot after every caller value and lower winner of the settlement.
- * A batch follows the same calls in sequence.
+ * Where a declarative value lands is decided by the form at the start of its wave. A field that shows then is written, also one
+ * that the same wave hides, which keeps the value. A field that is hidden then keeps what it had. Each call of a batch settles
+ * by itself, so a batch follows the same calls in sequence, while one Merge write lets the rules run in one wave.
  */
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
@@ -65,7 +63,7 @@ const set =
   (root: Root): void =>
     root.find(path)!.setValue(value);
 
-describe('keeps the value of a leaving target written by competing rules (WRITE-079)', () => {
+describe('a target that a lower rule omits and hides', () => {
   const layered: AuthoredSchema = {
     type: 'object',
     properties: {
@@ -81,17 +79,18 @@ describe('keeps the value of a leaving target written by competing rules (WRITE-
       high: inject('../object/p', () => 'high'),
     },
   };
-  it('a rule omitting the target, then a rule naming it', () => {
+  it('keeps the value of a higher rule only where both rules run in one wave', () => {
     const result = runModes(
       layered,
       { object: { on: true, x: 'x0', p: 'p0' } },
       [set('/low', 'l'), set('/high', 'h')],
       { low: 'l', high: 'h' },
     );
-    expect(result.sequence.retained).toEqual({ '/object/p': 'high' });
+    const value = { low: 'l', object: { on: false, x: 'x1' }, high: 'h' };
+    expect(result.sequence).toEqual({ value, retained: {} });
     expect(result.batch).toEqual(result.sequence);
     expect(result.merge).toEqual({
-      value: { low: 'l', object: { on: false, x: 'x1' }, high: 'h' },
+      value,
       retained: { '/object/p': 'high' },
     });
   });
@@ -172,7 +171,7 @@ describe('a virtual write preserves an omitted child of an inactive object (WRIT
   });
 });
 
-describe('a value named for a node whose exit the settlement cancels is written to the live node (WRITE-079)', () => {
+describe('a field that leaves and returns in one input shows what it had', () => {
   const schema: AuthoredSchema = {
     type: 'object',
     properties: {
@@ -208,11 +207,11 @@ describe('a value named for a node whose exit the settlement cancels is written 
       reopen: 'r',
     };
     expect(result.batch).toEqual({
-      value: { ...expected, object: { x: 'x1', nested: { p: 'v', q: 'q0' } } },
+      value: { ...expected, object: { x: 'x1', nested: { p: 'p0', q: 'q0' } } },
       retained: {},
     });
     expect(result.merge).toEqual({
-      value: { ...expected, object: { x: 'x1', nested: { p: 'v', q: 'q0' } } },
+      value: { ...expected, object: { x: 'x1', nested: { p: 'p0', q: 'q0' } } },
       retained: {},
     });
   });

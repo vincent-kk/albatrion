@@ -1,5 +1,4 @@
 import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
-import { hasHandlers } from '../../../../structures/graph/utils/hasHandlers';
 import type { State } from '../../../../structures/state/types/state';
 import { readGroupValue } from '../../../../structures/state/utils/readings/readGroupValue';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
@@ -10,7 +9,7 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * that is not live publishes `undefined`, and one whose tuple equals its published one publishes nothing.
  * @param state - The mounted state at commit. Reads `changed`; sets `published` of each group whose tuple changed,
  *   journaled.
- * @param notify - The occurrences this commit published.
+ * @param notify - The occurrences this commit published; gains each group whose tuple changed.
  */
 export function publishGroups(state: State, notify: number[]) {
   const { changed } = state;
@@ -30,6 +29,6 @@ export function publishGroups(state: State, notify: number[]) {
       if (isSameOutput(state.published[group], tuple)) continue;
       journalWrite(state, 'published', group);
       state.published[group] = tuple;
-      if (hasHandlers(state.graph)) notify.push(group);
+      notify.push(group);
     }
 }
