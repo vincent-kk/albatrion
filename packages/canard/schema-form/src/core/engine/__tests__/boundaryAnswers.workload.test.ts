@@ -17,6 +17,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'first-layout-audit': {
     'options.terminal': 40,
   },
+  'fold-review': {
+    'controls.inject': 5,
+  },
   'gate-audit': {
     union: 1,
   },
