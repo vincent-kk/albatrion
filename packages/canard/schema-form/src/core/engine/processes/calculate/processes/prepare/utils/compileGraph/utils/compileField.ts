@@ -12,7 +12,7 @@ import {
   K_OBJECT,
 } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import type { StaticFlags } from '../../../../../structures/graph/types/staticFlags';
 import { readSelectedType } from '../../../../../structures/state/utils/selections/readSelectedType';
 import { REFUSAL_TYPE_CONFLICT } from '../../../constants/compileRefusal';
@@ -56,7 +56,7 @@ export function compileField(
   edge: EdgeInput,
   parent: number,
   required: readonly string[] | undefined,
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   candidates: readonly EdgeInput[] = [edge],
 ): string | undefined {
   const properties = parent >= 0 && unit.compilation.admission?.recursiveProperties;

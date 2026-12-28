@@ -11,6 +11,8 @@ import type { SharedState } from './sharedState';
 export interface State extends OccurrenceTable, SharedState, InputRecord {
   /** The form's graph: the template of instance 0. Kind: instance structure. */
   readonly graph: Graph;
+  /** Depth of the deepest field that may show: a bound where the form refers to itself, none where its fields are counted already. Kind: instance structure. */
+  readonly depthLimit: number;
   /** The root's compiled source journal and notification path. */
   readonly markSource: NonNullable<Graph['markSource']>;
   /** Check counters a differential script reads; undefined in normal use, so no counter is on the path. Kind: instance structure. */

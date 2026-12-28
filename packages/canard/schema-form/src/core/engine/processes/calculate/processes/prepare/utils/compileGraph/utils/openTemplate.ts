@@ -4,6 +4,9 @@ import type { TemplateRequest } from '../../../types/templatePlace';
 import { bindTemplateRoot } from './bindTemplateRoot';
 import { createGraph } from './createGraph';
 
+/** Begins no rank. Its target has the rank of a bare reference, and everything below comes from the target. */
+const NO_RANK: readonly number[] = [-1];
+
 /** The unit of a template, with the edges its root has to be compiled from when no other place did so before. */
 export interface OpenedTemplate {
   readonly template: CompileUnit;
@@ -22,7 +25,7 @@ export function openTemplate(
   unit: CompileUnit,
   request: TemplateRequest,
   units: CompileUnit[],
-  region?: Pick<CompileUnit, 'isPropertyRegion' | 'isBelowSelection'>,
+  region?: Pick<CompileUnit, 'isPropertyRegion'>,
 ): OpenedTemplate {
   const { compilation, compareContributions } = unit;
   const { id, position, candidates } = request;
@@ -47,9 +50,10 @@ export function openTemplate(
     array: region ? unit.graph.parent[id] : id,
     ...region,
     owners,
-    rootRanks: sites.map(({ ways }) =>
-      compilation.readRank(ways.at(-1)!.contributions[0]),
-    ),
+    rootRanks: sites.map(({ ways }) => {
+      const { isBare, contributions } = ways.at(-1)!;
+      return isBare ? NO_RANK : compilation.readRank(contributions[0]);
+    }),
     orderQuestions,
     drafts: [],
     holders: [],

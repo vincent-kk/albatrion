@@ -1,8 +1,8 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
 import { mergeSelectedSchema } from '../../../../../compile';
-import { type BlueprintGate, type PropertyDeclaration, readHolder } from '../../../../../../structures/blueprint';
-import type { ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
+import { type PropertyDeclaration, readHolder } from '../../../../../../structures/blueprint';
+import type { BoundDeclaration, ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
 import { compareAuthoredOrder } from './compareAuthoredOrder';
@@ -59,30 +59,32 @@ export function buildEdge(
     ...(node.kind === NODE_TYPE_VIRTUAL && node.fields && { members: node.fields }),
     ...(holder !== undefined && { holder }),
     layout: () => (layout ??= readLayout(child)),
-    rebind: (gates: ReadonlyMap<ContributionInput, readonly BlueprintGate[]>) => {
-      const gatesByDeclaration = new Map(
-        [...gates].map(([{ authored }, bound]) => [authored.declaration, bound]),
+    rebind: (kept: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
+      const byDeclaration = new Map(
+        [...kept].map(([{ authored }, bound]) => [authored.declaration, bound]),
       );
       /** The declarations of the edge and those of its template are two copies of one list. */
       const bind = (declarations: readonly PropertyDeclaration[]) =>
         declarations.flatMap((declaration, index) => {
-          const bound = gatesByDeclaration.get(own[index]);
+          const bound = byDeclaration.get(own[index]);
           if (!bound) return declaration.isValidationOnly ? [declaration] : [];
-          const copy = { ...declaration, gates: bound };
+          const { gates, layoutPlace } = bound;
+          const { id, layoutId = id } = layoutPlace.authored.declaration;
+          const copy = { ...declaration, gates, layoutId };
           copyDeclarationEvidence(declaration, copy);
           return [copy];
         });
       const addressedHere = contributions
         .filter(
           (contribution) =>
-            gates.has(contribution) &&
+            kept.has(contribution) &&
             !own.includes(contribution.authored.declaration),
         )
         .map(
           (contribution): ContributionInput =>
             Object.freeze({
               ...contribution,
-              gates: buildGates(scope, gates.get(contribution)!, emptyReadonlySet),
+              gates: buildGates(scope, kept.get(contribution)!.gates, emptyReadonlySet),
             }),
         );
       const bound = buildEdge(

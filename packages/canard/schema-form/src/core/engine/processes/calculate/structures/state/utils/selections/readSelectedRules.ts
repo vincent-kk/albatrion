@@ -5,14 +5,16 @@ import type { SelectedFacts, SelectionContribution } from '../../../graph/types/
 import { orderReferenceSettings } from '../../../../../../foundations/utils/selection/orderReferenceSettings';
 
 /**
- * Read the rule settings of the selected facets.
- * @param selected - The canonical selected contributions with their bound controls.
+ * Read the rule settings of the selected facets, and the handler of the last selected contribution that has one.
+ * @param selected - The canonical selected contributions with their bound controls, in the order they have at the place.
  * @param facets - The subset eligible to supply rules.
  * @returns The resulting controls, default and required names.
  */
 export function readSelectedRules(selected: readonly SelectionContribution[], facets: ReadonlySet<ContributionInput>):
-  Pick<SelectedFacts, 'flagCells' | 'derived' | 'watch' | 'default' | 'omitEmpty' | 'omitTrailingEmpty' | 'requiredNames'> {
+  Pick<SelectedFacts, 'flagCells' | 'derived' | 'isDerived' | 'handler' | 'watch' | 'default' | 'omitEmpty' | 'omitTrailingEmpty' | 'requiredNames'> {
   let derived: SelectedFacts['derived'];
+  let isDerived = false;
+  let handler: SelectedFacts['handler'];
   let watch: SelectedFacts['watch'];
   let fallback: unknown;
   let omitEmpty: boolean | undefined;
@@ -26,15 +28,19 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
   }
   const rules = selected.length > 1 ? orderReferenceSettings(selected, ({ input }) => input.referencePriority) : selected;
   for (const { input, derived: bound, watch: paths } of rules) {
+    if (input.inject) handler = input;
     if (!facets.has(input)) continue;
-    if (CONTROL_KEY.derived in input) derived = bound;
+    if (CONTROL_KEY.derived in input) {
+      derived = bound;
+      isDerived = input.derived !== undefined && !input.derived.isBlank;
+    }
     if (paths) watch = paths;
     if (input.default) fallback = input.default.value;
     if ('omitEmpty' in input) omitEmpty = input.omitEmpty;
     if ('omitTrailingEmpty' in input) omitTrailingEmpty = input.omitTrailingEmpty;
   }
   return {
-    flagCells: Object.freeze(flagCells), derived, watch, default: fallback, omitEmpty, omitTrailingEmpty,
+    flagCells: Object.freeze(flagCells), derived, isDerived, handler, watch, default: fallback, omitEmpty, omitTrailingEmpty,
     requiredNames: Object.freeze([...required]),
   };
 }

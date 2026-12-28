@@ -40,8 +40,6 @@ interface BlueprintGateBase {
   readonly answer?: {
     /** The index of the question among those the template asks. */
     readonly index: number;
-    /** Whether some of the authored conditions choose a branch by a tag. */
-    readonly isTagged: boolean;
     /** The authored addresses of those conditions. */
     readonly authoredPaths: readonly string[];
   };
@@ -88,6 +86,8 @@ export type BlueprintGate = BlueprintGateBase &
 export interface PropertyDeclaration {
   /** Root-local identity used for active declaration selection. */
   readonly id: number;
+  /** Id at whose place it lays out its fields, on a copy that stands for several (`rebind`); its own without one. */
+  readonly layoutId?: number;
   /** Direct child name, or the empty string for the root. */
   readonly name: string;
   /** Data path of this contribution's host property. */

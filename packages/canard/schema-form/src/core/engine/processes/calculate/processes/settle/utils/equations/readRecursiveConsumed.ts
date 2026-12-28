@@ -1,36 +1,38 @@
-import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
-import type { FormReading } from '../../../../structures/state/types/formReading';
 import type { Graph } from '../../../../structures/graph/types/graph';
 import type { RecursiveRead } from '../../../../structures/graph/types/recursiveRead';
+import type { FormReading } from '../../../../structures/state/types/formReading';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
-import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
 import { journalCall } from '../journal/journalCall';
-import { readShownFact } from './selection/readShownFact';
+import { readConsumed } from './readConsumed';
 import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscriptions';
+import { readShownFact } from './selection/readShownFact';
 
 /**
- * Read and rebind an occurrence's dynamic arguments, moving reverse subscribers only when necessary.
+ * Read the arguments of an expression as `readConsumed` does, and move its registrations where a level that opened or
+ * closed gives an argument another supplier.
+ * @param bindings - Arguments whose suppliers traverse a recursive binding.
+ * @param isSelected - Whether a selection chooses the formula.
  * @param state - The working occurrence tree and operation journal.
  * @param id - The reading rule occurrence.
- * @param bindings - Arguments whose suppliers traverse a recursive binding.
- * @param template - The equation's compiled template.
+ * @param graph - The equation's compiled template.
  * @param local - The equation's coordinate in that template.
- * @returns The consumed outputs in rule argument order, after the expression of a formula (`readConsumed`).
+ * @returns The ordered facts of `readConsumed`.
  */
-export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRead>, state: FormReading, id: number, template: Graph, local: number): unknown[] {
-  const all = template.reads[local];
-  const selected = template.kind[local] === LEAF && template.selections?.has(local)
-    ? readSelection(state, id)
-    : undefined;
-  const derived = selected?.derived;
-  const reads = derived?.reads ?? all;
+export function readRecursiveConsumed(
+  bindings: ReadonlyMap<number, RecursiveRead>,
+  isSelected: boolean,
+  state: FormReading,
+  id: number,
+  graph: Graph,
+  local: number,
+): unknown[] {
+  const reads = graph.reads[local];
   const map = state.instanceMap[id];
-  const before = readAnchors(all, map, template.count);
+  const before = readAnchors(reads, map, graph.count);
   let moved = false;
-  const site = derived?.expression ?? template.formulaSites[local];
-  const values = (selected?.watch ? [...reads, ...selected.watch] : reads).map((index) => {
-    const binding = bindings.get(index - template.count);
-    if (!binding) return readShownFact(state, map[index], map.gateSuppliers?.get(index));
+  const facts = readConsumed(isSelected, state, id, graph, local, (index) => {
+    const binding = bindings.get(index - graph.count);
+    if (!binding) return readShownFact(state, map[index]);
     const { target, anchor } = readOccurrenceBinding(state, map, binding);
     if (anchor !== map[index]) {
       const former = map[index];
@@ -42,11 +44,23 @@ export function readRecursiveConsumed(bindings: ReadonlyMap<number, RecursiveRea
     }
     return target === undefined ? undefined : readShownFact(state, target);
   });
-  if (moved) updateSubscriptions(state, id, before, readAnchors(all, map, template.count));
-  return site ? [site, ...values] : values;
+  if (moved)
+    updateSubscriptions(
+      state,
+      id,
+      before,
+      readAnchors(reads, map, graph.count),
+    );
+  return facts;
 }
 
 /** Read the distinct targets of static and dynamic external arguments. */
-function readAnchors(reads: readonly number[], map: readonly number[], count: number): Set<number> {
-  return new Set(reads.filter((index) => index >= count).map((index) => map[index]));
+function readAnchors(
+  reads: readonly number[],
+  map: readonly number[],
+  count: number,
+): Set<number> {
+  return new Set(
+    reads.filter((index) => index >= count).map((index) => map[index]),
+  );
 }

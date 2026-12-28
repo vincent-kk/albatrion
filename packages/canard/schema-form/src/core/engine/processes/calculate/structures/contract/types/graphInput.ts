@@ -13,7 +13,7 @@ export type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
 export type { FlagsInput } from './fieldFacetsInput';
 export type { GateConditionInput, GateInput } from './gateInput';
 export type { Kind, KindsInput } from './kindInput';
-export type { EdgeInput, LayoutInput, ShapeInput } from './layoutInput';
+export type { BoundDeclaration, EdgeInput, LayoutInput, ShapeInput } from './layoutInput';
 
 /** The whole static input. */
 export interface GraphInput {

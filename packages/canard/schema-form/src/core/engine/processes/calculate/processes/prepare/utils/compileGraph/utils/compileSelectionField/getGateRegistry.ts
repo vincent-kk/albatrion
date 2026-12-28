@@ -1,17 +1,18 @@
-import type { GateRegistry } from '../../../../../../structures/graph/types/graphAdmission';
 import type { CompileUnit } from '../../../../types/compileUnit';
 
 /**
- * Share one registry per host slot, retaining it when recursive bindings need it at installation.
- * @param unit - The unit that evaluates the condition.
+ * Share one registry per host slot.
+ * @param unit - The unit that evaluates the conditions.
  * @param host - One of the field occurrences at the address.
- * @returns The decisions at this slot by authored condition and prerequisites.
+ * @returns The occurrence that decides each condition at this slot, by its name (`nameGate`).
  */
-export function getGateRegistry(unit: CompileUnit, host: number): GateRegistry {
+export function getGateRegistry(
+  unit: CompileUnit,
+  host: number,
+): Map<string, number> {
   const slots = (unit.boundGateIds ??= new Map());
-  if (unit.compilation.admission?.recursiveProperties) unit.graph.siteGates = slots;
   const slot = unit.graph.slot[host];
-  let registry = slots.get(slot);
-  if (!registry) slots.set(slot, (registry = new Map()));
+  const registry = slots.get(slot) ?? new Map<string, number>();
+  slots.set(slot, registry);
   return registry;
 }

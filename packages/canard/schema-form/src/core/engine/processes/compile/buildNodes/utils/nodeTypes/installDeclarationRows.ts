@@ -7,8 +7,11 @@ import {
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
 import { readNodeType } from '../../../../../foundations/utils/nodeIdentity/readNodeType';
+import type {
+  BlueprintNode,
+  StrategyCapability,
+} from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
-import type { BlueprintNode } from '../../../../../structures/blueprint';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readStrategyCapability } from './readStrategyCapability';
 import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';
@@ -26,6 +29,8 @@ export function installDeclarationRows(
   bindsUnionChildren: boolean,
 ): void {
   let rows: Map<number, BlueprintNode> | undefined;
+  // Every variant has the same declarations, so what it can publish depends on its kind and its layouts alone.
+  const capabilities = new Map<string, StrategyCapability>();
   for (const declaration of node.declarations) {
     const { id, ownTypes, isValidationOnly } = declaration;
     if (isValidationOnly || ownTypes === undefined) continue;
@@ -42,7 +47,8 @@ export function installDeclarationRows(
     )
       continue;
     const bindsChildren =
-      row.kind === NODE_TYPE_UNION && hasUnionChildren(ownTypes, node.declarations);
+      row.kind === NODE_TYPE_UNION &&
+      hasUnionChildren(ownTypes, node.declarations);
     if (row.kind !== node.kind || bindsChildren !== bindsUnionChildren)
       validateIntrinsicTerminalOptions(
         context,
@@ -50,12 +56,17 @@ export function installDeclarationRows(
         node.declarations,
         bindsChildren,
       );
-    const variant: BlueprintNode = Object.assign(Object.create(node), row, {
-      strategyCapability: readStrategyCapability({
+    const proven = row.kind + ' ' + hasUnionLayoutChildren;
+    const strategyCapability =
+      capabilities.get(proven) ??
+      readStrategyCapability({
         kind: row.kind,
         hasUnionLayoutChildren,
         declarations: node.declarations,
-      }),
+      });
+    capabilities.set(proven, strategyCapability);
+    const variant: BlueprintNode = Object.assign(Object.create(node), row, {
+      strategyCapability,
     });
     Object.defineProperty(variant, NODE_PROPERTY_STRATEGY_CAPABILITY, {
       enumerable: false,

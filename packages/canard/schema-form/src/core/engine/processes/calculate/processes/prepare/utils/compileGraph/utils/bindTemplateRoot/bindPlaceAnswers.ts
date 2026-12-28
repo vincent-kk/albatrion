@@ -1,14 +1,15 @@
 import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
-import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
+import { bindGateWays } from '../compileSelectionField/bindGateWays';
 import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
 import { bindAnswer } from './bindPlaceAnswers/bindAnswer';
 import { bindPlaceOrder } from './bindPlaceOrder';
 
 /**
- * Bind what a unit answers to every template it uses.
+ * Bind what a unit answers to every template it uses, and what its own conditions wait for. The conditions of all places
+ * are bound before the first answer, so that a condition knows every way to it.
  * @param unit - The unit, after its own rules are bound; its graph gains the answers by place.
  * @param context - The occurrence of the context in the root unit.
  * @returns The first read a condition cannot make, or undefined.
@@ -17,33 +18,72 @@ export function bindPlaceAnswers(
   unit: CompileUnit,
   context: number,
 ): string | undefined {
-  for (const place of unit.places ?? []) {
+  const { compilation, graph, places = [] } = unit;
+  const bound: PlaceConditions[] = [];
+  for (const place of places) {
+    const asked = bindEach(
+      unit,
+      place,
+      place.questions.map(({ conditionLists }) => conditionLists),
+      context,
+    );
+    if (typeof asked === 'string') return asked;
+    const ways = bindEach(
+      unit,
+      place,
+      compilation.admission.hasInjection
+        ? place.sites.map(({ ways: each }) =>
+            each.length > 1 ? each.map(({ conditions }) => conditions) : [],
+          )
+        : [],
+      context,
+    );
+    if (typeof ways === 'string') return ways;
+    bound.push({ asked, ways });
+  }
+  bindGateWays(unit);
+  places.forEach((place, index) => {
     const { id, position, questions, sites } = place;
-    const answers: PlaceAnswer[] = [];
-    for (const question of questions) {
-      const lists = bindLists(unit, place, question.conditionLists, context);
-      if (typeof lists === 'string') return lists;
-      answers.push(bindAnswer(unit, id, lists, question.order));
-    }
+    const { asked, ways: conditions } = bound[index];
+    const answers = questions.map(({ order }, question) =>
+      bindAnswer(unit, id, asked[question], order),
+    );
     if (answers.length) {
-      const answersAt = (unit.graph.answersAt ??= new Map());
+      const answersAt = (graph.answersAt ??= new Map());
       const byPosition = answersAt.get(id) ?? [];
       answersAt.set(id, byPosition);
       byPosition[position ?? 0] = answers;
     }
-    if (!unit.compilation.admission.hasInjection) continue;
-    const conditions = [];
-    for (const { ways } of sites) {
-      const lists = ways.length > 1 ? ways.map((way) => way.conditions) : [];
-      const bound = bindLists(unit, place, lists, context);
-      if (typeof bound === 'string') return bound;
-      conditions.push(bound);
-    }
+    if (!compilation.admission.hasInjection) return;
     const roots = sites.flatMap(({ ways }) => ways.map(({ root }) => root));
     const pairs = bindPlaceOrder(unit, roots)?.pairs ?? [];
     place.chosenWays = { conditions, pairs };
-  }
+  });
   return undefined;
+}
+
+/** The conditions of one place, bound in the unit that answers. */
+interface PlaceConditions {
+  /** By question and list. */
+  readonly asked: readonly GateCoordinate[][][];
+  /** By root declaration and way, in a form with handlers; empty for a declaration with one way. */
+  readonly ways: readonly GateCoordinate[][][];
+}
+
+/** Bind several groups of condition lists of one place, or tell the first refusal. */
+function bindEach(
+  unit: CompileUnit,
+  place: TemplatePlace,
+  groups: readonly (readonly (readonly GateInput[])[])[],
+  context: number,
+): GateCoordinate[][][] | string {
+  const bound: GateCoordinate[][][] = [];
+  for (const lists of groups) {
+    const each = bindLists(unit, place, lists, context);
+    if (typeof each === 'string') return each;
+    bound.push(each);
+  }
+  return bound;
 }
 
 /**

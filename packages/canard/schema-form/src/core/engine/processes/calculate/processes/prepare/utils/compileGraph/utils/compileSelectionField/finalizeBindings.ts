@@ -10,8 +10,6 @@ export function finalizeBindings(units: readonly CompileUnit[]): void {
     for (const list of unit.holders)
       for (let listIndex = 0; listIndex < list.length; listIndex++)
         if (list[listIndex] <= -2) list[listIndex] = graph.count - list[listIndex] - 2;
-    for (const coordinate of unit.gateCoordinates ?? [])
-      coordinate.occurrence = graph.count - coordinate.occurrence - 2;
     const parent = unit.parent?.graph;
     if (parent)
       for (let externalIndex = 0; externalIndex < graph.externals.length; externalIndex++)

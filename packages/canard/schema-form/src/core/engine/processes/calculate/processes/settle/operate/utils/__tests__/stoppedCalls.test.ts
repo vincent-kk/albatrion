@@ -73,7 +73,7 @@ describe('an input stopped at the entry of any function, callback or compiled re
   it('has been a compiled condition, a compiled formula and a callback of a wave', () => {
     expect([...reached]).toEqual(
       expect.arrayContaining([
-        'bindGateOccurrence > callback',
+        'addGate > callback',
         'bindExpression > callback',
         'compareAddress > callback',
       ]),

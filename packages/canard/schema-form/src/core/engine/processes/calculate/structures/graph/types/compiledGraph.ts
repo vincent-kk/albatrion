@@ -44,7 +44,7 @@ export interface FieldFacts {
   readonly flags: StaticFlags;
   /** Flag expression occurrences. */
   readonly flagCells: FlagCells;
-  /** Whether a formula is selected for the field. */
+  /** Whether a formula can write the field. Where a selection chooses the declarations, `SelectedFacts.isDerived` tells it. */
   readonly isDerived: boolean;
 }
 

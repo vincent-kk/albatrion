@@ -7,7 +7,7 @@ import type {
   FieldFacts,
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
@@ -47,11 +47,10 @@ export function compileRoot(
       placeRank: input.placeRank,
       readRank: input.readRank,
       templates: new Map(),
-      gateNumbers: { byText: new Map(), byGate: new Map() },
     },
   };
   const units = [root];
-  const pending: PendingArray[] = [];
+  const pending: PendingTemplate[] = [];
   let feature = compileField(root, input.root, -1, undefined, pending);
   for (
     let pendingIndex = 0;

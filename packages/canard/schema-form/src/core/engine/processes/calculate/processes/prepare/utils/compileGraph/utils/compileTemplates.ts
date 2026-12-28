@@ -1,5 +1,5 @@
 import { K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
 import { compileUndeclaredTail } from './compileUndeclaredTail';
@@ -15,9 +15,9 @@ import { readItemCandidates } from '../../../../../structures/graph/utils/ranks/
  * @returns The short name of the first unsupported feature, or undefined.
  */
 export function compileTemplates(
-  entry: PendingArray,
+  entry: PendingTemplate,
   units: CompileUnit[],
-  pending: PendingArray[],
+  pending: PendingTemplate[],
 ): string | undefined {
   const [unit, id, edge, owners = [edge], isPropertyRegion] = entry;
   if (owners.length > 1)

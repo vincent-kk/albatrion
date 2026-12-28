@@ -1,7 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import type { Writer } from '../../../../structures/state/types/writer';
 import { createContainers } from './createContainers';
-import { refuseExcessDepth } from './refuseExcessDepth';
 
 /**
  * Install a value at an address by a caller write or a handler write: every ancestor without an object source takes a
@@ -11,7 +10,6 @@ import { refuseExcessDepth } from './refuseExcessDepth';
  * @param id - The occurrence written.
  * @param value - The value to install; undefined clears the source.
  * @param writer - Who installs it.
- * @throws BudgetError when the value reaches past the depth limit.
  */
 export function installAt(
   state: State,
@@ -19,13 +17,6 @@ export function installAt(
   value: unknown,
   writer: Writer,
 ): void {
-  refuseExcessDepth(
-    state,
-    state.template[id],
-    state.local[id],
-    state.depth[id],
-    value,
-  );
   createContainers(state, id);
   state.installValue[id](state, id, value, writer);
 }

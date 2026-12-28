@@ -21,7 +21,6 @@ export const describeGate = (gate: BlueprintGate): GateDescriptor => [
     ? [
         gate.schemaPath,
         gate.answer.index,
-        gate.answer.isTagged,
         gate.isFragmentActive === true,
       ].join(' ')
     : gate.schemaPath,

@@ -36,11 +36,17 @@ export interface EdgeInput {
   layout(): LayoutInput;
   /**
    * Bind the same child with some of its contributions, each under other conditions, which its children inherit.
-   * @param gates - The conditions of every contribution that stays, in the terms of the blueprint.
+   * @param kept - Every contribution that stays, with how it is bound.
    */
-  rebind(
-    gates: ReadonlyMap<ContributionInput, readonly BlueprintGate[]>,
-  ): EdgeInput;
+  rebind(kept: ReadonlyMap<ContributionInput, BoundDeclaration>): EdgeInput;
+}
+
+/** How a contribution is bound again. */
+export interface BoundDeclaration {
+  /** Its conditions, in the terms of the blueprint. */
+  readonly gates: readonly BlueprintGate[];
+  /** The contribution at whose place it lays out its fields: the first of those it stands for. */
+  readonly layoutPlace: ContributionInput;
 }
 
 /** Children of one edge. */

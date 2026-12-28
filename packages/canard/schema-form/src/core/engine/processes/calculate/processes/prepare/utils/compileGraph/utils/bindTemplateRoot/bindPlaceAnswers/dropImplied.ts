@@ -1,5 +1,7 @@
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
+import { markPrerequisites } from './markPrerequisites';
+import { nameDecision } from './nameDecision';
 
 /**
  * Leave out the conditions of a list that another one needs before it is decided at all, and repeated ones.
@@ -17,26 +19,3 @@ export function dropImplied(
     return !seen.has(name) && !!seen.add(name);
   });
 }
-
-/** Mark every decision that a condition needs, at any distance. */
-function markPrerequisites(
-  graph: Graph,
-  gate: number,
-  seen: Set<string>,
-): void {
-  const needed = [
-    ...(graph.boundGates?.get(gate)?.prerequisites ?? []),
-    ...(graph.gatePrerequisites?.get(gate) ?? []).map((occurrence) => ({
-      occurrence,
-      negated: false,
-    })),
-  ];
-  for (const each of needed) {
-    seen.add(nameDecision(each));
-    markPrerequisites(graph, each.occurrence, seen);
-  }
-}
-
-/** Name a decision with the polarity asked for. */
-const nameDecision = ({ occurrence, negated }: GateCoordinate): string =>
-  occurrence + (negated ? '!' : '@');

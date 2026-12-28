@@ -6,30 +6,6 @@ import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
 import type { GateCoordinate } from './selection';
 
-/**
- * The authored condition followed outwards through its prerequisites.
- * Distances start at the condition consuming each prerequisite.
- */
-export type GateChain = readonly [
-  path: string,
-  kind: string,
-  distance: number,
-  prerequisites: readonly (readonly [negated: boolean, chain: GateChain])[],
-];
-
-/** Decisions at one slot, by the number of the condition (`readGateNumber`). */
-export type GateRegistry = Map<number, { readonly local: number; readonly chain: GateChain }>;
-
-/** A condition reached from a mounted field in another instance. */
-export interface GateBinding {
-  /** The local field from which this read climbs. */
-  readonly field: number;
-  /** Parent steps before the first possible host. */
-  readonly climbSteps: number;
-  /** Identity at that host, including its prerequisite chain. */
-  readonly site: GateChain;
-}
-
 /** What a place tells a template it uses about one question. */
 export interface PlaceAnswer {
   /** The occurrence in the enclosing graph whose decision is true exactly while the answer is yes. */
@@ -93,10 +69,6 @@ export interface GraphAdmission<T> {
   rootExternals?: Map<number, number>;
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
-  /** Direct and selected decisions by host slot and authored identity. */
-  siteGates?: Map<number, GateRegistry>;
-  /** External coordinates whose decision belongs to an actual ancestor. */
-  gateBindings?: Map<number, GateBinding>;
   /** The occurrences that hold an answer of the place, each with the index of its question. */
   answers?: Map<number, number>;
   /**

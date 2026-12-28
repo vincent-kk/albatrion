@@ -1,5 +1,5 @@
-import type { BlueprintGate } from '../../../../../../../structures/blueprint';
 import type {
+  BoundDeclaration,
   ContributionInput,
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
@@ -15,7 +15,6 @@ import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions'
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
 import { describeSettings } from './bindTemplateRoot/utils/describeSettings';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
-import { isTagged } from './bindTemplateRoot/utils/isTagged';
 import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { readBindingDeclaration } from './readBindingDeclaration';
@@ -45,21 +44,19 @@ export function bindTemplateRoot(
   isRegion: boolean,
 ): BoundTemplate {
   const { candidates, name } = request;
-  const { gateNumbers } = unit.compilation;
   const { sites, isTied } = listRootSites(unit, request);
-  const { questions, ask } = createQuestions(gateNumbers);
-  const askOwn = isRegion
-    ? createOwnQuestions(sites, gateNumbers, ask)
-    : undefined;
+  const { questions, ask } = createQuestions();
+  const askOwn = isRegion ? createOwnQuestions(sites, ask) : undefined;
   const readSettings = describeSettings(sites);
-  const gatesByCandidate = candidates.map(
-    () => new Map<ContributionInput, readonly BlueprintGate[]>(),
+  const boundByCandidate = candidates.map(
+    () => new Map<ContributionInput, BoundDeclaration>(),
   );
   const shape = sites.map(({ ways }, index) => {
     const around = ask(ways.map(({ conditions }) => conditions));
     const { candidate, contributions } = ways.at(-1)!;
     const depth = contributions[0].authored.declaration.order.length;
-    return contributions.map((contribution) => {
+    const first = ways[0].contributions;
+    return contributions.map((contribution, at) => {
       const { gates: authored, order } = contribution.authored.declaration;
       const own = askOwn
         ? askOwn(contribution)
@@ -68,7 +65,10 @@ export function bindTemplateRoot(
         around < 0
           ? own
           : [createAnswerGate(around, questions[around]), ...own];
-      gatesByCandidate[candidate].set(contribution, gates);
+      boundByCandidate[candidate].set(contribution, {
+        gates,
+        layoutPlace: first[at] ?? contribution,
+      });
       return [
         candidate,
         contribution.schemaPath,
@@ -83,9 +83,15 @@ export function bindTemplateRoot(
     });
   });
   const orderQuestions = listOrderQuestions(sites, isTied, questions);
+  const layout = sites
+    .map((_, index) => index)
+    .sort(
+      (left, right) =>
+        sites[left].ways[0].position - sites[right].ways[0].position,
+    );
   return {
     owners: candidates.map((edge, index) =>
-      edge.rebind(gatesByCandidate[index]),
+      edge.rebind(boundByCandidate[index]),
     ),
     questions,
     orderQuestions,
@@ -98,12 +104,9 @@ export function bindTemplateRoot(
         edge.firstIndex,
       ]),
       shape,
+      layout,
       questions.map(
-        (question) =>
-          !question.order && [
-            isDecidedByFields(question),
-            question.conditionLists.some((list) => list.some(isTagged)),
-          ],
+        (question) => !question.order && isDecidedByFields(question),
       ),
       orderQuestions,
     ]),

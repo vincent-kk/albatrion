@@ -7,7 +7,8 @@ import type {
 
 /**
  * Tell whether conditions can let the declaration that comes last by rank come first where both apply: some way of it stands
- * before a way of the other, the two ways can hold together, and no later way of it holds whenever they do.
+ * before a way of the other, the two ways can hold together, and no later way of it holds whenever they do. A declaration that
+ * only refers to another one says nothing an order could change.
  * @param left - The declaration whose last way comes first.
  * @param right - The other one.
  * @param above - The declarations of the enclosing template whose order its own place decides.
@@ -17,6 +18,7 @@ export function dependsOnPlace(
   right: RootSite,
   above: readonly OrderQuestion[] = [],
 ): boolean {
+  if (left.ways[0].isBare || right.ways[0].isBare) return false;
   return left.ways.some((one) =>
     right.ways.some((other) => {
       if (above.some((pair) => isPair(pair, one, other))) return true;

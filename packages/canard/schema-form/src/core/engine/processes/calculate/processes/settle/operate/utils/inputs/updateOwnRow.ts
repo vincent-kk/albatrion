@@ -5,7 +5,6 @@ import { commit } from '../../../commit';
 import { settleWaves } from '../../../wave';
 import { holdRow } from '../../../utils/install/holdRow';
 import { storeHidden } from '../../../utils/install/storeHidden';
-import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { beginOperation } from '../writes/beginOperation';
 
 /**
@@ -14,14 +13,13 @@ import { beginOperation } from '../writes/beginOperation';
  *   changes).
  * @param row - The representative occurrence of the row.
  * @param value - The value as the caller supplied it, copied on entry.
- * @throws BudgetError when the value reaches past the depth limit.
+ * @throws BudgetError when the form does not settle.
  */
 export function updateOwnRow(state: State, row: number, value: unknown): void {
   const copied = copyOnEntry(value, []);
   state.refusedInput = copied === CYCLIC;
   if (state.refusedInput) return;
   beginOperation(state);
-  refuseExcessDepth(state, state.template[row], 0, state.depth[row], copied);
   storeHidden(state, row, undefined);
   holdRow(state, row, copied);
   settleWaves(state);

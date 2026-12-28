@@ -92,6 +92,10 @@ export interface SelectedFacts extends SchemaSite {
   readonly flagCells: readonly number[];
   /** Selected derived expression, when present. */
   readonly derived?: BoundControl;
+  /** Whether that expression can write the field; a blank one cannot. */
+  readonly isDerived: boolean;
+  /** The contribution whose handler the field runs, when one of the selected has a handler. */
+  readonly handler?: ContributionInput;
   /** The independently selected watch coordinates, in display order. */
   readonly watch?: readonly number[];
   /** Selected default, if any. */

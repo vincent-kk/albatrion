@@ -3,7 +3,6 @@ import { removeUndefined } from '@winglet/common-utils/object';
 import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
-import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 import { clearUnplaced } from '../install/clearUnplaced';
 import { holdRow } from '../install/holdRow';
 import { journalWrite } from '../journal/journalWrite';
@@ -53,7 +52,6 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
-  if (state.graph.hasRecursiveLayout && state.depth[id] > RECURSION_DEPTH_LIMIT)
-    return;
+  if (state.depth[id] > state.depthLimit) return;
   installInitialContents(state, id, value, kind, originals, installInitial);
 }

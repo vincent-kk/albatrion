@@ -4,7 +4,7 @@ import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import { K_ARRAY } from '../../../../../structures/contract/utils/kinds/kindBits';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { REFUSAL_VIRTUAL_GROUP } from '../../../constants/compileRefusal';
 
 /**
@@ -23,13 +23,13 @@ export function compileChildren(
   edge: EdgeInput,
   id: number,
   required: readonly string[] | undefined,
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   compileChild: (
     unit: CompileUnit,
     edge: EdgeInput,
     parent: number,
     required: readonly string[] | undefined,
-    pending: PendingArray[],
+    pending: PendingTemplate[],
     candidates?: readonly EdgeInput[],
   ) => string | undefined,
   owners: readonly EdgeInput[] = [edge],

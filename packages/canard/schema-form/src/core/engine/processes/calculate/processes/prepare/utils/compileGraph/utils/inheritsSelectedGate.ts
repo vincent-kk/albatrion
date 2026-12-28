@@ -1,6 +1,6 @@
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
-import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_ANSWER_KEY } from '../../../constants/gateCondition';
+import type { CompileUnit } from '../../../types/compileUnit';
 
 /**
  * Tell whether a declaration inherits a condition written on an ancestor whose declarations a selection chooses. The
@@ -22,19 +22,14 @@ export function inheritsSelectedGate(
       (climbSteps > 0 && isSelectedAncestor(unit, parent, climbSteps)),
   );
 }
-/** Tell whether a selection chooses the declarations of the ancestor some steps above a field. */
+/** Tell whether a selection chooses the declarations of the ancestor some steps above a field. A condition further out than
+ * the root of a template is an answer of its place, so the ancestor is in the unit. */
 function isSelectedAncestor(
-  unit: CompileUnit,
+  { graph, selectionCandidates }: CompileUnit,
   parent: number,
   steps: number,
 ): boolean {
-  if (parent < 0)
-    return (
-      unit.parent !== null && isSelectedAncestor(unit.parent, unit.array, steps)
-    );
-  if (steps > 1)
-    return isSelectedAncestor(unit, unit.graph.parent[parent], steps - 1);
-  if (parent === 0 && unit.isPropertyRegion)
-    return unit.isBelowSelection === true;
-  return unit.selectionCandidates?.has(unit.graph.slot[parent]) === true;
+  let ancestor = parent;
+  for (let step = 1; step < steps; step++) ancestor = graph.parent[ancestor];
+  return selectionCandidates?.has(graph.slot[ancestor]) === true;
 }

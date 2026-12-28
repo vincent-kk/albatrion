@@ -11,6 +11,7 @@ import { readShownFact } from './selection/readShownFact';
  * @param id - The occurrence of the reached expression.
  * @param graph - Its compiled template.
  * @param local - Its coordinate in that template.
+ * @param readArgument - Reads an argument whose supplier changes with the place (`readRecursiveConsumed`).
  * @returns The ordered facts, compared with those of the last evaluation. The expression of a formula leads them, so
  *   another formula at the same address compares as different whatever it reads.
  */
@@ -20,17 +21,18 @@ export function readConsumed(
   id: number,
   graph: Graph,
   local: number,
+  readArgument?: (read: number) => unknown,
 ): unknown[] {
   const selected = isSelected ? readSelection(state, id) : undefined;
   const derived = selected?.derived;
-  const reads = derived?.reads ?? graph.reads[local];
+  const own = derived?.reads ?? graph.reads[local];
+  const reads = selected?.watch ? [...own, ...selected.watch] : own;
   const instance = state.instanceMap[id];
   const site = derived?.expression ?? graph.formulaSites[local];
   const facts: unknown[] = site ? [site] : [];
   for (const read of reads)
-    facts.push(readShownFact(state, instance[read], instance.gateSuppliers?.get(read)));
-  if (selected?.watch)
-    for (const read of selected.watch)
-      facts.push(readShownFact(state, instance[read]));
+    facts.push(
+      readArgument ? readArgument(read) : readShownFact(state, instance[read]),
+    );
   return facts;
 }

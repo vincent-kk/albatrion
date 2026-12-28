@@ -4,7 +4,7 @@ import type {
 } from '../../../../../structures/contract/types/graphInput';
 import { K_ARRAY, K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileChildren } from './compileChildren';
 import { readRequiredNames } from './readRequiredNames';
 
@@ -24,7 +24,7 @@ export function compileFieldLayout(
   edge: EdgeInput,
   id: number,
   isPropertyShell: boolean,
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   facets: readonly ContributionInput[],
   compileChild: Parameters<typeof compileChildren>[5],
 ): string | undefined {
