@@ -12,7 +12,6 @@ import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { touchChildren } from '../../../utils/queue/touchChildren';
 import { findLostList } from '../structure/findLostList';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
@@ -25,8 +24,13 @@ import { storeEntry } from './storeEntry';
  * @param state - The state after a layout step; journals the source and marks a default as such.
  * @param id - A live field that appears; its parent already has its value.
  * @param isInput - Whether the step is the first one of the caller's input.
+ * @returns Whether the field has a claim to its value: false for one that only a rule proposed.
  */
-export function grantField(state: State, id: number, isInput: boolean): void {
+export function grantField(
+  state: State,
+  id: number,
+  isInput: boolean,
+): boolean {
   const slot = state.slot[id];
   const isObject = state.kind[id] === OBJECT;
   const written = state.work.parked.get(slot);
@@ -36,12 +40,12 @@ export function grantField(state: State, id: number, isInput: boolean): void {
   const isArriving =
     isInput && isReceived && isObject && isPlainObject(written?.value);
   let value = isInput && written ? written.value : kept;
+  let isClaimed = true;
   if (isInput && written && isObject && !isArriving)
     value = keepOwnKeys(state, id, value, isShownName);
   if (!isReadable(state, id, value)) {
     // A row without a value takes no default, which would bring the row back.
-    const isLost =
-      state.work.overlong.size > 0 && findLostList(state, id) >= 0;
+    const isLost = state.work.overlong.size > 0 && findLostList(state, id) >= 0;
     const offered = isLost ? undefined : readEntryDefault(state, id);
     // A default that contains itself is no value.
     const isCyclic = copyOnEntry(offered, []) === CYCLIC;
@@ -52,17 +56,17 @@ export function grantField(state: State, id: number, isInput: boolean): void {
       state.markedAt[id] = state.operation;
     } else {
       if (written) value = written.value;
+      isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))
         state.work.refusedDefaults.set(id, fallback);
     }
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
-  // The step showed nothing below the null the field did not take.
-  if (written?.value === null && value !== null) touchChildren(state, id);
   if (written && !isObject) keepWhole(state, id, isReceived);
-  if (!isObject) return;
+  if (!isObject) return isClaimed;
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
+  return isClaimed;
 }

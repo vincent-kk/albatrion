@@ -117,27 +117,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'reference-settings/kinds 1117': {
     'reference-settings/kinds 1117': 'input 5 /f/x',
   },
-  'inject-undeclared-name': Object.fromEntries(
-    [
-      'root',
-      'object',
-      'object without a value',
-      'object that is null',
-      'row',
-      'object in a row',
-      'name over an existing key',
-      'cleared',
-      'below an undeclared name',
-      'below an undeclared object',
-      'below a number',
-      'row beyond the length',
-      'row of a list without a value',
-      'beside a declared target',
-    ].map((name) => [
-      'undeclared-name/' + name,
-      'input 1 Injection target missing at #/properties/go/controls/inject',
-    ]),
-  ),
   'recursive-tuple-and-rest': {
     'recursive-reads/tuple and rest are one definition, two rows at once':
       'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
@@ -174,60 +153,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
       'inside/f/group/holder/0/load',
     ].map((name) => ['shared-02/' + name, 'input 0 /a/g']),
   ]),
-  'mixed-row-after-object': Object.fromEntries([
-    ...[
-      'route/p/none/items/load',
-      'route/r/none/items/load',
-      'route/t/none/items/load',
-      'route/f/none/items/load',
-      'route/f/holder/items/load',
-    ].map((name) => ['shared-02/' + name, 'input 3 /a/u/0']),
-    ...[
-      'reason/scalar/items/0/load',
-      'reason/scalar/items/1/load',
-      'reason/blank/items/0/load',
-      'reason/blank/items/1/load',
-      'prefix/old/prefix/0/load',
-      'prefix/old/prefix/1/load',
-      'prefix/old/items/0/load',
-      'prefix/old/items/1/load',
-    ].map((name) => ['shared-02/' + name, 'input 2 /u/0']),
-  ]),
-  'object-replaces-list': {
-    ...Object.fromEntries([
-      ...[
-        'policy/plain/mixed/none/0/load',
-        'policy/plain/mixed/none/1/load',
-        'policy/plain/mixed/true/0/load',
-        'policy/plain/mixed/true/1/load',
-        'policy/recursive/mixed/none/0/load',
-        'policy/recursive/mixed/none/1/load',
-        'policy/recursive/mixed/true/0/load',
-        'policy/recursive/mixed/true/1/load',
-        'reason/scalar/both/0/load',
-        'reason/scalar/both/1/load',
-        'reason/blank/both/0/load',
-        'reason/blank/both/1/load',
-        'prefix/old/prefix-props/0/load',
-        'prefix/old/prefix-props/1/load',
-        'prefix/old/both/0/load',
-        'prefix/old/both/1/load',
-      ].map((name) => ['shared-02/' + name, "input 2 Cannot read properties of undefined (reading 'segments')"]),
-      ...[
-        'route/p/none/both/load',
-        'route/r/none/both/load',
-        'route/t/none/both/load',
-        'route/f/none/both/load',
-        'route/f/holder/both/load',
-      ].map((name) => ['shared-02/' + name, "input 3 Cannot read properties of undefined (reading 'segments')"]),
-    ]),
-    'mixed-kinds/object-replaces-list':
-      "input 1 Cannot read properties of undefined (reading 'segments')",
-  },
-  'mixed-name-formula': {
-    'structure-review/mixed-name-formula':
-      "input 2 Cannot read properties of undefined (reading 'segments')",
-  },
 };
 const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
 

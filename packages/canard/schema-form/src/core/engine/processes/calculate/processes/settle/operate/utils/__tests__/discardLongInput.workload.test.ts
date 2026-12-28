@@ -1,10 +1,14 @@
 import { isDeepStrictEqual } from 'node:util';
 import { expect, it, vi } from 'vitest';
 
+import {
+  captureForm,
+  listFormDifferences,
+} from '../../../../../__tests__/fixtures/captureForm';
 import type { State } from '../../../../../structures/state/types/state';
+import type * as creations from '../../../utils/instances/createItem';
 import type * as rollbacks from '../../../utils/journal/rollback';
 import { operate } from '../operate';
-import { captureForm, listFormDifferences } from '../../../../../__tests__/fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 
 /** The journal at the last rollback: the saved entries as `column at`, and how many records call a function. */
@@ -22,12 +26,33 @@ vi.mock('../../../utils/journal/rollback', async (load) => {
   };
 });
 
+/** The records that call a function, one entry for each row made. */
+const made = vi.hoisted(() => [] as number[]);
+vi.mock('../../../utils/instances/createItem', async (load) => {
+  const { createItem } = await load<typeof creations>();
+  return {
+    createItem: (...call: Parameters<typeof createItem>) => {
+      const [{ journalUndo }] = call;
+      const before = journalUndo.length;
+      const row = createItem(...call);
+      made.push(journalUndo.length - before);
+      return row;
+    },
+  };
+});
+
 const number = { type: 'number' };
 const SERVICES = { context: undefined, initialData: undefined };
 
+/**
+ * Each case names the rows the input makes. The handler runs in every second wave and leaves the second row out in every
+ * fourth of its runs, so the row is made again in every eighth wave: 127 times in 1,024 waves and once in the waves that
+ * a form may go on after them.
+ */
 it.each([
   [
     'formulas that raise each other',
+    0,
     {
       type: 'object',
       properties: {
@@ -51,6 +76,7 @@ it.each([
   ],
   [
     'handlers that rewrite a list',
+    128,
     {
       type: 'object',
       properties: {
@@ -75,7 +101,7 @@ it.each([
   ],
 ])(
   'undoes an input of more waves than an input may take, and saves every place once: %s',
-  (_, schema) => {
+  (_, rows, schema) => {
     const form = createEngineState(compileForm(schema));
     operate(form, SERVICES, {
       kind: 'load',
@@ -83,6 +109,7 @@ it.each([
       value: { on: 0, a: 0, b: 0, rows: [{ k: 0 }, { k: 0 }] },
     });
     const before = captureForm(form);
+    made.length = 0;
     const outcome = operate(form, SERVICES, {
       kind: 'write',
       target: { segments: ['on'] },
@@ -96,6 +123,9 @@ it.each([
     });
     expect(listFormDifferences(form, before, isDeepStrictEqual)).toEqual([]);
     expect(new Set(journal.saved).size).toBe(journal.saved.length);
-    expect(journal.calls).toBeLessThan(20);
+    // A row has two sources, its own and that of its field, and one record undoes each.
+    expect(made).toEqual(Array.from({ length: rows }, () => 2));
+    // Nothing else grows with the waves.
+    expect(journal.calls - 2 * made.length).toBeLessThan(20);
   },
 );

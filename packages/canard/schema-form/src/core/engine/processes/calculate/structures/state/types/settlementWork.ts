@@ -85,8 +85,6 @@ export interface SettlementWork {
   readonly refusedDefaults: Map<number, unknown>;
   /** Extra keys and values an appearing object brought, by address slot. */
   readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
-  /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. */
-  readonly writtenExtents: Map<number, number>;
   /** The rules and conditions that changed in the last wave, which a failed input reports, whether or not their row has ended since. One can be listed twice. */
   readonly restless: number[];
   /** The fields whose handler ran in the last wave, reported likewise. */

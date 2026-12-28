@@ -191,7 +191,7 @@ describe('inject and same-target settlement', () => {
   });
 
   it('CONTROLS-079 target missing consumes the edge and degrades after commit', () => {
-    const inject = vi.fn(() => ({ '../absent': 'X' }));
+    const inject = vi.fn(() => ({ '../absent/@': 'X' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {

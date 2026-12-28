@@ -35,7 +35,7 @@ describe('array integration runtime stores', () => {
           type: 'array',
           items: {
             type: 'number',
-            controls: { inject: () => ({ '/missing': 1 }) },
+            controls: { inject: () => ({ '/missing/@': 1 }) },
           },
         },
       },
@@ -166,7 +166,7 @@ describe('array integration runtime stores', () => {
       type: 'array',
       items: {
         type: 'number',
-        controls: { inject: () => ({ '/missing': 1 }) },
+        controls: { inject: () => ({ '/missing/@': 1 }) },
       },
     });
     let caught: unknown;

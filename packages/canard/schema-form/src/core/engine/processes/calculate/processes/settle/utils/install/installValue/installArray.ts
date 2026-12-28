@@ -5,8 +5,8 @@ import { hasNullContainerSource } from '../../../../../structures/state/utils/re
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
 import { copyItems } from '../../instances/copyItems';
-import { trimItems } from '../../instances/trimItems';
 import { setMembers } from '../../instances/setMembers';
+import { trimItems } from '../../instances/trimItems';
 import { notifyItems } from '../../positions/notifyItems';
 import { touchChildren } from '../../queue/touchChildren';
 import { changesVacancy } from '../changesVacancy';
@@ -34,8 +34,6 @@ export function installArray(
   const list = copyItems(state, id);
   setStored(state, at, value);
   const next = Array.isArray(value) ? value : EMPTY_LIST;
-  if (writer === 'rule' && !state.work.writtenExtents.has(id))
-    state.work.writtenExtents.set(id, next.length);
   const old = state.members[id];
   const extent = old !== next.length;
   setMembers(state, id, next.length);
