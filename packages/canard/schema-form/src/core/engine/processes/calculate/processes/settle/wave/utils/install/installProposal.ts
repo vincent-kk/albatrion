@@ -1,10 +1,10 @@
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { InjectionWrite } from '../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../structures/state/types/state';
 import { holdRow } from '../../../utils/install/holdRow';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
-import type { ProposalNode } from '../../types/proposal';
+import type { ProposedNode, Touches } from '../../types/proposal';
 import { installField } from './installProposal/installField';
+import { installMade } from './installProposal/installMade';
 import { settleOwnValue } from './installProposal/settleOwnValue';
 
 /**
@@ -13,26 +13,32 @@ import { settleOwnValue } from './installProposal/settleOwnValue';
  * @param node - The node of a field.
  * @param touched - Gains every write that changed the value at its address, with the number of names of the part of its
  *   address that changed.
+ * @param isInMade - Whether the wave made the object around the field.
  * @throws BudgetError when a value reaches past the structure limit.
  */
 export function installProposal(
   state: State,
-  node: ProposalNode,
-  touched: Map<InjectionWrite, number>,
+  node: ProposedNode,
+  touched: Touches,
+  isInMade = false,
 ): void {
-  if (node.isWhole) return installField(state, node, touched);
-  const { id } = node;
+  const { id, edit } = node;
+  if (edit.form === 'whole')
+    return installField(state, node, edit, touched, isInMade);
+  const isMade = edit.form === 'made';
+  if (isMade && !installMade(state, id, edit.container)) return;
   const keys: [string, unknown][] = [];
-  for (const edit of node.edits.values()) {
-    if (edit.owner === 'field') {
-      installProposal(state, edit, touched);
+  for (const below of node.edits.values()) {
+    if (below.ownerKind === 'field') {
+      installProposal(state, below, touched, isMade);
       continue;
     }
-    const settled = settleOwnValue(state, edit, touched);
+    if (below.edit.form !== 'whole') continue;
+    const settled = settleOwnValue(state, below, below.edit, touched, isMade);
     if (!settled) continue;
     if (state.kind[id] === ARRAY)
-      holdRow(state, state.items[id]![Number(edit.name)], settled.value);
-    else keys.push([edit.name, settled.value]);
+      holdRow(state, state.items[id]![Number(below.name)], settled.value);
+    else keys.push([below.name, settled.value]);
   }
   if (keys.length > 0) writeOwnKeys(state, id, keys);
 }

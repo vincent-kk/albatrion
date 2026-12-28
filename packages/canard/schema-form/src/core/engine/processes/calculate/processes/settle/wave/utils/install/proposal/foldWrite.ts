@@ -11,8 +11,8 @@ import { stepInto } from './stepInto';
  * @param names - The address from the root.
  * @param value - The value, undefined to clear.
  * @param write - The handler's entry; a formula has none.
- * @returns False when the address names a position its list does not have in the proposal. Such a write is void, but the
- *   containers on its way are made.
+ * @returns False when the address names a position its list does not have in the proposal. Such a write is void and
+ *   leaves every earlier one as it is, but the containers on its way are made.
  */
 export function foldWrite(
   state: State,
@@ -23,24 +23,18 @@ export function foldWrite(
 ): boolean {
   let node = proposal.root;
   let depth = 0;
-  while (depth < names.length && !node.isWhole) {
+  while (depth < names.length && node.edit.form !== 'whole') {
     const next = stepInto(state, node, names[depth]);
     if (next === 'missing') return false;
-    // Nothing that can take the name stands here, so the node now holds a whole value.
+    // No field divides what stands here, so the node now holds it as a whole.
     if (next === undefined) break;
     node = next;
     depth++;
   }
   const below = names.slice(depth);
-  node.isCalculated = !write && below.length === 0;
-  if (below.length > 0) {
-    if (!editWithin(proposal.copies, node, below, value)) return false;
-  } else {
-    node.writes = [];
-    node.isWhole = true;
-    node.isOpened = false;
-    node.value = value;
-  }
+  if (below.length === 0)
+    node.edit = { form: 'whole', value, isOwnResult: write === undefined };
+  else if (!editWithin(proposal.copies, node, below, value)) return false;
   if (write) node.writes.push({ names: below, write });
   return true;
 }

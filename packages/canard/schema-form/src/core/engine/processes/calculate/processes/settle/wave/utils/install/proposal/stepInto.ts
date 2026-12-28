@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { isCanonicalArrayIndex } from '@/schema-form/core/engine/foundations/utils/paths/isCanonicalArrayIndex';
@@ -10,15 +10,17 @@ import {
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
+import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import type { ProposalNode } from '../../../types/proposal';
 import { createNode } from './createNode';
-import { openValue } from './openValue';
+import { makeContainer } from './makeContainer';
 
 /**
- * Follow one name below a field the wave has not given a whole value. Only a container that stands is divided into the
- * addresses below it. Where none stands, or one of the other kind, the write makes a new value, and the node holds it.
+ * Follow one name below a field the wave has not given a whole value. A container that stands is divided into the
+ * addresses below it, and so is one the write makes where none stands. A container that no field divides is edited as a
+ * whole: one of a kind the field does not show. What stands there tells whether a decimal name is a key or a position.
  * @param state - The form as the wave found it.
- * @param node - A field without a whole value; gains the address below it, or becomes whole.
+ * @param node - A field without a whole value; gains the address below it, or becomes made or whole.
  * @param name - A key or a position.
  * @returns The node of the address, `'missing'` for a position the list does not have, or undefined when the node became
  *   whole.
@@ -31,21 +33,37 @@ export function stepInto(
   const known = node.edits.get(name);
   if (known) return known;
   const { id } = node;
-  const kind = state.kind[id];
-  const source = state.live[id] ? state.stored[state.slot[id]] : undefined;
+  const held =
+    node.edit.form === 'made' ? node.edit.container : readHeld(state, id);
+  const isRow = isCanonicalArrayIndex(name) && !isPlainObject(held);
+  if (!(isRow ? isArray(held) : isPlainObject(held)))
+    makeContainer(
+      state,
+      node,
+      name,
+      node.edit.form === 'stands' && isArray(held),
+    );
+  else if (node.edit.form === 'stands' && !isDivided(state, id, held))
+    node.edit = { form: 'whole', value: held };
+  if (node.edit.form === 'whole') return undefined;
+  const container = node.edit.form === 'made' ? node.edit.container : held;
   let next: ProposalNode;
-  if (kind === OBJECT && isPlainObject(source))
-    next = findNamed(state, id, name, source);
-  else if (
-    kind === ARRAY &&
-    Array.isArray(source) &&
-    isCanonicalArrayIndex(name)
-  ) {
-    if (Number(name) >= state.members[id]) return 'missing';
-    next = findRow(state, id, name);
-  } else return openValue(state, node, name, source);
+  if (isPlainObject(container)) next = findNamed(state, id, name, container);
+  // A list the write made has no position.
+  else if (node.edit.form === 'made' || Number(name) >= state.members[id])
+    return 'missing';
+  else next = findRow(state, id, name);
   node.edits.set(name, next);
   return next;
+}
+/** Tell whether a container is divided into the addresses below its field: it shows there and has the kind of the field. */
+function isDivided(state: State, id: number, held: unknown): boolean {
+  return state.live[id] && state.kind[id] === (isArray(held) ? ARRAY : OBJECT);
+}
+/** Read the container a field that shows holds. */
+function readHeld(state: State, id: number): unknown {
+  const held = state.live[id] ? state.stored[state.slot[id]] : undefined;
+  return isContainer(held) ? held : undefined;
 }
 /** Find who has a name of an object: the field declared there, or the object. */
 function findNamed(

@@ -1,9 +1,8 @@
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import type { InjectionWrite } from '../../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../../structures/state/types/state';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
-import type { ProposalNode } from '../../../types/proposal';
+import type { ProposedNode, Touches } from '../../../types/proposal';
 import { countChangedNames } from './countChangedNames';
 
 /**
@@ -13,13 +12,15 @@ import { countChangedNames } from './countChangedNames';
  * @param node - The node.
  * @param value - The value the node will have.
  * @param touched - Gains the writes, with the number of names that lead to what changed.
+ * @param isInMade - Whether the wave made the container around the node, so that every write below it changes something.
  * @returns Whether any write changes something.
  */
 export function noteTouches(
   state: State,
-  { id, owner, name, writes }: ProposalNode,
+  { id, ownerKind, name, writes }: ProposedNode,
   value: unknown,
-  touched: Map<InjectionWrite, number>,
+  touched: Touches,
+  isInMade: boolean,
 ): boolean {
   let hasTouched = false;
   for (const { names, write } of writes) {
@@ -29,8 +30,10 @@ export function noteTouches(
       end = getOwnProperty(end, names[reached++]);
     // A protected value without a container there keeps the write out.
     if (reached < names.length) continue;
-    const from = owner === 'field' ? names : [name, ...names];
-    const count = countChangedNames(state, id, from, end);
+    const from = ownerKind === 'field' ? names : [name, ...names];
+    const count = isInMade
+      ? from.length
+      : countChangedNames(state, id, from, end);
     if (count < 0) continue;
     hasTouched = true;
     const length = write.path.length + write.below.length;
