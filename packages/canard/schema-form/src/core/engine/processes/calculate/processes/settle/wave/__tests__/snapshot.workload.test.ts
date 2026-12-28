@@ -1,7 +1,7 @@
 import { resolve } from 'node:path';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { beforeEach, expect, it, vi } from 'vitest';
-
+import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import { judgeModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/judgeModelAnswer';
 import {
   readModelAnswers,
@@ -42,7 +42,9 @@ vi.mock('../utils/publish/publishWave', async (importOriginal) => {
 });
 vi.mock('../../utils/snapshot/advanceSnapshot', async (importOriginal) => {
   const { advanceSnapshot } =
-    await importOriginal<typeof import('../../utils/snapshot/advanceSnapshot')>();
+    await importOriginal<
+      typeof import('../../utils/snapshot/advanceSnapshot')
+    >();
   return {
     advanceSnapshot: (state: State): void => {
       // The engine undoes an input that throws, so an error of the judge has to be kept here.
@@ -98,29 +100,41 @@ function listApart(state: State): string[] {
   );
 }
 
-beforeEach(() => {
-  seen.moves = seen.covers = seen.compared = 0;
-});
-
 /** The random forms, and those written for one boundary each. */
 const TABLES = [
-  ['random', () => readOpeningAnswers()],
-  ['boundary', () => readModelAnswers(BOUNDARY)],
+  ['random', readOpeningAnswers()],
+  ['boundary', readModelAnswers(BOUNDARY)],
 ] as const;
 
-it.each(TABLES)(
-  'lets the snapshot follow the %s forms everywhere, and asks every rule whose argument changed',
-  (_, readAnswers) => {
-    const different: Record<string, readonly string[]> = {};
-    for (const answer of readAnswers()) {
-      seen.found.length = 0;
-      if (judgeModelAnswer(answer).kind === 'refused') continue;
-      if (seen.found.length) different[answer.name] = [...new Set(seen.found)];
-    }
-    expect(different).toEqual({});
-    // A judge that is never called, or finds nothing to compare, has judged nothing.
+describe.each(TABLES)('the %s forms', (_, answers) => {
+  const { parts, names, judged } = divideForms(answers);
+
+  beforeAll(() => {
+    seen.moves = seen.covers = seen.compared = 0;
+  });
+
+  it.each(parts)(
+    'let the snapshot follow them everywhere, and ask every rule whose argument changed, from %s on',
+    (_first, part) => {
+      const different: Record<string, readonly string[]> = {};
+      for (const answer of part) {
+        const { moves } = seen;
+        seen.found.length = 0;
+        if (judgeModelAnswer(answer).kind === 'refused') continue;
+        if (seen.moves === moves) seen.found.push('the judge was not called');
+        if (seen.found.length)
+          different[answer.name] = [...new Set(seen.found)];
+      }
+      expect(different).toEqual({});
+    },
+  );
+
+  /** Counted by the tests above, so it holds only when all of them run. */
+  it('are all judged, each once, with enough to compare', () => {
+    expect(judged).toEqual(names);
+    // A judge that finds nothing to compare has judged nothing. One part may hold few conditions, so all are counted.
     expect(Math.min(seen.moves, seen.covers, seen.compared)).toBeGreaterThan(
       1000,
     );
-  },
-);
+  });
+});

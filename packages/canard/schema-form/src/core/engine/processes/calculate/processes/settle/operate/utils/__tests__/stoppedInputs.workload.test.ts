@@ -1,7 +1,8 @@
 import { resolve } from 'node:path';
-import { beforeAll, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { createRandom } from '@/schema-form/core/engine/__tests__/fixtures/createRandom';
+import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import {
   type ModelAnswer,
   readModelAnswers,
@@ -20,6 +21,10 @@ const BOUNDARY = resolve(
   '../../../../../../../../../../tools/model-scenes/boundary-answers.jsonl',
 );
 
+/** How many forms a part has whose inputs are stopped at every call, or run up to a limit: far fewer than others take. */
+const NAMED_PART = 15;
+const ENDLESS_PART = 20;
+
 /** Tell a form written for one rule from a random one, which its seed names. */
 const isNamed = ({ name }: ModelAnswer): boolean =>
   !/^(\w+ )?\d+$/.test(String(name));
@@ -33,7 +38,7 @@ const isNamed = ({ name }: ModelAnswer): boolean =>
  *   difference of each form that has any.
  */
 function stopForms(
-  answers: readonly ModelAnswer[],
+  answers: Iterable<ModelAnswer>,
   listStops: Parameters<typeof stopRecordedInputs>[1],
 ) {
   const found = {
@@ -67,59 +72,95 @@ function stopForms(
 
 beforeAll(countCalculationCalls, 60_000);
 
-it('leaves nothing in a form written for one rule, at whatever call an input stops', () => {
-  const { different, forms, inputs, chosen, stops, closing } = stopForms(
+describe('a form written for one rule', () => {
+  const { parts, names, judged } = divideForms(
     readOpeningAnswers().filter(isNamed),
-    (calls) => [...calls.keys()],
+    NAMED_PART,
   );
-  expect(different).toEqual([]);
-  expect(stops).toBe(chosen);
-  expect({ forms, inputs, closing }).toEqual({
-    forms: 115,
-    inputs: 329,
-    closing: 329,
+  const total = { forms: 0, inputs: 0, closing: 0 };
+
+  it.each(parts)(
+    'holds nothing of an input that stops, at whatever call, from %s on',
+    (_first, part) => {
+      const { different, forms, inputs, chosen, stops, closing } = stopForms(
+        part,
+        (calls) => [...calls.keys()],
+      );
+      total.forms += forms;
+      total.inputs += inputs;
+      total.closing += closing;
+      expect(different).toEqual([]);
+      expect(stops).toBe(chosen);
+      expect(closing).toBe(inputs);
+    },
+  );
+
+  /** Counted by the tests above, so it holds only when all of them run. */
+  it('is stopped once, whichever it is', () => {
+    expect(judged).toEqual(names);
+    expect(total).toEqual({ forms: 115, inputs: 329, closing: 329 });
   });
 });
 
 /** A sample: a defect that shows at a few calls can be missed here; the named forms are stopped at every call. */
-it('leaves nothing in a random form, at a drawn call of two drawn functions of each input', () => {
-  const random = createRandom(1);
-  const { different, forms, inputs, chosen, stops } = stopForms(
+describe('a random form', () => {
+  const { parts, names, judged } = divideForms(
     readOpeningAnswers().filter((answer) => !isNamed(answer)),
-    (calls) => pickStops(calls, random, 2),
   );
-  expect(different).toEqual([]);
-  expect(stops).toBe(chosen);
-  expect({ forms, inputs, stops }).toEqual({
-    forms: 4454,
-    inputs: 18_649,
-    stops: 2 * 18_649,
+  const total = { forms: 0, inputs: 0, stops: 0 };
+  /** One source for all parts: a part that runs without those before it draws other calls. */
+  const random = createRandom(1);
+
+  it.each(parts)(
+    'holds nothing of an input that stops at a drawn call of two drawn functions, from %s on',
+    (_first, part) => {
+      const { different, forms, inputs, chosen, stops } = stopForms(
+        part,
+        (calls) => pickStops(calls, random, 2),
+      );
+      total.forms += forms;
+      total.inputs += inputs;
+      total.stops += stops;
+      expect(different).toEqual([]);
+      expect(stops).toBe(chosen);
+    },
+  );
+
+  /** Counted by the tests above, so it holds only when all of them run. */
+  it('is stopped once, whichever it is', () => {
+    expect(judged).toEqual(names);
+    expect(total).toEqual({
+      forms: 4454,
+      inputs: 18_649,
+      stops: 2 * 18_649,
+    });
   });
 });
 
-/** The forms whose inputs exceed a limit, in parts that each end well within the time a test has. */
-const ENDLESS = readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded);
-const PART = 40;
-const PARTS = Array.from({ length: Math.ceil(ENDLESS.length / PART) }, (_, at) =>
-  ENDLESS.slice(at * PART, (at + 1) * PART),
-);
-const served = { forms: 0 };
+describe('a form whose input exceeds a limit', () => {
+  const { parts, names, judged } = divideForms(
+    readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded),
+    ENDLESS_PART,
+  );
+  const total = { forms: 0 };
 
-it.each(PARTS.map((part) => [String(part[0]!.name), part] as const))(
-  'leaves nothing in a form whose input exceeds a limit and stops while it reports that, from %s on',
-  (_first, part) => {
-    const { different, forms, endless, chosen, stops, reporting } = stopForms(
-      part,
-      listReportingCalls,
-    );
-    served.forms += forms;
-    expect(different).toEqual([]);
-    expect(stops).toBe(chosen);
-    expect(reporting).toBe(endless);
-  },
-);
+  it.each(parts)(
+    'holds nothing of an input that stops while it reports that, from %s on',
+    (_first, part) => {
+      const { different, forms, endless, chosen, stops, reporting } = stopForms(
+        part,
+        listReportingCalls,
+      );
+      total.forms += forms;
+      expect(different).toEqual([]);
+      expect(stops).toBe(chosen);
+      expect(reporting).toBe(endless);
+    },
+  );
 
-/** Counted by the tests above, so it holds only when all of them run. */
-it('stops the inputs of every form that exceeds a limit and opens', () => {
-  expect(served).toEqual({ forms: ENDLESS.length });
+  /** Counted by the tests above, so it holds only when all of them run. */
+  it('opens and is stopped once, whichever it is', () => {
+    expect(judged).toEqual(names);
+    expect(total).toEqual({ forms: names.length });
+  });
 });

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { divideForms } from './fixtures/divideForms';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { FAILS_TO_OPEN, readModelAnswers } from './fixtures/modelAnswers';
 
@@ -22,28 +23,38 @@ const DEFERRED = [
   FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',
 ];
 
-it('settles every served form as the model answers', () => {
-  const refused: Record<string, number> = {};
-  const different: string[] = [];
-  for (const answer of readModelAnswers()) {
-    const verdict = judgeModelAnswer(answer);
-    if (verdict.kind === 'same') continue;
-    if (verdict.kind === 'refused') {
-      refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
-      continue;
+const { parts, names, judged } = divideForms(readModelAnswers());
+const refused: Record<string, number> = {};
+const deferred: string[] = [];
+
+it.each(parts)(
+  'settles every served form as the model answers, from %s on',
+  (_first, part) => {
+    const different: string[] = [];
+    for (const answer of part) {
+      const verdict = judgeModelAnswer(answer);
+      if (verdict.kind === 'same') continue;
+      if (verdict.kind === 'refused') {
+        refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
+        continue;
+      }
+      const input = `input ${verdict.index}`;
+      const difference =
+        verdict.error !== undefined
+          ? `${answer.name} ${verdict.index ? input : 'load'}: ${verdict.error}`
+          : `${answer.name} ${input} ${verdict.path}:`;
+      const place = difference.split(' ', 4).join(' ');
+      (DEFERRED.includes(place) ? deferred : different).push(place);
     }
-    const input = `input ${verdict.index}`;
-    if (verdict.error !== undefined)
-      different.push(
-        `${answer.name} ${verdict.index ? input : 'load'}: ${verdict.error}`,
-      );
-    else different.push(`${answer.name} ${input} ${verdict.path}:`);
-  }
-  expect({
-    different: different.map((verdict) => verdict.split(' ', 4).join(' ')),
-    refused,
-  }).toEqual({
-    different: DEFERRED,
+    expect(different).toEqual([]);
+  },
+);
+
+/** Counted by the tests above, so it holds only when all of them run. */
+it('judges every form once and refuses and defers only what is listed', () => {
+  expect(judged).toEqual(names);
+  expect({ deferred, refused }).toEqual({
+    deferred: DEFERRED,
     refused: REFUSED,
   });
 });
