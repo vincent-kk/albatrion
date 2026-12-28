@@ -2,6 +2,7 @@ import type { ExpressionInput } from '../../contract/types/graphInput';
 import type { ModelValue } from '../../contract/types/modelData';
 import type { Report } from '../../contract/types/operationOutcome';
 import type { Graph } from '../../graph/types/graph';
+import type { FormerOutput } from './formerOutput';
 import type { InjectionState } from './injectionState';
 import type { SettlementWork } from './settlementWork';
 
@@ -56,13 +57,11 @@ export interface InputRecord {
   readonly retiredNow: [Graph, number][];
   /** Occurrences listed for the commit's rebuild and notification. */
   readonly changed: number[];
-  /** The containers the commit rebuilds, indexed by containment depth and visited deepest first. */
-  readonly buckets: number[][];
   /**
-   * Per container the commit rebuilds, the occurrences through which `listRebuilds` reached it (each once), read by
-   * `repairOutput`. A map: a new list indexed by occurrence would have to be written far past its end.
+   * What the own copy (`OccurrenceTable.twin`) of each container the input touched held before it, over all waves and the
+   * commit. The commit compares with it, and an input that is undone gives up the copies listed here.
    */
-  readonly childOccurrences: Map<number, number[]>;
+  readonly formerOutputs: Map<number, FormerOutput>;
   /** Occurrences the commit published (values and flags). */
   lastNotify: readonly number[];
 }

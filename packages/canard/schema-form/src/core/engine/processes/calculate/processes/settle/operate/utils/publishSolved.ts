@@ -1,8 +1,7 @@
 import { ARRAY, OBJECT, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
-import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
 import { readGroupValue } from '../../../../structures/state/utils/readings/readGroupValue';
-import { copyTwin } from '../../utils/outputs/copyTwin';
+import { exposeOutput } from '../../utils/outputs/exposeOutput';
 import { repairOutput } from '../../utils/outputs/repairOutput';
 import { copyOccurrence } from '../../utils/snapshot/copyOccurrence';
 
@@ -19,8 +18,7 @@ export function publishSolved(state: State) {
   for (let id = state.stored.length - 1; id >= 0; id--)
     if ((state.kind[id] === OBJECT || state.kind[id] === ARRAY) && state.live[id] && state.builtAt[id] !== state.operation) {
       repairOutput(state, id, null);
-      const twin = state.twin[id];
-      state.solved[id] = twin === null ? buildOutput(state, id) : copyTwin(twin);
+      state.solved[id] = exposeOutput(state, id);
       copyOccurrence(state, id);
     }
   for (let id = 0; id < state.stored.length; id++)

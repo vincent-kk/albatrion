@@ -1,3 +1,4 @@
+import type { Twin } from '../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../structures/state/types/state';
 import { readCachedExtras } from '../../../../../structures/state/utils/readings/readCachedExtras';
 import { isReshaping } from './needsFullBuild/isReshaping';
@@ -17,8 +18,8 @@ import { isReshaping } from './needsFullBuild/isReshaping';
 export function needsFullBuild(
   state: State,
   id: number,
-  twin: Record<string, unknown> | unknown[],
-  children: readonly number[],
+  twin: Twin,
+  children: Iterable<number>,
 ): boolean {
   if (Array.isArray(twin)) {
     if (twin.length !== state.members[id]) return true;
@@ -26,7 +27,7 @@ export function needsFullBuild(
     readCachedExtras(state, id, state.slot[id]) === undefined
   )
     return true;
-  for (let index = 0; index < children.length; index++)
-    if (isReshaping(state, id, twin, children[index])) return true;
+  for (const child of children)
+    if (isReshaping(state, id, twin, child)) return true;
   return false;
 }

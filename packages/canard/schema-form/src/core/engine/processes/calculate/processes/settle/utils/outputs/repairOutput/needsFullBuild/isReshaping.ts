@@ -5,6 +5,7 @@ import {
   LEAF,
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { Twin } from '../../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../../structures/state/types/state';
 
 /**
@@ -18,7 +19,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 export function isReshaping(
   state: State,
   container: number,
-  twin: Record<string, unknown> | unknown[],
+  twin: Twin,
   child: number,
 ): boolean {
   const kind = state.kind[child];
