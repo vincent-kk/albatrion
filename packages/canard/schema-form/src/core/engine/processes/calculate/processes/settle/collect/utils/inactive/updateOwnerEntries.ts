@@ -3,7 +3,7 @@ import { sameList } from '../../../../../../../foundations/utils/compute/sameLis
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import type { InactiveOwner } from '../../../../../structures/state/types/inactiveState';
-import { orderByLayout } from '../../../utils/lifetimes/orderByLayout';
+import { placeBlocks } from './updateOwnerEntries/placeBlocks';
 import { updateChildBlocks } from './updateOwnerEntries/updateChildBlocks';
 
 /**
@@ -21,10 +21,11 @@ export function updateOwnerEntries(
   const blocks = previous?.blocks ?? new Map<number, readonly InactiveEntry[]>();
   if (!updateChildBlocks(engineState, state, owner, children, blocks)) return previous;
   if (!blocks.size) return undefined;
+  const order = placeBlocks(state, owner, previous?.order ?? [], blocks, children);
   const entries: InactiveEntry[] = [];
-  for (const child of orderByLayout(state, [], new Set(blocks.keys())))
+  for (const child of order)
     for (const entry of blocks.get(child)!) entries.push(entry);
   if (previous && sameList(entries, previous.entries))
     return previous;
-  return { blocks, entries: Object.freeze(entries) };
+  return { blocks, order, entries: Object.freeze(entries) };
 }

@@ -40,5 +40,7 @@ export function collectGateLifetimes(
     if (parent >= 0) changed.add(parent);
     changed.add(id);
   }
-  return ended.size === ordinary.length ? ordinary : orderPreviousLayout(engineState, [...ended.values()], ({ ref }) => ref);
+  if (ended.size === ordinary.length) return ordinary;
+  const places = new Map([...ended.values()].map((entry) => [engineState.idOf.get(entry.ref)!, entry]));
+  return orderPreviousLayout(engineState, state, new Set(places.keys())).map((id) => places.get(id)!);
 }
