@@ -75,6 +75,33 @@ it('restores the blank observation after a failed switch', () => {
   root.find('/mode')!.setValue(2);
   expect(root.find('/field')!.value).toBe(5);
 });
+
+it.each([
+  { type: 'object', properties: { x: { type: 'number' } } },
+  { type: 'array', items: { type: 'number' } },
+])('leaves a blank formula at a number that can also be an $type', (container) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { mode: { type: 'number' } },
+      allOf: [
+        { type: 'number', controls: { derived: '' } },
+        container,
+        { type: 'number' },
+      ].map((f, index) => ({
+        controls: { active: '/mode === ' + (index + 1) },
+        properties: { f },
+      })),
+    } as AuthoredSchema,
+    defaultValue: { mode: 3, f: 4 } as never,
+  }) as FieldNode;
+  const mode = root.find('/mode')!;
+  mode.setValue(1);
+  expect(root.outputValue).toStrictEqual({ mode: 1, f: 4 });
+  mode.setValue(3);
+  expect(root.outputValue).toStrictEqual({ mode: 3, f: 4 });
+});
+
 it('leaves containers and array items with blank formulas open', () => {
   const controls = { derived: '' };
   const root = nodeFromJSONSchema({
