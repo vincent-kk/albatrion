@@ -83,7 +83,7 @@ export const applySchemaContribution = (
         options.isAtomic,
       );
     else if (key === SCHEMA_GROUP.controls) {
-      applyControlHints(state.schema, value, declaration.scope);
+      applyControlHints(state.schema, value);
     } else if (key === SCHEMA_KEYWORD_READ_ONLY)
       state.schema.readOnly = state.schema.readOnly === true || value === true;
     else if (key === SCHEMA_KEYWORD_REQUIRED && isArray(value)) {
