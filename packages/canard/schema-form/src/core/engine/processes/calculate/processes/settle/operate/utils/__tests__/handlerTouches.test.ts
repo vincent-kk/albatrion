@@ -24,6 +24,7 @@ it.each([
     [],
   ],
   ['no value to a field of a missing object', { '/n/p': undefined }, ['/n/p']],
+  ['no value to a key of a missing object', { '/n/t': undefined }, ['/n/t']],
   ['no value to a field of an object', { '/o/q': undefined }, []],
   [
     'two keys of an object, one with its own value',

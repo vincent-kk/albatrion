@@ -11,8 +11,8 @@ import { readInjectionStep } from '../../request/followInjectionPath/readInjecti
 /**
  * Let a node hold the container a write needs on its way where none can take the name. A decimal name asks for a list,
  * unless an object field is declared without such a row; the list has no position yet. Any other name asks for an object.
- * It is a whole value where it replaces a list that stands, where the field shows no such container and where the fields
- * below are not laid out yet: no hidden field keeps an original there.
+ * It is a whole value where it replaces a list that stands, whose rows can be protected, and where the field shows no
+ * such container.
  * @param state - The form as the wave found it.
  * @param node - The field; becomes made or whole.
  * @param name - The name the write goes on with, which is a key if a list stands.
@@ -33,9 +33,7 @@ export function makeContainer(
     isCanonicalArrayIndex(name) &&
     (kind !== OBJECT || hasRow(graph, local, name));
   const isDivided =
-    !isReplaced &&
-    (isMixed || kind === (isList ? ARRAY : OBJECT)) &&
-    !graph.propertyRegions?.has(local);
+    !isReplaced && (isMixed || kind === (isList ? ARRAY : OBJECT));
   const container = isList ? [] : {};
   node.edit = isDivided
     ? { form: 'made', container }

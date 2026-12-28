@@ -117,7 +117,7 @@ it('a name over a list whose rows have their defaults leaves the list', () => {
   expect(root.find('/s')!.value).toEqual([6, 6]);
 });
 
-/** The fields of a recursive object below a null are not laid out, so a made object could not tell a field from a key. */
+/** The fields of a recursive object below a null are not laid out, so its names are told apart when it appears. */
 it('a path below a null row makes a recursive object that is not laid out yet', () => {
   const kids = {
     type: ['object', 'null'],
