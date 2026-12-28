@@ -12,7 +12,7 @@ const NUMBER = { type: 'number' } as const;
  * Forms whose rule reads a list as a whole in an input that writes the list, with the answers of the Lean model. The list
  * passes through a value without its default before it holds what it held. Where the reader leaves in that input, the
  * commit has to build the list again. The last two are the cases next to it, whose lists hold the right value before the
- * commit: a hidden rule stays registered, and a position cell follows the rows before anything is published.
+ * commit: a hidden rule stays registered, and an input that takes a position cell off a list writes nothing in that list.
  */
 const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
   'whose reader leaves because its row ends': {
@@ -185,7 +185,7 @@ const FORMS: Record<string, Omit<ModelAnswer, 'name'>> = {
       },
     ],
   },
-  'whose position cell went to another row before the list was published': {
+  'whose position cell moves to the row the input brings': {
     schema: {
       type: 'object',
       properties: {
