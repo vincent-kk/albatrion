@@ -5,11 +5,13 @@ import {
   LEAF,
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { Twin } from '../../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../../structures/state/types/state';
+import { ownsName } from '../../../../../../structures/state/utils/readings/ownsName';
 
 /**
  * Tell whether a changed occurrence has lost the place a kept twin reserves for it.
- * @param state - The state at commit.
+ * @param state - The state.
  * @param container - The container that keeps the twin.
  * @param twin - The twin.
  * @param child - The changed occurrence.
@@ -18,7 +20,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 export function isReshaping(
   state: State,
   container: number,
-  twin: Record<string, unknown> | unknown[],
+  twin: Twin,
   child: number,
 ): boolean {
   const kind = state.kind[child];
@@ -34,10 +36,6 @@ export function isReshaping(
     );
   const key = state.template[child].key[state.local[child]];
   // The object itself holds the value at the address of a hidden field.
-  if (
-    !state.live[child] &&
-    state.extrasList[state.slot[container]]?.some(([name]) => name === key)
-  )
-    return true;
+  if (!state.live[child] && ownsName(state, container, key)) return true;
   return !hasOwnProperty(twin, key);
 }

@@ -6,6 +6,7 @@ import type { ReactionPath } from '../../../../../structures/state/types/reactio
 import type { State } from '../../../../../structures/state/types/state';
 import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
+import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 
 /**
  * Supply the adapter with the schema and value channels of this wave.
@@ -26,13 +27,10 @@ export function readInjectionSite(
   const parent = state.parent[request.owner];
   const parentValue =
     parent < 0 ? null : readAtPath(output, request.path.slice(0, -1));
-  const { edge, selections, kinds } = state.graph.injectionFacts!.get(
-    state.template[request.owner],
-  )![state.local[request.owner]];
   return {
     path: formatPath(request.path),
     schemaPath: request.schemaPath,
-    self: { edge, selections, kinds, hasTypeConflict: false },
+    self: readSchemaSite(state, request.owner),
     parent: parent < 0 ? undefined : readSchemaSite(state, parent),
     injectionView: {
       parentValue,
@@ -44,12 +42,14 @@ export function readInjectionSite(
 }
 
 /**
- * Read the selected metadata for a live fixed-layout occurrence.
+ * Read the declarations that apply to a live field.
  * @param state - The form the wave read.
- * @param id - The occurrence with schema facts.
- * @returns The selected schema site.
+ * @param id - The field.
+ * @returns The selection in effect, or the declarations of a field that no condition selects for.
  */
 function readSchemaSite(state: State, id: number): SchemaSite {
+  const selection = readSelection(state, id);
+  if (selection) return selection;
   const { edge, selections, kinds } = state.graph.injectionFacts!.get(
     state.template[id],
   )![state.local[id]];

@@ -95,9 +95,7 @@ export function compileRoot(
   root.graph.contractGates = directGates;
   if (
     admission?.hasInjection &&
-    !bindInjectionDeclarations(root.graph, facts, (left, right) =>
-      input.compareContributions(left, right),
-    )
+    !bindInjectionDeclarations(root.graph, facts, input)
   )
     return REFUSAL_CONTROLS_INJECT;
   const limits = root.compilation.sourceLimits;

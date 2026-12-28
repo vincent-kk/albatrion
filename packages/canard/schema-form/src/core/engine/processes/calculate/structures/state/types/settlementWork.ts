@@ -46,6 +46,12 @@ export interface SettlementWork {
   readonly flagQueue: WorkList;
   /** Containers read by some expression whose output is out of date. */
   readonly publishQueue: WorkList;
+  /**
+   * Per container of `publishQueue`, the children whose places in its output may have changed since it was published, or
+   * the container itself where it has to be built in full (`queueOutput`). Looked up by container, whose turn asks whether
+   * it has ended; a publication empties it.
+   */
+  readonly changedPlaces: Map<number, Set<number>>;
   /** Position cells whose target or resolution changed. */
   readonly cellQueue: WorkList;
   /**

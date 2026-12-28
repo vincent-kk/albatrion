@@ -5,6 +5,7 @@
  */
 import type { ContributionInput } from './contributionInput';
 import type { GateInput } from './gateInput';
+import type { HandlerOrder } from './handlerOrder';
 import type { EdgeInput } from './layoutInput';
 
 export type { ContributionInput } from './contributionInput';
@@ -19,12 +20,19 @@ export interface GraphInput {
   /** The root edge. */
   readonly root: EdgeInput;
   /**
-   * Compare two contributions in the model's total order across edges. Pure.
+   * Compare two contributions by the model's rank across edges. Pure.
    * @param left - A contribution of this input
    * @param right - A contribution of this input
-   * @returns Negative when `left` is authored first, positive when `right` is, 0 for one contribution
+   * @returns Negative when `left` ranks first, positive when `right` does, 0 at one rank: one author, or the target of a
+   * `$ref` and its place
    */
   compareContributions(left: ContributionInput, right: ContributionInput): number;
+  /**
+   * Number the child names of an object in the order their handlers are asked at one rank. Pure.
+   * @param contributions - Every contribution to the object
+   * @returns The places of each name, or undefined when the layout has the same order
+   */
+  orderHandlerNames(contributions: readonly ContributionInput[]): HandlerOrder | undefined;
 }
 
 /** What the mount supplies beside the input. */
