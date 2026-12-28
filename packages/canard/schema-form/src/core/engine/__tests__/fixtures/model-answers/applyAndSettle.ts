@@ -4,6 +4,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 export const APPLIED: readonly string[] = [
   FormErrorCode.SharedNodeConflict,
   FormErrorCode.ExpressionThrew,
+  FormErrorCode.InjectTargetMissing,
 ];
 
 /** A nonempty group must consist entirely of such diagnostics. */
@@ -20,18 +21,21 @@ function isApplied(error: unknown, codes: readonly string[]): boolean {
 }
 
 /**
- * Let the judge read settled values even when an expression threw or types conflicted.
+ * Let the judge read settled values even when an expression threw, types conflicted or a handler wrote past a list.
  * @param run - Gives the form an input.
  * @param codes - The codes of the diagnostics that leave the input applied.
+ * @returns The diagnostic, or undefined when the input raised none.
  * @throws Any other error.
  */
 export function applyAndSettle(
   run: () => void,
   codes: readonly string[] = APPLIED,
-): void {
+): unknown {
   try {
     run();
   } catch (error) {
     if (!isApplied(error, codes)) throw error;
+    return error;
   }
+  return undefined;
 }

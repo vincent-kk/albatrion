@@ -27,8 +27,6 @@ totalPrice: {
 
 The handler returns a map of **JSONPointer path → value**; relative (`../target`) and absolute (`/root/target`) paths can mix in one result. It is a plain function — branch inside it, return different maps, inject objects/arrays as values.
 
-Each firing resolves its targets against the shape at its start. If one return both opens a terminal field and writes one of its future children, `FormErrorCode.InjectTargetMissing` refuses that entire return, including the switch. A return can close a branch and replace the container itself because that container already exists. To open a field and then write a child, return the switch in one firing and the child write in a later firing.
-
 ```typescript
 source: {
   type: 'string',
@@ -40,7 +38,31 @@ source: {
 },
 ```
 
-The handler also runs when the form mounts, so it must accept an empty source value.
+The entries of one return apply in the order you return them. A path goes as far as fields go, and the rest is written into the value of the last field:
+
+- A name your schema does not declare stays as an extra key of its object, like an extra key in the initial data. Nothing is reported, and `undefined` removes the key.
+- A path below a field that holds no fields, such as a number, gives that field an object, as `setValue` with an object does: a number field shows no value and the form warns with `FormWarningCode.Misfit`.
+- **A list position that does not exist is an error**, `FormErrorCode.InjectTargetMissing`, whether the names after it are declared or not. The value is dropped; the input and the other entries stay. Objects and lists on the way to the position are still created: `{ '/t/0': 9 }` in a form without `t` leaves `t: []`.
+- An address no form can have is the same error: a step below a virtual group, such as `/period/0`, or an operator such as `@` or `*`.
+
+One return reports one error, for the first failed entry in the order of the return. If a handler runs again within the same input, only its last run reports. `setValue` throws the error after the input was applied. At the mount the form still appears, with `diagnostics.status` `degraded`: `onError` receives the error once, and the browser reports it once as an uncaught error, which no `try` around the render catches.
+
+A value that contains itself fails the whole return, as a handler that throws does (`FormErrorCode.ExpressionThrew`): no entry is applied, also none before it, and a missing position in the same return is not reported.
+
+A write to a position never adds a row, so give the whole list. A position is looked up in what the earlier entries of the return left, so a later entry can go into a row that an earlier one gave, and finds no row where an earlier one shortened the list:
+
+```typescript
+title: {
+  type: 'string',
+  controls: {
+    inject: (value: string | undefined) => value === undefined
+      ? {}
+      : { '/rows': [{ name: 'first' }, {}], '/rows/1/name': value },
+  },
+},
+```
+
+The handler also runs when the form mounts, so it must accept an empty source value, as the guard above does. **At the mount, the loaded data wins**: a loaded field keeps its value, and a loaded list keeps its rows and its length. A form that opens with `{ title: 'last', rows: [{ name: 'keep' }] }` still has that one row; the next change of `title` replaces the list.
 
 Each write remounts the target's input unless it declares `controlled: true` (`field-input.md`).
 
@@ -48,10 +70,12 @@ Each write remounts the target's input unless it declares `controlled: true` (`f
 
 The form works in waves: every rule whose input changed reads the same values, then all their writes apply at once. It settles when a wave changes nothing, so a cycle that converges (the same value comes back) stops on its own, and a chain without a cycle settles however long it is. The number of rows or fields one rule fills does not count.
 
-A cycle that does not converge ends after 1,024 waves. The whole write is then discarded, including the caller's own value and every automatic write, and the form keeps the values it had before. `diagnostics` becomes `degraded` with `exceededBudget: 'wave'`, and the write throws `Settlement budget exceeded at <path>`. The `details.participants` of the error lists the rules and conditions that changed in the last wave, which is where to look for the cycle.
+A cycle that does not converge ends soon after 1,024 waves. The whole write is then discarded, including the caller's own value and every automatic write, and the form keeps the values it had before. `diagnostics` becomes `degraded` with `exceededBudget: 'wave'`, and the write throws `Settlement budget exceeded at <path>`. The `details.participants` of the error lists the rules and conditions that changed in the last wave, which is where to look for the cycle.
 
 Write a list in one return. A handler in a row that adds the next row, one per wave, can fail after 1,024 waves although it would end.
 
 A list or a self-referencing schema that grows without end fails with `exceededBudget: 'structure'`, at 1,000,000 visible fields or 512 levels.
+
+A handler that opens a nullable object which refers to itself fails the same way, although the value ends in `null`: with `node: { type: ['object', 'null'], properties: { v, next: { $ref: node } } }`, a return of `{ '/x': { v: 1, next: null } }` over `x: null`, or of `{ '/rows': [null] }` over an empty list of nodes. The fields below a `null` that a rule gives show for one step, and there the recursion has no end. The input is discarded. Refer to the node through a list (`children: { type: 'array', items: { $ref: node } }`), or let the caller write the value with `setValue`; both settle.
 
 Design chains as DAGs.
