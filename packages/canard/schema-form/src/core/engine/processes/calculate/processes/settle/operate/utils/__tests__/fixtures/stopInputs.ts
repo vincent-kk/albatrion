@@ -1,9 +1,11 @@
 import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const CALCULATE = resolve(__dirname, '../../../../../..');
-/** Gives an input up and restores the form; a stop there would test nothing an input does. */
-const UNDO = 'discardInput';
+/**
+ * Give an input up: the one restores the form, the other drops a form that installed nothing. A stop there would test
+ * nothing an input does.
+ */
+const UNDO = ['discardInput', 'dropForm'];
 /** Empties the journal of the last input as the next one begins. It only sets lengths, so nothing can stop it there. */
 const EMPTY = 'clearJournal';
 /** Closes an operation, which stays whatever happens after its entry; at the entry it is still open. */
@@ -27,10 +29,14 @@ let running:
   | { calls: string[]; stopAt: number; stayOpen: boolean; stoppedAt?: string }
   | undefined;
 
-/** Count a call. The chosen one stops the input, and so does every later one, whoever catches the error. */
-function countCall(name: string): void {
+/**
+ * Count a call. The chosen one stops the input, and so does every later one, whoever catches the error.
+ * @param name - The name of the called function.
+ * @throws Error at the chosen call.
+ */
+export function countCall(name: string): void {
   if (!running || name === EMPTY) return;
-  if (name === UNDO) return void (running = undefined);
+  if (UNDO.includes(name)) return void (running = undefined);
   running.calls.push(name);
   if (running.calls.length > running.stopAt) {
     running.stoppedAt ??= name;
@@ -45,11 +51,12 @@ function countCall(name: string): void {
  * @throws Error when a function that is counted another way is not among them.
  */
 export async function countCalculationCalls(): Promise<void> {
+  const calculate = resolve(__dirname, '../../../../../..');
   const names = new Set<string>();
-  const files = readdirSync(CALCULATE, { recursive: true, encoding: 'utf8' });
+  const files = readdirSync(calculate, { recursive: true, encoding: 'utf8' });
   for (const file of files) {
     if (!file.endsWith('.ts') || /__(tests|benchmarks)__/.test(file)) continue;
-    const module = await import(/* @vite-ignore */ resolve(CALCULATE, file));
+    const module = await import(/* @vite-ignore */ resolve(calculate, file));
     for (const [name, member] of Object.entries(module)) {
       if (typeof member !== 'function' || isClass(member)) continue;
       const counted = function (this: unknown, ...args: unknown[]): unknown {
@@ -64,7 +71,7 @@ export async function countCalculationCalls(): Promise<void> {
       names.add(name);
     }
   }
-  for (const name of [UNDO, EMPTY, CLOSE])
+  for (const name of [...UNDO, EMPTY, CLOSE])
     if (!names.has(name)) throw new Error('not found: ' + name);
 }
 const isClass = (member: Function): boolean =>

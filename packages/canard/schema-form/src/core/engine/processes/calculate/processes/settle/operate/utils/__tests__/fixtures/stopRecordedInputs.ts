@@ -127,20 +127,33 @@ function listLeftByFirstLoad(form: EngineState): string[] {
   );
 }
 
-/** Compare what decides the later inputs of two forms that took the same ones. */
+/** Compare what decides the later inputs of two forms that took the same ones, and what an outsider reads of them. */
 function listStateDifferences(
-  { state: wanted, ...steady }: EngineState,
-  { state: given, ...stopped }: EngineState,
+  steady: EngineState,
+  stopped: EngineState,
 ): string[] {
-  const readings = isDeepStrictEqual(stopped.readings, steady.readings);
   return [
-    ...(readings ? [] : ['readings']),
-    ...(['liveCount', 'pending', ...DECISIVE] as const).flatMap((name) =>
-      isDeepStrictEqual(given?.[name], wanted?.[name])
-        ? []
-        : [name + ' ' + describeFirst(given![name], wanted![name])],
-    ),
+    ...(isDeepStrictEqual(stopped.readings, steady.readings)
+      ? []
+      : ['readings']),
+    ...listValueDifferences(steady, stopped),
   ];
+}
+/**
+ * Compare what decides the later inputs of two forms that took the same ones.
+ * @param steady - The form that took them at once.
+ * @param stopped - The form that was stopped.
+ * @returns One line per differing column or member.
+ */
+export function listValueDifferences(
+  { state: wanted }: EngineState,
+  { state: given }: EngineState,
+): string[] {
+  return (['liveCount', 'pending', ...DECISIVE] as const).flatMap((name) =>
+    isDeepStrictEqual(given?.[name], wanted?.[name])
+      ? []
+      : [name + ' ' + describeFirst(given![name], wanted![name])],
+  );
 }
 /** Spell the first entry in which two columns differ. */
 function describeFirst(given: unknown, wanted: unknown): string {
