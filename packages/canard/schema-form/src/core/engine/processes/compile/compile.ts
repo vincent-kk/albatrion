@@ -64,6 +64,7 @@ export const blueprint = (
     declarationId: 0,
     declarationOwners: undefined,
     templates: new Map(),
+    templateRanks: new WeakMap(),
     constructing: new Map(),
   };
   const [root] = buildNodes(

@@ -1,3 +1,4 @@
+import type { BoundRanks } from '../../../../../foundations/utils/ranks/boundRanks';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
@@ -68,6 +69,13 @@ export interface GraphAdmission<T> {
     T,
     readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]
   >;
+  /** The template stands at several places, so the ranks of its handlers start at its own root. */
+  hasSeveralPlaces?: true;
+  /**
+   * What those ranks become at each place in this graph: by the coordinate of the array or of the property that opens a
+   * region, then by tuple position, with the repeated item after the last one.
+   */
+  placedRanks?: Map<number, BoundRanks[]>;
   /** Handler declarations by template-local occurrence, in increasing precedence. */
   injectionRules?: Map<number, InjectionRule[]>;
   /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */

@@ -66,7 +66,12 @@ export function compilePropertyRegion(
   const root = addOccurrence(graph, OBJECT, $.Root, String(edge.name), -1, 0);
   graph.accept[root] = accept;
   graph.ntype[root] = unit.graph.ntype[id];
-  region.drafts[root] = { ...unit.drafts[id], edge, segments: [] };
+  region.drafts[root] = {
+    ...unit.drafts[id],
+    edge,
+    regionEdges: owners,
+    segments: [],
+  };
   return compileChildren(
     region,
     edge,

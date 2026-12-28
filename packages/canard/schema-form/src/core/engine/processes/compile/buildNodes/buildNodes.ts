@@ -143,6 +143,10 @@ export const buildNodes = (
     nodes.push(node);
   }
   context.templates.set(key, nodes);
+  context.templateRanks.set(
+    nodes,
+    inputs.map(({ order }) => order),
+  );
   const ancestry = recurring ? new Map(constructing) : constructing;
   ancestry.set(shape, variant);
   for (const node of nodes) {

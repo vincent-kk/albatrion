@@ -26,6 +26,8 @@ export interface FlagCells {
 export interface FieldFacts {
   /** The edge that binds the field (the merge anchor and the only candidate). */
   readonly edge: EdgeInput;
+  /** For the coordinate that stands for a recursive property: every edge the fields below it were compiled from. */
+  readonly regionEdges?: readonly EdgeInput[];
   /** Every selected contribution, in the edge's total order. */
   readonly selections: readonly ContributionInput[];
   /** Kinds solved by the type equation. */

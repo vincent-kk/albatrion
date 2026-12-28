@@ -1,4 +1,8 @@
 import type {
+  BOUND_RANKS,
+  BoundRanks,
+} from '../../../foundations/utils/ranks/boundRanks';
+import type {
   REFERENCE_SETTING_PRIORITY,
   ReferenceSettingPriority,
 } from '../../../foundations/utils/selection/referenceSettingPriority';
@@ -193,6 +197,13 @@ export interface BlueprintNode {
   readonly prefixItemCandidates?: readonly (readonly BlueprintNode[])[];
   /** Ordered real-field names backing a virtual node. */
   readonly fields?: readonly string[];
+  /** The ranks of item templates that another place built; absent while this node built all of them. */
+  readonly [BOUND_RANKS]?: {
+    /** For the repeated item. */
+    readonly item?: BoundRanks;
+    /** By tuple position. */
+    readonly prefix?: readonly Optional<BoundRanks>[];
+  };
 }
 
 /** One data-host binding of a child template, including recursive references. */
@@ -203,4 +214,6 @@ export interface BlueprintChildEntry {
   readonly node: BlueprintNode;
   /** Referring host's authored contributions aligned with the template's declarations, with the gates entering through a property or virtual edge. */
   readonly declarations: readonly PropertyDeclaration[];
+  /** The ranks of a template that another place built. */
+  readonly [BOUND_RANKS]?: BoundRanks;
 }
