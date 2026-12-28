@@ -275,6 +275,16 @@ last-row-beside-a-place-reader	resolveLiveItem	src/core/engine/processes/calcula
 last-row-beside-a-place-reader	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	2
 last-row-beside-a-place-reader	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
 last-row-beside-a-place-reader	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2
+read-above-deep-recursion	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	3900
+read-above-deep-recursion	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	2572
+read-above-deep-recursion	(anonymous)	src/core/engine/foundations/utils/compute/sameList.ts	323
+read-above-deep-recursion	compareNumberLists	src/core/engine/foundations/utils/compute/compareNumberLists.ts	321
+read-above-deep-recursion	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	1296
+read-above-deep-recursion	(anonymous)	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	1296
+read-above-deep-recursion	readRecursiveLayoutKey	src/core/engine/processes/calculate/structures/state/utils/address/readRecursiveLayoutKey.ts	323
+read-above-deep-recursion	readChildPosition	src/core/engine/processes/calculate/structures/state/utils/address/readChildPosition.ts	323
+read-above-deep-recursion	readTypedPath	src/core/engine/processes/calculate/structures/state/utils/address/readTypedPath.ts	325
+read-above-deep-recursion	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2568
 row-beside-rows-that-read-the-first	isSameValueZero	winglet/common-utils/dist/libs/isSameValueZero/isSameValueZero.mjs	1
 row-beside-rows-that-read-the-first	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
 row-beside-rows-that-read-the-first	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2

@@ -54,12 +54,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'position-review': {
     array: 3,
   },
-  recursive: {
-    ref: 3,
-  },
   'recursive-positions': {
     array: 4,
-    ref: 104,
+  },
+  'recursive-reads': {
+    'controls.inject': 5,
+    ref: 39,
   },
   'review-judge': {
     'controls.inject': 24,
@@ -95,15 +95,11 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'row-inserted-before': {
-    'recursive/row-inserted-before': 'input 1 /d',
-    'recursive-positions/anchor-1-insert-true': 'input 1 /d',
-    'recursive-positions/anchor-1-remove-false': 'input 1 /d',
-    'recursive-positions/anchor-1-remove-true': 'input 1 /d',
-    'recursive-positions/anchor-2-insert-false': 'input 1 /d',
-    'recursive-positions/anchor-2-insert-true': 'input 1 /d',
-    'recursive-positions/anchor-2-remove-false': 'input 1 /d',
-    'recursive-positions/anchor-2-remove-true': 'input 1 /d',
+  'recursive-tuple-and-rest': {
+    'recursive-reads/tuple and rest are one definition, two rows at once':
+      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
+    'recursive-reads/tuple and rest are one definition, then another input':
+      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
   },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
