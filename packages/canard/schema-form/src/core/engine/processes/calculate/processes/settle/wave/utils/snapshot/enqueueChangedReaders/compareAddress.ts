@@ -3,6 +3,7 @@ import {
   LEAF,
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../../structures/state/utils/readings/excludesContainer';
 import { readOutput } from '../../../../../../structures/state/utils/readings/readOutput';
@@ -45,11 +46,26 @@ export function compareAddress(
     if (state.kind[twin] === ARRAY)
       compareRows(state, twin, (row) => compareAddress(state, row, seen));
     if (state.kind[twin] !== OBJECT) continue;
-    for (const child of state.template[twin].children[state.local[twin]])
-      compareAddress(state, state.instanceMap[twin][child], seen);
+    for (const child of state.contentTemplate[twin].children[
+      state.contentLocal[twin]
+    ])
+      compareAddress(state, state.contentMap[twin][child], seen);
+    const inner =
+      state.contentMap[twin] === map
+        ? undefined
+        : state.contentTemplate[twin].keysBelow?.get(0);
+    if (inner) compareNames(state, state.contentMap[twin], inner);
   }
-  const keys = state.template[slot].keysBelow?.get(state.local[slot]);
-  for (const list of keys?.values() ?? [])
+  const names = state.template[slot].keysBelow?.get(state.local[slot]);
+  if (names) compareNames(state, map, names);
+}
+/** Compare the names that rules of one instance read below an address without a declaration. */
+function compareNames(
+  state: State,
+  map: InstanceMap,
+  names: ReadonlyMap<string, readonly number[]>,
+): void {
+  for (const list of names.values())
     for (const key of list) enqueueIfChanged(state, map[key]);
 }
 /** Tell whether the same field shows as in the snapshot and can still read a value of its own kind, or still cannot. */

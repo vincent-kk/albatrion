@@ -36,6 +36,9 @@ export function initializeOccurrences(
     state.template[at] = graph;
     state.local[at] = index;
     state.instanceMap[at] = map;
+    state.contentTemplate[at] = graph;
+    state.contentLocal[at] = state.local[at];
+    state.contentMap[at] = map;
     const rank = graph.rank[index];
     state.rank[at] = rank < 0 ? -1 : readInstanceRank(rank, depth0, state.graph.stride);
     state.parent[at] =

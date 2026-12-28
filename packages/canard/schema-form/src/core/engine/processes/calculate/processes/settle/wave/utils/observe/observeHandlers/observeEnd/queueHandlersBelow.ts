@@ -14,6 +14,8 @@ export function queueHandlersBelow(state: State, id: number): void {
   if (state.kind[id] === ARRAY)
     for (const child of state.items[id]!) queueHandlersBelow(state, child);
   else
-    for (const child of graph.children[local])
-      queueHandlersBelow(state, state.instanceMap[id][child]);
+    for (const child of state.contentTemplate[id].children[
+      state.contentLocal[id]
+    ])
+      queueHandlersBelow(state, state.contentMap[id][child]);
 }

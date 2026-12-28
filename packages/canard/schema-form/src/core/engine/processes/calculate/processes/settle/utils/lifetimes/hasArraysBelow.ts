@@ -9,5 +9,5 @@ import type { State } from '../../../../structures/state/types/state';
  * @param id - A field occurrence.
  */
 export function hasArraysBelow(engineState: EngineState, state: State, id: number): boolean {
-  return engineState.compiled.arraysBelow.get(state.template[id])![state.local[id]];
+  return engineState.compiled.arraysBelow.get(state.contentTemplate[id])![state.contentLocal[id]];
 }

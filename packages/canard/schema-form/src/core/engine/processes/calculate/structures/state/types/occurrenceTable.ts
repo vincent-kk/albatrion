@@ -25,6 +25,17 @@ export interface OccurrenceTable {
   readonly local: number[];
   /** Instance map of each occurrence: local index to occurrence id, externals after the template's own count. Kind: instance structure. */
   readonly instanceMap: InstanceMap[];
+  /**
+   * Template of the fields below each occurrence. It is `template`, except at a recursive property that opened: what the
+   * address decides stays with the template that holds the property, and its fields come from a template of their own. The
+   * first occurrence of an instance names the template of the instance here. Journaled, as the next two. Kind: instance
+   * structure.
+   */
+  readonly contentTemplate: Graph[];
+  /** Coordinate of each occurrence in `contentTemplate`; 0 at a recursive property that opened. Kind: instance structure. */
+  readonly contentLocal: number[];
+  /** Instance map of the fields below, by the coordinates of `contentTemplate`. Kind: instance structure. */
+  readonly contentMap: InstanceMap[];
   /** Propagation rank of each occurrence, from its template. Kind: instance structure. */
   readonly rank: number[];
   /** Mounted coordinates holding a compiled selection plan. */
@@ -173,6 +184,9 @@ export const OCCURRENCE_COLUMNS = [
   'template',
   'local',
   'instanceMap',
+  'contentTemplate',
+  'contentLocal',
+  'contentMap',
   'rank',
   'selectionAt',
   'placeChild',

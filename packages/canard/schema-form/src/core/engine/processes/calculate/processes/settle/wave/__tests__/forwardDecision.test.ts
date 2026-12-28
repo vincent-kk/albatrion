@@ -11,7 +11,6 @@ import { createEngineState } from '../../operate/utils/__tests__/fixtures/create
 import { run } from '../../operate/utils/__tests__/fixtures/drawnInputs';
 import { createSettlementWork } from '../../operate/utils/createSettlementWork';
 import { decideBoundGate } from '../utils/structure/decideBoundGate';
-import { decideGate } from '../utils/structure/decideGate';
 
 const ref = { $ref: '#/$defs/N' };
 const v = { type: 'number' };
@@ -27,9 +26,9 @@ it('uses a decided negative supplier even if another branch is undecided in the 
   expect(matchesGate(state, instance, { occurrence: 0, negated: false })).toBe(false);
 });
 
-it.each(['direct', 'bound'])('forwards an undecided %s condition without satisfying either polarity', (kind) => {
+it('forwards an undecided condition of a recursive property to the fields below it without satisfying either polarity', () => {
   const object = { type: ['object', 'null'], properties: { v, next: ref } };
-  const branch = { ...(kind === 'direct' ? object : ref), controls: { active: '../v === 1' } };
+  const branch = { ...ref, controls: { active: '../v === 1' } };
   const input = buildGraphInput(blueprint({
     type: 'object',
     properties: { top: ref },
@@ -38,26 +37,21 @@ it.each(['direct', 'bound'])('forwards an undecided %s condition without satisfy
   const compiled = compileRoot(input, readAdmissionFeatures(input.root));
   if (typeof compiled === 'string') throw Error(compiled);
   const engine = createEngineState(compiled);
-  const value = { top: { v: 1, branch: kind === 'direct' ? { v: 0, next: null } : { v: 0, branch: null } } };
+  const value = { top: { v: 1, branch: { v: 0, branch: null } } };
   const result = run(engine, { kind: 'load', scope: 'mount', value });
   if (!engine.state) throw Error(result.kind);
   const state = { ...engine.state, work: createSettlementWork(engine.state.rank) };
   const outer = compiled.graph;
   const slot = outer.key.indexOf('branch');
   const held = state.instanceMap[0][slot];
-  const graph = state.template[held];
-  const map = state.instanceMap[held];
-  const supplier = state.instanceMap[0][kind === 'direct'
-    ? outer.ownGate[slot]
-    : [...outer.boundGates!].find(([, gate]) => gate.host === slot)![0]];
-  const local = kind === 'direct'
-    ? graph.ownGate[0]
-    : [...graph.boundGates!].find(([, gate]) => gate.host === 0)![0];
+  const graph = state.contentTemplate[held];
+  const map = state.contentMap[held];
+  const supplier = state.instanceMap[0][[...outer.boundGates!].find(([, gate]) => gate.host === slot)![0]];
+  const [local, gate] = [...graph.boundGates!].find(([, { host }]) => host === 0)!;
   expect(state.extReaders[supplier]?.has(map[local])).toBe(true);
   for (const decision of [true, undefined, false, undefined, true]) {
     state.solved[supplier] = decision;
-    if (kind === 'direct') decideGate(state, map[local]);
-    else decideBoundGate(state, map[local], graph.boundGates!.get(local)!);
+    decideBoundGate(state, map[local], gate);
     expect(state.solved[map[local]]).toBe(decision);
     expect(matchesGate(state, map, { occurrence: local, negated: false })).toBe(decision === true);
     expect(matchesGate(state, map, { occurrence: local, negated: true })).toBe(decision === false);

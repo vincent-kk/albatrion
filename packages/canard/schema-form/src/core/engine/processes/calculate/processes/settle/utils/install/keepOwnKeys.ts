@@ -20,8 +20,9 @@ export function keepOwnKeys(
   belongsToField: (state: State, child: number) => boolean,
 ): unknown {
   if (!isPlainObject(value)) return value;
-  const declared = state.template[id].childByKey[state.local[id]]!;
-  const map = state.instanceMap[id];
+  const declared =
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
+  const map = state.contentMap[id];
   const record: Record<string, unknown> = {};
   for (const name of Object.keys(value)) {
     const first = map[declared.get(name)?.[0] ?? -1];

@@ -14,7 +14,6 @@ import { readExtent } from '../../../../structures/state/utils/readings/readExte
 import { isSameReading } from './isSameReading';
 import { readFacts } from '../../utils/lifetimes/readFacts';
 import { readRef } from '../../utils/lifetimes/readRef';
-import { readRequired } from '../../utils/lifetimes/readRequired';
 import { readSegments } from '../../utils/lifetimes/readSegments';
 import { readSourcePair } from './readSourcePair';
 import { readFieldOutput } from '../../utils/lifetimes/readFieldOutput';
@@ -51,7 +50,7 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const childRefs = state.kind[id] === LEAF ? null : readLiveChildren(engineState, state, id, previous?.childRefs);
   const segments = keepSegments(previous?.segments, readSegments(engineState, state, id));
   const { isVisible, isReadOnly, isDisabled, isRequired } = readPresentation(
-    state, id, facts, selected, state.graph.hasRecursiveLayout ? readRequired(engineState, state, id, facts.isRequired) : facts.isRequired,
+    state, id, facts, selected, facts.isRequired,
   );
   const reading: Reading = {
     edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections,

@@ -13,8 +13,8 @@ export function readHandlerPlaces(state: State, id: number): number[] {
   const places: number[] = [];
   for (let at = id; state.parent[at] >= 0; at = state.parent[at]) {
     const up = state.parent[at];
-    const named = state.template[up].handlerOrder
-      ?.get(state.local[up])
+    const named = state.contentTemplate[up].handlerOrder
+      ?.get(state.contentLocal[up])
       ?.get(state.template[at].key[state.local[at]]);
     const applied = named && readSelection(state, up)?.selections;
     const first = applied

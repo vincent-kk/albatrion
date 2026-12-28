@@ -32,5 +32,7 @@ function isSelectedAncestor(
     );
   if (steps > 1)
     return isSelectedAncestor(unit, unit.graph.parent[parent], steps - 1);
+  if (parent === 0 && unit.isPropertyRegion)
+    return unit.isBelowSelection === true;
   return unit.selectionCandidates?.has(unit.graph.slot[parent]) === true;
 }

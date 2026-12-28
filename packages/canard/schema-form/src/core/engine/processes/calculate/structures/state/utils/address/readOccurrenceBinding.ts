@@ -24,9 +24,11 @@ export function readOccurrenceBinding(
       at = state.parent[at];
       if (at < 0) return { anchor: map[absent] };
     }
-  const cell = cellsByOrigin?.get(state.template[at])?.get(state.local[at]);
+  const cell = cellsByOrigin
+    ?.get(state.contentTemplate[at])
+    ?.get(state.contentLocal[at]);
   if (cell !== undefined) {
-    const target = state.instanceMap[at][cell];
+    const target = state.contentMap[at][cell];
     return { target, anchor: target };
   }
   for (const step of read.steps) {
@@ -43,8 +45,8 @@ function readBoundChild(
   at: number,
   step: string | number,
 ): number | undefined {
-  const local = state.template[at].childByKey[state.local[at]]?.get(
-    String(step),
-  )?.[0];
-  return local === undefined ? undefined : state.instanceMap[at][local];
+  const local = state.contentTemplate[at].childByKey[
+    state.contentLocal[at]
+  ]?.get(String(step))?.[0];
+  return local === undefined ? undefined : state.contentMap[at][local];
 }

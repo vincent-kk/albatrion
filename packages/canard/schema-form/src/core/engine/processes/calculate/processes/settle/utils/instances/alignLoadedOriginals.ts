@@ -24,6 +24,6 @@ export function alignLoadedOriginals(state: State, id: number): void {
     return;
   }
   if (state.kind[id] !== OBJECT) return;
-  const instanceMap = state.instanceMap[id];
-  for (const child of state.template[id].children[state.local[id]]) alignLoadedOriginals(state, instanceMap[child]);
+  const instanceMap = state.contentMap[id];
+  for (const child of state.contentTemplate[id].children[state.contentLocal[id]]) alignLoadedOriginals(state, instanceMap[child]);
 }

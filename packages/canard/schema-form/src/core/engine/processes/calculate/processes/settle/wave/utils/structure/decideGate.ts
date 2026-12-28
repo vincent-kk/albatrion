@@ -11,19 +11,13 @@ import { setDecision } from './setDecision';
  * @param id - A gate occurrence.
  */
 export function decideGate(state: State, id: number): void {
-  const map = state.instanceMap[id];
-  const supplier = map.forwarded?.get(state.local[id]);
-  let decision: unknown;
-  if (supplier === undefined) {
-    const result = renewDecision(state, id, state.snapshot);
-    if (result === undefined) return;
-    decision = result !== THREW && result === true;
-  } else {
-    decision = state.solved[supplier];
-  }
+  const result = renewDecision(state, id, state.snapshot);
+  if (result === undefined) return;
+  const decision = result !== THREW && result === true;
   if (decision === state.solved[id]) return;
   setDecision(state, id, decision);
   state.work.restless.push(id);
+  const map = state.instanceMap[id];
   for (const field of state.template[id].gated[state.local[id]])
     state.work.layoutQueue.add(map[field]);
   enqueueReaders(state, id);

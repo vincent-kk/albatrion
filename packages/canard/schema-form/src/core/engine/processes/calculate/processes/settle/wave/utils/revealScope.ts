@@ -1,3 +1,4 @@
+import { isClosedRegion } from '../../../../structures/state/utils/address/isClosedRegion';
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
@@ -21,8 +22,8 @@ export function revealScope(state: State, id: number, shown?: number): void {
   const field = shown ?? pickInitialTwin(state, id);
   if (
     field === undefined ||
-    (state.template[field].propertyRegions?.has(state.local[field]) &&
-      state.stored[state.slot[field]] === undefined)
+    (state.stored[state.slot[field]] === undefined &&
+      isClosedRegion(state, field))
   ) {
     return void state.work.layoutQueue.add(id);
   }
@@ -32,8 +33,8 @@ export function revealScope(state: State, id: number, shown?: number): void {
   if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)
     for (const item of state.items[field]!) revealChild(state, field, item);
-  const map = state.instanceMap[field];
-  for (const child of state.template[field].children[state.local[field]])
+  const map = state.contentMap[field];
+  for (const child of state.contentTemplate[field].children[state.contentLocal[field]])
     if (state.slot[map[child]] === map[child])
       revealChild(state, field, map[child]);
 }

@@ -34,8 +34,11 @@ export function listReaderDifferences(
     column.set(target, (column.get(target) ?? new Set()).add(reader));
   };
   for (const map of maps) {
-    const graph = state.template[map[0]!]!;
+    const graph = state.contentTemplate[map[0]!]!;
+    for (const [local, supplier] of map.forwarded ?? [])
+      add(readers, supplier, map[local]!);
     for (const [local, id] of map.slice(0, graph.count).entries()) {
+      // The property a region lies below is an occurrence of the instance around it.
       if (state.instanceMap[id] !== map) {
         for (const reader of graph.readers[local]!)
           add(readers, id, map[reader]!);
@@ -52,8 +55,9 @@ export function listReaderDifferences(
               differences.push(
                 ...listDifference('supplier of ' + id, map[read], supplier),
               );
-            for (const target of listTwins(state, supplier))
-              add(readers, target, id);
+            for (const giver of map.gateSuppliers?.get(read) ?? [supplier])
+              for (const target of listTwins(state, giver))
+                add(readers, target, id);
           }
       if (graph.kind[local] !== CELL) continue;
       const cell = resolveCell(state, map, graph.position[local]!);

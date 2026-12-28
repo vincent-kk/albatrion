@@ -79,8 +79,10 @@ export interface CompileUnit {
   readonly itemKey?: string;
   /** True when an array below this template lists rows of the template itself. */
   isRecursive?: boolean;
-  /** True when this unit expands one previously bound property. */
+  /** True for the fields below a recursive property. Coordinate 0 stands for the property and binds no rule. */
   readonly isPropertyRegion?: boolean;
+  /** Whether a selection chooses the declarations of the property a region lies below. */
+  readonly isBelowSelection?: boolean;
   /** The graph; its fields are occurrences 0..drafts.length-1 in layout preorder. */
   readonly graph: Graph;
   /** Field drafts by local occurrence. */

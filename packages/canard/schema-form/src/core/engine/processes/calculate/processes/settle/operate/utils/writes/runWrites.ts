@@ -61,6 +61,6 @@ function installWrite(state: State, write: FieldWrite): void {
 function forgetPortions(state: State, id: number): void {
   const map = state.instanceMap[id];
   for (const local of state.selectionAt[id]?.twins ?? [])
-    for (const child of state.template[id].children[local] ?? [])
-      if (map[local] !== id) forgetParked(state, map[child]);
+    for (const child of state.contentTemplate[map[local]].children[state.contentLocal[map[local]]] ?? [])
+      if (map[local] !== id) forgetParked(state, state.contentMap[map[local]][child]);
 }

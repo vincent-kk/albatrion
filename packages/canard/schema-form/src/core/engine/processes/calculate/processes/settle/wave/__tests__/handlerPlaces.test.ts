@@ -24,18 +24,21 @@ it('takes the first applied declaration of a name for its place', () => {
   const place = declareNames(3, [1, 1], 'w', 'f');
   const target = declareNames(4, [1, 1], 'y', 'e');
   const owners = [fragment, place, target];
+  const template = Array(3).fill({
+    key: ['', 'e', 'f'],
+    handlerOrder: new Map([[0, orderHandlerNames(owners)!]]),
+  });
   const read = (applied: readonly ContributionInput[], local: number) =>
     readHandlerPlaces(
       {
         parent: [-1, 0, 0],
         local: [0, 1, 2],
+        contentLocal: [0, 1, 2],
         instanceMap: [[0], [0], [0]],
         selectionAt: [{ occurrence: 0, initial: { selections: applied } }],
         solved: [],
-        template: Array(3).fill({
-          key: ['', 'e', 'f'],
-          handlerOrder: new Map([[0, orderHandlerNames(owners)!]]),
-        }),
+        template,
+        contentTemplate: template,
       } as unknown as State,
       local,
     )[0]!;

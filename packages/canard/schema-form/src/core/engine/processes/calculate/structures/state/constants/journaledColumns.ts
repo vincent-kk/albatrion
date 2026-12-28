@@ -28,6 +28,9 @@ export const JOURNALED_COLUMNS = {
   unplaced: 1 << 23,
   ownRows: 1 << 24,
   published: 1 << 25,
+  contentTemplate: 1 << 26,
+  contentLocal: 1 << 27,
+  contentMap: 1 << 28,
 } as const satisfies Partial<Record<keyof OccurrenceTable, number>>;
 
 /** A column whose writes are journaled. */

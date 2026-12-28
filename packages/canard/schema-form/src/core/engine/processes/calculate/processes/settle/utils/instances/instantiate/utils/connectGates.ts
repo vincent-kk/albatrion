@@ -2,6 +2,7 @@ import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { GateBinding } from '../../../../../../structures/graph/types/graphAdmission';
 import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../structures/state/types/state';
+import { readRegion } from '../../../../../../structures/state/utils/address/readRegion';
 import { toggleReader } from '../../../readers/toggleReader';
 import { matchesGateChain } from './connectGates/matchesGateChain';
 
@@ -37,10 +38,19 @@ export function connectGates(
   }
 }
 
-/** Index the decisions made at the actual slot of an occurrence. */
+/** Index the decisions of the graph that holds an occurrence, by what they decide there. */
 function gatesAt(state: State, id: number) {
   const graph = state.template[id];
   return graph.siteGates?.get(graph.slot[state.local[id]]);
+}
+/** List the decisions at an address with the instance that holds them: those of an opened region first. */
+function listDecisions(state: State, id: number) {
+  const region = readRegion(state, id);
+  const below = region && state.contentTemplate[id].siteGates?.get(0);
+  return [
+    [region, below],
+    [state.instanceMap[id], gatesAt(state, id)],
+  ] as const;
 }
 
 /** Search from the authored host outwards and keep every matching decision of the first supplying slot. */
@@ -48,9 +58,11 @@ function findSuppliers(state: State, at: number, { climbSteps, site }: GateBindi
   for (let left = climbSteps; left > 0 && at >= 0; left--) at = state.parent[at];
   const suppliers: number[] = [];
   for (; at >= 0; at = state.parent[at]) {
-    for (const { local, chain } of gatesAt(state, at)?.values() ?? [])
-      if (matchesGateChain(chain, site)) suppliers.push(state.instanceMap[at][local]);
-    if (suppliers.length) return suppliers;
+    for (const [map, decisions] of listDecisions(state, at)) {
+      for (const { local, chain } of decisions?.values() ?? [])
+        if (matchesGateChain(chain, site)) suppliers.push(map![local]);
+      if (suppliers.length) return suppliers;
+    }
   }
   throw new Error('Missing required gate ' + site[0]);
 }

@@ -44,12 +44,13 @@ export function isSameTwin(
   const names = Object.keys(before);
   const current = Object.keys(now);
   if (names.length !== current.length) return false;
-  const declared = state.template[id].childByKey[state.local[id]]!;
+  const declared =
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   return names.every((name, index) => {
     if (name !== current[index]) return false;
     if (Object.is(before[name], now[name])) return true;
     const first = declared.get(name)?.[0];
-    const child = first === undefined ? first : state.instanceMap[id][first];
+    const child = first === undefined ? first : state.contentMap[id][first];
     return isSamePlace(state, child, before[name], now[name], column);
   });
 }

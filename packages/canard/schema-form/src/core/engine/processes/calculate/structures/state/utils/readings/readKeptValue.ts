@@ -26,11 +26,11 @@ export function readKeptValue(state: FormReading, id: number): unknown {
     );
   }
   if (state.kind[id] !== OBJECT) return source;
-  const graph = state.template[id];
-  const local = state.local[id];
+  const graph = state.contentTemplate[id];
+  const local = state.contentLocal[id];
   const value: Record<string, unknown> = {};
   for (const [name, children] of graph.childByKey[local]!) {
-    const portion = readKeptValue(state, state.instanceMap[id][children[0]]);
+    const portion = readKeptValue(state, state.contentMap[id][children[0]]);
     if (portion !== undefined) setDataProperty(value, name, portion);
   }
   if (isPlainObject(source)) {

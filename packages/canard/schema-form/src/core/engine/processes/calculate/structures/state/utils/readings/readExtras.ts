@@ -26,6 +26,9 @@ export function readExtras(state: FormReading, id: number, at: number) {
   }
   state.extrasList[at] = list;
   // Last, so a listing that throws is not taken for a finished one.
-  state.extrasSrc[at] = [src, state.template[id].childByKey[state.local[id]]!];
+  state.extrasSrc[at] = [
+    src,
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!,
+  ];
   if (state.instrument && list !== null) state.instrument.extrasSeen++;
 }

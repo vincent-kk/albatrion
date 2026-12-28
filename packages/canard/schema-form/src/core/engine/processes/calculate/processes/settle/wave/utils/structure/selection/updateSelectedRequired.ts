@@ -16,7 +16,7 @@ export function updateSelectedRequired(
 ): void {
   if (
     previous === next ||
-    !state.template[owner].childByKey[state.local[owner]]
+    !state.contentTemplate[owner].childByKey[state.contentLocal[owner]]
   )
     return;
   for (const name of new Set([...previous, ...next])) {

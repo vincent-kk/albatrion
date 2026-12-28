@@ -31,10 +31,10 @@ export function isOwnRecord(
     return value === source;
   const given = isPlainObject(value) ? value : undefined;
   if (!given && (record || value !== undefined)) return false;
-  const template = state.template[id];
+  const template = state.contentTemplate[id];
   let matched = 0;
-  for (const local of template.children[state.local[id]]) {
-    const child = state.instanceMap[id][local];
+  for (const local of template.children[state.contentLocal[id]]) {
+    const child = state.contentMap[id][local];
     if (!state.live[child] || state.kind[child] === VIRTUAL) continue;
     const key = template.key[local];
     const isGiven = given !== undefined && hasOwnProperty(given, key);

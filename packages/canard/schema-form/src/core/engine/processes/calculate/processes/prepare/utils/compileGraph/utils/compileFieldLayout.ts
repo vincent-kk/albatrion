@@ -3,10 +3,10 @@ import type {
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
 import { K_ARRAY, K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
-import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { compileChildren } from './compileChildren';
+import { readRequiredNames } from './readRequiredNames';
 
 /**
  * Bind the declared named route and queue independent item and reserved property templates.
@@ -50,15 +50,4 @@ export function compileFieldLayout(
         compileChild,
       )
     : undefined;
-}
-
-/** Collect the names required by a named route in first-stated order. */
-function readRequiredNames(
-  facets: readonly ContributionInput[],
-): readonly string[] {
-  const named: string[] = [];
-  for (const facet of facets)
-    for (const name of facet.required ?? EMPTY_LIST)
-      if (!named.includes(name)) named.push(name);
-  return named;
 }

@@ -43,12 +43,13 @@ export function installAlternateLayouts(
       if (!isRule) clearContents(state, twin);
       continue;
     }
-    const layout = state.template[twin];
-    for (const child of layout.children[local])
-      if (!isRule || takesProposal(state, map[child]))
+    const layout = state.contentTemplate[twin];
+    const below = state.contentMap[twin];
+    for (const child of layout.children[state.contentLocal[twin]])
+      if (!isRule || takesProposal(state, below[child]))
         parkValue(
           state,
-          map[child],
+          below[child],
           getOwnProperty(value, layout.key[child]),
           writer,
         );

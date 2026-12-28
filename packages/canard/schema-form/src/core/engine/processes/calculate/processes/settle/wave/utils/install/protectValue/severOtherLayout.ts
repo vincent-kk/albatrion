@@ -29,6 +29,11 @@ export function severOtherLayout(
   );
   if (local === undefined || goesOn(state, id, value, fresh, connection))
     return;
-  for (const [first] of state.template[id].childByKey[local]!.values())
-    if (state.kind[map[first]] !== VIRTUAL) state.work.severed.add(map[first]);
+  const twin = map[local];
+  const below = state.contentMap[twin];
+  for (const [first] of state.contentTemplate[twin].childByKey[
+    state.contentLocal[twin]
+  ]!.values())
+    if (state.kind[below[first]] !== VIRTUAL)
+      state.work.severed.add(below[first]);
 }

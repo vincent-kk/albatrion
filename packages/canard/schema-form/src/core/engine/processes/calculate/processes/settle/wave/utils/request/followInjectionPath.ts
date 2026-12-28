@@ -49,13 +49,11 @@ export function followInjectionPath(
         occurrence = state.items[occurrence]?.[coordinate];
       else {
         const child =
-          state.template[occurrence].childByKey[state.local[occurrence]]?.get(
-            coordinate,
-          )?.[0];
+          state.contentTemplate[occurrence].childByKey[
+            state.contentLocal[occurrence]
+          ]?.get(coordinate)?.[0];
         occurrence =
-          child === undefined
-            ? undefined
-            : state.instanceMap[occurrence][child];
+          child === undefined ? undefined : state.contentMap[occurrence][child];
       }
     }
     path.push(coordinate);

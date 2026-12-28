@@ -47,6 +47,7 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
 /** Tell whether a name of a stored record belongs to a field, which a divided record holds no portion of. */
 function isFieldName(state: FormReading, id: number, key: string): boolean {
   if (state.ownRecords.has(Object(state.stored[state.slot[id]]))) return true;
-  const [first] = state.template[id].childByKey[state.local[id]]!.get(key)!;
-  return isHiddenField(state, state.instanceMap[id][first]);
+  const [first] =
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!.get(key)!;
+  return isHiddenField(state, state.contentMap[id][first]);
 }

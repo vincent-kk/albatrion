@@ -26,9 +26,9 @@ export function keepPortion(state: State, id: number): void {
   if (!written) return;
   divideKept(state, id, readDecided(state.snapshot));
   if (!written.isPartial) return;
-  const map = state.instanceMap[id];
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
+  const map = state.contentMap[id];
+  for (const [first] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!.values())
     if (parked.has(state.slot[map[first]])) keepPortion(state, map[first]);
 }
@@ -38,7 +38,7 @@ export function keepPortion(state: State, id: number): void {
  */
 function divideKept(state: State, at: number, read: ReadDecision): void {
   const id = findSourceLayout(state, at);
-  const map = state.instanceMap[id];
+  const map = state.contentMap[id];
   if (state.kind[id] === ARRAY)
     for (const row of state.items[id]!.slice(0, state.members[id])) {
       state.work.rows.delete(row);
@@ -47,8 +47,8 @@ function divideKept(state: State, at: number, read: ReadDecision): void {
     }
   if (state.kind[id] !== OBJECT) return;
   divideRecord(state, id, (_, child) => isReservedName(state, child, read));
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
+  for (const [first] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!.values())
     if (state.kind[map[first]] !== VIRTUAL) divideKept(state, map[first], read);
 }

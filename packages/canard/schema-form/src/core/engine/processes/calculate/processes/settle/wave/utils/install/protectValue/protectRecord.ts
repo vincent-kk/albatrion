@@ -41,7 +41,7 @@ export function protectRecord(
   const isConnected = goesOn(state, id, value, fresh, connection);
   const below = isConnected || connection === CUT_BY_LIST ? connection : CUT;
   const isCut = !isConnected && (!isHeld || connection === CUT_BY_LIST);
-  const declared = state.template[id].childByKey[state.local[id]]!;
+  const declared = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   const proposed: Readonly<Record<string, unknown>> = isPlainObject(value)
     ? value
     : EMPTY;
@@ -52,7 +52,7 @@ export function protectRecord(
     if (kept === undefined) delete result[key];
     else setDataProperty(result, key, kept);
   };
-  const map = state.instanceMap[id];
+  const map = state.contentMap[id];
   for (const [name, [first]] of declared) {
     if (state.kind[map[first]] === VIRTUAL) continue;
     const child = findLiveChild(state, id, name);

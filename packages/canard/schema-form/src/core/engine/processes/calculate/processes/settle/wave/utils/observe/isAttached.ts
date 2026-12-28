@@ -19,8 +19,11 @@ export function isAttached(state: State, id: number): boolean {
       if (state.items[parent]?.[state.pos[instanceMap]] !== instanceMap)
         return false;
     } else if (
-      findLiveChild(state, parent, state.template[instanceMap].key[0]) !==
-      instanceMap
+      findLiveChild(
+        state,
+        parent,
+        state.template[instanceMap].key[state.local[instanceMap]],
+      ) !== instanceMap
     )
       return false;
   }

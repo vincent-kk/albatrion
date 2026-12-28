@@ -31,10 +31,10 @@ export function takePortion(state: State, item: number): Portion {
   if (state.kind[id] !== OBJECT || own !== source)
     return waiting ?? { kind: 'whole', value: source };
   const fields = new Map(waiting?.kind === 'object' ? waiting.fields : []);
-  for (const [name, [first]] of state.template[id].childByKey[
-    state.local[id]
+  for (const [name, [first]] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!) {
-    const portion = takePortion(state, state.instanceMap[id][first]);
+    const portion = takePortion(state, state.contentMap[id][first]);
     if (portion.kind !== 'whole' || portion.value !== undefined)
       fields.set(name, portion);
   }

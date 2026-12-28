@@ -85,9 +85,9 @@ export function grantField(
 }
 /** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
 function keepHiddenPortions(state: State, id: number): void {
-  const map = state.instanceMap[id];
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
+  const map = state.contentMap[id];
+  for (const [first] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!.values())
     if (state.kind[map[first]] !== VIRTUAL && findLiveTwin(state, map[first]) < 0)
       keepPortion(state, map[first]);
