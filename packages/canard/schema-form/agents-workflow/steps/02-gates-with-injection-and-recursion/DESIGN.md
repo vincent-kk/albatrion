@@ -129,7 +129,7 @@
 | 표시 | 읽는 곳과 판단 |
 | --- | --- |
 | `hasGate`, `hasInjection`, `hasReference` | `readAdmissionFeatures`가 조건·주입·참조를 확인하여 두 예외를 여는 물음에만 씁니다. `bindPlaceAnswers`는 주입이 있을 때만, 여러 길로 쓰인 틀의 길마다 조건을 묶습니다. |
-| `recursiveProperties` | `readAdmissionFeatures`가 순환을 찾으면 집합을 만들고 순환 위에 있는 속성의 선언을 모두 넣습니다. 행만 재귀이면 빈 집합입니다. `compileGraph`·`compileRoot`는 허용 여부, `compileField`·`compileItemTemplate`·`isReferenceEdge`는 재귀 경계, `resolveArgument`·`bindOuterRead`는 읽기 연결을 정합니다. |
+| `recursiveProperties` | `readAdmissionFeatures`가 순환을 찾으면 집합을 만들고 순환 위에 있는 속성의 선언을 모두 넣습니다. 행만 재귀이면 빈 집합입니다. `compileField`가 지금 묶는 속성이 재귀 경계인지 묻습니다. |
 | `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. |
 | `hasRecursiveLayout` | `compilePropertyRegion`·`compileItemTemplate`이 기록합니다. `refuseExcessDepth`와 `recordFlip` 안 `isTooDeep`의 한도, `orderByLayout` 안 `readLayoutKey`의 순서, `buildReading`과 `readRequired`의 필수 여부가 결과에 닿습니다. `notifyItems`는 외부 독자를 깨우며 `markInjectionReach`는 도달 범위를 반복 전파합니다. 주입도 재귀도 없을 때 이 일은 생략합니다. |
 | `hasContainerDefaults`, `hasContainerInjections`, `injectionReach` | 각각 `bindCoordinates`, `bindInjectionDeclarations`, `markInjectionReach`가 기록합니다. `readEntryDefault`의 부모 기본값 탐색, `markChanged`의 조상 처리기 탐색, `noteUnseen`이 적는, 끝이 처리기를 가릴 수 있는 배열의 확인만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
