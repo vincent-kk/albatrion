@@ -9,8 +9,7 @@ import type { Graph } from '../../../../structures/graph/types/graph';
 import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 
 /**
- * Tell whether supplied data reaches a declared field deeper than a form may go. Undeclared data has no fields and
- * any depth.
+ * Check depth along the loading layout. Names supplied only by a conditional fragment are raw data until it opens.
  * @param graph - The template at the supplied field.
  * @param local - The supplied field in that template.
  * @param depth - The absolute depth of the supplied field.
@@ -35,8 +34,13 @@ export function exceedsDepth(
     });
   }
   if (graph.kind[local] !== OBJECT || !isPlainObject(value)) return false;
-  for (const [name, [child]] of graph.childByKey[local]!)
-    if (exceedsDepth(graph, child, depth + 1, getOwnProperty(value, name)))
+  for (const [name, [first]] of graph.childByKey[local]!) {
+    const child = graph.selections?.get(first)?.loading.field ?? first;
+    if (
+      child >= 0 &&
+      exceedsDepth(graph, child, depth + 1, getOwnProperty(value, name))
+    )
       return true;
+  }
   return false;
 }

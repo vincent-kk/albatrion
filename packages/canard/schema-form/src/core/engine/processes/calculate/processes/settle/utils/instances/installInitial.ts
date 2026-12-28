@@ -1,10 +1,9 @@
 import { removeUndefined } from '@winglet/common-utils/object';
 
-import {
-  LEAF,
-} from '../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
+import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 import { clearUnplaced } from '../install/clearUnplaced';
 import { holdRow } from '../install/holdRow';
 import { journalWrite } from '../journal/journalWrite';
@@ -14,7 +13,7 @@ import { prepareInitialRoute } from './prepareInitialRoute';
 import type { OriginalPolicy } from './types/originalPolicy';
 
 /**
- * Store a source and the portion of every declared field below it, live or not, and align array items by index
+ * Store a source and its declared portions through the permitted depth, live or not, and align array items by index
  * (retiring surplus items, creating missing ones). Readings do not follow: the caller lets the fields start over, or
  * they are not live.
  *
@@ -54,5 +53,7 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
+  if (state.graph.hasRecursiveLayout && state.depth[id] > RECURSION_DEPTH_LIMIT)
+    return;
   installInitialContents(state, id, value, kind, originals, installInitial);
 }
