@@ -15,13 +15,14 @@ import type { InjectionTarget } from './followInjectionPath';
  * @param state - The completed solution and its selected layout.
  * @param from - The firing lifetime's typed address in that solution.
  * @param address - The address returned by the handler.
- * @returns The typed address and its declaration, or undefined for an operator or a step below a virtual group.
+ * @returns The typed address and declaration, null above the root, or undefined for an operator or a step below a
+ *   virtual group.
  */
 export function validateFixedTarget(
   state: State,
   from: ReactionPath,
   address: string,
-): InjectionTarget | undefined {
+): InjectionTarget | null | undefined {
   const names =
     address === $.Root
       ? from.map(String)

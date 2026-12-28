@@ -2,7 +2,7 @@ import type { ExpressionInput, HostInput } from './expressionInput';
 
 /**
  * One condition a contribution must pass, bound for that contribution. Its evaluation identity is the
- * authored address, the condition shape and the resolved host.
+ * authored address, condition shape, resolved host and chain of prerequisites.
  */
 export interface GateInput {
   /** Authored address of the condition. */

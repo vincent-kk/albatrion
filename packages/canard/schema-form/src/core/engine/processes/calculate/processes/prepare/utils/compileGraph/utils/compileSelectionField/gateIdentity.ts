@@ -16,13 +16,22 @@ import {
 } from '../../../../constants/gateCondition';
 
 /**
- * Identify a condition by its authored address, condition shape and resolved host.
+ * Share a decision only when the same prerequisites enable it at the same host.
  * @param gate - The condition's input, before contribution polarity.
  * @param host - The resolved host's address.
  * @returns The condition's identity within its graph.
  */
 export function gateIdentity(gate: GateInput, host: number): string {
+  return JSON.stringify(describeGate(gate, host));
+}
+
+/** Each prerequisite is relative to the condition that needs it, independent of the reading child. */
+function describeGate(gate: GateInput, position: number): unknown[] {
   const { condition, schemaPath } = gate;
   const shape = CONDITION_EXPRESSION_KEY in condition ? CONDITION_EXPRESSION_KEY : CONDITION_PROPERTY_KEY in condition ? CONTROL_KEY.discriminator : GUARD_CONDITION_KEY in condition ? FAILURE_SUBJECT_GUARD : CONDITION_LITERAL_KEY;
-  return JSON.stringify([schemaPath, shape, host]);
+  const prerequisites = gate.prerequisites.map((required) => [
+    required.negated,
+    describeGate(required, required.host.climbSteps - gate.host.climbSteps),
+  ]);
+  return [schemaPath, shape, position, prerequisites];
 }

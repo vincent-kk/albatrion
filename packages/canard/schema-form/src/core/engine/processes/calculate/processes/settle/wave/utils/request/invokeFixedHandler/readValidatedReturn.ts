@@ -18,7 +18,7 @@ export type ValidatedEntry = InjectionTarget & {
  * @param state - The state at the start of the wave.
  * @param from - The address of the field that runs the handler.
  * @param returned - The complete return.
- * @returns The entries whose address the form's data can have, in return order, and the first other address.
+ * @returns The entries in return order and the first invalid address. A climb above the root contributes neither.
  */
 export function readValidatedReturn(
   state: State,
@@ -34,6 +34,7 @@ export function readValidatedReturn(
     returned,
   ).entries()) {
     const target = validateFixedTarget(state, from, pointer);
+    if (target === null) continue;
     if (target) entries.push({ ...target, value, pointer, place });
     else missing ??= { pointer, place };
   }

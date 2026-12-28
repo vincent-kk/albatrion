@@ -74,7 +74,7 @@ export function collectPropertyInputs(
         appendSegment(declaration.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
       ),
       order: [...declaration.order, 0, index],
-      ...priority && inheritReferencePriority(priority, 0),
+      ...priority && inheritReferencePriority(priority, index, 'property'),
     };
     const gates = [...input.gates];
     for (const { entry, gate } of fieldControls)
