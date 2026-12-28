@@ -525,6 +525,14 @@ export const terminationEntries: readonly RequirementEntry[] = [
         'value /a': ABSENT,
         'inactive /a': [],
       },
+      decided: {
+        sequential: {
+          thrown: [],
+          'value /log': 'LEAKED',
+          'value /a': ABSENT,
+          'inactive /a': ['TMP'],
+        },
+      },
     },
   },
   {
@@ -591,6 +599,26 @@ export const terminationEntries: readonly RequirementEntry[] = [
         'value /r': ABSENT,
         'inactive /r': [],
       },
+      decided: {
+        sequential: {
+          'edited: thrown': [],
+          'edited: names /q': false,
+          'edited: names /r': false,
+          'edited: names /s': false,
+          'edited: names /t': false,
+          'edited: value /t': 'USER',
+          'edited: value /r': ABSENT,
+          'edited: inactive /r': [],
+          thrown: [],
+          'names /q': false,
+          'names /r': false,
+          'names /s': false,
+          'names /t': false,
+          'value /t': 'off',
+          'value /r': ABSENT,
+          'inactive /r': ['R'],
+        },
+      },
     },
   },
   {
@@ -623,6 +651,14 @@ export const terminationEntries: readonly RequirementEntry[] = [
         'value /x': 0,
         'value /s': ABSENT,
         'inactive /s': [],
+      },
+      decided: {
+        sequential: {
+          thrown: [],
+          'value /x': 0,
+          'value /s': ABSENT,
+          'inactive /s': [0],
+        },
       },
     },
   },
