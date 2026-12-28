@@ -75,7 +75,7 @@ export const populateSoleDeclaration = (
           schema: child,
           schemaPath: rebasePointer(path, node.path, propertiesPath),
           order: [...declaration.order, 0, index],
-          ...priority && inheritReferencePriority(priority, 0),
+          ...priority && inheritReferencePriority(priority, index, 'property'),
         };
         appendChildEntries(
           node,

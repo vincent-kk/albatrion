@@ -142,6 +142,7 @@ export function inject(
     for (const [index, [address, input]] of entries(returned).entries()) {
       if (input === undefined) continue;
       const target = resolveInjectionAddress(field.path, address);
+      if (target === null) continue;
       const template =
         target &&
         !hasTerminalAncestor(root.template, target.path, projection.readings) &&

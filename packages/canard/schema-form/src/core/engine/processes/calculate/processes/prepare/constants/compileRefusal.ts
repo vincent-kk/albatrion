@@ -19,7 +19,7 @@ export const REFUSAL_DEPENDENCY = 'dependency';
 /** Compilation refusal name indicating `options.terminal` is unsupported in the current compilation mode. */
 export const REFUSAL_OPTIONS_TERMINAL = 'options.terminal';
 
-/** Compilation refusal name indicating a `derived` formula is authored on a container field without reference admission. */
+/** Compilation refusal name indicating a `derived` formula is authored on a container field that cannot accept a calculated value. */
 export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */

@@ -8,8 +8,40 @@ import type { RecursiveRead } from '../../../structures/graph/types/recursiveRea
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
 
+/** Admission of layouts that could not bind on the ordinary pass. */
+export interface Admission {
+  /** A nontrivial condition survived normalization. */
+  readonly hasGate: boolean;
+  /** At least one declaration contributes a handler. */
+  readonly hasInjection: boolean;
+  /** An authored holder can share its target with other addresses. */
+  readonly hasReference: boolean;
+  /** Fixed virtual groups and object/list routes can follow the source. */
+  readonly allowsSourceLayouts: boolean;
+  /** Back edges to expand on demand, present only for recursive layouts. */
+  readonly recursiveProperties?: ReadonlySet<string>;
+}
+
+/** Interactions that cannot publish every child in a fixed finite reference layout. */
+export interface SourceLimits {
+  /** A non-leaf field supplies a fixed default. */
+  hasContainerDefault?: boolean;
+  /** An argument reads an undeclared key. */
+  hasKeyRead?: boolean;
+  /** One fixed reference combines several expressions of the same flag. */
+  hasCombinedFlags?: boolean;
+  /** A mixed container carries row lifetimes when it changes shape. */
+  hasMixedRows?: boolean;
+  /** A source-less group would publish an additional own value. */
+  hasVirtualGroup?: boolean;
+}
+
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
 export interface ReadCompilation {
+  /** Undefined when ordinary compilation needs no exceptions. */
+  readonly admission?: Admission;
+  /** Shared only by the units of a finite reference form with source layouts. */
+  readonly sourceLimits?: SourceLimits;
   /** The root unit owns the graph used by absolute addresses. */
   readonly root: CompileUnit;
   /** One cell coordinate per declaring template and canonical address. */
@@ -32,16 +64,14 @@ export interface CompileUnit {
   readonly compareContributions: GraphInput['compareContributions'];
   /** Selected addresses and their candidate edges, indexed by first twin. */
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
-  /** Conditions already bound in this graph, by authored id. */
+  /** Shared immutable absence for paths that climb above this form. */
+  absentRead?: number;
+  /** Decisions shared by gates with the same host and prerequisites in this graph. */
   boundGateIds?: Map<string, number>;
   /** Aliased gate coordinates whose external indices need finalizing. */
   gateCoordinates?: GateCoordinate[];
-  /** Whether this pass admits the fixed-route injection class. */
-  readonly fixedInjections?: boolean;
-  /** Whether this whole-root pass admits ungated reference bindings. */
-  readonly ungatedReferences?: boolean;
-  /** The reference lane's authored property back edges. */
-  readonly recursiveProperties?: ReadonlySet<string>;
+  /** The unit is a repeated region or lies below one. */
+  inRecursiveRegion?: boolean;
   /** Ordered candidate identity for a row that can be the target of a recursive item. */
   readonly itemKey?: string;
   /** True when an array below this template lists rows of the template itself. */

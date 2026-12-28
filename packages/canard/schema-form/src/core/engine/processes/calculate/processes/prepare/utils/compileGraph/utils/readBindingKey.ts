@@ -7,11 +7,11 @@ import { readBindingDeclaration } from './readBindingDeclaration';
  * @returns A key that preserves candidate boundaries and the first occurrence of each contribution path.
  */
 export function readBindingKey(candidates: readonly EdgeInput[]): string {
-  return JSON.stringify(
-    candidates.map((edge) => [
-      edge.kind,
-      readBindingDeclaration(edge),
-      ...new Set(edge.contributions.map(({ schemaPath }) => schemaPath)),
-    ]),
-  );
+  const bindings: string[][] = [];
+  for (const edge of candidates) {
+    const paths = new Set<string>();
+    for (const contribution of edge.contributions) paths.add(contribution.schemaPath);
+    bindings.push([edge.kind, readBindingDeclaration(edge), ...paths]);
+  }
+  return JSON.stringify(bindings);
 }
