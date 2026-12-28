@@ -46,7 +46,7 @@ NODE_ENV=production SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate -
 
 ## 경과 시간
 
-다른 작업 없이 현재 커밋과 재구축 전 고정 태그의 엔진 번들을 비교합니다. 작업 중에는 `yarn workspace @canard/schema-form bench:speed:focus --cell leaf-write=256`을 실행합니다. 같은 명령의 스크립트 이름을 `bench:speed:standard` 또는 `bench:speed:full`로 바꾸면 64·256·1,024 또는 64·256·1,024·4,096 너비를 검사합니다. 정식 실행에는 Work 2 근거를 `--evidence <file>`로 넘깁니다. 같은 실행 코드의 이전 커밋에서 검증했다면 그 커밋을 `--evidence-commit <commit>`으로 적습니다. 후보·기준은 커밋에서 아카이브해 외부 캐시에서 빌드합니다.
+다른 작업 없이 현재 커밋과 재구축 전 고정 태그의 엔진 번들을 비교합니다. 작업 중에는 `yarn workspace @canard/schema-form bench:speed:focus --cell leaf-write=256`을 실행합니다. 같은 명령의 스크립트 이름을 `bench:speed:standard` 또는 `bench:speed:full`로 바꾸면 64·256·1,024 또는 64·256·1,024·4,096 너비를 검사합니다. 정식 실행에는 그 커밋의 값을 검증한 결과 파일을 `--evidence <file>`로 넘깁니다. 파일에 커밋의 해시 전체가 적혀 있어야 합니다. 같은 실행 코드의 이전 커밋에서 검증했다면 그 커밋을 `--evidence-commit <commit>`으로 적습니다. 후보·기준은 커밋에서 아카이브해 외부 캐시에서 빌드합니다.
 
 각 실행은 패키지의 Git 무시 경로인 `benchmarks/.results/speed/`에 원본 JSON과 요약 TSV를 나란히 씁니다. 원본 위치는 `--output <file>` 또는 `--output-directory <dir>`로 지정할 수 있습니다. 정식 실행의 TSV는 `agents-workflow/steps/<step>/records/speed-summaries/<date>-<commit>-<mode>.tsv`에도 저장되며 이 사본을 버전 관리에 남깁니다. 마지막 출력 줄에서 경로들을 확인합니다.
 

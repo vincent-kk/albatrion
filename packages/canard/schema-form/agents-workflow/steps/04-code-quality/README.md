@@ -49,4 +49,4 @@ Vincent는 “야 때려쳐 코드품질 따로 한다. 집어치우고, 기능�
 
 - [두 번째 품질 검사](records/inputs/quality-gate-2/REPORT.md) · [분기 1부](records/inputs/quality-gate-2/branches.tsv) · [분기 2부](records/inputs/quality-gate-2/branches-part-2.tsv) · [필드](records/inputs/quality-gate-2/fields.tsv)
 - [지원 판정 연구](../02-gates-with-injection-and-recursion/records/inputs/admission-one/REPORT.md) · [첫 구조 검토](records/inputs/accretion-review/REPORT.md) · [예산 보고 수정](../../records/gates-br9/BR9-report.md)
-- 인계 · [결정 원본](../../archive/task/decisions.md) · [기록 폴더](records/)
+- [결정 원본](../../archive/task/decisions.md) · [기록 폴더](records/)
