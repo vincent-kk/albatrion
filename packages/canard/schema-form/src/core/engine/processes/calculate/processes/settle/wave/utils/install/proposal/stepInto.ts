@@ -13,10 +13,10 @@ import { readPayload } from '../../../../../../structures/state/utils/readings/r
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
-import { expandPropertyRegion } from '../../../../utils/instances/expandPropertyRegion';
 import type { ProposalNode } from '../../../types/proposal';
 import { createNode } from './createNode';
 import { makeContainer } from './makeContainer';
+import { openClosedProperty } from './stepInto/openClosedProperty';
 
 /**
  * Follow one name below a field the wave has not given a whole value. A container that stands is divided into the
@@ -85,7 +85,7 @@ function findNamed(
   name: string,
   source: Readonly<Record<string, unknown>>,
 ): ProposalNode {
-  expandPropertyRegion(state, id);
+  openClosedProperty(state, id);
   const local = state.template[id].childByKey[state.local[id]]!.get(name)?.[0];
   const first = local === undefined ? -1 : state.instanceMap[id][local];
   if (first < 0 || !wasFieldName(state, first))
