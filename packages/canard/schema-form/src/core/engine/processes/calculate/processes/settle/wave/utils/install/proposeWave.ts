@@ -4,13 +4,13 @@ import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../structures/state/c
 import type { InjectionWrite } from '../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../structures/state/types/state';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
-import type { Proposal } from '../../types/proposal';
+import type { Proposal, Touches } from '../../types/proposal';
 import type { WaveRequests } from '../observe/observeRules';
 import { reportMissingTarget } from '../request/reportMissingTarget';
 import { installProposal } from './installProposal';
 import { createNode } from './proposal/createNode';
 import { foldWrite } from './proposal/foldWrite';
-import { listTouches } from './proposal/listTouches';
+import { listEffective } from './proposal/listEffective';
 
 /**
  * Fold the requests of a wave into one proposal, then combine it once with what is protected and install it. Protecting
@@ -28,16 +28,21 @@ export function proposeWave(
   const proposal: Proposal = { root, copies: new WeakSet() };
   for (const [id, value] of derived)
     foldWrite(state, proposal, readTypedPath(state, id).map(String), value);
+  const folded: InjectionWrite[] = [];
   for (const write of injected) {
     const names = [...write.path.map(String), ...write.below];
     const value = removeUndefined(write.value, COPY_REMOVE_UNDEFINED_OPTIONS);
-    if (!foldWrite(state, proposal, names, value, write))
-      reportMissingTarget(state, write);
+    if (foldWrite(state, proposal, names, value, write)) folded.push(write);
+    else reportMissingTarget(state, write);
   }
-  const touched = new Map<InjectionWrite, number>();
+  const touched: Touches = new Map(
+    listEffective(folded).map((write) => [write, undefined]),
+  );
   installProposal(state, root, touched);
-  const applied = listTouches(injected, touched);
-  // A list spread into the arguments of a call fails beyond some 100,000 entries.
-  for (const touch of applied) state.injections!.applied.push(touch);
-  if (state.instrument) state.instrument.injected += applied.length;
+  const { applied } = state.injections!;
+  const before = applied.length;
+  for (const [{ path, below, owner }, count] of touched)
+    if (count !== undefined)
+      applied.push({ path: [...path, ...below].slice(0, count), owner });
+  if (state.instrument) state.instrument.injected += applied.length - before;
 }

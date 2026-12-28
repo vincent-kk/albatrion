@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
-import { compileForm } from './fixtures/createEngineState';
+import { compileForm, createEngineState } from './fixtures/createEngineState';
 import { NUMBER, mount, run } from './fixtures/drawnInputs';
 
 /** An input is drawn again when its own address, or one above it, is among those a handler wrote. */
@@ -18,6 +18,11 @@ it.each([
   ['a list and then a row of it', { '/l': [2, 3], '/l/1': 5 }, ['/l', '/l/1']],
   ['one name inside a key twice', { '/o/t/u': 5, './../o/t/u': 6 }, ['/o/t/u']],
   ['a row and then the list', { '/l/0': 5, '/l': [2, 3] }, ['/l']],
+  [
+    'a key and then the object around it, which keeps its value',
+    { '/o/k': 5, '/o': { p: 1, k: 1, m: {} } },
+    [],
+  ],
   [
     'two keys of an object, one with its own value',
     { '/o/k': 1, '/o/t': 2 },
@@ -91,3 +96,39 @@ it('names a field whose formula ran in the same wave, but nothing below a null t
       .map(({ segments }) => '/' + segments.join('/')),
   ).toEqual(['/d', '/rows/0']);
 });
+
+/** The load protects the length of the list, so a row past it never exists, though the entry found it. */
+it.each([
+  ['with items', { items: { type: 'object', properties: { x: NUMBER } } }],
+  ['without items', {}],
+])(
+  'names no write to a row that a protected list %s never gets',
+  (_, items) => {
+    const at1 = (write: object) => ({
+      ...NUMBER,
+      controls: {
+        inject: (value: unknown) => (value === 1 ? write : undefined),
+      },
+    });
+    const compiled = compileForm({
+      type: 'object',
+      properties: {
+        g: at1({ '/r': [{ x: 2 }, {}] }),
+        h: at1({ '/r/1': { u: 7 } }),
+        r: { type: 'array', ...items },
+      },
+    } as Parameters<typeof compileForm>[0]);
+    const form = createEngineState(compiled);
+    const { touches } = run(form, {
+      kind: 'load',
+      scope: 'mount',
+      value: { g: 1, h: 1, r: [{}] },
+    }) as SettledOutcome;
+    expect(form.readings.get(0)?.output).toEqual({ g: 1, h: 1, r: [{ x: 2 }] });
+    expect(
+      touches
+        .filter(({ writer }) => writer !== 'caller')
+        .map(({ segments }) => '/' + segments.join('/')),
+    ).toEqual(['/r']);
+  },
+);

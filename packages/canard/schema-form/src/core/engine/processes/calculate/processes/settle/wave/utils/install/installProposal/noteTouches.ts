@@ -1,4 +1,7 @@
+import { isArray } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
+
+import { isCanonicalArrayIndex } from '@/schema-form/core/engine/foundations/utils/paths/isCanonicalArrayIndex';
 
 import type { State } from '../../../../../../structures/state/types/state';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
@@ -7,7 +10,7 @@ import { countChangedNames } from './countChangedNames';
 
 /**
  * Note which writes at a node change the value at the end of their address. One that a protected value keeps out, or that
- * gives what stands there, changes nothing.
+ * gives what stands there, changes nothing. One that a later write replaced is not looked at.
  * @param state - The state before the value is stored; read only.
  * @param node - The node.
  * @param value - The value the node will have.
@@ -24,11 +27,12 @@ export function noteTouches(
 ): boolean {
   let hasTouched = false;
   for (const { names, write } of writes) {
+    if (!touched.has(write)) continue;
     let end = value;
     let reached = 0;
-    while (reached < names.length && isContainer(end))
+    while (reached < names.length && hasPlace(end, names[reached]))
       end = getOwnProperty(end, names[reached++]);
-    // A protected value without a container there keeps the write out.
+    // A protected value without the container or the row there keeps the write out.
     if (reached < names.length) continue;
     const from = ownerKind === 'field' ? names : [name, ...names];
     const count = isInMade
@@ -40,4 +44,13 @@ export function noteTouches(
     touched.set(write, length - from.length + count);
   }
   return hasTouched;
+}
+/** Tell whether a name can lead on from a value: any name of an object, and a position a list has. */
+function hasPlace(
+  value: unknown,
+  name: string,
+): value is Readonly<Record<string, unknown>> {
+  return isArray(value)
+    ? isCanonicalArrayIndex(name) && Number(name) < value.length
+    : isContainer(value);
 }

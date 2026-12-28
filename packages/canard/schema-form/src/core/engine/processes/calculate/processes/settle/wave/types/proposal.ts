@@ -7,8 +7,11 @@ interface ProposedWrite {
   readonly write: InjectionWrite;
 }
 
-/** The writes that changed something, with the number of names of their address that lead to what changed. */
-export type Touches = Map<InjectionWrite, number>;
+/**
+ * The writes that no later one replaced, in their order. Each has the number of names of its address that lead to what it
+ * changed, undefined while it changed nothing.
+ */
+export type Touches = Map<InjectionWrite, number | undefined>;
 
 /**
  * How a node is edited. A container that `stands`, and one a write below had to make, take the edits of the addresses

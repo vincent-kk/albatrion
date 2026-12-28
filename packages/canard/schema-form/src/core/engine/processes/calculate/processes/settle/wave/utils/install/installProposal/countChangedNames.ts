@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { isCanonicalArrayIndex } from '@/schema-form/core/engine/foundations/utils/paths/isCanonicalArrayIndex';
@@ -33,9 +33,9 @@ export function countChangedNames(
   for (const [index, name] of names.entries()) {
     const kind = state.kind[at];
     const source = state.stored[state.slot[at]];
-    const rest = names.slice(index);
-    if (kind === LEAF) return holdsWithin(source, rest, value) ? -1 : index;
-    if (kind === OBJECT ? !isPlainObject(source) : !Array.isArray(source))
+    if (kind === LEAF)
+      return holdsWithin(source, names, index, value) ? -1 : index;
+    if (kind === OBJECT ? !isPlainObject(source) : !isArray(source))
       return names.length;
     const isPosition = kind !== OBJECT && isCanonicalArrayIndex(name);
     const row = isPosition ? state.items[at]?.[Number(name)] : undefined;
@@ -51,23 +51,24 @@ export function countChangedNames(
     }
     const isHeld =
       kind === OBJECT
-        ? holdsWithin(source, rest, value)
+        ? holdsWithin(source, names, index, value)
         : row !== undefined &&
-          holdsWithin(state.ownRows[state.slot[row]], rest.slice(1), value);
+          holdsWithin(state.ownRows[state.slot[row]], names, index + 1, value);
     return isHeld ? -1 : names.length;
   }
   return isKept(state, at, value) ? -1 : names.length;
 }
-/** Tell whether a value that no field divides has a value at an address already, with every container on the way. */
+/** Tell whether a value that no field divides has a value already at the names from a place on, with every container on the way. */
 function holdsWithin(
   held: unknown,
   names: readonly string[],
+  from: number,
   value: unknown,
 ): boolean {
   let end = held;
-  for (const name of names) {
+  for (let index = from; index < names.length; index++) {
     if (!isContainer(end)) return false;
-    end = getOwnProperty(end, name);
+    end = getOwnProperty(end, names[index]);
   }
   return isDeepSame(end, value);
 }
