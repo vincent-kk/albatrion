@@ -117,6 +117,48 @@ it('builds as much for a row at the end that is read, however long the rows befo
   expect(long).toBe(short);
 });
 
+it('builds as little for rows that move between read places, in whichever order the places are declared', () => {
+  const row = {
+    type: 'object',
+    properties: { inner: { type: 'array', items: NUMBER } },
+  } as const;
+  const see = (place: number) => ({
+    ['see' + place]: {
+      ...NUMBER,
+      controls: { active: '/outer/' + place + ' !== undefined' },
+    },
+  });
+  const counts = [
+    { ...see(0), ...see(1) },
+    { ...see(1), ...see(0) },
+  ].flatMap((readers) =>
+    [2, 8].map((length) => {
+      const rows = Array.from({ length }, () => ({ inner: [1] }));
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: {
+            outer: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: { rows: { type: 'array', items: row } },
+              },
+            },
+            ...readers,
+          },
+        },
+        defaultValue: { outer: [{ rows }, { rows }] },
+      });
+      built.count = 0;
+      void readList(root, '/outer').insert(0, { rows: [] });
+      return built.count;
+    }),
+  );
+  expect(counts[0]).toBeGreaterThan(0);
+  expect(counts).toEqual(counts.map(() => counts[0]));
+});
+
 it.each<[string, (root: Root) => unknown]>([
   ['a write', (root) => write(root, 0)],
   [

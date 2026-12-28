@@ -77,7 +77,7 @@ export interface OccurrenceTable {
    */
   readonly extReaders: (Set<number> | undefined)[];
   /**
-   * Per address slot, the position cells whose value the address can change (`rebindCell`); undefined when none. A cell
+   * Per address slot, the position cells whose value the address can change (`flushRebinds`); undefined when none. A cell
    * compares what it read itself, so it is told of a changed address even where a rule waits for a changed value.
    * `compareAddress`, which every change of an address passes, tells it, and `enqueueReaders` does not. Kind: instance structure.
    */
