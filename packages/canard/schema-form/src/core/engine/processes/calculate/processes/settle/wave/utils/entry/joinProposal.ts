@@ -12,14 +12,12 @@ import { holdRow } from '../../../utils/install/holdRow';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { joinHeld } from '../install/joinHeld';
-import { isBelowCutList } from './isBelowCutList';
 import { isReservedInStep } from './isReservedInStep';
-import { takePortions } from './takePortions';
 
 /**
  * Let a container that appeared with its original or its default also take what a rule proposed there for names and rows
- * without a field. The fields that appear with it choose their own values. Those that do not show keep theirs, for the
- * container goes on, unless it appeared below a list that the rule gave anew: then they have what the rule gave.
+ * without a field. The fields that appear with it choose their own values. What does not show in it is no matter of what
+ * it joins but of whether it goes on (`endBelowCutLists`).
  * @param state - The state after the values the field appeared with are protected, which does not cover what joins them;
  *   journals the sources.
  * @param id - A live field.
@@ -39,14 +37,10 @@ export function joinProposal(
     );
     if (changes.length > 0) writeOwnKeys(state, id, changes);
   }
-  const isList = state.kind[id] === ARRAY && isArray(source);
-  if (isList)
-    for (const [index, row] of state.items[id]!.entries()) {
-      if (!state.template[row].isUndeclared) continue;
-      const value = isArray(proposed) ? proposed[index] : undefined;
-      holdRow(state, row, joinHeld(state.ownRows[state.slot[row]], value));
-    }
-  if (state.work.cutByList.size === 0) return;
-  if ((isList || state.kind[id] === OBJECT) && isBelowCutList(state, id))
-    takePortions(state, id, proposed);
+  if (state.kind[id] !== ARRAY || !isArray(source)) return;
+  for (const [index, row] of state.items[id]!.entries()) {
+    if (!state.template[row].isUndeclared) continue;
+    const value = isArray(proposed) ? proposed[index] : undefined;
+    holdRow(state, row, joinHeld(state.ownRows[state.slot[row]], value));
+  }
 }

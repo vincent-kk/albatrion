@@ -48,7 +48,11 @@ export function protectList(
   const brought: readonly unknown[] = Array.isArray(held) ? held : EMPTY_LIST;
   let isChanged = isHeld && count !== proposed.length;
   let hasHidden = proposed.length > count;
-  for (let index = 0; index < count; index++) {
+  // Rows left past the value show once more before they end, and a longer value reaches them.
+  const reached = isHeld
+    ? count
+    : Math.max(count, Math.min(items.length, proposed.length));
+  for (let index = 0; index < reached; index++) {
     const item = resolveLiveItem(state, items[index]);
     hasHidden ||= !state.live[item];
     const row = state.live[item]
@@ -64,7 +68,7 @@ export function protectList(
   const length = isHeld ? count : needed;
   const kept = isChanged
     ? Array.from({ length }, (_, index) =>
-        index < count ? rows[index] : proposed[index],
+        index < reached ? rows[index] : proposed[index],
       )
     : isHeld
       ? proposed

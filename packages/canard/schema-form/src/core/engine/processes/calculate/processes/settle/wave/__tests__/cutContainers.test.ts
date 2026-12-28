@@ -140,6 +140,43 @@ describe('a place that does not show, below a list that a rule gives anew, has w
       piece('/on === 1', { c: rows }),
     ],
     [
+      'a hidden row inside a row that was left from then',
+      { k: number },
+      { on: 0, k: 1, c: [[1]] },
+      { s: { '/c': [[7]] } },
+      [
+        [{ s: 1, on: 1 }, { on: 1, k: 1, c: [[undefined]] }],
+        [{ k: 0 }, { on: 1, k: 0, c: [[7]] }],
+      ],
+      piece('/on === 1', { c: list(rows) }),
+    ],
+    [
+      'the row of a list that appears in a protected row, given nothing',
+      {},
+      { on: 1, c: [{ a: 1, l: [2] }] },
+      { s: { '/c': [] } },
+      [
+        [{ on: 0 }, { on: 0, c: [undefined] }],
+        [{ s: 1, on: 1 }, { on: 1, c: [{ a: 1, l: [undefined] }] }],
+      ],
+      {
+        allOf: [
+          {
+            ...shown,
+            properties: {
+              c: list(
+                object(
+                  { a: number },
+                  piece('./a === 1', { l: list(number) }),
+                ),
+              ),
+            },
+          },
+          { ...active('/on !== 1'), properties: { c: { type: 'array' } } },
+        ],
+      },
+    ],
+    [
       'a hidden row where the list showed a value of its own',
       { k: number },
       { on: 0, k: 1, c: [1] },
