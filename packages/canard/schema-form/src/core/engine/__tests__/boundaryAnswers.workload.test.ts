@@ -74,6 +74,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'region-keys': {
     ref: 1,
   },
+  'review-shared-ref': {
+    array: 67,
+    dependency: 2,
+    derivedContainer: 13,
+    derivedItemRoot: 91,
+  },
   'review-judge': {
     'controls.inject': 24,
     ref: 6,

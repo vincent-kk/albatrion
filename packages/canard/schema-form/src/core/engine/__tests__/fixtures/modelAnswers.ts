@@ -22,6 +22,8 @@ export interface ModelAnswer {
   /** The seed of a random form, or the title of a form written for one rule. */
   readonly name: number | string;
   readonly schema: Record<string, unknown>;
+  /** The authored if/else when the model answered its equivalent pair of active fragments. */
+  readonly engineSchema?: Record<string, unknown>;
   readonly initial: unknown;
   /** Initial expression context, replaced by each context step. */
   readonly context?: Readonly<Record<string, unknown>>;
@@ -78,15 +80,16 @@ export const readOpeningAnswers = (): ModelAnswer[] =>
   readModelAnswers().filter(({ name }) => name !== FAILS_TO_OPEN);
 
 /**
- * Create the schema the engine gets for a form: its handler tables become functions, and the conditions of a form under
- * `if-reading/` become `if`.
+ * Create the engine's schema from the authored conditional or the schema the model read.
+ * Handler tables become functions and conditions under `if-reading/` become `if`.
  */
 export function createAnswerSchema({
   name,
   schema,
+  engineSchema = schema,
   inject = {},
 }: ModelAnswer): Record<string, unknown> {
-  const document = structuredClone(schema);
+  const document = structuredClone(engineSchema);
   for (const [pointer, rows] of Object.entries(inject)) {
     const target = pointer
       .split('/')
