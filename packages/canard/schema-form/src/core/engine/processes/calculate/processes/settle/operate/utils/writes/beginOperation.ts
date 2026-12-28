@@ -1,4 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { OccurrenceList } from '../../../utils/lists/OccurrenceList';
 
 /**
  * Begin an operation: count the operation, the revision and the observation, and open the notes of its handlers and other
@@ -14,8 +15,9 @@ export function beginOperation(state: State): void {
   if (state.graph.injectionFacts || state.graph.hasRecursiveLayout) {
     state.injections = {
       regions: undefined,
-      dirty: new Set(),
-      output: new Map(),
+      unseen: new Map(),
+      trimmedLists: new OccurrenceList(),
+      ends: new Map(),
       arrays: new Set(),
       applied: [],
       failures: undefined,

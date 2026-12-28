@@ -3,7 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { FormerOutput } from '../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../structures/state/types/state';
 import { isSamePlace } from '../../../utils/outputs/isSamePlace';
-import { readFormerEnd } from '../readFormerEnd';
+import { readFormerEnd } from '../../../utils/outputs/readFormerEnd';
 
 /**
  * Tell whether an array shows the rows it showed before the input, whatever changed in an end that is left out.

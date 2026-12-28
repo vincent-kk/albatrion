@@ -30,9 +30,10 @@ export interface GraphAdmission<T> {
   omitEmpty?: Map<number, boolean>;
   /** Coordinates whose output, when it is an array, loses the empty positions at its end. */
   omitTrailingEmpty?: Set<number>;
-  /** A root that must observe changes of projected positions even without a locally touched handler. */
-  hasMaskedInjections?: boolean;
-  /** Coordinates with subscriptions at or below their declared layout. */
+  /**
+   * Coordinates with handlers at or below their declared layout. Absent where no list of the form leaves its empty end out,
+   * because then only a change of its own value reaches a handler.
+   */
   injectionReach?: Set<number>;
   /** The root's authored layout contains a recursive template link. */
   hasRecursiveLayout?: boolean;

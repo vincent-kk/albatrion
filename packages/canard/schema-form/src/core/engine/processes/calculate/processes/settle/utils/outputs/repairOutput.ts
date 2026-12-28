@@ -39,7 +39,7 @@ export function repairOutput(
   )
     return patchTwin(state, twin, children, former);
   const output = state.live[id]
-    ? buildOutput(state, id, undefined, true)
+    ? buildOutput(state, id, true)
     : undefined;
   state.twin[id] = isArray(output) || isPlainObject(output) ? output : null;
   return undefined;

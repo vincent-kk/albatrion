@@ -1,5 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { isOutputRead } from '../outputs/isOutputRead';
+import { noteUnseen } from '../outputs/noteUnseen';
 import { queueOutput } from '../outputs/queueOutput';
 import { markAncestorRules } from '../queue/markAncestorRules';
 import { listChanged } from './listChanged';
@@ -11,7 +12,8 @@ import { listChanged } from './listChanged';
  * @param id - An occurrence whose value was just written.
  */
 export function markChanged(state: State, id: number) {
-  state.injections?.dirty.add(id);
+  if (state.injections && state.graph.injectionFacts)
+    noteUnseen(state, state.injections, id);
   if (state.graph.hasContainerInjections) markAncestorRules(state, id);
   listChanged(state, id);
   // Readers of a container see a change only if its published output differs.

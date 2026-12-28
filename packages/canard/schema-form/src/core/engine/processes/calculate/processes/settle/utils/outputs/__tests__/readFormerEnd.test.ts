@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
-import type { FormerOutput } from '../../../../structures/state/types/formerOutput';
-import { readFormerEnd } from '../utils/readFormerEnd';
+import type { FormerOutput } from '../../../../../structures/state/types/formerOutput';
+import { readFormerEnd } from '../readFormerEnd';
 
 it('counts the empty rows at the end of a former list once, however many ask', () => {
   let reads = 0;

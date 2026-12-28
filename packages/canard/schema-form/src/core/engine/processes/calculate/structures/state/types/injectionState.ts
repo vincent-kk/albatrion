@@ -2,6 +2,7 @@ import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Report } from '../../contract/types/operationOutcome';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { ReactionPath } from './reactionPath';
+import type { WorkList } from './workList';
 
 /** One declared handler of a field. A field runs only the last selected one (`readSelectedHandler`). */
 export interface InjectionRule {
@@ -32,10 +33,15 @@ export interface InjectionWrite {
 export interface InjectionState {
   /** Property lifetimes that gained a region in this settlement. */
   regions: Set<number> | undefined;
-  /** Fields whose output could differ from the last root projection. */
-  readonly dirty: Set<number>;
-  /** Latest projected outputs, indexed by reached occurrence. */
-  readonly output: Map<number, unknown>;
+  /**
+   * The containers in which something changed since the handlers last read them, each with the occurrences it has to be
+   * repaired for. One is noted only together with every container around it.
+   */
+  readonly unseen: Map<number, Set<number>>;
+  /** The lists among them that can hide a handler behind the end they leave out. */
+  readonly trimmedLists: WorkList;
+  /** How many rows such a list showed the handlers last, once they looked in this input. */
+  readonly ends: Map<number, number>;
   /** Arrays whose membership an automatic write changed. */
   readonly arrays: Set<number>;
   /** Effective handler writes in operation order. */

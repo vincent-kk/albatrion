@@ -14,17 +14,11 @@ import { readView } from './readView';
  * an object has no key for it.
  * @param state - The state; reads `solved` and the field's output rule.
  * @param child - A child occurrence of a live container (an array item root or a declared child of an object).
- * @param read - The frozen projection's local reading, when the live Solve columns are not the source.
  * @returns The placed value; undefined for a virtual group, an absent value or an omitted one.
  */
-export function placeChild(
-  state: FormReading,
-  child: number,
-  read?: (child: number) => unknown,
-): unknown {
+export function placeChild(state: FormReading, child: number): unknown {
   if (state.kind[child] === VIRTUAL) return undefined;
-  if (state.live[child])
-    return readView(state, child, read ? read(child) : state.solved[child]);
+  if (state.live[child]) return readView(state, child, state.solved[child]);
   const own = state.ownRows[state.slot[child]];
   if (own !== undefined) return readPublishedCopy(state, own);
   const record = state.stored[state.slot[state.parent[child]]];

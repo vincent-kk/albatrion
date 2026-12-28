@@ -8,7 +8,6 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 export function markInjectionReach(root: Graph, graphs: Iterable<Graph>): void {
   const layout = [...graphs].reverse();
   if (!layout.some((graph) => graph.omitTrailingEmpty?.size)) return;
-  root.hasMaskedInjections = true;
   let grew: boolean;
   do {
     grew = false;

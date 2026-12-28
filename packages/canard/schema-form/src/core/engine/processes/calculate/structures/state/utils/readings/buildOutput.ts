@@ -20,14 +20,12 @@ import { readExtras } from './readExtras';
  * @param state - The state; reads `solved`, `stored` and the cached undeclared keys, which it refreshes when the
  *   stored object changed.
  * @param id - A live object or array occurrence id.
- * @param read - The frozen reaction projection when the current Solve is not the source.
  * @param reserve - Keep omitted declared keys as invisible places in a private commit twin.
  * @returns A new array or object, the stored non-plain object, or undefined for a vacant item.
  */
 export function buildOutput(
   state: FormReading,
   id: number,
-  read?: (child: number) => unknown,
   reserve = false,
 ): unknown {
   if (hasNullContainerSource(state, id)) return null;
@@ -40,7 +38,7 @@ export function buildOutput(
     const out = new Array(state.members[id]);
     for (let outIndex = 0; outIndex < out.length; outIndex++) {
       const child = list[outIndex];
-      out[outIndex] = placeChild[child](state, child, read);
+      out[outIndex] = placeChild[child](state, child);
     }
     return out;
   }
@@ -62,7 +60,7 @@ export function buildOutput(
   const children = template.children[state.local[id]];
   for (let childIndex = 0; childIndex < children.length; childIndex++) {
     const child = instanceMap[children[childIndex]];
-    const value = placeChild[child](state, child, read);
+    const value = placeChild[child](state, child);
     const key = template.key[children[childIndex]];
     if (value !== undefined) setDataProperty(out, key, value);
     else if (
