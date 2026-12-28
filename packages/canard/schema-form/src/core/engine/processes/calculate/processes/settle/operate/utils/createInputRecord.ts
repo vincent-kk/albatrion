@@ -32,7 +32,8 @@ export function createInputRecord({
     committedFlips: undefined,
     retiredNow: [],
     changed: [],
-    formerOutputs: new Map(),
+    repairedTwins: { twin: new Set(), solvedTwin: new Set() },
+    replacedOutputs: new Map(),
     lastNotify: EMPTY_LIST,
   };
 }

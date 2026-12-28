@@ -45,6 +45,14 @@ export interface InjectionWrite {
   readonly value: unknown;
 }
 
+/** How many rows a list shows that leaves out the empty ones at its end. */
+export interface ShownEnd {
+  /** Before the input. The commit asks for the same number. */
+  readonly before: number;
+  /** When the handlers looked last. */
+  readonly last: number;
+}
+
 /** Per-operation state of the handlers and of what they and other automatic writes publish. */
 export interface InjectionState {
   /** Property lifetimes that gained a region in this settlement. */
@@ -56,8 +64,8 @@ export interface InjectionState {
   readonly unseen: Map<number, Set<number>> | undefined;
   /** The lists among them that can hide a handler behind the end they leave out. */
   readonly trimmedLists: WorkList;
-  /** How many rows such a list showed the handlers last, once they looked in this input. */
-  readonly ends: Map<number, number>;
+  /** Where such a list ended, once the handlers looked in this input. */
+  readonly ends: Map<number, ShownEnd>;
   /** Arrays whose membership an automatic write changed. */
   readonly arrays: Set<number>;
   /** Effective handler writes in operation order. */

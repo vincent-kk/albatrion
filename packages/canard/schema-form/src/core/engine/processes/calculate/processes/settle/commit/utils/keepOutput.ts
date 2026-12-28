@@ -11,8 +11,7 @@ import { readHeldPlace } from './keepOutput/readHeldPlace';
 import { showsFormerRows } from './keepOutput/showsFormerRows';
 
 /**
- * Give the output a container commits that is no longer what it was before the input (`isFormerOutput`), or had no copy to
- * tell. An equal value is still the same object for the field, for the output around it and between inputs: a container
+ * Give the output a container commits that is no longer what it was before the input, or had no copy to tell. An equal value is still the same object for the field, for the output around it and between inputs: a container
  * that had no output of its own takes the object that stands at its place. An array that trims its end keeps the object of
  * what is left, and the array itself where nothing is trimmed. Whether a consumer wrote into what is left is found whenever
  * it is read (`omitTrailingEmptyArray`).
@@ -29,7 +28,7 @@ export function keepOutput(
   former: FormerOutput,
 ): unknown {
   const published = state.published[id];
-  const value = exposeOutput(state, id);
+  const value = exposeOutput(state, id, 'twin');
   if (former.twin === null && isSameOutput(published, value)) return published;
   if (published !== undefined && !isArray(published)) return value;
   const held =

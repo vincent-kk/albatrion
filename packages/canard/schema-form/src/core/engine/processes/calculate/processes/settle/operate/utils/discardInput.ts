@@ -27,8 +27,9 @@ export function discardInput(
   engineState.context = context;
   state.loadData = mounted.loadData;
   if (!hasBegun) return;
-  // Before the columns are cut. The next commit builds a container without its own copy in full.
-  for (const id of state.formerOutputs.keys()) state.twin[id] = null;
+  // Before the columns are cut. A container without its own copy is built in full when it is repaired next.
+  for (const column of ['twin', 'solvedTwin'] as const)
+    for (const id of state.repairedTwins[column]) state[column][id] = null;
   rollback(state, mounted.length);
   state.liveCount = mounted.liveCount;
   state.pending.clear();

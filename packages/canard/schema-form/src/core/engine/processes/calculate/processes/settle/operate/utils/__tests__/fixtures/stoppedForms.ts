@@ -3,6 +3,12 @@ import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/m
 import type { OperationInput } from '../../../../../../structures/contract/types/calculator';
 
 const NUMBER = { type: 'number' };
+/** A list whose output ends before its empty rows. */
+const TRIMMED = {
+  type: 'array',
+  items: { type: 'string' },
+  options: { omitTrailingEmpty: true },
+};
 /** A form with its first load and the inputs after it. */
 export type Form = Pick<
   ModelAnswer,
@@ -116,6 +122,25 @@ export const FORMS: Record<string, Form> = {
     },
     initial: { l: [{ o: { p: 1, z: 2 } }] },
     steps: [{ insert: ['l', 0, {}] }, { remove: ['l', 0] }],
+  },
+  'a list that leaves its empty end out': {
+    schema: { type: 'object', properties: { rows: TRIMMED } },
+    initial: { rows: ['x', '', 'y'] },
+    steps: [
+      { merge: { rows: ['x', '', ''] } },
+      { merge: { rows: ['x', '', 'z'] } },
+    ],
+  },
+  'a formula whose zero changes its sign': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        zero: { ...NUMBER, controls: { derived: '../on * 0' } },
+      },
+    },
+    initial: { on: 1, zero: 0 },
+    steps: [{ set: ['on', -1] }, { set: ['on', 1] }],
   },
   'a formula that reads a place of an array': {
     schema: {

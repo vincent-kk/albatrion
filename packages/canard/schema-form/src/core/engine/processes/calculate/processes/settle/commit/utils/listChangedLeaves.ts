@@ -10,7 +10,7 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * every flag, and every leaf whose solved value differs from its published one. A value re-copied with equal
  * content keeps its published object and is not listed.
  * @param state - The mounted state at commit. Reads `changed`, `kind` and `published`; sets `solved` of a re-copied equal value
- * back to its published object.
+ * back to its published object, and `published` to a zero of the other sign.
  * @returns A new list of the occurrences to publish, in `changed` order.
  */
 export function listChangedLeaves(state: State): number[] {
@@ -30,6 +30,10 @@ export function listChangedLeaves(state: State): number[] {
         journalWrite(state, 'solved', id);
         state.solved[id] = state.published[id];
       } else notify.push(id);
+    } else if (!Object.is(state.published[id], state.solved[id])) {
+      // A zero of the other sign is no change to tell, but the containers take it from here.
+      journalWrite(state, 'published', id);
+      state.published[id] = state.solved[id];
     }
   }
   return notify;
