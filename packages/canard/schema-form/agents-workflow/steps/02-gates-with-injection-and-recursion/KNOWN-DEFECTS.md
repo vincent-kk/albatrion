@@ -4,5 +4,4 @@
 
 | 이름 | 입력과 바른 결과 | 엔진의 결과 | 시험과 나온 비율 |
 | --- | --- | --- | --- |
-| `inject-undeclared-name` (6절) | 주입이 선언에 없는 이름 `/box/t`에 5를 쓰면 `box`의 키로 남고, 아무것도 알리지 않습니다. | 값을 버리고 `InjectTargetMissing`을 던집니다. 조건이 없는 폼에서도 같습니다. | 경계 표의 출처 `undeclared-name` 14개가 모두 미룬 목록에 있습니다. 모델은 그 가운데 12개에서 값을 씁니다. |
 | `date-object-with-fields` (8절) | 객체 필드가 `Date`처럼 통째로 읽는 값을 받으면 선언된 자식은 보이지 않습니다. | 자식이 보입니다. 자식에 기본값이 있으면 `Date`를 잃습니다. | 모델에 `Date`가 없습니다. `step-reference/engine-readings/acceptanceReading.test.ts`의 "keeps accepted non-plain objects and null whole at a branch"가 실패로 등록되어 있습니다. |

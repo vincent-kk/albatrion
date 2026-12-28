@@ -29,7 +29,7 @@ import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
  * stored source and extras, its flags (the static part joined with each flag expression's solved value),
  * its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
  * order (an array's items in position order). Rebuild a child list when a direct child lifetime changes or
- * an array's membership changes (`State.itemsAt`), and retain the previous list when its refs still agree. The previous address is kept when
+ * an array's membership changes (`State.itemsAt`), also when the field shows an object now, and retain the previous list when its refs still agree. The previous address is kept when
  * equal in content. The previous reading itself is returned when every member is the same (the identity promise
  * of contract `Reading`: a reading is a new object exactly when it differs).
  * @param engineState - The engine state; reads the compiled facts, the refs and the previous reading.

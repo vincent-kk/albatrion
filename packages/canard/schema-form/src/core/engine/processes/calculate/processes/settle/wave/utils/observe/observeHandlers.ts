@@ -1,7 +1,10 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import type { HandlerFiring } from '../../types/handlerFiring';
-import { type HandlerWave, observeHandler } from './observeHandlers/observeHandler';
+import {
+  type HandlerWave,
+  observeHandler,
+} from './observeHandlers/observeHandler';
 import { orderFirings } from './observeHandlers/orderFirings';
 import { readRootProjection } from './readRootProjection';
 
@@ -18,12 +21,10 @@ interface HandlerObservation {
  * @returns The root output every handler of the wave reads and the handlers to run, in their order.
  */
 export function observeHandlers(state: State): HandlerObservation {
-  const {
-    injections,
-    work: { handlerQueue },
-  } = state;
-  const isMasked = state.graph.hasMaskedInjections && injections?.dirty.size;
-  if (!injections || (handlerQueue.size === 0 && !isMasked))
+  const { handlerQueue } = state.work;
+  const dirty = state.injections?.dirty;
+  const isMasked = state.graph.hasMaskedInjections && dirty?.size;
+  if (!dirty || (handlerQueue.size === 0 && !isMasked))
     return { output: undefined, firing: EMPTY_LIST };
   const wave: HandlerWave = { output: readRootProjection(state), firing: [] };
   handlerQueue.takeEach(state, observeHandler, wave);

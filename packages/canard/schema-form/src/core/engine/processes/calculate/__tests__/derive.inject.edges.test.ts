@@ -53,28 +53,29 @@ describe('inject edge boundaries', () => {
     expect(inject).toHaveBeenCalledTimes(3);
   });
 
-  it('CONTROLS-079 rejects a target below a terminal', () => {
+  it('CONTROLS-079 a target below a terminal is written inside its value', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
         source: {
           type: 'string',
           controls: {
-            inject: () => ({ '../source/child': 'X' }),
+            inject: (value: unknown) =>
+              value === 'B' ? { '../source/child': 'X' } : undefined,
           },
         },
       },
     });
-    let caught: unknown;
-    try {
-      loadFieldNodeAtMount(root, { source: 'A' });
-    } catch (error) {
-      caught = error;
-    }
-    expect(caught).toMatchObject({
-      code: FormErrorCode.InjectTargetMissing,
-    });
-    expect(root.runtime.diagnostics.cause).toBe('injectTarget');
+    loadFieldNodeAtMount(root, { source: 'A' });
+    writeFieldNode(
+      root.__childrenByName__!['source'],
+      'B',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__?.source?.source).toEqual({ child: 'X' });
+    expect(root.__outputValue__).toEqual({});
+    expect(root.runtime.diagnostics.cause).not.toBe('injectTarget');
   });
 
   it('CONTROLS-079 rejects the context token as a target', () => {
@@ -98,7 +99,7 @@ describe('inject edge boundaries', () => {
         invalid: {
           type: 'string',
           controls: {
-            inject: () => ({ '../absent': 'X' }),
+            inject: () => ({ '../absent/@': 'X' }),
           },
         },
         valid: {
@@ -126,7 +127,7 @@ describe('inject edge boundaries', () => {
           controls: {
             inject: () => ({
               '../target': 'discard',
-              '../absent': 'error',
+              '../absent/@': 'error',
             }),
           },
         },

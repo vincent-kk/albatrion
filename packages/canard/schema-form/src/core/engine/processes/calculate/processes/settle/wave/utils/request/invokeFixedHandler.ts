@@ -1,27 +1,28 @@
 import {
   FAILURE_SUBJECT_HANDLER,
   OPERATION_REPORT_FAILURE,
-  OPERATION_REPORT_INJECT_TARGET,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 import { copyCallerInput } from '@/schema-form/core/engine/processes/calculate/structures/contract/utils/writes/copyCallerInput';
-import { REPORT_SOURCE_INJECTION } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
-import type { Report } from '../../../../../structures/contract/types/operationOutcome';
 import type {
   InjectionState,
   InjectionWrite,
 } from '../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../structures/state/types/state';
 import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
-import { markReportSource } from '../../../utils/reports/markReportSource';
 import type { HandlerFiring } from '../../types/handlerFiring';
 import { collectValidatedWrites } from './invokeFixedHandler/collectValidatedWrites';
 import { readValidatedReturn } from './invokeFixedHandler/readValidatedReturn';
 import { readInjectionSite } from './readInjectionSite';
+import { type HandlerReport, reportEntry } from './reportEntry';
+import { reportMissingTarget } from './reportMissingTarget';
+
+/** The place of a handler that threw: none of its entries is read, so nothing it returned can fail first. */
+const BEFORE_EVERY_ENTRY = -1;
 
 /**
- * Run one handler and take the writes it returns. An address no declaration offers is reported and its entry alone is
- * void; a handler that throws, or attempts a write of its own, writes nothing.
+ * Run one handler and take the writes it returns. An address the form's data cannot have is reported and its entry alone
+ * is void; a handler that throws, or attempts a write of its own, writes nothing.
  * @param state - The state at the start of the wave; gains or loses the report of this handler.
  * @param firing - The handler and its field.
  * @param output - The root output as the wave starts.
@@ -36,54 +37,40 @@ export function invokeFixedHandler(
   const { schemaPath } = rule.declaration;
   const site = readInjectionSite(state, { owner, path, schemaPath }, output);
   const host = { path: site.path, edge: site.self.edge };
-  const key = `${owner}:${rule.rank}`;
+  const source = { rule, path, host };
   const guarded: NonNullable<InjectionState['activeHandler']> = { rule };
   injectionState.activeHandler = guarded;
+  injectionState.failures?.delete(`${owner}:${rule.rank}`);
+  const fail = (place: number, report: HandlerReport) =>
+    reportEntry(state, { owner, source, place }, report);
   let writes: InjectionWrite[] = [];
-  let report:
-    | Extract<Report, { kind: 'failure' | 'injectTarget' | 'virtualValues' }>
-    | undefined;
   try {
     const value = copyCallerInput(readAtPath(output, path));
     const returned = rule.callback.handle(value, site);
     if (guarded.refusedPath === undefined) {
-      const { entries, missing } = readValidatedReturn(state, path, returned);
+      const validated = readValidatedReturn(state, path, returned);
       const collected = collectValidatedWrites(
-        entries,
-        { host, schemaPath },
+        validated.entries,
+        source,
         owner,
       );
       writes = collected.writes;
-      report =
-        missing === undefined
-          ? collected.shapeFailure
-          : {
-              kind: OPERATION_REPORT_INJECT_TARGET,
-              host,
-              schemaPath,
-              targetPath: missing,
-            };
+      const { missing } = validated;
+      const { shapeFailure } = collected;
+      if (missing) reportMissingTarget(state, { owner, source, ...missing });
+      if (shapeFailure) fail(shapeFailure.place, shapeFailure.report);
     }
   } catch (cause) {
     writes = [];
-    report = {
+    fail(BEFORE_EVERY_ENTRY, {
       kind: OPERATION_REPORT_FAILURE,
       subject: FAILURE_SUBJECT_HANDLER,
       host,
       schemaPath,
       cause,
-    };
+    });
   } finally {
     injectionState.activeHandler = undefined;
   }
-  if (report) {
-    (injectionState.failures ??= new Map()).set(key, {
-      owner,
-      rule,
-      report,
-      path,
-    });
-    markReportSource(state, REPORT_SOURCE_INJECTION);
-  } else injectionState.failures?.delete(key);
   return writes;
 }

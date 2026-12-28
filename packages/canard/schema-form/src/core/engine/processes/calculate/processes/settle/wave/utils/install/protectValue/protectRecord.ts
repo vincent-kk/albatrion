@@ -6,6 +6,7 @@ import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
+import { joinHeld } from '../joinHeld';
 
 /**
  * Keep the protected children of an object and, when the object itself is protected, the undeclared keys it brought.
@@ -48,6 +49,6 @@ export function protectRecord(
       isExtraKey(state, id, brought, key) &&
       !(declared.has(key) && findLiveChild(state, id, key) >= 0)
     )
-      keep(key, brought[key]);
+      keep(key, joinHeld(brought[key], getOwnProperty(proposed, key)));
   return result ?? value;
 }
