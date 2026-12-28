@@ -10,31 +10,31 @@ import { readAddressStep } from './readAddressStep';
  * Share a cell among all readers of one path, including those that reach it through different parents.
  * @param compilation - Owns the shared address index.
  * @param graph - The template whose instances supply the cell.
- * @param array - The first list or recursive property of the address.
+ * @param start - The first list, recursive property or object with an undeclared suffix.
  * @param steps - The remaining steps from that place.
  * @returns The cell's coordinate in the supplying template.
  */
 export function resolvePosition(
   { cellsByAddress }: ReadCompilation,
   graph: Graph,
-  array: number,
+  start: number,
   steps: readonly (string | number)[],
 ): number {
   const cells = cellsByAddress.get(graph) ?? new Map<string, number>();
   cellsByAddress.set(graph, cells);
   const path = steps.map(readAddressStep);
-  const key = `${array}${JSON.stringify(path)}`;
+  const key = `${start}${JSON.stringify(path)}`;
   const known = cells.get(key);
   if (known !== undefined) return known;
   const cell = addOccurrence(
     graph,
     CELL,
-    `${graph.pointer[array]}${JSON.stringify(path)}`,
+    `${graph.pointer[start]}${JSON.stringify(path)}`,
     $.Root,
     -1,
     0,
   );
-  graph.position[cell] = { array, path };
+  graph.position[cell] = { start, path };
   cells.set(key, cell);
   return cell;
 }

@@ -3,7 +3,6 @@ import {
   READ_INPUT_FROM_ROOT_KEY,
 } from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
 
-import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { RecursiveRead } from '../../../graph/types/recursiveRead';
 import type { FormReading } from '../../types/formReading';
 
@@ -36,13 +35,12 @@ export function readOccurrenceBinding(
   return { target: at, anchor: at };
 }
 
-/** Read one existing child binding, including a reserved field. */
+/** Direct bindings follow declared names only. A descent through a list always has a cell. */
 function readBoundChild(
   state: FormReading,
   at: number,
   step: string | number,
 ): number | undefined {
-  if (state.kind[at] === ARRAY) return state.items[at]?.[Number(step)];
   const local = state.template[at].childByKey[state.local[at]]?.get(
     String(step),
   )?.[0];

@@ -31,7 +31,7 @@ export function resolveSupplier(
       ? Number(step)
       : step,
   );
-  const { places } = resolveCell(state, [start], { array: 0, path });
+  const { places, watched } = resolveCell(state, [start], { start: 0, path });
   const graph = state.template[start]!;
   const instance = state.instanceMap[start]!;
   const cell = graph.position.findIndex((address) => {
@@ -39,11 +39,11 @@ export function resolveSupplier(
     const offset = path.length - address.path.length;
     return (
       offset >= 0 &&
-      places[offset] === instance[address.array] &&
+      places[offset] === instance[address.start] &&
       address.path.every((step, index) => step === path[offset + index])
     );
   });
-  if (cell < 0 && places.length <= path.length)
+  if (cell < 0 && (places.length <= path.length || watched.length > 0))
     differences.push('unbound suffix of ' + map[host] + ' at ' + places.at(-1));
   return cell < 0 ? places.at(-1)! : instance[cell]!;
 }

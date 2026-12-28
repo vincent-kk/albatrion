@@ -16,8 +16,8 @@ export interface CellWalk {
  * @returns The way.
  */
 export function walkCell(form: FormReading, cell: number): CellWalk {
-  const { array, path } = form.template[cell].position[form.local[cell]]!;
-  const way = [form.instanceMap[cell][array]];
+  const { start, path } = form.template[cell].position[form.local[cell]]!;
+  const way = [form.instanceMap[cell][start]];
   for (const step of path) {
     const next = readNext(form, way[way.length - 1], step);
     if (next === undefined) break;

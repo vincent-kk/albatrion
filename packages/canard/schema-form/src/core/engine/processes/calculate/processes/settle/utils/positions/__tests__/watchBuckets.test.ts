@@ -89,6 +89,43 @@ it.each([false, true])(
   },
 );
 
+it('watches a position when a second declaration supplies the list', () => {
+  const number = { type: 'number' } as const;
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        on: number,
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            allOf: [
+              {
+                controls: { active: '/on === 1' },
+                properties: {
+                  r: { type: 'object', properties: { x: number } },
+                },
+              },
+              {
+                controls: { active: '/on === 2' },
+                properties: { r: { type: 'array', items: number } },
+              },
+            ],
+          },
+        },
+        d: { ...number, controls: { derived: '/rows/0/r/0 + 1' } },
+      },
+    },
+    defaultValue: { on: 2, rows: [{ r: [3] }] },
+  });
+  expect(root.find('/d')!.value).toBe(4);
+  const r = root.find('/rows/0/r');
+  if (!r || !isArrayNode(r)) throw new Error('Expected a list');
+  r.insert(0, 6);
+  expect(root.find('/d')!.value).toBe(7);
+});
+
 it('restores the one former bucket when readers both enter and leave the row', () => {
   const num = { type: 'number' } as const;
   const r = {

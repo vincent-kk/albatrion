@@ -219,6 +219,74 @@ it('reads a whole object and a list from the actual parent after a property repe
   expect(listReaderDifferences(state, readInstanceTree(state))).toEqual([]);
 });
 
+it('does not subscribe to a row for a numeric key in a recursive object', () => {
+  const { root, state } = observe(
+    () =>
+      nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: {
+            top: next,
+            d: { ...number, controls: { derived: '/top/next/0/f0 + 1' } },
+          },
+          $defs: {
+            node: {
+              type: ['object', 'null'],
+              properties: {
+                '0': { type: 'object', properties: { f0: number } },
+                next,
+              },
+            },
+          },
+        },
+        defaultValue: { top: { next: { '0': { f0: 1 }, next: null } } },
+      }) as FieldNode,
+  );
+  expect(root.find('/d')!.value).toBe(2);
+  root.find('/top/next/0/f0')!.setValue(7);
+  expect(root.find('/d')!.value).toBe(8);
+  expect(listReaderDifferences(state, readInstanceTree(state))).toEqual([]);
+  expect(state.watch.filter(Boolean)).toEqual([]);
+});
+
+it('moves a cell that climbs out of a property region and reenters its shell', () => {
+  const { root, state } = observe(
+    () =>
+      nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: { next },
+          $defs: {
+            node: {
+              type: ['object', 'null'],
+              properties: {
+                next,
+                r: { type: 'array', items: number },
+                d: { ...number, controls: { derived: '../../next/r/0 + 1' } },
+              },
+            },
+          },
+        },
+        defaultValue: {
+          next: { r: [1], next: { r: [4], next: { r: [5], next: null } } },
+        },
+      }) as FieldNode,
+  );
+  const r = root.find('/next/next/r');
+  const inner = root.find('/next/next/next/r');
+  if (!r || !isArrayNode(r) || !inner || !isArrayNode(inner))
+    throw new Error('Expected two lists');
+  const d = root.find('/next/next/d')!;
+  expect(d.value).toBe(5);
+  r.insert(0, 8);
+  expect(d.value).toBe(9);
+  inner.insert(0, 7);
+  expect(root.find('/next/next/next/d')!.value).toBe(8);
+  r.remove(0);
+  expect(d.value).toBe(5);
+  expect(listReaderDifferences(state, readInstanceTree(state))).toEqual([]);
+});
+
 it('distinguishes a trimmed null from a public null in a formula', () => {
   const { root } = openShell();
   root.find('/rows/0/next')!.setValue({ next: { r: [2, null], next: null } });

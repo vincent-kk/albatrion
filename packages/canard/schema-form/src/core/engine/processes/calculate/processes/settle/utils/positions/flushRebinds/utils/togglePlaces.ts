@@ -1,3 +1,4 @@
+import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { requireOutputs } from '../../../outputs/requireOutputs';
 import { hasReaders } from '../../../queue/hasReaders';
@@ -36,11 +37,21 @@ export function togglePlaces(
     const at = state.slot[places[index]];
     const isShared = index < others.length && state.slot[others[index]] === at;
     const step = path[index];
-    if (typeof step === 'number' && !isShared)
+    if (typeof step === 'number' && !isShared && hasList(state, places[index]))
       recordWatchChange(changes, at, step, cell, isOn);
     if (!readsOutputAt(index, places.length, address)) continue;
     if (isShared && readsOutputAt(index, others.length, address)) continue;
     if (isOn && hasReaders(state, cell)) requireOutputs(state, at);
     toggleReader(state, at, cell, isOn);
   }
+}
+
+/** A numeric key watches rows only where one of the declarations supplies a list. */
+function hasList(state: State, id: number): boolean {
+  return (
+    state.kind[id] === ARRAY ||
+    state.selectionAt[id]?.twins.some(
+      (local) => state.template[id].kind[local] === ARRAY,
+    ) === true
+  );
 }
