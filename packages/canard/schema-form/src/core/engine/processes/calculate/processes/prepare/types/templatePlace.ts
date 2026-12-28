@@ -80,6 +80,6 @@ export interface TemplatePlace
   readonly questions: readonly PlaceQuestion[];
   /** The root declarations of the template as this place brings them. */
   readonly sites: readonly RootSite[];
-  /** Which way each declaration has, for the rank of a handler below it. Present in a form with handlers. */
+  /** Which way each declaration has, for the rank of a handler below it. Present once the unit answered (`bindPlaceAnswers`). */
   chosenWays?: ChosenWays;
 }

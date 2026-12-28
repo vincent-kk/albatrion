@@ -18,7 +18,7 @@ export function bindPlaceAnswers(
   unit: CompileUnit,
   context: number,
 ): string | undefined {
-  const { compilation, graph, places = [] } = unit;
+  const { graph, places = [] } = unit;
   const bound: PlaceConditions[] = [];
   for (const place of places) {
     const asked = bindEach(
@@ -31,11 +31,9 @@ export function bindPlaceAnswers(
     const ways = bindEach(
       unit,
       place,
-      compilation.admission.hasInjection
-        ? place.sites.map(({ ways: each }) =>
-            each.length > 1 ? each.map(({ conditions }) => conditions) : [],
-          )
-        : [],
+      place.sites.map(({ ways: each }) =>
+        each.length > 1 ? each.map(({ conditions }) => conditions) : [],
+      ),
       context,
     );
     if (typeof ways === 'string') return ways;
@@ -54,7 +52,6 @@ export function bindPlaceAnswers(
       answersAt.set(id, byPosition);
       byPosition[position ?? 0] = answers;
     }
-    if (!compilation.admission.hasInjection) return;
     const roots = sites.flatMap(({ ways }) => ways.map(({ root }) => root));
     const pairs = bindPlaceOrder(unit, roots)?.pairs ?? [];
     place.chosenWays = { conditions, pairs };
@@ -66,7 +63,7 @@ export function bindPlaceAnswers(
 interface PlaceConditions {
   /** By question and list. */
   readonly asked: readonly GateCoordinate[][][];
-  /** By root declaration and way, in a form with handlers; empty for a declaration with one way. */
+  /** By root declaration and way; empty for a declaration with one way. */
   readonly ways: readonly GateCoordinate[][][];
 }
 
