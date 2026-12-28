@@ -29,10 +29,7 @@ export function noteUnseen(
       return;
     }
     unseen.set(at, new Set([child]));
-    if (
-      state.kind[at] === ARRAY &&
-      state.template[at].injectionReach?.has(state.local[at])
-    )
+    if (state.template[at].hidingLists?.has(state.local[at]))
       injections.trimmedLists.add(at);
     child = at;
     at = state.parent[at];

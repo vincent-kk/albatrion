@@ -93,11 +93,8 @@ export interface GraphAdmission<T> {
   omitEmpty?: Map<number, boolean>;
   /** Coordinates whose output, when it is an array, loses the empty positions at its end. */
   omitTrailingEmpty?: Set<number>;
-  /**
-   * Coordinates with handlers at or below their declared layout. Absent where no list of the form leaves its empty end out,
-   * because then only a change of its own value reaches a handler.
-   */
-  injectionReach?: Set<number>;
+  /** Lists that can leave out their empty end and have a handler on a row: what the end hides or shows wakes it. */
+  hidingLists?: Set<number>;
   /** The declarations of every field, for the handlers that read their schemas. Present in a form with a handler (`hasHandlers`). */
   injectionFacts?: ReadonlyMap<
     T,

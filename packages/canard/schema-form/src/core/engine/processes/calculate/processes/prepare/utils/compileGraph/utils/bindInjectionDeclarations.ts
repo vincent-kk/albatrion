@@ -6,13 +6,13 @@ import type { FieldFacts } from '../../../../../structures/graph/types/compiledG
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import { collectTemplates } from '../../collectTemplates';
-import { markInjectionReach } from './markInjectionReach';
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { climbRank } from '../../../../../structures/graph/utils/ranks/climbRank';
 import { type CompiledRankScope, bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
+import { markHidingLists } from './bindInjectionDeclarations/markHidingLists';
 import { readUse } from './bindInjectionDeclarations/readUse';
 
 /**
@@ -62,7 +62,7 @@ export function bindInjectionDeclarations(
         input.orderHandlerNames(fields[local].selections);
       if (order) (graph.handlerOrder ??= new Map()).set(local, order);
     }
-  markInjectionReach(facts.keys());
+  for (const graph of facts.keys()) markHidingLists(graph);
 }
 
 /** Gather what the ranks of the form are followed with. */
