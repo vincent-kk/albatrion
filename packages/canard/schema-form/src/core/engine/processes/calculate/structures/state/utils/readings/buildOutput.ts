@@ -7,6 +7,7 @@ import type { FormReading } from '../../types/formReading';
 import { excludesContainer } from './excludesContainer';
 import { hasNullContainerSource } from './hasNullContainerSource';
 import { lacksOwnReading } from './lacksOwnReading';
+import { ownsName } from './ownsName';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
@@ -67,7 +68,7 @@ export function buildOutput(
     else if (
       reserve &&
       !hasOwnProperty(out, key) &&
-      !extras?.some(([name]) => name === key)
+      !ownsName(state, id, key)
     )
       reserveOutputKey(state, id, child, out, key);
   }

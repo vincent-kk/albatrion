@@ -1,6 +1,8 @@
 // Scenarios for tools/benchmarks/call-counts/growth.mts. n is the number of unrelated fields or rows.
 // `touches: 'constant'` changes a fixed number of fields whatever n is, so no function may do work that grows with n.
 // `touches: 'n'` loads or moves n of them, so work may grow as fast as sorting them (n log n) but not faster.
+import assert from 'node:assert/strict';
+
 export interface GrowthScenario {
   touches: 'constant' | 'n';
   schema(n: number): unknown;
@@ -115,6 +117,10 @@ const movingChildren = (touches: GrowthScenario['touches']): GrowthScenario => (
   },
 });
 
+/** An object with n declared names that have no value, one that has, and n names of its own. */
+const absentNames = (n: number, beside: object = {}) => ({ type: 'object', properties: { box: flat(n, { x: num }), ...beside } });
+const extras = (n: number) => ({ box: { x: 1, ...keyed(n, (i) => i, 'e') } });
+
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
@@ -137,6 +143,10 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'watch-reads-undeclared-name': { touches: 'constant', schema: (n) => flat(n, { d: { ...num, controls: { watch: '../m' } } }), value: (n) => ({ ...keyed(n, (i) => i), m: 1 }), input: (root, _, merge) => (i) => root.setValue({ m: 1e6 + i }, merge) },
   'extra-key-beside-key-readers': { touches: 'constant', schema: keyReaders, value: (n) => keyed(n, (i) => i, 'm'), input: mergeOne('m0') },
   'merge-one-extra-key-beside-extras': { touches: 'constant', schema: () => flat(1), value: (n) => ({ f0: 1, ...keyed(n, (i) => i, 'e') }), input: mergeOne('e0') },
+  'extra-key-beside-absent-names': { touches: 'n', schema: absentNames, value: extras, input: (root, _, merge) => (i) => root.setValue({ box: { e0: 1e6 + i } }, merge) },
+  'extra-key-beside-absent-names-a-formula-reads': { touches: 'n', schema: (n) => absentNames(n, { d: formula('Object.keys(../box || {}).length + (../box).e0') }), value: extras, input: (root, _, merge) => (i) => root.setValue({ box: { e0: 1e6 + i } }, merge) },
+  'first-reader-of-absent-names-beside-extras': { touches: 'n', schema: (n) => absentNames(n, { rows: { type: 'array', items: { type: 'object', properties: { d: formula('Object.keys(/box || {}).length') } } } }), value: extras, input: (root) => { const rows = root.find('/rows'); return (i) => (i % 2 ? rows.remove(0) : rows.push({})); } },
+  'absent-names-beside-extras-after-a-stopped-input': { touches: 'n', schema: (n) => ({ type: 'object', properties: { on: num, box: flat(n, { x: num, a: formula('/on * (../a + 1)') }), d: formula('(../box || {}).x + 1') } }), value: (n) => ({ on: 0, box: { ...extras(n).box, a: 0 } }), input: (root) => (i) => { assert.throws(() => root.find('/on').setValue(1)); root.find('/box/x').setValue(1e6 + i); } },
   'merge-one-key-beside-rows': { touches: 'constant', schema: () => ({ type: 'object', properties: { x: num, rows: { type: 'array', items: row } } }), value: (n) => ({ x: 1, rows: Array.from({ length: n }, (_, i) => ({ a: i })) }), input: mergeOne('x') },
   'formula-reads-wide-object': { touches: 'constant', schema: (n) => ({ type: 'object', properties: { o: flat(n), d: formula('Object.keys(../o || {}).length + (../o).f0') } }), value: (n) => ({ o: keyed(n, (i) => i) }), input: write(() => '/o/f0', (i) => 1e6 + i) },
   'formula-chain': { touches: 'n', schema: (n) => formulas(n, (i) => `../d${i - 1} + 1`), value: () => ({ d0: 1 }), input: write(() => '/d0', (i) => 1e6 + i) },

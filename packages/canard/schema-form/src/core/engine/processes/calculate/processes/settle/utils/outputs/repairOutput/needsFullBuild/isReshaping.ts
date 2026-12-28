@@ -7,6 +7,7 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Twin } from '../../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../../structures/state/types/state';
+import { ownsName } from '../../../../../../structures/state/utils/readings/ownsName';
 
 /**
  * Tell whether a changed occurrence has lost the place a kept twin reserves for it.
@@ -35,10 +36,6 @@ export function isReshaping(
     );
   const key = state.template[child].key[state.local[child]];
   // The object itself holds the value at the address of a hidden field.
-  if (
-    !state.live[child] &&
-    state.extrasList[state.slot[container]]?.some(([name]) => name === key)
-  )
-    return true;
+  if (!state.live[child] && ownsName(state, container, key)) return true;
   return !hasOwnProperty(twin, key);
 }

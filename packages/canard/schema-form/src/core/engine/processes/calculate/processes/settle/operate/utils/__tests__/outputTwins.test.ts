@@ -1,5 +1,5 @@
 import type { BlueprintSchema } from '../../../../../../../structures/blueprint';
-// After the mount and after every drawn operation, on a plain form and two forms with arrays, the solved output of each
+// After the mount and after every drawn operation, on a plain form, a form that hides names and two forms with arrays, the solved output of each
 // live container equals what `buildOutput` makes of the current state. Its twin, where it keeps one, equals that too and
 // is not the published object.
 import assert from 'node:assert/strict';
@@ -48,6 +48,23 @@ const VISIBLE_ITEMS_SCHEMA = {
   properties: {
     n: { type: 'number', default: 1 },
     list: { type: 'array', items: { type: 'object', properties: { x: { type: 'number' }, y: { type: 'string', controls: { visible: '(../x ?? 0) > 1' } }, o: { type: 'object', properties: { p: { type: 'string' } } } } } },
+  },
+};
+/** Fields a condition hides, whose names the objects then hold themselves, beside a name every object inherits. */
+const HIDDEN_NAMES_SCHEMA = {
+  type: 'object',
+  properties: {
+    on: { type: 'number', default: 2 },
+    constructor: { type: 'number' },
+    a: { type: 'number', controls: { active: '../on === 2' } },
+    o: {
+      type: 'object',
+      properties: {
+        toString: { type: 'number' },
+        x: { type: 'number', controls: { active: '/on === 2' } },
+        p: { type: 'string' },
+      },
+    },
   },
 };
 const VALUES: readonly unknown[] = [undefined, 0, 2, 3, '', 'x', null, true, { a: 2 }, { a: 4, sub: [1, 2] }, { z: 1 }, { x: 3, y: 'v' }, { p: 'q', w: 1 }, [1], new Date(0)];
@@ -136,6 +153,7 @@ function expectReservedPlaces(state: State, object: number, twin: object, when: 
 const FORMS: [string, BlueprintSchema, unknown][] = [
   ['plain', PLAIN_SCHEMA, { a: 2, c: 'x', d: { f: 1, zz: 2 }, g: { h: { i: 'v' } } }],
   ['arrays', ARRAY_SCHEMA, { rows: [{ a: 1 }, { sub: [1] }], tags: ['x', 1] }],
+  ['hidden names', HIDDEN_NAMES_SCHEMA, { on: 0, a: 1, o: { x: 1, p: 'v', w: 1 } }],
   ['visible items', VISIBLE_ITEMS_SCHEMA, { list: [{ x: 2, y: 'a', o: { p: 'b' } }, { x: 0 }] }],
 ];
 const SEEDS = 4;
