@@ -17,13 +17,13 @@ import type { FormReading } from '../../types/formReading';
 export function readOccurrenceBinding(
   state: FormReading,
   map: readonly number[],
-  { host, read, cells }: RecursiveRead,
+  { host, read, cellsByOrigin }: RecursiveRead,
 ): { target?: number; anchor: number } {
   let at = READ_INPUT_FROM_ROOT_KEY in read ? 0 : map[host];
   if (READ_INPUT_CLIMB_STEPS_KEY in read)
     for (let left = read.climbSteps; left > 0 && state.parent[at] >= 0; left--)
       at = state.parent[at];
-  const cell = cells?.get(state.template[at])?.get(state.local[at]);
+  const cell = cellsByOrigin?.get(state.template[at])?.get(state.local[at]);
   if (cell !== undefined) {
     const target = state.instanceMap[at][cell];
     return { target, anchor: target };

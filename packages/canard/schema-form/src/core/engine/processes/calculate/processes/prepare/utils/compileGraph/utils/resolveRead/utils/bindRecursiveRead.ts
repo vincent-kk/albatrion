@@ -14,10 +14,10 @@ export function bindRecursiveRead(
 ): number {
   const { graph } = unit;
   const index = graph.externals.push(-1) - 1;
-  const cells = resolveRelativeCells(unit, binding);
+  const cellsByOrigin = resolveRelativeCells(unit, binding);
   (graph.recursiveReads ??= new Map()).set(
     index,
-    cells ? { ...binding, cells } : binding,
+    cellsByOrigin ? { ...binding, cellsByOrigin } : binding,
   );
   return -index - 2;
 }

@@ -1,5 +1,6 @@
 import { ARRAY } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
+import { readAddressStep } from './readAddressStep';
 
 /**
  * Validate a read through a shell using the authored regions, without allocating any occurrences.
@@ -20,13 +21,8 @@ export function hasDeclaredPath(
       at = 0;
     }
     if (template.kind[at] === ARRAY) {
-      const position = Number(step);
-      if (
-        !Number.isSafeInteger(position) ||
-        position < 0 ||
-        String(position) !== String(step)
-      )
-        return false;
+      const position = readAddressStep(step);
+      if (typeof position !== 'number') return false;
       const item = template.prefix[at]?.[position] ?? template.template[at];
       if (!item) return false;
       template = item;

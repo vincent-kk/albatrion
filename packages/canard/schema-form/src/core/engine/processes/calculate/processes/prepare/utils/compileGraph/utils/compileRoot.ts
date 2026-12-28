@@ -53,7 +53,12 @@ export function compileRoot(
     array: -1,
     sites: new Map(),
     holders: [],
-    cells: new Map(),
+    compilation: {
+      get root() {
+        return root;
+      },
+      cellsByAddress: new Map(),
+    },
   };
   const units = [root];
   const pending: PendingArray[] = [];

@@ -8,5 +8,5 @@ export interface RecursiveRead {
   /** Relative or root-addressed argument to rebind. */
   readonly read: Exclude<ReadInput, { readonly context: true }>;
   /** Cell for each possible start of a relative descent, by the actual ancestor's graph and coordinate. */
-  readonly cells?: ReadonlyMap<Graph, ReadonlyMap<number, number>>;
+  readonly cellsByOrigin?: ReadonlyMap<Graph, ReadonlyMap<number, number>>;
 }

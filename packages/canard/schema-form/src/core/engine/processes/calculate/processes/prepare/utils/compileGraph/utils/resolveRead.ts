@@ -44,7 +44,7 @@ export function resolveRead(
   let owner = unit;
   const isAbsolute = READ_INPUT_CONTEXT_KEY in read || READ_INPUT_FROM_ROOT_KEY in read;
   if (isAbsolute) {
-    while (owner.parent) owner = owner.parent;
+    owner = unit.compilation.root;
     at = READ_INPUT_CONTEXT_KEY in read ? contextSlot : 0;
   }
   if (READ_INPUT_CONTEXT_KEY in read)
@@ -69,7 +69,7 @@ export function resolveRead(
     const [parent, child] = readLayoutStep(owner.graph, at, step);
     if (throughShell || (parent >= 0 && owner.graph.kind[parent] === ARRAY)) {
       const cell = resolvePosition(
-        owner,
+        unit.compilation,
         owner.graph,
         throughShell ? at : parent,
         steps.slice(stepIndex),
