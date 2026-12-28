@@ -43,7 +43,11 @@ export function relive(
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
-  if (isOpened) extendSnapshot(state, state.instanceMap[id], 1);
+  if (isOpened) {
+    extendSnapshot(state, state.instanceMap[id], 1);
+    // As a new row does: the step goes on until the conditions of its fields are decided.
+    state.work.layoutQueue.add(id);
+  }
   if (
     state.kind[id] === ARRAY &&
     (on !== state.live[id] || state.work.overlong.has(id))

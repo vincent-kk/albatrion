@@ -26,8 +26,8 @@ export function applyLayout(
   const step: LayoutStep = { isInput, flips: [] };
   for (;;) {
     layoutQueue.takeByDepth(state, relive, step);
-    if (layoutQueue.size === 0 && state.work.heap.size === 0) break;
-    // A list that shows can bring rows no condition has seen, and a region that opens can queue decisions without a row.
+    if (layoutQueue.size === 0) break;
+    // A list that shows can bring rows no condition has seen, and so can a recursive property that opens bring fields.
     // They are decided by the same snapshot, in the same step.
     evaluateStructure(state);
     all.push(...storeSelections(state));
