@@ -20,8 +20,7 @@ import { addOccurrence } from '../addOccurrence';
 import { bindExpression } from '../bindExpression';
 import { resolveArgument } from '../resolveArgument';
 import { bindSelectionGate } from './bindSelectionGate';
-
-const flagsByName = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
+import { FLAG_NAMES } from '../readFlagExpression';
 
 /**
  * Bind the contribution's conditions, formula and flags in its template.
@@ -62,7 +61,7 @@ export function bindSelectionContribution(
     bindControl(unit, field, input.derived.expression, context);
   if (typeof derived === 'string') return derived;
   const flags: number[] = [];
-  for (const name of flagsByName) {
+  for (const name of FLAG_NAMES) {
     const expression = input.flags?.[name];
     if (!isFlagExpression(expression)) continue;
     const flag = addOccurrence(

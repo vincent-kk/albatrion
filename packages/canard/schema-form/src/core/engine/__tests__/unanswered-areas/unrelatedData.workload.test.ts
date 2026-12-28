@@ -12,7 +12,7 @@ import { omitUnrelated } from './fixtures/unrelatedData';
  * how to compile from whether any field of the form has a condition, and the added fields have some. Step 02 ends that.
  */
 const REFUSED = {
-  'opens | ref': 209,
+  'opens | ref': 200,
   'opens | controls.inject': 35,
 };
 
@@ -45,5 +45,5 @@ it('compares every form once and leaves out only what is listed', () => {
   expect(judged).toEqual(names);
   expect(failed).toEqual({});
   expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(4340);
+  expect(distinct.size).toBe(4402);
 });

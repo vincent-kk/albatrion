@@ -27,3 +27,6 @@ export const SELECTION = 8;
 
 /** What a condition reads at a name no declaration offers: a key some object holds for itself; not a field. */
 export const KEY = 9;
+
+/** An immutable missing value for a relative read above the root. */
+export const ABSENT = 10;

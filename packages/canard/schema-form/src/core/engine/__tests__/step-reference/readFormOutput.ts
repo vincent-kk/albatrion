@@ -10,6 +10,7 @@ import type { Value } from './types';
  * @returns The value consumers see at the path, or undefined when absent.
  */
 export function readFormOutput(output: Value, path: string): Value {
+  if (path === '..') return undefined;
   if (path === '') return output;
   return isRecord(output) || Array.isArray(output)
     ? getValue(output, path)

@@ -35,6 +35,34 @@ it('uses the target input type with the placeholder supplied beside the referenc
   expect(view.getByTestId('target').getAttribute('placeholder')).toBe('from the use');
 });
 
+it('uses the nested reference at the outer use to choose the input', () => {
+  const view = render(
+    <Form
+      jsonSchema={{
+        type: 'object',
+        $defs: {
+          h: {
+            type: 'object',
+            properties: {
+              f: {
+                type: 'string',
+                presentation: { inputType: 'other', FieldInputProps: { placeholder: 'inherited' } },
+              },
+            },
+          },
+          d: { type: 'string', presentation: { inputType: 'target' } },
+        },
+        properties: {
+          o: { $ref: '#/$defs/h', properties: { f: { $ref: '#/$defs/d' } } },
+        },
+      }}
+      defaultValue={{ o: { f: 'value' } }}
+      fieldInputDefinitions={[{ test: { inputType: 'target' }, Component: TargetInput }]}
+    />,
+  );
+  expect(view.getByTestId('target').getAttribute('placeholder')).toBe('inherited');
+});
+
 it('keeps the selected input when a piece changes only its props and then leaves', () => {
   const ref = createRef<FormHandle>();
   const view = render(

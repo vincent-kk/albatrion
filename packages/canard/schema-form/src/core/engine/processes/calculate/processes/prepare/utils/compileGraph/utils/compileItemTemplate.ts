@@ -30,7 +30,7 @@ export function compileItemTemplate(
     })
   )
     return 'derivedItemRoot';
-  const itemKey = unit.ungatedReferences
+  const itemKey = unit.compilation.admission?.recursiveProperties
     ? readBindingKey(candidates)
     : undefined;
   const recursive = itemKey && readAncestorTemplate(unit, itemKey);
@@ -46,9 +46,6 @@ export function compileItemTemplate(
     itemKey,
     directGates: unit.directGates,
     compareContributions: unit.compareContributions,
-    fixedInjections: unit.fixedInjections,
-    ungatedReferences: unit.ungatedReferences,
-    recursiveProperties: unit.recursiveProperties,
     graph,
     drafts: [],
     parent: unit,

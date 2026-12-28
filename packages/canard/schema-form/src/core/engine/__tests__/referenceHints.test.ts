@@ -119,6 +119,16 @@ it('resolves every key across a chain without forwarding discarded nested props'
   });
 });
 
+it('starts a new presentation after a non-object replaces a merged group', () => {
+  const target = { presentation: { inputType: 'target' } };
+  const local = {
+    presentation: { required: true },
+    allOf: [{ presentation: null }, { presentation: { controlled: true } }],
+  };
+  for (const node of mount(target, local))
+    expect(node.jsonSchema).toHaveProperty('presentation', { controlled: true });
+});
+
 it('keeps a presentation through an undefined setting on either side', () => {
   const given = { presentation: { inputType: 'given' } };
   const absent = { presentation: undefined };

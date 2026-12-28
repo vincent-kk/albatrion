@@ -3,6 +3,8 @@ import type { Graph } from './graph';
 
 /** An authored argument whose binding traverses a recursive region. */
 export interface RecursiveRead {
+  /** Local coordinate with no supplier when the actual occurrence has too few ancestors. */
+  readonly absent: number;
   /** Formula host in this compiled template. */
   readonly host: number;
   /** Relative or root-addressed argument to rebind. */
