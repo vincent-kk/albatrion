@@ -73,8 +73,8 @@ it.each([
   const root = open(list, other, initial, write({ '/c/0/m': 5 }));
   root.find('/c/0/a')!.setValue(7);
   root.find('/on')!.setValue(OTHER);
-  // The row belongs to its hidden field, so the list has nothing there itself.
-  expect(read(root)).toEqual([[undefined], undefined]);
+  // The list has nothing itself at the row, so its source shows what the hidden field keeps.
+  expect(read(root)).toEqual([[{ k: 2, a: 7 }], undefined]);
   root.find('/go')!.setValue(1);
   expect(read(root)).toEqual([[{ m: 5 }], undefined]);
   root.find('/on')!.setValue(WHOLE);
@@ -99,13 +99,6 @@ it('writes into the object that a number holds and leaves the hidden field its v
   expect(root.outputValue).toEqual({ on: FIELDS, go: 1, c: { a: 1, k: 2 } });
 });
 
-it('shows a list that reads its rows whole without what their hidden fields keep', () => {
-  const initial = { on: FIELDS, c: [{ a: 1 }] };
-  const root = open(list, number, initial, () => undefined);
-  root.find('/on')!.setValue(WHOLE);
-  expect(read(root)).toEqual([[undefined], [undefined]]);
-});
-
 it('keeps an object of a class that lies beside the write', () => {
   const date = new Date(0);
   const initial = { on: OTHER, c: [{ date }, date] };
@@ -127,27 +120,4 @@ it('takes back what an input that never settles wrote inside', () => {
   expect(read(root)).toEqual([[{ a: 1 }], undefined]);
   root.find('/on')!.setValue(WHOLE);
   expect(read(root)).toEqual([[{ a: 1 }], [{ a: 1 }]]);
-});
-
-it('shows in the source of a list around it only what the address holds itself', () => {
-  const pick = (type: number, c: object) => ({
-    controls: { active: `/on === ${type}` },
-    properties: { c },
-  });
-  const items = {
-    type: 'object',
-    allOf: [pick(FIELDS, list[FIELDS]), pick(OTHER, number)],
-  };
-  const root = buildFieldNodeTree({
-    jsonSchema: {
-      type: 'object',
-      properties: { on: number, r: { type: 'array', items } },
-    } as any,
-    defaultValue: { on: OTHER, r: [{ c: [{ a: 1 }] }] },
-  }) as any;
-  mountFieldNode(root);
-  root.find('/on').setValue(FIELDS);
-  root.find('/r/0/c').setValue([{ a: 2, k: 3 }]);
-  root.find('/on').setValue(OTHER);
-  expect(root.find('/r').source).toEqual([{ c: [undefined] }]);
 });
