@@ -1,10 +1,12 @@
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { describeGate } from '../gates/describeGate';
+import { describeInputOrder } from './getTemplateKey/describeInputOrder';
 import { resolveReference } from './resolveReference';
 
 /**
- * Identify a template by its authored inputs, relative gates and admission scopes.
+ * Identify a template by everything a decision inside it reads: its authored inputs, relative gates and admission scopes,
+ * and how the inputs stand to each other. Two uses with one key come out the same.
  * @param context - Root reference resolver.
  * @param inputs - Ordered schema contributions, including all gate occurrences.
  * @returns The sharing key and the shape signature used only to defer recursive edges.
@@ -23,15 +25,17 @@ export function getTemplateKey(
       ? [location, input.context, true]
       : [location, input.context];
   });
+  const authored = JSON.stringify(
+    inputs.map(({ gates, isDeclaredInFragment }, index) => {
+      const described = gates.map(describeGate);
+      return isDeclaredInFragment
+        ? [locations[index], described, true]
+        : [locations[index], described];
+    }),
+  );
+  const order = describeInputOrder(inputs);
   return {
-    key: JSON.stringify(
-      inputs.map(({ gates, isDeclaredInFragment }, index) => {
-        const described = gates.map(describeGate);
-        return isDeclaredInFragment
-          ? [locations[index], described, true]
-          : [locations[index], described];
-      }),
-    ),
+    key: order ? authored + JSON.stringify(order) : authored,
     shape: JSON.stringify(
       [...new Set(locations.map((input) => JSON.stringify(input)))].sort(),
     ),
