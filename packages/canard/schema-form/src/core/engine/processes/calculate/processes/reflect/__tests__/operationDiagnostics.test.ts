@@ -24,7 +24,7 @@ const createDiagnosticsTree = () => {
         controls: {
           visible: '@.permit(../input)',
           inject: (value: unknown) =>
-            value === 'inject' ? { '../missing': 1 } : {},
+            value === 'inject' ? { '../missing/@': 1 } : {},
         },
       },
     },

@@ -1,5 +1,4 @@
 import type { OccurrenceRef } from '../../../../../structures/contract/types/calculator';
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import { patchChildRefs } from '../../../utils/lifetimes/patchChildRefs';
@@ -14,7 +13,7 @@ import { readChildren } from '../../../utils/lifetimes/readChildren';
  * @returns The frozen list of its live child references.
  */
 export function readLiveChildren(engineState: EngineState, state: State, id: number, previous: readonly OccurrenceRef[] | null | undefined): readonly OccurrenceRef[] {
-  if (previous && !state.injections?.regions?.has(id) && (state.kind[id] !== ARRAY || state.itemsAt[id] !== state.operation)) {
+  if (previous && !state.injections?.regions?.has(id) && state.itemsAt[id] !== state.operation) {
     const places = engineState.childLayouts?.get(id);
     return places ? patchChildRefs(engineState, state, id, previous, places) : previous;
   }

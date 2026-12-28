@@ -1,3 +1,4 @@
+import { hasHandlers } from '../../../../../structures/graph/utils/hasHandlers';
 import type { State } from '../../../../../structures/state/types/state';
 
 /**
@@ -11,10 +12,11 @@ export function beginOperation(state: State): void {
   state.observation++;
   // A rollback puts sources back without a mark.
   state.containerRevision++;
-  if (state.graph.injectionFacts || state.graph.hasRecursiveLayout) {
+  const isObserved = hasHandlers(state.graph);
+  if (isObserved || state.graph.hasRecursiveLayout) {
     state.injections = {
       regions: undefined,
-      dirty: new Set(),
+      dirty: isObserved ? new Set() : undefined,
       output: new Map(),
       arrays: new Set(),
       applied: [],

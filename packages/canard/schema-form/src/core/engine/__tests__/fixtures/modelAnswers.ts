@@ -34,6 +34,12 @@ export interface ModelAnswer {
    */
   readonly discarded?: readonly number[];
   /**
+   * The inputs after which the form reports a handler's write to a position no list has, the load being 0. The model
+   * answers values only, so the generator of the form tells this by folding the entries over plain data; a form without
+   * the list is compared by its values alone.
+   */
+  readonly missing?: readonly number[];
+  /**
    * Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. An empty
    * `when` stands for a value that is no number.
    */

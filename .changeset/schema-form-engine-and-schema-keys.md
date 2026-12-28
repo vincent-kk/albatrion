@@ -82,3 +82,27 @@ const totalWithBothWatches = {
 ```
 
 A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change.
+
+Breaking change: a `controls.inject` handler that writes to a list position that does not exist now fails with `FormErrorCode.InjectTargetMissing`; 0.x ignored the entry without a word. `setValue` throws the error after the input was applied; at the mount the form still appears, `onError` receives the error once and the browser reports it as uncaught. Only that value is dropped: the input and the other entries of the same return stay, and objects or lists on the way to the position are created empty. A step below a virtual group and an operator such as `@` fail the same way. Give the whole list; a later entry of the same return can write into its rows. At the mount a loaded list keeps its rows and its length, whatever the handler returns.
+
+Before, with one row in `rows`:
+
+```ts
+injectTo: (name) => ({ '/rows/1/name': name }), // ignored
+```
+
+After:
+
+```ts
+controls: {
+  // The handler also runs at the mount, when the source can be empty.
+  inject: (name) =>
+    name === undefined
+      ? {}
+      : { '/rows': [{ name: 'first' }, {}], '/rows/1/name': name },
+},
+```
+
+A handler that writes to a name the schema does not declare now keeps the value as an extra key of the parent object, as the initial data does, where 0.x ignored it. Return only names you want in the submitted value.
+
+A `controls.inject` handler that opens a nullable object which refers to itself fails with `FormErrorCode.BudgetExceeded`, also when the value ends in `null`: `{ '/x': { v: 1, next: null } }`, where `next` is declared like `x`. The input is discarded. Refer to the object through a list, or write the value with `setValue`; both settle.
