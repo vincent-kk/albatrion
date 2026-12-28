@@ -21,7 +21,7 @@ import { mergeEffectiveSchema } from './mergeEffectiveSchema';
  * @param node - The field's template.
  * @param isAtomic - The blueprint's renderer atomic-value predicate.
  * @param selected - The field's own selected declarations in total order, without controls other fields address to it.
- * @param isConstant - Whether `selected` is every declaration of a field without gates.
+ * @param isConstant - Whether every contribution applies without a runtime gate.
  * @returns The merge with the facts `retypeSchema` and the behavior row read.
  */
 export function mergeSelectedSchema(
@@ -32,8 +32,10 @@ export function mergeSelectedSchema(
 ): SelectedSchema {
   const facets = selectFacetDeclarations(selected);
   const typed = facets.find(({ ownTypes }) => ownTypes !== undefined);
+  // Even a gate compiled away as true is still a gate to the static merge.
+  const useStatic = isConstant && selected.every(({ gates }) => gates.length === 0);
   return {
-    merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, isConstant ? undefined : facets),
+    merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, useStatic ? undefined : facets),
     hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     // With no selected kind the row comes from the whole address, including ungated alternatives.
     inferredOnly: !(typed ? facets : node.declarations).some(({ schema }) => typeof schema === 'object' && schema.type !== undefined),
