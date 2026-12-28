@@ -123,7 +123,7 @@ describe('round 19 untyped host inference', () => {
   });
 
   it.each([
-    [{ const: 'cat' }, 'string', 'string', false],
+    [{ const: 'cat' }, 'string', 'string', true],
     [{ enum: [1, 2, null] }, 'number', 'number', true],
     [{ const: null }, 'null', 'null', true],
   ] as const)(

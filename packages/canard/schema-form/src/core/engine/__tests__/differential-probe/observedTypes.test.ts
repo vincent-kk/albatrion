@@ -47,7 +47,8 @@ it('reads accepted types independently of the callback schema encoding', () => {
   try {
     const paths = readPaths(engine.root);
     const reference = step(schema, undefined, load).readings;
-    expect(paths.get('/x')?.types).toStrictEqual(['number']);
+    // Only a written type excludes null. The historical step infers a restriction from enum.
+    expect(paths.get('/x')?.types).toStrictEqual(['number', 'null']);
     expect(reference.get('/x')?.types).toStrictEqual(['number']);
     expect(paths.get('/i')?.types).toStrictEqual(['integer', 'null']);
     expect(reference.get('/i')?.types).toStrictEqual(['integer', 'null']);
