@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for additionalItems fragment 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for additionalItems fragment 1`] = `
 [
   {
     "flags": [
@@ -13,25 +13,25 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       [
         "/list",
         false,
-        false,
+        true,
         true,
       ],
       [
         "/list/0",
         false,
-        true,
+        false,
         true,
       ],
       [
         "/list/1",
         false,
-        true,
+        false,
         true,
       ],
       [
         "/list/2",
         false,
-        true,
+        false,
         true,
       ],
     ],
@@ -46,7 +46,7 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for gated fragment 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for gated fragment 1`] = `
 [
   {
     "flags": [
@@ -79,7 +79,7 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       [
         "",
         false,
-        false,
+        true,
         true,
       ],
       [
@@ -91,7 +91,7 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       [
         "/t",
         false,
-        true,
+        false,
         true,
       ],
     ],
@@ -103,7 +103,7 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for items fragment 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for items fragment 1`] = `
 [
   {
     "flags": [
@@ -116,19 +116,19 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       [
         "/list",
         false,
-        false,
+        true,
         true,
       ],
       [
         "/list/0",
         false,
-        true,
+        false,
         true,
       ],
       [
         "/list/1",
         false,
-        true,
+        false,
         true,
       ],
     ],
@@ -142,14 +142,14 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for nested fragments 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for nested fragments 1`] = `
 [
   {
     "flags": [
       [
         "",
-        false,
-        false,
+        true,
+        true,
         true,
       ],
       [
@@ -160,8 +160,8 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       ],
       [
         "/a",
-        true,
-        true,
+        false,
+        false,
         true,
       ],
     ],
@@ -173,7 +173,7 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for prefixItems fragment 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for prefixItems fragment 1`] = `
 [
   {
     "flags": [
@@ -186,19 +186,19 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       [
         "/tuple",
         false,
-        false,
+        true,
         true,
       ],
       [
         "/tuple/0",
         false,
-        true,
+        false,
         true,
       ],
       [
         "/tuple/1",
         false,
-        true,
+        false,
         true,
       ],
     ],
@@ -212,14 +212,14 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for property named properties 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for property named properties 1`] = `
 [
   {
     "flags": [
       [
         "",
         false,
-        false,
+        true,
         true,
       ],
       [
@@ -230,13 +230,13 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       ],
       [
         "/properties",
-        false,
         true,
+        false,
         true,
       ],
       [
         "/properties/properties",
-        true,
+        false,
         false,
         true,
       ],
@@ -251,14 +251,14 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for sibling prefixes 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for sibling prefixes 1`] = `
 [
   {
     "flags": [
       [
         "",
-        false,
-        false,
+        true,
+        true,
         true,
       ],
       [
@@ -269,14 +269,14 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
       ],
       [
         "/t",
-        true,
+        false,
         false,
         true,
       ],
       [
         "/u",
         false,
-        true,
+        false,
         true,
       ],
     ],
@@ -289,7 +289,7 @@ exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the referen
 ]
 `;
 
-exports[`P-08 fragment ownership matches the pre-P-08 rescan > gives the reference layers for unselected child declaration and ordered field groups 1`] = `
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for unselected child declaration and ordered field groups 1`] = `
 [
   {
     "flags": [

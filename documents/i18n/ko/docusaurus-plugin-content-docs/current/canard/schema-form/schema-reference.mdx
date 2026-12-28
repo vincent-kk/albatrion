@@ -92,7 +92,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 노드 controls의 허용 키는 아래 12개입니다. `controls.fields[].controls`와 프래그먼트 controls는 아래 목록에서 `resetInteraction`까지의 처음 여덟 개 키만 받으며 `fields`, `inject`, `discriminator`, `watch`를 중첩하지 않습니다.
 
-조각이 자식을 선언해도 그 조각에 직접 쓴 `controls.default`와 `controls.derived`는 조각이 적용될 때 그 조각을 담은 필드에 적용합니다. 자식의 기본값은 `properties: { x: { type: 'number', default: 8 } }`처럼 자식에 적습니다. 같은 조각의 표준 `default`보다 `controls.default`가 우선합니다. `derived: ''`로 필드의 계산식을 끌 수 있습니다. 자식을 선언하지 않은 조각의 `visible`·`readOnly`·`disabled`는 불리언과 식 모두 그 필드에 적용합니다.
+조각은 그 자리에 있는 필드의 스키마를 구성합니다. `controls.active`는 조각을 언제 적용할지 정합니다. 자식을 선언한 조각에서도 나머지 제어는 조각을 담은 필드에 적용합니다. 예를 들어 `controls: { readOnly: true }`는 객체 전체를 읽기 전용으로 만듭니다. 자식 `x`만 잠그려면 `properties.x.controls`에 제어를 적으세요. 각 행을 잠그려면 조각에 `items: { type: 'number', controls: { readOnly: true } }`를 적으세요. 같은 조각의 표준 `default`보다 `controls.default`가 우선합니다. `derived: ''`로 필드의 계산식을 끌 수 있습니다.
 
 | 키 | 의미 |
 | --- | --- |

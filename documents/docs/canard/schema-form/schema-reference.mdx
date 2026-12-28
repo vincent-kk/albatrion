@@ -92,7 +92,7 @@ Persist `getValue()` when you need the form's output. It omits unread and inacti
 
 A node has the following 12 control keys. `controls.fields[].controls` and fragment controls accept only the first eight keys in the list below, ending with `resetInteraction`; they cannot nest `fields`, `inject`, `discriminator`, or `watch`.
 
-An applied fragment's `controls.default` and `controls.derived` belong to the field containing the fragment, even when that fragment declares children. To set a child's default, write it on the child, for example `properties: { x: { type: 'number', default: 8 } }`. Within that fragment `controls.default` wins over the standard `default`. Use `derived: ''` to turn off the field's formula. On a fragment without child declarations, boolean `visible`, `readOnly`, and `disabled` affect that field just like expressions.
+A fragment contributes to the schema of the field that contains it. Its `controls.active` determines when the fragment applies. Its other controls govern that field even when the fragment declares children. For example, `controls: { readOnly: true }` locks the object. To lock only its child `x`, write the control in `properties.x.controls`. To lock each row, use `items: { type: 'number', controls: { readOnly: true } }` in the fragment. Within a fragment, `controls.default` wins over `default`. Use `derived: ''` to turn off the field's formula.
 
 | Key | Meaning |
 | --- | --- |

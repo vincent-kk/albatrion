@@ -74,8 +74,7 @@ describe('active derive declarations', () => {
             required: ['enabled'],
           },
           then: {
-            controls: { resetInteraction: 'true' },
-            properties: { x: { type: 'string' } },
+            properties: { x: { type: 'string', controls: { resetInteraction: 'true' } } },
           },
         },
       },

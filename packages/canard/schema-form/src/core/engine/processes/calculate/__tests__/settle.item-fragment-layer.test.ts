@@ -133,6 +133,20 @@ describe('array item fragment layer', () => {
     ]);
   });
 
+  it('CONTROLS-077 items.controls.default fills each row only while the fragment applies', () => {
+    const schema = gatedList(
+      { items: { type: 'string' } },
+      { items: { type: 'string', controls: { default: 'd' } } },
+    );
+    const sources = [true, false].map((flag) => {
+      const { root } = createTestTree(schema);
+      loadFieldNodeAtMount(root, { flag, list: [undefined, undefined] });
+      const rows = root.__childrenByName__!.list!.__childrenByName__!;
+      return [rows[0].source, rows[1].source];
+    });
+    expect(sources).toEqual([['d', 'd'], [undefined, undefined]]);
+  });
+
   it('WRITE-032 items fragment keeps its items when it turns off', () => {
     const { root } = createTestTree(
       gatedList(

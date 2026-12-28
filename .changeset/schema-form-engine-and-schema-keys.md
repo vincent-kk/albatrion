@@ -7,7 +7,7 @@ Breaking change: 1.0.0 replaces the 0.x form engine and regroups the library's s
 Fields and rows whose kind comes from `properties`, `items`, `prefixItems`, `enum`, or `const` without an applicable `type` keep `null`. Validation reports any `enum` or `const` violation. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
 These inferred fields have `isNullable: true`, so an input whose `FieldInputTestObject` requires `nullable: false` no longer matches them.
 
-An applied fragment sets `controls.default` and `controls.derived` on the field that contains it. For a child default, write it on the child declaration in `properties`, `items`, or `prefixItems`. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off. On a fragment without child declarations, boolean `visible`, `readOnly`, and `disabled` apply to that field just like expressions.
+Controls on a fragment previously applied to the children it declared. They now apply to the field containing the fragment. For example, `controls: { readOnly: true }` on an object fragment locks the object. To lock only its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
 
 Move each key to its group:
 

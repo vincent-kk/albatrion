@@ -26,7 +26,7 @@
 
 ## 기능을 열 때 검사가 보지 못하는 것
 
-- `unsetValue`는 필드와 조각에서, `resetInteraction`은 조각에서 조용히 무시됩니다. 구현할 때까지 각 기능 이름으로 거부해야 합니다.
+- `unsetValue`는 필드와 조각에서, `resetInteraction`은 조각에서 조용히 무시됩니다. 구현할 때까지 각 기능 이름으로 거부해야 합니다. 두 제어 모두 조각을 담은 필드에 적용합니다. 객체의 조각에서 `unsetValue`가 실행되면 기본 선언의 필드까지 객체 전체를 비웁니다.
 - 공개 타입은 조각에 `watch`·`inject`·`fields`·`discriminator`를 허용하지만 엔진은 `UNKNOWN_GROUP_KEY`로 거부합니다. 허용 범위를 맞춥니다.
 
 02와 같습니다. [02로 넘어온 일](../02-gates-with-injection-and-recursion/CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)의 목록을 먼저 읽습니다. 객체 전체를 쓰는 계산식을 열 때 `grantEntries`의 순서를 지키는 시험이 여기에 들어 있습니다.

@@ -138,7 +138,7 @@ describe('settled controls', () => {
       },
       allOf: [
         {
-          controls: { visible: '../x' },
+          controls: { visible: './x' },
           properties: {
             child: { type: 'string' },
           },
@@ -149,13 +149,15 @@ describe('settled controls', () => {
       root,
       { x: false, unrelated: 'a', child: 'c' },
     );
-    expect(root.__childrenByName__?.child?.isVisible).toBe(false);
+    expect(root.isVisible).toBe(false);
+    expect(root.__childrenByName__?.child?.isVisible).toBe(true);
     writeFieldNode(
       root.__childrenByName__!.x,
       true,
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
+    expect(root.isVisible).toBe(true);
     expect(root.__childrenByName__?.child?.isVisible).toBe(true);
     writeFieldNode(
       root.__childrenByName__!.unrelated,
@@ -163,10 +165,11 @@ describe('settled controls', () => {
       FieldNodeWriteKind.CallerReplace,
       WriteOption.Overwrite,
     );
+    expect(root.isVisible).toBe(true);
     expect(root.__childrenByName__?.child?.isVisible).toBe(true);
   });
 
-  it('CONTROLS-042 fragment scope reaches only directly declared children', () => {
+  it('CONTROLS-042 fragment visibility belongs to its host', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -185,7 +188,8 @@ describe('settled controls', () => {
       root,
       { inside: 'i', outside: 'o' },
     );
-    expect(root.__childrenByName__?.inside?.isVisible).toBe(false);
+    expect(root.isVisible).toBe(false);
+    expect(root.__childrenByName__?.inside?.isVisible).toBe(true);
     expect(root.__childrenByName__?.outside?.isVisible).toBe(true);
   });
 

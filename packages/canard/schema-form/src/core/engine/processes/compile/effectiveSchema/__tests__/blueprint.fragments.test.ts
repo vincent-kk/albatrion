@@ -297,7 +297,7 @@ describe('blueprint fragment ownership and strategies', () => {
     ).toMatchObject({ kind: 'virtual', fields: ['a', 'b'] });
   });
 
-  it('publishes a fragment default on the host even beside an addressed flag', () => {
+  it('publishes a fragment default on the host beside its readOnly control', () => {
     const root = blueprint({
       type: 'object',
       allOf: [
