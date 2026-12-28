@@ -85,7 +85,7 @@ const LEFTOVERS: Record<
     'state.journalAt',
   ],
   'a changed child place': [
-    ({ childLayouts }) => void childLayouts!.set(1, new Set([2])),
+    ({ childLayouts }) => void childLayouts.set(1, new Set([2])),
     'engineState.childLayouts',
   ],
 };

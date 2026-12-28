@@ -49,10 +49,11 @@ export interface InputRecord {
   readonly work: SettlementWork;
   /** The position cells whose way has to be followed again: new ones, and those a list told of another row. The flush empties it. */
   readonly rebinds: Set<number>;
-  /** Fields whose liveness flipped. */
+  /**
+   * The fields and groups whose liveness the input changed, once each in the order of the first change: a field that
+   * appears stands after its parent. The lifetimes of the operation are settled from it (`collectGateLifetimes`).
+   */
   readonly flipped: number[];
-  /** The flipped fields once the operation has closed, an outer one first; undefined in a form whose layout is fixed. */
-  committedFlips: readonly number[] | undefined;
   /** Instances the operation retired, freed at its commit. */
   readonly retiredNow: [Graph, number][];
   /** Occurrences listed for the commit's rebuild and notification. */

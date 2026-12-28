@@ -32,7 +32,7 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
         for (const child of readChildren(state, layout)) markPath(state, child, work);
       }
   }
-  for (const id of state.committedFlips ?? []) markPath(state, id, work);
+  for (const id of state.flipped) markPath(state, id, work);
   for (const id of state.sourceTouched) markPath(state, id, work);
   for (const { ref } of scope.departures) markPath(state, engineState.idOf.get(ref)!, work);
   for (const { ref } of scope.relocations) {

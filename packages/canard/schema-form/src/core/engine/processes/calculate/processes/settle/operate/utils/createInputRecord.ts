@@ -29,7 +29,6 @@ export function createInputRecord({
     work: createSettlementWork(rank),
     rebinds: new Set(),
     flipped: [],
-    committedFlips: undefined,
     retiredNow: [],
     changed: [],
     repairedTwins: { twin: new Set(), solvedTwin: new Set() },

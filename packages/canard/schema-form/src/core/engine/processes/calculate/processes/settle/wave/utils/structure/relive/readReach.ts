@@ -3,7 +3,7 @@ import { measureReach } from '../measureReach';
 
 /**
  * Read how far the snapshot reaches below a container. A child past it appears with the next step. A list that showed
- * reaches the rows it had, any other value none. An object needs no value, so only a value that is no object holds its
+ * reaches the rows it had, any other value none. An object needs no value, so only a value that is no plain object holds its
  * fields back: a named field has the position -1.
  * @param state - The state in a layout step; keeps the answer for the other children.
  * @param id - The container, or a negative id above the root.

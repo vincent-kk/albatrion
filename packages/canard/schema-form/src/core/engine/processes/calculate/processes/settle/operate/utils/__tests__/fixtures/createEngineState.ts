@@ -23,7 +23,7 @@ export function compileForm(
  * @returns The engine state before the first operation.
  */
 export function createEngineState(compiled: CompiledGraph): EngineState {
-  const { contractGates, hasSourceDependentLayout } = compiled.graph;
+  const { contractGates } = compiled.graph;
   return {
     compiled,
     state: undefined,
@@ -35,8 +35,7 @@ export function createEngineState(compiled: CompiledGraph): EngineState {
     context: undefined,
     isSettling: false,
     interactions: new Map(),
-    childLayouts:
-      contractGates || hasSourceDependentLayout ? new Map() : undefined,
+    childLayouts: new Map(),
     inactive: contractGates
       ? { owners: new Map(), entriesByPath: new Map() }
       : undefined,

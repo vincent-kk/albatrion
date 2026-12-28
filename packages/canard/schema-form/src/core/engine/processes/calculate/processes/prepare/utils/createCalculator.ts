@@ -63,10 +63,7 @@ export function createCalculator(
     context: undefined,
     isSettling: false,
     interactions: new Map(),
-    childLayouts:
-      compiled.graph.contractGates || compiled.graph.hasSourceDependentLayout
-        ? new Map()
-        : undefined,
+    childLayouts: new Map(),
     inactive: compiled.graph.contractGates
       ? { owners: new Map(), entriesByPath: new Map() }
       : undefined,

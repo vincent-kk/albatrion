@@ -8,7 +8,7 @@ import {
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { isClosedRegion } from '../../../../../../structures/state/utils/address/isClosedRegion';
-import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { isMisfit } from '../../../../../../structures/state/utils/readings/isMisfit';
 import { isOwnValue } from '../../../../../../structures/state/utils/readings/isOwnValue';
@@ -45,7 +45,7 @@ export function collectMergeWrites(
   const own = isPlainObject(stored) ? stored : undefined;
   const isMissing =
     !own &&
-    (hasNullContainerSource(state, id) ||
+    (closesFields(state, id) ||
       isMisfit(state, id) ||
       isOwnValue(state, id, undefined));
   // Nothing is there to merge with, so the patch arrives as one value.

@@ -56,7 +56,6 @@ const EMPTY_RECORD: Readonly<
   sourceBefore: [],
   rebinds: new Set(),
   flipped: [],
-  committedFlips: undefined,
   retiredNow: [],
   changed: [],
   repairedTwins: { twin: new Set(), solvedTwin: new Set() },

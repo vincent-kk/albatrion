@@ -43,8 +43,6 @@ export interface GraphAdmission<T> {
   gateBindings?: Map<number, GateBinding>;
   /** Whether a declared reaction observes a composed container. */
   hasContainerInjections?: boolean;
-  /** Whether an installed source can open, close or switch a container route. */
-  hasSourceDependentLayout?: boolean;
   /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
   sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
   /** The address each `KEY` occurrence reads. */

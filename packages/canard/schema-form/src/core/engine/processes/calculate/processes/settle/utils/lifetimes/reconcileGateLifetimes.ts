@@ -19,7 +19,7 @@ export function reconcileGateLifetimes(
   engineState: EngineState, state: State, verb: LifetimeChanges, departures: LifetimeChanges['departures'],
   changed: Set<number>, before: number,
 ): LifetimeChanges {
-  const ended = engineState.childLayouts && state.operation !== before ? collectGateLifetimes(engineState, state, departures, changed) : departures;
+  const ended = state.flipped.length > 0 && state.operation !== before ? collectGateLifetimes(engineState, state, departures, changed) : departures;
   if (ended === verb.departures) return verb;
   const moved = ended === departures ? verb.relocations : verb.relocations.filter(({ ref }) => state.live[engineState.idOf.get(ref)!]);
   return { departures: ended, relocations: moved };
