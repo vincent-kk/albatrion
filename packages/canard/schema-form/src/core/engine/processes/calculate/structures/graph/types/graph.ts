@@ -47,6 +47,8 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Named input routes and their ordered own-key snapshots by declaring coordinate. */
   copyObject?: (
     | {
+        /** The graph of the named children: the region of a recursive property, else this one. */
+        readonly graph: Graph;
         readonly named: ReadonlyMap<string, number[]>;
         readonly order: readonly string[];
       }
