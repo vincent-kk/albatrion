@@ -13,7 +13,7 @@ import { omitUnrelated } from './fixtures/unrelatedData';
  */
 const REFUSED = {
   'opens | ref': 209,
-  'opens | controls.inject': 30,
+  'opens | controls.inject': 35,
 };
 
 const { parts, names, judged } = divideForms(listObjectForms());

@@ -9,8 +9,7 @@ import type { State } from '../../../../structures/state/types/state';
  * (container, child) pair once per commit, also when the container is already listed.
  * @param state - The mounted state at commit. Reads `changed` (each occurrence once), `kind`, `parent` and `depth`;
  * stamps `builtAt` with the current operation, appends
- * each listed container to `buckets[depth]` and each child to its container's `childOccurrences` list (emptied by
- * `rebuildOutputs`).
+ * each listed container to `buckets[depth]` and each child to its container's `childOccurrences` list.
  */
 export function listRebuilds(state: State) {
   const { changed, operation, buckets, childOccurrences } = state;
@@ -21,12 +20,14 @@ export function listRebuilds(state: State) {
         ? child
         : state.parent[child];
     while (up >= 0) {
-      const children = (childOccurrences[up] ??= []);
-      const isListed = state.builtAt[up] === operation;
-      // Before the child: an input that is undone empties the lists of the stamped containers.
+      const children = childOccurrences.get(up);
+      if (children !== undefined) {
+        children.push(child);
+        break;
+      }
+      // Before the list: an input that is undone gives up the twins of the stamped containers.
       state.builtAt[up] = operation;
-      children.push(child);
-      if (isListed) break;
+      childOccurrences.set(up, [child]);
       (buckets[state.depth[up]] ??= []).push(up);
       child = up;
       up = state.parent[up];

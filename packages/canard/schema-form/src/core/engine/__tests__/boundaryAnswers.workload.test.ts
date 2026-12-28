@@ -20,10 +20,25 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'gate-audit': {
     union: 1,
   },
+  'gated-shapes': {
+    'controls.inject': 400,
+    ref: 160,
+  },
   'gate-review': {
     addressedControl: 18,
     ref: 13,
     union: 6,
+  },
+  'give-list': {
+    'controls.inject': 100,
+  },
+  'if-reading': {
+    'controls.inject': 188,
+    ref: 64,
+  },
+  'lifted-refusals': {
+    'controls.inject': 30,
+    ref: 6,
   },
   'position-laws': {
     array: 6,
@@ -39,8 +54,16 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'position-review': {
     array: 3,
   },
-  recursive: {
-    ref: 3,
+  'recursive-positions': {
+    array: 4,
+  },
+  'recursive-reads': {
+    'controls.inject': 5,
+    ref: 39,
+  },
+  'review-judge': {
+    'controls.inject': 24,
+    ref: 6,
   },
   'row-law': {
     'controls.inject': 167,
@@ -72,8 +95,32 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'row-inserted-before': {
-    'recursive/row-inserted-before': 'input 1 /d',
+  'inject-undeclared-name': Object.fromEntries(
+    [
+      'root',
+      'object',
+      'object without a value',
+      'object that is null',
+      'row',
+      'object in a row',
+      'name over an existing key',
+      'cleared',
+      'below an undeclared name',
+      'below an undeclared object',
+      'below a number',
+      'row beyond the length',
+      'row of a list without a value',
+      'beside a declared target',
+    ].map((name) => [
+      'undeclared-name/' + name,
+      'input 1 Injection target missing at #/properties/go/controls/inject',
+    ]),
+  ),
+  'recursive-tuple-and-rest': {
+    'recursive-reads/tuple and rest are one definition, two rows at once':
+      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
+    'recursive-reads/tuple and rest are one definition, then another input':
+      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
   },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',

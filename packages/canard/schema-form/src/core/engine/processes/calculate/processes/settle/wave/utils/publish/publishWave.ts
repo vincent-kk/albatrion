@@ -15,16 +15,13 @@ import { settleCell } from './settleCell';
 export function publishWave(state: State): void {
   flushRebinds(state);
   const { publishQueue, cellQueue, newlyRead } = state.work;
-  if (publishQueue.size > 0) {
+  if (publishQueue.size > 0)
     drainOutputs(state, publishQueue, (id) => publishOutput(state, id));
-    publishQueue.clear();
-  }
   // The conditions of a first step read the snapshot with the first layout on it, the formulas the published values below.
   enqueueChangedReaders(state, state.work.coveredEntries.keys());
   restoreSnapshot(state);
   enqueueChangedReaders(state, state.staleOccurrences.keys());
-  for (const cell of cellQueue) settleCell(state, cell);
-  cellQueue.clear();
-  newlyRead.length = 0;
+  if (cellQueue.size > 0) cellQueue.takeEach(state, settleCell, undefined);
+  newlyRead.clear();
   advanceSnapshot(state);
 }

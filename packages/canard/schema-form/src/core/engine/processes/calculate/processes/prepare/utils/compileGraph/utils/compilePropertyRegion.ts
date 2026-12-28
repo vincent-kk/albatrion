@@ -38,7 +38,6 @@ export function compilePropertyRegion(
     isPropertyRegion: true,
     drafts: [],
     holders: [],
-    cells: new Map(),
     sites: new Map(),
   };
   units.push(region);

@@ -1,0 +1,36 @@
+import type { State } from '../../../../../../structures/state/types/state';
+import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { storeHidden } from '../../../../utils/install/storeHidden';
+import { grantField } from '../grantField';
+
+/** The fields one layout step supplies. */
+export interface GrantedStep {
+  /** Whether the step is the first one of the caller's input. */
+  readonly isInput: boolean;
+  /** The fields that had their turn, a field after its parent. */
+  readonly entered: number[];
+  /** The fields below a null, which the step gives nothing. */
+  readonly closed: Set<number>;
+}
+
+/**
+ * Give one field that appears its value. A field below a null gets nothing: it leaves with the next step. What was
+ * written there still ends the source it kept.
+ * @param state - The state after a layout step; stores the source, journaled.
+ * @param id - A field that appears; its parent has had its turn. One that is not live after all is passed over.
+ * @param step - The step; notes the field.
+ */
+export function grantEntry(
+  state: State,
+  id: number,
+  { isInput, entered, closed }: GrantedStep,
+): void {
+  if (!state.live[id]) return;
+  entered.push(id);
+  const parent = state.parent[id];
+  if (!closed.has(parent) && !hasNullContainerSource(state, parent))
+    return grantField(state, id, isInput);
+  closed.add(id);
+  const written = state.work.parked.get(state.slot[id]);
+  if (written) storeHidden(state, id, written.value);
+}

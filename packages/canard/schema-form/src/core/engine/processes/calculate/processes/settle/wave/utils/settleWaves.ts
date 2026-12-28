@@ -44,8 +44,5 @@ export function settleWaves(state: State): void {
     overtime?.noteRows();
     completeWave(state, false);
   }
-  state.work.restless.length = 0;
-  state.work.restlessHandlers.length = 0;
-  state.work.waves = 0;
   settleFlags(state);
 }

@@ -55,7 +55,7 @@ export function compileItemTemplate(
     array: id,
     sites: new Map(),
     holders: [],
-    cells: new Map(),
+    compilation: unit.compilation,
   };
   units.push(template);
   into.push(template);

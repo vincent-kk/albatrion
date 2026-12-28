@@ -16,7 +16,7 @@ export function markTrimmedPositions(graph: Graph): Place[] {
   const read: Place[] = [];
   graph.position.forEach((address, cell) => {
     if (!address) return;
-    let places: Place[] = readTwinCoordinates(graph, address.array).map((id) => [graph, id]);
+    let places: Place[] = readTwinCoordinates(graph, address.start).map((id) => [graph, id]);
     let holders: Place[] = [];
     for (const step of address.path) {
       holders = places;

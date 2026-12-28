@@ -1,5 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { isOutputRead } from '../isOutputRead';
+import { noteFirstRead } from './noteFirstRead';
 
 /**
  * Queue the containers at an address and below it whose output nothing has read, a child before its container.
@@ -17,6 +18,6 @@ export function queueOutputs(state: State, id: number): void {
       if (state.slot[map[child]] === map[child])
         queueOutputs(state, map[child]);
     state.work.publishQueue.add(twin);
-    state.work.newlyRead.push(twin);
+    noteFirstRead(state, twin);
   }
 }

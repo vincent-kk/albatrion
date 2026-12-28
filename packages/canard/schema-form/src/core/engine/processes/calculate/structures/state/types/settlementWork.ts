@@ -1,7 +1,6 @@
-import type { RankedIndexHeap } from '@winglet/common-utils/lib';
-
 import type { SelectedFacts } from '../../graph/types/selection';
 import type { ParkedValue } from './parkedValue';
+import type { WorkHeap, WorkList, WorkMap } from './workList';
 
 /** The answers of each leaf comparison about two objects, by the object read now and the one read last. */
 export type ComparedPairs = Map<
@@ -10,54 +9,57 @@ export type ComparedPairs = Map<
 >;
 
 /**
- * The queues and notes of one settlement. A settled operation leaves every one of them empty, so the next operation uses
- * the same object; a failed one is given up with its object.
+ * The queues and notes of one settlement. They go with the record of the input (`InputRecord`), whatever is left in them.
+ * A list whose entries a later step handles is a `WorkList`, a `WorkMap` or a `WorkHeap`, which can only be read by asking
+ * what has ended. The others are looked up by address or number, or tell why they are none.
  */
 export interface SettlementWork {
   /** Conditions and selections to decide in the next layout step, ordered by rank. */
-  readonly heap: RankedIndexHeap;
+  readonly heap: WorkHeap;
   /** Formulas whose observation may differ at the next wave. */
-  ruleQueue: number[];
+  readonly ruleQueue: WorkList;
   /** Fields whose handler may observe another value at the next wave. */
-  readonly handlerQueue: Set<number>;
+  readonly handlerQueue: WorkList;
   /** Formulas to run in this operation even if they observe what they did, because they threw. */
   readonly retries: Set<number>;
   /**
    * How far the conditions of the open layout step could read below each container the step asked about, as the first
    * position out of reach (`readReach`). A list admits the rows before it. A named field has the position -1, so an object
-   * with that extent admits none. The next step admits the others.
+   * with that extent admits none. The next step admits the others. The answers are looked up by container, and the one
+   * reader of all of them passes over a container that is not live, an ended one included (`queueUnreached`).
    */
   readonly reaches: Map<number, number>;
   /**
    * Every list with more rows than its value has (`items.length > members`), which a layout step chose; the next step ends
    * them. A live list that has lost them since can stay until then. One that ends is taken off at once: each wave asks for
-   * another step while a list is here, and a step passes over what has ended, so the form would never settle.
+   * another step while a list is here, and a step passes over what has ended, so the form would never settle. No
+   * `WorkList`, because no reader takes an entry: each wave reads all of them again.
    */
   readonly overlong: Set<number>;
   /**
-   * Every occurrence of a row that ended in this operation (`retireItem`). Its number stays taken until the commit, so
-   * whoever acts on an entry of a list, a formula's request among them, asks here and passes over what has ended since it
-   * was listed. A list whose reader asks for liveness, or whose ended entries leave no trace, needs no question.
+   * Every occurrence of a row that ended in this operation (`retireItem`). Its number stays taken until the commit. Each
+   * list of work asks here before it gives an entry out. Whoever acts on a copy of an entry, a formula's request among
+   * them, asks at that moment itself.
    */
   readonly ended: Set<number>;
   /** Presentation rules to decide once the values have settled. */
-  readonly flagQueue: Set<number>;
+  readonly flagQueue: WorkList;
   /** Containers read by some expression whose output is out of date. */
-  readonly publishQueue: Set<number>;
+  readonly publishQueue: WorkList;
   /** Position cells whose target or resolution changed. */
-  readonly cellQueue: Set<number>;
+  readonly cellQueue: WorkList;
   /**
    * Containers and position cells that got their first reader since the last publication, a child before its container. A row
    * made inside a layout step reads them in the snapshot at once and takes them off (`addRow`); a publication reaches the
    * others.
    */
-  readonly newlyRead: number[];
+  readonly newlyRead: WorkList;
   /** Fields whose activity the next layout step decides. */
-  readonly layoutQueue: Set<number>;
+  readonly layoutQueue: WorkList;
   /** Selections decided in the open layout step, applied after every condition of it. */
-  readonly selected: Map<number, SelectedFacts>;
+  readonly selected: WorkMap<SelectedFacts>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
-  readonly entering: Set<number>;
+  readonly entering: WorkList;
   /** Address slots of a row that moved into another template: its fields continue there. */
   readonly carried: Set<number>;
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
@@ -66,16 +68,16 @@ export interface SettlementWork {
    * Objects and lists stored whole although a condition decides which declarations offer what lies below them, divided
    * once the layout of the step is decided (`divideLoaded`).
    */
-  readonly loaded: Set<number>;
+  readonly loaded: WorkList;
   /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
-  readonly rows: Set<number>;
+  readonly rows: WorkList;
   /**
    * What the conditions of the first step read through the declarations of its place. A row the input added or moved
    * comes with the row that stood there, undefined past the previous length. A row that starts over in its place and an
    * object the input brought where none was come with themselves.
    */
-  readonly arrivals: Map<number, number | undefined>;
-  /** What the snapshot showed where the first layout of the input covers it, by occurrence. */
+  readonly arrivals: WorkMap<number | undefined>;
+  /** What the snapshot showed where the first layout of the input covers it, by occurrence. It is put back for a row that has ended as well. */
   readonly coveredEntries: Map<number, CoveredEntry>;
   /** The row the input inserted without a value, which may start as an empty container. */
   insertedItem: number | undefined;
@@ -85,7 +87,7 @@ export interface SettlementWork {
   readonly heldRecords: Map<number, Readonly<Record<string, unknown>>>;
   /** Length each array was given by a write of the open wave, before protection; a later write of the wave past it is void. */
   readonly writtenExtents: Map<number, number>;
-  /** The rules and conditions that changed in the last wave, which a failed input reports. One can be listed twice. */
+  /** The rules and conditions that changed in the last wave, which a failed input reports, whether or not their row has ended since. One can be listed twice. */
   readonly restless: number[];
   /** The fields whose handler ran in the last wave, reported likewise. */
   readonly restlessHandlers: number[];

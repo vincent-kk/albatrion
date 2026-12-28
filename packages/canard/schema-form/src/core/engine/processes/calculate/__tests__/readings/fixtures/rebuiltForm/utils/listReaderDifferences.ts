@@ -4,6 +4,7 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { listDifference } from './listDifference';
+import { resolveSupplier } from './listReaderDifferences/resolveSupplier';
 import type { InstanceTree } from './readInstanceTree';
 import { resolveCell } from './resolveCell';
 
@@ -12,8 +13,7 @@ const sort = (ids: Iterable<number>): number[] =>
 
 /**
  * Compare who reads an occurrence from another instance, and where each position cell leads, with the addresses the
- * rules were compiled with. A recursion registers its readers as it meets them, so of a form with one only the cells
- * are compared.
+ * rules were compiled with. Resolve a recursive argument from the tree independently of its saved external.
  * @param state - The settled form; read only.
  * @param tree - Its instances.
  * @returns One line per difference.
@@ -36,12 +36,25 @@ export function listReaderDifferences(
   for (const map of maps) {
     const graph = state.template[map[0]!]!;
     for (const [local, id] of map.slice(0, graph.count).entries()) {
-      if (state.instanceMap[id] !== map) continue;
+      if (state.instanceMap[id] !== map) {
+        for (const reader of graph.readers[local]!)
+          add(readers, id, map[reader]!);
+        continue;
+      }
       if (graph.formula[local] || graph.kind[local] === SELECTION)
         for (const read of graph.reads[local]!)
-          if (read >= graph.count)
-            for (const target of listTwins(state, map[read]!))
+          if (read >= graph.count) {
+            const binding = graph.recursiveReads?.get(read - graph.count);
+            const supplier = binding
+              ? resolveSupplier(state, map, binding, differences)
+              : map[read]!;
+            if (binding)
+              differences.push(
+                ...listDifference('supplier of ' + id, map[read], supplier),
+              );
+            for (const target of listTwins(state, supplier))
               add(readers, target, id);
+          }
       if (graph.kind[local] !== CELL) continue;
       const cell = resolveCell(state, map, graph.position[local]!);
       differences.push(
@@ -55,7 +68,6 @@ export function listReaderDifferences(
         ]);
     }
   }
-  if (state.graph.hasRecursiveLayout) return differences;
   for (const id of ids)
     differences.push(
       ...listDifference(

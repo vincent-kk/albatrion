@@ -13,7 +13,7 @@ import { settleBaseline } from './utils/settleBaseline';
  * Commit the operation that has just settled: rebuild the output of every live ancestor of a changed occurrence (deepest
  * first, keeping an equal output's published object) and publish the new values. Then close the operation: from there on
  * nothing undoes it, so what the next operation relies on changes last.
- * @param state - The mounted state after `settle`; consumes `changed`, `flipped` and `retiredNow`, and changes `solved`,
+ * @param state - The mounted state after `settleWaves`; reads `changed`, `flipped` and `retiredNow`, and changes `solved`,
  *   `published`, `freeRanges` and `lastNotify`. Until the operation closes, every change is journaled.
  */
 export function commit(state: State) {

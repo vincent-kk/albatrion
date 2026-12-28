@@ -5,6 +5,7 @@ import type { CompiledGraph } from '../../../structures/graph/types/compiledGrap
 import type { GraphInput } from '../../../structures/contract/types/graphInput';
 import {
   REFUSAL_CONTROLS_INJECT,
+  REFUSAL_DERIVED_CONTAINER,
   REFUSAL_OPTIONS_TERMINAL,
   REFUSAL_RECURSIVE_REFERENCE,
   REFUSAL_VIRTUAL_GROUP,
@@ -43,7 +44,8 @@ export function compileGraph(input: GraphInput): CompiledGraph | string {
   }
   if (candidate === REFUSAL_RECURSIVE_REFERENCE) {
     const references = compileRoot(input, false, true, features.recursiveProperties);
-    if (typeof references !== 'string') return references;
+    if (typeof references !== 'string' || references === REFUSAL_DERIVED_CONTAINER)
+      return references;
   }
   return ordinary;
 }

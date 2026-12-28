@@ -1,4 +1,5 @@
-import type { State, ReportSource } from '../../../../structures/state/types/state';
+import type { ReportSource } from '../../../../structures/state/types/inputRecord';
+import type { State } from '../../../../structures/state/types/state';
 
 /**
  * Schedule a report source when it records an entry.

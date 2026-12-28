@@ -15,8 +15,8 @@ import { refreshTwin } from './refreshTwin';
  * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. The value the waves left
  * is not relied on: nothing keeps it up to date once its last reader left (`isOutputRead`). An output that equals the one
  * standing at its place keeps that object (`keepOutput`).
- * @param state - The mounted state at commit. Drains `buckets` (filled by `listRebuilds`), emptying each bucket and each
- * drained container's `childOccurrences`; reads `live` and `published`; sets `solved` and `twin` of each live listed
+ * @param state - The mounted state at commit. Visits `buckets` (filled by `listRebuilds`) and reads each
+ * container's `childOccurrences`, `live` and `published`; sets `solved` and `twin` of each live listed
  * container.
  * @param notify - The occurrences to publish; this function appends to it.
  */
@@ -27,11 +27,12 @@ export function rebuildOutputs(state: State, notify: number[]) {
     if (bucket === undefined) continue;
     for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
       const id = bucket[bucketIndex];
+      const children = state.childOccurrences.get(id)!;
       if (state.live[id]) {
         // Any other value is one the waves made or cleared: it can be out of date, and its objects are not published.
         const isPublished = state.solved[id] === state.published[id];
         journalWrite(state, 'solved', id);
-        const twin = refreshTwin(state, id, state.childOccurrences[id]);
+        const twin = refreshTwin(state, id, children);
         if (typeof twin === 'boolean') {
           if (twin || !isPublished)
             state.solved[id] = copyTwin(state.twin[id]!);
@@ -49,15 +50,13 @@ export function rebuildOutputs(state: State, notify: number[]) {
           keepOutput(
             state,
             id,
-            typeof twin === 'boolean' ? state.childOccurrences[id] : null,
+            typeof twin === 'boolean' ? children : null,
           );
       }
       if (state.published[id] !== state.solved[id]) {
         listTrimmedItems(state, id, notify);
         notify.push(id);
       }
-      state.childOccurrences[id].length = 0;
     }
-    bucket.length = 0;
   }
 }

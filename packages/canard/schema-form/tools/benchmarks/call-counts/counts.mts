@@ -1,5 +1,7 @@
 // From the package directory: node --import tsx tools/benchmarks/call-counts/counts.mts <scenario> <sizes comma list> <out.json>
 // Count product calculation functions and compiled formulas with precise coverage for one operation per size.
+// Fails when no calculation function was counted: a moved folder would otherwise read as an engine that calls less.
+import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
 import { Session } from 'node:inspector/promises';
 
@@ -11,8 +13,11 @@ const { scenarios } = await import(`${packageRoot}/src/core/engine/__tests__/sca
 Object.assign(scenarios, arrayScenarios);
 const { prepareScenario } = await import(`${packageRoot}/src/core/engine/__tests__/scale-table/fixtures/scenarios/prepareScenario.ts`);
 const [scenario, sizesText, out] = process.argv.slice(2);
+assert.ok(Object.hasOwn(scenarios, scenario), `No scenario ${scenario}: ${Object.keys(scenarios).join(', ')}`);
 const engine = nativeSourceArm('core').engine;
-const counted = (url: string) => url.includes('/src/core/engine/processes/calculate/');
+/** The folder whose functions are counted. */
+const CALCULATION = '/src/core/engine/processes/calculate/';
+const counted = (url: string) => url.includes(CALCULATION);
 const session = new Session();
 session.connect();
 await session.post('Profiler.enable');
@@ -36,6 +41,8 @@ for (const [index, size] of sizes.entries()) {
   await session.post('Profiler.takePreciseCoverage');
   run();
   const { result } = await session.post('Profiler.takePreciseCoverage');
+  const hasCalculated = result.some(({ url, functions }) => counted(url) && functions.some(({ ranges }) => ranges[0].count > 0));
+  assert.ok(hasCalculated, `No function below ${CALCULATION} was counted at ${size}`);
   for (const script of result) {
     const formula = script.url === '';
     if (!counted(script.url) && !formula) continue;

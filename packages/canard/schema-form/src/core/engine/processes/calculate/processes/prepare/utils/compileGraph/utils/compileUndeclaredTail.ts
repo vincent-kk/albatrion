@@ -35,7 +35,7 @@ export function compileUndeclaredTail(
     array: id,
     sites: new Map(),
     holders: [],
-    cells: new Map(),
+    compilation: unit.compilation,
   });
   return graph;
 }

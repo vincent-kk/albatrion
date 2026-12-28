@@ -4,7 +4,6 @@ import { storeSelections } from '../structure/storeSelections';
 import { divideLeaving } from './divideLeaving';
 import { divideLoaded } from './divideLoaded';
 import { readDecided } from './readDecided';
-import { takeEach } from './takeEach';
 
 /**
  * Let the fields follow the conditions just decided and divide what the input brought by them, before any of it takes a
@@ -18,5 +17,5 @@ export function followLayout(state: State): void {
     divideLeaving(state);
     applyLayout(state, changes);
   }
-  divideLoaded(state, takeEach(state, loaded), readDecided(state));
+  if (loaded.size > 0) loaded.takeEach(state, divideLoaded, readDecided(state));
 }

@@ -3,6 +3,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { listReadPlaces } from '../positions/listReadPlaces';
 import { hasReaders } from '../queue/hasReaders';
 import { queueOutputs } from './requireOutputs/queueOutputs';
+import { noteFirstRead } from './requireOutputs/noteFirstRead';
 
 /**
  * Have the outputs a rule is about to read, itself or through a position cell, built at the next publication, where
@@ -16,5 +17,5 @@ export function requireOutputs(state: State, target: number): void {
   if (hasReaders(state, target)) return;
   for (const place of listReadPlaces(state, target)) queueOutputs(state, place);
   state.work.cellQueue.add(target);
-  state.work.newlyRead.push(target);
+  noteFirstRead(state, target);
 }

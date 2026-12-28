@@ -1,9 +1,19 @@
+import { RankedIndexHeap } from '@winglet/common-utils/lib';
+
+import { createInputRecord } from '../../processes/settle/operate/utils/createInputRecord';
 import { SNAPSHOT_COLUMNS } from '../../structures/state/constants/snapshotColumns';
 import type { EngineState } from '../../structures/state/types/engineState';
+import type { InputRecord } from '../../structures/state/types/inputRecord';
 import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
+import type { SettlementWork } from '../../structures/state/types/settlementWork';
 import type { State } from '../../structures/state/types/state';
 import {
-  isDefinition,
+  type FormNotes,
+  captureNotes,
+  listNoteDifferences,
+} from './captureNotes';
+import { copyEntry } from './copyEntry';
+import {
   keepDefinitions,
   listDefinitionDifferences,
 } from './keepDefinitions';
@@ -51,31 +61,14 @@ const COMPILED: readonly Column[] = [
   'readAccepted',
   'formulaAt',
 ];
-/** Form-level members an operation empties or sets before it reads them. */
-const SCRATCH: readonly (keyof State)[] = [
-  'changed',
-  'lastNotify',
-  'readingCandidates',
-  'journalColumn',
-  'journalAt',
-  'journalBefore',
-  'journalUndo',
-  'reportSources',
-  'inputReports',
-  'gateFailures',
-  'ruleFailures',
-  'selectedFailures',
-  'refusedInput',
-  'sourceTouched',
-  'sourceBefore',
-  'committedFlips',
-  'publishedCopies',
-  'injections',
-  'buckets',
-  'childOccurrences',
-  // Compared with the state itself (`listSnapshotDifferences`).
+/** Form-level members that are compared another way. The record of an input is not among them: it is empty between inputs. */
+const COMPARED_APART: readonly (keyof State)[] = [
+  // With the state itself (`listSnapshotDifferences`), which `decisions` is a column of.
   'snapshot',
   'decisions',
+  // By the object they tell of (`captureNotes`); neither can be listed.
+  'ownRecords',
+  'publishedCopies',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */
 const COUNTERS = [
@@ -86,30 +79,42 @@ const COUNTERS = [
   'baselineOp',
 ] as const;
 
-/** Copy containers and collections; keep every other value, definitions and compiled entries included, by identity. */
-function copy(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(copy);
-  if (value instanceof Set) return value.size ? new Set(value) : undefined;
-  if (value instanceof Map)
-    return new Map([...value].map(([key, entry]) => [key, copy(entry)]));
-  if (typeof value !== 'object' || value === null) return value;
-  if (
-    isDefinition(value) ||
-    Object.getPrototypeOf(value) !== Object.prototype ||
-    'count' in value ||
-    'heap' in value
-  )
-    return value;
+/**
+ * Copy the record of an input, its ordered queue included. An empty set reads as undefined.
+ * @param state - The form.
+ * @returns The members of the record.
+ */
+export function copyRecord(state: State): Record<string, unknown> {
+  const names = Object.keys(createInputRecord(state)) as (keyof InputRecord)[];
   return Object.fromEntries(
-    Object.entries(value).map(([key, entry]) => [key, copy(entry)]),
+    names.map((name) => [
+      name,
+      name === 'work' ? copyWork(state) : copyEntry(state[name]),
+    ]),
   );
 }
-
-/** Copy what a settlement left to do, its ordered queue included. An empty set reads as undefined. */
-export const copyWork = ({ work: { heap, ...rest } }: Pick<State, 'work'>): unknown => ({
-  heap: heap.toArray(),
-  ...(copy(rest) as object),
+/**
+ * Copy the record a form has between two inputs.
+ * @param state - The form; read only.
+ * @returns What `copyRecord` gives for it.
+ */
+export const copyEmptyRecord = (state: State): Record<string, unknown> =>
+  copyRecord({ ...state, ...createInputRecord(state) });
+/** Copy what a settlement left to do. */
+const copyWork = ({ work }: State): unknown => ({
+  ...(copyEntry(work) as object),
+  heap: listWaitingConditions(work),
 });
+/**
+ * List the conditions and selections that wait to be decided.
+ * @param work - The work of a settlement; read only.
+ * @returns Their occurrences in heap order, ended ones included.
+ * @throws Error when the queue is another structure, which a check would take for an empty one.
+ */
+export function listWaitingConditions({ heap }: SettlementWork): number[] {
+  if (heap instanceof RankedIndexHeap) return heap.toArray();
+  throw new Error('no ranked heap');
+}
 
 const keep = (value: unknown): unknown => value;
 
@@ -147,11 +152,17 @@ export function listFree({ freeRanges, template }: State): readonly number[] {
 /** What a form held, copied so that a later write cannot change it. */
 export interface FormCapture {
   readonly columns: ReadonlyMap<Column, readonly unknown[]>;
-  /** The stored, solved and published values by identity: an undone input gives the same objects back. */
+  /**
+   * The stored, solved and published values by identity: an undone input gives the same objects back. The instance maps
+   * as well: `retireItem` tells a recursive region from the row around it by the map alone, which an equal copy would hide.
+   * A free range is not compared. An undone input that took one leaves its map there, and no input reads it: the row that
+   * takes the range next brings a map of its own.
+   */
   readonly identities: ReadonlyMap<Column, readonly unknown[]>;
   readonly members: ReadonlyMap<string, unknown>;
   readonly counters: Readonly<Record<(typeof COUNTERS)[number], number>>;
   readonly engine: ReadonlyMap<string, unknown>;
+  readonly notes: FormNotes;
   readonly free: ReadonlySet<number>;
 }
 
@@ -166,18 +177,18 @@ export function captureForm(engineState: EngineState): FormCapture {
   const others = (Object.keys(state) as (keyof State)[]).filter(
     (name) =>
       !(OCCURRENCE_COLUMNS as readonly string[]).includes(name) &&
-      !SCRATCH.includes(name) &&
+      !COMPARED_APART.includes(name) &&
       !(COUNTERS as readonly string[]).includes(name),
   );
   return {
     columns: new Map(
       OCCURRENCE_COLUMNS.map((name) => [
         name,
-        (state[name] as unknown[]).map(COMPILED.includes(name) ? keep : copy),
+        (state[name] as unknown[]).map(COMPILED.includes(name) ? keep : copyEntry),
       ]),
     ),
     identities: new Map(
-      (['stored', 'solved', 'published'] as const).map((name) => [
+      (['stored', 'solved', 'published', 'instanceMap'] as const).map((name) => [
         name,
         state[name].slice(),
       ]),
@@ -185,7 +196,7 @@ export function captureForm(engineState: EngineState): FormCapture {
     members: new Map(
       others.map((name) => [
         name,
-        name === 'work' ? copyWork(state) : copy(state[name]),
+        name === 'work' ? copyWork(state) : copyEntry(state[name]),
       ]),
     ),
     counters: {
@@ -199,19 +210,18 @@ export function captureForm(engineState: EngineState): FormCapture {
       Object.entries(engineState)
         .filter(
           ([name]) =>
-            !['compiled', 'state', 'guard', 'childLayouts', 'departed'].includes(
-              name,
-            ),
+            !['compiled', 'state', 'departed'].includes(name),
         )
         .map(([name, value]) => [
           name,
           name === 'inactive'
-            ? copy(value)
+            ? copyEntry(value)
             : name === 'idOf'
               ? listHeldIds(engineState)
               : copyList(value),
         ]),
     ),
+    notes: captureNotes(state),
     free: new Set(listFree(state)),
   };
 }
@@ -261,17 +271,14 @@ export function listFormDifferences(
       if (
         COMPILED.includes(name)
           ? column[id] === entry
-          : isSame(copy(column[id]), entry)
+          : isSame(copyEntry(column[id]), entry)
       )
         return;
       if (STAMPS[name]?.(state, column[id], before)) return;
-      // Undeclared keys never listed before, or listed from an older source, may have been listed since.
-      const listed = before.columns.get('extrasSrc')![id] as
-        | readonly unknown[]
-        | undefined;
+      // A listing no reader takes, missing or of an older source, can be made anew (`listNoteDifferences`).
       if (
         (name === 'extrasSrc' || name === 'extrasList') &&
-        (!listed || !isSame(listed[0], copy(state.stored[id])))
+        !before.notes.listed.has(id)
       )
         return;
       differences.push(name + '[' + id + ']');
@@ -282,28 +289,22 @@ export function listFormDifferences(
       if (!before.free.has(id) && !Object.is(state[name][id], entry))
         differences.push(name + '[' + id + '] is another object');
     });
-  differences.push(...listSnapshotDifferences(state));
+  differences.push(
+    ...listSnapshotDifferences(state),
+    ...listNoteDifferences(state, before.notes, isSame),
+  );
   for (const [name, member] of before.members) {
     const now =
-      name === 'work' ? copyWork(state) : copy(state[name as keyof State]);
+      name === 'work' ? copyWork(state) : copyEntry(state[name as keyof State]);
     if (!isSame(now, member)) differences.push('state.' + name);
   }
-  if ([...state.buckets, ...state.childOccurrences].some((list) => list?.length))
-    differences.push('state.buckets or childOccurrences');
   if (state.baselineOp !== state.operation + 1)
     differences.push('state.baselineOp');
-  // An input stopped before its operation began leaves the journal of the last one, which the next one empties.
-  const hasBegun = state.operation !== before.counters.operation;
-  if (
-    state.injections ||
-    (hasBegun && (state.journalAt.length || state.journalUndo.length))
-  )
-    differences.push('state.injections or journal');
   for (const [name, member] of before.engine) {
     const now = engineState[name as keyof EngineState];
     const held =
       name === 'inactive'
-        ? copy(now)
+        ? copyEntry(now)
         : name === 'idOf'
           ? listHeldIds(engineState)
           : copyList(now);

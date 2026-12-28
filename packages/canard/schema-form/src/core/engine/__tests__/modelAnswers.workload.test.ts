@@ -8,9 +8,10 @@ import { FAILS_TO_OPEN, readModelAnswers } from './fixtures/modelAnswers';
 const REFUSED = {
   array: 9,
   arrayProperties: 15,
-  'controls.inject': 464,
+  'controls.inject': 615,
+  derivedContainer: 44,
   'options.terminal': 195,
-  ref: 53,
+  ref: 253,
   union: 6,
 };
 

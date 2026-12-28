@@ -4,6 +4,14 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 const COMPARISON = /^\.\/([A-Za-z_]\w*) === (-?\d+|"[^"]*"|'[^']*')$/;
 /** Keywords whose value is data and holds no schema. */
 const DATA_KEYWORDS = ['default', 'const', 'enum'];
+/** Keywords whose value names schemas: a name there is no keyword, even one spelled like it. */
+const NAMING_KEYWORDS = [
+  'properties',
+  'patternProperties',
+  '$defs',
+  'definitions',
+  'dependentSchemas',
+];
 
 /**
  * Write the condition of every `allOf` fragment that compares a name of its object as an `if` and `then` of the same
@@ -19,12 +27,12 @@ export function writeConditionsAsIf(
   const visit = (value: unknown): unknown => {
     if (isArray(value)) return value.map(visit);
     if (!isPlainObject(value)) return value;
-    const copy = Object.fromEntries(
-      Object.entries(value).map(([key, part]) => [
-        key,
-        DATA_KEYWORDS.includes(key) ? structuredClone(part) : visit(part),
-      ]),
-    );
+    const copy = mapEntries(value, (part, key) => {
+      if (DATA_KEYWORDS.includes(key)) return structuredClone(part);
+      return NAMING_KEYWORDS.includes(key) && isPlainObject(part)
+        ? mapEntries(part, visit)
+        : visit(part);
+    });
     if (isArray(copy.allOf)) copy.allOf = copy.allOf.map(writeFragment);
     return copy;
   };
@@ -52,6 +60,15 @@ export function writeConditionsAsIf(
   if (!written) throw new Error('No condition of the form can be an `if`');
   return result;
 }
+
+/** Copy an object with every value read anew, in the same order. */
+const mapEntries = (
+  value: Readonly<Record<string, unknown>>,
+  read: (part: unknown, key: string) => unknown,
+): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(value).map(([key, part]) => [key, read(part, key)]),
+  );
 
 /** Read a literal of an expression, whose text can stand in single quotes. */
 const readLiteral = (literal: string): unknown =>

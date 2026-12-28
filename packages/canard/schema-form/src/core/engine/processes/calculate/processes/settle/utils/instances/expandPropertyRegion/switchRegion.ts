@@ -1,6 +1,7 @@
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { State } from '../../../../../structures/state/types/state';
 import { journalWrite } from '../../journal/journalWrite';
+import { toggleReader } from '../../readers/toggleReader';
 
 /** Rebind a shell's compiled coordinate without changing its source or lifetime. */
 export function switchRegion(
@@ -9,6 +10,9 @@ export function switchRegion(
   region: Graph,
   map: number[],
 ): void {
+  const enclosing = state.instanceMap[id];
+  for (const reader of state.template[id].readers[state.local[id]])
+    toggleReader(state, id, enclosing[reader], true);
   journalWrite(state, 'template', id);
   journalWrite(state, 'local', id);
   journalWrite(state, 'instanceMap', id);

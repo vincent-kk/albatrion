@@ -74,7 +74,6 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     if (reading.isMisfit && (!previous?.isMisfit || inScope))
       (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, inScope, reading.segments) });
   }
-  state.work.refusedDefaults.clear();
   return composeSettledOutcome(scope, entering, arrivals, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
     orderGateReports(engineState, scope.reports, conflicts));
 }

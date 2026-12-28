@@ -37,8 +37,10 @@ export function placePortion(
     const { own, fields } =
       portion.kind === 'object'
         ? portion
-        : { own: source && { ...source }, fields: undefined };
-    if (own) state.ownRecords.add(own);
+        : {
+            own: isPlainObject(source) ? copyOwn(state, source) : source,
+            fields: undefined,
+          };
     setObjectSource(state, id, own);
     const rest = new Map(fields);
     for (const [name, [first]] of state.template[id].childByKey[
@@ -67,6 +69,15 @@ export function placePortion(
     }
   } else if (portion.kind !== 'whole' || state.template[slot].isUndeclared)
     keepUnplaced(state, slot, portion);
+}
+/** Copy a record without a field below it, whose every name is a key of the object. */
+function copyOwn(
+  state: State,
+  source: Readonly<Record<string, unknown>>,
+): Readonly<Record<string, unknown>> {
+  const record = { ...source };
+  state.ownRecords.add(record);
+  return record;
 }
 /** Place what lies below an address; without an original of its own the field there starts empty. */
 function placeBelow(state: State, id: number, portion?: Portion): void {
