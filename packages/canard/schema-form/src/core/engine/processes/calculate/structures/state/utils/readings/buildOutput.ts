@@ -66,7 +66,7 @@ export function buildOutput(
     else if (
       reserve &&
       !hasOwnProperty(out, key) &&
-      !ownsName(state, id, key)
+      (extras === null || !ownsName(state, id, key))
     )
       reserveOutputKey(state, id, child, out, key);
   }
