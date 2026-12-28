@@ -6,17 +6,39 @@ import { hasReaders } from '../queue/hasReaders';
  * rule reads. Nothing keeps the output of any other container while a form settles; the commit builds it.
  * @param state - The state; reads the registered readers.
  * @param id - Any occurrence. One no expression can read (`Graph.produced`), a leaf among them, has no output to keep.
+ * @param known - Ancestor decisions shared only during a single drain with fixed registrations.
  * @returns Whether the output is kept for a current reader.
  */
-export function isOutputRead(state: State, id: number): boolean {
+export function isOutputRead(
+  state: State,
+  id: number,
+  known?: Map<number, boolean>,
+): boolean {
+  const visited: number[] | undefined = known && [];
+  let read = false;
   for (
     let at = id;
     at >= 0 && state.template[at].produced[state.local[at]];
     at = state.parent[at]
   ) {
-    if (hasReaders(state, at)) return true;
-    for (const cell of state.cellReaders[state.slot[at]] ?? [])
-      if (hasReaders(state, cell)) return true;
+    const result = known?.get(at);
+    if (result !== undefined) {
+      read = result;
+      break;
+    }
+    visited?.push(at);
+    if (hasReaders(state, at) || hasReadingCell(state, at)) {
+      read = true;
+      break;
+    }
   }
+  if (visited) for (const at of visited) known!.set(at, read);
+  return read;
+}
+
+/** A cell needs the current output only while some rule reads the cell. */
+function hasReadingCell(state: State, at: number): boolean {
+  for (const cell of state.cellReaders[state.slot[at]] ?? [])
+    if (hasReaders(state, cell)) return true;
   return false;
 }

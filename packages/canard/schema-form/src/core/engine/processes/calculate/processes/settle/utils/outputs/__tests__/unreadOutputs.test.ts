@@ -4,6 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { isArrayNode } from '@/schema-form/core/surface';
 
 import type * as publishing from '../../../wave/utils/publish/publishOutput';
+import * as readers from '../../queue/hasReaders';
 
 const built = vi.hoisted(() => ({ count: 0 }));
 vi.mock('../../../wave/utils/publish/publishOutput', async (load) => {
@@ -65,6 +66,37 @@ const write = (root: Root, row: number) =>
 
 beforeEach(() => {
   built.count = 0;
+});
+
+it('checks the path to one reader in linear work during a deep output change', () => {
+  const depth = 48;
+  const next = { $ref: '#/$defs/node' } as const;
+  let top: object | null = null;
+  for (let x = 0; x < depth; x++) top = { x, next: top };
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        top: next,
+        seen: { ...NUMBER, controls: { derived: '((/top) || {}).x' } },
+      },
+      $defs: {
+        node: { type: ['object', 'null'], properties: { x: NUMBER, next } },
+      },
+    },
+    defaultValue: { top },
+  });
+  const leaf = root.find('/top' + '/next'.repeat(depth - 1) + '/x')!;
+  const probe = vi.spyOn(readers, 'hasReaders');
+  built.count = 0;
+  try {
+    leaf.setValue(88);
+    expect(built.count).toBe(depth);
+    expect(probe.mock.calls.length).toBeGreaterThanOrEqual(depth);
+    expect(probe.mock.calls.length).toBeLessThanOrEqual(4 * depth);
+  } finally {
+    probe.mockRestore();
+  }
 });
 
 it('publishes only the instance whose recursive shell is read', () => {

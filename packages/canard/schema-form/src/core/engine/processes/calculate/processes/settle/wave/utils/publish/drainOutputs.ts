@@ -13,12 +13,13 @@ export function drainOutputs(
   publish: (id: number) => boolean,
 ): void {
   const levels: Set<number>[] = [];
+  const read = new Map<number, boolean>();
   const add = (id: number) => (levels[state.depth[id]] ??= new Set()).add(id);
   for (const id of containers) add(id);
   for (let depth = levels.length - 1; depth >= 0; depth--)
     for (const id of levels[depth] ?? []) {
       if (!publish(id)) continue;
       const up = state.parent[id];
-      if (isOutputRead(state, up)) add(up);
+      if (isOutputRead(state, up, read)) add(up);
     }
 }

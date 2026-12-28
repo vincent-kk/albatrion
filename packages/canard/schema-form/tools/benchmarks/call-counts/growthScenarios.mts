@@ -161,6 +161,22 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'first-row-beside-a-place-reader': { touches: 'n', schema: () => list(row, placeReader), value: (n) => rows(n, (i) => ({ a: i })), input: moveRows },
   'move-among-recursive-readers': movingChildren('n'),
   'move-beside-recursive-readers': movingChildren('constant'),
+  'read-above-deep-recursion': {
+    touches: 'n',
+    schema: () => {
+      const next = { $ref: '#/$defs/node' };
+      return {
+        type: 'object', properties: { top: next, seen: formula('((/top) || {}).x') },
+        $defs: { node: { type: ['object', 'null'], properties: { x: num, next } } },
+      };
+    },
+    value: (n) => {
+      let top: object | null = null;
+      for (let x = 0; x < n; x++) top = { x, next: top };
+      return { top };
+    },
+    input: write((n) => '/top' + '/next'.repeat(n - 1) + '/x', (i) => 1e6 + i),
+  },
   'row-beside-rows-that-read-the-first': { touches: 'constant', schema: () => list({ type: 'object', properties: { a: num, d: formula('/rows/0/a + 1') } }), value: (n) => rows(n, (i) => ({ a: i })), input: write((n) => `/rows/${middle(n)}/a`, (i) => 1e6 + i) },
   'place-read-in-a-list-that-hides': { touches: 'n', schema: () => ({ type: 'object', properties: { on: num, rows: { type: 'array', items: row, ...active('/on === 1') }, ...placeReader } }), value: (n) => rows(n, (i) => ({ a: i })), input: write(() => '/on', (i) => i % 2) },
   'quiet-field-beside-readers-of-many-rows': { touches: 'constant', isUnchanged: true, schema: () => ({ type: 'object', properties: { x: quietText, anchor: { type: 'array', items: num }, rows: { type: 'array', items: { type: 'object', properties: { d: formula('/x === undefined ? (/anchor/0) + 1 : 2') } } } } }), value: (n) => ({ anchor: [3], rows: counted(n).map((v) => ({ v })) }), input: writeQuietly('/x') },
