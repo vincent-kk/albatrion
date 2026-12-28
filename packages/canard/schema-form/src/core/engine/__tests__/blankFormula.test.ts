@@ -102,6 +102,26 @@ it.each([
   expect(root.outputValue).toStrictEqual({ mode: 3, f: 4 });
 });
 
+it('keeps a container when its only conditional formula is blank', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'number' },
+        rows: { type: 'array', items: { type: 'number' } },
+      },
+      allOf: [{
+        controls: { active: '/mode === 1' },
+        properties: { rows: { controls: { derived: '' } } },
+      }],
+    } as AuthoredSchema,
+    defaultValue: { mode: 1, rows: [3] } as never,
+  }) as FieldNode;
+  expect(root.outputValue).toStrictEqual({ mode: 1, rows: [3] });
+  root.find('/mode')!.setValue(2);
+  expect(root.outputValue).toStrictEqual({ mode: 2, rows: [3] });
+});
+
 it('leaves containers and array items with blank formulas open', () => {
   const controls = { derived: '' };
   const root = nodeFromJSONSchema({
@@ -112,6 +132,26 @@ it('leaves containers and array items with blank formulas open', () => {
     defaultValue: { rows: [3] } as never,
   }) as FieldNode;
   expect(root.outputValue).toStrictEqual({ rows: [3] });
+});
+
+it('refuses an item whose writing formula is disabled only conditionally', () => {
+  const rows = (derived: string) => ({
+    type: 'array',
+    items: { type: 'number', controls: { derived } },
+  });
+  expect(() => nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { mode: { type: 'number' }, rows: rows('/mode + 1') },
+      allOf: [{
+        controls: { active: '/mode === 1' },
+        properties: { rows: rows('') },
+      }],
+    } as AuthoredSchema,
+    defaultValue: { mode: 1, rows: [3] } as never,
+  })).toThrowError(expect.objectContaining({
+    details: expect.objectContaining({ refusal: 'derivedItemRoot' }),
+  }));
 });
 
 it('admits an item that turns off its target formula without another reference', () => {

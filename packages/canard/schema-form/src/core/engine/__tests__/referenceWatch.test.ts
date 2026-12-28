@@ -155,6 +155,15 @@ it('ignores paths from inactive pieces and superseded base watches', () => {
   expect(field.value).toBe(4);
 });
 
+it('stops observing the base watch when a piece supplies an empty list', () => {
+  const root = mountPieces();
+  root.find('/mode')!.setValue(3);
+  const field = root.find('/field')!;
+  field.setValue(23);
+  root.find('/fallback')!.setValue(7);
+  expect(field.value).toBe(23);
+});
+
 it('keeps the prior watch after a discarded switch', () => {
   const root = mountPieces();
   const field = root.find('/field')!;
