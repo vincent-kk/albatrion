@@ -1,6 +1,7 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
+import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type {
   ContributionInput,
   ExpressionInput,
@@ -19,6 +20,7 @@ import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
 import { bindWatchReads } from './bindWatchReads';
+import { canWriteFormula } from './canWriteFormula';
 import { readEmptyStart } from './readEmptyStart';
 
 const FLAG_NAMES = [CONTROL_KEY.visible, CONTROL_KEY.readOnly, CONTROL_KEY.disabled] as const;
@@ -47,13 +49,18 @@ export function bindFieldRules(
   contextSlot: number,
 ): FieldFacts | string {
   const { graph } = unit;
-  bindProjectionOptions(graph, id, draft.facets);
+  const settings = orderReferenceSettings(draft.facets, (input) => input.referencePriority);
+  bindProjectionOptions(graph, id, settings);
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
-  const derived = bindValueRules(unit, draft, id);
-  if (typeof derived === 'string') return derived;
-  const watched = derived
-    ? bindWatchReads(unit, id, draft.facets, contextSlot)
-    : [];
+  const formula = bindValueRules(unit, settings, id);
+  if (typeof formula === 'string') return formula;
+  const derived = formula?.derived?.expression;
+  const isDerived = canWriteFormula(formula);
+  let watch: ContributionInput['watch'];
+  if (isDerived)
+    for (const setting of settings)
+      if (setting.watch) watch = setting.watch;
+  const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
   if (typeof watched === 'string') return watched;
   const refusal =
     derived &&
@@ -95,7 +102,7 @@ export function bindFieldRules(
     isRequired,
     flags,
     flagCells: cells ? Object.freeze(cells) : NO_FLAG_CELLS,
-    isDerived: derived !== undefined,
+    isDerived,
   });
 }
 

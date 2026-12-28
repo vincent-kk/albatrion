@@ -9,6 +9,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
 import { journalWrite } from '../journal/journalWrite';
 import { holdRow } from './holdRow';
+import { copyOwnRecord } from './placePortion/copyOwnRecord';
 import { setObjectSource } from './setObjectSource';
 import { isEmptyPortion } from './shiftTemplates/isEmptyPortion';
 import { storeHidden } from './storeHidden';
@@ -38,7 +39,7 @@ export function placePortion(
       portion.kind === 'object'
         ? portion
         : {
-            own: isPlainObject(source) ? copyOwn(state, source) : source,
+            own: isPlainObject(source) ? copyOwnRecord(state, source) : source,
             fields: undefined,
           };
     setObjectSource(state, id, own);
@@ -69,15 +70,6 @@ export function placePortion(
     }
   } else if (portion.kind !== 'whole' || state.template[slot].isUndeclared)
     keepUnplaced(state, slot, portion);
-}
-/** Copy a record without a field below it, whose every name is a key of the object. */
-function copyOwn(
-  state: State,
-  source: Readonly<Record<string, unknown>>,
-): Readonly<Record<string, unknown>> {
-  const record = { ...source };
-  state.ownRecords.add(record);
-  return record;
 }
 /** Place what lies below an address; without an original of its own the field there starts empty. */
 function placeBelow(state: State, id: number, portion?: Portion): void {

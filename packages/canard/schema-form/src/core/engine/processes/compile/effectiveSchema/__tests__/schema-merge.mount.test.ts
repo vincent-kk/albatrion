@@ -6,7 +6,10 @@ import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
 
 import type { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
+import { mergePresentation } from '../utils/merge/mergePresentation';
 import type { mergeSchemaContributions } from '../utils/merge/mergeSchemaContributions';
+
+vi.mock('../utils/merge/mergePresentation', { spy: true });
 
 const counts = vi.hoisted(() => ({
   runtime: 0,
@@ -51,6 +54,35 @@ afterEach(() => {
 });
 
 // filid:contract schema-merge-mount
+it('skips presentation merging for title-only pieces and reuses a combined selection', () => {
+  vi.mocked(mergePresentation).mockClear();
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'number' },
+        field: { type: 'string', presentation: { inputType: 'base' } },
+      },
+      allOf: [
+        { controls: { active: '/mode === 1' }, properties: { field: { title: 'one' } } },
+        { controls: { active: '/mode === 2' }, properties: { field: { presentation: { required: true } } } },
+      ],
+    } as AuthoredSchema,
+    defaultValue: { mode: 1, field: 'x' } as never,
+  });
+  const mode = root.find('/mode')!;
+  const field = root.find('/field')!;
+  expect(field.jsonSchema).toHaveProperty('title', 'one');
+  expect(mergePresentation).not.toHaveBeenCalled();
+  mode.setValue(2);
+  expect(field.jsonSchema).toHaveProperty('presentation', { inputType: 'base', required: true });
+  expect(mergePresentation).toHaveBeenCalledOnce();
+  field.setValue('edited');
+  mode.setValue(1);
+  mode.setValue(2);
+  expect(mergePresentation).toHaveBeenCalledOnce();
+});
+
 it('removes runtime remerges per cold mount while retaining every static check', () => {
   const schema = {
     type: 'object',

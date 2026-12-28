@@ -4,6 +4,7 @@ import { createViteServer } from 'vitest/node';
 
 import type * as operations from '../../operate';
 import type * as engineStates from './createEngineState';
+import type * as closed from './stopClosedInputs';
 import type * as recorded from './stopRecordedInputs';
 
 const SOURCE = resolve(__dirname, '../../../../../../../../../..');
@@ -19,7 +20,8 @@ export type CountedModules = Pick<
   'compileForm' | 'createEngineState'
 > &
   Pick<typeof operations, 'operate'> &
-  Pick<typeof recorded, 'stopRecordedInputs'>;
+  Pick<typeof recorded, 'stopRecordedInputs'> &
+  Pick<typeof closed, 'stopClosedInputs'>;
 
 /**
  * Load the engine once more, with a count at the entry of every function of the calculation: those a module keeps to
@@ -45,11 +47,13 @@ export async function loadCountedModules(): Promise<CountedModules> {
       await load('createEngineState.ts');
     const { operate } = await load('../../operate.ts');
     const { stopRecordedInputs } = await load('stopRecordedInputs.ts');
+    const { stopClosedInputs } = await load('stopClosedInputs.ts');
     return {
       compileForm,
       createEngineState,
       operate,
       stopRecordedInputs,
+      stopClosedInputs,
     } as CountedModules;
   } finally {
     await server.close();

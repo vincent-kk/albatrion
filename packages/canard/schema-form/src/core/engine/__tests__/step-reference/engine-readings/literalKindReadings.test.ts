@@ -148,7 +148,8 @@ const cases: readonly LiteralKindWitness[] = [
     name: 'an empty enum leaves the const as the first kind in a fixed conflict',
     schema: field({ const: 'a', enum: [] }, { properties: { x: number } }),
     source: value(1),
-    expected: [[['string'], 'string', '1']],
+    keepsSource: true,
+    expected: [[['string'], 'string', undefined, true]],
   },
   {
     name: 'retains the first literal row when an empty enum leaves a usable const',

@@ -31,5 +31,5 @@ it.each(parts)(
 /** Counted by the tests above, so it holds only when all of them run. */
 it('compares every form that opens once', () => {
   expect(judged).toEqual(names);
-  expect(compared).toEqual({ forms: 4574, inputs: 18_996 });
+  expect(compared).toEqual({ forms: 4584, inputs: 19_055 });
 });

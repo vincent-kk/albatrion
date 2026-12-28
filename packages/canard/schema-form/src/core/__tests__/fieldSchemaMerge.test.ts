@@ -13,7 +13,7 @@ const forms = [
     schema: { type: 'string', title: 'Base', allOf: [{ title: undefined }] },
   },
   {
-    name: 'replacement presentation',
+    name: 'shallow presentation',
     schema: {
       type: 'string',
       presentation: { inputType: 'a' },

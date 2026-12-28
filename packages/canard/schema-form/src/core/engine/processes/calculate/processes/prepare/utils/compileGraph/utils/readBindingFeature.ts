@@ -15,7 +15,7 @@ import { readContributionFeature } from './readContributionFeature';
 export function readBindingFeature(unit: CompileUnit, edge: EdgeInput, parent: number, isPropertyShell: boolean): string | undefined {
   if (!isPropertyShell && isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
   for (const contribution of edge.contributions) {
-    const feature = readContributionFeature(contribution, unit.directGates, unit.fixedInjections, unit.ungatedReferences && edge.holder !== undefined);
+    const feature = readContributionFeature(contribution, unit.directGates, unit.fixedInjections);
     if (feature !== undefined) return feature;
   }
   return undefined;

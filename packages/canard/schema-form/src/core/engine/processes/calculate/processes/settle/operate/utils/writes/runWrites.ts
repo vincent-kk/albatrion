@@ -36,7 +36,7 @@ export type FieldWrite =
 /**
  * Run ordered writes (of a group write or a merge) as one operation that is settled and committed; nothing happens
  * when `writes` is empty, that is when every write was dropped.
- * @param state - The mounted state; its journal, error and change lists are reset for the operation.
+ * @param state - The mounted state between two inputs; the record and the journal of the last one are empty (`closeInput`).
  * @param writes - The changes in write order.
  */
 export function runWrites(state: State, writes: readonly FieldWrite[]) {

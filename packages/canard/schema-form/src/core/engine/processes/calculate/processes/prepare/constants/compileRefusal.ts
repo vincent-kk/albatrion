@@ -19,9 +19,6 @@ export const REFUSAL_DEPENDENCY = 'dependency';
 /** Compilation refusal name indicating `options.terminal` is unsupported in the current compilation mode. */
 export const REFUSAL_OPTIONS_TERMINAL = 'options.terminal';
 
-/** Compilation refusal name indicating multiple candidate edges share one address without direct gate selection. */
-export const REFUSAL_SEVERAL_BINDINGS = 'severalBindings';
-
 /** Compilation refusal name indicating a `derived` formula is authored on a container field without reference admission. */
 export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 

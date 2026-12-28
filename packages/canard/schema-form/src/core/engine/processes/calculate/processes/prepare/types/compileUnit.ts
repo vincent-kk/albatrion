@@ -42,6 +42,8 @@ export interface CompileUnit {
   readonly ungatedReferences?: boolean;
   /** The reference lane's authored property back edges. */
   readonly recursiveProperties?: ReadonlySet<string>;
+  /** Ordered candidate identity for a row that can be the target of a recursive item. */
+  readonly itemKey?: string;
   /** True when an array below this template lists rows of the template itself. */
   isRecursive?: boolean;
   /** True when this unit expands one previously bound property. */

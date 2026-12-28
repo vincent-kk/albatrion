@@ -60,15 +60,15 @@ exports[`append admission declines and the general path settles > a push at the 
 exports[`append admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 7022,
-    "sha256": "72c3c0c33997fd8c9448d451ec9286ba2e3ba5a17b1eca4c4db3751510d3e312",
+    "length": 6947,
+    "sha256": "61a26140e21b0632903f6c0dbe5a0a0e2a4af4c61eeea566273ed94a4e8d093a",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[10,20,4,null]",
+    "final": "[10,20,4,"undefined"]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },
@@ -98,15 +98,15 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > an array inside a oneOf branch schema 1`] = `
 {
   "digest": {
-    "length": 8890,
-    "sha256": "bb2a0dc969ad9d476f3bbed1a52ecd7b743249628e9d4edbf6aa555349dfdb03",
+    "length": 8815,
+    "sha256": "5f3e054be8ed560ad118600a70e8d20482a30576433b672d1c48f37faf4c40af",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "[1,2,3,4,null]",
+    "final": "[1,2,3,4,"undefined"]",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },

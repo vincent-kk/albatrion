@@ -16,11 +16,17 @@ interface ObjectNote {
   readonly content: unknown;
 }
 
+/** The source and the declared keys a listing was made with. */
+type Listing = readonly [source: unknown, declared: unknown];
+
 /** What a form notes of the objects it stores. Only the object leads to its note, so the notes cannot be listed. */
 export interface FormNotes {
   readonly objects: ReadonlyMap<object, ObjectNote>;
-  /** The address slots whose undeclared keys are listed from the source stored there, so a reader takes the listing. */
-  readonly listed: ReadonlySet<number>;
+  /**
+   * The listing of undeclared keys at every address slot where it is one of the source stored there, so a reader takes
+   * it. A reader looks at the objects themselves (`readExtras`).
+   */
+  readonly listed: ReadonlyMap<number, Listing>;
 }
 
 /** Where a form holds the objects it can note something of. */
@@ -50,8 +56,13 @@ export function captureNotes(state: State): FormNotes {
     }
   return {
     objects,
-    listed: new Set(
-      [...state.slot.keys()].filter((slot) => isListed(state, slot)),
+    listed: new Map(
+      [...state.slot.keys()]
+        .filter((slot) => isListed(state, slot))
+        .map((slot) => {
+          const [source, declared] = state.extrasSrc[slot]!;
+          return [slot, [source, declared]];
+        }),
     ),
   };
 }
@@ -92,13 +103,26 @@ export function listNoteDifferences(
     if (state.ownRecords.has(object) !== isOwn)
       differences.push('ownRecords of ' + JSON.stringify(object));
     const now = state.publishedCopies.get(object);
-    const wanted = shown
-      ? content
-      : now && removeUndefined(object, COPY_REMOVE_UNDEFINED_OPTIONS);
-    if ((shown && now !== shown) || !isSame(copyEntry(now), wanted))
+    // A copy made since is one of the object; none is known by `undefined` alone (`readPublishedCopy`).
+    const made =
+      now === undefined
+        ? undefined
+        : copyEntry(removeUndefined(object, COPY_REMOVE_UNDEFINED_OPTIONS));
+    const isKept = shown === undefined || now === shown;
+    const wanted = shown === undefined ? made : content;
+    if (!isKept || !isSame(copyEntry(now), wanted))
       differences.push('publishedCopies of ' + JSON.stringify(object));
   }
-  const bare = { ...state, extrasSrc: [], extrasList: [] } as State;
+  for (const [slot, listing] of before.listed)
+    if (listing.some((member, at) => state.extrasSrc[slot]?.[at] !== member))
+      differences.push('extrasSrc[' + slot + '] is of another object');
+  // The counters of a script are left out, because the reading below is none of the form.
+  const bare: State = {
+    ...state,
+    extrasSrc: [],
+    extrasList: [],
+    instrument: undefined,
+  };
   state.slot.forEach((slot, id) => {
     const declared = state.template[id]!.childByKey[state.local[id]!];
     if (!isListed(state, slot) || state.extrasSrc[slot]![1] !== declared)
