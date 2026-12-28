@@ -5,6 +5,7 @@ import { repairOutput } from '../../utils/outputs/repairOutput';
 import { isFormerOutput } from './isFormerOutput';
 import { keepOutput } from './keepOutput';
 import { listTrimmedItems } from './listTrimmedItems';
+import { showsTwin } from './showsTwin';
 
 /**
  * Rebuild the output of every container an input changed something in, deepest first, and append each one whose output
@@ -32,9 +33,11 @@ export function rebuildOutputs(
           isFirstRepair && isPatched !== undefined
             ? !isPatched
             : isFormerOutput(state, id, former);
-        const output = isUnchanged
-          ? state.published[id]
-          : keepOutput(state, id, former);
+        const visited = state.twin[id] === former.twin ? children : null;
+        const output =
+          isUnchanged && showsTwin(state, id, visited)
+            ? state.published[id]
+            : keepOutput(state, id, former);
         if (output !== state.solved[id]) {
           journalWrite(state, 'solved', id);
           state.solved[id] = output;

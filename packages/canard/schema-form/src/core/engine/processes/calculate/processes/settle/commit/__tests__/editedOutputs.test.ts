@@ -4,6 +4,8 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import {
   type ArrayNode,
   type FieldNode,
+  FieldNodeEventType,
+  SetValueOption,
   isArrayNode,
 } from '@/schema-form/core/surface';
 
@@ -77,6 +79,148 @@ describe('an object a consumer edited to what the input brings', () => {
     expect(list.outputValue).not.toBe(before);
     expect(readKey(root.outputValue, 'rows')).toBe(list.outputValue);
   });
+});
+
+const object = (properties: object) => ({ type: 'object', properties });
+const trimmed = { type: 'string' } as const;
+/** An object of the form, what a consumer does to its published value, and an input that leaves the value as it was. */
+type Damage = [
+  title: string,
+  schema: object,
+  value: unknown,
+  path: string,
+  damage: (output: any) => void,
+  act: (root: FieldNode) => void,
+];
+const EDIT = (output: any) => void (output.x = 88);
+const RESET = (root: FieldNode) => root.find('/v')?.resetSubtree();
+
+describe('an object a consumer edited is not handed out again by an input that visits it', () => {
+  it.each<Damage>([
+    ['when it is reset', object({ x: number }), { x: 1 }, '/v', EDIT, RESET],
+    [
+      'when a name was added to it',
+      object({ x: number }),
+      { x: 1 },
+      '/v',
+      (output) => void (output.more = 1),
+      RESET,
+    ],
+    [
+      'when its names were put in another order',
+      object({ x: number, y: number }),
+      { x: 1, y: 2 },
+      '/v',
+      (output) => {
+        delete output.x;
+        output.x = 1;
+      },
+      RESET,
+    ],
+    [
+      'when the list around it is written anew',
+      { type: 'array', items: object({ x: number }) },
+      [{ x: 1 }, { x: 1 }],
+      '/v/0',
+      EDIT,
+      (root) => root.find('/v')?.setValue([{ x: 1 }, { x: 1 }]),
+    ],
+    [
+      'when a field in it changes and comes back within the input',
+      object({ x: number, d: { ...number, controls: { derived: '/t * 0' } } }),
+      { x: 1, d: 0 },
+      '/v',
+      (output) => void (output.d = 88),
+      (root) => root.setValue({ t: 2, v: { d: 5 } }, SetValueOption.Merge),
+    ],
+    [
+      'when a row that trims its end gets another empty value',
+      { type: 'array', items: trimmed, options: { omitTrailingEmpty: true } },
+      ['a', ''],
+      '/v',
+      (output) => void (output[0] = 'b'),
+      (root) => readList(root, '/v').push(''),
+    ],
+    [
+      'when the list that trims its end is written anew',
+      { type: 'array', items: trimmed, options: { omitTrailingEmpty: true } },
+      ['a', ''],
+      '/v',
+      (output) => void output.pop(),
+      (root) => root.find('/v')?.setValue(['a', '', '']),
+    ],
+    [
+      'when the list has no end left to trim',
+      { type: 'array', items: trimmed, options: { omitTrailingEmpty: true } },
+      ['a', ''],
+      '/v',
+      (output) => void (output[0] = 'b'),
+      (root) => root.setValue({ v: ['a'], t: 1 }),
+    ],
+    [
+      'when rows were taken off a list that has no end left to trim',
+      { type: 'array', items: trimmed, options: { omitTrailingEmpty: true } },
+      ['a', 'b', ''],
+      '/v',
+      (output) => void output.pop(),
+      (root) => root.setValue({ v: ['a', 'b'], t: 1 }),
+    ],
+    [
+      'when rows were taken off the list that trims its end',
+      { type: 'array', items: trimmed, options: { omitTrailingEmpty: true } },
+      ['a', 'b', ''],
+      '/v',
+      (output) => void output.pop(),
+      RESET,
+    ],
+  ])('%s', (_, schema, value, path, damage, act) => {
+    const root = mount(object({ v: schema, t: number }), { v: value, t: 1 });
+    const expected = structuredClone(readKey(root.outputValue, 'v'));
+    const before = root.find(path)?.outputValue;
+    damage(before);
+    act(root);
+    const now = readKey(root.outputValue, 'v');
+    expect(JSON.stringify(now)).toBe(JSON.stringify(expected));
+    expect(root.find(path)?.outputValue).not.toBe(before);
+    expect(now).toBe(root.find('/v')?.outputValue);
+  });
+
+  it('while a row beside it changes', () => {
+    const root = mount(
+      object({ v: { type: 'array', items: object({ x: number }) } }),
+      { v: [{ x: 1 }, { x: 2 }] },
+    );
+    Object.assign(Object(root.find('/v/0')?.outputValue), { x: 88 });
+    root.find('/v')?.setValue([{ x: 1 }, { x: 3 }]);
+    expect(root.outputValue).toEqual({ v: [{ x: 1 }, { x: 3 }] });
+    expect(readKey(root.find('/v')?.outputValue, '0')).toBe(
+      root.find('/v/0')?.outputValue,
+    );
+  });
+
+  it('but stays where the input changes another field, which does not look at it', () => {
+    const root = mount(object({ v: object({ x: number }), t: number }), {
+      v: { x: 1 },
+      t: 1,
+    });
+    const before = root.find('/v')?.outputValue;
+    Object.assign(Object(before), { x: 88 });
+    root.find('/t')?.setValue(2);
+    expect(root.find('/v')?.outputValue).toBe(before);
+  });
+});
+
+it('tells its subscribers when a reset replaces an edited object', () => {
+  const root = mount(object({ x: number }), { x: 1 });
+  const events: number[] = [];
+  Object.assign(Object(root.outputValue), { x: 88 });
+  root.subscribe(({ type }) => void events.push(type));
+  root.resetSubtree();
+  expect(root.outputValue).toEqual({ x: 1 });
+  expect(events).toHaveLength(1);
+  expect(events[0]! & FieldNodeEventType.UpdateValue).toBe(
+    FieldNodeEventType.UpdateValue,
+  );
 });
 
 describe('a list whose published object a consumer edited', () => {

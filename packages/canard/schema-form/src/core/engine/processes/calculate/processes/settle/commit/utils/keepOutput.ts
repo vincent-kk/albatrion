@@ -14,7 +14,8 @@ import { showsFormerRows } from './keepOutput/showsFormerRows';
  * Give the output a container commits that is no longer what it was before the input (`isFormerOutput`), or had no copy to
  * tell. An equal value is still the same object for the field, for the output around it and between inputs: a container
  * that had no output of its own takes the object that stands at its place. An array that trims its end keeps the object of
- * what is left, and the array itself where nothing is trimmed.
+ * what is left, and the array itself where nothing is trimmed. Whether a consumer wrote into what is left is found whenever
+ * it is read (`omitTrailingEmptyArray`).
  * @param state - The state at commit, before it publishes; the twin of the container is current and the outputs below it are
  *   settled.
  * @param id - A live container, before the container around it is built.
