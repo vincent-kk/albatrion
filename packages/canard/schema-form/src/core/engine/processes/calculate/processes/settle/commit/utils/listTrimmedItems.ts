@@ -8,7 +8,7 @@ import { readEndBefore } from '../../utils/outputs/readEndBefore';
 /**
  * List the items whose output appears or disappears because an array trims another number of empty positions at its end.
  * Such an item did not change itself, but it publishes its place in the array's output.
- * @param state - The mounted state at commit; the array still has its former output.
+ * @param state - The mounted state at commit; the array still has its former output. Sets its `twinEnd`.
  * @param id - A container whose output changed.
  * @param output - Its new output.
  * @param former - What its twin held before the input.
@@ -21,9 +21,15 @@ export function listTrimmedItems(
   former: FormerOutput,
   notify: number[],
 ): void {
-  if (state.kind[id] !== ARRAY || !trimsOutput(state, id)) return;
+  if (state.kind[id] !== ARRAY) return;
+  const { twinEnd } = state;
+  if (!trimsOutput(state, id)) {
+    twinEnd[id] = undefined;
+    return;
+  }
   const before = readEndBefore(state, id, former);
   const after = readEnd(state, id, output);
+  twinEnd[id] = after;
   const items = state.items[id]!;
   const end = Math.min(Math.max(before, after), items.length);
   for (let index = Math.min(before, after); index < end; index++)

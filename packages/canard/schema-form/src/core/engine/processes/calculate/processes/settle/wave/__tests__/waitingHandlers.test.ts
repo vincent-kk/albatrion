@@ -418,6 +418,37 @@ it('tells a row that a later one hides after an input that did not settle', () =
   expect(events).toHaveLength(1);
 });
 
+/** The row shows for one wave. The handler in it has no value before, then or after, and the row itself has none to ask. */
+it('assembles the form once while the end of a list moves in two waves and nobody waits', () => {
+  const inject = vi.fn();
+  const flash = '/one === 2 && /two !== 2 ? "x" : ""';
+  const root = mount(
+    {
+      x: number,
+      one: formula('/x * 1'),
+      two: formula('/one * 1'),
+      rows: {
+        type: 'array',
+        options: trims,
+        items: {
+          type: 'object',
+          properties: {
+            text: { type: 'string', controls: { derived: flash } },
+            asked: { ...number, controls: { inject } },
+          },
+        },
+      },
+    },
+    { x: 1, one: 1, two: 1, rows: [{ text: '' }] },
+  );
+  inject.mockClear();
+  renewed.length = 0;
+  root.find('/x')?.setValue(2);
+  expect(root.outputValue).toEqual({ x: 2, one: 2, two: 2 });
+  expect(renewed.filter((id) => id === 'root')).toHaveLength(1);
+  expect(inject).not.toHaveBeenCalled();
+});
+
 it('hides an empty end from the handlers of a form that is a list', () => {
   const observed: unknown[] = [];
   const root = nodeFromJSONSchema({

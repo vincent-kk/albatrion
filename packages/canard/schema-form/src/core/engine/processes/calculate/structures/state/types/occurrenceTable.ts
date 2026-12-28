@@ -148,6 +148,11 @@ export interface OccurrenceTable {
    */
   readonly twin: (Twin | null)[];
   /**
+   * How many rows a list that leaves its empty end out published last, beside its `twin`; undefined for any other field, and
+   * where nobody counted since the twin was given up. Counting passes every empty row (`readFormerEnd`). Kind: rule state.
+   */
+  readonly twinEnd: (number | undefined)[];
+  /**
    * The same for the output rules and handlers read (`solved`), patched by the waves. Null for a container nothing reads,
    * whose `solved` is what it published, and after an input that is undone.
    */
@@ -204,6 +209,7 @@ export const OCCURRENCE_COLUMNS = [
   'ownRows',
   'extrasList',
   'twin',
+  'twinEnd',
   'solvedTwin',
   'savedAt',
   'savedColumns',

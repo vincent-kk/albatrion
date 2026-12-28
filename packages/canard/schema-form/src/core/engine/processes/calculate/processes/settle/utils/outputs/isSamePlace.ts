@@ -37,18 +37,14 @@ export function isSamePlace(
   const kind = state.kind[live];
   if (!state.live[live] || (kind !== OBJECT && kind !== ARRAY))
     return isSameOutput(before, now);
-  const former =
-    column === 'solvedTwin'
-      ? state.snapshot.solved[live]
-      : readFormerPublished(state, live);
+  const { replacedOutputs } = state;
+  let former = state.snapshot.solved[live];
+  if (column === 'twin')
+    former = replacedOutputs.has(live)
+      ? replacedOutputs.get(live)
+      : state.published[live];
   // A place shows the whole of an output, or a list without its end.
   return before === former || before === readShownOutput(former)
     ? before === now
     : isSameOutput(before, now);
-}
-/** Read what a container had published before the commit that is open. */
-function readFormerPublished(state: State, id: number): unknown {
-  return state.replacedOutputs.has(id)
-    ? state.replacedOutputs.get(id)
-    : state.published[id];
 }

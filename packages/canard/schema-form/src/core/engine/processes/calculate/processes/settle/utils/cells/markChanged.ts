@@ -12,8 +12,8 @@ import { listChanged } from './listChanged';
  * @param id - An occurrence whose value was just written.
  */
 export function markChanged(state: State, id: number) {
-  const unseen = state.injections?.unseen;
-  if (unseen !== undefined) noteUnseen(state, unseen, id);
+  const { injections } = state;
+  if (injections?.unseen) noteUnseen(state, injections, id);
   if (state.graph.hasContainerInjections) markAncestorRules(state, id);
   listChanged(state, id);
   // Readers of a container see a change only if its published output differs.
