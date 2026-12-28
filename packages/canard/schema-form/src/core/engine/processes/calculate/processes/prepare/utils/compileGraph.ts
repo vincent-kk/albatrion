@@ -13,14 +13,9 @@ import { readAdmissionFeatures } from './compileGraph/utils/readAdmissionFeature
  * @returns The compiled graph, or the first applicable refusal name.
  */
 export function compileGraph(input: GraphInput): CompiledGraph | string {
-  const ordinary = compileRoot(input);
-  if (typeof ordinary !== 'string') return ordinary;
-
   const admission = readAdmissionFeatures(input.root);
-  const { hasGate, hasInjection, hasReference, recursiveProperties } = admission;
+  const { hasGate, hasInjection, recursiveProperties } = admission;
   if (hasGate && hasInjection) return REFUSAL_CONTROLS_INJECT;
   if (hasGate && recursiveProperties) return REFUSAL_RECURSIVE_REFERENCE;
-  if (!hasGate && !hasInjection && !hasReference && !recursiveProperties)
-    return ordinary;
   return compileRoot(input, admission);
 }

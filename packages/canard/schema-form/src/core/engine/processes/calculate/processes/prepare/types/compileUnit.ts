@@ -8,7 +8,7 @@ import type { RecursiveRead } from '../../../structures/graph/types/recursiveRea
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
 
-/** Admission of layouts that could not bind on the ordinary pass. */
+/** What the declarations of the whole form ask of the compiler, read before it compiles. */
 export interface Admission {
   /** A nontrivial condition survived normalization. */
   readonly hasGate: boolean;
@@ -38,8 +38,8 @@ export interface SourceLimits {
 
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
 export interface ReadCompilation {
-  /** Undefined when ordinary compilation needs no exceptions. */
-  readonly admission?: Admission;
+  /** The facts of the whole form. */
+  readonly admission: Admission;
   /** Shared only by the units of a finite reference form with source layouts. */
   readonly sourceLimits?: SourceLimits;
   /** The root unit owns the graph used by absolute addresses. */
