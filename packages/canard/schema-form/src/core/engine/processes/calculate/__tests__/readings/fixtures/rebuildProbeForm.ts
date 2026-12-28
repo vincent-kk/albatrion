@@ -5,6 +5,7 @@ import {
   observeEngineOperations,
   readEngineState,
 } from '../../fixtures/engineObservers';
+import { listLatePublications } from './rebuiltForm/listLatePublications';
 import { listRebuildDifferences } from './rebuiltForm/listRebuildDifferences';
 
 /**
@@ -18,9 +19,15 @@ export function rebuildProbeForm(form: ProbeForm) {
   const { root } = engine;
   const differences: string[] = [];
   let inputs = 0;
+  let published: readonly unknown[] = [];
   const stop = observeEngineOperations((calculator) => () => {
     inputs++;
-    differences.push(...listRebuildDifferences(readEngineState(calculator)));
+    const engineState = readEngineState(calculator);
+    differences.push(
+      ...listRebuildDifferences(engineState),
+      ...listLatePublications(published, engineState),
+    );
+    published = engineState.state?.published.slice() ?? [];
   });
   try {
     for (const [index, operation] of [

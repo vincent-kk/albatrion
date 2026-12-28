@@ -6,7 +6,7 @@ import {
   loadCountedModules,
 } from './fixtures/loadCountedModules';
 import { recordInputs } from './fixtures/recordInputs';
-import { FORMS, WRITTEN } from './fixtures/stoppedForms';
+import { FORM_INPUTS, WRITTEN } from './fixtures/stoppedForms';
 
 /** `stoppedInputs.test.ts` stops at the functions the modules export; here an input stops at every function there is. */
 describe('an input stopped at the entry of any function, callback or compiled reader', () => {
@@ -19,6 +19,7 @@ describe('an input stopped at the entry of any function, callback or compiled re
     schema: object,
     context: unknown,
     inputs: readonly OperationInput[],
+    isStopped: (index?: number) => boolean = () => true,
   ) => {
     const { compileForm, createEngineState, operate, stopRecordedInputs } =
       counted;
@@ -29,19 +30,20 @@ describe('an input stopped at the entry of any function, callback or compiled re
       operate(first, { context, initialData: undefined }, input);
     return stopRecordedInputs(
       { compiled, context: context as undefined, inputs },
-      (calls) => [...calls.keys()],
+      (calls, index) => (isStopped(index) ? [...calls.keys()] : []),
     );
   };
 
-  it.each(Object.entries(FORMS))(
-    'leaves nothing in a form with %s and gives the same again',
-    (name, form) => {
+  it.each(FORM_INPUTS)(
+    'leaves nothing in a form with %s when it is input %i, and gives the same again',
+    (name, stopped, form) => {
       const recorded = recordInputs({ name, reads: [], ...form });
       if (typeof recorded === 'string') throw new Error(recorded);
       const { stops, differences } = stopEverywhere(
         form.schema,
         recorded.context,
         recorded.inputs,
+        (index) => index === stopped,
       );
       expect(differences).toEqual([]);
       // A function `settleWaves` keeps to itself, and the closures of the compiled form.

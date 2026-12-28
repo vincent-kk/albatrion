@@ -1,3 +1,9 @@
+import { isDeepStrictEqual } from 'node:util';
+
+import {
+  copyEmptyRecord,
+  copyRecord,
+} from '../../../../../../__tests__/fixtures/captureForm';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import { operate } from '../../operate';
 import { createEngineState } from './createEngineState';
@@ -7,7 +13,7 @@ import { type StoppedForm, listValueDifferences } from './stopRecordedInputs';
 
 /**
  * Stop each input after the first at every call it makes once it has closed. Nothing undoes it then: its error is thrown,
- * and the form has to hold every value it gave. What outsiders read is not compared, because the input is stopped while it
+ * and the form has to hold every value it gave and nothing the input noted for itself. What outsiders read is not compared, because the input is stopped while it
  * collects just that. A first input is given up instead, wherever it stops (`stopRecordedInputs`).
  * @param recorded - The compiled form and its inputs.
  * @returns The stops and the differences of the first input that has any.
@@ -36,7 +42,10 @@ export function stopClosedInputs({
       const stopped = open(index);
       const { stoppedAt } = runCounted(() => run(stopped, input), true, at);
       const left = stoppedAt
-        ? listValueDifferences(steady, stopped)
+        ? [
+            ...listValueDifferences(steady, stopped),
+            ...listRecordLeft(stopped),
+          ]
         : ['no stop at ' + calls[at]];
       if (left.length)
         return {
@@ -49,4 +58,12 @@ export function stopClosedInputs({
     }
   }
   return { stops, differences: [] };
+}
+
+/** List the members of the record that a closed input left filled. */
+function listRecordLeft({ state }: EngineState): string[] {
+  const empty = copyEmptyRecord(state!);
+  return Object.entries(copyRecord(state!)).flatMap(([name, held]) =>
+    isDeepStrictEqual(held, empty[name]) ? [] : ['record ' + name],
+  );
 }

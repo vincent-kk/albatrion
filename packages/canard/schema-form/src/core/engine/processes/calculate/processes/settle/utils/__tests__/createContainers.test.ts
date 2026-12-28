@@ -2,6 +2,7 @@ import { beforeEach, expect, it } from 'vitest';
 
 import type { State } from '../../../../structures/state/types/state';
 import { compileForm } from '../../operate/utils/__tests__/fixtures/createEngineState';
+import { startNextInput } from '../../operate/utils/__tests__/fixtures/startNextInput';
 import { createState } from '../../operate/utils/createState';
 import { beginOperation } from '../../operate/utils/writes/beginOperation';
 import { setStored } from '../cells/setStored';
@@ -37,9 +38,11 @@ it('gives an outer object a source again after a write took it away', () => {
 
 it('checks the objects again after an input was undone', () => {
   setStored(state, o, null);
+  startNextInput(state);
   beginOperation(state);
   createContainers(state, d);
   rollback(state, state.kind.length);
+  startNextInput(state);
   expect(state.stored[o]).toBeNull();
   beginOperation(state);
   createContainers(state, d);

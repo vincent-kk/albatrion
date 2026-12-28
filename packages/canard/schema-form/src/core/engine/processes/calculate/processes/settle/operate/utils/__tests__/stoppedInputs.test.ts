@@ -13,41 +13,41 @@ import {
 } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
 import { stopClosedInputs } from './fixtures/stopClosedInputs';
-import { ENDLESS, FORMS, WRITTEN } from './fixtures/stoppedForms';
+import { ENDLESS, FORMS, FORM_INPUTS, WRITTEN } from './fixtures/stoppedForms';
 
 beforeAll(countCalculationCalls, 60_000);
 
+/** Give a form without a context or initial data an input. */
+const run = (form: EngineState, input: OperationInput) =>
+  operate(form, { context: undefined, initialData: undefined }, input);
+
 describe('an input stopped at the entry of any function', () => {
-  it.each(Object.entries(FORMS))(
-    'leaves nothing in a form with %s and gives the same again',
-    (name, form) => {
+  it.each(FORM_INPUTS)(
+    'leaves nothing in a form with %s when it is input %i, and gives the same again',
+    (name, stopped, form) => {
       const recorded = recordInputs({ name, reads: [], ...form });
       if (typeof recorded === 'string') throw new Error(recorded);
       expect(recorded.inputs).toHaveLength(1 + form.steps.length);
       let calls = 0;
-      const { stops, differences } = stopRecordedInputs(recorded, (names) => {
-        calls += names.length;
-        return [...names.keys()];
-      });
-      expect(differences).toEqual([]);
-      expect(stops).toHaveLength(calls);
-      expect(stops.filter((name) => name === CLOSE)).toHaveLength(
-        recorded.inputs.length,
+      const { stops, differences } = stopRecordedInputs(
+        recorded,
+        (names, index) => {
+          if (index !== stopped) return [];
+          calls = names.length;
+          return [...names.keys()];
+        },
       );
+      expect(differences).toEqual([]);
+      expect(calls).toBeGreaterThan(0);
+      expect(stops).toHaveLength(calls);
+      expect(stops.filter((name) => name === CLOSE)).toHaveLength(1);
     },
   );
 
   it.each(Object.entries(WRITTEN))(
-    'leaves nothing of a first input to %s, whether a load or the same input follows',
-    (_, { schema, input: write, loaded }) => {
+    'leaves nothing of a first input to %s, and the same input gives the same again',
+    (_, { schema, input: write }) => {
       const compiled = compileForm(schema as Parameters<typeof compileForm>[0]);
-      const load: OperationInput = {
-        kind: 'load',
-        scope: 'mount',
-        value: loaded,
-      };
-      const run = (form: EngineState, input: OperationInput) =>
-        operate(form, { context: undefined, initialData: undefined }, input);
       // The compiled form keeps what its first use finds, which later ones do not look for again.
       run(createEngineState(compiled), write);
       const { stops, differences } = stopRecordedInputs(
@@ -56,6 +56,19 @@ describe('an input stopped at the entry of any function', () => {
       );
       expect(differences).toEqual([]);
       expect(stops.length).toBeGreaterThan(50);
+    },
+  );
+
+  it.each(Object.entries(WRITTEN))(
+    'leaves nothing of a first input to %s for a load that follows',
+    (_, { schema, input: write, loaded }) => {
+      const compiled = compileForm(schema as Parameters<typeof compileForm>[0]);
+      const load: OperationInput = {
+        kind: 'load',
+        scope: 'mount',
+        value: loaded,
+      };
+      run(createEngineState(compiled), write);
       const { calls } = runCounted(
         () => run(createEngineState(compiled), write),
         true,

@@ -273,3 +273,12 @@ export const WRITTEN: Record<
     loaded: { rows: [{ v: 1 }] },
   },
 };
+
+/** Each form of `FORMS` with the number of each of its inputs, the load first: a test for one input stays short. */
+export const FORM_INPUTS: readonly (readonly [
+  name: string,
+  index: number,
+  form: Form,
+])[] = Object.entries(FORMS).flatMap(([name, form]) =>
+  [undefined, ...form.steps].map((_, index) => [name, index, form] as const),
+);

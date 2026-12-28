@@ -1,9 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { captureInputEntry } from '../../../../../processes/settle/operate/utils/captureInputEntry';
+import { closeInput } from '../../../../../processes/settle/operate/utils/closeInput';
 import { discardInput } from '../../../../../processes/settle/operate/utils/discardInput';
-import { settle } from '../../../../../processes/settle/operate/utils/settle';
 import { enqueue } from '../../../../../processes/settle/utils/queue/enqueue';
+import { settleWaves } from '../../../../../processes/settle/wave';
 import {
   ARRAY,
   CELL,
@@ -63,7 +64,7 @@ export function listSettlementDifferences(
   repeatInput(state, ids);
   for (const id of ids) queueEverything(state, id);
   try {
-    settle(state);
+    settleWaves(state);
     differences.push(
       ...listDifference('occurrences', state.kind.length, kinds.length),
     );
@@ -86,7 +87,7 @@ export function listSettlementDifferences(
     differences.push('settled again: ' + String(error));
   }
   discardInput(engineState, entry);
-  state.previousOriginals = state.injections = undefined;
+  closeInput(engineState);
   return [
     ...differences,
     ...listFormDifferences(engineState, before, isDeepStrictEqual).map(

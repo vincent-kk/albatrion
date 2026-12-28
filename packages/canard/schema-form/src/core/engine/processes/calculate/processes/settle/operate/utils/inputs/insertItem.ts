@@ -2,6 +2,7 @@ import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { commit } from '../../../commit';
+import { settleWaves } from '../../../wave';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
@@ -17,7 +18,6 @@ import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { renumberItems } from '../../../utils/instances/renumberItems';
 import { setMembers } from '../../../utils/instances/setMembers';
 import { notifyItems } from '../../../utils/positions/notifyItems';
-import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
 
 /**
@@ -75,7 +75,7 @@ export function insertItem(
     state.work.insertedItem = id;
   } else enterRow(state, id, occupant);
   shiftTemplates(state, array, index + 1);
-  settle(state);
+  settleWaves(state);
   commit(state);
   return id;
 }

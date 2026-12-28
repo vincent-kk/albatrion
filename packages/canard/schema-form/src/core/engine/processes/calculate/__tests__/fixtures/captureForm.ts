@@ -1,5 +1,7 @@
+import { createInputRecord } from '../../processes/settle/operate/utils/createInputRecord';
 import { SNAPSHOT_COLUMNS } from '../../structures/state/constants/snapshotColumns';
 import type { EngineState } from '../../structures/state/types/engineState';
+import type { InputRecord } from '../../structures/state/types/inputRecord';
 import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
 import type { State } from '../../structures/state/types/state';
 import {
@@ -56,33 +58,14 @@ const COMPILED: readonly Column[] = [
   'readAccepted',
   'formulaAt',
 ];
-/** Form-level members an operation empties or sets before it reads them. */
-const SCRATCH: readonly (keyof State)[] = [
-  'changed',
-  'lastNotify',
-  'readingCandidates',
-  'journalColumn',
-  'journalAt',
-  'journalBefore',
-  'journalUndo',
-  'reportSources',
-  'inputReports',
-  'gateFailures',
-  'ruleFailures',
-  'selectedFailures',
-  'refusedInput',
-  'sourceTouched',
-  'sourceBefore',
-  'committedFlips',
-  'injections',
-  'buckets',
-  'childOccurrences',
-  // Kept by the object they tell of (`captureNotes`).
-  'ownRecords',
-  'publishedCopies',
-  // Compared with the state itself (`listSnapshotDifferences`).
+/** Form-level members that are compared another way. The record of an input is not among them: it is empty between inputs. */
+const COMPARED_APART: readonly (keyof State)[] = [
+  // With the state itself (`listSnapshotDifferences`), which `decisions` is a column of.
   'snapshot',
   'decisions',
+  // By the object they tell of (`captureNotes`); neither can be listed.
+  'ownRecords',
+  'publishedCopies',
 ];
 /** Counters that never go back, with the least an undone operation leaves. */
 const COUNTERS = [
@@ -93,8 +76,31 @@ const COUNTERS = [
   'baselineOp',
 ] as const;
 
-/** Copy what a settlement left to do, its ordered queue included. An empty set reads as undefined. */
-export const copyWork = ({ work: { heap, ...rest } }: Pick<State, 'work'>): unknown => ({
+/**
+ * Copy the record of an input, its ordered queue included. An empty set reads as undefined.
+ * @param state - The form.
+ * @returns The members of the record.
+ */
+export function copyRecord(state: State): Record<string, unknown> {
+  const names = Object.keys(createInputRecord(state)) as (keyof InputRecord)[];
+  return Object.fromEntries(
+    names.map((name) => [
+      name,
+      name === 'work' ? copyWork(state) : copyEntry(state[name]),
+    ]),
+  );
+}
+/**
+ * Copy the record a form has between two inputs.
+ * @param state - The form; read only.
+ * @returns What `copyRecord` gives for it.
+ */
+export const copyEmptyRecord = (state: State): Record<string, unknown> =>
+  copyRecord({ ...state, ...createInputRecord(state) });
+/** Copy what a settlement left to do. */
+const copyWork = ({
+  work: { heap, ...rest },
+}: Pick<State, 'work'>): unknown => ({
   heap: heap.toArray(),
   ...(copyEntry(rest) as object),
 });
@@ -140,20 +146,9 @@ export interface FormCapture {
   readonly members: ReadonlyMap<string, unknown>;
   readonly counters: Readonly<Record<(typeof COUNTERS)[number], number>>;
   readonly engine: ReadonlyMap<string, unknown>;
-  readonly childLayouts: unknown;
   readonly notes: FormNotes;
-  /** The records of the journal, which the last operation leaves until the next one begins. */
-  readonly journal: readonly (readonly unknown[])[];
   readonly free: ReadonlySet<number>;
 }
-/** The columns of the journal. */
-const copyJournal = (state: State): FormCapture['journal'] =>
-  [
-    state.journalColumn,
-    state.journalAt,
-    state.journalBefore,
-    state.journalUndo,
-  ].map((column) => column.slice());
 
 /**
  * Copy everything a form keeps between inputs.
@@ -166,7 +161,7 @@ export function captureForm(engineState: EngineState): FormCapture {
   const others = (Object.keys(state) as (keyof State)[]).filter(
     (name) =>
       !(OCCURRENCE_COLUMNS as readonly string[]).includes(name) &&
-      !SCRATCH.includes(name) &&
+      !COMPARED_APART.includes(name) &&
       !(COUNTERS as readonly string[]).includes(name),
   );
   return {
@@ -199,7 +194,7 @@ export function captureForm(engineState: EngineState): FormCapture {
       Object.entries(engineState)
         .filter(
           ([name]) =>
-            !['compiled', 'state', 'childLayouts', 'departed'].includes(name),
+            !['compiled', 'state', 'departed'].includes(name),
         )
         .map(([name, value]) => [
           name,
@@ -210,9 +205,7 @@ export function captureForm(engineState: EngineState): FormCapture {
               : copyList(value),
         ]),
     ),
-    childLayouts: copyEntry(engineState.childLayouts),
     notes: captureNotes(state),
-    journal: copyJournal(state),
     free: new Set(listFree(state)),
   };
 }
@@ -289,22 +282,8 @@ export function listFormDifferences(
       name === 'work' ? copyWork(state) : copyEntry(state[name as keyof State]);
     if (!isSame(now, member)) differences.push('state.' + name);
   }
-  if ([...state.buckets, ...state.childOccurrences].some((list) => list?.length))
-    differences.push('state.buckets or childOccurrences');
   if (state.baselineOp !== state.operation + 1)
     differences.push('state.baselineOp');
-  if (state.injections) differences.push('state.injections');
-  // An input stopped before its operation began leaves the journal of the last one, which the next one empties. A record
-  // it added there would be lost with it.
-  const hasBegun = state.operation !== before.counters.operation;
-  copyJournal(state).forEach((column, at) => {
-    const left = hasBegun ? [] : before.journal[at]!;
-    if (
-      column.length !== left.length ||
-      column.some((entry, index) => !Object.is(entry, left[index]))
-    )
-      differences.push('state.journal ' + at);
-  });
   for (const [name, member] of before.engine) {
     const now = engineState[name as keyof EngineState];
     const held =
@@ -316,9 +295,5 @@ export function listFormDifferences(
     if (!isSame(held, member))
       differences.push('engineState.' + name);
   }
-  // The places the last operation changed stay until the next one begins.
-  const { childLayouts } = engineState;
-  if (childLayouts?.size && !isSame(childLayouts, before.childLayouts))
-    differences.push('engineState.childLayouts');
   return differences;
 }

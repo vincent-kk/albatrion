@@ -9,10 +9,7 @@ export type ComparedPairs = Map<
   WeakMap<object, WeakMap<object, boolean>>
 >;
 
-/**
- * The queues and notes of one settlement. A settled operation leaves every one of them empty, so the next operation uses
- * the same object; a failed one is given up with its object.
- */
+/** The queues and notes of one settlement. They go with the record of the input (`InputRecord`), whatever is left in them. */
 export interface SettlementWork {
   /** Conditions and selections to decide in the next layout step, ordered by rank. */
   readonly heap: RankedIndexHeap;

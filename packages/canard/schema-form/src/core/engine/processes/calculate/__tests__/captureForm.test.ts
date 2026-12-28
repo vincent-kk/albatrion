@@ -100,7 +100,7 @@ const LEFTOVERS: Record<
       state!.savedAt[1] = -1;
       journalWrite(state!, 'published', 1);
     },
-    'state.journal',
+    'state.journalAt',
   ],
   'a changed child place': [
     ({ childLayouts }) => void childLayouts!.set(1, new Set([2])),

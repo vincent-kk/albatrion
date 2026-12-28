@@ -43,12 +43,12 @@ export interface StoppedForm {
  * Give two forms the same inputs. One takes each at once; the other is stopped at chosen calls first, has to be what it
  * was before after every stop, and has to end as the first form does.
  * @param recorded - The compiled form and its inputs.
- * @param listStops - Chooses the calls to stop at, by their place in the calls the input makes.
+ * @param listStops - Chooses the calls to stop at, by their place in the calls the input with that number makes.
  * @returns The stops and the differences; without a difference the input was stopped at every chosen call.
  */
 export function stopRecordedInputs(
   { compiled, context, inputs }: RecordedInputs,
-  listStops: (calls: readonly string[]) => readonly number[],
+  listStops: (calls: readonly string[], index?: number) => readonly number[],
 ): StoppedForm {
   const run = (form: EngineState, input: OperationInput): OperationOutcome =>
     operate(form, { context, initialData: undefined }, input);
@@ -85,7 +85,7 @@ export function stopRecordedInputs(
       const left = result ? ['went on after the stop'] : listLeft();
       return { isChosen, stoppedAt, left };
     };
-    for (const at of listStops(expected.calls)) {
+    for (const at of listStops(expected.calls, index)) {
       let attempt = stop(at);
       if (!attempt.isChosen && !attempt.left.length) {
         // A stopped input leaves keys listed and outputs to build in full, so the next one makes other calls. A form

@@ -2,12 +2,10 @@ import { readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 /**
- * Give an input up: the one restores the form, the other drops a form that installed nothing. A stop there would test
- * nothing an input does.
+ * End an input: the first restores the form, the second drops one that installed nothing, and the last gives up what the
+ * input noted. Nothing undoes a stop there, and nothing of the input runs after it.
  */
-const UNDO = ['discardInput', 'dropForm'];
-/** Empties the journal of the last input as the next one begins. It only sets lengths, so nothing can stop it there. */
-const EMPTY = 'clearJournal';
+const END = ['discardInput', 'dropForm', 'closeInput'];
 /** Closes an operation, which stays whatever happens after its entry; at the entry it is still open. */
 export const CLOSE = 'settleBaseline';
 
@@ -35,8 +33,8 @@ let running:
  * @throws Error at the chosen call.
  */
 export function countCall(name: string): void {
-  if (!running || name === EMPTY) return;
-  if (UNDO.includes(name)) return void (running = undefined);
+  if (!running) return;
+  if (END.includes(name)) return void (running = undefined);
   running.calls.push(name);
   if (running.calls.length > running.stopAt) {
     running.stoppedAt ??= name;
@@ -71,7 +69,7 @@ export async function countCalculationCalls(): Promise<void> {
       names.add(name);
     }
   }
-  for (const name of [...UNDO, EMPTY, CLOSE])
+  for (const name of [...END, CLOSE])
     if (!names.has(name)) throw new Error('not found: ' + name);
 }
 const isClass = (member: Function): boolean =>

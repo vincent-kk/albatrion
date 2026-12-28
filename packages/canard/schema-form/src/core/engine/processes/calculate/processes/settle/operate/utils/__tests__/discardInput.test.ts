@@ -7,11 +7,11 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import { failSettlement } from '../../../utils/errors/failSettlement';
 import type * as wave from '../../../wave';
-import { createSettlementWork } from '../createSettlementWork';
 import { operate } from '../operate';
 import {
   captureForm,
-  copyWork,
+  copyEmptyRecord,
+  copyRecord,
   listFormDifferences,
 } from '../../../../../__tests__/fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
@@ -71,12 +71,12 @@ describe('an input that settles', () => {
     'leaves nothing to do in a form with %s',
     (_, schema) => {
       const compiled = compileForm(schema);
-      const atRest = copyWork({ work: createSettlementWork([]) });
       for (const [seed, load] of LOADS.entries()) {
         const random = createRandom(seed + 1);
         const form = mount(compiled, load);
+        const atRest = copyEmptyRecord(form.state!);
         for (let step = 0; step < 100; step++) {
-          expect(copyWork(form.state!), 'step ' + step).toStrictEqual(atRest);
+          expect(copyRecord(form.state!), 'step ' + step).toStrictEqual(atRest);
           run(form, drawInput(form, random));
         }
       }
@@ -106,7 +106,7 @@ describe('an input that settles', () => {
         }),
         {},
       );
-      const atRest = copyWork({ work: createSettlementWork([]) });
+      const atRest = copyEmptyRecord(form.state!);
       for (const value of [
         { on: 2, d: first },
         { on: 1, d: second },
@@ -118,7 +118,7 @@ describe('an input that settles', () => {
           origin: 'call',
           value,
         });
-        expect(copyWork(form.state!)).toStrictEqual(atRest);
+        expect(copyRecord(form.state!)).toStrictEqual(atRest);
         expect(form.readings.get(0)?.output).toStrictEqual({ on: value.on });
       }
     },
