@@ -130,6 +130,10 @@ describe('what a handler gave a field that appears', () => {
     type: ['object', 'null'],
     properties: { a: { ...number, default: 6 }, b: number },
   };
+  const calculated = {
+    type: ['object', 'null'],
+    properties: { a: { ...number, controls: { derived: '/go * 2' } } },
+  };
   const box = {
     type: 'object',
     properties: { p: number, l: { type: 'array', items: number } },
@@ -145,6 +149,20 @@ describe('what a handler gave a field that appears', () => {
       [{ a: 1, b: 2 }],
       { '/s': [] },
       { s: [{ a: 6 }] },
+    ],
+    [
+      'can be a null, which a later row replaces',
+      { type: 'array', items: row },
+      [null, { b: 1 }],
+      { '/s': [{ a: 4 }, { t: 5 }] },
+      { s: [{ a: 4 }, { a: 6, t: 5 }] },
+    ],
+    [
+      'can be a null, whose formula still runs once',
+      { type: 'array', items: calculated },
+      [null],
+      {},
+      { s: [{ a: 2 }] },
     ],
   ])('%s', (_, s, given, write, output) => {
     const inject = (value: unknown) => (value === 1 ? write : undefined);

@@ -33,9 +33,8 @@ export function stepInto(
   const { id } = node;
   const kind = state.kind[id];
   const source = state.live[id] ? state.stored[state.slot[id]] : undefined;
-  const isUnopened = state.template[id].propertyRegions?.has(state.local[id]);
   let next: ProposalNode;
-  if (kind === OBJECT && isPlainObject(source) && !isUnopened)
+  if (kind === OBJECT && isPlainObject(source))
     next = findNamed(state, id, name, source);
   else if (
     kind === ARRAY &&

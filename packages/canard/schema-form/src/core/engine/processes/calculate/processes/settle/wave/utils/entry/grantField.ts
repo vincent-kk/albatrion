@@ -12,7 +12,6 @@ import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { touchChildren } from '../../../utils/queue/touchChildren';
 import { findLostList } from '../structure/findLostList';
 import { readEntryDefault } from './readEntryDefault';
 import { storeEntry } from './storeEntry';
@@ -64,8 +63,6 @@ export function grantField(
     }
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
-  // The step showed nothing below the null the field did not take.
-  if (written?.value === null && value !== null) touchChildren(state, id);
   if (written && !isObject) keepWhole(state, id, isReceived);
   if (!isObject) return isClaimed;
   if (isInput && written && !written.isPartial && !isPlainObject(value))

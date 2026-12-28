@@ -87,4 +87,20 @@ describe('a key a handler wrote', () => {
     );
     expect(root.find('/box')!.revision()).toBe(other.find('/box')!.revision());
   });
+
+  it('leaves a field its own value, which goes when the field is cleared later', () => {
+    const { root } = fireHandler({ box }, { box: { a: 1 } }, { '/box/t': 5 });
+    root.find('/box/a')!.setValue(undefined);
+    expect(root.find('/box')!.value).toEqual({ t: 5 });
+    expect(root.find('/box')!.source).toEqual({ t: 5 });
+  });
+
+  it('has no name that was returned without a value', () => {
+    const { output } = fireHandler(
+      { box },
+      { box: {} },
+      { '/box/t': { u: undefined, v: { w: undefined } } },
+    );
+    expect(output).toStrictEqual({ box: { t: { v: {} } } });
+  });
 });
