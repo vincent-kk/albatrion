@@ -1,5 +1,6 @@
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
+import { joinHeld } from '../joinHeld';
 
 /**
  * Keep the protected rows of an array, and its length when the array itself is protected. Without that, the proposal
@@ -26,13 +27,14 @@ export function protectList(
   const count = state.members[id];
   const rows: unknown[] = [];
   let needed = proposed.length;
+  // A row without a field is the list's own, and the list brought what is protected there.
+  const brought = isHeld ? state.work.heldRecords.get(slot) : undefined;
   let isChanged = isHeld && count !== proposed.length;
   for (let index = 0; index < count; index++) {
-    const row = protect(
-      state,
-      resolveLiveItem(state, items[index]),
-      proposed[index],
-    );
+    const item = resolveLiveItem(state, items[index]);
+    const row = state.live[item]
+      ? protect(state, item, proposed[index])
+      : joinHeld(brought?.[index], proposed[index]);
     rows.push(row);
     if (row === proposed[index]) continue;
     isChanged = true;
