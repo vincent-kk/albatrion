@@ -3,7 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { TwinColumn } from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
-import { readOutputColumn } from './readOutputColumn';
+import { OUTPUT_COLUMNS } from '../../constants/outputColumns';
 
 /**
  * Make the value others get for the output of a container, once its twin is current (`repairOutput`): a copy, so the twin
@@ -22,6 +22,6 @@ export function exposeOutput(
   const twin = state[column][id];
   if (twin !== null) return isArray(twin) ? twin.slice() : { ...twin };
   return state.live[id]
-    ? buildOutput(state, id, false, readOutputColumn(state, column))
+    ? buildOutput(state, id, false, state[OUTPUT_COLUMNS[column]])
     : undefined;
 }

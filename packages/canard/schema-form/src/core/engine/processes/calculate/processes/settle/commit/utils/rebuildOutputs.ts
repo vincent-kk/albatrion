@@ -44,7 +44,11 @@ export function rebuildOutputs(
         : state.live[id]
           ? keepOutput(state, id, former)
           : undefined;
-      if (!hasHandlers(state.graph) && !isOutputRead(state, id, read)) {
+      // Most containers have no reader; one without its own copy needs no question.
+      const hasReaders =
+        state.solvedTwin[id] !== null &&
+        (hasHandlers(state.graph) || isOutputRead(state, id, read));
+      if (!hasReaders) {
         state.solvedTwin[id] = null;
         if (state.solved[id] !== output) {
           journalWrite(state, 'solved', id);
