@@ -1,3 +1,5 @@
+import { FormErrorCode } from '@/schema-form/errors';
+
 import { ABSENT, type BoundaryScene } from '../types';
 
 /** Event rules: injections and conditional clears evaluated on a state the settlement does not end in. */
@@ -36,10 +38,66 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     }),
     load: { sw: true, other: '2' },
     steps: [{ reset: '/other' }],
-    probes: ['log', 'value /mark', 'refresh /osum'],
+    probes: ['thrown', 'log', 'value /mark', 'refresh /osum'],
     modes: ['sequential'],
     state: 'expected',
-    expected: { log: [2], 'value /mark': undefined, 'refresh /osum': false },
+    expected: {
+      thrown: [],
+      log: [2],
+      'value /mark': undefined,
+      'refresh /osum': false,
+    },
+    // The piece narrows `other` to a number while `other` reads as text, so the load has no last wave and opens no form.
+    decided: {
+      sequential: {
+        thrown: [`load ${FormErrorCode.BudgetExceeded}`, '0 no node at /other'],
+        log: [],
+        'value /mark': ABSENT,
+        'refresh /osum': false,
+      },
+    },
+  },
+  {
+    id: 'event-rules/reset-to-a-converted-value-fires-once',
+    origin:
+      'the reset of the scene above under a condition that does not read the field it narrows',
+    schema: (log) => ({
+      type: 'object',
+      properties: {
+        sw: { type: 'boolean' },
+        other: {
+          type: ['string', 'number'],
+          controls: {
+            inject: (value: unknown) => {
+              log(value);
+              return typeof value === 'string'
+                ? { '../mark': 'saw-string' }
+                : {};
+            },
+          },
+        },
+        osum: { type: 'number', controls: { derived: '../other + 1' } },
+        mark: { type: 'string' },
+      },
+      allOf: [
+        {
+          controls: { active: './sw === true' },
+          properties: { other: { type: 'number' } },
+        },
+      ],
+    }),
+    load: { sw: true, other: '2' },
+    steps: [{ reset: '/other' }],
+    probes: ['thrown', 'log', 'value /mark', 'value /osum', 'refresh /osum'],
+    modes: ['sequential'],
+    state: 'expected',
+    expected: {
+      thrown: [],
+      log: [2],
+      'value /mark': undefined,
+      'value /osum': 3,
+      'refresh /osum': false,
+    },
   },
   {
     id: 'event-rules/inject-from-a-middle-pass-node',

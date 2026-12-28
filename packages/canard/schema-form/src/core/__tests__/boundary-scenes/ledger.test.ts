@@ -110,6 +110,7 @@ const LEDGER = {
     'derived-order/chain-reads-round-start-value',
     'event-rules/inject-from-a-middle-pass-node',
     'event-rules/same-value-reset-fires-once',
+    'event-rules/reset-to-a-converted-value-fires-once',
     'settlement/derived-write-to-middle-pass-node',
     'settlement/value-rule-write-to-middle-pass-node',
     'derived-order/chain-through-an-aliased-template',

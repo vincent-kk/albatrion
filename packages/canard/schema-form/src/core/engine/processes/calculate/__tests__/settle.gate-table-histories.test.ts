@@ -35,6 +35,9 @@ const DECIDED_BY_WAVES = [
   'root measurement oneOf-8, first write',
 ];
 
+/** Histories in which a rule and the branch or the formula it feeds undo each other. The form keeps what it had. */
+const NEVER_SETTLES = ['revival p', 'budget overflow'];
+
 /**
  * Replay a gate history on the reference.
  * @param fixture - Schema, input and writes of the history
@@ -88,10 +91,11 @@ describe('gate table histories settle as the reference does', () => {
     expect(gateTableCases).toHaveLength(11);
     const readRoot = ({ nodes }: Observation) =>
       nodes.find((node) => node.path === '')?.storedValue;
-    if (fixture.name.startsWith('revival p')) {
-      // The formula and the branch it opens feed each other. No reference settles this, and the form keeps what it had.
+    if (NEVER_SETTLES.some((name) => fixture.name.startsWith(name))) {
       const [before, after] = runGateHistory(fixture) as Observation[];
       expect(after.failure).toContain('Settlement budget exceeded');
+      if (fixture.name.startsWith('budget overflow'))
+        expect(readRoot(before)).toEqual({ kind: false, a: true, no: 'N' });
       return expect(readRoot(after)).toEqual(readRoot(before));
     }
     const observations = replayOnReference(fixture);
