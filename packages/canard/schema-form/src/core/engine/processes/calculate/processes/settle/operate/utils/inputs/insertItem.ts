@@ -25,7 +25,7 @@ import { beginOperation } from '../writes/beginOperation';
  * committed, and the other items keep theirs.
  * @param state - The mounted state; sets `state.refusedInput` to whether the value was refused as cyclic (then nothing
  *   changes).
- * @param array - A live array occurrence.
+ * @param array - An array occurrence, live or hidden with its rows kept.
  * @param index - An index inside the extent, `0..length` (the end included).
  * @param value - The item as the caller supplied it, copied on entry by the installation; undefined inserts
  *   an item that takes its defaults, else starts empty or vacant by its kinds (`startInsertedItem`).
@@ -69,7 +69,7 @@ export function insertItem(
   list.splice(index, 0, id);
   notifyItems(state, array, index, count + 1);
   renumberItems(state, list, index);
-  markChanged(state, array);
+  if (state.live[array]) markChanged(state, array);
   if (copied === undefined) {
     state.work.layoutQueue.add(id);
     state.work.insertedItem = id;
