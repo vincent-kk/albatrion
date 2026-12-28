@@ -19,10 +19,11 @@ export interface GraphInput {
   /** The root edge. */
   readonly root: EdgeInput;
   /**
-   * Compare two contributions in the model's total order across edges. Pure.
+   * Compare two contributions by the model's rank across edges. Pure.
    * @param left - A contribution of this input
    * @param right - A contribution of this input
-   * @returns Negative when `left` is authored first, positive when `right` is, 0 for one contribution
+   * @returns Negative when `left` ranks first, positive when `right` does, 0 at one rank: one author, or the target of a
+   * `$ref` and its place
    */
   compareContributions(left: ContributionInput, right: ContributionInput): number;
 }

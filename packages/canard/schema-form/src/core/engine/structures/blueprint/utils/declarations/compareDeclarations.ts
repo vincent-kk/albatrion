@@ -2,15 +2,16 @@ import { compareNumberLists } from '../../../../foundations/utils/compute/compar
 import type { PropertyDeclaration } from '../../types/node';
 
 /**
- * Compare two declarations in the model's total order: their rank paths lexicographically, a prefix first, then their
- * identities. The order is independent of object key insertion.
+ * Compare two declarations by the model's rank: their rank paths lexicographically, a prefix first. The order is
+ * independent of object key insertion. The target of a `$ref` and its place have one rank, so a sort keeps the order they
+ * were given in, and a caller that needs another one compares further.
  * @param left - A declaration of one blueprint.
  * @param right - Another declaration of the same blueprint.
- * @returns Negative when `left` is authored first, positive when `right` is, 0 for one identity at one rank.
+ * @returns Negative when `left` ranks first, positive when `right` does, 0 at one rank.
  */
 export function compareDeclarations(
   left: PropertyDeclaration,
   right: PropertyDeclaration,
 ): number {
-  return compareNumberLists(left.order, right.order) || left.id - right.id;
+  return compareNumberLists(left.order, right.order);
 }
