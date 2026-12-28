@@ -12,7 +12,7 @@ vi.mock('../../../../__tests__/step-reference/step', async (importOriginal) => {
 });
 
 it.each(['items', 'prefixItems'] as const)(
-  'binds the active fragment control to the %s positions the fragment declares, as the reference does',
+  'applies the control of the %s positions an active fragment declares, as the reference does',
   (keyword) => {
     const result = play(
       {
@@ -25,18 +25,18 @@ it.each(['items', 'prefixItems'] as const)(
             type: 'array',
             allOf: [
               {
-                controls: { derived: '"first"', active: '../a' },
+                controls: { active: '../a' },
                 [keyword]:
                   keyword === 'items'
-                    ? { type: 'string' }
-                    : [{ type: 'string' }],
+                    ? { type: 'string', controls: { derived: '"first"' } }
+                    : [{ type: 'string', controls: { derived: '"first"' } }],
               },
               {
-                controls: { derived: '../seed', active: '../b' },
+                controls: { active: '../b' },
                 [keyword]:
                   keyword === 'items'
-                    ? { type: 'number' }
-                    : [{ type: 'number' }],
+                    ? { type: 'number', controls: { derived: '../../seed' } }
+                    : [{ type: 'number', controls: { derived: '../../seed' } }],
               },
             ],
           },
@@ -61,8 +61,10 @@ it('leaves a position outside the fragment declaration and every position under 
         items: { type: 'string' },
         allOf: [
           {
-            controls: { derived: '../seed', active: '../on' },
-            prefixItems: [{ type: 'string' }],
+            controls: { active: '../on' },
+            prefixItems: [
+              { type: 'string', controls: { derived: '../../seed' } },
+            ],
           },
         ],
       },

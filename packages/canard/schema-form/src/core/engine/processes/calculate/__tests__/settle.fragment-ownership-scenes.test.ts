@@ -21,7 +21,7 @@ const readFlags = (root: DispatchTestNode) => {
   return flags;
 };
 
-describe('P-08 fragment ownership matches the pre-P-08 rescan', () => {
+describe('CONTROLS-077 fragment controls belong to the host', () => {
   it('covers every fixture scene in the literal case table', () => {
     expect(fragmentOwnershipSchemas).toHaveLength(8);
   });
@@ -35,7 +35,7 @@ describe('P-08 fragment ownership matches the pre-P-08 rescan', () => {
     'additionalItems fragment',
     'unselected child declaration and ordered field groups',
     'gated fragment',
-  ])('gives the reference layers for %s', (label) => {
+  ])('gives the local states for %s', (label) => {
     const scene = fragmentOwnershipSchemas.find(
       (candidate) => candidate.label === label,
     );

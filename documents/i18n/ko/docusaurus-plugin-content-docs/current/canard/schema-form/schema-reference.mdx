@@ -60,7 +60,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 ## nullable·빈 값·misfit {#value-states}
 
-필드가 `null`을 읽도록 하려면 `nullable: true`를 지정하거나 `type`에 `'null'`을 포함하십시오. `undefined`를 쓰면 필드가 비워집니다. `omitEmpty`는 출력에서 빈 문자열과 빈 컨테이너를 생략할 수 있으며, 필드가 읽는 `null`은 값으로 남습니다. `omitTrailingEmpty`는 배열 끝의 `null`을 잘라낼 수 있습니다.
+`type`을 적은 필드가 `null`을 읽도록 하려면 `nullable: true`를 지정하거나 `type`에 `'null'`을 포함하십시오. 적용된 선언 어디에도 `type`이 없고 `properties`, `items`, `prefixItems`, `enum`, `const`로 종류가 정해진 필드는 둘 다 없어도 `null`을 읽습니다. 이때 `enum`이나 `const`에 없는 `null`은 검증에서 보고합니다. `null`을 거부하려면 `type`을 적으십시오. `undefined`를 쓰면 필드가 비워집니다. `omitEmpty`는 출력에서 빈 문자열과 빈 컨테이너를 생략할 수 있으며, 필드가 읽는 `null`은 값으로 남습니다. `omitTrailingEmpty`는 배열 끝의 `null`을 잘라낼 수 있습니다.
 
 루트가 아닌 객체·배열은 값이 없거나 읽을 수 없는 값을 저장하고 있으면 자식이 값을 낼 때까지 `undefined`로 읽습니다. 입력 컴포넌트는 필드가 `{}`나 `[]`를 가지고 있을 때만 그 값을 받습니다. 선언된 자식이 나타나 기본값을 받을 수 있고, 그 값으로 컨테이너의 읽기 결과를 구성합니다. 말단 필드는 읽을 수 없는 값을 `undefined`로 읽습니다. 허용되는 `null`은 그대로 읽으며 자식은 나타나지 않습니다. 사용자 정의 분기 입력에서는 `value.map(…)`이나 `Object.keys(value)`를 호출하기 전에 `undefined`를 처리하고, null을 허용하면 `null`도 처리하십시오. 선언된 자손에 유효한 쓰기를 하면 컨테이너가 만들어지고 자식이 나타날 수 있습니다. 로드는 허용되는 `null`을 보호합니다.
 
@@ -91,6 +91,8 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 ## controls와 선언 계층 {#controls}
 
 노드 controls의 허용 키는 아래 12개입니다. `controls.fields[].controls`와 프래그먼트 controls는 아래 목록에서 `resetInteraction`까지의 처음 여덟 개 키만 받으며 `fields`, `inject`, `discriminator`, `watch`를 중첩하지 않습니다.
+
+조각은 그 자리에 있는 필드의 스키마를 구성합니다. `controls.active`는 조각을 언제 적용할지 정합니다. 자식을 선언한 조각에서도 나머지 제어는 조각을 담은 필드에 적용합니다. 예를 들어 `controls: { readOnly: true }`는 객체 자신만 잠그며 자식은 계속 편집할 수 있습니다. 자식 `x`를 잠그려면 `properties.x.controls`에 제어를 적으세요. 각 행을 잠그려면 조각에 `items: { type: 'number', controls: { readOnly: true } }`를 적으세요. 같은 조각의 표준 `default`보다 `controls.default`가 우선합니다. `derived: ''`로 필드의 계산식을 끌 수 있습니다. 표현식의 상대 경로는 제어를 적은 필드에서 읽으므로, 조각의 제어를 자식으로 옮기면 `../`를 하나 더 붙여야 합니다. 조각의 `derived: './source'`는 `properties.x.controls`나 `items.controls`에서 `derived: '../source'`가 되고, `'../source'`는 `'../../source'`가 됩니다.
 
 | 키 | 의미 |
 | --- | --- |

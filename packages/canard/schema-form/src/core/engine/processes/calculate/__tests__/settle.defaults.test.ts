@@ -4,7 +4,8 @@ import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
 
 describe('settled default sources', () => {
-  it('CONTROLS-077 fragment default fills only its directly declared children', () => {
+  // CONTROLS-077: a fragment controls its host. A child rule belongs on the child.
+  it('CONTROLS-077 a fragment default belongs to its host alone', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -20,7 +21,8 @@ describe('settled default sources', () => {
       ],
     });
     loadFieldNodeAtMount(root, {});
-    expect(root.__childrenByName__?.inside?.source).toBe('fragment');
+    expect(root.__schema__.schema).toHaveProperty('controls.default', 'fragment');
+    expect(root.__childrenByName__?.inside?.source).toBeUndefined();
     expect(root.__childrenByName__?.outside?.source).toBeUndefined();
   });
 
@@ -75,6 +77,7 @@ describe('settled default sources', () => {
       ],
     });
     loadFieldNodeAtMount(root, {});
-    expect(root.__childrenByName__?.field?.source).toBe('later');
+    expect(root.__schema__.schema).toHaveProperty('controls.default', 'later');
+    expect(root.__childrenByName__?.field?.source).toBeUndefined();
   });
 });

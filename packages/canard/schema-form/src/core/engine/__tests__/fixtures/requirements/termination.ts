@@ -304,7 +304,7 @@ export const terminationEntries: readonly RequirementEntry[] = [
         sequential: {
           thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
           budget: 'wave',
-          iterations: 1027,
+          iterations: 1028,
           'value /items': [],
         },
       },

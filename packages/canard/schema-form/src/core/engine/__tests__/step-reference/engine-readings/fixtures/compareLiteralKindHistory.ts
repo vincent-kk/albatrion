@@ -33,6 +33,8 @@ export interface LiteralKindWitness {
   writes?: readonly { path: string; value: unknown }[];
   /** The accepted kinds, row and value after each operation. */
   expected: readonly Expected[];
+  /** Inferred nullability does not add a nullable keyword to the published schema. */
+  engineTypes?: readonly Kind[];
 }
 
 /**
@@ -47,6 +49,7 @@ export function compareLiteralKindHistory({
   keepsSource,
   writes,
   expected,
+  engineTypes,
 }: LiteralKindWitness): void {
   const root = buildFieldNodeTree({ jsonSchema: schema });
   const find = () => root.find(path);
@@ -102,6 +105,6 @@ export function compareLiteralKindHistory({
       throw new Error('Expected an effective schema');
     const accepted = isArray(hint.type) ? [...hint.type] : [hint.type];
     if (hint.nullable && !accepted.includes('null')) accepted.push('null');
-    expect(accepted).toEqual(types);
+    expect(accepted).toEqual(engineTypes ?? types);
   }
 }

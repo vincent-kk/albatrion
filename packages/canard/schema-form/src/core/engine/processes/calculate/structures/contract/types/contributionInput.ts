@@ -71,6 +71,8 @@ export interface ContributionInput {
   readonly watch?: readonly ReadInput[];
   /** Interaction reset rule. */
   readonly resetInteraction?: boolean | ExpressionInput;
+  /** A fragment states `unsetValue`, which would clear the field that holds it. The engine does not calculate this yet. */
+  readonly unsetsHost?: true;
   /** Handler the engine calls guarded with a copy of the value. */
   readonly inject?: {
     /** Authored address of the handler. */

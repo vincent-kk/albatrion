@@ -203,18 +203,18 @@ describe('mounts and array verbs publish their outputs, checked against the refe
             type: 'array',
             allOf: [
               {
-                controls: { derived: '"first"', active: '../a' },
+                controls: { active: '../a' },
                 [keyword]:
                   keyword === 'items'
-                    ? { type: 'string' }
-                    : [{ type: 'string' }],
+                    ? { type: 'string', controls: { derived: '"first"' } }
+                    : [{ type: 'string', controls: { derived: '"first"' } }],
               },
               {
-                controls: { derived: '42', active: '../b' },
+                controls: { active: '../b' },
                 [keyword]:
                   keyword === 'items'
-                    ? { type: 'number' }
-                    : [{ type: 'number' }],
+                    ? { type: 'number', controls: { derived: '42' } }
+                    : [{ type: 'number', controls: { derived: '42' } }],
               },
             ],
           },
