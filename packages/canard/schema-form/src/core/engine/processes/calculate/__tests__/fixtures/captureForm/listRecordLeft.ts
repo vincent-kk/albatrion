@@ -58,8 +58,7 @@ const EMPTY_RECORD: Readonly<
   committedFlips: undefined,
   retiredNow: [],
   changed: [],
-  buckets: [],
-  childOccurrences: new Map(),
+  formerOutputs: new Map(),
   lastNotify: [],
 };
 
