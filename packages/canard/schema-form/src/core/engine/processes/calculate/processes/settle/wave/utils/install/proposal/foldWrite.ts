@@ -7,7 +7,7 @@ import { stepInto } from './stepInto';
 
 /**
  * Add one write to the proposal of the wave, after every earlier one. What is protected plays no part here.
- * @param state - The form as the wave found it; read only.
+ * @param state - The form as the wave found it; only a closed recursive property on the way opens, journaled.
  * @param proposal - The proposal; gains the write.
  * @param names - The address from the root.
  * @param value - The value, undefined to clear.
