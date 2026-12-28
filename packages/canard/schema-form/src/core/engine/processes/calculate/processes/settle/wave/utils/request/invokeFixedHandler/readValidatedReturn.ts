@@ -9,6 +9,8 @@ export type ValidatedEntry = InjectionTarget & {
   readonly value: unknown;
   /** The address as the handler wrote it. */
   readonly pointer: string;
+  /** The place of the entry in the return. */
+  readonly place: number;
 };
 
 /**
@@ -24,14 +26,16 @@ export function readValidatedReturn(
   returned: Parameters<typeof readInjectEntries>[0],
 ): {
   readonly entries: ValidatedEntry[];
-  readonly missing: string | undefined;
+  readonly missing: Pick<ValidatedEntry, 'pointer' | 'place'> | undefined;
 } {
   const entries: ValidatedEntry[] = [];
-  let missing: string | undefined;
-  for (const { pointer, value } of readInjectEntries(returned)) {
+  let missing: ReturnType<typeof readValidatedReturn>['missing'];
+  for (const [place, { pointer, value }] of readInjectEntries(
+    returned,
+  ).entries()) {
     const target = validateFixedTarget(state, from, pointer);
-    if (target) entries.push({ ...target, value, pointer });
-    else missing ??= pointer;
+    if (target) entries.push({ ...target, value, pointer, place });
+    else missing ??= { pointer, place };
   }
   return { entries, missing };
 }

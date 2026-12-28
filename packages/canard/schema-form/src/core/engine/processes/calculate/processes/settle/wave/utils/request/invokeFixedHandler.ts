@@ -3,21 +3,22 @@ import {
   OPERATION_REPORT_FAILURE,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 import { copyCallerInput } from '@/schema-form/core/engine/processes/calculate/structures/contract/utils/writes/copyCallerInput';
-import { REPORT_SOURCE_INJECTION } from '@/schema-form/core/engine/processes/calculate/structures/state/constants/reportSource';
 
-import type { Report } from '../../../../../structures/contract/types/operationOutcome';
 import type {
   InjectionState,
   InjectionWrite,
 } from '../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../structures/state/types/state';
 import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
-import { markReportSource } from '../../../utils/reports/markReportSource';
 import type { HandlerFiring } from '../../types/handlerFiring';
 import { collectValidatedWrites } from './invokeFixedHandler/collectValidatedWrites';
 import { readValidatedReturn } from './invokeFixedHandler/readValidatedReturn';
 import { readInjectionSite } from './readInjectionSite';
+import { type HandlerReport, reportEntry } from './reportEntry';
 import { reportMissingTarget } from './reportMissingTarget';
+
+/** The place of a handler that threw: none of its entries is read, so nothing it returned can fail first. */
+const BEFORE_EVERY_ENTRY = -1;
 
 /**
  * Run one handler and take the writes it returns. An address the form's data cannot have is reported and its entry alone
@@ -36,15 +37,13 @@ export function invokeFixedHandler(
   const { schemaPath } = rule.declaration;
   const site = readInjectionSite(state, { owner, path, schemaPath }, output);
   const host = { path: site.path, edge: site.self.edge };
-  const key = `${owner}:${rule.rank}`;
   const source = { rule, path, host };
-  let missing: string | undefined;
   const guarded: NonNullable<InjectionState['activeHandler']> = { rule };
   injectionState.activeHandler = guarded;
+  injectionState.failures?.delete(`${owner}:${rule.rank}`);
+  const fail = (place: number, report: HandlerReport) =>
+    reportEntry(state, { owner, source, place }, report);
   let writes: InjectionWrite[] = [];
-  let report:
-    | Extract<Report, { kind: 'failure' | 'virtualValues' }>
-    | undefined;
   try {
     const value = copyCallerInput(readAtPath(output, path));
     const returned = rule.callback.handle(value, site);
@@ -56,32 +55,22 @@ export function invokeFixedHandler(
         owner,
       );
       writes = collected.writes;
-      missing = validated.missing;
-      if (missing === undefined) report = collected.shapeFailure;
+      const { missing } = validated;
+      const { shapeFailure } = collected;
+      if (missing) reportMissingTarget(state, { owner, source, ...missing });
+      if (shapeFailure) fail(shapeFailure.place, shapeFailure.report);
     }
   } catch (cause) {
     writes = [];
-    report = {
+    fail(BEFORE_EVERY_ENTRY, {
       kind: OPERATION_REPORT_FAILURE,
       subject: FAILURE_SUBJECT_HANDLER,
       host,
       schemaPath,
       cause,
-    };
+    });
   } finally {
     injectionState.activeHandler = undefined;
-  }
-  injectionState.failures?.delete(key);
-  if (missing !== undefined)
-    reportMissingTarget(state, { owner, pointer: missing, source });
-  if (report) {
-    (injectionState.failures ??= new Map()).set(key, {
-      owner,
-      rule,
-      report,
-      path,
-    });
-    markReportSource(state, REPORT_SOURCE_INJECTION);
   }
   return writes;
 }

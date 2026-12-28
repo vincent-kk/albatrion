@@ -34,6 +34,8 @@ export interface InjectionWrite {
   readonly below: readonly string[];
   /** The address as the handler wrote it. */
   readonly pointer: string;
+  /** The place of the entry in the return, which decides what the run reports. */
+  readonly place: number;
   /** The run that returned the entry. */
   readonly source: InjectionSource;
   /** Occurrence that supplied the proposal. */
@@ -56,7 +58,7 @@ export interface InjectionState {
   readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
   touchPaths: ReadonlySet<string> | undefined;
-  /** Ranked occurrence failures that survive this operation. */
+  /** What the last run of each handler failed at, by field and rank, which survives this operation. */
   failures:
     | Map<
         string,
@@ -68,6 +70,8 @@ export interface InjectionState {
             { kind: 'failure' | 'injectTarget' | 'virtualValues' }
           >;
           path: ReactionPath;
+          /** The place of the failed entry in the return, before every entry for a handler that threw. */
+          place: number;
         }
       >
     | undefined;

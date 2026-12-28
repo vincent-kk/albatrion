@@ -160,3 +160,41 @@ describe('a handler that writes to a position a list does not have', () => {
     },
   );
 });
+
+/** A return has one report, whatever is wrong with its entries and whenever that is found. */
+describe('the first failed entry of a return is the reported one', () => {
+  const box = {
+    type: 'object',
+    properties: { from: number, to: number },
+    options: { virtual: { range: { fields: ['from', 'to'] } } },
+  };
+  const properties = { r: { type: 'array', items: number }, box };
+  const position = ['/r/3', 5];
+  const operator = ['/no/@', 1];
+  const shape = ['/box/range', [1]];
+  const missing = FormErrorCode.InjectTargetMissing;
+  it.each([
+    ['a position, then an operator', [position, operator], missing, '/r/3'],
+    ['an operator, then a position', [operator, position], missing, '/no/@'],
+    ['two positions', [position, ['/r/2', 5]], missing, '/r/3'],
+    ['a position, then a group', [position, shape], missing, '/r/3'],
+    ['an operator, then a group', [operator, shape], missing, '/no/@'],
+  ])('%s', (_, entries, code, cause) => {
+    const { output, error } = fireHandler(properties, { r: [1] }, [
+      ...entries,
+      ['/x', 7],
+    ]);
+    expect(error).toMatchObject({ code, details: { cause } });
+    expect(output).toEqual({ r: [1], x: 7 });
+  });
+
+  it('a group with a wrong number of values, then a position', () => {
+    const { output, error } = fireHandler(properties, { r: [1] }, [
+      shape,
+      position,
+      ['/x', 7],
+    ]);
+    expect(error.code).not.toBe(missing);
+    expect(output).toEqual({ r: [1], x: 7 });
+  });
+});
