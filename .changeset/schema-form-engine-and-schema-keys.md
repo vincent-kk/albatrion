@@ -56,7 +56,7 @@ A failing `if` guard at Form mount throws an error with code `FormErrorCode.Guar
 
 When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks.
 
-Each use replaces the entire `presentation` object or `controls.watch` list it supplies. Only the selected list feeds `node.watchValues`, change notifications and the formula's extra dependencies. An inactive fragment's watch no longer causes a formula to overwrite a manual edit. Use `watch: []` to clear inherited watches. To keep a target's `/price` watch while adding `/tax`, include both paths at the use.
+Each use replaces the entire `presentation` object or `controls.watch` list it supplies. Only the selected list feeds `node.watchValues`, change notifications and the formula's extra dependencies. An inactive fragment's watch no longer causes a formula to overwrite a manual edit. Switching only the watch list preserves a manual edit. A newly watched path triggers the formula when its value next changes. Use `watch: []` to clear inherited watches. To keep a target's `/price` watch while adding `/tax`, include both paths at the use.
 
 ```ts
 // Before
