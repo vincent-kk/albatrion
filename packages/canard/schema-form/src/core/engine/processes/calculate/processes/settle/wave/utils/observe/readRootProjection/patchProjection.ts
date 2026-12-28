@@ -20,7 +20,8 @@ export function patchProjection(
 ): unknown {
   if (Array.isArray(previous)) {
     const result = previous.slice();
-    for (const child of reached) result[state.pos[child]] = place(state, child);
+    for (const child of reached)
+      result[state.pos[state.slot[child]]] = place(state, child);
     return result;
   }
   if (!isPlainObject(previous)) return undefined;

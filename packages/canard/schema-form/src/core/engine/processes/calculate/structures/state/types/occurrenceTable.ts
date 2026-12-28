@@ -114,7 +114,10 @@ export interface OccurrenceTable {
   readonly sourceAt: number[];
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
   readonly gen: number[];
-  /** Position of an item root in its array. Kind: instance structure. */
+  /**
+   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1. Kind:
+   * instance structure.
+   */
   readonly pos: number[];
   /** Per address slot, the stored source and the declared keys against which its extras were read. Kind: de-duplication mark. */
   readonly extrasSrc: (
