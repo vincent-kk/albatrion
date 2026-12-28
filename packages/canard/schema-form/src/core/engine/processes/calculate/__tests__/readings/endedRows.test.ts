@@ -73,3 +73,21 @@ it.each<[string, object, object, Record<string, unknown>[], unknown]>([
     expect(rebuildAnswerForm(answer).differences).toEqual([]);
   },
 );
+
+it('publishes nothing for a row that an earlier formula of its wave ended', () => {
+  const derived = { ...number, controls: { derived: '/x + 1' } };
+  const schema = whenOn(
+    { a: list(object({ d: derived, e: derived })) },
+    { properties: { on: number, x: number } },
+  );
+  // The list has no value, so what `d` asks for makes it an empty one, and the row of `e` is gone.
+  const { inputs, differences } = rebuildAnswerForm({
+    name: 'two requests',
+    schema,
+    initial: { a: [{}], x: 1 },
+    steps: [{ set: ['on', 1] }],
+    reads: [],
+  });
+  expect(inputs).toBe(2);
+  expect(differences).toEqual([]);
+});

@@ -30,12 +30,14 @@ export interface SettlementWork {
   readonly reaches: Map<number, number>;
   /**
    * Every list with more rows than its value has (`items.length > members`), which a layout step chose; the next step ends
-   * them. A list that has lost them since can stay until then.
+   * them. A live list that has lost them since can stay until then. One that ends is taken off at once: each wave asks for
+   * another step while a list is here, and a step passes over what has ended, so the form would never settle.
    */
   readonly overlong: Set<number>;
   /**
    * Every occurrence of a row that ended in this operation (`retireItem`). Its number stays taken until the commit, so
-   * whoever takes an entry out of a list asks here and passes over what has ended since it was listed.
+   * whoever acts on an entry of a list, a formula's request among them, asks here and passes over what has ended since it
+   * was listed. A list whose reader asks for liveness, or whose ended entries leave no trace, needs no question.
    */
   readonly ended: Set<number>;
   /** Presentation rules to decide once the values have settled. */

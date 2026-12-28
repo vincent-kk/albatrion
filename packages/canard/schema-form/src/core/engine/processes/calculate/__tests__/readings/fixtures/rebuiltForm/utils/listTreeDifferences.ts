@@ -51,6 +51,14 @@ export function listTreeDifferences(
       [...state.pending].filter((id) => !ids.has(id)),
       [],
     ),
+    // A row that ends withdraws what it had published, and publishes nothing more.
+    ...listDifference(
+      'values published outside the form',
+      state.lastNotify.filter(
+        (id) => !ids.has(id) && state.published[id] !== undefined,
+      ),
+      [],
+    ),
     // Two rows would get the number of an occurrence that is free twice, and no row that of one in neither place.
     ...listDifference(
       'occurrences free twice',

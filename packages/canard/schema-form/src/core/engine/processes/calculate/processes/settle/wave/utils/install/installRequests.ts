@@ -24,7 +24,9 @@ export function installRequests(
   state: State,
   { derived, injected }: WaveRequests,
 ): void {
-  for (const [id, value] of derived) installFormula(state, id, value);
+  for (const [id, value] of derived)
+    // An earlier request can end the row of a later one.
+    if (!state.work.ended.has(id)) installFormula(state, id, value);
   for (const write of injected) installHandlerWrite(state, write);
 }
 /** Tell whether a field lies below a null the input is to keep, which a value there would replace. */
