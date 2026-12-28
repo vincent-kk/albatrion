@@ -2,8 +2,8 @@ import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceK
 import type { State } from '../../../../../../structures/state/types/state';
 import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { listChanged } from '../../../../utils/cells/listChanged';
+import { recordFlip } from '../../../../utils/lifetimes/recordFlip';
 import { isEligible } from './isEligible';
-import { recordFlip } from './recordFlip';
 
 /**
  * Follow a change of a virtual group's liveness: it is live while its owner is and its condition (if declared) holds.

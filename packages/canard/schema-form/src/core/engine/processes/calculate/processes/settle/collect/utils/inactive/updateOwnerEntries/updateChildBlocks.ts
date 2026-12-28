@@ -12,20 +12,21 @@ import type { State } from '../../../../../../structures/state/types/state';
  * @param owner - The live container receiving the child blocks.
  * @param children - The direct children whose contribution may differ.
  * @param blocks - The owner's nonempty blocks, replaced or removed when changed.
- * @returns Whether any block changed.
+ * @returns The children that had no block before, or undefined when no block changed.
  */
 export function updateChildBlocks(
   engineState: EngineState, state: State, owner: number, children: ReadonlySet<number>,
   blocks: Map<number, readonly InactiveEntry[]>,
-): boolean {
-  let changed = false;
+): readonly number[] | undefined {
+  let added: number[] | undefined;
   for (const child of children) {
     const before = blocks.get(child) ?? EMPTY_ARRAY;
     const block = readBlock(engineState, state, owner, child);
     if (before === block || sameList(before, block)) continue;
-    changed = true;
+    added ??= [];
+    if (block.length && !before.length) added.push(child);
     if (block.length) blocks.set(child, block);
     else blocks.delete(child);
   }
-  return changed;
+  return added;
 }

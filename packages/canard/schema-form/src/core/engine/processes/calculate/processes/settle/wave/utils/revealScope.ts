@@ -6,7 +6,7 @@ import { restartField } from '../../utils/instances/restartField';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
 import { measureReach } from './structure/measureReach';
-import { recordFlip } from './structure/relive/recordFlip';
+import { recordFlip } from '../../utils/lifetimes/recordFlip';
 
 /**
  * Show every field of a loaded subtree that no fragment has to be chosen for, so its conditions first read the loaded

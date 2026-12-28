@@ -21,7 +21,6 @@ export function notifyItems(
   before?: readonly number[],
 ): void {
   state.itemsAt[array] = state.operation;
-  state.injections?.arrays.add(array);
   if (state.graph.hasRecursiveReads && state.extReaders[array])
     for (const occurrence of state.extReaders[array])
       enqueue(state, occurrence);

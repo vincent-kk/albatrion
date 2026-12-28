@@ -70,8 +70,6 @@ export interface CompiledGraph {
   readonly fields: readonly FieldFacts[];
   /** Facts of each field by its graph (the form's and every item or prefix template) and local occurrence; an item field's `segments` are relative to its item's root. */
   readonly facts: ReadonlyMap<Graph, readonly FieldFacts[]>;
-  /** Per graph and local field occurrence: whether its subtree, itself included, holds an array field. */
-  readonly arraysBelow: ReadonlyMap<Graph, readonly boolean[]>;
   /** The rule of each formula or flag, by its graph (the form's and every template) and local occurrence. */
   readonly sites: ReadonlyMap<Graph, ReadonlyMap<number, ExpressionSite>>;
   /** The declarations' authored order, used for the delivery of rule failures. */

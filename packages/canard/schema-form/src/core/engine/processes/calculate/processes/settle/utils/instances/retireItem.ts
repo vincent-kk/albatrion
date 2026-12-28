@@ -2,16 +2,16 @@ import {
   ARRAY,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
-import { isField } from '../../../../structures/graph/utils/isField';
 import type { InstanceMap } from '../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../structures/state/types/state';
 import { readRegion } from '../../../../structures/state/utils/address/readRegion';
 import { journalWrite } from '../journal/journalWrite';
+import { recordFlip } from '../lifetimes/recordFlip';
 import { toggleReader } from '../readers/toggleReader';
 import { readExternalTargets } from './readExternalTargets';
 
 /**
- * End an item instance and the instances nested in it: each occurrence becomes not live and not solved, and its
+ * End an item instance and the instances nested in it: each occurrence becomes not live, which ends its lifetime, and not solved, and its
  * external-reader registrations are removed. It leaves with its sources. The range is freed at the
  * operation's commit. A rule that threw is no longer pending, because the row that takes its number is another one, and
  * what the lists of the settlement still hold of the item leaves no trace (`SettlementWork.ended`).
@@ -35,16 +35,16 @@ function retireInstance(state: State, map: InstanceMap, first: 0 | 1): void {
     templateOccurrence++
   ) {
     const id = map[templateOccurrence];
-    const region = readRegion(state, id);
-    if (region) retireInstance(state, region, 1);
+    if (template.propertyRegions) {
+      const region = readRegion(state, id);
+      if (region) retireInstance(state, region, 1);
+    }
     if (state.kind[id] === ARRAY) {
       for (const sub of state.items[id]!) retireItem(state, sub);
       state.work.overlong.delete(id);
     }
-    journalWrite(state, 'live', id);
+    if (state.live[id]) recordFlip(state, id, false);
     journalWrite(state, 'solved', id);
-    if (state.live[id] && isField(state.kind[id])) state.liveCount--;
-    state.live[id] = false;
     state.solved[id] = undefined;
     state.work.ended.add(id);
     // Unlike the lists of this settlement, this one is read by the next input, whose rows can have the number.

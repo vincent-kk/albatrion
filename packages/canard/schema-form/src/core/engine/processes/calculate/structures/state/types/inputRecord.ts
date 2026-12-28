@@ -50,8 +50,8 @@ export interface InputRecord {
   /** The position cells whose way has to be followed again: new ones, and those a list told of another row. The flush empties it. */
   readonly rebinds: Set<number>;
   /**
-   * The fields and groups whose liveness the input changed, once each in the order of the first change: a field that
-   * appears stands after its parent. The lifetimes of the operation are settled from it (`collectGateLifetimes`).
+   * The fields and groups whose liveness the input changed, those of ended rows included, once each in the order of the
+   * first change: a field that appears stands after its parent. The lifetimes of the operation are settled from it (`settleLifetimes`).
    */
   readonly flipped: number[];
   /** Instances the operation retired, freed at its commit. */

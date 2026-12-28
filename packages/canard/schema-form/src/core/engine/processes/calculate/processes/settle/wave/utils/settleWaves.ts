@@ -46,6 +46,6 @@ export function settleWaves(state: State): void {
     completeWave(state, false);
   }
   // What no handler looked at has to be up to date for the first one of the next input.
-  if (state.injections?.unseen) publishUnseen(state, 0, new Map());
+  if (state.injections) publishUnseen(state, 0, new Map());
   settleFlags(state);
 }

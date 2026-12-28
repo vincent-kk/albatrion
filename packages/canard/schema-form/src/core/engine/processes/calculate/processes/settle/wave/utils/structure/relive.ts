@@ -9,13 +9,13 @@ import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { recordFlip } from '../../../utils/lifetimes/recordFlip';
 import { isOutputRead } from '../../../utils/outputs/isOutputRead';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
 import { extendSnapshot } from './extendSnapshot';
 import { isLiveAt } from './isLiveAt';
-import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
 
 /** What one layout step changes. */

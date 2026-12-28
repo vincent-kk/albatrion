@@ -18,7 +18,7 @@ export function noteUnseen(
   injections: InjectionState,
   id: number,
 ): void {
-  const unseen = injections.unseen!;
+  const unseen = injections.unseen;
   const kind = state.kind[id];
   let child = id;
   let at = kind === OBJECT || kind === ARRAY ? id : state.parent[id];

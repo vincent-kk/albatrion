@@ -1,14 +1,15 @@
-import { VIRTUAL } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../../structures/state/types/state';
+import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../structures/state/types/state';
 import {
   RECURSION_DEPTH_LIMIT,
   STRUCTURE_LIMIT,
-} from '../../../../constants/structureLimit';
-import { failSettlement } from '../../../../utils/errors/failSettlement';
-import { journalWrite } from '../../../../utils/journal/journalWrite';
+} from '../../constants/structureLimit';
+import { failSettlement } from '../errors/failSettlement';
+import { journalWrite } from '../journal/journalWrite';
 
 /**
- * Set the liveness of a field and list its first change of the operation, which the commit reports.
+ * Set the liveness of a field and list its first change of the operation, from which its lifetime is settled
+ * (`settleLifetimes`). The only place that changes liveness, so no field appears or ends unnoticed.
  * @param state - The mounted state. Journals `live`, counts live fields and appends to `flipped`.
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.

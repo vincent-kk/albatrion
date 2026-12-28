@@ -19,7 +19,6 @@ import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
 import { isBelowRecursion } from './isBelowRecursion';
-import { markArraysBelow } from './markArraysBelow';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
@@ -76,12 +75,10 @@ export function compileRoot(
   );
   root.graph.contextSlots.push([$.Context, contextSlot]);
   const facts = new Map<Graph, readonly FieldFacts[]>();
-  const arraysBelow = new Map<Graph, readonly boolean[]>();
   for (const unit of units) {
     const bound = bindUnitRules(unit, contextSlot);
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
-    arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
   for (const unit of units) {
@@ -97,7 +94,6 @@ export function compileRoot(
     graph: root.graph,
     fields: facts.get(root.graph)!,
     facts,
-    arraysBelow,
     sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
     compareContributions: (left, right) =>
       input.compareContributions(left, right),

@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import { sortByPosition } from './sortByPosition';
 
 /**
  * List occurrences in the preorder of a layout, a field before those below it, with one walk of the tree they span.
@@ -36,12 +37,4 @@ export function listInPreorder(
       waiting.push(children[index]);
   }
   return ordered;
-}
-/** Sort siblings in place, each asked for its place once. */
-function sortByPosition(
-  children: number[],
-  readPosition: (id: number) => number,
-): void {
-  const places = new Map(children.map((id) => [id, readPosition(id)]));
-  children.sort((left, right) => places.get(left)! - places.get(right)!);
 }
