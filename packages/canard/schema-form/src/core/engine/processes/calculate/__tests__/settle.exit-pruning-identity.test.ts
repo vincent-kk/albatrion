@@ -158,7 +158,7 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
     ]);
   });
 
-  it('detaches a pending exit inside the perished item with that item, not as an exit', () => {
+  it('keeps a row the input gives against a rule of the same input, without its hidden source, and detaches both in a later one', () => {
     const { root, at } = mount(
       {
         type: 'object',
@@ -196,16 +196,27 @@ describe('NODE-044 pending exits are pruned at perish by node identity', () => {
       },
       WriteOption.Overwrite,
     );
+    // The new `on` of the row is protected, so the row stays. Its note is hidden, so the shorter array of the rule removes it.
+    expect(root.__outputValue__).toEqual({
+      trim: true,
+      rows: [{ on: true, note: 'n0' }, { on: false }],
+    });
+    expect([item.isDetached, item.isActive]).toEqual([false, true]);
+    expect([note.isDetached, note.isActive]).toEqual([true, false]);
+    expect(events).toEqual([]);
+    expect(Reflect.get(root, 'inactiveValues')).toEqual([]);
+
+    dispatchSetValue(at('/rows/1/on'), true, WriteOption.Overwrite);
+    const shown = at('/rows/1/note');
+    expect(shown.source).toBeUndefined();
+    dispatchSetValue(at('/trim'), false, WriteOption.Overwrite);
+    dispatchSetValue(at('/trim'), true, WriteOption.Overwrite);
     expect(root.__outputValue__).toEqual({
       trim: true,
       rows: [{ on: true, note: 'n0' }],
     });
-    expect(item.isDetached).toBe(true);
-    expect(item.isActive).toBe(false);
-    expect(note.isDetached).toBe(true);
-    expect(note.isActive).toBe(false);
-    expect(events).toEqual([]);
-    expect(Reflect.get(root, 'inactiveValues')).toEqual([]);
+    expect([item.isDetached, item.isActive]).toEqual([true, false]);
+    expect([shown.isDetached, shown.isActive]).toEqual([true, false]);
   });
 
   it('detaches every exiting field that insert moves up, as before', () => {
