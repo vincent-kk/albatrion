@@ -42,7 +42,10 @@
 - 필드에 직접 적은 `unsetValue`는 조용히 무시됩니다. `f: {type:'object', properties:{x:{type:'number'}}, controls:{unsetValue:true}}`를 `{f:{x:1}}`로 열면 `f`를 비워야 하지만 `{x:1}`이 남습니다. 구현할 때까지 `controls.unsetValue`로 거부할지 정합니다. 조각에 적은 `unsetValue`와 `resetInteraction`은 각각 `controls.unsetValue`와 `controls.resetInteraction`으로 거부합니다. 두 제어 모두 조각을 담은 필드에 적용합니다. 객체의 조각에서 `unsetValue`가 실행되면 기본 선언의 필드까지 객체 전체를 비웁니다.
 - 공개 타입은 조각에 `watch`·`inject`·`fields`·`discriminator`를 허용하지만 엔진은 `UNKNOWN_GROUP_KEY`로 거부합니다. 허용 범위를 맞춥니다.
 
-02와 같습니다. [02로 넘어온 일](../02-gates-with-injection-and-recursion/CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)의 목록을 먼저 읽습니다. 객체 전체를 쓰는 계산식을 열 때 `grantEntries`의 순서를 지키는 시험이 여기에 들어 있습니다.
+02와 같습니다. [02로 넘어온 일](../02-gates-with-injection-and-recursion/CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)의 목록을 먼저 읽습니다. 다음 둘은 03에서 확인합니다.
+
+- **`grantEntries`의 마지막 나누기는 `holdEntry`보다 앞이어야 할 수 있습니다.** 순서가 정하는 표시(`ownRecords`)는 규칙이 객체 전체를 쓸 때만 읽힙니다. 처리기가 객체 전체를 쓰는 폼까지 견주어도 둘을 바꾸었을 때 2,422개 가운데 달라지는 것이 없었습니다. 객체 전체를 쓰는 계산식을 열 때 순서를 지키는 시험을 더하거나, 그때도 차이가 없으면 순서를 정한 주석을 지웁니다.
+- **`strategySelection.handlerTargets.test.ts`의 "open and write child"는 규칙과 다른 결과를 기대합니다.** 터미널을 여는 값과 그 아래의 값을 함께 준 반환을 통째로 거부한다고 적혀 있습니다. [결정](../../behavior/DECISIONS.md#모델)의 "선언되지 않은 이름에 쓰는 주입"에 따르면 쓰지 못한 항목만 버리고, 터미널 아래에 쓴 값은 터미널의 값 안에 들어갑니다. 지금은 `options.terminal`로 거부되어 실패 목록에 있습니다. 그 거부를 풀 때 기대값을 바꿉니다.
 
 ## 여러 타입을 받는 컨테이너를 열 때
 

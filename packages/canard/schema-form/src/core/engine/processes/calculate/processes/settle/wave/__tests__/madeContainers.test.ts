@@ -81,6 +81,68 @@ it.each<WriteCase>([
   ],
 ])('a write below a place without its container makes %s', settleWrite);
 
+/** `s` holds `in`, which holds a list of `s`: `in` refers back and has no field until it opens. */
+const ring = {
+  type: ['object', 'null'],
+  properties: {
+    in: {
+      type: 'object',
+      properties: {
+        p: number,
+        kids: { type: 'array', items: { $ref: '#/properties/s' } },
+      },
+    },
+  },
+};
+it.each<WriteCase>([
+  [
+    'a field',
+    { s: ring },
+    { s: null },
+    { '/s/in/p': 5 },
+    { s: { in: { p: 5 } } },
+  ],
+  [
+    'a list',
+    { s: ring },
+    { s: null },
+    { '/s/in/p': 5, '/s/in/kids': [{ in: { p: 2 } }] },
+    { s: { in: { p: 5, kids: [{ in: { p: 2 } }] } } },
+  ],
+  [
+    'a key',
+    { s: ring },
+    { s: null },
+    { '/s/in/z': 5 },
+    { s: { in: { z: 5 } } },
+  ],
+])(
+  'a write below a recursion that has not opened gives %s its value when it opens',
+  settleWrite,
+);
+
+/** The model has no name that is a number, so the form without the recursion says what is right. */
+it.each([
+  ['declares', '0'],
+  ['does not declare', '1'],
+])(
+  'a number that an object %s is its key below a recursion that has not opened',
+  (_, name) => {
+    const settle = (items: object) => {
+      const o = { type: 'object', properties: { 0: number } };
+      const properties = { o, kids: { type: 'array', items } };
+      const s = {
+        type: ['object', 'null'],
+        properties: { in: { type: 'object', properties } },
+      };
+      return fireHandler({ s }, { s: null }, { ['/s/in/o/' + name]: 5 }).output;
+    };
+    const output = { s: { in: { o: { [name]: 5 } } } };
+    expect(settle(number)).toEqual(output);
+    expect(settle({ $ref: '#/properties/s' })).toEqual(output);
+  },
+);
+
 it.each([
   ['a list', rows, { '/s/0/a': 1 }, []],
   ['a list where an object could be', either, { '/s/0': 1 }, []],

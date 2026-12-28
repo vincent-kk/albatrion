@@ -16,13 +16,14 @@ import { wasFieldName } from '../../../../utils/install/wasFieldName';
 import type { ProposalNode } from '../../../types/proposal';
 import { createNode } from './createNode';
 import { makeContainer } from './makeContainer';
+import { openClosedProperty } from './stepInto/openClosedProperty';
 
 /**
  * Follow one name below a field the wave has not given a whole value. A container that stands is divided into the
  * addresses below it, and so is one the write makes where none stands. A container that no field divides is edited as a
  * whole: one of a kind the field does not show, or one in a row that waits to appear. What stands there, also in such a
  * row, tells whether a decimal name is a key or a position.
- * @param state - The form as the wave found it.
+ * @param state - The form as the wave found it; a recursive property that is still closed opens, journaled.
  * @param node - A field without a whole value; gains the address below it, or becomes made or whole.
  * @param name - A key or a position.
  * @returns The node of the address, `'missing'` for a position the list does not have, or undefined when the node became
@@ -75,7 +76,8 @@ function readHeld(state: State, id: number): unknown {
 }
 /**
  * Find who has a name of an object: the field that a declaration in effect as the wave starts puts there, shown or hidden,
- * or the object. A piece that applies later in the wave does not take the name.
+ * or the object. A piece that applies later in the wave does not take the name. A closed recursive property has no field to
+ * ask before it opens.
  */
 function findNamed(
   state: State,
@@ -83,6 +85,7 @@ function findNamed(
   name: string,
   source: Readonly<Record<string, unknown>>,
 ): ProposalNode {
+  openClosedProperty(state, id);
   const local = state.template[id].childByKey[state.local[id]]!.get(name)?.[0];
   const first = local === undefined ? -1 : state.instanceMap[id][local];
   if (first < 0 || !wasFieldName(state, first))
