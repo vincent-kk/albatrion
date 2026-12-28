@@ -174,3 +174,31 @@ describe('what a handler gave a field that appears', () => {
     expect(settled).toEqual(output);
   });
 });
+
+/** The small form of the long input in `discardLongInput.workload.test.ts`: the second row goes twice and comes back. */
+it('a row a handler takes away and gives back in later waves shows its last value', () => {
+  const inject = (value: number) =>
+    value > 9
+      ? undefined
+      : {
+          '../b': value,
+          '../rows': value % 4 ? [{ k: value }, { k: 1 }] : [{ k: value }],
+        };
+  const a = { ...number, controls: { derived: '../on * (../b + 1)', inject } };
+  const row = { type: 'object', properties: { k: number } };
+  const properties = {
+    on: number,
+    a,
+    b: number,
+    rows: { type: 'array', items: row },
+  };
+  const initial = { on: 0, a: 0, b: 0, rows: [{ k: 0 }, { k: 0 }] };
+  const { root } = fireHandler(properties, initial, {}, 'none');
+  root.find('/on')!.setValue(1);
+  expect(root.outputValue).toEqual({
+    on: 1,
+    a: 10,
+    b: 9,
+    rows: [{ k: 9 }, { k: 1 }],
+  });
+});
