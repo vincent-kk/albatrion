@@ -1,14 +1,11 @@
-import {
-  LEAF,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
 import { findLostList } from '../structure/findLostList';
+import { isBelowHeldNull } from './installFormula/isBelowHeldNull';
 import { finishAtList } from './position/finishAtList';
 import { protectValue } from './protectValue';
 
@@ -34,19 +31,4 @@ export function installFormula(state: State, id: number, value: unknown): void {
   createContainers(state, id);
   if (!Object.is(value, state.stored[slot])) setStored(state, slot, value);
   setLeaf(state, id, state.readAccepted[id](state, id, value));
-}
-/** Tell whether a field lies below a null the input is to keep, which a value there would replace. */
-function isBelowHeldNull(state: State, id: number): boolean {
-  let up = state.parent[id];
-  while (
-    up >= 0 &&
-    state.kind[up] === OBJECT &&
-    !hasNullContainerSource(state, up)
-  )
-    up = state.parent[up];
-  return (
-    up >= 0 &&
-    state.kind[up] === OBJECT &&
-    state.heldAt[state.slot[up]] === state.operation
-  );
 }
