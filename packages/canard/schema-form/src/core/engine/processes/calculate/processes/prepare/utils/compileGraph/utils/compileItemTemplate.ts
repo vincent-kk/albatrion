@@ -46,7 +46,6 @@ export function compileItemTemplate(
     itemKey,
     directGates: unit.directGates,
     compareContributions: unit.compareContributions,
-    ungatedReferences: unit.ungatedReferences,
     graph,
     drafts: [],
     parent: unit,

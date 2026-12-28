@@ -5,6 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { blueprint } from '@/schema-form/core/engine/processes/compile';
 
 import { buildGraphInput } from '../buildGraphInput';
+import { compileGraph } from '../compileGraph';
 import { readAdmissionFeatures } from '../compileGraph/utils/readAdmissionFeatures';
 import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 
@@ -76,4 +77,18 @@ it('finds a second cycle under a joined declaration on the first cycle', () => {
     },
   } as AuthoredSchema));
   expect(readAdmissionFeatures(input.root).recursiveProperties).toContain('#/$defs/X/properties/x');
+});
+
+it('ends a recursive binding even when each expansion creates a new layout', () => {
+  const input = buildGraphInput(blueprint({
+    ...ref,
+    $defs: {
+      node: {
+        type: 'object',
+        properties: { next: { ...ref, controls: { active: true } } },
+      },
+    },
+  }));
+  const compiled = compileGraph(input);
+  expect(typeof compiled === 'string' ? compiled : compiled.facts.size).toBe(2);
 });

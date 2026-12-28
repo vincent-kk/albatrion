@@ -26,7 +26,6 @@ export function compileUndeclaredTail(
   units.push({
     directGates: unit.directGates,
     compareContributions: unit.compareContributions,
-    ungatedReferences: unit.ungatedReferences,
     graph,
     drafts: [],
     parent: unit,

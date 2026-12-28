@@ -14,3 +14,11 @@
 | `mixed-position-formula`, `mixed-name-formula`([폼과 모델의 답](records/inputs/kinds-with-injection/kinds.answers.jsonl)) | 객체와 배열을 함께 받는 필드를 식이 읽습니다. 배열이 객체로 바뀌면 `/box/0`을 읽는 계산식은 앞의 값을 지키고, `/box/a`를 읽는 식은 그 이름의 값을 읽습니다. | 앞의 식은 값을 잃고, 뒤의 폼은 `findChildInsertion.ts`에서 예외가 납니다. 이런 필드는 폼에 주입이 있을 때만 열리므로, 이 단계가 여러 타입을 여는 일과 함께 고칩니다. | 묶음에 없는 모양입니다 |
 | `object-replaces-list` (이름 있는 폼은 `mixed-kinds/object-replaces-list`) | 객체와 배열을 함께 받는 `p`가 `[1]`일 때 `{}`로 덮어씁니다. 폼에는 빈 주입 표만 있고 식은 없습니다. `/p/x`가 값 없는 필드로 나타나고 출력은 `{}`입니다. | 출력은 맞지만 `findChildInsertion.ts`에서 예외가 납니다. 앞의 자식 목록에 읽기가 이미 지워진 행이 남아 있습니다. 배열에 있던 행이 여럿인 폼에서는 그 뒤의 입력도 계속 실패했습니다. `mixed-name-formula`와 같은 자리입니다. | 검토에서 겨눈 16개 중 12개 |
 | `reference-settings/kinds 1117` | 객체와 배열을 받는 `f`가 `{x:4}`에서 `[5]`로 바뀐 뒤 `{f:{x:4},m:1}`을 병합하고 `k=0`을 두 번, `m=3`을 한 번 쓰면 `/f/x`가 4입니다. | 다섯째 입력에서 `/f/x`의 값이 없습니다. | 참조 설정 검토에서 추린 128개 중 1개 |
+
+## 공유 참조와 함께 이미 열리는 폼
+
+다음 폼들은 참조를 쓰는 폼에 조건을 허용하기 전에도 같은 값을 내거나 같은 입력에서 던집니다. [경계표 시험](../../../src/core/engine/__tests__/boundaryAnswers.workload.test.ts)은 각 폼의 전체 이름과 처음 다른 입력을 원인별로 고정합니다.
+
+- `shared-virtual-group` 21개에서 모델 도구의 개별 값 목록에는 가상 그룹 자체가 없습니다. 엔진은 그룹의 구성원을 모아 `/g` 또는 `/a/g`에 배열로 보여 줍니다. 예를 들어 `shared-02/policy/plain/group/none/0/load`에서 엔진은 `/g`에 `[2]`를 줍니다. 그룹의 관측 범위를 정할 때 도구와 대조합니다.
+- `mixed-row-after-object` 13개에서 배열을 객체로 바꾸면 모델은 첫 행을 없애지만 엔진에는 이전 행이 남습니다. 예를 들어 `shared-02/route/p/none/items/load`에서 세 번째 입력 뒤 `/a/u/0`이 4입니다. 속성도 선언한 `object-replaces-list` 21개는 같은 전환에서 `segments`를 읽다가 던집니다.
+- 외부 비교 자료에서 같은 전환을 보이는 기존 차이 15개는 `step-01-last-ended/` 뒤에 `minimal|[[1],[],{"x":3}]`, `minimal|[{"x":1},[1],{}]`, `minimal|[{"x":1},[1],{"x":3}]`과 `mixed|{number,array}/{array,object}//{memo/0,p/0,p/1}`의 모든 조합을 붙인 이름입니다. 함께 받는 종류만 보고 이 폼을 닫으면 이미 일치하는 8개도 닫힙니다.

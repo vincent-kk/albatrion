@@ -118,6 +118,37 @@ const movingChildren = (touches: GrowthScenario['touches']): GrowthScenario => (
 export const growthScenarios: Record<string, GrowthScenario> = {
   'field-in-flat-form': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: write((n) => `/f${middle(n)}`, (i) => 1e6 + i) },
   'merge-one-key': { touches: 'constant', schema: flat, value: (n) => keyed(n, (i) => i), input: (root, _, merge) => (i) => root.setValue({ f0: 1e6 + i }, merge) },
+  'condition-on-a-shared-property-reference': {
+    touches: 'constant',
+    schema: (n) => ({
+      ...flat(n, {
+        a: num,
+        h: num,
+        left: { $ref: '#/$defs/T', ...active('../h === 1') },
+        right: { $ref: '#/$defs/T' },
+      }),
+      $defs: { T: { ...num, ...active('../a === 1') } },
+    }),
+    value: (n) => ({ ...keyed(n, (i) => i), a: 1, h: 1, left: 2, right: 3 }),
+    input: write(() => '/h', (i) => i % 2),
+  },
+  'condition-on-a-shared-row-reference': {
+    touches: 'constant',
+    schema: () => ({
+      ...list({
+        type: 'object',
+        properties: {
+          a: num,
+          h: num,
+          left: { $ref: '#/$defs/T', ...active('../h === 1') },
+          right: { $ref: '#/$defs/T' },
+        },
+      }),
+      $defs: { T: { ...num, ...active('../a === 1') } },
+    }),
+    value: (n) => rows(n, () => ({ a: 1, h: 1, left: 2, right: 3 })),
+    input: write(() => '/rows/0/h', (i) => i % 2),
+  },
   'formula-in-unconditional-pieces': {
     touches: 'constant',
     schema: (n) => ({

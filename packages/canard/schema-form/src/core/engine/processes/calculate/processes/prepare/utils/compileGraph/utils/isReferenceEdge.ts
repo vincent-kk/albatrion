@@ -1,9 +1,11 @@
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
+import { readBindingDeclaration } from './readBindingDeclaration';
+import { readBindingKey } from './readBindingKey';
 
 /**
- * Recognize reference bindings for whole-root admission. Ordinary passes refuse an authored holder or
- * a repeated ancestor layout. The ungated reference pass follows the holder and cuts back edges before expansion.
+ * A repeated layout in this unit cannot expand again. Only a precomputed back edge to a different
+ * template has a region or row that can take over the expansion.
  * @param unit - The unit the field is compiled in.
  * @param parent - The field's parent occurrence in `unit`, -1 for the unit's root.
  * @param edge - The edge that binds the field.
@@ -14,7 +16,7 @@ export function isReferenceEdge(
   parent: number,
   edge: EdgeInput,
 ): boolean {
-  if (edge.holder !== undefined && !unit.ungatedReferences) return true;
+  const declaration = readBindingDeclaration(edge);
   for (
     let index: CompileUnit | null = unit, parentOccurrence = parent;
     index !== null;
@@ -22,7 +24,10 @@ export function isReferenceEdge(
   )
     for (let innerIndex = parentOccurrence; innerIndex >= 0; innerIndex = index.graph.parent[innerIndex]) {
       const ancestor = index.drafts[innerIndex].edge;
-      if (ancestor.shape === edge.shape && ancestor.layout() === edge.layout())
+      if (
+        readBindingDeclaration(ancestor) === declaration &&
+        readBindingKey([ancestor]) === readBindingKey([edge])
+      )
         return !unit.compilation.admission?.recursiveProperties || index === unit;
     }
   return false;

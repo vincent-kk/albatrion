@@ -26,7 +26,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'gate-review': {
     addressedControl: 18,
-    ref: 13,
     union: 6,
   },
   'give-list': {
@@ -38,7 +37,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'lifted-refusals': {
     'controls.inject': 30,
-    ref: 6,
+    ref: 5,
   },
   'overlay-02': {
     array: 2,
@@ -53,7 +52,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 6,
     'controls.inject': 1,
     'options.terminal': 16,
-    ref: 6,
   },
   'position-ownership': {
     array: 30,
@@ -79,6 +77,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'row-law': {
     'controls.inject': 167,
+  },
+  'shared-02': {
+    array: 104,
+    'controls.inject': 12,
+    derivedContainer: 73,
+    derivedItemRoot: 288,
+    ref: 8,
+    virtualGroup: 62,
   },
   'snapshot-review': {
     array: 17,
@@ -140,7 +146,80 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },
+  'shared-virtual-group': Object.fromEntries([
+    ...[
+      'policy/plain/group/none/0/load',
+      'policy/plain/group/none/1/load',
+      'policy/plain/group/true/0/load',
+      'policy/plain/group/true/1/load',
+      'policy/recursive/group/none/0/load',
+      'policy/recursive/group/none/1/load',
+      'policy/recursive/group/true/0/load',
+      'policy/recursive/group/true/1/load',
+      'reason/scalar/group/0/load',
+      'reason/scalar/group/1/load',
+      'reason/blank/group/0/load',
+      'reason/blank/group/1/load',
+      'inject/none/group/0/load',
+      'inject/number/group/0/load',
+      'prefix/old/group/0/load',
+      'prefix/old/group/1/load',
+    ].map((name) => ['shared-02/' + name, 'input 0 /g']),
+    ...[
+      'inside/p/group/none/0/load',
+      'inside/r/group/none/0/load',
+      'inside/t/group/none/0/load',
+      'inside/f/group/none/0/load',
+      'inside/f/group/holder/0/load',
+    ].map((name) => ['shared-02/' + name, 'input 0 /a/g']),
+  ]),
+  'mixed-row-after-object': Object.fromEntries([
+    ...[
+      'route/p/none/items/load',
+      'route/r/none/items/load',
+      'route/t/none/items/load',
+      'route/f/none/items/load',
+      'route/f/holder/items/load',
+    ].map((name) => ['shared-02/' + name, 'input 3 /a/u/0']),
+    ...[
+      'reason/scalar/items/0/load',
+      'reason/scalar/items/1/load',
+      'reason/blank/items/0/load',
+      'reason/blank/items/1/load',
+      'prefix/old/prefix/0/load',
+      'prefix/old/prefix/1/load',
+      'prefix/old/items/0/load',
+      'prefix/old/items/1/load',
+    ].map((name) => ['shared-02/' + name, 'input 2 /u/0']),
+  ]),
   'object-replaces-list': {
+    ...Object.fromEntries([
+      ...[
+        'policy/plain/mixed/none/0/load',
+        'policy/plain/mixed/none/1/load',
+        'policy/plain/mixed/true/0/load',
+        'policy/plain/mixed/true/1/load',
+        'policy/recursive/mixed/none/0/load',
+        'policy/recursive/mixed/none/1/load',
+        'policy/recursive/mixed/true/0/load',
+        'policy/recursive/mixed/true/1/load',
+        'reason/scalar/both/0/load',
+        'reason/scalar/both/1/load',
+        'reason/blank/both/0/load',
+        'reason/blank/both/1/load',
+        'prefix/old/prefix-props/0/load',
+        'prefix/old/prefix-props/1/load',
+        'prefix/old/both/0/load',
+        'prefix/old/both/1/load',
+      ].map((name) => ['shared-02/' + name, "input 2 Cannot read properties of undefined (reading 'segments')"]),
+      ...[
+        'route/p/none/both/load',
+        'route/r/none/both/load',
+        'route/t/none/both/load',
+        'route/f/none/both/load',
+        'route/f/holder/both/load',
+      ].map((name) => ['shared-02/' + name, "input 3 Cannot read properties of undefined (reading 'segments')"]),
+    ]),
     'mixed-kinds/object-replaces-list':
       "input 1 Cannot read properties of undefined (reading 'segments')",
   },

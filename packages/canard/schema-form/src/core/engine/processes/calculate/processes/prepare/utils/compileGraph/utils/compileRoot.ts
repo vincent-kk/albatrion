@@ -36,10 +36,8 @@ export function compileRoot(
   admission?: Admission,
 ): CompiledGraph | string {
   const directGates = admission?.hasGate ?? false;
-  const ungatedReferences = admission?.hasReference && !directGates;
   const root: CompileUnit = {
     directGates,
-    ungatedReferences,
     compareContributions: input.compareContributions,
     graph: createGraph(),
     drafts: [],
@@ -49,7 +47,10 @@ export function compileRoot(
     holders: [],
     compilation: {
       admission,
-      sourceLimits: ungatedReferences && !admission.recursiveProperties ? {} : undefined,
+      sourceLimits:
+        admission?.hasReference && admission.allowsSourceLayouts && !admission.recursiveProperties
+          ? {}
+          : undefined,
       get root() {
         return root;
       },

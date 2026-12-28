@@ -72,8 +72,6 @@ export interface CompileUnit {
   gateCoordinates?: GateCoordinate[];
   /** The unit is a repeated region or lies below one. */
   inRecursiveRegion?: boolean;
-  /** Whether this whole-root pass admits ungated reference bindings. */
-  readonly ungatedReferences?: boolean;
   /** Ordered candidate identity for a row that can be the target of a recursive item. */
   readonly itemKey?: string;
   /** True when an array below this template lists rows of the template itself. */

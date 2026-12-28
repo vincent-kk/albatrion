@@ -8,6 +8,32 @@ import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 const number = { type: 'number' } as const;
 const ref = { $ref: '#/$defs/T' } as const;
 
+it('requires the target and each local condition at a shared address', () => {
+  const local = { ...ref, controls: { active: '/h === 1' } };
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        a: number,
+        h: number,
+        left: local,
+        right: ref,
+        rows: { type: 'array', items: local },
+        tuple: { type: 'array', prefixItems: [ref] },
+      },
+      $defs: { T: { ...number, default: 9, controls: { active: '/a === 1' } } },
+    } as AuthoredSchema,
+    defaultValue: { a: 0, h: 1, left: 4, right: 5, rows: [2], tuple: [3] } as never,
+  });
+  const values = () =>
+    ['/left', '/right', '/rows/0', '/tuple/0'].map((path) => root.find(path)?.value);
+  expect(values()).toEqual([undefined, undefined, undefined, undefined]);
+  root.find('/a')!.setValue(1);
+  expect(values()).toEqual([4, 5, 2, 3]);
+  root.find('/h')!.setValue(0);
+  expect(values()).toEqual([undefined, 5, undefined, 3]);
+});
+
 it.each(['visible', 'readOnly', 'disabled'] as const)(
   'combines %s expressions only at the place that supplies a second one',
   (key) => {
