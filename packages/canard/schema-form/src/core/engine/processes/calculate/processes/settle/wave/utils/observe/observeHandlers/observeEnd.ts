@@ -20,15 +20,14 @@ export function observeEnd(
 ): void {
   const { ends } = state.injections!;
   const isTrimmed = trimsOutput(state, list);
-  const seen =
-    ends.get(list) ?? (isTrimmed ? readShownEnd(state, list) : undefined);
   // Every row shows, as it did.
-  if (!seen) return;
+  if (!isTrimmed && !ends.has(list)) return;
+  const before = ends.get(list) ?? readShownEnd(state, list);
   publishUnseen(state, list, read);
-  const last = isTrimmed ? readEnd(state, list, state.solved[list]) : Infinity;
-  ends.set(list, { before: seen.before, last });
+  const after = isTrimmed ? readEnd(state, list, state.solved[list]) : Infinity;
+  ends.set(list, after);
   const items = state.items[list]!;
-  const end = Math.min(Math.max(seen.last, last), items.length);
-  for (let index = Math.min(seen.last, last); index < end; index++)
+  const last = Math.min(Math.max(before, after), items.length);
+  for (let index = Math.min(before, after); index < last; index++)
     queueHandlersBelow(state, resolveLiveItem(state, items[index]));
 }
