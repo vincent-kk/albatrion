@@ -66,6 +66,10 @@ export const eventRuleScenes: readonly BoundaryScene[] = [
     modes: ['sequential', 'fresh'],
     state: 'expected',
     expected: { 'value /x': ABSENT, 'value /log': undefined },
+    decided: {
+      sequential: { 'value /x': ABSENT, 'value /log': 'x-was-here' },
+      fresh: { 'value /x': ABSENT, 'value /log': 'x-was-here' },
+    },
   },
   {
     id: 'event-rules/unset-on-stale-derived',
