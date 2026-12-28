@@ -9,7 +9,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 
 /**
  * Tell whether a changed occurrence has lost the place a kept twin reserves for it.
- * @param state - The state at commit.
+ * @param state - The state.
  * @param container - The container that keeps the twin.
  * @param twin - The twin.
  * @param child - The changed occurrence.

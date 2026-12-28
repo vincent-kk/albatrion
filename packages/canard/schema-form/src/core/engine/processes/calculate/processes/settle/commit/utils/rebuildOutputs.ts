@@ -3,16 +3,16 @@ import { buildOutput } from '../../../../structures/state/utils/readings/buildOu
 import { trimsOutput } from '../../../../structures/state/utils/readings/trimsOutput';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { journalWrite } from '../../utils/journal/journalWrite';
-import { copyTwin } from './copyTwin';
+import { copyTwin } from '../../utils/outputs/copyTwin';
+import { repairOutput } from '../../utils/outputs/repairOutput';
 import { keepOutput } from './keepOutput';
 import { readShownOutput } from './keepOutput/readShownOutput';
 import { listTrimmedItems } from './listTrimmedItems';
-import { refreshTwin } from './refreshTwin';
 
 /**
  * Rebuild the output of every listed container, deepest first, and append each container whose output
  * object differs from its published one to `notify`. A container that keeps a twin brings it up to date from the kids
- * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. The value the waves left
+ * that changed (`repairOutput`) and publishes a copy of it; any other is built with `buildOutput`. The value the waves left
  * is not relied on: nothing keeps it up to date once its last reader left (`isOutputRead`). An output that equals the one
  * standing at its place keeps that object (`keepOutput`).
  * @param state - The mounted state at commit. Visits `buckets` (filled by `listRebuilds`) and reads each
@@ -32,7 +32,7 @@ export function rebuildOutputs(state: State, notify: number[]) {
         // Any other value is one the waves made or cleared: it can be out of date, and its objects are not published.
         const isPublished = state.solved[id] === state.published[id];
         journalWrite(state, 'solved', id);
-        const twin = refreshTwin(state, id, children);
+        const twin = repairOutput(state, id, children);
         if (typeof twin === 'boolean') {
           if (twin || !isPublished)
             state.solved[id] = copyTwin(state.twin[id]!);

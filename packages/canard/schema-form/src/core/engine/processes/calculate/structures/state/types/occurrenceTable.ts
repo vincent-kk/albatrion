@@ -138,7 +138,7 @@ export interface OccurrenceTable {
   readonly extrasList: ([string, unknown][] | null)[];
   /**
    * The engine's own copy of a live container's output (`buildOutput` on the state of the last commit that refreshed it),
-   * patched from the children that changed (`refreshTwin`); null when the container keeps none. Never published, never
+   * patched from the children that changed (`repairOutput`); null when the container keeps none. Never published, never
    * handed to an expression, a listener or the contract: `solved` receives a copy (`copyTwin`). Null wherever an
    * occurrence is allocated or reused (`instantiate`); a twin left on an occurrence that is not live is never read (a
    * container that turns live is rebuilt in full). Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).

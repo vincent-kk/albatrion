@@ -60,7 +60,7 @@ export interface InputRecord {
   readonly buckets: number[][];
   /**
    * Per container the commit rebuilds, the occurrences through which `listRebuilds` reached it (each once), read by
-   * `refreshTwin`. A map: a new list indexed by occurrence would have to be written far past its end.
+   * `repairOutput`. A map: a new list indexed by occurrence would have to be written far past its end.
    */
   readonly childOccurrences: Map<number, number[]>;
   /** Occurrences the commit published (values and flags). */

@@ -121,8 +121,16 @@ function expectTwins(state: State, when: string): number {
     twins++;
     assert.ok(isSameOutput(twin, full), `${when}: twin at ${kindIndex}: ${JSON.stringify(twin)} vs ${JSON.stringify(full)}`);
     assert.notEqual(twin, state.solved[kindIndex], `${when}: at ${kindIndex} the twin is the published object`);
+    if (!Array.isArray(twin)) expectReservedPlaces(state, kindIndex, twin, when);
   }
   return twins;
+}
+
+/** Check that every declared name has its place in the twin of an object, in declared order and hidden while it has no value. */
+function expectReservedPlaces(state: State, object: number, twin: object, when: string): void {
+  const own = new Set(state.extrasList[state.slot[object]]?.map(([name]) => name));
+  const declared = [...state.template[object].childByKey[state.local[object]]!.keys()].filter((name) => !own.has(name));
+  assert.deepEqual(Object.getOwnPropertyNames(twin).filter((name) => !own.has(name)), declared, `${when}: places of ${object}`);
 }
 
 const FORMS: [string, BlueprintSchema, unknown][] = [
