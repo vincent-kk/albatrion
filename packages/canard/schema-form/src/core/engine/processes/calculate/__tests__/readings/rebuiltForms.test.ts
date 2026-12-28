@@ -149,17 +149,9 @@ it.each(Object.entries(FORMS))(
   },
 );
 
-it('finds stray readers, cells and watches in a recursive form', () => {
-  const root = openAnswerForm({
-    name: 'recursive registrations',
-    schema: {
-      type: 'object',
-      properties: { rows: { type: 'array', items: { $ref: '#' } } },
-    },
-    initial: { rows: [{}] },
-    steps: [],
-    reads: [],
-  });
+/** Open a form and give the state its engine settled. */
+function mountAnswerForm(form: Form & Pick<ModelAnswer, 'name'>) {
+  const root = openAnswerForm({ reads: [], ...form });
   if (typeof root === 'string') throw new Error(root);
   let engineState: EngineState | undefined;
   const stop = observeEngineOperations((engine) => () => {
@@ -170,7 +162,19 @@ it('finds stray readers, cells and watches in a recursive form', () => {
   } finally {
     stop();
   }
-  const state = engineState!.state!;
+  return engineState!.state!;
+}
+
+it('finds stray readers, cells and watches in a recursive form', () => {
+  const state = mountAnswerForm({
+    name: 'recursive registrations',
+    schema: {
+      type: 'object',
+      properties: { rows: { type: 'array', items: { $ref: '#' } } },
+    },
+    initial: { rows: [{}] },
+    steps: [],
+  });
   expect(state.graph.hasRecursiveLayout).toBe(true);
   const tree = readInstanceTree(state);
   expect(listReaderDifferences(state, tree)).toEqual([]);
@@ -181,6 +185,44 @@ it('finds stray readers, cells and watches in a recursive form', () => {
     expect.stringMatching(/^readers of 0:/),
     expect.stringMatching(/^cells that read 0:/),
     expect.stringMatching(/^cells that pass 0:/),
+  ]);
+});
+
+it('finds an answer that an instance took from another occurrence than its place', () => {
+  const state = mountAnswerForm({
+    name: 'answers of places',
+    schema: {
+      type: 'object',
+      properties: { a: NUMBER, b: NUMBER },
+      allOf: ['./a === 1', './b === 1'].map((active) => ({
+        controls: { active },
+        properties: { top: { $ref: '#/$defs/N' } },
+      })),
+      $defs: {
+        N: {
+          type: ['object', 'null'],
+          properties: { v: NUMBER, next: { $ref: '#/$defs/N' } },
+        },
+      },
+    },
+    initial: { a: 1, b: 0, top: { v: 1, next: { v: 2, next: null } } },
+    steps: [],
+  });
+  const tree = readInstanceTree(state);
+  expect(listReaderDifferences(state, tree)).toEqual([]);
+  const holders = tree.maps.filter(({ forwarded }) => forwarded);
+  expect(holders.length).toBeGreaterThan(1);
+  const map = holders.at(-1)!;
+  const [[local, supplier]] = map.forwarded!;
+  const id = map[local]!;
+  map.forwarded!.set(local, id);
+  expect(listReaderDifferences(state, tree)).toEqual([
+    expect.stringMatching(new RegExp(`^place that answers ${id}:`)),
+  ]);
+  map.forwarded!.set(local, supplier);
+  state.solved[id] = undefined;
+  expect(listReaderDifferences(state, tree)).toEqual([
+    expect.stringMatching(new RegExp(`^answer of ${id}:`)),
   ]);
 });
 

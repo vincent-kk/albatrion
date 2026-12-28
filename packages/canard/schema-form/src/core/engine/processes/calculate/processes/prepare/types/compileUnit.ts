@@ -5,10 +5,8 @@ import type {
 } from '../../../structures/contract/types/graphInput';
 import type { ExpressionSite, FieldDraft } from '../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../structures/graph/types/graph';
-import type { GateRegistry } from '../../../structures/graph/types/graphAdmission';
 import type { OrderQuestion, TemplatePlace } from './templatePlace';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
-import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
 
 /** What the declarations of the whole form ask of the compiler, read before it compiles. */
@@ -69,10 +67,8 @@ export interface CompileUnit {
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
-  /** Decisions shared by gates with the same host and prerequisites in this graph. */
-  boundGateIds?: Map<number, GateRegistry>;
-  /** Aliased gate coordinates whose external indices need finalizing. */
-  gateCoordinates?: GateCoordinate[];
+  /** The occurrence that decides each condition of this graph, by the slot of its host and its number. */
+  boundGateIds?: Map<number, Map<number, number>>;
   /** The edges of the root of the template, in the order of the edges every place offers for it. */
   readonly owners?: readonly EdgeInput[];
   /** The ranks of the declarations at the root of the template, by their index in what it asks its place. */

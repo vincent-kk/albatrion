@@ -5,13 +5,12 @@ import {
 
 import { ESCAPED_CONTEXT_SEGMENT } from '@/schema-form/constants/pointerEscape';
 
-import type { GateInput, ReadInput } from '../../../../../structures/contract/types/graphInput';
+import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
 import { ABSENT, ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
-import { bindGateRead } from './compileSelectionField/bindGateRead';
 import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
 import { climbUnits } from './resolveRead/utils/climbUnits';
@@ -31,7 +30,6 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * @param read - The argument.
  * @param host - The occurrence the rule evaluates at.
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
- * @param readGate - Resolve the reached field's own decision instead of its output.
  * @returns The local index or placeholder (a position cell's for an address with a position step), or a refusal name:
  *   `dependency` when the address before its first position step holds no field.
  */
@@ -40,7 +38,6 @@ export function resolveRead(
   read: ReadInput,
   host: number,
   contextSlot: number,
-  readGate?: GateInput,
 ): number | string {
   let at = host;
   let owner = unit;
@@ -55,10 +52,8 @@ export function resolveRead(
     [owner, at] = climbUnits(unit, read.climbSteps, host);
     // A repeated template can have a longer path to the root than its first occurrence.
     if (owner !== unit && crossesRecursion(unit, owner))
-      return readGate
-        ? bindGateRead(unit, host, readGate)
-        : bindRecursiveRead(unit, { host, read, absent: bindAbsence(unit) });
-    if (at < 0) return readGate ? REFUSAL_DEPENDENCY : bindAbsence(unit);
+      return bindRecursiveRead(unit, { host, read, absent: bindAbsence(unit) });
+    if (at < 0) return bindAbsence(unit);
   }
   const steps = read.steps;
   for (let stepIndex = 0; stepIndex < steps.length; stepIndex++) {
@@ -84,7 +79,6 @@ export function resolveRead(
     }
     at = child;
   }
-  if (at >= 0 && readGate) at = owner.graph.ownGate[at];
   if (at < 0) return REFUSAL_DEPENDENCY;
   if (owner === unit) return at;
   return bindOuterRead(unit, owner, at, isAbsolute);

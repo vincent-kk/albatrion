@@ -7,18 +7,18 @@ import {
 import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
+import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import {
   CONDITION_ANSWER_KEY,
   CONDITION_EXPRESSION_KEY,
 } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
-import { describeGate } from './compileSelectionField/describeGate';
 import { getAnswerGate } from './bindTemplateRoot/getAnswerGate';
 import { getGateRegistry } from './compileSelectionField/getGateRegistry';
 import { readGateNumber } from './compileSelectionField/readGateNumber';
+import { resolveGateHost } from './compileSelectionField/resolveGateHost';
 import { readDirectGate } from './readDirectGate';
-import { resolveRead } from './resolveRead';
 
 /**
  * Bind a field's own decision to its resolved reads.
@@ -44,21 +44,16 @@ export function bindDirectGate(
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
   const number = readGateNumber(unit.compilation.gateNumbers, definition);
-  getGateRegistry(unit, id).set(number, {
-    local: gate,
-    chain: describeGate(definition),
-  });
+  getGateRegistry(unit, id).set(number, gate);
   const ancestors: number[] = [];
   for (const required of definition.prerequisites) {
     if (CONDITION_ANSWER_KEY in required.condition) {
       ancestors.push(getAnswerGate(unit, required.condition.answer));
       continue;
     }
-    const { climbSteps } = required.host;
-    const read = { climbSteps, steps: [] };
-    const at = resolveRead(unit, read, id, contextSlot, required);
-    if (typeof at === 'string') return at;
-    ancestors.push(at);
+    const host = resolveGateHost(graph, id, required.host.climbSteps);
+    if (host < 0 || graph.ownGate[host] < 0) return REFUSAL_DEPENDENCY;
+    ancestors.push(graph.ownGate[host]);
   }
   if (ancestors.length) graph.gatePrerequisites!.set(gate, ancestors);
   return bindExpression(

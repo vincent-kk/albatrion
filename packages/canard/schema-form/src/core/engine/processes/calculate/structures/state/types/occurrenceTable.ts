@@ -19,12 +19,10 @@ export interface InstancePlace {
 
 /** A template's coordinates, including the decisions supplied by its enclosing shell. */
 export type InstanceMap = number[] & {
-  /** Local gate to supplier occurrence, kept outside the range freed with this instance. */
+  /** The occurrence that decides each answer of the place, by the local occurrence that holds it. */
   forwarded?: Map<number, number>;
   /** What the place of the template answers, for a reading in which its conditions differ from those in effect. */
   place?: InstancePlace;
-  /** External decisions with several matching suppliers at their actual host. */
-  gateSuppliers?: Map<number, readonly number[]>;
 };
 
 /**
