@@ -46,7 +46,10 @@ export function collectPropertyInputs(
   ownerPath: string,
   declaration: PropertyDeclaration,
   authored: Readonly<Record<string, BlueprintSchema>>,
-  base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'>,
+  base: Pick<
+    SchemaInput,
+    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+  >,
   fieldControls: readonly FieldControl[],
   properties: Map<string, { path: string; inputs: SchemaInput[] }>,
 ): void {

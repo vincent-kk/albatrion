@@ -18,6 +18,8 @@ const definitions: FieldInputDefinition[] = [
 
 `FieldInputHint` carries `type`, `format`, `path`, `nullable`, `jsonSchema`, and `inputType` — a **custom discriminator you place under the schema node's `presentation`** (`{ type: 'string', presentation: { inputType: 'markdown' } }`) precisely to target it from `test`. Without knowing `inputType` exists, schema-targeted custom inputs devolve into brittle path matching.
 
+`properties` beside a `$ref` add fields to its target: the target's fields come first in their own order, the added ones follow, and a field declared in both places stays where the target has it.
+
 The input matcher and renderer read the same effective `presentation`. A `$ref` use can supply `required` or `FieldInputProps` and keep the target's `inputType`. Resolve each key separately. The use wins over the target, an applied fragment wins over the field, and later fragments win at the same rank. A key set to `undefined` counts as omitted. Turning off a fragment removes its unique keys and restores any earlier values it covered.
 
 Each key supplies its whole value. To change a placeholder in `FieldInputProps`, include any other props you still want on that input. This one-level rule also applies to `style`, `errorMessages` and custom keys.

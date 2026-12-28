@@ -38,6 +38,8 @@ The same control value checks apply inside fields entries and fragments, within 
 | `options` | Reserved engine options use the types above; custom keys are allowed |
 | `controls` | The controls listed below; input-specific settings do not belong here |
 
+Properties beside a `$ref` add fields to its target. The target's fields come first, in the target's own order, and the added fields follow. A field declared in both places stays where the target has it, and names that look like whole numbers, such as `1`, still come before all others, as in every JavaScript object.
+
 The form combines `presentation` one key at a time. If a `$ref` target has `{ inputType: 'target' }` and the field beside the reference has `{ required: true }`, the input still matches `target` and displays the required indicator. For the same key, the referring field wins over the target, an applied fragment wins over the field, and a later fragment wins over an earlier one of the same rank. A key set to `undefined` counts as omitted. When a fragment stops applying, its unique keys disappear and earlier settings return.
 
 The merge stops at the first level. For example, a fragment that supplies `FieldInputProps: { placeholder: 'Search' }` replaces all earlier `FieldInputProps`. Include any other props the input still needs. The same rule applies to `style`, `errorMessages` and custom keys.

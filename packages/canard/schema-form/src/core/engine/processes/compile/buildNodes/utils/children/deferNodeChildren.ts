@@ -38,8 +38,11 @@ export function deferNodeChildren(
               context.templates.delete(key);
           context.nodes.length = nodeCount;
           context.fragments.length = fragmentCount;
-          for (let id = declarationId; id < context.declarationId; id++)
+          for (let id = declarationId; id < context.declarationId; id++) {
             context.declarationOwners?.delete(id);
+            context.targetEnds?.delete(id);
+            context.layoutPlaces?.delete(id);
+          }
           context.declarationId = declarationId;
           throw error;
         }

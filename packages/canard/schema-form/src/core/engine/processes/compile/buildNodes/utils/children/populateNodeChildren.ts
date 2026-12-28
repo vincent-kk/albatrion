@@ -17,6 +17,8 @@ import type {
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { appendChildEntries } from './appendChildEntries';
+import { arrangeProperties } from './layout/arrangeProperties';
+import { readLayoutPlaces } from './layout/readLayoutPlaces';
 import { populateVirtualNodes } from './populateVirtualNodes';
 import { collectItemInputs } from './utils/collectItemInputs';
 import type { ItemInputs } from './utils/collectItemInputs';
@@ -59,15 +61,20 @@ export const populateNodeChildren = (
       ) => ({ entry, gate: owner.childActiveGates?.[index] }),
     ),
   );
+  const places = readLayoutPlaces(context, node.declarations);
   for (const declaration of node.declarations) {
     const schema = readSchemaObject(declaration.schema);
     if (isNullOnlyType(schema.type))
       continue;
-    const base: Pick<SchemaInput, 'context' | 'gates' | 'fragment' | 'role'> = {
+    const base: Pick<
+      SchemaInput,
+      'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+    > = {
       context: declaration.context,
       gates: declaration.gates,
       fragment: context.fragments[declaration.fragmentId],
       role: DECLARATION_ROLE_DECLARATION,
+      ...(places && { layoutPlace: places.get(declaration.id) }),
     };
 
     if (
@@ -76,7 +83,15 @@ export const populateNodeChildren = (
       typeof schema.properties === 'object'
     )
       collectPropertyInputs(context, node.path, declaration, schema.properties, base, fieldControls, properties);
-    if (bindItems) collectItemInputs(context, declaration, schema, base, collected);
+    if (bindItems)
+      collectItemInputs(
+        context,
+        declaration,
+        schema,
+        // A position takes the rest items of every declaration after the tuples, so it needs the places in any list.
+        places ? base : { ...base, layoutPlace: declaration.id },
+        collected,
+      );
   }
   for (const [index, inputs] of tuples)
     for (const { firstIndex, input } of tailInputs)
@@ -90,6 +105,7 @@ export const populateNodeChildren = (
     const children = build(context, inputs, path);
     appendChildEntries(node, name, path, inputs[0].schemaPath, children);
   }
+  if (places) arrangeProperties(node, properties);
   bindArrayItems(context, node, itemInputs, tuples, build);
-  if (bindProperties) populateVirtualNodes(context, node);
+  if (bindProperties) populateVirtualNodes(context, node, places);
 };
