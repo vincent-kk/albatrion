@@ -129,7 +129,9 @@ export interface SchemaFragment {
   readonly declares: readonly number[];
   /** Constraint-only declaration IDs contributed by this fragment. */
   readonly overlays: readonly number[];
-  /** Nested fragment IDs; references never recursively copy the target graph. */
+  /** The fragment this one is nested in; absent at the root. A copy that is made after publication names it as well. */
+  readonly parentId?: number;
+  /** Nested fragments made before publication, by ID; references never recursively copy the target graph. */
   readonly children: readonly number[];
 }
 

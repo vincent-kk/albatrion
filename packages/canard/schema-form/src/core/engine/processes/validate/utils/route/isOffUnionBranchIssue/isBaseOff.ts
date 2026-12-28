@@ -2,7 +2,6 @@ import type { SchemaFragment } from '../../../../../structures/blueprint';
 import type { FieldNodeRecord } from '../../../../../structures/record';
 import { isBelowOffBranch } from './isBelowOffBranch';
 import { readBoundFragments } from './readBoundFragments';
-import type { RouteIndex } from './routeIndex';
 
 /**
  * Decide the base clause of a closed base at its base host: fragments with the base's location
@@ -12,7 +11,6 @@ import type { RouteIndex } from './routeIndex';
  * not taken has no such ancestor and decides nothing.
  * @param location - Canonical pointer of the base object.
  * @param host - The base host occurrence.
- * @param index - The blueprint's routing index, for fragment parents.
  * @param fragments - The blueprint's fragment table, indexed by fragment id.
  * @param isActive - Committed branch evidence for a fragment at an occurrence.
  * @returns True when every bound copy of the base lies under an off branch.
@@ -20,7 +18,6 @@ import type { RouteIndex } from './routeIndex';
 export const isBaseOff = <Self extends FieldNodeRecord<Self>>(
   location: string,
   host: Self,
-  index: RouteIndex,
   fragments: readonly SchemaFragment[],
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
 ): boolean => {
@@ -30,6 +27,6 @@ export const isBaseOff = <Self extends FieldNodeRecord<Self>>(
   if (!copies.length || copies.some((copy) => isActive(copy, host)))
     return false;
   return copies.every((copy) =>
-    isBelowOffBranch(copy, host, index.parents, fragments, isActive),
+    isBelowOffBranch(copy, host, fragments, isActive),
   );
 };
