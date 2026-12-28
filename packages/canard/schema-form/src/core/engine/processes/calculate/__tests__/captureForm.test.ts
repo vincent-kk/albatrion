@@ -8,7 +8,12 @@ import {
 import { operate } from '../processes/settle/operate/utils/operate';
 import { journalWrite } from '../processes/settle/utils/journal/journalWrite';
 import type { EngineState } from '../structures/state/types/engineState';
+import type { CompiledGraph } from '../structures/graph/types/compiledGraph';
 import { captureForm, listFormDifferences } from './fixtures/captureForm';
+import {
+  keepDefinitions,
+  listDefinitionDifferences,
+} from './fixtures/keepDefinitions';
 
 const NUMBER = { type: 'number' };
 /** A form that keeps something of every kind: a selection, undeclared keys, own records and a row without a field. */
@@ -94,6 +99,13 @@ const LEFTOVERS: Record<
     },
     'ownRows',
   ],
+  'an equal copy of the map of an instance': [
+    ({ state }) => {
+      const row = state!.instanceMap.length - 1;
+      state!.instanceMap[row] = state!.instanceMap[row]!.slice();
+    },
+    'instanceMap',
+  ],
   'a journal record from before the operation began': [
     ({ state }) => {
       // A stamp of the last operation would pass the entry over.
@@ -107,6 +119,21 @@ const LEFTOVERS: Record<
     'engineState.childLayouts',
   ],
 };
+
+it('names a number in a map of maps that a table of the graph holds', () => {
+  const inner = new Map([[1, 2]]);
+  // The table is keyed by a graph, as the positions a recursive read can start from are.
+  const cells = new Map([[{ count: 3 }, inner]]);
+  const compiled = {
+    graph: { recursiveReads: new Map([[0, { cells }]]) },
+  } as unknown as CompiledGraph;
+  keepDefinitions(compiled);
+  expect(listDefinitionDifferences(compiled)).toEqual([]);
+  inner.set(1, 4);
+  expect(listDefinitionDifferences(compiled)).toEqual([
+    'compiled.graph.recursiveReads.0.cells.',
+  ]);
+});
 
 it('finds nothing in a form nothing touched', () => {
   const engineState = open();

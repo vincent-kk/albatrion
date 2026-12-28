@@ -152,7 +152,12 @@ export function listFree({ freeRanges, template }: State): readonly number[] {
 /** What a form held, copied so that a later write cannot change it. */
 export interface FormCapture {
   readonly columns: ReadonlyMap<Column, readonly unknown[]>;
-  /** The stored, solved and published values by identity: an undone input gives the same objects back. */
+  /**
+   * The stored, solved and published values by identity: an undone input gives the same objects back. The instance maps
+   * as well: `retireItem` tells a recursive region from the row around it by the map alone, which an equal copy would hide.
+   * A free range is not compared. An undone input that took one leaves its map there, and no input reads it: the row that
+   * takes the range next brings a map of its own.
+   */
   readonly identities: ReadonlyMap<Column, readonly unknown[]>;
   readonly members: ReadonlyMap<string, unknown>;
   readonly counters: Readonly<Record<(typeof COUNTERS)[number], number>>;
@@ -183,7 +188,7 @@ export function captureForm(engineState: EngineState): FormCapture {
       ]),
     ),
     identities: new Map(
-      (['stored', 'solved', 'published'] as const).map((name) => [
+      (['stored', 'solved', 'published', 'instanceMap'] as const).map((name) => [
         name,
         state[name].slice(),
       ]),
