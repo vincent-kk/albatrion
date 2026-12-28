@@ -19,7 +19,6 @@ const REFUSED = {
  * Forms whose answer the engine does not give yet, deferred in KNOWN-DEFECTS.md.
  */
 const DEFERRED = [
-  'output-setting-beside-a-reference input 0 output:',
   FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',
 ];
 

@@ -1,6 +1,7 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
+import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type {
   ContributionInput,
   ExpressionInput,
@@ -47,9 +48,10 @@ export function bindFieldRules(
   contextSlot: number,
 ): FieldFacts | string {
   const { graph } = unit;
-  bindProjectionOptions(graph, id, draft.facets);
+  const settings = orderReferenceSettings(draft.facets, (input) => input.referencePriority);
+  bindProjectionOptions(graph, id, settings);
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
-  const derived = bindValueRules(unit, draft, id);
+  const derived = bindValueRules(unit, settings, id);
   if (typeof derived === 'string') return derived;
   const watched = derived
     ? bindWatchReads(unit, id, draft.facets, contextSlot)
