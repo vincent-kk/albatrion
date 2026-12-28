@@ -6,7 +6,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
  * `omitEmpty` follows its position in the data (`omitsEmpty`), so nothing is bound for it.
  * @param graph - The compiled template; gains the field's options.
  * @param id - The field's local coordinate.
- * @param facets - Selected contributions in authored order.
+ * @param facets - Selected contributions in single-value setting order.
  */
 export function bindProjectionOptions(
   graph: Graph,

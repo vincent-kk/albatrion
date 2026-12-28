@@ -1,10 +1,14 @@
+import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import { canWriteFormula } from './canWriteFormula';
 import { compileField } from './compileField';
 import { createGraph } from './createGraph';
 import { readBindingKey } from './readBindingKey';
+import { readLastFormula } from './readLastFormula';
+import { selectFacets } from './selectFacets';
 
-/** Compile one template edge as a new unit appended to `units` and `into`; refuses a formula at its root. */
+/** Compile one template edge as a new unit appended to `units` and `into`; refuses writes from a root formula. */
 export function compileItemTemplate(
   unit: CompileUnit,
   id: number,
@@ -15,9 +19,15 @@ export function compileItemTemplate(
 ): string | undefined {
   const edge = candidates[0];
   if (
-    candidates.some((candidate) =>
-      candidate.contributions.some((contribution) => contribution.derived),
-    )
+    candidates.some(({ contributions }) => {
+      if (!contributions.some(canWriteFormula)) return false;
+      if (contributions.some(({ gates }) => gates.length)) return true;
+      const settings = orderReferenceSettings(
+        selectFacets(contributions),
+        (input) => input.referencePriority,
+      );
+      return canWriteFormula(readLastFormula(settings));
+    })
   )
     return 'derivedItemRoot';
   const itemKey = unit.ungatedReferences

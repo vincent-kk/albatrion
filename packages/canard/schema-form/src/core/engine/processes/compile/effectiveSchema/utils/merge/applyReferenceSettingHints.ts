@@ -11,7 +11,7 @@ import {
   SCHEMA_KEYWORD_MIN_PROPERTIES,
   SCHEMA_KEYWORD_NULLABLE,
 } from '@/schema-form/core/engine/processes/compile/effectiveSchema/constants/schemaKeywords';
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+import { HINT_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import {
   DECLARATION_SCOPE_NODE,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -93,11 +93,9 @@ const structural = new Set([
 /** Control attributes governed by accumulation or a separate rule. */
 const excludedControls = new Set<string>();
 /** Groups merged independently from their enclosing schema. */
-const hintGroups = new Set([SCHEMA_GROUP.controls, SCHEMA_GROUP.options, SCHEMA_GROUP.presentation]);
+const hintGroups = new Set([SCHEMA_GROUP.controls, SCHEMA_GROUP.options]);
 /** Options governed by independent rules. */
 const excludedOptions = new Set(['terminal', 'virtual']);
-/** Presentation keys have no competing reduction. */
-const excludedPresentation = new Set<string>();
 
 /**
  * Apply changes in callback metadata suppliers using the single-valued order.
@@ -114,15 +112,19 @@ export function applyReferenceSettingHints(
   const before = authored.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   const after = ordered.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   applyChangedKeys(current, before, after, structural, hintGroups);
-  for (const group of [SCHEMA_GROUP.controls, SCHEMA_GROUP.options, SCHEMA_GROUP.presentation] as const) {
+  for (const group of hintGroups) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};
     const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema, scope }) => {
       if (typeof schema !== 'object' || !isPlainObject<Schema>(schema[group])) return [];
       if (group !== SCHEMA_GROUP.controls) return [schema[group]];
-      return scope === DECLARATION_SCOPE_NODE && hasOwnProperty(schema[group], CONTROL_KEY.default) ? [{ default: schema[group].default }] : [];
+      if (scope !== DECLARATION_SCOPE_NODE) return [];
+      const hints: Schema = {};
+      for (const key of HINT_CONTROL_KEYS)
+        if (hasOwnProperty(schema[group], key)) hints[key] = schema[group][key];
+      return [hints];
     });
-    const excluded = group === SCHEMA_GROUP.controls ? excludedControls : group === SCHEMA_GROUP.options ? excludedOptions : excludedPresentation;
+    const excluded = group === SCHEMA_GROUP.controls ? excludedControls : excludedOptions;
     if (applyChangedKeys(changed, sources(authored), sources(ordered), excluded)) {
       ownedSchemaValues.add(changed);
       Object.assign(current, { [group]: changed });

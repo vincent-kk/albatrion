@@ -22,11 +22,11 @@
 
 ### SCHEMA-039 — 힌트 그룹은 쓰기 시 복사합니다
 
-양쪽 options가 plain object이면 각 옵션 키의 마지막 값이 그 키를 덮어씁니다. presentation은 마지막 공급자의 값으로 통째로 교체합니다. 원자 판정은 주입받아 React 요소·ref의 의미를 코어가 소유하지 않게 합니다. 평범한 options 객체의 virtual은 자식 선언이므로 힌트에서 제외합니다. 생성한 봉투와 병합으로 만든 중첩 객체만 보호하고 빌린 작성 값 내부는 동결하지 않습니다.
+양쪽 options가 plain object이면 각 옵션 키의 마지막 값이 그 키를 덮어씁니다. presentation은 마지막 공급자의 값으로 통째로 교체합니다. 참조하는 자리가 presentation을 적으면 대상에만 있는 키를 섞지 않습니다. 다른 입력 컴포넌트를 위해 작성된 속성이 넘어갈 수 있기 때문입니다. 원자 판정은 주입받아 React 요소·ref의 의미를 코어가 소유하지 않게 합니다. 평범한 options 객체의 virtual은 자식 선언이므로 힌트에서 제외합니다. 생성한 봉투와 병합으로 만든 중첩 객체만 보호하고 빌린 작성 값 내부는 동결하지 않습니다.
 
 ### SCHEMA-012 — 규칙은 하나의 합성 값으로 병합하지 않습니다
 
-derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 나중 값을 보존하며, 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
+derived·inject·unsetValue·resetInteraction·fields는 원 선언에 남겨 대상과 층을 보존합니다. 조각 controls를 호스트의 controls에 합치면 자식 범위 규칙이 호스트 자신에게 걸립니다. node 범위의 default·watch만 단일 힌트로 보존합니다. 참조하는 자리의 watch 목록은 빈 목록까지 통째로 우선합니다. 화면에 보이는 값과 그 변경 알림이 같은 경로를 따라야 하기 때문입니다. 의존 경로의 정적 합집합은 [compileBlueprintExpressions](../compileBlueprintExpressions/DETAIL.md)가 소유합니다. 규칙 승자와 정책 계산을 이 병합의 덮어쓰기로 대체하지 않습니다.
 
 ### BLUEPRINT-016 — 정적 교차 실패와 값의 기각을 구별합니다
 

@@ -54,4 +54,19 @@ Migrate schema configuration first, component and type imports next, and node st
 
 A failing `if` guard at Form mount throws an error with code `FormErrorCode.GuardFailed` in both development and production builds. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
 
+When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks.
+
+Each use replaces the entire `presentation` object or `controls.watch` list it supplies. Only the selected list feeds `node.watchValues`, change notifications and the formula's extra dependencies. An inactive fragment's watch no longer causes a formula to overwrite a manual edit. Use `watch: []` to clear inherited watches. To keep a target's `/price` watch while adding `/tax`, include both paths at the use.
+
+```ts
+// Before
+const total = { $ref: '#/$defs/total', controls: { watch: ['/tax'] } };
+
+// After
+const totalWithBothWatches = {
+  $ref: '#/$defs/total',
+  controls: { watch: ['/price', '/tax'] },
+};
+```
+
 A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change.
