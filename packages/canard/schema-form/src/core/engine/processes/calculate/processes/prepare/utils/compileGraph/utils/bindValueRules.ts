@@ -1,9 +1,5 @@
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
-import {
-  ARRAY,
-  LEAF,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { REFUSAL_DERIVED_CONTAINER } from '../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { canWriteFormula } from './canWriteFormula';
@@ -28,21 +24,7 @@ export function bindValueRules(
   const defaultValue = fallback?.default?.value;
   if (defaultValue !== undefined) graph.defaults[id] = defaultValue;
   if (formula && graph.kind[id] !== LEAF) {
-    if (!canWriteFormula(formula)) return undefined;
-    if (!bindLayoutFormula(unit, id, formula)) return REFUSAL_DERIVED_CONTAINER;
+    return canWriteFormula(formula) ? REFUSAL_DERIVED_CONTAINER : undefined;
   }
   return formula;
-}
-
-/** Record the authored authority of an ungated calculated container. */
-function bindLayoutFormula(
-  unit: CompileUnit,
-  id: number,
-  formula: ContributionInput,
-): boolean {
-  const kind = unit.graph.kind[id];
-  if (!unit.ungatedReferences || (kind !== ARRAY && kind !== OBJECT))
-    return false;
-  (unit.graph.layoutFormulas ??= new Map()).set(id, formula);
-  return true;
 }

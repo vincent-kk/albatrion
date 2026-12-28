@@ -67,8 +67,8 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 4,
   },
   'recursive-reads': {
-    'controls.inject': 5,
-    ref: 39,
+    array: 2,
+    dependency: 44,
   },
   'review-judge': {
     'controls.inject': 24,

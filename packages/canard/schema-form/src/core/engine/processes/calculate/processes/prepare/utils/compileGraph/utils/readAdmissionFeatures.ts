@@ -3,37 +3,32 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
+import type { Admission } from '../../../types/compileUnit';
 import { readBindingDeclaration } from './readBindingDeclaration';
-
-/** Authored features that constrain whole-form admission. */
-interface AdmissionFeatures {
-  hasGate: boolean;
-  hasInjection: boolean;
-  hasRecursiveReference: boolean;
-  readonly recursiveProperties: Set<string>;
-}
 
 /**
  * Find effective gates, injection declarations and reference back edges in the finite layout.
  * @param root - The authored root binding.
  * @returns The whole-form facts and authored property bindings that recur.
  */
-export function readAdmissionFeatures(root: EdgeInput): AdmissionFeatures {
-  const features: AdmissionFeatures = {
-    hasGate: false, hasInjection: false, hasRecursiveReference: false, recursiveProperties: new Set(),
-  };
+export function readAdmissionFeatures(root: EdgeInput): Admission {
+  let hasGate = false;
+  let hasInjection = false;
+  let hasReference = false;
+  let recursiveProperties: Set<string> | undefined;
   const visited = new Set<EdgeInput>();
   const active = new Set<string>();
   function collect(edge: EdgeInput): void {
+    if (edge.holder !== undefined) hasReference = true;
     for (const { gates, inject } of edge.contributions) {
-      if (gates.length > 0) features.hasGate = true;
-      if (inject) features.hasInjection = true;
+      if (gates.length > 0) hasGate = true;
+      if (inject) hasInjection = true;
     }
     const declaration = readBindingDeclaration(edge);
     const binding = `${edge.kind}:${declaration}`;
     if (active.has(binding)) {
-      features.hasRecursiveReference = true;
-      if (edge.kind === EDGE_KIND_PROPERTY) features.recursiveProperties.add(declaration);
+      recursiveProperties ??= new Set();
+      if (edge.kind === EDGE_KIND_PROPERTY) recursiveProperties.add(declaration);
       return;
     }
     if (visited.has(edge)) return;
@@ -46,5 +41,11 @@ export function readAdmissionFeatures(root: EdgeInput): AdmissionFeatures {
     visited.add(edge);
   }
   collect(root);
-  return features;
+  return {
+    hasGate,
+    hasInjection,
+    hasReference,
+    recursiveProperties,
+    allowsSourceLayouts: !hasGate && (hasInjection || hasReference),
+  };
 }

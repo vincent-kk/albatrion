@@ -9,13 +9,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
 export function hasUnsupportedReferenceRules(
   units: readonly CompileUnit[],
 ): boolean {
-  const allowsDefaults = units[0].graph.hasRecursiveLayout;
-  return units.some(
-    ({ graph }) =>
-      graph.layoutFormulas?.size ||
-      (!allowsDefaults &&
-        graph.defaults.some(
-          (value, id) => value !== undefined && graph.kind[id] !== LEAF,
-        )),
+  return !units[0].graph.hasRecursiveLayout && units.some(({ graph }) =>
+    graph.defaults.some((value, id) => value !== undefined && graph.kind[id] !== LEAF),
   );
 }

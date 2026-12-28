@@ -1,5 +1,4 @@
 import type { SchemaSite } from '../../contract/types/calculator';
-import type { ContributionInput } from '../../contract/types/graphInput';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
@@ -12,8 +11,6 @@ export interface GraphAdmission<T> {
   rootExternals?: Map<number, number>;
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
-  /** Selected container formulas, indexed by occurrence. */
-  layoutFormulas?: Map<number, ContributionInput>;
   /** Whether a declared reaction observes a composed container. */
   hasContainerInjections?: boolean;
   /** Whether an installed source can open, close or switch a container route. */
