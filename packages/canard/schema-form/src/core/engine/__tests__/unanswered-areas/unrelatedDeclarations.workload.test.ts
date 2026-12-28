@@ -11,41 +11,34 @@ import {
   addUnrelatedDeclaration,
 } from './fixtures/unrelatedDeclarations';
 
-/** What a form without a neighbour can be refused as, or not, when the compiler never comes to read it. */
-const UNREAD = [
-  'addressedControl',
-  'array',
-  'derivedContainer',
-  'opens',
-  'options.terminal',
-  'union',
-];
-/** A condition closes an object-or-list field and a group, which step 03 opens in every form. */
-const BESIDE_A_CONDITION = [
-  'opens | array',
-  'opens | ref',
-  'opens | virtualGroup',
-];
-/** A recursion also makes the read of a key no field declares a refusal. */
-const BESIDE_A_RECURSION = [
-  ...UNREAD.map((name) => name + ' | ref'),
-  'array | opens',
-  'opens | dependency',
-];
 /**
  * Pairs of which one side does not open, or that are refused by two names: `<the form alone> | <with the declaration>`.
- * The compiler still asks what else a form declares. A condition with a recursion (`ref`) is refused before the form is
- * read, and a handler or a reference opens an object-or-list field; step 02 ends the first and `dependency`, step 03 the
- * rest. The list says which pairs there are and not how many, so that a form added to the tables changes nothing here.
+ * All come from the one question about the whole form (`Admission.opensSourceRoutes`), which step 03 removes: a condition
+ * closes an object-or-list field and a group, and a handler or a reference opens them where no condition stands. The list
+ * says which pairs there are and not how many, so that a form added to the tables changes nothing here.
  */
+const CLOSED = ['opens | array', 'opens | virtualGroup'];
+const OPENED = ['array | opens'];
 const REFUSED: Record<UnrelatedName, readonly string[]> = {
-  'a condition that holds': BESIDE_A_CONDITION,
-  'a condition that does not hold': BESIDE_A_CONDITION,
-  'a condition that reads nothing': BESIDE_A_CONDITION,
-  'an idle handler': ['array | opens'],
-  'a reference': ['array | opens'],
-  'rows that recur': BESIDE_A_RECURSION,
-  'a property that recurs': BESIDE_A_RECURSION,
+  'a condition that holds': CLOSED,
+  'a condition that does not hold': CLOSED,
+  'a condition that reads nothing': CLOSED,
+  'an idle handler': OPENED,
+  'an idle handler of an object': OPENED,
+  'a reference': OPENED,
+  'rows that recur': OPENED,
+  'a property that recurs': OPENED,
+  // It is refused before a feature the compiler reads after it.
+  'a group': [
+    ...OPENED,
+    'derivedContainer | virtualGroup',
+    'opens | virtualGroup',
+    'union | virtualGroup',
+  ],
+  'a list': [],
+  'a list that leaves its empty end out': [],
+  'a formula': [],
+  'a default of an object': [],
 };
 
 const DECLARATIONS = Object.keys(UNRELATED_DECLARATIONS) as UnrelatedName[];

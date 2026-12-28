@@ -61,7 +61,7 @@ export interface PlacedWay extends Omit<OrderedWay, 'isLeft'> {
   readonly conditions: readonly GateCoordinate[];
 }
 
-/** Whole-root admission facts and rules selected in one compiled template. */
+/** What admission binds for one compiled template. `injectionFacts` alone stands on the graph of the form. */
 export interface GraphAdmission<T> {
   /** On-demand expansions of property shells, by their local binding. */
   propertyRegions?: Map<number, T>;
@@ -76,7 +76,10 @@ export interface GraphAdmission<T> {
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
-  /** A handler of this graph, or of one around a place that uses it, observes a whole object or list. */
+  /**
+   * A handler of this graph, or of one around a place that uses it, observes a whole object or list. It only saves the way
+   * up to such a handler.
+   */
   hasHandlerAround?: true;
   /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
   sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
@@ -95,7 +98,7 @@ export interface GraphAdmission<T> {
    * because then only a change of its own value reaches a handler.
    */
   injectionReach?: Set<number>;
-  /** Schema facts for every graph in a root admitted for fixed-route injections. */
+  /** The declarations of every field, for the handlers that read their schemas. Present in a form with a handler (`hasHandlers`). */
   injectionFacts?: ReadonlyMap<
     T,
     readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]
@@ -116,6 +119,9 @@ export interface GraphAdmission<T> {
   handlerOrder?: Map<number, HandlerOrder>;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
   gatePrerequisites?: Map<number, number[]>;
-  /** An object or list of this graph, or of one around a place that uses it, states a default, which the fields below inherit. */
+  /**
+   * An object or list of this graph, or of one around a place that uses it, states a default, which the fields below
+   * inherit. It only saves the way up to such a default.
+   */
   hasDefaultAround?: true;
 }
