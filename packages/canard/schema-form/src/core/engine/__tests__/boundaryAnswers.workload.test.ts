@@ -71,6 +71,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 2,
     dependency: 44,
   },
+  'ref-order': {
+    ref: 5,
+  },
   'region-keys': {
     ref: 1,
   },
