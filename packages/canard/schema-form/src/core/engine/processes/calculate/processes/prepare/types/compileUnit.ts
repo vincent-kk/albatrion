@@ -13,18 +13,16 @@ import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
 import type { OrderQuestion, TemplatePlace } from './templatePlace';
 
-/** What the declarations of the whole form ask of the compiler, read before it compiles. */
+/** What the compiler has to know of the declarations before it compiles the first. */
 export interface Admission {
-  /** A nontrivial condition survived normalization. */
-  readonly hasGate: boolean;
-  /** At least one declaration contributes a handler. */
-  readonly hasInjection: boolean;
-  /** An authored holder can share its target with other addresses. */
-  readonly hasReference: boolean;
-  /** Fixed virtual groups and object/list routes can follow the source. */
-  readonly allowsSourceLayouts: boolean;
-  /** Back edges to expand on demand, present only for recursive layouts. */
-  readonly recursiveProperties?: ReadonlySet<string>;
+  /**
+   * The one question about the whole form: whether it has no condition, and a handler or a reference. Only then may a
+   * field be an object or a list, and a virtual group stand in the form. Beside a condition neither is built yet, and it
+   * is refused by its name. Step 03 opens both in every form and removes the question; no other rule may ask it.
+   */
+  readonly opensSourceRoutes: boolean;
+  /** The authored properties on a cycle. Each is asked for by name, since it has to be known before it is expanded. */
+  readonly recursiveProperties: ReadonlySet<string>;
 }
 
 /** The ways a condition is needed: each time a declaration needs it below other conditions. */

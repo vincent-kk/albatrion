@@ -53,11 +53,14 @@ it.each([
 ])(
   'finds a condition inside %s, with or without a reference beside it',
   (_, field) => {
-    const conditions = [
-      object({ on: number, field }),
-      object({ on: number, field, q: ref }, { T: number }),
-    ].map(({ root }) => readAdmissionFeatures(root).hasGate);
-    expect(conditions).toEqual([true, true]);
+    // A handler, or a reference, asks for the routes; the condition alone keeps them closed.
+    const opened = [
+      object({ on: number, beside: handler }),
+      object({ on: number, beside: handler, field }),
+      object({ on: number, beside: ref }, { T: number }),
+      object({ on: number, beside: ref, field }, { T: number }),
+    ].map(({ root }) => readAdmissionFeatures(root).opensSourceRoutes);
+    expect(opened).toEqual([true, false, true, false]);
   },
 );
 
@@ -80,14 +83,19 @@ it('asks no leaf for its layout', () => {
   expect(asked).toEqual(['', 'box']);
 });
 
-it('finds a list whose rows are the list itself, which no holder names', () => {
-  const { root } = object(
+it('ends at a list whose rows are the list itself, which no holder names', () => {
+  const input = object(
     { list: { $ref: '#/$defs/L' } },
     {
       L: { type: 'array', items: { $ref: '#/$defs/L' } },
     },
   );
-  expect(readAdmissionFeatures(root).recursiveProperties).toBeDefined();
+  expect(readAdmissionFeatures(input.root).recursiveProperties.size).toBe(0);
+  const compiled = compileGraph(input);
+  if (typeof compiled === 'string') throw new Error(compiled);
+  const [, row, ...rest] = compiled.facts.keys();
+  expect(rest).toEqual([]);
+  expect(row.template[0]).toBe(row);
 });
 
 /** A definition with `count` pieces, each of which holds the definition again at a name of its own. */
@@ -110,7 +118,7 @@ it.each([2, 4, 8, 16])(
     const { recursiveProperties } = readAdmissionFeatures(
       branching(count).root,
     );
-    expect(recursiveProperties?.size).toBe(count);
+    expect(recursiveProperties.size).toBe(count);
     // The root and `p`, then the `count` pieces below `p` and below each of the pieces.
     expect(read).toHaveBeenCalledTimes(2 + (count + 1) * count);
   },
@@ -140,7 +148,7 @@ it.each([
       C: nullable({ v: number }),
     });
     expect(
-      [...readAdmissionFeatures(root).recursiveProperties!].sort(),
+      [...readAdmissionFeatures(root).recursiveProperties].sort(),
     ).toEqual([
       '#/$defs/A/properties/box',
       '#/$defs/A/properties/box/properties/b',
@@ -162,9 +170,8 @@ it('ends below a condition that gives each row an edge of its own', () => {
       ),
     },
   );
-  expect(readAdmissionFeatures(root)).toMatchObject({
-    hasGate: true,
-    hasReference: true,
+  expect(readAdmissionFeatures(root)).toEqual({
+    opensSourceRoutes: false,
+    recursiveProperties: new Set(['#/$defs/N/allOf/0/properties/rows']),
   });
-  expect(readAdmissionFeatures(root).recursiveProperties).toBeDefined();
 });

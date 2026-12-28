@@ -128,9 +128,8 @@
 
 | 표시 | 읽는 곳과 판단 |
 | --- | --- |
-| `hasGate`, `hasInjection`, `hasReference` | `readAdmissionFeatures`가 조건·주입·참조를 확인하여 두 예외를 여는 물음에만 씁니다. |
-| `recursiveProperties` | `readAdmissionFeatures`가 순환을 찾으면 집합을 만들고 순환 위에 있는 속성의 선언을 모두 넣습니다. 행만 재귀이면 빈 집합입니다. `compileField`가 지금 묶는 속성이 재귀 경계인지 묻습니다. |
-| `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. |
+| `recursiveProperties` | `readAdmissionFeatures`가 순환 위에 있는 속성의 선언을 모두 넣습니다. `compileField`가 지금 묶는 속성이 재귀 경계인지 묻습니다. |
+| `opensSourceRoutes` | **폼 전체에 대한 물음은 이것 하나입니다.** `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 참으로 답합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. 03이 지웁니다. |
 | `injectionReach` | `markInjectionReach`가 기록합니다. `noteUnseen`이 적는, 끝이 처리기를 가릴 수 있는 배열의 확인만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
 | `injectionFacts` | `beginOperation`에서 주입이 없으면 기록 생성을 생략합니다. `installRequests`는 처리기가 없는 폼의 계산식을 제안으로 모으지 않고 바로 설치하며, 결과는 두 방법이 같아야 합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. |
 

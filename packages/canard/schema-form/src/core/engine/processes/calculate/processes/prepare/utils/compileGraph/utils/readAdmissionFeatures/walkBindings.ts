@@ -10,7 +10,7 @@ import { mayHoldChildren } from './mayHoldChildren';
 const CLOSED = Infinity;
 
 /**
- * Visit the bindings of the layout, each expanded once, and collect their gates, handlers, references and the
+ * Visit the bindings of the layout, each expanded once, and collect what the one question about the form asks and the
  * properties on a cycle. Those are the strongly connected bindings (Tarjan), so the set belongs to the definitions and
  * not to the place through which the walk entered them.
  * @param root - The authored root binding.
@@ -25,7 +25,8 @@ export function walkBindings(
   let hasGate = false;
   let hasInjection = false;
   let hasReference = false;
-  let recursiveProperties: Set<string> | undefined;
+  let isRecursive = false;
+  const recursiveProperties = new Set<string>();
   /** The bindings whose cycle is not known to be complete, in the order of their first visit. */
   const open: { binding: EdgeInput | string; edge: EdgeInput }[] = [];
   const places = new Map<EdgeInput | string, number>();
@@ -55,19 +56,16 @@ export function walkBindings(
     const cycle = open.splice(place);
     for (const each of cycle) places.set(each.binding, CLOSED);
     if (first === CLOSED) return CLOSED;
-    recursiveProperties ??= new Set();
+    isRecursive = true;
     for (const each of cycle)
       if (each.edge.kind === EDGE_KIND_PROPERTY)
         recursiveProperties.add(readBindingDeclaration(each.edge));
     return CLOSED;
   }
   visit(root);
-  if (!isKeyed && (hasReference || recursiveProperties)) return undefined;
+  if (!isKeyed && (hasReference || isRecursive)) return undefined;
   return {
-    hasGate,
-    hasInjection,
-    hasReference,
+    opensSourceRoutes: !hasGate && (hasInjection || hasReference),
     recursiveProperties,
-    allowsSourceLayouts: !hasGate && (hasInjection || hasReference),
   };
 }
