@@ -11,6 +11,8 @@ import {
 } from '../fixtures/engineObservers';
 import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 import { listRebuildDifferences } from './fixtures/rebuiltForm/listRebuildDifferences';
+import { listReaderDifferences } from './fixtures/rebuiltForm/utils/listReaderDifferences';
+import { readInstanceTree } from './fixtures/rebuiltForm/utils/readInstanceTree';
 
 const NUMBER = { type: 'number' };
 type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps' | 'inject'>;
@@ -146,6 +148,41 @@ it.each(Object.entries(FORMS))(
     });
   },
 );
+
+it('finds stray readers, cells and watches in a recursive form', () => {
+  const root = openAnswerForm({
+    name: 'recursive registrations',
+    schema: {
+      type: 'object',
+      properties: { rows: { type: 'array', items: { $ref: '#' } } },
+    },
+    initial: { rows: [{}] },
+    steps: [],
+    reads: [],
+  });
+  if (typeof root === 'string') throw new Error(root);
+  let engineState: EngineState | undefined;
+  const stop = observeEngineOperations((engine) => () => {
+    engineState = readEngineState(engine);
+  });
+  try {
+    mountFieldNode(root);
+  } finally {
+    stop();
+  }
+  const state = engineState!.state!;
+  expect(state.graph.hasRecursiveLayout).toBe(true);
+  const tree = readInstanceTree(state);
+  expect(listReaderDifferences(state, tree)).toEqual([]);
+  state.extReaders[0] = new Set([0]);
+  state.cellReaders[0] = new Set([0]);
+  state.watch[0] = new Map([[0, [0]]]);
+  expect(listReaderDifferences(state, tree)).toEqual([
+    expect.stringMatching(/^readers of 0:/),
+    expect.stringMatching(/^cells that read 0:/),
+    expect.stringMatching(/^cells that pass 0:/),
+  ]);
+});
 
 it('names a definition that changed in place below its frozen outside', () => {
   const [[name, form]] = Object.entries(FORMS) as [[string, Form]];

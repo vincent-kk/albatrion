@@ -1,8 +1,8 @@
-/** The address a position cell stands for, from the first list it reads a position of. */
+/** The suffix of an address whose supplier can change as rows move or a property expands. */
 export interface PositionAddress {
-  /** The list, in the cell's own graph. */
+  /** The first list or recursive property, in the cell's own graph. */
   readonly array: number;
-  /** The steps from the list: a position as a number, a name as a string. */
+  /** The steps from that place: a position as a number, a name as a string. */
   readonly path: readonly (string | number)[];
   /**
    * Present when the address ends at a row of a list that can trim its output, which a later row can take away or give

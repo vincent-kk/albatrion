@@ -1,8 +1,8 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { CELL } from '../../../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit } from '../../../../../types/compileUnit';
 import { REFUSAL_RECURSIVE_REFERENCE } from '../../../../../constants/compileRefusal';
+import type { CompileUnit } from '../../../../../types/compileUnit';
 import { addOccurrence } from '../../addOccurrence';
 import { meetsRecursion } from './meetsRecursion';
 
@@ -22,7 +22,10 @@ export function resolvePosition(
   steps: readonly (string | number)[],
 ): number | string {
   const path = steps.map(readStep);
-  if (meetsRecursion(reader, owner.graph, array, path))
+  if (
+    !owner.graph.propertyRegions?.has(array) &&
+    meetsRecursion(reader, owner.graph, array, path)
+  )
     return REFUSAL_RECURSIVE_REFERENCE;
   const key = `${array}${JSON.stringify(path)}`;
   const known = owner.cells.get(key);
@@ -41,7 +44,8 @@ export function resolvePosition(
 }
 /** Read a canonical position as a number, any other step as a name. */
 function readStep(step: string | number): string | number {
-  return /^(0|[1-9]\d*)$/.test(String(step)) && Number.isSafeInteger(Number(step))
+  return /^(0|[1-9]\d*)$/.test(String(step)) &&
+    Number.isSafeInteger(Number(step))
     ? Number(step)
     : String(step);
 }

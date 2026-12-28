@@ -58,16 +58,14 @@ export function resolveRead(
       return owner === unit
         ? contextSlot
         : bindOuterRead(unit, owner, contextSlot, true);
-    if (
+    const throughShell =
       !readGate &&
       owner.graph.propertyRegions?.has(at) &&
-      readDeclaredLeaf(owner.graph, at, steps.slice(stepIndex))
-    )
-      return bindRecursiveRead(unit.graph, { host, read });
+      readDeclaredLeaf(owner.graph, at, steps.slice(stepIndex));
     // A step at an array is a position (`GraphInput` may spell it as a string, as buildGraphInput does).
     const [parent, child] = readLayoutStep(owner.graph, at, step);
-    if (parent >= 0 && owner.graph.kind[parent] === ARRAY) {
-      const cell = resolvePosition(unit, owner, parent, steps.slice(stepIndex));
+    if (throughShell || (parent >= 0 && owner.graph.kind[parent] === ARRAY)) {
+      const cell = resolvePosition(unit, owner, throughShell ? at : parent, steps.slice(stepIndex));
       return typeof cell === 'string' || owner === unit
         ? cell
         : bindOuterRead(unit, owner, cell, isAbsolute);

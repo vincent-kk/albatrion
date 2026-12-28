@@ -72,9 +72,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'row-inserted-before': {
-    'recursive/row-inserted-before': 'input 1 /d',
-  },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },
