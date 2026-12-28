@@ -37,6 +37,7 @@ export function proposeWave(
   const touched = new Map<InjectionWrite, number>();
   installProposal(state, root, touched);
   const applied = listTouches(injected, touched);
-  state.injections!.applied.push(...applied);
+  // A list spread into the arguments of a call fails beyond some 100,000 entries.
+  for (const touch of applied) state.injections!.applied.push(touch);
   if (state.instrument) state.instrument.injected += applied.length;
 }
