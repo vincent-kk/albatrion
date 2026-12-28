@@ -1,5 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { isOutputRead } from '../isOutputRead';
+import { queueOutput } from '../queueOutput';
 import { noteFirstRead } from './noteFirstRead';
 
 /**
@@ -17,7 +18,8 @@ export function queueOutputs(state: State, id: number): void {
     for (const child of graph.children[local] ?? [])
       if (state.slot[map[child]] === map[child])
         queueOutputs(state, map[child]);
-    state.work.publishQueue.add(twin);
+    // What changed before the first reading was noted nowhere.
+    queueOutput(state, twin, twin);
     noteFirstRead(state, twin);
   }
 }

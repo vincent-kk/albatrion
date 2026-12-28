@@ -138,7 +138,7 @@ export interface OccurrenceTable {
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
-   * The engine's own copy of a live container's output (`buildOutput` on the state of the last commit that repaired it),
+   * The engine's own copy of a live container's output (`buildOutput` on the state of the last wave or commit that repaired it),
    * patched from the children that changed (`repairOutput`); null when the container keeps none. Never published, never
    * handed to an expression, a listener or the contract: `solved` receives a copy (`exposeOutput`). Null wherever an
    * occurrence is allocated or reused (`instantiate`), once a container has left, and after an input that is undone. Kind:

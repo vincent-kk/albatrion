@@ -1,5 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { isOutputRead } from '../outputs/isOutputRead';
+import { queueOutput } from '../outputs/queueOutput';
 import { markAncestorRules } from '../queue/markAncestorRules';
 import { listChanged } from './listChanged';
 
@@ -15,6 +16,6 @@ export function markChanged(state: State, id: number) {
   listChanged(state, id);
   // Readers of a container see a change only if its published output differs.
   const up = state.parent[id];
-  if (isOutputRead(state, id)) state.work.publishQueue.add(id);
-  else if (isOutputRead(state, up)) state.work.publishQueue.add(up);
+  if (isOutputRead(state, id)) queueOutput(state, id, id);
+  else if (isOutputRead(state, up)) queueOutput(state, up, id);
 }

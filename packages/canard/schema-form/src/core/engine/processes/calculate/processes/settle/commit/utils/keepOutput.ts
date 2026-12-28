@@ -7,15 +7,14 @@ import { projectOutput } from '../../../../structures/state/utils/readings/proje
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { exposeOutput } from '../../utils/outputs/exposeOutput';
 import { readShownOutput } from '../../utils/outputs/readShownOutput';
-import { isFormerOutput } from './isFormerOutput';
 import { readHeldPlace } from './keepOutput/readHeldPlace';
 import { showsFormerRows } from './keepOutput/showsFormerRows';
 
 /**
- * Give the output a container commits. An equal value is the same object for the field, for the output around it and
- * between inputs: a container that ends the input as it began keeps the object it published, and one that had none takes
- * the object that stands at its place. An array that trims its end keeps the object of what is left, and the array itself
- * where nothing is trimmed.
+ * Give the output a container commits that is no longer what it was before the input (`isFormerOutput`), or had no copy to
+ * tell. An equal value is still the same object for the field, for the output around it and between inputs: a container
+ * that had no output of its own takes the object that stands at its place. An array that trims its end keeps the object of
+ * what is left, and the array itself where nothing is trimmed.
  * @param state - The state at commit, before it publishes; the twin of the container is current and the outputs below it are
  *   settled.
  * @param id - A live container, before the container around it is built.
@@ -29,18 +28,16 @@ export function keepOutput(
   former: FormerOutput,
 ): unknown {
   const published = state.published[id];
-  if (isFormerOutput(state, id, former)) return published;
   const value = exposeOutput(state, id);
   if (former.twin === null && isSameOutput(published, value)) return published;
-  // Only the end an array leaves out can differ from here on.
-  if (published !== undefined && !(isArray(value) && isArray(published)))
-    return value;
-  const output = projectOutput(state, id, value);
+  if (published !== undefined && !isArray(published)) return value;
   const held =
     published === undefined
       ? readHeldPlace(state, id)
       : readShownOutput(published);
-  if (held === output) return value;
+  const output = projectOutput(state, id, value);
+  // A list that left nothing out and leaves nothing out shows the value itself, which is another one.
+  if (held === published && output === value) return value;
   const isHeld =
     former.twin === null
       ? isSameOutput(held, output)

@@ -35,7 +35,9 @@ export function patchTwin(
     if (former.twin === twin && !former.places?.has(place))
       (former.places ??= new Map<string | number, unknown>()).set(place, before);
     isChanged ||= !isSamePlace(state, child, before, value);
-    setPlace(twin, place, value);
+    if (before !== undefined && value !== undefined)
+      Reflect.set(twin, place, value);
+    else setPlace(twin, place, value);
   }
   return isChanged;
 }
