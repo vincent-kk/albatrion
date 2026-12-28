@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
-
 /**
  * A consumer holds the objects the form published and can write into them. What rules and handlers read, and what they
  * remember, is never one of those objects.
