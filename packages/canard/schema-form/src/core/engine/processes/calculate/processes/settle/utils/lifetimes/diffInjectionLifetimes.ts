@@ -27,7 +27,8 @@ export function diffInjectionLifetimes(
     let parent = state.parent[array];
     while (parent >= 0 && parent !== target && !arrays.has(parent)) parent = state.parent[parent];
     if (parent < 0) {
-      ended.push(...diffLifetimes(engineState, state, array, arrivals));
+      // A list spread into the arguments of a call fails beyond some 100,000 entries.
+      for (const departure of diffLifetimes(engineState, state, array, arrivals)) ended.push(departure);
       if (state.injections.regions?.has(array)) admitSubtree(engineState, state, array, arrivals);
     }
   }
