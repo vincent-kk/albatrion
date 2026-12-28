@@ -14,6 +14,7 @@ import { walkCell } from './walkCell';
  * @param state - The state; empties `rebinds` and changes `watch`, `cellReaders`, `chain` and the queues, journaled.
  */
 export function flushRebinds(state: State): void {
+  if (state.rebinds.size === 0) return;
   const moves = Array.from(state.rebinds, (cell) => readMove(state, cell));
   const changes: WatchChanges = new Map();
   for (const move of moves) joinWay(state, move, changes);

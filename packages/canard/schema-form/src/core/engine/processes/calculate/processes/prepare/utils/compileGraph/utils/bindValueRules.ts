@@ -19,8 +19,12 @@ export function bindValueRules(
 ): ContributionInput | string | undefined {
   const { graph } = unit;
   let fallback: ContributionInput | undefined;
-  for (const facet of facets) if (facet.default) fallback = facet;
-  const formula = readLastFormula(facets);
+  let hasFormula = false;
+  for (const facet of facets) {
+    if (facet.default) fallback = facet;
+    if (facet.derived) hasFormula = true;
+  }
+  const formula = hasFormula ? readLastFormula(facets) : undefined;
   const defaultValue = fallback?.default?.value;
   if (defaultValue !== undefined) graph.defaults[id] = defaultValue;
   if (formula && graph.kind[id] !== LEAF) {

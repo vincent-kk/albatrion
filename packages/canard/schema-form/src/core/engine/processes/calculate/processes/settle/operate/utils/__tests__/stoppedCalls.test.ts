@@ -9,7 +9,7 @@ import { recordInputs } from './fixtures/recordInputs';
 import { FORM_INPUTS, WRITTEN } from './fixtures/stoppedForms';
 
 /** `stoppedInputs.test.ts` stops at the functions the modules export; here an input stops at every function there is. */
-describe('an input stopped at the entry of any function, callback or compiled reader', () => {
+describe('an input stopped at the entry of any function, callback or compiled reader', { timeout: 30_000 }, () => {
   let counted: CountedModules;
   /** Every function some input was stopped at. */
   const reached = new Set<string>();

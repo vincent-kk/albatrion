@@ -28,18 +28,20 @@ export function needsSelection(
       contributions.some(({ gates, inFragment }) => gates.length > 0 || inFragment) ||
       FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null)
     );
+  if (contributions.length !== 1) return true;
+  const [contribution] = contributions;
+  if (
+    contribution.inFragment ||
+    contribution.admissionOnly ||
+    contribution.role !== DECLARATION_ROLE_DECLARATION ||
+    contribution.declarationContext !== DECLARATION_CONTEXT_CONJUNCTION
+  )
+    return true;
+  // From here on only a condition the declaration states or inherits can ask for a selection.
+  if (contribution.gates.length === 0) return false;
   return (
-    contributions.length !== 1 ||
-    contributions.some(
-      (contribution) =>
-        contribution.inFragment ||
-        contribution.admissionOnly ||
-        contribution.role !== DECLARATION_ROLE_DECLARATION ||
-        contribution.declarationContext !== DECLARATION_CONTEXT_CONJUNCTION ||
-        contribution.gates.some(
-          ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
-        ) ||
-        inheritsSelectedGate(unit, parent, contribution),
-    )
+    contribution.gates.some(
+      ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
+    ) || inheritsSelectedGate(unit, parent, contribution)
   );
 }

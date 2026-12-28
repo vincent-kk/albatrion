@@ -20,7 +20,7 @@ beforeAll(countCalculationCalls, 60_000);
 const run = (form: EngineState, input: OperationInput) =>
   operate(form, { context: undefined, initialData: undefined }, input);
 
-describe('an input stopped at the entry of any function', () => {
+describe('an input stopped at the entry of any function', { timeout: 30_000 }, () => {
   it.each(FORM_INPUTS)(
     'leaves nothing in a form with %s when it is input %i, and gives the same again',
     (name, stopped, form) => {

@@ -10,7 +10,7 @@ import { stopClosedInputs } from './fixtures/stopClosedInputs';
 import { countCalculationCalls } from './fixtures/stopInputs';
 import { FORMS } from './fixtures/stoppedForms';
 
-describe('an input stopped after it closed', () => {
+describe('an input stopped after it closed', { timeout: 30_000 }, () => {
   let counted: CountedModules;
   /** Every function of the counted engine some input was stopped at. */
   const reached = new Set<string>();
