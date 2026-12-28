@@ -31,6 +31,8 @@ export function compilePropertyRegion(
     ...unit,
     graph,
     selectionCandidates: undefined,
+    itemKey: undefined,
+    isRecursive: undefined,
     parent: unit,
     array: unit.graph.parent[id],
     isPropertyRegion: true,

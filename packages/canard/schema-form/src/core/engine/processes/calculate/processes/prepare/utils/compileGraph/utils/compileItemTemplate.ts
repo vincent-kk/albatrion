@@ -2,7 +2,7 @@ import type { EdgeInput } from '../../../../../structures/contract/types/graphIn
 import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { compileField } from './compileField';
 import { createGraph } from './createGraph';
-import { readBindingDeclaration } from './readBindingDeclaration';
+import { readBindingKey } from './readBindingKey';
 
 /** Compile one template edge as a new unit appended to `units` and `into`; refuses a formula at its root. */
 export function compileItemTemplate(
@@ -20,7 +20,10 @@ export function compileItemTemplate(
     )
   )
     return 'derivedItemRoot';
-  const recursive = unit.ungatedReferences && readAncestorTemplate(unit, edge);
+  const itemKey = unit.ungatedReferences
+    ? readBindingKey(candidates)
+    : undefined;
+  const recursive = itemKey && readAncestorTemplate(unit, itemKey);
   if (recursive) {
     units[0].graph.hasRecursiveLayout = true;
     recursive.isRecursive = true;
@@ -30,6 +33,7 @@ export function compileItemTemplate(
   const graph = createGraph();
   graph.level = unit.graph.level + 1;
   const template: CompileUnit = {
+    itemKey,
     directGates: unit.directGates,
     compareContributions: unit.compareContributions,
     fixedInjections: unit.fixedInjections,
@@ -48,24 +52,21 @@ export function compileItemTemplate(
   return compileField(template, edge, -1, undefined, pending, candidates);
 }
 
-/** Find an already compiled occurrence of the same item declaration. */
+/**
+ * Find the nearest enclosing row with the same declarations.
+ * @param unit - The template containing the list.
+ * @param itemKey - The ordered binding key of the row to compile.
+ * @returns The reusable row, or undefined for a new layout.
+ */
 function readAncestorTemplate(
   unit: CompileUnit,
-  edge: EdgeInput,
+  itemKey: string,
 ): CompileUnit | undefined {
-  const declaration = readBindingDeclaration(edge);
   for (
     let ancestor: CompileUnit | null = unit;
     ancestor?.parent;
     ancestor = ancestor.parent
-  ) {
-    const bound = ancestor.drafts[0].edge;
-    if (
-      bound === edge ||
-      (bound.kind === edge.kind &&
-        readBindingDeclaration(bound) === declaration)
-    )
-      return ancestor;
-  }
+  )
+    if (ancestor.itemKey === itemKey) return ancestor;
   return undefined;
 }

@@ -53,3 +53,61 @@ it('keeps the last formula in an unconditional conjunction', () => {
     { source: 5, x: 7 },
   ]);
 });
+
+const ref = { $ref: '#/$defs/node' };
+const node = {
+  type: 'object',
+  properties: { v: number, kids: { type: 'array', items: ref } },
+};
+const extra = { properties: { x: { ...number, default: 3 } } };
+
+/** Add declarations only to the next level of rows. */
+function rows(items: object) {
+  return { properties: { kids: { items } } };
+}
+
+it.each([
+  { name: 'first', piece: rows(extra), at: 1 },
+  { name: 'second', piece: rows(rows(extra)), at: 2 },
+  { name: 'beside the reference', piece: undefined, at: 1 },
+])(
+  'limits a declaration to the recursive rows marked $name',
+  ({ name, piece, at }) => {
+    const schema = {
+      type: 'object',
+      properties: { t: piece ? ref : { ...ref, ...rows(extra) } },
+      ...(piece && { allOf: [{ properties: { t: piece } }] }),
+      $defs: { node },
+    };
+    const initial = {
+      t: { kids: [{ v: 1, kids: [{ v: 2, kids: [{ v: 3 }] }] }] },
+    };
+    const readings = playForm({ name, schema, initial, steps: [] });
+    if (typeof readings === 'string') throw new Error(readings);
+    expect(readings[0].output).toEqual({
+      t: {
+        kids: [
+          {
+            v: 1,
+            ...(at === 1 && { x: 3 }),
+            kids: [{ v: 2, ...(at === 2 && { x: 3 }), kids: [{ v: 3 }] }],
+          },
+        ],
+      },
+    });
+  },
+);
+
+it('applies a piece of the recursive declaration at every level', () => {
+  const schema = {
+    type: 'object',
+    properties: { t: ref },
+    $defs: { node: { ...node, allOf: [extra] } },
+  };
+  const initial = { t: { kids: [{ kids: [{}] }] } };
+  const readings = playForm({ name: 'every row', schema, initial, steps: [] });
+  if (typeof readings === 'string') throw new Error(readings);
+  expect(readings[0].output).toEqual({
+    t: { x: 3, kids: [{ x: 3, kids: [{ x: 3 }] }] },
+  });
+});
