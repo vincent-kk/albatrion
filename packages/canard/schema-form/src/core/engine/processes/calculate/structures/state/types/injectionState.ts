@@ -18,10 +18,26 @@ export interface InjectionRule {
   readonly declaration: BudgetDeclaration;
 }
 
+/** One run of a handler, which a report about its entries names. */
+interface InjectionSource {
+  readonly rule: InjectionRule;
+  /** The field's address, which orders the reports. */
+  readonly path: ReactionPath;
+  readonly host: Extract<Report, { kind: 'injectTarget' }>['host'];
+}
+
 /** A validated entry in the canonical order of one wave. */
 export interface InjectionWrite {
-  /** Address validated against the layout the wave started with. */
+  /** The part of the address that fields take in the layout the wave started with. */
   readonly path: ReactionPath;
+  /** The names after `path`, which no field takes: they lie inside the value of the last field. */
+  readonly below: readonly string[];
+  /** The address as the handler wrote it. */
+  readonly pointer: string;
+  /** The place of the entry in the return, which decides what the run reports. */
+  readonly place: number;
+  /** The run that returned the entry. */
+  readonly source: InjectionSource;
   /** Occurrence that supplied the proposal. */
   readonly owner: number;
   /** Private copy of the proposed write; undefined clears the address. */
@@ -32,8 +48,8 @@ export interface InjectionWrite {
 export interface InjectionState {
   /** Property lifetimes that gained a region in this settlement. */
   regions: Set<number> | undefined;
-  /** Fields whose output could differ from the last root projection. */
-  readonly dirty: Set<number>;
+  /** Fields whose output could differ from the last root projection; undefined where no handler reads one. */
+  readonly dirty: Set<number> | undefined;
   /** Latest projected outputs, indexed by reached occurrence. */
   readonly output: Map<number, unknown>;
   /** Arrays whose membership an automatic write changed. */
@@ -42,7 +58,7 @@ export interface InjectionState {
   readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
   touchPaths: ReadonlySet<string> | undefined;
-  /** Ranked occurrence failures that survive this operation. */
+  /** What the last run of each handler failed at, by field and rank, which survives this operation. */
   failures:
     | Map<
         string,
@@ -54,6 +70,8 @@ export interface InjectionState {
             { kind: 'failure' | 'injectTarget' | 'virtualValues' }
           >;
           path: ReactionPath;
+          /** The place of the failed entry in the return, before every entry for a handler that threw. */
+          place: number;
         }
       >
     | undefined;

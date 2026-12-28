@@ -3,7 +3,12 @@ import { createRef } from 'react';
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
-import { Form, type FormHandle, type JSONSchema } from '@/schema-form';
+import {
+  Form,
+  FormErrorCode,
+  type FormHandle,
+  type JSONSchema,
+} from '@/schema-form';
 
 afterEach(cleanup);
 
@@ -80,4 +85,61 @@ it('lets one handler inject into several targets, mixing relative and absolute p
   act(() => node('/source').setValue('abcdefg'));
   expect(node('/longTarget').value).toBe('abcdefg');
   expect(node('/shortTarget').value).toBe('abc');
+});
+
+// prettier-ignore
+const listSchema = {
+  type: 'object',
+  properties: {
+    rows: {
+      type: 'array',
+      items: { type: 'object', properties: { name: { type: 'string' } } },
+    },
+    late: {
+      type: 'string',
+      controls: { inject: (value) => (value ? { '/rows/5/name': value, '/note': value } : {}) },
+    },
+title: {
+  type: 'string',
+  controls: {
+    inject: (value: string | undefined) => value === undefined
+      ? {}
+      : { '/rows': [{ name: 'first' }, {}], '/rows/1/name': value },
+  },
+},
+  },
+} satisfies JSONSchema;
+
+it('writes a row an earlier entry added, keeps an undeclared name and refuses a missing position', () => {
+  const ref = createRef<FormHandle>();
+  render(<Form ref={ref} jsonSchema={listSchema} />);
+  const node = (path: string) => ref.current!.findNode(path)!;
+
+  act(() => node('/title').setValue('second'));
+  expect(node('/rows').value).toEqual([{ name: 'first' }, { name: 'second' }]);
+
+  expect(() => act(() => node('/late').setValue('x'))).toThrow(
+    expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
+  );
+  expect(ref.current!.getValue()).toEqual({
+    title: 'second',
+    rows: [{ name: 'first' }, { name: 'second' }],
+    late: 'x',
+    note: 'x',
+  });
+});
+
+it('keeps loaded rows at the mount and replaces them when the source changes later', () => {
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={listSchema}
+      defaultValue={{ title: 'last', rows: [{ name: 'keep' }] }}
+    />,
+  );
+  const node = (path: string) => ref.current!.findNode(path)!;
+  expect(node('/rows').value).toEqual([{ name: 'keep' }]);
+  act(() => node('/title').setValue('next'));
+  expect(node('/rows').value).toEqual([{ name: 'first' }, { name: 'next' }]);
 });

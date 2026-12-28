@@ -12,7 +12,8 @@ import { patchProjection } from './readRootProjection/patchProjection';
  * @returns The complete root output, built without mutating an earlier observation.
  */
 export function readRootProjection(state: State): unknown {
-  const { dirty, output } = state.injections!;
+  const { output } = state.injections!;
+  const dirty = state.injections!.dirty!;
   const children = collectProjectionChildren(dirty, state.parent);
   const resolved = new Set<number>();
   const read = (id: number): unknown => {

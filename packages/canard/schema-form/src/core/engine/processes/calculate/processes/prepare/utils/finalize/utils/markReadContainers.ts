@@ -10,17 +10,18 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
  */
 export function markReadContainers(graph: Graph): boolean[] {
   const read = new Array<boolean>(graph.count).fill(false);
-  const mark = (id: number) => {
-    if (id < 0 || id >= graph.count) return;
-    for (const twin of readTwinCoordinates(graph, id)) read[twin] = true;
-  };
-  for (const reads of graph.reads) for (const id of reads) mark(id);
+  for (const reads of graph.reads) for (const id of reads) markTwins(graph, id, read);
   for (const row of graph.template)
-    for (const id of row?.externals ?? []) mark(id);
+    for (const id of row?.externals ?? []) markTwins(graph, id, read);
   for (const prefix of graph.prefix)
     for (const row of prefix ?? [])
-      for (const id of row.externals) mark(id);
+      for (const id of row.externals) markTwins(graph, id, read);
   for (const region of graph.propertyRegions?.values() ?? [])
-    for (const id of region.externals) mark(id);
+    for (const id of region.externals) markTwins(graph, id, read);
   return read;
+}
+/** Mark every declaration at the address of a field; an occurrence outside the graph has none here. */
+function markTwins(graph: Graph, id: number, read: boolean[]): void {
+  if (id < 0 || id >= graph.count) return;
+  for (const twin of readTwinCoordinates(graph, id)) read[twin] = true;
 }

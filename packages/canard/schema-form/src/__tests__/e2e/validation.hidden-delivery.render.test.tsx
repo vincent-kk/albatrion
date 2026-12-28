@@ -144,7 +144,7 @@ it.each(['reset', 'rebuild', 'cycles', 'strict'] as const)(
         jsonSchema={{
           type: 'number',
           controls: {
-            inject: (value: unknown) => (value === 9 ? { '/missing': 1 } : {}),
+            inject: (value: unknown) => (value === 9 ? { '/missing/@': 1 } : {}),
           },
         }}
         defaultValue={0}
