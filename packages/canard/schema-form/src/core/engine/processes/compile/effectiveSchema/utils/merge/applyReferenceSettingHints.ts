@@ -11,7 +11,6 @@ import {
   SCHEMA_KEYWORD_MIN_PROPERTIES,
   SCHEMA_KEYWORD_NULLABLE,
 } from '@/schema-form/core/engine/processes/compile/effectiveSchema/constants/schemaKeywords';
-import { HINT_CONTROL_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
   SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
@@ -45,6 +44,7 @@ import {
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaFields } from '../../types/state';
+import { readControlHintKeys } from '../readControlHintKeys';
 
 /** Record of authored hints with arbitrary consumer-owned values. */
 type Schema = Record<string, unknown>;
@@ -113,11 +113,11 @@ export function applyReferenceSettingHints(
   for (const group of hintGroups) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};
-    const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema }) => {
+    const sources = (declarations: readonly PropertyDeclaration[]) => declarations.flatMap(({ schema, scope }) => {
       if (typeof schema !== 'object' || !isPlainObject<Schema>(schema[group])) return [];
       if (group !== SCHEMA_GROUP.controls) return [schema[group]];
       const hints: Schema = {};
-      for (const key of HINT_CONTROL_KEYS)
+      for (const key of readControlHintKeys(scope))
         if (hasOwnProperty(schema[group], key)) hints[key] = schema[group][key];
       return [hints];
     });

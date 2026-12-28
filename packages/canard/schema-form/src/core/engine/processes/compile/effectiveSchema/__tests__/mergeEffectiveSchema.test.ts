@@ -265,8 +265,9 @@ describe('mergeEffectiveSchema', () => {
       {},
       [{}, { role: 'overlay', scope: 'fragment' }],
     );
+    // DECISIONS.md: a fragment's default belongs to its host. Only the node can supply watch.
     expect(mergeEffectiveSchema(fragment, []).schema).toMatchObject({
-      controls: { watch: ['./node'], default: 1 },
+      controls: { watch: ['./node'], default: 2 },
     });
   });
 
