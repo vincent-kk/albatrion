@@ -134,6 +134,32 @@ it.each([2, 4, 8, 16])(
   },
 );
 
+it('compiles the condition of every template that is laid out later', () => {
+  const D = chooseByKind(3, (piece) => ({
+    ...refer('D'),
+    properties: { h: { ...NUMBER, controls: { active: `../v === ${piece}` } } },
+  }));
+  const { nodes, expressions } = blueprint({
+    type: 'object',
+    $defs: { D },
+    properties: { p: refer('D') },
+  });
+  const compiled = new Set(expressions.map(({ schemaPath }) => schemaPath));
+  const built = nodes.length;
+  // One further level of every deferred template.
+  for (let index = 0; index < built; index++)
+    nodes[index].materializeChildren?.();
+  expect(nodes.length).toBeGreaterThan(built);
+  const conditions = nodes.flatMap(({ declarations }) =>
+    declarations.flatMap(({ gates }) => gates),
+  );
+  expect(
+    conditions
+      .map(({ schemaPath }) => schemaPath)
+      .filter((path) => !compiled.has(path)),
+  ).toEqual([]);
+});
+
 it('still reports what only one of the recursive uses states wrongly', () => {
   const build = (wrong: object) => () =>
     countBuilt({
@@ -149,9 +175,9 @@ it('still reports what only one of the recursive uses states wrongly', () => {
         fields: [{ targets: ['none'], controls: { visible: true } }],
       },
     }),
-  ).toThrow('CHILDREN_TARGET_NOT_FOUND');
+  ).toThrow('CHILDREN_TARGET_NOT_FOUND at #/$defs/D/allOf/2/properties/r2');
   expect(build({ properties: { w: { type: 'nonsense' } } })).toThrow(
-    'nonsense',
+    'UNKNOWN_JSON_SCHEMA at #/$defs/D/allOf/2/properties/r2/properties/w',
   );
 });
 
