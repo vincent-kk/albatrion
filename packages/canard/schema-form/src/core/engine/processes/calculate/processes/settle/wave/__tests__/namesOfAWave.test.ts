@@ -44,7 +44,8 @@ function playNames(...[, fields, form, initial, write, output]: Case): void {
         defaultValue: initial,
       }) as unknown as FieldNode;
   root.find('/go')!.setValue(1);
-  expect(root.outputValue).toEqual({ go: 1, ...output }
+  expect(root.outputValue).toEqual({ go: 1, ...output });
+}
 
 /** Every output is the answer of the Lean model. A handler of `go` writes once `go` is 1, and `go` is left out. */
 it.each<Case>([
@@ -148,7 +149,6 @@ it.each<Case>([
     { on: 1, c: { a: 1, u: 5 } },
   ],
 ])('keeps %s', (...names) => playNames(...names));
-});
 
 /** What the caller gives is divided by the declarations it brings about. Both outputs are the answers of the Lean model. */
 describe('the caller gives every field its part of an object that appears', () => {
