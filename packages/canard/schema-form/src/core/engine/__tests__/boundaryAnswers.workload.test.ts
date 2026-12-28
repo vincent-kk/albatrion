@@ -38,6 +38,11 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'controls.inject': 188,
     ref: 64,
   },
+  'inferred-kind': {
+    array: 160,
+    arrayProperties: 60,
+    union: 20,
+  },
   'lifted-refusals': {
     'controls.inject': 30,
     ref: 5,
