@@ -13,6 +13,7 @@ import { isOutputRead } from '../../../utils/outputs/isOutputRead';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
+import { extendSnapshot } from './extendSnapshot';
 import { isLiveAt } from './isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
@@ -34,6 +35,7 @@ export function relive(
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
+  if (isOpened) extendSnapshot(state, state.instanceMap[id], 1);
   if (
     state.kind[id] === ARRAY &&
     (on !== state.live[id] || state.work.overlong.has(id))

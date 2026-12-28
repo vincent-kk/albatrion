@@ -32,10 +32,11 @@ export function collectAddress(
 ): void {
   const map = state.instanceMap[arrival.root];
   const id = map[local];
-  const plan = state.selectionAt[id];
-  if (!isField(state.kind[id]) || (plan && plan.twins[0] !== local)) return;
+  if (!isField(state.kind[id])) return;
   const former = (at: number) => findFormer(state, arrival, at);
   if (state.instanceMap[id] !== map) return collect(id, former(local));
+  const plan = state.selectionAt[id];
+  if (plan && plan.twins[0] !== local) return;
   const stood = hadField(state, arrival, local);
   if (plan) showSelection(state, arrival, plan, stood, decide, layout);
   const twins = plan?.twins ?? [local];

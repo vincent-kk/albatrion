@@ -24,8 +24,8 @@ export function applyLayout(
   const flips: number[] = [];
   for (;;) {
     layoutQueue.takeByDepth(state, relive, flips);
-    if (layoutQueue.size === 0) break;
-    // A list that shows can bring rows no condition has seen. They are decided by the same snapshot, in the same step.
+    if (layoutQueue.size === 0 && state.work.heap.size === 0) break;
+    // An opening region can queue decisions without adding a row. They read this same snapshot.
     evaluateStructure(state);
     all.push(...storeSelections(state));
   }

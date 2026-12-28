@@ -19,7 +19,11 @@ import { recordFlip } from './structure/relive/recordFlip';
 export function revealScope(state: State, id: number, shown?: number): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
   const field = shown ?? pickInitialTwin(state, id);
-  if (field === undefined) {
+  if (
+    field === undefined ||
+    (state.template[field].propertyRegions?.has(state.local[field]) &&
+      state.stored[state.slot[field]] === undefined)
+  ) {
     return void state.work.layoutQueue.add(id);
   }
   expandPropertyRegion(state, field);

@@ -7,6 +7,11 @@ import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 import * as compiler from '../processes/calculate/processes/prepare/utils/compileGraph';
 import { compileRoot } from '../processes/calculate/processes/prepare/utils/compileGraph/utils/compileRoot';
 import { readAdmissionFeatures } from '../processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures';
+import { replayInputs } from '../processes/calculate/processes/settle/wave/__tests__/fixtures/replayInputs';
+import { readCell } from '../processes/calculate/processes/settle/wave/utils/publish/readCell';
+import * as bound from '../processes/calculate/processes/settle/wave/utils/structure/decideBoundGate';
+import { CELL } from '../processes/calculate/structures/graph/constants/occurrenceKinds';
+import * as structure from '../processes/calculate/processes/settle/wave/utils/structure/settleFlips';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readModelAnswers } from './fixtures/modelAnswers';
 
@@ -137,4 +142,102 @@ it('reads the decision of a recursive list even when its output is empty', () =>
   });
   expect(root.find('/rows/0/next/0/next')).not.toBeNull();
   expect(root.outputValue).toEqual({ rows: [{ v: 1, next: [{ v: 1, u: 2 }] }] });
+});
+
+it('reads a row at its new position through the template of the former occupant', () => {
+  const next = { ...ref, controls: { active: '../h === 1' } };
+  const d = { ...number, controls: { derived: '/memo + 1' } };
+  const { outputs } = replayInputs(
+    {
+      type: 'object',
+      properties: { memo: number, rows: { type: 'array', items: ref } },
+      $defs: { N: { ...node, properties: { h: number, next, d } } },
+    } as AuthoredSchema,
+    { memo: 5, rows: [{ h: 1, next: null }, {}] },
+    [{ insert: ['/rows', 0, {}] }],
+  );
+  expect(outputs[1]).toEqual({ memo: 5, rows: [{ d: 6 }, { h: 1, next: { d: 6 }, d: 6 }, { d: 6 }] });
+});
+
+it('enters an expanded region before comparing twin indices after a row moves', () => {
+  const rows = { type: 'array', items: ref };
+  const d = { ...number, controls: { derived: '/memo + 1' } };
+  const next = { ...ref, controls: { active: '../h === 1' } };
+  const h = { ...number, controls: { active: '/memo !== 1' } };
+  const fragment = { controls: { active: '/memo === 1' }, properties: { u: { ...number, default: 7 } } };
+  const { root } = replayInputs(
+    {
+      type: 'object',
+      properties: { memo: number, rows, e: { ...number, controls: { derived: '../memo + 1' } } },
+      $defs: { N: { ...node, properties: { v: number, d, next, h }, allOf: [fragment] } },
+    } as AuthoredSchema,
+    { memo: 5, rows: [] },
+    [
+      { set: ['/rows', []] },
+      { push: ['/rows', { v: 2, next: null, h: 2, u: 1 }] },
+      { set: ['/rows', [
+        { v: 1, next: { v: 1, next: null, h: 2 }, u: 1 },
+        { v: 5, next: null, h: 1 },
+        { v: 5, next: { v: 1, next: null, h: 1 } },
+      ]] },
+      { insert: ['/rows', 0, { v: 4, next: { v: 1, next: { v: 4, next: null, h: 1 } }, h: 1, u: 1 }] },
+    ],
+  );
+  expect(root.find('/rows/2/next/d')?.value).toBe(6);
+});
+
+it('reads a key below a newly opened fragment from the same snapshot as the outer condition', () => {
+  const initial = new Map<number, readonly unknown[]>();
+  const { decideBoundGate } = bound;
+  vi.spyOn(bound, 'decideBoundGate').mockImplementation((state, id, gate) => {
+    for (const read of state.template[id].reads[state.local[id]]) {
+      const at = state.instanceMap[id][read];
+      if (state.kind[at] === CELL && !initial.has(at))
+        initial.set(at, [readCell(state.snapshot, at), state.snapshot.solved[at]]);
+    }
+    decideBoundGate(state, id, gate);
+  });
+  const h = { ...number, controls: { active: '../x === 1' } };
+  const fragment = { properties: { next: ref }, controls: { active: './v === 1' } };
+  const last = { v: 0, next: null, h: 7, x: 1 };
+  const third = { v: 1, next: last, h: 6, x: 1 };
+  const second = { v: 1, next: third, h: 5, x: 1 };
+  const top = { v: 1, next: second, h: 4, x: 1 };
+  const { outputs } = replayInputs(
+    {
+      type: 'object',
+      properties: { top: ref, on: number, memo: number, v: number },
+      $defs: { N: { type: 'object', properties: { v: number, h }, allOf: [fragment] } },
+    } as AuthoredSchema,
+    { v: 1, top: { v: 0 } },
+    [{ merge: { top } }, { merge: { top: { next: { x: 2 } } } }],
+  );
+  expect([...initial.values()]).toEqual(expect.arrayContaining([[1, 1], [0, 0]]));
+  expect(outputs[1]).toEqual({ v: 1, top });
+  expect(outputs[2]).toEqual({ v: 1, top: { ...top, next: { v: 1, next: third, x: 2 } } });
+});
+
+it('settles every decision of a newly opened shell before granting entries', () => {
+  const sizes: number[] = [];
+  const { settleFlips } = structure;
+  vi.spyOn(structure, 'settleFlips').mockImplementation((state, flips) => {
+    // Loading the initial twin visits this function with no entries before decisions start.
+    if (flips.length) sizes.push(state.work.heap.size);
+    settleFlips(state, flips);
+  });
+  const u = { ...number, controls: { active: '/memo === 1' } };
+  const d = { ...number, controls: { derived: '/memo + 1' } };
+  const next = { ...ref, controls: { active: '../v === 1' } };
+  const { outputs } = replayInputs(
+    {
+      type: 'object',
+      properties: { memo: number, rows: ref },
+      $defs: { N: { ...node, properties: { v: number, next, u, d } } },
+    } as AuthoredSchema,
+    { memo: 1, rows: { v: 1 } },
+    [{ set: ['/rows/v', 1] }, { set: ['/rows/v', 2] }, { set: ['/rows/v', 1] }],
+  );
+  expect(sizes.length).toBeGreaterThan(0);
+  expect(new Set(sizes)).toEqual(new Set([0]));
+  expect(outputs[3]).toEqual({ memo: 1, rows: { v: 1, next: { d: 2 }, d: 2 } });
 });
