@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-
 import { settleFieldNodeItems } from '../processes/translate';
-import { loadGeneric, itemSchema } from './fixtures/settle.fill-descendants.setup';
+import {
+  itemSchema,
+  loadGeneric,
+} from './fixtures/settle.fill-descendants.setup';
 
 // filid:contract settle-array-fill-descendants
 describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
-
   it('아이템 안 배열 D가 만든 자손도 같은 라운드에서 채운다', () => {
     const root = loadGeneric({
       type: 'array',
@@ -101,34 +102,44 @@ describe('90C-01 같은 전이 라운드의 호스트 채움 자손', () => {
 
   it.each([
     ['../allow === true', { allow: true, children: [{ allow: false }] }],
-    ['../../../../../allow === true', { allow: true }],
-  ] as const)('재귀 기본값은 실제 조상에서 %s가 참일 때만 펼친다', (active, output) => {
-    const root = loadGeneric(
+    [
+      '../allow === true || ../../../allow === true',
       {
-        type: 'object',
-        properties: {
-          allow: { type: 'boolean' },
-          children: { $ref: '#/$defs/Children' },
-        },
-        $defs: {
-          Children: {
-            type: 'array',
-            default: [{ allow: false }],
-            controls: { active },
-            items: { $ref: '#/$defs/Node' },
+        allow: true,
+        children: [{ allow: false, children: [{ allow: false }] }],
+      },
+    ],
+    ['../../../../../allow === true', { allow: true }],
+  ] as const)(
+    '재귀 기본값은 실제 조상에서 %s가 참일 때만 펼친다',
+    (active, output) => {
+      const root = loadGeneric(
+        {
+          type: 'object',
+          properties: {
+            allow: { type: 'boolean' },
+            children: { $ref: '#/$defs/Children' },
           },
-          Node: {
-            type: 'object',
-            properties: {
-              allow: { type: 'boolean' },
-              children: { $ref: '#/$defs/Children' },
+          $defs: {
+            Children: {
+              type: 'array',
+              default: [{ allow: false }],
+              controls: { active },
+              items: { $ref: '#/$defs/Node' },
+            },
+            Node: {
+              type: 'object',
+              properties: {
+                allow: { type: 'boolean' },
+                children: { $ref: '#/$defs/Children' },
+              },
             },
           },
         },
-      },
-      { allow: true },
-    );
-    expect(root.__outputValue__).toEqual(output);
-    expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
-  });
+        { allow: true },
+      );
+      expect(root.__outputValue__).toEqual(output);
+      expect(root.runtime.diagnostics).toEqual({ status: 'stable' });
+    },
+  );
 });

@@ -12,7 +12,7 @@ import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
 import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
-import { findRootSite } from '../bindTemplateRoot/utils/findRootSite';
+import { findRootSite } from '../findRootSite';
 import { bindConjunctionGate } from './bindConjunctionGate';
 import { bindContributions } from './bindContributions';
 import { bindSelectionRules } from './bindSelectionRules';

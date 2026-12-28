@@ -2,7 +2,7 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { addOccurrence } from './addOccurrence';
 import { compileChildren } from './compileChildren';
 import { compileField } from './compileField';
@@ -25,7 +25,7 @@ export function compilePropertyRegion(
   id: number,
   candidates: readonly EdgeInput[],
   units: CompileUnit[],
-  pending: PendingArray[],
+  pending: PendingTemplate[],
 ): string | undefined {
   // No kinds stand here for a property whose declarations a selection chooses, so the name tells the two apart.
   const accept = unit.graph.accept[id];

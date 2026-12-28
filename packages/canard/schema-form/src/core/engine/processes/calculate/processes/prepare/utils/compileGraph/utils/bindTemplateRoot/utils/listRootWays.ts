@@ -9,7 +9,7 @@ import type {
   RootWay,
   TemplateRequest,
 } from '../../../../../types/templatePlace';
-import { findRootSite } from './findRootSite';
+import { findRootSite } from '../../findRootSite';
 import { isOutside } from './isOutside';
 import { listBareReferences } from './listBareReferences';
 

@@ -1,9 +1,9 @@
 import type {
   ContributionInput,
   EdgeInput,
-} from '../../../../../../../structures/contract/types/graphInput';
-import type { CompileUnit } from '../../../../../types/compileUnit';
-import { findOwner } from '../../findOwner';
+} from '../../../../../structures/contract/types/graphInput';
+import type { CompileUnit } from '../../../types/compileUnit';
+import { findOwner } from './findOwner';
 
 /** Where a declaration stands in a template. */
 export interface DeclarationPlace {

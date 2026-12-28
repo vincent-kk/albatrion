@@ -101,7 +101,7 @@ export interface CompileUnit {
   readonly drafts: FieldDraft[];
   /** The enclosing unit; null for the form's graph. */
   readonly parent: CompileUnit | null;
-  /** The array occurrence in the enclosing graph whose item or prefix template this unit is; -1 for the form. */
+  /** The occurrence of the enclosing graph the root stands below: the array of an item template, the parent of a recursive property; -1 for the form. */
   readonly array: number;
   /** The rule of each bound formula, flag or gate, by local occurrence. */
   readonly sites: Map<number, ExpressionSite>;
@@ -112,8 +112,8 @@ export interface CompileUnit {
   readonly compilation: ReadCompilation;
 }
 
-/** Deferred array templates or a recursive property, with its complete ordered group of owners. */
-export type PendingArray = readonly [
+/** What is compiled after the unit that holds it: the templates of an array or a recursive property, with its owners in order. */
+export type PendingTemplate = readonly [
   unit: CompileUnit,
   id: number,
   edge: EdgeInput,

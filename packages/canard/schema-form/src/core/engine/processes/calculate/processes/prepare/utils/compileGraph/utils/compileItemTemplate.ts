@@ -1,6 +1,6 @@
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { canWriteFormula } from './canWriteFormula';
 import { compileField } from './compileField';
 import { openTemplate } from './openTemplate';
@@ -23,7 +23,7 @@ export function compileItemTemplate(
   id: number,
   candidates: readonly EdgeInput[],
   units: CompileUnit[],
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   into: CompileUnit[],
   position: number,
 ): string | undefined {

@@ -2,7 +2,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileChildren } from './compileChildren';
 import { addTwin } from './compileSelectionField/addTwin';
 import { collectSelectionRows } from './compileSelectionField/collectSelectionRows';
@@ -13,7 +13,7 @@ export function compileSelectionField(
   edges: readonly EdgeInput[],
   parent: number,
   required: readonly string[] | undefined,
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   compileChild: Parameters<typeof compileChildren>[5],
   shells: readonly EdgeInput[] | undefined,
 ): string | undefined {

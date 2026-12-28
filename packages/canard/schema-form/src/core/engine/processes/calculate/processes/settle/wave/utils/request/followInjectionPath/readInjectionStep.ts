@@ -5,7 +5,8 @@ import {
 import type { InputField } from '../readInjectionInput/readInjectionInputKeys';
 
 /**
- * Resolve one typed layout coordinate, independent of membership.
+ * Resolve one typed layout coordinate, independent of membership. The first declaration of a name is enough: a name it does
+ * not give stays in the value of its field, and the installation takes it on by the declaration that applies (`stepInto`).
  * @param field - The declaration of the parent, including an unbound recursive shell.
  * @param kind - The parent's effective container route.
  * @param name - The decoded property name or array position.
