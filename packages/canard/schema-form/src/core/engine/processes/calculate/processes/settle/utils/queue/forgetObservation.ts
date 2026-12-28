@@ -1,5 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
+import { forgetHandler } from './forgetHandler';
 
 /**
  * Drop what the rules of an address last observed, so that the next observation counts as their first one.
@@ -9,14 +10,11 @@ import { journalWrite } from '../journal/journalWrite';
  */
 export function forgetObservation(state: State, slot: number): boolean {
   const hadFormula = state.key[slot] !== undefined;
-  const hadHandler = state.injectKey[slot] !== undefined;
   if (hadFormula) {
     journalWrite(state, 'key', slot);
     state.key[slot] = undefined;
   }
-  if (hadHandler) {
-    journalWrite(state, 'injectKey', slot);
-    state.injectKey[slot] = undefined;
-  }
+  const hadHandler = state.injectKey[slot] !== undefined;
+  if (hadHandler) forgetHandler(state, slot);
   return hadFormula || hadHandler;
 }

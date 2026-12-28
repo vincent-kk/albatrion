@@ -56,7 +56,10 @@ export interface InjectionState {
   readonly unseen: Map<number, Set<number>> | undefined;
   /** The lists among them that can hide a handler behind the end they leave out. */
   readonly trimmedLists: WorkList;
-  /** How many rows such a list showed the handlers last, once they looked in this input. */
+  /**
+   * How many rows such a list showed the handlers last, once they looked in this input or the list started or stopped
+   * leaving its end out; infinite for one that shows every row.
+   */
   readonly ends: Map<number, number>;
   /** Arrays whose membership an automatic write changed. */
   readonly arrays: Set<number>;
