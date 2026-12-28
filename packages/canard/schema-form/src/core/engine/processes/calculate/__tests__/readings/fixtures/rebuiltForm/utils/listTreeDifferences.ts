@@ -51,7 +51,8 @@ export function listTreeDifferences(
       [...state.pending].filter((id) => !ids.has(id)),
       [],
     ),
-    // A row that ends withdraws what it had published, and publishes nothing more.
+    // An ended row keeps its last published value until its number is taken again, so only what this commit published is
+    // asked.
     ...listDifference(
       'values published outside the form',
       state.lastNotify.filter(

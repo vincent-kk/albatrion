@@ -36,5 +36,5 @@ export function applyLayout(
   }
   settleFlips(state, flips);
   for (const [id, before, after] of all)
-    applySelection(state, id, before, after);
+    if (!ended.has(id)) applySelection(state, id, before, after);
 }
