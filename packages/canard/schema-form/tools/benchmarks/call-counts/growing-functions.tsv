@@ -27,6 +27,14 @@ injected-name-in-a-wide-key	removeUndefined	winglet/common-utils/dist/utils/obje
 injected-name-in-a-wide-key	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
 injected-name-in-a-wide-key	isDeepSame	src/core/engine/processes/calculate/structures/state/utils/values/isDeepSame.ts	2
 injected-name-in-a-wide-key	isSameOutput	src/core/engine/processes/calculate/structures/state/utils/values/isSameOutput.ts	2
+injected-name-into-missing-wide-objects	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	4
+injected-name-into-missing-wide-objects	findLiveTwin	src/core/engine/processes/calculate/structures/state/utils/selections/findLiveTwin.ts	4
+injected-name-into-missing-wide-objects	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	4
+injected-name-into-missing-wide-objects	isEmptyOutput	src/core/engine/foundations/utils/projection/isEmptyOutput.ts	4
+injected-name-into-missing-wide-objects	readView	src/core/engine/processes/calculate/structures/state/utils/readings/readView.ts	4
+injected-name-into-missing-wide-objects	buildOutput	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	4
+injected-name-into-missing-wide-objects	reserveOutputKey	src/core/engine/processes/calculate/structures/state/utils/readings/buildOutput.ts	4
+injected-name-into-missing-wide-objects	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	4
 gated-injection-beside-fields	refused	controls.inject
 formula-reads-undeclared-name	hasOwnProperty	winglet/common-utils/dist/libs/hasOwnProperty/hasOwnProperty.mjs	2
 formula-reads-undeclared-name	isReservedName	winglet/common-utils/dist/utils/object/isReservedName/isReservedName.mjs	2

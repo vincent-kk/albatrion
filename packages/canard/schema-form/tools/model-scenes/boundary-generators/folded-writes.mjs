@@ -2,9 +2,11 @@
  * Print the forms for the origin `fold`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/folded-writes.mjs`. They are every small form in which two entries of one
  * wave meet at a field: what the field takes, what it holds, two or three entries in every order, from one handler or from
- * several, as a load, which protects what it brought, or as a write. `missing` lists the inputs that report a position no
- * list has, folded here over plain data. There are 63,231 of them. `boundary-answers.jsonl` holds the smallest form of
- * each combination of entries that was once wrong, and a few others by even steps.
+ * several, as a load, which protects what it brought, or as a write. Lists of lists, lists in rows and rows with a default
+ * are among the fields. For these an entry also meets, one to three waves later, what an earlier one gave: their names end
+ * in `later`. `missing` lists the inputs that report a position no list has, folded here over plain data, for one wave.
+ * There are 171,047 forms, 113,477 of them in one wave. `boundary-answers.jsonl` holds the smallest form of each combination
+ * of entries in one plain list or object that was once wrong, and a few others by even steps.
  * Left out: a decimal name where an object stands. There it is a key, which `Answers.lean` cannot spell.
  */
 const number = { type: 'number' };
@@ -52,6 +54,34 @@ const both = { type: ['object', 'array'], properties: { a: number }, items: numb
 const UNION_ENTRIES = { list: ['', give([5, 6])], short: ['', give([7])], object: ['', give({ a: 8, t: 9 })], clear: ['', clear], 'row 0': ['/0', 10], 'row 1': ['/1', 11], name: ['/a', 12], key: ['/t', 13] };
 REGIONS.union = [both, { none: undefined, object: { a: 1, t: 2 }, list: [1, 2] }, UNION_ENTRIES];
 REGIONS['nullable union'] = [{ ...both, type: ['object', 'array', 'null'] }, { none: undefined, null: null, object: { a: 1, t: 2 }, list: [1, 2] }, { ...UNION_ENTRIES, null: ['', give(null)] }];
+/** A list of objects inside another list: `wrap` puts it there and `at` leads to it. A row appears one step after its list. */
+const listNested = (wrap, at) => [
+  { none: undefined, one: wrap([{ a: 1 }]), two: wrap([{ a: 1, t: { u: 2 } }, {}]) },
+  {
+    'a row': ['', give(wrap([{ a: 4 }]))], 'an empty row': ['', give(wrap([{}]))], 'a row with a key': ['', give(wrap([{ t: { u: 5 } }]))], 'an empty list': ['', give(wrap([]))], 'no row': ['', give([])], null: ['', give(null)], clear: ['', clear],
+    'inner list': [at, give([{ a: 6 }, { t: 7 }])], 'clear inner list': [at, clear], 'null inner list': [at, give(null)],
+    'inner row': [at + '/0', give({ a: 8 })], 'second inner row': [at + '/1', give({ t: 9 })], 'clear inner row': [at + '/0', clear], 'null inner row': [at + '/0', give(null)],
+    'field of a row': [at + '/0/a', 10], 'clear field of a row': [at + '/0/a', clear], 'key of a row': [at + '/0/t', 11], 'below key of a row': [at + '/0/t/v', 12], 'clear key of a row': [at + '/0/t', clear],
+  },
+];
+const listOf = (items) => ({ type: 'array', items });
+const NESTED = {
+  'rows in rows': [listOf(listOf(row)), ...listNested((list) => [list], '/0')],
+  'nullable rows in rows': [listOf(nullable(listOf(nullable(row)))), ...listNested((list) => [list], '/0')],
+  'rows in rows in rows': [listOf(listOf(listOf(row))), ...listNested((list) => [[list]], '/0/0')],
+  'rows in an object in rows': [listOf(object({ l: listOf(row) })), ...listNested((list) => [{ l: list }], '/0/l')],
+  'rows in an object in rows in rows': [listOf(listOf(object({ l: listOf(row) }))), ...listNested((list) => [[{ l: list }]], '/0/0/l')],
+  'plain rows in rows': [listOf({ type: 'array' }), ...listNested((list) => [list], '/0')],
+};
+/** Fields that appear with a default of their own beside what the entries give them. The model takes empty containers only. */
+const RESTED = {
+  'rows, each an empty object by default': [listOf({ ...row, default: {} }), ROWS, LIST_ENTRIES],
+  'rows in rows, each list empty by default': [listOf({ ...listOf(row), default: [] }), ...listNested((list) => [list], '/0')],
+  'rows in rows, each row empty by default': [listOf(listOf({ ...row, default: {} })), ...listNested((list) => [list], '/0')],
+  'rows in rows in rows, each row empty by default': [listOf(listOf(listOf({ ...row, default: {} }))), ...listNested((list) => [[list]], '/0/0')],
+  'object with a default inside': [nullable(object({ a: number, in: { ...object({ b: { ...number, default: 3 } }), default: {} } })), { none: undefined, null: null }, { ...OBJECT_ENTRIES, 'below inner key': ['/in/u/w', 16], 'inner object key': ['/in', give({ u: { w: 17 }, t: 18 })] }],
+};
+Object.assign(REGIONS, NESTED, RESTED);
 /** The kind of a value along a sequence of entries, to leave out a decimal name over an object. */
 const isSpelled = (held, entries) => {
   let isObject = held !== null && typeof held === 'object' && !Array.isArray(held);
@@ -131,4 +161,26 @@ for (const [region, names] of Object.entries(THREE)) {
       if (isSpelled(held, all)) add(`fold/${region}/${kept}/${one} + ${two} + ${three}/three handlers`, 'root', field, held, all, true);
     }
 }
+/** An entry that meets, one to three waves later, what an entry gave to a nested list: its rows appear in the waves between. */
+const defaulted = { ...row, properties: { a: { ...number, default: 6 } } };
+const calculated = { ...row, properties: { a: { ...number, controls: { derived: '/go * 2' } } } };
+const LATER = {
+  ...NESTED,
+  ...RESTED,
+  'rows with a default in rows': [listOf(listOf(nullable(defaulted))), ...NESTED['rows in rows'].slice(1)],
+  'rows with a formula in rows': [listOf(listOf(nullable(calculated))), ...NESTED['rows in rows'].slice(1)],
+  'rows in rows, no row by default': [{ ...listOf(listOf(row)), default: [] }, { none: undefined }, NESTED['rows in rows'][2]],
+};
+const LATER_KNOWN = { when: 99, write: { '/go': give(Object.fromEntries('go n1 n2 n3 a l s t u v'.split(' ').map((name) => [name, 0]))) } };
+for (const [region, [field, data, entries]] of Object.entries(LATER))
+  for (const kept of ['none', 'one', 'null'].filter((name) => name in data))
+    for (const [one, first] of Object.entries(entries)) for (const [two, second] of Object.entries(entries)) for (const waves of [1, 2, 3]) {
+      const chain = ['go', 'n1', 'n2', 'n3'].slice(0, waves + 1);
+      if (!isSpelled(data[kept], [first, second])) continue;
+      const inject = Object.fromEntries(chain.map((key, index) => ['#/properties/' + key, [{ when: 1, write: { ...(index === 0 && { ['/s' + first[0]]: first[1] }), ...(index === waves ? { ['/s' + second[0]]: second[1] } : { ['/' + chain[index + 1]]: 1 }) } }, ...(index === 0 ? [LATER_KNOWN] : [])]]));
+      const schema = object({ ...Object.fromEntries(chain.map((key) => [key, number])), s: field });
+      const initial = data[kept] === undefined ? {} : { s: data[kept] };
+      const name = `fold/${region}/${kept}/${one} + ${two}/${waves} later`;
+      forms.push({ name: name + '/load', schema, initial: { go: 1, ...initial }, inject, steps: [] }, { name: name + '/write', schema, initial, inject, steps: [{ merge: { go: 1 } }] });
+    }
 for (const form of forms) console.log(JSON.stringify(form));
