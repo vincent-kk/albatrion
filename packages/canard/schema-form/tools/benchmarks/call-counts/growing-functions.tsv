@@ -106,7 +106,7 @@ formula-ladder	readShownFact	src/core/engine/processes/calculate/processes/settl
 formula-ladder	readOutput	src/core/engine/processes/calculate/structures/state/utils/readings/readOutput.ts	648
 formula-ladder	createContainers	src/core/engine/processes/calculate/processes/settle/utils/install/createContainers.ts	162
 formula-ladder	installRequests	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts	162
-formula-ladder	observeRules	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeRules.ts	162
+formula-ladder	takeEach	src/core/engine/processes/calculate/processes/settle/utils/lists/OccurrenceList.ts	162
 formula-ladder	observeFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/observe/observeFormula.ts	162
 formula-ladder	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate/isRequest.ts	162
 formula-ladder	markSource	src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts	162

@@ -20,10 +20,25 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'gate-audit': {
     union: 1,
   },
+  'gated-shapes': {
+    'controls.inject': 400,
+    ref: 160,
+  },
   'gate-review': {
     addressedControl: 18,
     ref: 17,
     union: 6,
+  },
+  'give-list': {
+    'controls.inject': 100,
+  },
+  'if-reading': {
+    'controls.inject': 188,
+    ref: 64,
+  },
+  'lifted-refusals': {
+    'controls.inject': 30,
+    ref: 6,
   },
   'position-laws': {
     array: 6,
@@ -41,6 +56,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   recursive: {
     ref: 3,
+  },
+  'recursive-positions': {
+    array: 4,
+    ref: 104,
+  },
+  'review-judge': {
+    'controls.inject': 24,
+    ref: 6,
   },
   'row-law': {
     'controls.inject': 167,
@@ -74,6 +97,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'row-inserted-before': {
     'recursive/row-inserted-before': 'input 1 /d',
+    'recursive-positions/anchor-1-insert-true': 'input 1 /d',
+    'recursive-positions/anchor-1-remove-false': 'input 1 /d',
+    'recursive-positions/anchor-1-remove-true': 'input 1 /d',
+    'recursive-positions/anchor-2-insert-false': 'input 1 /d',
+    'recursive-positions/anchor-2-insert-true': 'input 1 /d',
+    'recursive-positions/anchor-2-remove-false': 'input 1 /d',
+    'recursive-positions/anchor-2-remove-true': 'input 1 /d',
   },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',

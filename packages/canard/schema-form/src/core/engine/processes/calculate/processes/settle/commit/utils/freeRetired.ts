@@ -3,8 +3,8 @@ import type { State } from '../../../../structures/state/types/state';
 /**
  * Free the instance ranges the committing operation retired, so
  * later instances of the same template reuse them.
- * @param state - The mounted state at commit. Appends each `retiredNow` range to `freeRanges` under its template and
- * empties `retiredNow`; from here on a number that was `ended` belongs to whichever row takes it.
+ * @param state - The mounted state at commit. Appends each `retiredNow` range to `freeRanges` under its template; from
+ * here on a number that was `ended` belongs to whichever row takes it. No row takes one before the input has ended.
  */
 export function freeRetired(state: State) {
   const retired = state.retiredNow;
@@ -14,6 +14,4 @@ export function freeRetired(state: State) {
       state.freeRanges.set(retired[retiredIndex][0], (free = []));
     free.push(retired[retiredIndex][1]);
   }
-  retired.length = 0;
-  state.work.ended.clear();
 }

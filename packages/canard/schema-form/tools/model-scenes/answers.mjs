@@ -20,6 +20,8 @@ import { createOperandForm } from './operand-forms.mjs';
 import { createPositionForm } from './position-forms.mjs';
 import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
+import { createGatedRecursionForm } from './gated-recursion-forms.mjs';
+import { createGivenObjectForm } from './given-object-forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
 import { createLayoutForm } from './layout-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
@@ -37,7 +39,11 @@ import { createListForm } from './list-forms.mjs';
 import { createNestForm } from './nest-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
 
-/** Each family, with how many of its forms are recorded. The seed names a form of `general`. */
+/**
+ * Each family, with how many of its forms are recorded. The seed names a form of `general`.
+ * A new family goes to the end: `stoppedInputs.workload.test.ts` stops the random forms at calls drawn from one source, so a
+ * form in the middle would change the calls of every later one.
+ */
 const FAMILIES = {
   general: { create: createForm, recorded: 1000 },
   tags: { create: createTagForm, recorded: 200 },
@@ -61,6 +67,8 @@ const FAMILIES = {
   enterings: { create: createEnteringForm, recorded: 200 },
   operands: { create: createOperandForm, recorded: 200 },
   layouts: { create: createLayoutForm, recorded: 200 },
+  givenObjects: { create: createGivenObjectForm, recorded: 200 },
+  gatedRecursions: { create: createGatedRecursionForm, recorded: 200 },
 };
 
 /** A form of a file is chosen, not drawn, so it gets the time a large one needs. */

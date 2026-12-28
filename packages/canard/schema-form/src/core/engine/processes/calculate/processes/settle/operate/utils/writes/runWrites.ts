@@ -3,10 +3,10 @@ import { removeUndefined } from '@winglet/common-utils/object';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
+import { settleWaves } from '../../../wave';
 import { forgetParked } from '../../../utils/install/forgetParked';
 import { installAt } from '../../../utils/install/installAt';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
-import { settle } from '../settle';
 import { beginOperation } from './beginOperation';
 import { openObject } from './runWrites/openObject';
 
@@ -43,7 +43,7 @@ export function runWrites(state: State, writes: readonly FieldWrite[]) {
   if (writes.length === 0) return;
   beginOperation(state);
   for (const write of writes) installWrite(state, write);
-  settle(state);
+  settleWaves(state);
   commit(state);
 }
 /** Install one change by its kind. */

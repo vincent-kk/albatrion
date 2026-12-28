@@ -6,6 +6,7 @@ import {
   observeEngineOperations,
   readEngineState,
 } from '../../fixtures/engineObservers';
+import { listLatePublications } from './rebuiltForm/listLatePublications';
 import { listRebuildDifferences } from './rebuiltForm/listRebuildDifferences';
 import { listRenewedOutputs } from './rebuiltForm/listRenewedOutputs';
 
@@ -33,13 +34,16 @@ export function rebuildAnswerForm(answer: ModelAnswer): RebuiltAnswer {
   let inputs = 0;
   const differences: string[] = [];
   let former = new Map<number, unknown>();
+  let published: readonly unknown[] = [];
   const stop = observeEngineOperations((engine) => () => {
     const engineState = readEngineState(engine);
     const { readings } = engineState;
     const lines = [
       ...listRebuildDifferences(engineState),
       ...listRenewedOutputs(former, readings),
+      ...listLatePublications(published, engineState),
     ];
+    published = engineState.state?.published.slice() ?? [];
     former = new Map([...readings].map(([ref, { output }]) => [ref, output]));
     differences.push(...lines.map((line) => 'input ' + inputs + ' ' + line));
     inputs++;

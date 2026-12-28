@@ -42,7 +42,6 @@ export function appendOperationReports(
   } else if (failures?.length) {
     (reports ??= []).push(...failures);
   }
-  state.reportSources = undefined;
   return reports;
 }
 

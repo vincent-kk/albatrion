@@ -24,7 +24,7 @@ type AssignedMember<Type> = {
  */
 export type FormReading = Omit<
   OccurrenceTable & Omit<SharedState, 'snapshot'>,
-  AssignedMember<Omit<SharedState, 'snapshot'>> | 'live' | 'solved' | 'work'
+  AssignedMember<Omit<SharedState, 'snapshot'>> | 'live' | 'solved'
 > &
   Pick<State, 'graph' | 'instrument'> & {
   readonly live: readonly boolean[];

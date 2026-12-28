@@ -1,5 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
+import { settleWaves } from '../../../wave';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
@@ -9,7 +10,6 @@ import { renumberItems } from '../../../utils/instances/renumberItems';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
 import { notifyItems } from '../../../utils/positions/notifyItems';
-import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
 
 /**
@@ -33,6 +33,6 @@ export function removeItem(state: State, array: number, index: number) {
   renumberItems(state, list, index);
   markChanged(state, array);
   shiftTemplates(state, array, index);
-  settle(state);
+  settleWaves(state);
   commit(state);
 }

@@ -4,8 +4,7 @@ import { commit } from '../../../commit';
 import { createContainers } from '../../../utils/install/createContainers';
 import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { installInitial } from '../../../utils/instances/installInitial';
-import { revealScope } from '../../../wave';
-import { settle } from '../settle';
+import { revealScope, settleWaves } from '../../../wave';
 import { beginOperation } from '../writes/beginOperation';
 import { installContext } from './installContext';
 
@@ -38,7 +37,7 @@ export function resetSubtree(
   for (const layout of listLayouts(state, id))
     installInitial(state, layout, original, 'take');
   revealScope(state, id, id === 0 ? undefined : id);
-  settle(state);
+  settleWaves(state);
   commit(state);
 }
 /** The occurrences of an address, one for each type it can take: all of them start over from the same data. */

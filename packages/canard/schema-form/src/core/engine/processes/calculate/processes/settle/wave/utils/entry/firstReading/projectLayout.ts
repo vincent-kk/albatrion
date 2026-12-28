@@ -4,6 +4,7 @@ import { buildOutput } from '../../../../../../structures/state/utils/readings/b
 import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
 import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
+import { OccurrenceList } from '../../../../utils/lists/OccurrenceList';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
 import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
@@ -46,7 +47,7 @@ export function projectLayout(state: State, layout: Layout): void {
     cover(slot);
     ownRows[slot] = undefined;
   }
-  const containers = new Set<number>();
+  const containers = new OccurrenceList();
   for (const id of changed) {
     cover(id);
     const slot = state.slot[id];
@@ -66,9 +67,12 @@ export function projectLayout(state: State, layout: Layout): void {
     return true;
   });
   enqueueChangedReaders(state, coveredEntries.keys());
-  for (const cell of cellQueue) {
+  const cells: number[] = [];
+  const project = (_: State, cell: number) => {
+    cells.push(cell);
     cover(cell);
     solved[cell] = readCell(snapshot, cell);
-  }
-  enqueueChangedReaders(state, cellQueue);
+  };
+  cellQueue.showEach(state, project, undefined);
+  enqueueChangedReaders(state, cells);
 }

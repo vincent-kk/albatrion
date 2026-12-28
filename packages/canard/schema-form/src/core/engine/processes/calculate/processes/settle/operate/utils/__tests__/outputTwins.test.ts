@@ -19,6 +19,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { findOccurrence } from './fixtures/findOccurrence';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../../structures/state/utils/values/isSameOutput';
+import { startNextInput } from './fixtures/startNextInput';
 
 /** The plain form: the contract frame test's schema with a deeper object and an object whose child omits `''`. */
 const PLAIN_SCHEMA = {
@@ -81,7 +82,7 @@ function operateArray(state: State, array: number, random: () => number): void {
 
 /** One operation of the stream: a write to a live field, a merge into a live object, a reset, a context change, or an array verb. */
 function operate(state: State, random: () => number): void {
-  state.sourceTouched.length = state.sourceBefore.length = 0;
+  startNextInput(state);
   const fields = listLive(state, (id) => id > 0 && state.kind[id] <= ARRAY);
   const arrays = listLive(state, (id) => state.kind[id] === ARRAY);
   const randomValue = random();
@@ -194,6 +195,7 @@ for (const { name, initial, edit, writeValue, expected, isChanged } of [
     assert.ok(child !== null);
     const previous = state.published[0] as Record<string, unknown>;
     Object.assign(previous, edit);
+    startNextInput(state);
     write(state, child, writeValue);
     assert.deepEqual(state.published[0], expected);
     assert.equal(state.published[0] !== previous, isChanged);

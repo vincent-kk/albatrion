@@ -16,9 +16,9 @@
 
 `boot`와 `attempt`가 정착한 결과만 게시합니다. 결정의 ‘첫 조건을 판정할 때의 읽기’대로 `readLoadingFacts`는 자기 조건만 있는 선언도 포함합니다. 직접 선언, 조건 없는 조각과 조건 없는 참조 대상은 처음부터 타입과 출력 설정을 적용합니다. 조건부 조각에만 있는 타입은 선택 전까지 적용하지 않습니다. `followInput`의 새 행과 옮긴 행을 포함해 첫 읽기 차이도 모두 판정합니다.
 
-- **정답 도구부터 고칩니다.** `Answers.lean`은 폼의 JSON에 키로 나온 이름만 출력하여, 처리기의 경로에만 있는 이름을 답에서 빠뜨립니다. [패치](records/inputs/lifted-refusals/answers-names.patch)를 넣고, 답이 바뀌는 `injects 20, 24, 39, 47, 69, 163`을 다시 뽑습니다. 고치지 않으면 6번에서 맞는 엔진을 틀렸다고 판정합니다.
-- **폼을 두 표에 나누어 넣습니다.** `give-object.mjs`와 재귀 생성기는 `tools/model-scenes/`로 옮겨 `answers.mjs`의 묶음 둘로 만들고 200개씩 적습니다. 남은 시드는 6번과 7번에서 저장소 밖에 답을 받아 모두 비교합니다. 배열 폼 100개, `undeclared-names`, `smallest`와 `recursive-positions/`의 네 파일은 이미 있는 이름을 빼고 `boundary-answers.jsonl`에 더합니다. 아직 거부하는 폼은 두 시험의 `REFUSED`에 이유별 수로 적고, 여는 조각에서 줄입니다.
-- `tools/model-scenes/answers.mjs`의 `injects`에 `give`로 객체·배열을 통째로 쓰는 경우를 더합니다. `recursions`에는 조건이 없습니다. `boundary-answers.jsonl`의 `structure-review/recursive-object-gated`에서 시작해 속성·배열, `active`·`if`, 주입과 재귀 안팎의 미선언 키를 조합합니다. `records/inputs/lifted-refusals/`의 재귀 생성기와 배열 폼, `records/inputs/give-object/`와 01의 `records/inputs/small-shapes/`를 활용해 작은 모양은 선언 순서까지 빠짐없이 검사합니다.
+- **폼은 두 표에 있습니다.** `answers.jsonl`의 묶음 `givenObjects`(처리기나 계산식이 객체를 통째로 주는 폼이며, 조건은 있을 수도 없을 수도 있습니다)와 `gatedRecursions`(조건이 있는 재귀)가 200개씩이고, 나머지 시드는 6번과 7번에서 `node tools/model-scenes/answers.mjs givenObjects 2000 2 <저장소 밖의 파일>`처럼 답을 받아 모두 비교합니다. `boundary-answers.jsonl`에는 출처 `give-list`(배열을 통째로 주는 폼 100개), `undeclared-name`(14개), `lifted-refusals`(원인마다 작은 폼), `recursive-positions`(재귀를 지나 배열의 자리를 읽는 폼), `review-judge`(1번의 검토가 겨눈 58개)가 있습니다. `review-judge`에는 재귀 안팎의 두 처리기가 같은 이름에 쓰는 폼, 배열 재귀가 두 층까지 되풀이되는 조각, `default`·`enum`·`const`라는 이름의 필드가 있습니다. `if`로 바꾸는 폼은 `if-reading/review-judge/`에 있습니다. 아직 거부하는 폼은 두 시험의 `REFUSED`에 이유별 수로 적혀 있으며, 여는 조각에서 줄입니다.
+- **작은 모양은 생성기가 정한 축을 빠짐없이 조합합니다.** 출처 `gated-shapes`의 [생성기](../../../tools/model-scenes/boundary-generators/gated-shapes.mjs)가 조건이 주입이나 재귀와 만나는 작은 폼을 만듭니다. 조건을 적는 자리, 속성과 배열, 읽는 키가 안이나 밖에 있는지와 선언되었는지, 처리기의 자리와 쓰는 것, 선언 순서, 첫 입력이 불러오기인지 쓰기인지를 조합합니다. 재귀 안의 처리기는 둘째 층에서도 값을 씁니다. `pair`에서는 둘째 층의 처리기와 루트의 처리기가 같은 필드에 쓰며, 모델의 답에서는 한 입력에 함께 쓰면 나중에 선언한 쪽이 이깁니다. 784개는 표에 있습니다. 조건이 선언된 키를 읽는 주입과 재귀 안의 나머지 처리기 1,456개는 인수 `rest`로 출력되며 6번과 7번에서 저장소 밖에 답을 받아 비교합니다. 그중 이름이 `both/<조건>/property/outside/<키>/next/key`인 16개는 처리기가 켠 재귀가 끝나지 않아 구조 한도를 넘으므로 모델의 답이 없습니다. 재귀 안에서 조건이 있는 필드에 붙은 처리기와 객체나 배열을 통째로 주는 처리기는 생성기에 없고, 앞의 것은 `review-judge`에만 있습니다.
+- `injects`는 객체나 배열을 통째로 주지 않습니다. 객체는 `givenObjects`가, 배열은 `give-list`가 맡습니다. `injects`를 바꾸면 200개를 모두 다시 뽑아야 하기 때문입니다.
 - `node tools/model-scenes/answers.mjs --file <폼.jsonl> <정답.jsonl>`로 경계 폼의 답을 얻습니다. `node tools/model-scenes/answers.mjs injects 3000 1 <정답.jsonl>`처럼 관련 묶음마다 3,000개를 비교합니다. `Answers.lean`의 식·입력 거절과 생성 결과의 `steps` 누락을 기록합니다. `if`는 같은 뜻의 `active`로 답을 얻은 뒤 `if-reading/`과 `writeConditionsAsIf`로 변환할 수 있는 경우만 비교합니다.
 - `src/core/engine/__tests__/fixtures`의 `readModelAnswers(file)`과 `judgeModelAnswer`로 매 입력의 살아 있는 주소, 자기 값, 전체 출력과 실패 뒤 상태를 대조합니다. `modelAnswers.workload.test.ts`와 `boundaryAnswers.workload.test.ts`의 `REFUSED`, `DEFERRED`를 나눠 기록합니다. `modelScenes.test.ts`에서는 요청 순서와 한도 뒤 보존값도 확인합니다.
 - `node --import tsx tools/benchmarks/call-counts/counts.mts leaf-write 64,256,1024 <결과.json>`으로 변경 전 호출 수를 남깁니다. 조건과 주입이 없는 폼의 객체 병합, 행 추가·제거, 로드와 재설정도 같은 입력으로 비교합니다. 계측 대상이 사라지면 검사를 실패시킵니다.
@@ -29,11 +29,13 @@
 
 결정의 ‘한도를 넘긴 입력’대로 실패하면 직전 정착 상태를 유지하고 최초 실패는 폼을 남기지 않습니다. 끝난 행의 대기 작업이 새 행을 바꾸면 안 됩니다.
 
-성공하면 `runOperation`, `beginOperation`, `settle`, `freeRetired`, `collectOutcome`와 `operate` 등이 기록을 나눠 비웁니다. `discardInput`은 되돌릴 때 `createSettlementWork`로 작업을 교체합니다. 칸을 더하면서 비우는 줄을 빠뜨리면 앞 입력의 일이 다음 입력에서 실행됩니다. 주입이 기록을 더하기 전에 합쳐야 칸이 더 늘지 않습니다. 입력 단위의 기록은 보고와 복구가 끝난 경계에서 한 번에 교체합니다. 파동별 목록과 다음 입력에도 필요한 `pending`·관측·원본은 분리합니다. `settleBaseline` 확정 뒤 오류는 되돌리지 않습니다. 한 번에 교체하는 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 3에 있습니다. 그때 바꾼 내용은 [패치](records/inputs/input-records/replace-at-once.patch)로 남아 있으며, 앞선 엔진의 것이라 적용되지 않으므로 바꿀 자리를 찾는 데만 씁니다. 두 정답표가 그대로였고, 되돌리기 시험의 도구인 `captureForm.ts`가 건너뛰는 이름 20개가 하나로 줄었습니다.
+입력 하나의 기록은 `InputRecord` 하나이며, 보고와 복구가 끝난 뒤 `closeInput`에서 통째로 바꿉니다. 정착의 할 일은 반복자가 없는 목록(`WorkList`, `WorkMap`, `WorkHeap`)에 있어, 끝난 행인지 묻지 않고는 읽을 수 없습니다. 규칙과 이유는 [settle/DETAIL.md](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#입력-하나의-기록)에 있고, 비용과 고르지 않은 방법은 [알고리즘](ALGORITHMS.md#고른-방법)에 있습니다. 뒤의 절이 지킬 것은 셋입니다.
 
-`retireItem`은 끝난 번호를 `work.ended`에 넣고 `pending`에서 뺍니다. `SettlementWork`의 작업 목록은 직접 순회할 수 없게 하고 `takeEach`처럼 끝난 번호를 거르는 함수와 깊이순으로 꺼내는 함수로 읽습니다. 순위 힙과 배열·집합·맵의 순서는 유지합니다. 복사본인 `applyLayout`의 선택 변경과 `installRequests`의 `WaveRequests.derived`는 소비 직전 검사도 남깁니다. 이미 관측한 주입 요청과 끝난 행에서 새로 실행할 작업을 구별합니다.
+- 6번과 7번이 더하는 칸은 `InputRecord`나 `SettlementWork`에 둡니다. 비우는 줄은 따로 더하지 않습니다. 다음 입력이 읽을 것이면 기록에 두지 않고, 실패했을 때 되돌리는 방법을 함께 정합니다.
+- 더하는 목록은 `WorkList`로 둡니다. 이미 관측한 주입의 요청에는 끝난 행인지 묻지 않습니다. 끝난 행에서 새로 실행할 작업과 다릅니다.
+- 재귀를 지나는 읽기는 스냅숏으로 읽다가도 독자 등록을 옮기고 저널에 적습니다(`readRecursiveConsumed`). 지금은 조건과 재귀를 함께 쓰는 폼을 거부하여 그런 읽기가 실행되지 않습니다. 7번에서 열 때, 버린 입력의 등록이 되돌아오는지 확인합니다.
 
-표시와 거부를 유지합니다. `stoppedInputs`, `captureForm.ts`, `rebuiltForms`로 최초 입력, 실패 전후의 성공, 행 재사용을 확인합니다. [검사가 보지 못하는 것](CARRIED-OVER.md#기능을-열-때-검사가-보지-못하는-것)에 적힌 캐시와 중단 지점의 공백을 먼저 메웁니다. 목록의 타입에서 반복자를 빼면 타입 검사가 고칠 파일(제품 10개, 시험 도구 1개)을 알려 줍니다. 해 본 방법은 [구조 검토](../01-gates-second-half/records/inputs/reviews/structure-of-the-last-repairs.md)의 "Question 2: one rule, one place"에 있습니다.
+확인은 `stoppedInputs`, `stoppedCalls`, `captureForm.ts`와 `rebuiltForms`로 합니다. 최초 입력, 실패 전후의 성공과 행 재사용을 봅니다.
 
 ## 3. 명시적인 조건 없이 조각을 쓰는 폼을 엽니다
 
@@ -106,7 +108,7 @@
 | `recursive/trimmed-position` | `markTrimmedPositions`의 `listPlacesBelow`는 영역 안으로 내려가지 않습니다. 끝을 자른 배열의 공개값과 길이를 읽고, 끝에서 잘린 `null`을 읽는 `d`는 비어야 합니다. |
 | `recursive/row-inserted-before` | `readDeclaredLeaf`를 통과하는 경로는 이미 열립니다. `readOccurrenceBinding`은 마지막 대상이나 막힌 곳 하나를 돌려주므로 `readRecursiveConsumed`가 중간 위치 이동을 놓칩니다. 지나온 위치마다 구독합니다. `/branch/next/r` 앞에 3을 끼우면 `d`는 2에서 4가 됩니다. |
 
-`resolvePosition`의 `meetsRecursion` 거부는 이 경로들이 준비된 뒤 걷습니다. `records/inputs/recursive-positions/`의 `smallest`, `sibling`, `anchors`, `targeted` 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
+`resolvePosition`의 `meetsRecursion` 거부는 이 경로들이 준비된 뒤 걷습니다. 경계 표의 출처 `recursive`와 `recursive-positions`의 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
 
 ## 8. 수명을 한 방법으로 기록하고 통째로 읽는 객체를 고칩니다
 

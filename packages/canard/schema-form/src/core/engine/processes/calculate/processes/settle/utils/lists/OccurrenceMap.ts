@@ -1,0 +1,21 @@
+import type { State } from '../../../../structures/state/types/state';
+import type { WorkMap } from '../../../../structures/state/types/workList';
+
+/** The occurrences a step of the settlement has to handle, each with a value (`WorkMap`). */
+export class OccurrenceMap<Value>
+  extends Map<number, Value>
+  implements WorkMap<Value>
+{
+  /** Take every entry off and handle each at its turn. */
+  takeEach<Context>(
+    state: State,
+    handle: (state: State, id: number, value: Value, context: Context) => void,
+    context: Context,
+  ): void {
+    const { ended } = state.work;
+    for (const [id, value] of this) {
+      this.delete(id);
+      if (!ended.has(id)) handle(state, id, value, context);
+    }
+  }
+}

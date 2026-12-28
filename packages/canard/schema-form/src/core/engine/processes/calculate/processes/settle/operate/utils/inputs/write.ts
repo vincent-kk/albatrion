@@ -2,8 +2,8 @@ import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKin
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
+import { settleWaves } from '../../../wave';
 import { installAt } from '../../../utils/install/installAt';
-import { settle } from '../settle';
 import { beginOperation } from '../writes/beginOperation';
 import { copyInput } from '../writes/copyInput';
 import { isDroppedWrite } from '../writes/isDroppedWrite';
@@ -28,6 +28,6 @@ export function write(state: State, id: number, value: unknown) {
   beginOperation(state);
   // A child write creates its object ancestors' containers (installAt's createContainers).
   installAt(state, id, value, 'input');
-  settle(state);
+  settleWaves(state);
   commit(state);
 }
