@@ -2,6 +2,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { CompiledGraph } from '../../structures/graph/types/compiledGraph';
+import type { Graph } from '../../structures/graph/types/graph';
 import type { SelectionPlan } from '../../structures/graph/types/selection';
 
 /** An object of a compiled form, with a copy of what it held when it was first met. */
@@ -37,9 +38,14 @@ const listMembers = (value: object): Iterable<[unknown, unknown]> =>
  */
 export const isDefinition = (value: object): boolean => known.has(value);
 
-/** Tell a selection plan, which keeps every selection an input reaches for all forms of the graph. */
-const isSelectionPlan = (value: object): value is SelectionPlan =>
-  hasOwnProperty(value, 'resolve') && hasOwnProperty(value, 'facts');
+/**
+ * List the selection plans a graph holds; each keeps every selection an input reaches for all forms of the graph. The
+ * place tells a plan, not its members: a schema can have fields of any name, but it holds no `Map`.
+ */
+const listSelectionPlans = (value: object): Iterable<SelectionPlan> => {
+  const { selections }: Partial<Graph> = value;
+  return selections instanceof Map ? selections.values() : [];
+};
 
 /**
  * Keep what a compiled form holds, the graph and its tables included, the first time each object is met. No input
@@ -66,7 +72,8 @@ export function keepDefinitions(compiled: CompiledGraph): void {
     if (typeof value !== 'object' || value === null || met.has(value)) continue;
     met.add(value);
     known.add(value);
-    if (isSelectionPlan(value)) growing.add(value.facts).add(value.keys);
+    for (const { facts, keys } of listSelectionPlans(value))
+      growing.add(facts).add(keys);
     objects.push([path, value, copyMembers(value)]);
     for (const [name, member] of listMembers(value))
       open.push([

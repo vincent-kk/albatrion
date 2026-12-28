@@ -28,18 +28,15 @@ const SCHEMA = {
     { controls: { active: '/on === 1' }, properties: { b: NUMBER } },
   ],
 };
-const open = (): EngineState => {
-  const engineState = createEngineState(
-    compileForm(SCHEMA as Parameters<typeof compileForm>[0]),
-  );
+const VALUE = { on: 1, o: { a: 1, z: { count: 1 } }, rows: [{ heap: [1] }] };
+const compile = (schema: object): CompiledGraph =>
+  compileForm(schema as Parameters<typeof compileForm>[0]);
+const open = (compiled = compile(SCHEMA), value: object = VALUE) => {
+  const engineState: EngineState = createEngineState(compiled);
   operate(
     engineState,
     { context: undefined, initialData: undefined },
-    {
-      kind: 'load',
-      scope: 'mount',
-      value: { on: 1, o: { a: 1, z: { count: 1 } }, rows: [{ heap: [1] }] },
-    },
+    { kind: 'load', scope: 'mount', value },
   );
   return engineState;
 };
@@ -133,6 +130,30 @@ it('names a number in a map of maps that a table of the graph holds', () => {
   expect(listDefinitionDifferences(compiled)).toEqual([
     'compiled.graph.recursiveReads.0.cells.',
   ]);
+});
+
+it('takes no fields for a selection plan, whatever their names', () => {
+  const properties = { resolve: NUMBER, facts: NUMBER };
+  const engineState = open(compile({ type: 'object', properties }), {
+    resolve: 1,
+    facts: 2,
+  });
+  const before = captureForm(engineState);
+  expect(listFormDifferences(engineState, before, isDeepStrictEqual)).toEqual(
+    [],
+  );
+});
+
+it('lets a plan of the graph gain a selection that another form reaches', () => {
+  const engineState = open();
+  const before = captureForm(engineState);
+  const plans = [...engineState.compiled.graph.selections!.values()];
+  const reached = plans.map(({ keys }) => keys.size);
+  open(engineState.compiled, { on: 0 });
+  expect(plans.map(({ keys }) => keys.size)).not.toEqual(reached);
+  expect(listFormDifferences(engineState, before, isDeepStrictEqual)).toEqual(
+    [],
+  );
 });
 
 it('finds nothing in a form nothing touched', () => {
