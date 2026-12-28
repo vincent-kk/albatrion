@@ -11,6 +11,8 @@ import { FORM_INPUTS, WRITTEN } from './fixtures/stoppedForms';
 /** `stoppedInputs.test.ts` stops at the functions the modules export; here an input stops at every function there is. */
 describe('an input stopped at the entry of any function, callback or compiled reader', () => {
   let counted: CountedModules;
+  /** Every function some input was stopped at. */
+  const reached = new Set<string>();
   beforeAll(async () => {
     counted = await loadCountedModules();
   }, 60_000);
@@ -19,7 +21,7 @@ describe('an input stopped at the entry of any function, callback or compiled re
     schema: object,
     context: unknown,
     inputs: readonly OperationInput[],
-    isStopped: (index?: number) => boolean = () => true,
+    isStopped: (index: number) => boolean = () => true,
   ) => {
     const { compileForm, createEngineState, operate, stopRecordedInputs } =
       counted;
@@ -28,10 +30,12 @@ describe('an input stopped at the entry of any function, callback or compiled re
     const first = createEngineState(compiled);
     for (const input of inputs)
       operate(first, { context, initialData: undefined }, input);
-    return stopRecordedInputs(
+    const stopped = stopRecordedInputs(
       { compiled, context: context as undefined, inputs },
       (calls, index) => (isStopped(index) ? [...calls.keys()] : []),
     );
+    for (const name of stopped.stops) reached.add(name);
+    return stopped;
   };
 
   it.each(FORM_INPUTS)(
@@ -64,4 +68,15 @@ describe('an input stopped at the entry of any function, callback or compiled re
       expect(stops.length).toBeGreaterThan(50);
     },
   );
+
+  /** Collected by the tests above, so it holds only when all of them run. */
+  it('has been a compiled condition, a compiled formula and a callback of a wave', () => {
+    expect([...reached]).toEqual(
+      expect.arrayContaining([
+        'bindGateOccurrence > callback',
+        'bindExpression > callback',
+        'compareAddress > callback',
+      ]),
+    );
+  });
 });

@@ -48,7 +48,7 @@ export interface StoppedForm {
  */
 export function stopRecordedInputs(
   { compiled, context, inputs }: RecordedInputs,
-  listStops: (calls: readonly string[], index?: number) => readonly number[],
+  listStops: (calls: readonly string[], index: number) => readonly number[],
 ): StoppedForm {
   const run = (form: EngineState, input: OperationInput): OperationOutcome =>
     operate(form, { context, initialData: undefined }, input);

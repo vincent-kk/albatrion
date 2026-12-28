@@ -33,7 +33,11 @@ export function stopClosedInputs({
     const steady = open(index);
     // Counted to its end, as the inputs of a first form are.
     const { calls } = runCounted(() => run(steady, input), true);
-    for (let at = calls.indexOf(CLOSE) + 1; at < calls.length; at++) {
+    // What the closing function calls itself runs before the operation is closed, and is undone.
+    const closed = calls
+      .map((name) => name.startsWith(CLOSE))
+      .lastIndexOf(true);
+    for (let at = closed + 1; at < calls.length; at++) {
       const stopped = open(index);
       const { stoppedAt } = runCounted(() => run(stopped, input), true, at);
       const left = stoppedAt
