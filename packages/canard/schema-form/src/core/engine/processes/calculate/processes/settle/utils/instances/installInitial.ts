@@ -52,6 +52,6 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
-  if (state.depth[id] > state.depthLimit) return;
+  if (state.depth[id] > template.depthLimit) return;
   installInitialContents(state, id, value, kind, originals, installInitial);
 }

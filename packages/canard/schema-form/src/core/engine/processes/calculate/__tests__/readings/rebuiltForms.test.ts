@@ -204,7 +204,7 @@ it('finds stray readers, cells and watches in a recursive form', () => {
     initial: { rows: [{}] },
     steps: [],
   });
-  expect(state.graph.hasRecursiveLayout).toBe(true);
+  expect(state.template.some(({ depthLimit }) => depthLimit < Infinity)).toBe(true);
   const tree = readInstanceTree(state);
   expect(listReaderDifferences(state, tree)).toEqual([]);
   state.extReaders[0] = new Set([0]);

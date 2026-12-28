@@ -95,8 +95,6 @@ export interface GraphAdmission<T> {
    * because then only a change of its own value reaches a handler.
    */
   injectionReach?: Set<number>;
-  /** The root's authored layout contains a recursive template link. */
-  hasRecursiveLayout?: boolean;
   /** Schema facts for every graph in a root admitted for fixed-route injections. */
   injectionFacts?: ReadonlyMap<
     T,

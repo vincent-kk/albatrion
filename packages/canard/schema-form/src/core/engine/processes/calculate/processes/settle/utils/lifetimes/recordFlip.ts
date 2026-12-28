@@ -18,7 +18,7 @@ export function recordFlip(state: State, id: number, on: boolean): void {
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
   if (
     state.liveCount > STRUCTURE_LIMIT ||
-    (on && state.depth[id] > state.depthLimit)
+    (on && state.depth[id] > state.template[id].depthLimit)
   )
     failSettlement(state, 'structureLimit');
   if (state.baseFlipAt[id] >= state.baselineOp) return;

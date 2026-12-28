@@ -156,30 +156,30 @@ it.each([
   },
 );
 
-it('marks a recursion only where a template comes back to itself', () => {
+/** The depth limit of each template, by the address of its root; the graph of the form comes first. */
+const listLimits = (...form: Parameters<typeof compileTemplates>) =>
+  compileTemplates(...form).map(({ depthLimit }) => depthLimit);
+
+it('bounds the depth only where a template comes back to itself, and below it', () => {
   const Row = nullable({ v: number });
-  const shared = compileTemplates(
-    { p: list(link('Row')), q: list(link('Row')) },
-    { Row },
-  );
-  expect(shared).toHaveLength(2);
-  expect(shared[0].hasRecursiveLayout).toBeUndefined();
-  const rows = { N: nullable({ v: number, rows: list(link('N')) }) };
   expect(
-    compileTemplates({ rows: list(link('N')) }, rows)[0].hasRecursiveLayout,
-  ).toBe(true);
+    listLimits({ p: list(link('Row')), q: list(link('Row')) }, { Row }),
+  ).toEqual([Infinity, Infinity]);
+  const N = nullable({ v: number, rows: list(link('N')), own: list(number) });
+  // The rows of `N`, those of `own` below them, and those of `beside`, which no recursion holds.
+  expect(
+    listLimits({ rows: list(link('N')), beside: list(link('Row')) }, { N, Row }),
+  ).toEqual([Infinity, 512, Infinity, 512]);
 });
 
-it('finds a recursion that closes through a template another place opened first', () => {
+it('bounds a recursion that closes through a template another place opened first', () => {
   const $defs = {
     A: nullable({ v: number, bs: list(link('B')) }),
     B: nullable({ w: number, as: list(link('A')) }),
   };
-  const [root] = compileTemplates(
-    { bs: list(link('B')), as: list(link('A')) },
-    $defs,
-  );
-  expect(root.hasRecursiveLayout).toBe(true);
+  expect(
+    listLimits({ bs: list(link('B')), as: list(link('A')) }, $defs),
+  ).toEqual([Infinity, 512, 512]);
 });
 
 it('keeps the authored addresses below a reference that names a field of the form', () => {

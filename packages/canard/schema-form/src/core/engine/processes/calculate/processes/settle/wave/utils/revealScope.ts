@@ -23,7 +23,7 @@ export function revealScope(state: State, id: number, shown?: number): void {
   const field = shown ?? pickInitialTwin(state, id);
   if (
     field === undefined ||
-    state.depth[field] > state.depthLimit ||
+    state.depth[field] > state.template[field].depthLimit ||
     (state.stored[state.slot[field]] === undefined &&
       isClosedRegion(state, field))
   ) {

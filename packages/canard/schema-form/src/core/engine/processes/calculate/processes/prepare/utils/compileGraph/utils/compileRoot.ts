@@ -8,6 +8,7 @@ import type {
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
+import { RECURSION_DEPTH_LIMIT } from '../../../../settle';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
@@ -60,8 +61,9 @@ export function compileRoot(
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
   const visited = new Map<CompileUnit, boolean>();
-  if (units.some((unit) => isBelowRecursion(unit, visited)))
-    root.graph.hasRecursiveLayout = true;
+  for (const unit of units)
+    if (isBelowRecursion(unit, visited))
+      unit.graph.depthLimit = RECURSION_DEPTH_LIMIT;
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,

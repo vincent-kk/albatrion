@@ -26,6 +26,11 @@ export interface Graph extends GraphAdmission<Graph> {
   selectedRules?: Set<number>;
   /** Set on the template of array positions no declaration covers; such a position holds a value and is no field. */
   isUndeclared?: true;
+  /**
+   * Depth of the deepest field of the template that may show, from the root of the form. A template that comes back to
+   * itself, or lies below one that does, can grow without end and has a bound; the fields of any other are counted already.
+   */
+  depthLimit: number;
   /** Number of occurrences of the template, its own only (externals come after). */
   count: number;
   /** Schema pointer of each occurrence. */
