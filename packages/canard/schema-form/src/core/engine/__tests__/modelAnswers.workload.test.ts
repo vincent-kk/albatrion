@@ -8,9 +8,8 @@ import { FAILS_TO_OPEN, readModelAnswers } from './fixtures/modelAnswers';
 const REFUSED = {
   array: 9,
   arrayProperties: 15,
-  'controls.inject': 615,
   derivedContainer: 44,
-  'options.terminal': 195,
+  'options.terminal': 196,
   union: 6,
 };
 
@@ -20,6 +19,12 @@ const REFUSED = {
 const DEFERRED = [
   FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA',
 ];
+/**
+ * Forms the tool of the model cannot answer. It gives a handler one number for an empty string and for no value, so its
+ * handler sees no change when a piece starts to keep the empty string in the output. The handler of the engine does.
+ */
+const BEYOND_THE_TOOL = ['handler-reads-conditional-omit-empty input 1 /z:'];
+const EXPECTED = [...BEYOND_THE_TOOL, ...DEFERRED];
 
 const { parts, names, judged } = divideForms(readModelAnswers());
 const refused: Record<string, number> = {};
@@ -42,7 +47,7 @@ it.each(parts)(
           ? `${answer.name} ${verdict.index ? input : 'load'}: ${verdict.error}`
           : `${answer.name} ${input} ${verdict.path}:`;
       const place = difference.split(' ', 4).join(' ');
-      (DEFERRED.includes(place) ? deferred : different).push(place);
+      (EXPECTED.includes(place) ? deferred : different).push(place);
     }
     expect(different).toEqual([]);
   },
@@ -52,7 +57,7 @@ it.each(parts)(
 it('judges every form once and refuses and defers only what is listed', () => {
   expect(judged).toEqual(names);
   expect({ deferred, refused }).toEqual({
-    deferred: DEFERRED,
+    deferred: EXPECTED,
     refused: REFUSED,
   });
 });

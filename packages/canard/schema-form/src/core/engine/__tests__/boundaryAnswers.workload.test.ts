@@ -11,38 +11,23 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
-  'feedback-review': {
-    'controls.inject': 72,
-  },
   'first-layout-audit': {
     'options.terminal': 40,
   },
-  'fold-review': {
-    'controls.inject': 5,
-  },
   'gate-audit': {
     union: 1,
-  },
-  'gated-shapes': {
-    'controls.inject': 400,
   },
   'gate-review': {
     addressedControl: 18,
     union: 6,
   },
-  'give-list': {
-    'controls.inject': 100,
-  },
-  'if-reading': {
-    'controls.inject': 188,
+  'handler-originals': {
+    array: 2,
   },
   'inferred-kind': {
     array: 160,
     arrayProperties: 60,
     union: 20,
-  },
-  'lifted-refusals': {
-    'controls.inject': 30,
   },
   'overlay-02': {
     array: 2,
@@ -54,7 +39,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'position-laws': {
     array: 6,
-    'controls.inject': 1,
     'options.terminal': 16,
   },
   'position-ownership': {
@@ -71,28 +55,21 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'recursive-reads': {
     array: 2,
   },
-  'returning-rows': {
-    'controls.inject': 38,
-  },
   'review-shared-ref': {
     array: 69,
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
-  'review-judge': {
-    'controls.inject': 24,
-  },
-  'row-law': {
-    'controls.inject': 167,
-  },
   'shared-02': {
-    array: 106,
-    'controls.inject': 12,
-    derivedContainer: 75,
+    array: 109,
+    derivedContainer: 78,
     derivedItemRoot: 288,
-    virtualGroup: 64,
+    virtualGroup: 67,
   },
-  'shared-ref': { array: 1, virtualGroup: 1 },
+  'shared-ref': {
+    array: 1,
+    virtualGroup: 1,
+  },
   'snapshot-review': {
     array: 17,
   },

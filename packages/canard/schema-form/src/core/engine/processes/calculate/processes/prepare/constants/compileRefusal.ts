@@ -2,13 +2,10 @@
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
 /**
- * The reason the first compilation, which binds no condition, stops at one. It names no refused form: `compileGraph`
- * compiles a form with a condition again under the rules that bind it.
+ * The reason the first compilation, which binds no condition and no handler, stops at one. It names no refused form:
+ * `compileGraph` compiles a form with either again under the rules that bind it.
  */
-export const REFUSAL_UNBOUND_CONDITION = 'unboundCondition';
-
-/** Compilation refusal name indicating `controls.inject` handlers are unsupported in the current compilation mode. */
-export const REFUSAL_CONTROLS_INJECT = 'controls.inject';
+export const REFUSAL_UNBOUND_RULE = 'unboundRule';
 
 /** Compilation refusal name indicating recursive `$ref` edges are unsupported in the current compilation mode. */
 export const REFUSAL_RECURSIVE_REFERENCE = 'ref';

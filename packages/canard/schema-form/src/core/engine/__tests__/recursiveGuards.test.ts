@@ -11,7 +11,6 @@ import { CELL } from '../processes/calculate/structures/graph/constants/occurren
 import * as structure from '../processes/calculate/processes/settle/wave/utils/structure/settleFlips';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readModelAnswers } from './fixtures/modelAnswers';
-import { openAnswerForm } from './fixtures/openAnswerForm';
 
 const ref = { $ref: '#/$defs/N' };
 const number = { type: 'number' };
@@ -26,13 +25,25 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-it('admits a condition reading through a recursive shell and still refuses a handler with it', () => {
+it('admits a condition reading through a recursive shell, alone and with a handler', () => {
   const shell = cases.find(({ name }) => name === 'recursive-admission/shell')!;
   expect(judgeModelAnswer(shell)).toEqual({ kind: 'same' });
-  expect(openAnswerForm({
-    ...shell,
-    inject: { '/properties/v': [{ write: { '/rows/v': 1 } }] },
-  })).toBe('controls.inject');
+  const last = shell.reads.at(-1)!;
+  const output = last.output as { rows: object };
+  expect(
+    judgeModelAnswer({
+      ...shell,
+      inject: { '#/properties/v': [{ write: { '/rows/v': 1 } }] },
+      steps: [...shell.steps, { set: ['v', 7] }],
+      reads: [
+        ...shell.reads,
+        {
+          own: { ...last.own, '/v': 7, '/rows/v': 1 },
+          output: { ...output, v: 7, rows: { ...output.rows, v: 1 } },
+        },
+      ],
+    }),
+  ).toEqual({ kind: 'same' });
 });
 
 it('uses an inherited decision above a list for every recursive fragment', () => {

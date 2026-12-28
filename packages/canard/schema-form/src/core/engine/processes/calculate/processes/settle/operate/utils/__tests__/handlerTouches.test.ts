@@ -1,6 +1,5 @@
 import { expect, it } from 'vitest';
 
-import { openJointForm } from '../../../../../__tests__/fixtures/openJointForm';
 import type { SettledOutcome } from '../../../../../structures/contract/types/operationOutcome';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 import { NUMBER, mount, run } from './fixtures/drawnInputs';
@@ -68,8 +67,7 @@ it.each([
 it('names a key and a row that only a piece without effect gives a field', () => {
   const inject = (value: unknown) =>
     value === 1 ? { '/o/x': 5, '/l/0': 5 } : undefined;
-  const form = openJointForm(() =>
-    mount(
+  const form = mount(
       compileForm({
         type: 'object',
         properties: {
@@ -88,8 +86,7 @@ it('names a key and a row that only a piece without effect gives a field', () =>
         ],
       } as Parameters<typeof compileForm>[0]),
       { o: { k: 1 }, l: [1] },
-    ),
-  );
+    );
   const { touches } = run(form, {
     kind: 'write',
     target: { segments: ['go'] },

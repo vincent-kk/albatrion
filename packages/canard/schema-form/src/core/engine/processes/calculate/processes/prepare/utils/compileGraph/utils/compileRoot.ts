@@ -9,7 +9,6 @@ import type {
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import {
-  REFUSAL_CONTROLS_INJECT,
   REFUSAL_VIRTUAL_GROUP,
 } from '../../../constants/compileRefusal';
 import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
@@ -93,11 +92,8 @@ export function compileRoot(
   }
   finalize(root.graph);
   root.graph.contractGates = directGates;
-  if (
-    admission?.hasInjection &&
-    !bindInjectionDeclarations(root.graph, facts, input)
-  )
-    return REFUSAL_CONTROLS_INJECT;
+  if (admission?.hasInjection)
+    bindInjectionDeclarations(root.graph, facts, input);
   const limits = root.compilation.sourceLimits;
   if (limits && (limits.hasContainerDefault || limits.hasKeyRead || limits.hasCombinedFlags)) {
     if (limits.hasMixedRows) return SCHEMA_TYPE_ARRAY;

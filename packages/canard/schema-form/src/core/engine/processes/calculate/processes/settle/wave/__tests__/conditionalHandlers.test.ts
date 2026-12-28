@@ -3,7 +3,6 @@ import { expect, it, vi } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../__tests__/fixtures/openJointForm';
 
 const number = { type: 'number' };
 const text = { type: 'string' };
@@ -13,13 +12,10 @@ const whileOn = (on: number, piece: object) => ({
   ...piece,
 });
 const open = (schema: object, defaultValue: object) =>
-  openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  nodeFromJSONSchema({
         jsonSchema: { type: 'object', ...schema } as any,
         defaultValue,
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
 /** Two pieces that give the rows of `/l` another type each. */
 const switchedRows = (items: object) => ({
   properties: { on: number, l: { type: 'array', items } },

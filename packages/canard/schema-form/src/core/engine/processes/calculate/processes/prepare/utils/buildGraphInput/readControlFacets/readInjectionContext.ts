@@ -8,14 +8,16 @@ import { copyInjectionMetadata } from './copyInjectionMetadata';
 /**
  * Compose the eight public callback channels from the form the wave started with.
  * @param site - Schema facts and paths of the firing occurrence and parent.
+ * @param schemaPath - The declaration that holds the handler. It applies while the handler runs, which the first declaration of
+ * the field need not.
  * @returns The private callback context, or the original site for engines that supply only schema facts.
  */
-export function readInjectionContext(site: CallbackSite) {
+export function readInjectionContext(site: CallbackSite, schemaPath: string) {
   const view = site.injectionView;
   if (!view) return site;
   const context = {
     dataPath: site.path,
-    schemaPath: site.self.edge.shape.schemaPath,
+    schemaPath,
     jsonSchema: copySchema(site.self),
     parentValue: undefined,
     parentJSONSchema: undefined,

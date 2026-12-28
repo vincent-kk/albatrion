@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
-import { openJointForm } from '../../../../__tests__/fixtures/openJointForm';
 
 const number = { type: 'number' };
 const object = (properties: object, more?: object) => ({
@@ -111,13 +110,10 @@ it.each<Case>([
   ],
 ])('drops %s', (_, fields, form, initial, write, output) => {
   const inject = (value: unknown) => (value === 1 ? write : undefined);
-  const root = openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  const root = nodeFromJSONSchema({
         jsonSchema: object({ go: { ...number, controls: { inject } }, ...fields }, form) as any,
         defaultValue: initial,
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
   root.find('/go')!.setValue(1);
   expect(root.outputValue).toEqual({ go: 1, ...output });
 });
@@ -185,9 +181,7 @@ it.each([
         inject: (value: unknown) => (value === 1 ? writes[name] : undefined),
       },
     });
-    const root = openJointForm(
-      () =>
-        nodeFromJSONSchema({
+    const root = nodeFromJSONSchema({
           jsonSchema: object({
             on: trigger('on'),
             m: number,
@@ -199,8 +193,7 @@ it.each([
             ),
           }) as any,
           defaultValue: { on: 0, b: { a: 2 } },
-        }) as unknown as FieldNode,
-    );
+        }) as unknown as FieldNode;
     root.setValue(input);
     expect(root.outputValue).toEqual(output);
   },
@@ -211,9 +204,7 @@ it('a rule gives no name of a piece that ended to a row that returns with its li
   const inject = (value: unknown) =>
     value === 1 ? { '/b': { l: [{ z: 1 }] } } : undefined;
   const row = object({ p: number });
-  const root = openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  const root = nodeFromJSONSchema({
         jsonSchema: object({
           on: { ...number, controls: { inject } },
           k: number,
@@ -225,8 +216,7 @@ it('a rule gives no name of a piece that ended to a row that returns with its li
           ),
         }) as any,
         defaultValue: { on: 1, k: 1, b: { l: [{ p: 1, r: 0 }] } },
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
   expect(root.outputValue).toEqual({
     on: 1,
     k: 1,
@@ -244,16 +234,13 @@ it('a rule gives no name of a piece that ended to a row that returns with its li
 /** The output is the answer of the Lean model. */
 it('a rule gives its value to a row that a piece had declared before', () => {
   const inject = (value: unknown) => (value === 1 ? { '/l': [5, 6] } : undefined);
-  const root = openJointForm(
-    () =>
-      nodeFromJSONSchema({
+  const root = nodeFromJSONSchema({
         jsonSchema: object(
           { on: number, go: { ...number, controls: { inject } }, l: list() },
           piece('/on === 1', { l: { items: number } }),
         ) as any,
         defaultValue: { on: 1, l: [4] },
-      }) as unknown as FieldNode,
-  );
+      }) as unknown as FieldNode;
   root.find('/on')!.setValue(0);
   root.find('/go')!.setValue(1);
   expect(root.outputValue).toEqual({ on: 0, go: 1, l: [5, 6] });

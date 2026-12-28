@@ -79,7 +79,7 @@ export function readControlFacets(
       inject: {
         schemaPath: getControlPath(schemaPath, 'inject'),
         handle: (value: unknown, site: CallbackSite) =>
-          inject(value, readInjectionContext(site)),
+          inject(value, readInjectionContext(site, schemaPath)),
       },
     }),
   };
