@@ -1,7 +1,7 @@
 import type { State } from '../../../../../../structures/state/types/state';
 import { trimsOutput } from '../../../../../../structures/state/utils/readings/trimsOutput';
 import { readEnd } from '../../../../utils/outputs/readEnd';
-import { readEndBefore } from '../../../../utils/outputs/readEndBefore';
+import { readShownEnd } from '../../../../utils/outputs/readShownEnd';
 import { publishUnseen } from '../publishUnseen';
 import { queueHandlersBelow } from './observeEnd/queueHandlersBelow';
 
@@ -17,23 +17,17 @@ export function observeEnd(
   list: number,
   read: Map<number, boolean>,
 ): void {
-  if (!trimsOutput(state, list)) return;
-  publishUnseen(state, list, read);
   const { ends } = state.injections!;
-  const seen = ends.get(list);
-  // The commit alone edits its copy, so that still holds what the list showed before the input.
-  const before =
-    seen?.before ??
-    readEndBefore(state, list, {
-      twin: state.twin[list],
-      places: undefined,
-      end: undefined,
-    });
-  const last = readEnd(state, list, state.solved[list]);
-  ends.set(list, { before, last });
-  const former = seen?.last ?? before;
+  const isTrimmed = trimsOutput(state, list);
+  const seen =
+    ends.get(list) ?? (isTrimmed ? readShownEnd(state, list) : undefined);
+  // Every row shows, as it did.
+  if (!seen) return;
+  publishUnseen(state, list, read);
+  const last = isTrimmed ? readEnd(state, list, state.solved[list]) : Infinity;
+  ends.set(list, { before: seen.before, last });
   const items = state.items[list]!;
-  const end = Math.min(Math.max(former, last), items.length);
-  for (let index = Math.min(former, last); index < end; index++)
+  const end = Math.min(Math.max(seen.last, last), items.length);
+  for (let index = Math.min(seen.last, last); index < end; index++)
     queueHandlersBelow(state, items[index]);
 }

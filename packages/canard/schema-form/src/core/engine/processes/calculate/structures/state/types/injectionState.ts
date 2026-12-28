@@ -47,9 +47,9 @@ export interface InjectionWrite {
 
 /** How many rows a list shows that leaves out the empty ones at its end. */
 export interface ShownEnd {
-  /** Before the input. The commit asks for the same number. */
-  readonly before: number;
-  /** When the handlers looked last. */
+  /** Before the input. The commit asks for the same number. Undefined where the list showed every row then. */
+  readonly before: number | undefined;
+  /** When the handlers looked last; infinite for a list that shows every row. */
   readonly last: number;
 }
 
@@ -64,7 +64,9 @@ export interface InjectionState {
   readonly unseen: Map<number, Set<number>> | undefined;
   /** The lists among them that can hide a handler behind the end they leave out. */
   readonly trimmedLists: WorkList;
-  /** Where such a list ended, once the handlers looked in this input. */
+  /**
+   * Where such a list ended, once the handlers looked in this input or the list started or stopped leaving its end out.
+   */
   readonly ends: Map<number, ShownEnd>;
   /** Arrays whose membership an automatic write changed. */
   readonly arrays: Set<number>;

@@ -22,7 +22,7 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
   for (const [graph, fields] of facts) {
     for (let local = 0; local < fields.length; local++) {
       const handlers = orderReferenceSettings(
-        fields[local].selections.filter(({ inject }) => inject),
+        listDeclarations(graph, local, fields).filter(({ inject }) => inject),
         ({ referencePriority }) => referencePriority,
       );
       if (!handlers.length) continue;
@@ -61,4 +61,9 @@ export function bindInjectionDeclarations(root: Graph, facts: ReadonlyMap<Graph,
     markInjectionReach(root, facts.keys());
   }
   return attachments.length !== 0;
+}
+
+/** Every declaration of a field, those of another type or of a piece that does not apply included. */
+function listDeclarations(graph: Graph, local: number, fields: readonly FieldFacts[]): readonly ContributionInput[] {
+  return graph.selections?.get(local)?.contributions.map(({ input }) => input) ?? fields[local].selections;
 }

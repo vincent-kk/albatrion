@@ -2,7 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { divideLoaded } from './divideLoaded';
 import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
 import { holdEntry } from './holdEntry';
-import { holdOwnRow } from './holdOwnRow';
+import { holdOwnRow } from '../../../utils/install/holdOwnRow';
 import { joinProposal } from './joinProposal';
 import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';

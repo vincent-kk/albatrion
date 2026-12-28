@@ -25,7 +25,11 @@ export function proposeWave(
   { derived, injected }: WaveRequests,
 ): void {
   const root = createNode('field', 0);
-  const proposal: Proposal = { root, copies: new WeakSet() };
+  const proposal: Proposal = {
+    root,
+    copies: new WeakSet(),
+    fresh: new WeakSet(),
+  };
   for (const [id, value] of derived)
     foldWrite(state, proposal, readTypedPath(state, id).map(String), value);
   const folded: InjectionWrite[] = [];
@@ -38,7 +42,7 @@ export function proposeWave(
   const touched: Touches = new Map(
     listEffective(folded).map((write) => [write, undefined]),
   );
-  installProposal(state, root, touched);
+  installProposal(state, root, { touched, fresh: proposal.fresh });
   const { applied } = state.injections!;
   const before = applied.length;
   for (const [{ path, below, owner }, count] of touched)

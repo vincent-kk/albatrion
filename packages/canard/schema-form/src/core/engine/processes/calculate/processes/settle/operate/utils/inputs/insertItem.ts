@@ -64,7 +64,7 @@ export function insertItem(
   if (!Array.isArray(state.stored[state.slot[array]])) {
     createContainers(state, array);
     setStored(state, state.slot[array], []);
-    if (state.selectionAt[array]) installAlternateLayouts(state, array, []);
+    if (state.selectionAt[array]) installAlternateLayouts(state, array, [], 'input');
   }
   list.splice(index, 0, id);
   notifyItems(state, array, index, count + 1);
