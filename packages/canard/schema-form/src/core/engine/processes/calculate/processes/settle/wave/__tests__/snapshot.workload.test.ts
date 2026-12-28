@@ -117,6 +117,15 @@ const DEFERRED: Readonly<Record<string, readonly string[]>> = {
   'recursive-positions/anchor-2-remove-true': ['/d reads /v 1 -> '],
 };
 
+it('names only forms a table holds as deferred', () => {
+  const names = TABLES.flatMap(([, answers]) =>
+    answers.map(({ name }) => String(name)),
+  );
+  expect(Object.keys(DEFERRED).filter((name) => !names.includes(name))).toEqual(
+    [],
+  );
+});
+
 describe.each(TABLES)('the %s forms', (_, answers) => {
   const { parts, names, judged } = divideForms(answers);
 
