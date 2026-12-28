@@ -65,9 +65,9 @@
 
 결정의 ‘파동’과 ‘동등성과 읽기’대로 모든 규칙이 파동 시작 시점의 공개값을 읽습니다. 같은 수명의 동등한 값은 참조를 유지하고 이전에 건넨 값은 변하지 않습니다.
 
-`publishOutput`은 대기한 컨테이너를 `buildOutput`으로 만들어 비교합니다. `readRootProjection`은 조상을 `patchProjection`으로 복사하거나 재조립합니다. `commit`은 `listRebuilds`로 자식을 모아 `rebuildOutputs`에서 `refreshTwin`·`patchTwin`으로 내부 사본을 고칩니다. `ALGORITHMS.md`대로 세 곳에서 이 사본과 변경 목록을 함께 씁니다. `builtAt`과 `childOccurrences`는 입력 안의 파동도 구별하고 실패 시 `discardInput`에서 복구합니다.
+컨테이너마다 엔진의 사본 하나를 두고, 규칙의 파동, 처리기의 관측과 커밋이 모두 `repairOutput`으로 바뀐 자식의 자리만 고칩니다. 달라졌으면 사본과 함께 새 출력(`solved`)을 냅니다. 규칙과 처리기는 이 출력 하나를 함께 읽습니다. 커밋은 입력 전체의 변화로 다시 고쳐 게시합니다. 실패한 입력이 고친 사본은 `discardInput`이 버리고, 다음 커밋이 전체로 만듭니다. 방법을 고른 까닭과 횟수는 [고칠 알고리즘](ALGORITHMS.md#컨테이너의-값을-만들기)에 있습니다.
 
-같은 주소의 여러 좌표 중 보이는 자식으로만 키를 놓고 행 위치는 `slot`에서 읽습니다. `observeHandlers`는 대기자와 가림을 확인할 변경이 모두 없으면 돌아갑니다. 끝자리 자르기가 읽기를 바꾸면 `markProjectionInterval`이 대기자를 찾습니다. 실행 판정에 값이 필요한 이때 루트 복사를 어디까지 늦출지는 미정입니다.
+같은 주소의 여러 좌표 중 보이는 자식으로만 키를 놓고 행 위치는 `slot`에서 읽습니다. 규칙이 읽지 않는 컨테이너의 변화는 조상까지 적어 두었다가(`noteUnseen`), 견줄 처리기가 있는 파동에서만 게시합니다. 끝을 자르는 배열은 끝이 움직여 다른 행의 처리기를 깨울 수 있으므로 먼저 게시합니다(`observeEnd`).
 
 거부를 유지합니다. 연속 파동과 실패 후 재시도에서 참조, 키 순서, 미선언 키와 빈자리를 확인합니다. 넓은 객체의 자식 하나를 바꾸고 식의 전체 읽기와 처리기 실행 여부에 따른 조립과 복사를 셉니다. 05도 이 변경 목록을 씁니다.
 
@@ -140,7 +140,7 @@
 | `contractGates` | `bindCoordinates` → `bindEquations`는 조건 평가기를 고릅니다. `createCalculator`는 자식 변경·비활성 기록을, `allocateState`는 읽기 후보를 만듭니다. `settleBaseline`은 뒤집힘을 보관합니다. `readTarget`은 숨은 배열 편집, `setMembers`는 원본 변경 추적, `installContext`는 변경 표시, `orderGateReports`는 충돌 목록이 없을 때 여러 보고의 정렬을 바꿉니다. 결과가 같다고 단정할 수 없습니다. `evaluateGuard`·`setSelectedFailure`의 실패 기록과 `collectChanged`의 후보 교체는 조건·선택이 없을 때만 생략해도 됩니다. |
 | `hasSourceDependentLayout` | `bindSourceRoutes`가 기록합니다. `createCalculator`, `settleBaseline`, `reliveGroup`은 수명 기록을 바꿉니다. 고정 경로에서는 생략할 수 있습니다. |
 | `hasRecursiveLayout` | `compilePropertyRegion`·`compileItemTemplate`이 기록합니다. `refuseExcessDepth`와 `recordFlip` 안 `isTooDeep`의 한도, `orderByLayout` 안 `readLayoutKey`의 순서, `buildReading`과 `readRequired`의 필수 여부가 결과에 닿습니다. `beginOperation`은 주입 없이도 영역 기록을 만들고 `notifyItems`는 외부 독자를 깨우며 `markInjectionReach`는 도달 범위를 반복 전파합니다. 주입도 재귀도 없을 때 이 일은 생략합니다. `isOutputRead`는 `produced`인 곳에서 실제 독자 검사를 생략해 더 계산합니다. 구독을 옮긴 뒤 이 예외를 없앱니다. |
-| `hasContainerDefaults`, `hasContainerInjections`, `hasMaskedInjections` | 각각 `bindCoordinates`, `bindInjectionDeclarations`, `markInjectionReach`가 기록합니다. `readEntryDefault`의 부모 기본값 탐색, `markChanged`의 조상 처리기 탐색, `observeHandlers`와 `readRootProjection`의 가려진 위치 검사만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
+| `hasContainerDefaults`, `hasContainerInjections`, `injectionReach` | 각각 `bindCoordinates`, `bindInjectionDeclarations`, `markInjectionReach`가 기록합니다. `readEntryDefault`의 부모 기본값 탐색, `markChanged`의 조상 처리기 탐색, `noteUnseen`이 적는, 끝이 처리기를 가릴 수 있는 배열의 확인만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
 | `injectionFacts` | `beginOperation`에서 주입과 재귀가 모두 없으면 기록 생성을 생략합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. `state.injections`가 있을 때만 `publishGroups`가 통지하고 `diffInjectionLifetimes`와 `readLiveChildren`이 영역 변경을 봅니다. |
 
 `compileItemTemplate`·`compileUndeclaredTail`은 `directGates`와 공용 `compilation`을 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다.

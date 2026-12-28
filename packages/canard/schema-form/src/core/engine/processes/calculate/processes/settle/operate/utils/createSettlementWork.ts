@@ -19,6 +19,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     ended: new Set(),
     flagQueue: new OccurrenceList(),
     publishQueue: new OccurrenceList(),
+    changedPlaces: new Map(),
     cellQueue: new OccurrenceList(),
     newlyRead: new OccurrenceList(),
     layoutQueue: new OccurrenceList(),

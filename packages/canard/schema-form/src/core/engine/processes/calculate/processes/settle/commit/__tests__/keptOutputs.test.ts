@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { type ArrayNode, isArrayNode } from '@/schema-form/core/surface';
+import {
+  type ArrayNode,
+  SetValueOption,
+  isArrayNode,
+} from '@/schema-form/core/surface';
 
 /** An output that stays the same in value is the same object, for the field and in the output around it. */
 const number = { type: 'number' } as const;
@@ -234,4 +238,116 @@ it('keeps the output of a row that takes its default again in a list a condition
   expect(before).toEqual({ p: 0 });
   root.find('/l')?.setValue([2, {}]);
   expect(root.find('/l/0')?.outputValue).toBe(before);
+});
+
+it('keeps the output of a list whose rows lose their fields and stay as they were', () => {
+  const root = mount(
+    {
+      type: 'object',
+      properties: { on: number, l: { type: 'array' } },
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: { l: { items: entries } },
+        },
+      ],
+    },
+    { on: 1, l: [{ a: 1 }] },
+  );
+  const before = root.find('/l')?.outputValue;
+  root.setValue({ on: 2, l: [{ a: 1 }] });
+  expect(root.find('/l/0')).toBeNull();
+  expect(root.find('/l')?.outputValue).toBe(before);
+  expect(readKey(root, 'l')).toBe(before);
+});
+
+it('shows an object again that left in the input before, with the value it had', () => {
+  const root = mount(
+    {
+      type: 'object',
+      properties: {
+        on: number,
+        o: { ...entries, controls: { active: '/on === 1' } },
+      },
+    },
+    { on: 1, o: { a: 1 } },
+  );
+  root.find('/on')?.setValue(0);
+  expect(root.outputValue).toEqual({ on: 0 });
+  root.find('/on')?.setValue(1);
+  expect(root.find('/o')?.outputValue).toEqual({ a: 1 });
+  expect(root.outputValue).toEqual({ on: 1, o: { a: 1 } });
+});
+
+it('keeps an output that stays the same in the input after one that did not settle', () => {
+  const circle = (other: string) => ({
+    ...number,
+    controls: { derived: `/go === 1 ? ${other} + 1 : 0` },
+  });
+  const root = mount(
+    {
+      type: 'object',
+      properties: {
+        go: number,
+        x: circle('/y'),
+        y: circle('/x'),
+        o: {
+          type: 'object',
+          properties: { a: number, s: { type: 'string' } },
+        },
+        whole: {
+          ...number,
+          controls: { derived: '(/o) === undefined ? 0 : 1' },
+        },
+      },
+    },
+    { go: 0, x: 0, y: 0, o: { a: 1, s: '' } },
+  );
+  const before = root.find('/o')?.outputValue;
+  expect(() => root.setValue({ go: 1, x: 0, y: 0, o: { a: 2 } })).toThrow();
+  expect(root.find('/o')?.outputValue).toBe(before);
+  root.find('/o/s')?.setValue(undefined);
+  expect(root.find('/o')?.outputValue).toBe(before);
+  expect(readKey(root, 'o')).toBe(before);
+});
+
+/** `value` follows the input a wave later and ends as it began. The condition of `see` reads the object at every wave. */
+const returning = (derived: string, more: object = {}) => ({
+  type: 'object',
+  properties: {
+    drive: number,
+    mode: { ...number, controls: { derived: '/drive' } },
+    box: {
+      type: 'object',
+      properties: {
+        value: { ...number, controls: { derived } },
+        s: { type: 'string' },
+      },
+    },
+    see: { ...number, controls: { active: '/box !== undefined' } },
+  },
+  ...more,
+});
+it.each<[string, object]>([
+  ['that is patched on the way', returning('/drive * 0')],
+  [
+    'that is patched, then built anew for a setting of a field in it',
+    returning('/mode * 0', {
+      allOf: [
+        {
+          controls: { active: '/mode === 1' },
+          properties: {
+            box: { properties: { s: { options: { omitEmpty: false } } } },
+          },
+        },
+      ],
+    }),
+  ],
+])('keeps the output of an object %s and ends as it began', (_, schema) => {
+  const root = mount(schema, { drive: 0, mode: 0, box: { value: 0 } });
+  const before = root.find('/box')?.outputValue;
+  root.setValue({ drive: 1, box: { value: 1 } }, SetValueOption.Merge);
+  expect(root.outputValue).toEqual({ drive: 1, mode: 1, box: { value: 0 } });
+  expect(root.find('/box')?.outputValue).toBe(before);
+  expect(readKey(root, 'box')).toBe(before);
 });

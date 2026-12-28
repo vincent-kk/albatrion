@@ -1,5 +1,4 @@
 import type { EngineState } from '../../../../structures/state/types/engineState';
-import type { State } from '../../../../structures/state/types/state';
 import { noteStaleOccurrence } from '../../utils/snapshot/noteStaleOccurrence';
 import { advanceSnapshot } from '../../utils/snapshot/advanceSnapshot';
 import { rollback } from '../../utils/journal/rollback';
@@ -28,7 +27,8 @@ export function discardInput(
   engineState.context = context;
   state.loadData = mounted.loadData;
   if (!hasBegun) return;
-  dropRebuilds(state);
+  // Before the columns are cut. The next commit builds a container without its own copy in full.
+  for (const id of state.formerOutputs.keys()) state.twin[id] = null;
   rollback(state, mounted.length);
   state.liveCount = mounted.liveCount;
   state.pending.clear();
@@ -39,11 +39,4 @@ export function discardInput(
   for (const id of state.work.coveredEntries.keys())
     noteStaleOccurrence(state, id, 'every');
   advanceSnapshot(state);
-}
-
-/** Give up the outputs a commit was rebuilding. The next commit builds a container without a twin in full. */
-function dropRebuilds(state: State): void {
-  state.builtAt.forEach((operation, id) => {
-    if (operation === state.operation) state.twin[id] = null;
-  });
 }

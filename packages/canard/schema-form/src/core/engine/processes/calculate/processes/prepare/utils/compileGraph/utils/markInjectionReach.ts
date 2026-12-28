@@ -9,7 +9,6 @@ import { mayTrim } from '../../mayTrim';
 export function markInjectionReach(root: Graph, graphs: Iterable<Graph>): void {
   const layout = [...graphs].reverse();
   if (!layout.some(hasTrimmedList)) return;
-  root.hasMaskedInjections = true;
   let grew: boolean;
   do {
     grew = false;
