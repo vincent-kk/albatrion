@@ -1,0 +1,122 @@
+import { describe, expect, it } from 'vitest';
+
+import type { OperationInput } from '../../../../structures/contract/types/calculator';
+import { compileForm } from '../../operate/utils/__tests__/fixtures/createEngineState';
+import { mount, NUMBER, run } from '../../operate/utils/__tests__/fixtures/drawnInputs';
+
+/**
+ * Failures come in the order the declarations are written, as if every use of a shared definition were written out at its
+ * place. The expected orders below are read off the schemas by hand.
+ */
+type Json = Record<string, unknown>;
+const object = (properties: Json, more: Json = {}): Json => ({
+  type: 'object',
+  properties,
+  ...more,
+});
+const list = (items: Json): Json => ({ type: 'array', items });
+const use = (name: string): Json => ({ $ref: '#/$defs/' + name });
+
+/** A control that throws while `go` is 1, or while its own field is. */
+const THROWING: Record<string, Json> = {
+  'a formula': { derived: '#/go === 1 ? JSON.parse("{") : 0' },
+  'a presentation rule': { visible: '#/go === 1 ? JSON.parse("{") : true' },
+  'a condition': { active: '#/go === 1 ? JSON.parse("{") : true' },
+  'a handler': {
+    inject: (value: unknown) => {
+      if (value === 1) throw new Error('inject');
+    },
+  },
+};
+
+/** Put the definitions in the place of their uses, a recursive one as deep as the value goes. */
+function writeOut(schema: unknown, definitions: Json, depth = 2): unknown {
+  if (Array.isArray(schema))
+    return schema.map((item) => writeOut(item, definitions, depth));
+  if (typeof schema !== 'object' || schema === null) return schema;
+  const { $ref, ...rest } = schema as Json;
+  if (typeof $ref === 'string')
+    return depth === 0
+      ? { type: 'object' }
+      : {
+          ...(writeOut(definitions[$ref.split('/').at(-1)!], definitions, depth - 1) as Json),
+          ...rest,
+        };
+  return Object.fromEntries(
+    Object.entries(rest).map(([key, value]) => [key, writeOut(value, definitions, depth)]),
+  );
+}
+
+/** The same value with every number 0. */
+const clear = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(clear)
+    : typeof value === 'object'
+      ? Object.fromEntries(Object.entries(value!).map(([key, member]) => [key, clear(member)]))
+      : typeof value === 'number'
+        ? 0
+        : value;
+
+/**
+ * Open a form with every number 0, let its rules throw, and list where they did.
+ * @param schema - The form.
+ * @param value - The value with every number 1.
+ * @param name - The field to write, which every expression reads; undefined to write the whole value, as a handler needs
+ *   that looks at the value of its own field.
+ */
+function listFailures(schema: Json, value: Json, name?: string): string[] {
+  const form = mount(compileForm(schema as Parameters<typeof compileForm>[0]), clear(value));
+  const outcome = run(form, {
+    kind: 'write',
+    origin: 'call',
+    mode: 'replace',
+    target: { segments: name === undefined ? [] : [name] },
+    value: name === undefined ? value : value[name],
+  } satisfies OperationInput);
+  if (outcome.kind !== 'settled') throw new Error(outcome.kind);
+  return outcome.reports.flatMap((report) => ('host' in report ? [report.host.path] : []));
+}
+
+describe.each(Object.entries(THROWING))('%s that throws', (_, controls) => {
+  const s = { ...NUMBER, controls };
+  const forms: Record<string, [properties: Json, definitions: Json, value: object, order: string[]]> = {
+    'two uses with a field between': [
+      { z: use('D'), m: s, a: use('D') },
+      { D: object({ s }) },
+      { z: { s: 1 }, m: 1, a: { s: 1 } },
+      ['/z/s', '/m', '/a/s'],
+    ],
+    'the rows of two lists with a field between': [
+      { z: list(use('D')), m: s, a: list(use('D')) },
+      { D: object({ s, t: s }) },
+      { z: [{ s: 1, t: 1 }, { s: 1, t: 1 }], m: 1, a: [{ s: 1, t: 1 }] },
+      ['/z/0/s', '/z/1/s', '/z/0/t', '/z/1/t', '/m', '/a/0/s', '/a/0/t'],
+    ],
+    'a definition used in another one that is used twice': [
+      { z: use('O'), m: s, a: use('O') },
+      { D: object({ s }), O: object({ k: use('D'), n: s, h: use('D') }) },
+      { z: { k: { s: 1 }, n: 1, h: { s: 1 } }, m: 1, a: { k: { s: 1 }, n: 1, h: { s: 1 } } },
+      ['/z/k/s', '/z/n', '/z/h/s', '/m', '/a/k/s', '/a/n', '/a/h/s'],
+    ],
+    'a recursive definition with a field behind the next level': [
+      { z: use('N'), m: s },
+      {
+        N: object({
+          more: { type: 'boolean' },
+          s,
+          next: { ...use('N'), controls: { active: '../more === true' } },
+          f: s,
+        }),
+      },
+      { z: { more: true, s: 1, next: { s: 1, f: 1 }, f: 1 }, m: 1 },
+      ['/z/s', '/z/next/s', '/z/next/f', '/z/f', '/m'],
+    ],
+  };
+  it.each(Object.entries(forms))('is reported in the written order: %s', (__, [properties, definitions, value, order]) => {
+    const schema = object({ go: NUMBER, ...properties });
+    const given = { go: 1, ...value };
+    const name = 'inject' in controls ? undefined : 'go';
+    expect(listFailures(writeOut(schema, definitions) as Json, given, name)).toEqual(order);
+    expect(listFailures({ ...schema, $defs: definitions }, given, name)).toEqual(order);
+  });
+});

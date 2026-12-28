@@ -1,5 +1,5 @@
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import type { TemplateUse } from './listTemplateUses';
+import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
 
 /** A named child has no tuple position. */
 const NO_POSITION = 0;

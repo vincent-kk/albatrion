@@ -1,4 +1,4 @@
-import type { EdgeInput, LayoutInput } from '../../../../../../structures/contract/types/graphInput';
+import type { EdgeInput, LayoutInput } from '../../../contract/types/graphInput';
 
 /**
  * Read the array layouts as candidates of each shared item or prefix address.

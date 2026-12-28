@@ -22,7 +22,7 @@ import {
   ENTERING_KIND_ARRIVAL,
   ENTERING_KIND_RELOAD,
 } from '../../constants/operationScope';
-import { appendOperationReports, collectChanged } from '../../collect';
+import { collectChanged, collectOperationReports } from '../../collect';
 import { admitSubtree } from '../../utils/lifetimes/admitSubtree';
 import { listSubtreeRefs } from '../../utils/lifetimes/listSubtreeRefs';
 import { orderByLayout } from '../../utils/lifetimes/orderByLayout';
@@ -128,7 +128,7 @@ export function runOperation(
   if (loadScope >= 0)
     for (const id of listSubtree(state, loadScope)) changed.add(id);
   markSourceAncestors(engineState, state, changed);
-  const reports = appendOperationReports(engineState, state, before);
+  const reports = collectOperationReports(engineState, state, before);
   appendInjectionTouches(state, target, touches);
   return {
     candidates: orderByLayout(state, inOrder, changed),

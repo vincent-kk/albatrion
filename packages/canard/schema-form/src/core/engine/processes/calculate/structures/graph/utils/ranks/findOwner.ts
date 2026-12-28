@@ -1,4 +1,4 @@
-import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
+import type { EdgeInput } from '../../../contract/types/graphInput';
 
 /**
  * Find the edge of an address whose children include another edge.

@@ -9,8 +9,8 @@ import { markInjectionReach } from './markInjectionReach';
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
-import { type RankScope, climbRank } from './bindInjectionDeclarations/climbRank';
+import { climbRank } from '../../../../../structures/graph/utils/ranks/climbRank';
+import { type CompiledRankScope, bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
 import { readUse } from './bindInjectionDeclarations/readUse';
 
@@ -29,7 +29,7 @@ export function bindInjectionDeclarations(
 ): void {
   const root = units[0].graph;
   const declarations = new Map<string, BudgetDeclaration>();
-  let scope: RankScope | undefined;
+  let scope: CompiledRankScope | undefined;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
       const handlers = orderReferenceSettings(
@@ -38,8 +38,8 @@ export function bindInjectionDeclarations(
       );
       if (!handlers.length) continue;
       if (graph.kind[local] !== LEAF) root.hasContainerInjections = true;
-      const { uses } = (scope ??= { facts, uses: listTemplateUses(units), input });
-      const from = readUse(uses, graph, local);
+      scope ??= createScope(units, facts, input);
+      const from = readUse(scope.uses, graph, local);
       const rules = handlers.map(({ edge, input: contribution }) => {
         const callback = contribution.inject!;
         const { schemaPath } = callback;
@@ -60,6 +60,22 @@ export function bindInjectionDeclarations(
       if (order) (graph.handlerOrder ??= new Map()).set(local, order);
     }
   markInjectionReach(facts.keys());
+}
+
+/** Gather what the ranks of the form are followed with. */
+function createScope(
+  units: readonly CompileUnit[],
+  facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
+  { placeRank, readRank }: Pick<GraphInput, 'placeRank' | 'readRank'>,
+): CompiledRankScope {
+  const uses = listTemplateUses(units);
+  return {
+    facts,
+    uses,
+    placeRank,
+    readRank,
+    readUse: ({ graph, local }) => readUse(uses, graph, local),
+  };
 }
 
 /**

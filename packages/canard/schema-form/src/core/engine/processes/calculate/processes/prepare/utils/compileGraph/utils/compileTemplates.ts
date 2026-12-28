@@ -3,7 +3,7 @@ import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
 import { compileUndeclaredTail } from './compileUndeclaredTail';
-import { readItemCandidates } from './compileTemplates/readItemCandidates';
+import { readItemCandidates } from '../../../../../structures/graph/utils/ranks/readItemCandidates';
 
 /**
  * Compile the item template and the tuple prefix templates of one array field: each is a unit of
@@ -20,6 +20,8 @@ export function compileTemplates(
   pending: PendingArray[],
 ): string | undefined {
   const [unit, id, edge, owners = [edge], isPropertyRegion] = entry;
+  if (owners.length > 1)
+    unit.drafts[id] = { ...unit.drafts[id], typeEdges: owners };
   if (isPropertyRegion)
     return compilePropertyRegion(unit, id, owners, units, pending);
   const layout = readItemCandidates(owners);

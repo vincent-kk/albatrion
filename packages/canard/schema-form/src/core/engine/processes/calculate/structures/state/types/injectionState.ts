@@ -79,9 +79,6 @@ export interface InjectionState {
             Report,
             { kind: 'failure' | 'injectTarget' | 'virtualValues' }
           >;
-          /** The rank of the handler from the root of the form. */
-          rank: readonly number[];
-          path: ReactionPath;
           /** The place of the failed entry in the return, before every entry for a handler that threw. */
           place: number;
         }

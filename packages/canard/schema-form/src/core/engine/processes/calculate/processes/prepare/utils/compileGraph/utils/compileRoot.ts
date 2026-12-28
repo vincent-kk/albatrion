@@ -95,7 +95,6 @@ export function compileRoot(
     fields: facts.get(root.graph)!,
     facts,
     sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
-    compareContributions: (left, right) =>
-      input.compareContributions(left, right),
+    ranks: input,
   };
 }

@@ -1,6 +1,16 @@
 import type { Graph } from '../../../../../../structures/graph/types/graph';
+import type { GraphInput } from '../../../../../../structures/contract/types/graphInput';
+import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
+import { type RankScope, climbRank } from '../../../../../../structures/graph/utils/ranks/climbRank';
 import type { PlacedUse } from './listTemplateUses';
-import { type RankScope, climbRank } from './climbRank';
+
+/** What the ranks of a compiled form are followed with. */
+export interface CompiledRankScope extends RankScope<TemplateUse> {
+  /** The places of every template. */
+  readonly uses: ReadonlyMap<Graph, readonly PlacedUse[]>;
+  /** Reads a rank in the coordinates of its template. */
+  readonly readRank: GraphInput['readRank'];
+}
 
 /**
  * Say for every place of a template whose ranks depend on it what the ranks at the root of the template become there. The
@@ -9,7 +19,7 @@ import { type RankScope, climbRank } from './climbRank';
  * @param root - The root graph; marked when there is such a template.
  * @param scope - The compiled form; its graphs gain the ranks.
  */
-export function bindPlacedRanks(root: Graph, scope: RankScope): void {
+export function bindPlacedRanks(root: Graph, scope: CompiledRankScope): void {
   for (const [template, uses] of scope.uses) {
     if (!template.isRankedByPlace) continue;
     root.hasPlacedRanks = true;
@@ -18,11 +28,11 @@ export function bindPlacedRanks(root: Graph, scope: RankScope): void {
 }
 
 /** Bind what the ranks become at one place. */
-function bindRanksAt(scope: RankScope, use: PlacedUse): void {
+function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
   const { graph, local, position, place } = use;
   const { candidates, chosenWays, sites, template } = place;
   const { conditions, pairs } = chosenWays!;
-  const { readRank } = scope.input;
+  const { readRank } = scope;
   const ways = sites.map((site, index) =>
     site.ways.map((way, at) => ({
       root: way.root,

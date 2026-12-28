@@ -1,7 +1,7 @@
-import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
-import type { FieldFacts } from '../../../../../../structures/graph/types/compiledGraph';
-import type { Graph } from '../../../../../../structures/graph/types/graph';
-import type { TemplateUse } from './listTemplateUses';
+import type { EdgeInput } from '../../../contract/types/graphInput';
+import type { FieldFacts } from '../../types/compiledGraph';
+import type { Graph } from '../../types/graph';
+import type { TemplateUse } from '../../types/templateUse';
 
 /**
  * Read every edge that can bring a declaration to an address.

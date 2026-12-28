@@ -1,16 +1,7 @@
 import type { Graph } from '../../../../../../structures/graph/types/graph';
+import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
-
-/** One place that repeats a template: an array, or a property that opens a recursive region. */
-export interface TemplateUse {
-  /** The graph of the array or the property. */
-  readonly graph: Graph;
-  /** Its coordinate there. */
-  readonly local: number;
-  /** The tuple position, or the number of positions for the repeated item; undefined for a region. */
-  readonly position?: number;
-}
 
 /** A use with what the compiled place knows about the template. */
 export interface PlacedUse extends TemplateUse {

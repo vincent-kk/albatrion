@@ -4,25 +4,33 @@ import {
   OPERATION_REPORT_FAILURE,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
-import type { Report } from '../../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import { orderByLayout } from '../../../utils/lifetimes/orderByLayout';
+import type { PlacedReport } from '../../../../../structures/state/types/operationReports';
 import { readFailureAddress } from './readFailureAddress';
 
 /**
- * Collect runtime failures of selected formula identities in field layout order.
+ * Collect runtime failures of selected formula identities.
  * @param engineState - The mounted state and its lifetime refs.
  * @returns Each formula failure still recorded at the boundary.
  */
-export function collectSelectedFailures(engineState: EngineState): Extract<Report, { kind: 'failure' }>[] {
-  const state = engineState.state;
-  if (!state?.selectedFailures?.size) return [];
-  const reports: Extract<Report, { kind: 'failure' }>[] = [];
-  const ordered = orderByLayout(state, [], new Set(state.selectedFailures.keys()));
-  for (const id of ordered) {
-    const host = readFailureAddress(engineState, state, id);
-    for (const [expression, cause] of state.selectedFailures.get(id)!)
-      reports.push({ kind: OPERATION_REPORT_FAILURE, subject: CONTROL_KEY.derived, host, schemaPath: expression.schemaPath, cause });
+export function collectSelectedFailures(
+  engineState: EngineState,
+): PlacedReport[] {
+  const { state } = engineState;
+  const placed: PlacedReport[] = [];
+  for (const [id, failures] of state?.selectedFailures ?? []) {
+    const host = readFailureAddress(engineState, state!, id);
+    for (const [{ schemaPath }, cause] of failures)
+      placed.push({
+        id,
+        report: {
+          kind: OPERATION_REPORT_FAILURE,
+          subject: CONTROL_KEY.derived,
+          host,
+          schemaPath,
+          cause,
+        },
+      });
   }
-  return reports;
+  return placed;
 }
