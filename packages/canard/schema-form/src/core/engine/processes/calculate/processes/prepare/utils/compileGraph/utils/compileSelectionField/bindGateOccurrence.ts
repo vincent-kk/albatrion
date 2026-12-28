@@ -13,7 +13,6 @@ import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
 import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import { addOccurrence } from '../addOccurrence';
 import { bindConditionReads } from './bindConditionReads';
-import { bindGuardSource } from './bindGuardSource';
 import { evaluateCondition } from './evaluateCondition';
 import { gateIdentity } from './gateIdentity';
 import { makeGateCoordinate } from './makeGateCoordinate';
@@ -31,14 +30,7 @@ export function bindGateOccurrence(
   const [owner, host] = located;
   const reads = bindConditionReads(owner, definition, host, context);
   if (typeof reads === 'string') return reads;
-  const rawTarget =
-    GUARD_CONDITION_KEY in definition.condition &&
-    definition.perTarget &&
-    owner === unit &&
-    reads.includes(field)
-      ? field
-      : -1;
-  const key = gateIdentity(definition, owner.graph.slot[host], rawTarget);
+  const key = gateIdentity(definition, owner.graph.slot[host]);
   const registry = (owner.boundGateIds ??= new Map());
   const held = registry.get(key);
   if (held !== undefined) return [owner, held];
@@ -60,27 +52,13 @@ export function bindGateOccurrence(
   );
   owner.graph.owner[at] = host;
   owner.graph.boundGates ??= new Map();
-  const storedHost = bindGuardSource(
-    owner,
-    definition,
-    host,
-    rawTarget,
-    reads,
-    at,
-  );
-  owner.graph.boundGates.set(at, {
-    input: definition,
-    host,
-    rawTarget,
-    prerequisites,
-    reads,
-    storedHost,
-  });
+  owner.graph.boundGates.set(at, { input: definition, host, prerequisites });
   const declaration = describeGateDeclaration(definition);
   (owner.graph.equationDeclarations ??= new Map()).set(at, () => declaration);
+  // The arguments stand first, because a validator finds its named values by position.
   const consumed = [
     ...new Set([
-      ...reads.filter((read) => read !== -1),
+      ...reads,
       ...prerequisites.map(({ occurrence }) => occurrence),
     ]),
   ];
@@ -91,15 +69,8 @@ export function bindGateOccurrence(
       places.map((place) => facts[place]),
     );
   owner.graph.reads[at] = consumed;
-  owner.holders.push(reads, consumed);
+  owner.holders.push(consumed);
   registry.set(key, at);
-  owner.graph.rawReaders ??= new Map();
-  if (rawTarget >= 0) {
-    const readers =
-      owner.graph.rawReaders.get(owner.graph.slot[rawTarget]) ?? [];
-    readers.push(at);
-    owner.graph.rawReaders.set(owner.graph.slot[rawTarget], readers);
-  }
   return [owner, at];
 }
 

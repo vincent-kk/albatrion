@@ -32,7 +32,7 @@ NODE_ENV=production SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate -
 
 ## 호출 수
 
-`yarn bench:growth`는 폼의 크기를 64에서 256으로 키우고, 입력 하나에 함수마다 가장 많이 실행된 구간의 횟수를 비교합니다. 정해진 수의 필드만 바꾸는 입력에서 크기를 따라 늘어나는 함수와, 불러오기나 행 옮기기에서 정렬(n log n)보다 빠르게 늘어나는 함수를 찾습니다. 이미 아는 것은 [growing-functions.tsv](../../tools/benchmarks/call-counts/growing-functions.tsv)에 있으며, 목록에 없는 함수가 나오거나 목록의 함수가 더 늘어나지 않으면 실패합니다. 엔진이 거부하는 모양도 거부 이름으로 목록에 있어 열리면 알려 줍니다.
+`yarn bench:growth`는 폼의 크기를 64에서 256으로 키우고, 입력 하나에 함수마다 가장 많이 실행된 구간의 횟수를 비교합니다. 정해진 수의 필드만 바꾸는 입력에서 크기를 따라 늘어나는 함수와, 불러오기나 행 옮기기에서 정렬(n log n)보다 빠르게 늘어나는 함수를 찾습니다. 이미 아는 것은 [growing-functions.tsv](../../tools/benchmarks/call-counts/growing-functions.tsv)에 있으며, 목록에 없는 함수가 나오거나 목록의 함수가 더 늘어나지 않으면 실패합니다. 목록은 늘어나는 양도 적습니다. 양은 필드나 행이 하나 늘 때 세는 입력 두 번에 더 실행되는 횟수이며, 적힌 양의 1.25배보다 커지거나 그만큼 작아지면 실패하고 고칠 줄을 출력합니다. 한 번 보던 행을 두 번 보거나 두 번 보던 행을 세 번 보면 이 폭을 넘고, 행의 수와 관계없는 호출은 양에 들지 않습니다. 일부러 줄였으면 목록의 숫자를 낮춥니다. `--sizes`로 크기를 바꾸면 이름만 비교합니다. 엔진이 거부하는 모양도 거부 이름으로 목록에 있어 열리면 알려 줍니다.
 
 다음 경우에만 `yarn bench:growth --sizes 256,1024`나 [경과 시간](#elapsed-time)으로 더 크게 잽니다.
 
@@ -46,7 +46,7 @@ NODE_ENV=production SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate -
 
 ## 경과 시간
 
-다른 작업 없이 현재 커밋과 재구축 전 고정 태그의 엔진 번들을 비교합니다. 작업 중에는 `yarn workspace @canard/schema-form bench:speed:focus --cell leaf-write=256`을 실행합니다. 같은 명령의 스크립트 이름을 `bench:speed:standard` 또는 `bench:speed:full`로 바꾸면 64·256·1,024 또는 64·256·1,024·4,096 너비를 검사합니다. 정식 실행에는 Work 2 근거를 `--evidence <file>`로 넘깁니다. 같은 실행 코드의 이전 커밋에서 검증했다면 그 커밋을 `--evidence-commit <commit>`으로 적습니다. 후보·기준은 커밋에서 아카이브해 외부 캐시에서 빌드합니다.
+다른 작업 없이 현재 커밋과 재구축 전 고정 태그의 엔진 번들을 비교합니다. 작업 중에는 `yarn workspace @canard/schema-form bench:speed:focus --cell leaf-write=256`을 실행합니다. 같은 명령의 스크립트 이름을 `bench:speed:standard` 또는 `bench:speed:full`로 바꾸면 64·256·1,024 또는 64·256·1,024·4,096 너비를 검사합니다. 정식 실행에는 그 커밋의 값을 검증한 결과 파일을 `--evidence <file>`로 넘깁니다. 파일에 커밋의 해시 전체가 적혀 있어야 합니다. 같은 실행 코드의 이전 커밋에서 검증했다면 그 커밋을 `--evidence-commit <commit>`으로 적습니다. 후보·기준은 커밋에서 아카이브해 외부 캐시에서 빌드합니다.
 
 각 실행은 패키지의 Git 무시 경로인 `benchmarks/.results/speed/`에 원본 JSON과 요약 TSV를 나란히 씁니다. 원본 위치는 `--output <file>` 또는 `--output-directory <dir>`로 지정할 수 있습니다. 정식 실행의 TSV는 `agents-workflow/steps/<step>/records/speed-summaries/<date>-<commit>-<mode>.tsv`에도 저장되며 이 사본을 버전 관리에 남깁니다. 마지막 출력 줄에서 경로들을 확인합니다.
 

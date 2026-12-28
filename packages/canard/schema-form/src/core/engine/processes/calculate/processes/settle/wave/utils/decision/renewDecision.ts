@@ -21,7 +21,7 @@ export function renewDecision(
   const local = state.local[id];
   const facts = graph.readConsumed![local](form, id, graph, local);
   const last = state.key[id];
-  if (last && tuplesAgree(facts, last, Object.is)) return undefined;
+  if (last && tuplesAgree(state.work, facts, last, Object.is)) return undefined;
   const result = keepPending(
     state,
     id,

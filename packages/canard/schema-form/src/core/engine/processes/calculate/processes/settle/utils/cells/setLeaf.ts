@@ -1,7 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { readView } from '../../../../structures/state/utils/readings/readView';
 import { journalWrite } from '../journal/journalWrite';
-import { enqueueReaders } from '../queue/enqueueReaders';
 import { listChanged } from './listChanged';
 import { markChanged } from './markChanged';
 
@@ -31,5 +30,4 @@ export function setLeaf(state: State, id: number, value: unknown) {
     return;
   }
   markChanged(state, id);
-  enqueueReaders(state, id);
 }

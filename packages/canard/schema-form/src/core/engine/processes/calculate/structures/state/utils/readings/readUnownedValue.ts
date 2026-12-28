@@ -21,7 +21,7 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   const steps: (string | number)[] = [];
   let at = id;
   let up = state.parent[at];
-  while (up >= 0 && !state.live[up] && !state.ownRows[state.slot[at]]) {
+  while (up >= 0 && !state.live[up]) {
     if (findLiveTwin(state, up) >= 0) return undefined;
     steps.push(readStep(state, up, at));
     at = up;
@@ -29,11 +29,12 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   }
   if (up < 0 || !state.live[up] || excludesContainer(state, up))
     return undefined;
-  // A row that is not the array's own waits for its layout step, or its own `active` hides it.
+  // A row without a value of the array waits for its layout step, or its own `active` hides it.
   if (state.kind[up] === ARRAY)
-    return state.ownRows[state.slot[at]]
-      ? steps.reduceRight<unknown>(readMember, state.stored[state.slot[at]])
-      : undefined;
+    return steps.reduceRight<unknown>(
+      readMember,
+      state.ownRows[state.slot[at]],
+    );
   if (state.kind[up] !== OBJECT) return undefined;
   const key = state.template[at].key[state.local[at]];
   const record = state.stored[state.slot[up]];

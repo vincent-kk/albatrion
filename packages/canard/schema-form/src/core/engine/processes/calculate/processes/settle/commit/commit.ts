@@ -1,5 +1,6 @@
 import { EMPTY_LIST } from '../../../structures/state/constants/empty';
 import type { State } from '../../../structures/state/types/state';
+import { advanceSnapshot } from '../utils/snapshot/advanceSnapshot';
 import { freeRetired } from './utils/freeRetired';
 import { listChangedLeaves } from './utils/listChangedLeaves';
 import { listRebuilds } from './utils/listRebuilds';
@@ -17,6 +18,8 @@ import { settleBaseline } from './utils/settleBaseline';
  */
 export function commit(state: State) {
   state.lastNotify = state.changed.length ? publishChanges(state) : EMPTY_LIST;
+  // What the commit writes is no change a condition has to see.
+  advanceSnapshot(state);
   settleBaseline(state);
   freeRetired(state);
 }

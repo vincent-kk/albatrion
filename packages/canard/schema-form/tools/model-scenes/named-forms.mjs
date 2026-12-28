@@ -102,6 +102,13 @@ const first = { m: 1, v: 1, w: 0 };
 const second = { m: 3, v: 3, w: 7 };
 const rowA = ['rows', 0, 'a'];
 
+const condition = (active, properties = {}) => ({
+  type: 'object',
+  properties: { ...properties, shown: { ...number, default: 7, controls: { active } } },
+});
+const rows = { type: 'array', items: number };
+const lookup = { o: { type: 'object', properties: fields('a', 'b') }, k: { type: 'string' } };
+
 export const NAMED_FORMS = [
   // The keys of a value go with the value.
   {
@@ -1325,5 +1332,516 @@ export const NAMED_FORMS = [
     }),
     initial: { on: 2, d: 3 },
     steps: [{ merge: { on: 1, d: [{ l: [5] }] } }],
+  },
+  {
+    name: 'length-equals',
+    schema: condition('(../rows).length === 1', { rows }),
+    initial: { rows: [1] },
+    steps: [{ push: ['rows', 2] }],
+  },
+  {
+    name: 'length-differs-unless-the-read-throws',
+    schema: condition('(../rows).length !== 1', { rows }),
+    initial: { rows: [1] },
+    steps: [{ push: ['rows', 2] }, { delete: ['rows'] }],
+  },
+  {
+    name: 'length-exceeds',
+    schema: condition('(../rows).length > 1', { rows }),
+    initial: { rows: [1, 2] },
+    steps: [{ remove: ['rows', 0] }],
+  },
+  {
+    name: 'text-includes',
+    schema: condition("(../name).includes('x')", { name: { type: 'string' } }),
+    initial: { name: 'box' },
+    steps: [{ set: ['name', 'bag'] }, { delete: ['name'] }],
+  },
+  {
+    name: 'lookup-equals',
+    schema: condition('(../o)[../k] === 1', lookup),
+    initial: { o: { a: 1, b: 2 }, k: 'a' },
+    steps: [{ set: ['k', 'b'] }],
+  },
+  {
+    name: 'lookup-differs-unless-the-read-throws',
+    schema: condition('(../o)[../k] !== 1', lookup),
+    initial: { o: { a: 1 }, k: 'a' },
+    steps: [{ set: ['k', 'b'] }, { delete: ['o'] }],
+  },
+  {
+    name: 'context-equals',
+    schema: condition('(@).on === true'),
+    context: { on: true },
+    initial: {},
+    steps: [{ context: { on: false } }, { context: { on: true } }],
+  },
+  {
+    name: 'context-differs',
+    schema: condition('(@).on !== false'),
+    context: { on: false },
+    initial: {},
+    steps: [{ context: { on: true } }, { overwrite: {} }, { context: { on: false } }],
+  },
+  {
+    name: 'both-conditions-hold',
+    schema: condition('(@).on === true && (../rows).length > 1', { rows }),
+    context: { on: true },
+    initial: { rows: [1] },
+    steps: [{ push: ['rows', 2] }, { context: { on: false } }],
+  },
+  {
+    name: 'row-under-a-conflict-shows-again',
+    schema: {
+      type: 'object',
+      properties: fields('m', 'n'),
+      allOf: [
+        {
+          controls: { active: '/n !== 1' },
+          properties: {
+            s: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: fields('x'),
+                allOf: [{ controls: { active: './x !== 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+        {
+          controls: { active: '/m !== 1' },
+          properties: { s: { type: 'object', properties: fields('x') } },
+        },
+      ],
+    },
+    initial: { s: [{ x: 1, v: 7 }] },
+    steps: [{ set: ['m', 1] }],
+  },
+  {
+    name: 'rows-written-as-their-list-conflicts',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 2' }, properties: fields('p') }],
+    },
+    initial: { on: 1, p: [{}] },
+    steps: [{ merge: { on: 2, p: [{ v: 9 }] } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'rows-written-as-null-alone-stays-common',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: ['array', 'null'],
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 2' }, properties: { p: { type: ['number', 'null'] } } }],
+    },
+    initial: { on: 1, p: [{}] },
+    steps: [{ merge: { on: 2, p: [{ v: 9 }] } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'list-written-as-its-object-conflicts',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: 'object',
+          properties: {
+            d: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {},
+                allOf: [{ controls: { active: '/on === 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 2' }, properties: fields('p') }],
+    },
+    initial: { on: 1, p: { d: [{}] } },
+    steps: [{ merge: { on: 2, p: { d: [{ v: 9 }] } } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'object-overwritten-as-its-list-hides',
+    schema: {
+      type: 'object',
+      properties: {
+        c: {
+          type: 'object',
+          properties: {
+            k: number,
+            q: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: fields('m'),
+                allOf: [{ controls: { active: './m === 1' }, properties: fields('v') }],
+              },
+              controls: { active: '../k === 1' },
+            },
+          },
+        },
+      },
+    },
+    initial: { c: { k: 1, q: [{ m: 1, v: 5 }] } },
+    steps: [{ overwrite: { c: { k: 0, q: [{ m: 1, v: 8, x: 2 }] } } }, { set: [['c', 'k'], 1] }],
+  },
+  {
+    name: 'object-merged-as-its-list-leaves',
+    schema: {
+      type: 'object',
+      properties: {
+        c: {
+          type: 'object',
+          properties: fields('k'),
+          allOf: [
+            {
+              controls: { active: './k === 1' },
+              properties: {
+                q: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: fields('m'),
+                    allOf: [{ controls: { active: './m === 1' }, properties: fields('v') }],
+                  },
+                },
+              },
+            },
+          ],
+        },
+      },
+    },
+    initial: { c: { k: 1, q: [{ m: 1, v: 5 }] } },
+    steps: [{ merge: { c: { k: 0, q: [{ m: 1, v: 8, x: 2 }] } } }, { set: [['c', 'k'], 1] }],
+  },
+  {
+    name: 'rows-written-as-only-their-declaration-leaves',
+    schema: {
+      type: 'object',
+      properties: { l: { type: 'array' } },
+      allOf: [
+        {
+          controls: { active: '/on !== 1' },
+          properties: { l: { type: 'array', items: { type: 'object', properties: fields('h') } } },
+        },
+      ],
+    },
+    initial: {},
+    steps: [{ overwrite: { on: 1, l: [{ h: 5, x: 1 }, null, {}, null] } }],
+  },
+  {
+    name: 'list-in-a-rewritten-row-hides-until-a-default',
+    schema: {
+      type: 'object',
+      properties: {
+        r: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              k: { ...number, default: 1 },
+              l: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  allOf: [{ controls: { active: '/on !== 1' }, properties: { l: { type: 'array' } } }],
+                },
+                controls: { active: '../k === 1' },
+              },
+            },
+          },
+        },
+      },
+    },
+    initial: {},
+    steps: [{ set: ['r', [{ l: [{}] }]] }, { merge: { r: [{ l: [{ l: [{}] }] }] } }],
+  },
+  {
+    name: 'rows-added-as-their-list-leaves',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            d: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: fields('t'),
+                allOf: [{ controls: { active: './t === 1' }, properties: fields('v') }],
+              },
+            },
+          },
+        },
+      ],
+    },
+    initial: { on: 1, d: [{ t: 1 }] },
+    steps: [
+      {
+        merge: {
+          on: 2,
+          d: [
+            { t: 1, v: 1 },
+            { t: 1, v: 2 },
+            { t: 2, v: 3 },
+          ],
+        },
+      },
+      { merge: { on: 1 } },
+    ],
+  },
+  {
+    name: 'undeclared-rows-written-as-their-object-leaves',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on === 1' }, properties: { p: { type: 'object', properties: fields('c') } } },
+        { controls: { active: '/on === 2' }, properties: { p: { type: 'array' } } },
+      ],
+    },
+    initial: { on: 1, p: { c: 1 } },
+    steps: [{ merge: { on: 3, p: [{ v: 8 }] } }, { set: ['on', 2] }],
+  },
+  {
+    name: 'object-written-over-null-as-it-leaves',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        { controls: { active: '/on === 2' }, properties: { p: { type: ['string', 'null'] } } },
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            p: {
+              type: ['object', 'null'],
+              properties: {},
+              allOf: [{ controls: { active: '/on === 1' }, properties: fields('w') }],
+            },
+          },
+        },
+      ],
+    },
+    initial: { on: 1, p: null },
+    steps: [{ merge: { on: 3, p: { w: 7 } } }, { set: ['on', 1] }],
+  },
+  {
+    name: 'rows-wait-for-a-list-that-was-hidden',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        d: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+          },
+          controls: { active: '/on === 1' },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 1' }, properties: { y: { ...number, default: 1 } } }],
+    },
+    initial: { on: 0, d: [3] },
+    steps: [{ set: ['on', 1] }],
+  },
+  {
+    name: 'hidden-row-appears-with-its-fields',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        d: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+            controls: { active: '/on === 1' },
+          },
+        },
+      },
+      allOf: [{ controls: { active: '/on === 1' }, properties: { y: { ...number, default: 1 } } }],
+    },
+    initial: { on: 0, d: [3] },
+    steps: [{ set: ['on', 1] }],
+  },
+  {
+    name: 'object-that-kept-a-number-while-hidden',
+    schema: {
+      type: 'object',
+      properties: {
+        on: number,
+        p: {
+          type: 'object',
+          allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+          controls: { active: '/on === 1' },
+        },
+        y: { ...number, default: 1, controls: { active: '/on === 1' } },
+      },
+    },
+    initial: { on: 0, p: 3 },
+    steps: [{ set: ['on', 1] }],
+  },
+  {
+    name: 'object-in-place-of-a-shown-number',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            p: {
+              type: 'object',
+              allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+            },
+            y: { ...number, default: 1 },
+          },
+        },
+        { controls: { active: '/on === 2' }, properties: fields('p') },
+      ],
+    },
+    initial: { on: 2, p: 3 },
+    steps: [{ set: ['on', 1] }],
+  },
+  {
+    name: 'object-row-given-a-number',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            r: {
+              type: 'array',
+              items: {
+                type: 'object',
+                allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+              },
+            },
+            y: { ...number, default: 1 },
+          },
+        },
+      ],
+    },
+    initial: {},
+    steps: [{ merge: { on: 1, r: [3] } }],
+  },
+  {
+    name: 'nested-object-given-a-number-before-it-was-declared',
+    schema: {
+      type: 'object',
+      properties: fields('on'),
+      allOf: [
+        {
+          controls: { active: '/on === 1' },
+          properties: {
+            p: {
+              type: 'object',
+              properties: {
+                q: {
+                  type: 'object',
+                  allOf: [{ controls: { active: '/y !== 1' }, properties: { g: { ...number, default: 8 } } }],
+                },
+              },
+            },
+            y: { ...number, default: 1 },
+          },
+        },
+      ],
+    },
+    initial: { on: 0, p: { q: 3 } },
+    steps: [{ set: ['on', 1] }],
+  },
+  {
+    name: 'rows-beyond-what-the-input-wrote',
+    schema: {
+      type: 'object',
+      properties: {
+        dial: number,
+        pulse: { ...number, default: 1, controls: { active: '../dial === 1' } },
+        pouch: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [
+              { controls: { active: '/other !== 2' }, properties: { rest: { ...number, default: 17 } } },
+            ],
+          },
+          controls: { active: '/pulse === 1' },
+        },
+      },
+      allOf: [{ controls: { active: '/pulse === 1' }, properties: { other: { ...number, default: 2 } } }],
+    },
+    initial: { dial: 0, pouch: [3, 3] },
+    steps: [{ merge: { dial: 1, pouch: [{}] } }],
+  },
+  {
+    name: 'rows-of-a-list-that-had-no-type-in-common',
+    schema: {
+      type: 'object',
+      properties: {
+        dial: number,
+        pouch: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {},
+            allOf: [{ controls: { active: '/other !== 3' }, properties: { fee: { ...number, default: 7 } } }],
+          },
+        },
+      },
+      allOf: [
+        { controls: { active: '/dial === 1' }, properties: { other: { ...number, default: 3 } } },
+        { controls: { active: '/dial !== 1' }, properties: fields('pouch') },
+      ],
+    },
+    initial: { dial: 0, pouch: [4] },
+    steps: [{ set: ['dial', 1] }],
+  },
+  {
+    name: 'condition-reads-below-a-field-only-null-fits',
+    schema: {
+      type: 'object',
+      properties: { n: number, q: { ...number, controls: { active: '../s/x === 1' } } },
+      allOf: [
+        { controls: { active: '/n !== 1' }, properties: { s: { type: ['string', 'null'] } } },
+        {
+          controls: { active: '/n !== 1' },
+          properties: { s: { type: ['object', 'null'], properties: fields('x') } },
+        },
+      ],
+    },
+    initial: { s: { x: 1 }, q: 9 },
+    steps: [],
   },
 ];

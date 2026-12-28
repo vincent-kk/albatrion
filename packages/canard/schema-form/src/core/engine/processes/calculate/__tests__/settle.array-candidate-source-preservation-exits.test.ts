@@ -11,10 +11,10 @@ import {
 import { createCandidateSourceRecord } from './fixtures/createCandidateSourceRecord';
 import { getDispatchNode } from './fixtures/getDispatchNode';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
-import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 it.each(['destination', 'nested', 'direct-control'] as const)(
-  'discards the prior kind when the %s array exits during its move settlement',
+  'keeps the source of the prior kind while the %s array leaves and returns',
   (scene) => {
     const gate =
       scene === 'nested'
@@ -59,19 +59,20 @@ it.each(['destination', 'nested', 'direct-control'] as const)(
         list: { type: 'array', prefixItems: [item, item] },
       },
     };
-    runOnStepReference(schema, () => {
+    runOnWaveReference(schema, () => {
       const { root } = createDispatchTree(schema);
       dispatchMount(root, { kind: 'string', list: [initial] });
-      const expected =
+      // The field is there under both kinds, so the number gets no default and does not read the kept text.
+      const unread =
         scene === 'direct-control'
-          ? [37]
+          ? [undefined]
           : scene === 'nested'
-            ? { values: [{ v: 37 }] }
-            : [{ v: 37 }];
+            ? { values: [{}] }
+            : [{}];
       const kind = getDispatchNode(root, 'kind');
       const list = getDispatchNode(root, 'list');
       dispatchSetValue(kind, 'number');
-      expect(list.__outputValue__).toEqual([expected]);
+      expect(list.__outputValue__).toEqual([unread]);
       dispatchSetValue(kind, 'string');
       dispatchInsert(list, 0, scene === 'nested' ? {} : []);
       const suffix =
@@ -80,20 +81,14 @@ it.each(['destination', 'nested', 'direct-control'] as const)(
           : scene === 'nested'
             ? '/values/0/v'
             : '/0/v';
-      const pathAtExit = '/list/1' + suffix;
-      expect(
-        readRetainedSlotSource(root, pathAtExit, 'number'),
-      ).toBeUndefined();
-      expect(readRetainedSlotSource(root, pathAtExit, 'string')).toBe(
-        scene === 'direct-control' ? null : undefined,
-      );
+      expect(readRetainedSlotSource(root, '/list/1' + suffix)).toBe('live');
 
       dispatchRemove(list, 0);
       dispatchSetValue(kind, 'number');
-      expect(list.__outputValue__).toEqual([expected]);
+      expect(list.__outputValue__).toEqual([unread]);
       dispatchSetValue(kind, 'string');
       const names = suffix.slice(1).split('/');
-      expect(getDispatchNode(list, '0', ...names).__value__).toBeUndefined();
+      expect(getDispatchNode(list, '0', ...names).__value__).toBe('live');
     });
   },
 );

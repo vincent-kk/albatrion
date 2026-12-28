@@ -29,8 +29,8 @@ describe('node creation and dispatch regressions', () => {
       status: 'degraded',
       cause: 'budget',
       exceededBudget: 'wave',
-      // The limit of 1,024 waves, and one more for each of the two conditions the cycle changes.
-      iterations: 1026,
+      // The limit of 1,024 waves, and one more for the condition the cycle changes.
+      iterations: 1025,
       commit: expect.any(Number),
     });
   };

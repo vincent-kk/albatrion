@@ -44,7 +44,7 @@ function replay(expanded: boolean, progress: string) {
 
 it('typing gate reload agrees with the reference', () => {
   const form = structureForms(1).find(
-    ({ name }) => name === 'typing-gate-reads-its-own-source',
+    ({ name }) => name === 'typing-gate-holds-for-its-own-reading',
   )!;
   const result = summarizeProbe([form]);
   expect(result.operations).toBe(3);

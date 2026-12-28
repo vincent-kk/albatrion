@@ -1,3 +1,4 @@
+import { SNAPSHOT_COLUMNS } from '../../../../structures/state/constants/snapshotColumns';
 import type { State } from '../../../../structures/state/types/state';
 import { OCCURRENCE_COLUMNS } from '../../../../structures/state/types/occurrenceTable';
 import { clearJournal } from './clearJournal';
@@ -16,6 +17,10 @@ export function rollback(state: State, length: number) {
   clearJournal(state);
   for (const name of OCCURRENCE_COLUMNS) {
     const column: unknown[] = state[name];
+    if (column.length > length) column.length = length;
+  }
+  for (const name of SNAPSHOT_COLUMNS) {
+    const column: unknown[] = state.snapshot[name];
     if (column.length > length) column.length = length;
   }
 }

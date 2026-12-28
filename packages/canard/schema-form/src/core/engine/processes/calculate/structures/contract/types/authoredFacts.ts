@@ -2,7 +2,7 @@
  * The blueprint behind the calculator's input, read when a result returns to the blueprint's terms.
  * The calculation never reads these members itself; `core/__tests__/dependencyDirection.test.ts` checks it. The
  * functions it is handed read the blueprint on its behalf: `GraphInput.compareContributions`, the injection handler,
- * `EdgeInput.layout`, `ShapeInput.storedLayout` and `MountServices.guard`.
+ * `EdgeInput.layout` and `MountServices.guard`.
  * @module
  */
 import type {

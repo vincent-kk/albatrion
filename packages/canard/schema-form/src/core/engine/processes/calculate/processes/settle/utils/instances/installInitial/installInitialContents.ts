@@ -32,7 +32,7 @@ export function installInitialContents(
   if (kind === ARRAY) {
     installInitialItems(state, id, value, originals, install);
     if (state.selectionAt[id] && Array.isArray(value))
-      state.work.loaded.push(id);
+      state.work.loaded.add(id);
     return;
   }
   // A non-object at an object field is rejected and admits the same children as an absent source.
@@ -50,5 +50,5 @@ export function installInitialContents(
       template.selections?.get(child)?.initial.selections.length === 0;
   }
   if (isConditional || (record && state.selectionAt[id]))
-    state.work.loaded.push(id);
+    state.work.loaded.add(id);
 }

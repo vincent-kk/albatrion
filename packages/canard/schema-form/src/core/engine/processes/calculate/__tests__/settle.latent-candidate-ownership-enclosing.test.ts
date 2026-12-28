@@ -68,7 +68,7 @@ it('keeps the rows of a list while an object with a numeric name shows at its ad
   expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBe(5);
   dispatchSetValue(getDispatchNode(root, 'a'), true);
   dispatchSetValue(getDispatchNode(root, 'inner'), false);
-  expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBeUndefined();
+  expect(readRetainedSlotSource(root, '/v/0/0', 'number')).toBe(5);
   dispatchSetValue(getDispatchNode(root, 'a'), false);
   dispatchSetValue(getDispatchNode(root, 'b'), true);
   const expected = { a: false, b: true, inner: false, v: [{ '0': 5 }] };

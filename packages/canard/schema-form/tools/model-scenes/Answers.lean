@@ -1,6 +1,6 @@
 -- Compiled driver for the Lean model: reads one form per line and prints what
--- the model answers after every input. `answers.mjs` builds and runs it.
--- It only connects JSON to the model. Every rule comes from `models/`.
+-- the model answers after every input. `model-worker.mjs` builds and runs it for generation and shrinking.
+-- This adapter binds JSON, conversions, expressions, member access, handlers and context. Settlement belongs to models/.
 import Checks.Blueprint.Contract.Scenario
 import Checks.Blueprint.Contract.Services
 
@@ -10,6 +10,12 @@ open Wave.StepWave.Tree (Addr Raw)
 
 namespace Answers
 local instance : DecidableEq Step := Schema.eqStep
+
+/-- JSON keys must not alias array positions or inherited JavaScript properties. -/
+def inherited (key : String) : Bool :=
+  ["constructor","__proto__","toString","toLocaleString","valueOf","hasOwnProperty",
+   "isPrototypeOf","propertyIsEnumerable","__defineGetter__","__defineSetter__",
+   "__lookupGetter__","__lookupSetter__"].contains key
 
 /-! ## Reading a document. Property order matters to a form, so objects keep it. -/
 section
@@ -33,12 +39,14 @@ def value : Nat → Parser Data
       | '{' => Data.obj <$> members '}' (do
           let _ ← pchar '"'
           let name ← Json.Parser.str
+          if name.toNat?.isSome || inherited name || name == "~" then fail "unsupported property name"
           ws
           let _ ← pchar ':'
           ws
           return (name,← value n))
       | '[' => Data.arr <$> members ']' (value n)
       | _ => match ← Json.Parser.anyCore 1 with
+        | .str "~" => fail "reserved vacancy marker"
         | .str s => pure (.str s)
         | .bool b => pure (.bool b)
         | .null => pure .null
@@ -52,7 +60,7 @@ def value : Nat → Parser Data
 def parse (s : String) : Except String Data := Parser.run (ws *> value (s.length + 1) <* eof) s
 end
 
-/-! ## Host bindings: `<path>`, `<path> + n`, `<path> * n`, `<path> === literal`, `<path> !== literal` -/
+/-! ## Host bindings for paths, arithmetic and conditions. -/
 
 /-- Split `../a/0` into the steps up from the use site and the address below them; none for a path from the root. -/
 def locate (s : String) : Option Nat × Addr :=
@@ -61,17 +69,11 @@ def locate (s : String) : Option Nat × Addr :=
   let down := (parts.filter fun x => x ≠ "." && x ≠ "..").map step
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
+/-- Above the root the model reads nothing. The product stops at the root (see OPEN-QUESTIONS.md). -/
 def resolve (s : String) (p : Addr) : Option Addr :=
   match locate s with
   | (none,q) => some q
   | (some n,q) => Reference.relative n q p
-
-def literal (s : String) : Option (Raw Nat) :=
-  if s == "undefined" then some none
-  else if s == "null" then some (some .null)
-  else match s.toNat? with
-    | some n => some (some (.number n))
-    | none => if s.startsWith "'" && s.endsWith "'" then some (some (.string ((s.drop 1).dropEnd 1).toString)) else none
 
 def same : Raw Nat → Raw Nat → Bool
   | none,none | some .null,some .null => true
@@ -80,16 +82,191 @@ def same : Raw Nat → Raw Nat → Bool
   | some (.boolean a),some (.boolean b) => a == b
   | _,_ => false
 
-def gate (s : String) : Option Gate := do
-  let (path,lit,wanted) ← match s.splitOn " === " with
-    | [p,l] => some (p,l,true)
-    | _ => match s.splitOn " !== " with
-      | [p,l] => some (p,l,false)
-      | _ => none
-  let l ← literal lit
-  return fun r p => match resolve path p with
-    | some q => same (read? r q).join l == wanted
-    | none => false
+/-- The undeclared root binding is visible only to the context operand. -/
+def contextKey := "$modelContext"
+
+/-- JavaScript counts UTF-16 code units. -/
+def textLength (s : String) : Nat :=
+  s.foldl (fun n c => n + if c.toNat > 65535 then 2 else 1) 0
+
+/-- A fragment shares its owner's use site. A row can have any index, so climb through its template. -/
+def ownerPath : Addr → Addr
+  | .key "properties" :: .key name :: tail => .key name :: ownerPath tail
+  | .key "items" :: tail => .index 0 :: ownerPath tail
+  | .key "prefixItems" :: .index i :: tail => .index i :: ownerPath tail
+  | _ :: tail => ownerPath tail
+  | [] => []
+
+/-- A gate returns Bool, so unsupported receivers must fail at binding, before a wave can read them as false. -/
+def declaredType (line : Data) (site : Addr) (path : String) : Option String := do
+  let schema ← line.get "schema"
+  let address ← resolve path (ownerPath site)
+  let field ← address.foldlM (fun parent step => do
+    match step with
+    | .key name => (← parent.get "properties").get name
+    | .index i =>
+      if let some (.arr entries) := parent.get "prefixItems" then
+        if let some entry := entries[i]? then return entry
+      parent.get "items") schema
+  let some (.str kind) := field.get "type" | none
+  return kind
+
+/-- Reject prototype and index spellings supplied to a string key, including through scalar conversion. -/
+def unsafeKey (line : Data) (path : String) : Bool :=
+  let key := (path.splitOn "/").getLast?.getD ""
+  let invalid := fun value => match value with
+    | Data.str name => inherited name || name.toNat?.isSome
+    | .num _ => true
+    | _ => false
+  (line.index []).any fun (address,data) =>
+    match data with
+    | .arr [target,value] =>
+      let last := match target with | .arr parts => parts.getLast? | other => some other
+      last.any (fun name => match name with | .str s => s == key && invalid value | _ => false)
+    | _ =>
+      match address.reverse with
+      | .key "default" :: .key "controls" :: .key field :: _ | .key "default" :: .key field :: _ =>
+        field == key && invalid data
+      | .key field :: _ => field == key && invalid data
+      | _ => false
+
+/-- Only a missing property is undefined. A missing receiver throws even for inequality. -/
+def lookupKey (base key : Raw Nat) : Option (Raw Nat) := do
+  let some (.object fields) := base | none
+  match key with
+  | some (.string name) => return fields.read name
+  | none => return fields.read "undefined"
+  | _ => none
+
+/-- Names that a string, number, boolean or array answers in JavaScript although no data holds them. -/
+def builtin (key : String) : Bool :=
+  ["anchor","at","big","blink","bold","charAt","charCodeAt","codePointAt","concat","copyWithin","endsWith",
+   "entries","every","fill","filter","find","findIndex","findLast","findLastIndex","fixed","flat","flatMap",
+   "fontcolor","fontsize","forEach","includes","indexOf","isWellFormed","italics","join","keys","lastIndexOf",
+   "length","link","localeCompare","map","match","matchAll","normalize","padEnd","padStart","pop","push",
+   "reduce","reduceRight","repeat","replace","replaceAll","reverse","search","shift","slice","small","some",
+   "sort","splice","split","startsWith","strike","sub","substr","substring","sup","toExponential","toFixed",
+   "toLocaleLowerCase","toLocaleUpperCase","toLowerCase","toPrecision","toReversed","toSorted","toSpliced",
+   "toUpperCase","toWellFormed","trim","trimEnd","trimLeft","trimRight","trimStart","unshift","values","with"].contains key
+
+/-- Reading a property of a missing value or null throws. Only an object holds a property that `builtin` does not name. -/
+def readProperty (name : String) : Raw Nat → Option (Raw Nat)
+  | none | some .null => none
+  | some (.object fields) => some (fields.read name)
+  | some _ => some none
+
+/-- The result of `typeof`: null, objects and arrays are all "object". -/
+def typeName : Raw Nat → String
+  | none => "undefined"
+  | some (.string _) => "string"
+  | some (.number _) => "number"
+  | some (.boolean _) => "boolean"
+  | some _ => "object"
+
+def readOperand (path : String) (root : Raw Nat) (site : Addr) : Raw Nat :=
+  (resolve path site).bind (fun address => (read? root address).join)
+
+section
+open Std.Internal.Parsec Std.Internal.Parsec.String
+
+def quoted : Parser String :=
+  pchar '\'' *> manyChars (satisfy fun c => c != '\'' && c != '\\' && c != '\n' && c != '\r') <* pchar '\''
+
+def natural : Parser Nat := do
+  let digits ← many1Chars (satisfy Char.isDigit)
+  let some n := digits.toNat? | fail "expected a natural number"
+  if toString n != digits then fail "leading zero"
+  return n
+
+def literal : Parser (Raw Nat) :=
+  (skipString "undefined" *> pure none) <|> (skipString "null" *> pure (some .null)) <|>
+  (skipString "true" *> pure (some (.boolean true))) <|> (skipString "false" *> pure (some (.boolean false))) <|>
+  ((fun s => some (Value.string (Number := Nat) s)) <$> quoted) <|> ((fun n => some (Value.number n)) <$> natural)
+
+/-- Parse only pointer operands. In particular an unrecognized call cannot become a missing key. -/
+def operand : Parser String := do
+  let origin ← pstring "/" <|> attempt (pstring "./") <|> (do
+    let up ← many1 (attempt (pstring "../"))
+    pure (String.join up.toList))
+  let segment := many1Chars (satisfy fun c => c.isAlphanum || c == '_' || c == '-')
+  let first ← segment
+  let rest ← many (pchar '/' *> segment)
+  let parts := first :: rest.toList
+  if parts.any (fun name => inherited name || (name.toNat?.any fun n => toString n != name)) then
+    fail "unsupported path segment"
+  return origin ++ "/".intercalate parts
+
+def identifier : Parser String := do
+  let first ← satisfy fun c => c.isAlpha || c == '_' || c == '$'
+  let rest ← manyChars (satisfy fun c => c.isAlphanum || c == '_' || c == '$')
+  let name := String.singleton first ++ rest
+  if inherited name then fail "inherited property name"
+  return name
+
+def equality : Parser Bool :=
+  (attempt (skipString " === ") *> pure true) <|> (skipString " !== " *> pure false)
+
+def comparison (read : Raw Nat → Addr → Option (Raw Nat)) : Parser Gate := do
+  let wanted ← equality
+  let expected ← literal
+  return fun root site => (read root site).any fun actual => same actual expected == wanted
+
+def condition (line : Data) (site : Addr) : Parser Gate := do
+  if (← attempt (skipString "(@)." *> pure true) <|> (skipString "@." *> pure true) <|> pure false) then
+    let name ← identifier
+    return ← comparison fun root _ => some (read? root [.key contextKey,.key name]).join
+  if (← attempt (skipString "typeof " *> pure true) <|> pure false) then
+    let path ← operand
+    let wanted ← equality
+    let name ← quoted
+    unless ["undefined","object","string","number","boolean"].contains name do fail "unknown typeof result"
+    return fun root atSite => (typeName (readOperand path root atSite) == name) == wanted
+  if (← peek!) == '(' then
+    skip
+    let path ← operand
+    let kind := declaredType line site path
+    let base := readOperand path
+    skipString ")"
+    if (← peek!) == '[' then
+      skip
+      let key ← operand
+      skipString "]"
+      unless kind == some "object" && declaredType line site key == some "string" do
+        fail "expected object and string key"
+      if unsafeKey line key then fail "unsupported dynamic key"
+      return ← comparison fun root atSite => lookupKey (base root atSite) (readOperand key root atSite)
+    if (← attempt (skipString ".includes(" *> pure true) <|> pure false) then
+      unless kind == some "string" do fail "expected string"
+      let needle ← quoted
+      skipString ")"
+      return fun root site => match base root site with
+        | some (.string text) => text.contains needle
+        | _ => false
+    skipString "."
+    let name ← identifier
+    if name != "length" then
+      if builtin name then fail "built-in property name"
+      return ← comparison fun root atSite => readProperty name (base root atSite)
+    unless kind == some "array" || kind == some "string" do fail "expected array or string"
+    let op ← (attempt (skipString " > ") *> pure none) <|> (some <$> equality)
+    let n ← natural
+    let test := fun length => match op with
+      | some wanted => (length == n) == wanted
+      | none => decide (length > n)
+    return fun root atSite => match base root atSite with
+      | some (.array rows) => test rows.length
+      | some (.string value) => test (textLength value)
+      | _ => false
+  let path ← operand
+  comparison fun root atSite => some (readOperand path root atSite)
+
+/-- Parse every clause before any evaluation, including the short-circuited ones. -/
+def gate (line : Data) (site : Addr) (s : String) : Option Gate := (Parser.run (do
+  let first ← condition line site
+  let rest ← many (skipString " && " *> condition line site)
+  eof
+  return fun root site => first root site && rest.all (fun test => test root site)) s).toOption
+end
 
 def formula (s : String) : Option Expression := do
   let (path,f) ← match s.splitOn " " with
@@ -140,7 +317,7 @@ def bindings (d : Data) : Host :=
   let handlers := match d.get "inject" with | some (.obj xs) => xs | _ => []
   {Services.host with
     base := fun _ => product
-    active := fun _ s => gate s
+    active := gate d
     derived := fun _ s => formula s
     inject := fun p => match handlers.lookup (pointer p) with
       | some (.arr rows) => some (handler rows)
@@ -220,27 +397,70 @@ def finish (a : Model) (limit : Nat) (s : Option State) (past : List String) : E
     | some (none,_) => .structure
     | some (some (t,_),_) => .settled t
 
+/-- Settle an input or name the limit that ended it. A form that needs more fields or depth than the structure limit has no
+answer here, while an engine can settle it. `model-worker.mjs` tells a long chain from a cycle after the wave limit. -/
+def settle (a : Model) (limit : Nat) (s : Option State) (past : List String) (stage : String) : Except String State :=
+  match finish a limit s past with
+  | .settled t => .ok t
+  | .waves => throw (stage ++ " does not settle")
+  | .structure => throw (stage ++ " exceeds the structure limit")
+
+/-- Root replacements carry the current context. Other inputs retain the undeclared key. -/
+def withContext (context : Option Data) (input : Data) : Except String Data := do
+  let some value := context | return input
+  let .obj _ := value | throw "expected an object context"
+  let .obj fields := input | throw "context needs an object root"
+  return .obj ((contextKey,value) :: fields)
+
+/-- A context lost to a root type change or retained by a data merge cannot supply a reference answer. -/
+def checkContext (keys : List String) (a : Model) (state : State) (context : Option Data)
+    (stage : String) : Except String Unit := do
+  if let some expected := context then
+    let actual := (read? (Engine.root a state) [.key contextKey]).join
+    unless whole keys 40 actual == whole keys 40 (some expected.value) do
+      throw (stage ++ " context differs after model data edit")
+
+/-- Is there an `if` keyword? A declared field may have that name. -/
+def usesIf (doc : Data) : Bool :=
+  (doc.index []).any fun (address,_) => match address.reverse with
+    | .key "if" :: .key "properties" :: _ => false
+    | .key "if" :: _ => true
+    | _ => false
+
 /-- Replay a form. An input the adapter refuses, such as a write to a hidden field, is left out of the answer. -/
 def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let some doc := line.get "schema" | throw "missing schema"
+  if usesIf doc then throw "no validator judges an if"
   let some init := line.get "initial" | throw "missing initial"
   let some (.arr steps) := line.get "steps" | throw "missing steps"
   let keys := (names 40 line).eraseDups
+  if keys.contains contextKey then throw "reserved context key"
+  let mut context := line.get "context"
+  let initial ← withContext context init
+  let storage := if context.isSome || steps.any (·.get "context" |>.isSome) then contextKey :: keys else keys
   let host := bindings line
-  let compiled ← compileInput {host with extraKeys := host.extraKeys ++ keys} fuel doc
+  let compiled ← compileInput {host with extraKeys := host.extraKeys ++ storage} fuel doc
   let a := compiled.program
-  let .settled start := finish a limit (Commands.start a init) [] | throw "the first load does not settle"
+  let start ← settle a limit (Commands.start a initial) [] "the first load"
   let mut paths := [] :: Schema.pathsOf start.1.1.shape
-  let mut current := store keys paths start
+  let mut current := store storage paths start
+  checkContext keys a current context "load"
   let mut out := ["{\"step\":-1,\"reads\":" ++ reading keys a current ++ "}"]
   for (cmd,i) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
-    match Commands.submit compiled current doc init mode d with
-    | .error _ => pure ()
+    let (command,payload) ← match mode with
+      | "reset" => throw "unsupported reset"
+      | "context" => do pure ("merge", ← withContext (some d) (.obj []))
+      | "overwrite" => do pure (mode, ← withContext context d)
+      | _ => pure (mode,d)
+    match Commands.submit compiled current doc initial command payload with
+    | .error reason => if mode == "context" then throw reason
     | .ok (next,past) =>
-      let .settled t := finish a limit next past | throw ("input " ++ toString i ++ " does not settle")
+      let t ← settle a limit next past ("input " ++ toString i)
+      if mode == "context" then context := some d
       paths := (paths ++ Schema.pathsOf t.1.1.shape).eraseDups
-      current := store keys paths t
+      current := store storage paths t
+      checkContext keys a current context ("input " ++ toString i)
       out := ("{\"step\":" ++ toString i ++ ",\"reads\":" ++ reading keys a current ++ "}") :: out
   return "[" ++ ",".intercalate out.reverse ++ "]"
 

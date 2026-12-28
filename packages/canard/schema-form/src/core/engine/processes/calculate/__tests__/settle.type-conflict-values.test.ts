@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
+import type { ArrayNode } from '@/schema-form/core/surface';
 import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
 
 import type { Schema } from '../../../__tests__/step-reference/types';
@@ -128,7 +129,7 @@ it('warns of the unread source once while the conflict stands', () => {
   expect(warnings()).toBe(1);
 });
 
-/** Decided for the public reading, which the model does not have. The engine does not list them yet. */
+/** Decided for the public reading, which the model does not have. */
 it('lists the kept children of an object that shows another type', () => {
   const kept = { x: 1, y: 2 };
   const listed = [{ path: '/a/x', value: 1 }];
@@ -151,4 +152,111 @@ it('lists the kept children of an object that shows another type', () => {
   const run = startSceneRun({ schema: changing }, { on: 1, a: kept });
   write(run, '/on', 2);
   expect(run.root.inactiveValues).toEqual(listed);
+});
+
+/** `a` has the first type while `on` is 1 and the second while it is 2. */
+const switching = (first: Schema, second: Schema): Schema => ({
+  type: 'object',
+  properties: { on: number },
+  allOf: [
+    { controls: { active: '/on === 1' }, properties: { a: first } },
+    { controls: { active: '/on === 2' }, properties: { a: second } },
+  ],
+});
+const rows = { type: 'array', items: object };
+
+it('lists the kept rows of an array that shows another type', () => {
+  const listed = [
+    { path: '/a/0', value: 1 },
+    { path: '/a/1', value: 2 },
+  ];
+  for (const schema of [formOf(array, number), formOf(number, array)]) {
+    const { root } = startSceneRun({ schema }, { on: 1, a: [1, 2] });
+    expect(root.inactiveValues).toEqual(listed);
+  }
+  const run = startSceneRun(
+    { schema: switching(array, number) },
+    { on: 1, a: [1, 2] },
+  );
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+  // The number refuses the list it gets now, so it is the source of the number and no value of a row.
+  write(run, '', { on: 2, a: [5] });
+  expect(run.root.inactiveValues).toEqual([]);
+  expect(run.root.find('/a')?.source).toEqual([5]);
+  write(run, '', { on: 1, a: [1, 2] });
+  expect(run.root.inactiveValues).toEqual([]);
+  // The rows were hidden with their list, so none of them changes as the number appears.
+  write(run, '/on', 0);
+  expect(run.root.inactiveValues).toEqual([{ path: '/a', value: [1, 2] }]);
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+});
+
+it('forgets the rows of a list that another value replaces while an object shows', () => {
+  const { root, ...run } = startSceneRun(
+    { schema: formOf(object, array) },
+    { on: 1, a: [1, 2] },
+  );
+  expect(root.inactiveValues).toEqual([
+    { path: '/a/0', value: 1 },
+    { path: '/a/1', value: 2 },
+  ]);
+  write({ root, ...run }, '/a', 3);
+  expect(root.inactiveValues).toEqual([]);
+});
+
+it('lists a child that was hidden before its object showed another type', () => {
+  const schema = switching(
+    {
+      type: 'object',
+      properties: { x: { ...number, controls: { active: '/show === 1' } } },
+    },
+    number,
+  );
+  const run = startSceneRun(
+    {
+      schema: {
+        ...schema,
+        properties: { on: number, show: number },
+      },
+    },
+    { on: 1, show: 1, a: { x: 1 } },
+  );
+  const listed = [{ path: '/a/x', value: 1 }];
+  write(run, '/show', 0);
+  expect(run.root.inactiveValues).toEqual(listed);
+  write(run, '/on', 2);
+  expect(run.root.inactiveValues).toEqual(listed);
+});
+
+it('shows the present rows in the source of an array that shows another type', () => {
+  const plain = startSceneRun(
+    { schema: switching(array, number) },
+    { on: 1, a: [1] },
+  );
+  (plain.root.find('/a') as ArrayNode).push(4);
+  write(plain, '/a/0', 9);
+  write(plain, '/on', 2);
+  expect(plain.root.find('/a')?.source).toEqual([9, 4]);
+
+  const nested = startSceneRun(
+    { schema: switching(rows, number) },
+    { on: 1, a: [{ x: 1, y: 6 }] },
+  );
+  write(nested, '/a/0/x', 5);
+  write(nested, '/on', 2);
+  expect(nested.root.find('/a')?.source).toEqual([{ x: 5, y: 6 }]);
+  write(nested, '', { on: 2, a: [{ x: 7 }, { x: 8 }] });
+  expect(nested.root.find('/a')?.source).toEqual([{ x: 7 }, { x: 8 }]);
+});
+
+it('shows the whole row in the source of an array when the row shows another type', () => {
+  const row = fragmentOf('/on !== 9', { type: 'array', items: number });
+  const second = fragmentOf('/on === 1', rows);
+  const { root } = startSceneRun(
+    { schema: conflicting([row, second]) },
+    { on: 1, a: [{ x: 1, y: 6 }] },
+  );
+  expect(root.find('/a')?.source).toEqual([{ x: 1, y: 6 }]);
 });

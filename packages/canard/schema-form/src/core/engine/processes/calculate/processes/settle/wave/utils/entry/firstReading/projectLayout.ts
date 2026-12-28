@@ -1,64 +1,74 @@
-import {
-  CELL,
-  GATE,
-  LEAF,
-  SELECTION,
-} from '../../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
+import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
-import { enqueue } from '../../../../utils/queue/enqueue';
+import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
-import { type FormCopy, copyForm } from './copyForm';
+import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
 import type { Layout } from './listFirstLayout';
-import { listReaders } from './listReaders';
 
 /**
  * Read the form through another layout. Fields take the value they would show, the containers and positions some
- * expression reads follow, and the conditions that see a difference join `heap`.
- * @param state - The published state; only its queue of conditions changes.
+ * expression reads follow, and the readers that see a difference join their queues. A reader that sees none here read
+ * the same value when the installed input was published.
+ * @param state - The published state; only its snapshot and its queues change.
  * @param layout - Where the layout differs from the one of the state.
- * @returns A copy of the form that shows the layout.
  */
-export function projectLayout(state: State, layout: Layout): FormCopy {
-  const form = copyForm(state);
-  const { view, live, solved } = form;
+export function projectLayout(state: State, layout: Layout): void {
+  const { snapshot } = state;
+  const { live, ownRows, solved, stored } = snapshot;
+  const { cellQueue, coveredEntries } = state.work;
+  const cover = (id: number) => {
+    if (!coveredEntries.has(id))
+      coveredEntries.set(id, {
+        live: live[id],
+        solved: solved[id],
+        ownRow: ownRows[id],
+      });
+  };
   const changed = new Set<number>();
   for (const [id, shown] of layout) {
+    cover(id);
     if (typeof shown === 'boolean') live[id] = shown;
     else solved[id] = shown;
-    if (state.kind[id] !== SELECTION) changed.add(id);
-    else
-      for (const twin of state.template[id].selections!.get(state.local[id])!
-        .twins)
-        changed.add(state.instanceMap[id][twin]);
+    if (!isSelectedFacts(shown)) {
+      changed.add(id);
+      continue;
+    }
+    const map = state.instanceMap[id];
+    const { twins } = state.template[id].selections!.get(state.local[id])!;
+    for (const twin of twins) changed.add(map[twin]);
+    // A value waits at the row for its owner, which a declaration in effect makes a field.
+    const slot = state.slot[map[twins[0]]];
+    if (shown.selections.length === 0 || ownRows[slot] === undefined) continue;
+    cover(slot);
+    ownRows[slot] = undefined;
   }
   const containers = new Set<number>();
   for (const id of changed) {
-    if (state.kind[id] === LEAF)
+    cover(id);
+    const slot = state.slot[id];
+    const isLeaf = state.kind[id] === LEAF;
+    if (isLeaf)
       solved[id] = live[id]
-        ? state.readAccepted[id](view, id, state.stored[state.slot[id]])
+        ? state.readAccepted[id](snapshot, id, stored[slot])
         : undefined;
-    const at = state.kind[id] === LEAF ? state.parent[id] : id;
-    if (at >= 0 && state.template[at].produced[state.local[at]])
-      containers.add(at);
+    const at = isLeaf ? state.parent[id] : id;
+    if (isOutputRead(state, at)) containers.add(at);
   }
   drainOutputs(state, containers, (id) => {
-    const next = live[id] ? buildOutput(view, id) : undefined;
+    const next = live[id] ? buildOutput(snapshot, id) : undefined;
     if (isSameOutput(solved[id], next)) return false;
+    cover(id);
     solved[id] = next;
-    changed.add(id);
     return true;
   });
-  // Reading a position adds the position to the set, whose readers are then visited too.
-  for (const id of changed)
-    for (const reader of listReaders(state, id)) {
-      const kind = state.kind[reader];
-      if (kind === GATE || kind === SELECTION) enqueue(state, reader);
-      if (kind !== CELL) continue;
-      solved[reader] = readCell(view, reader);
-      changed.add(reader);
-    }
-  return form;
+  enqueueChangedReaders(state, coveredEntries.keys());
+  for (const cell of cellQueue) {
+    cover(cell);
+    solved[cell] = readCell(snapshot, cell);
+  }
+  enqueueChangedReaders(state, cellQueue);
 }

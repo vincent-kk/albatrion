@@ -16,7 +16,7 @@ import {
 import { publishRecordChildren } from '../../record/publishRecordChildren';
 
 /**
- * Publish an absent root lifetime on the public form handle.
+ * Publish on the public form handle that the form has no root yet, because its first load failed.
  * @param root - The root record that remains addressable for context changes and loads.
  * @param delivery - Publication receiving changes to the root's readable fields.
  */

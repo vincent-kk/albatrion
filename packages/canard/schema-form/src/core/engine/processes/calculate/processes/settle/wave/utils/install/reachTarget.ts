@@ -9,6 +9,8 @@ import { matchesContainerKind } from '../../../../../structures/state/utils/read
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { touchChildren } from '../../../utils/queue/touchChildren';
+import { finishAtList } from './position/finishAtList';
+import { hasPosition } from './position/hasPosition';
 
 /**
  * Follow a handler's address to the occurrence it writes, live or hidden. A container on the way that holds another
@@ -29,12 +31,11 @@ export function reachTarget(
       state.installValue[id](state, id, route === ARRAY ? [] : {}, 'rule');
     }
     if (typeof step === 'number') {
-      const item =
-        step < (state.work.writtenExtents.get(id) ?? state.members[id])
-          ? state.items[id]?.[step]
-          : undefined;
-      if (item === undefined) return undefined;
-      id = resolveLiveItem(state, item);
+      if (!hasPosition(state, id, step)) {
+        finishAtList(state, id);
+        return undefined;
+      }
+      id = resolveLiveItem(state, state.items[id]![step]);
       continue;
     }
     if (expandPropertyRegion(state, id)) touchChildren(state, id);

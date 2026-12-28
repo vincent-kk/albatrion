@@ -2,6 +2,7 @@ import type { MountServices } from '../../../../structures/contract/types/graphI
 import type { Graph } from '../../../../structures/graph/types/graph';
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
 import type { Instrument } from '../../../../structures/state/types/instrument';
+import type { Snapshot } from '../../../../structures/state/types/snapshot';
 import type { State } from '../../../../structures/state/types/state';
 import { activate } from '../../utils/instances/activate';
 import { instantiate } from '../../utils/instances/instantiate';
@@ -25,7 +26,8 @@ export function allocateState(
   guard?: MountServices['guard'],
 ): State {
   const rank: number[] = [];
-  const state: State = {
+  const solved: unknown[] = [];
+  const shared: Omit<State, 'snapshot'> = {
     graph,
     instrument,
     guard,
@@ -49,7 +51,7 @@ export function allocateState(
     kind: [],
     slot: [],
     stored: [],
-    solved: [],
+    solved,
     published: [],
     live: [],
     queuedAt: [],
@@ -60,9 +62,9 @@ export function allocateState(
     members: [],
     itemsAt: [],
     extReaders: [],
+    cellReaders: [],
     watch: [],
     chain: [],
-    rebindLevel: [],
     key: [],
     injectKey: [],
     heldAt: [],
@@ -79,7 +81,9 @@ export function allocateState(
     savedAt: [],
     containersAt: [],
     savedColumns: [],
-    rebinds: [],
+    decisions: solved,
+    staleOccurrences: new Map(),
+    rebinds: new Set(),
     pending: new Set(),
     baselineOp: 0,
     flipped: [],
@@ -112,6 +116,15 @@ export function allocateState(
     work: createSettlementWork(rank),
     liveCount: 0,
   };
+  const snapshot: Snapshot = {
+    ...shared,
+    live: [],
+    solved: [],
+    stored: [],
+    ownRows: [],
+    members: [],
+  };
+  const state: State = { ...shared, snapshot };
   for (const [local, plan] of graph.selections ?? [])
     state.selectionAt[local] = plan;
   const map = instantiate(state, graph, null, -1, 0);

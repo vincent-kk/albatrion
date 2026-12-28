@@ -7,67 +7,70 @@ import {
 import type { State } from '../../../../../structures/state/types/state';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
-import { readOwnKeys } from '../../../utils/install/readOwnKeys';
-import { touchUnownedReaders } from '../../../utils/install/touchUnownedReaders';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueRawReaders } from '../../../utils/selections/enqueueRawReaders';
+import { isOutputRead } from '../../../utils/outputs/isOutputRead';
 import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
-import { isLiveAt } from './relive/isLiveAt';
+import { alignRows } from './alignRows';
+import { isLiveAt } from './isLiveAt';
 import { recordFlip } from './relive/recordFlip';
 import { reliveGroup } from './relive/reliveGroup';
 
 /**
  * Decide whether a field is live and carry a change to its subtree. A field that leaves reads as absent and keeps its
- * source; one that appears reads nothing until `grantEntries` supplies it. A named child follows its parent at once,
- * the items of an array that appears wait for the next layout step.
+ * source; one that appears reads nothing until `grantEntries` supplies it. The children follow at once, except those the
+ * conditions of this step could not read (`readReach`).
  * @param state - The state in the layout step; journals liveness.
  * @param id - A field whose parent's liveness is settled.
  * @param flips - Gains every field whose liveness changed, a parent before its children.
  * @throws BudgetError when the form grows past the structure limit.
  */
-export function relive(state: State, id: number, flips: number[]): void {
+export function relive(
+  state: State,
+  id: number,
+  flips: number[],
+): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
+  if (
+    state.kind[id] === ARRAY &&
+    (on !== state.live[id] || state.work.overlong.has(id))
+  )
+    alignRows(state, id, on);
   const graph = state.template[id];
   const local = state.local[id];
   const map = state.instanceMap[id];
+  const reliveTwins = () => {
+    for (const twin of graph.twinsAfter[local] ?? [])
+      relive(state, map[twin], flips);
+  };
   const reliveAll = (locals: readonly number[] | null) => {
-    for (const child of locals ?? []) relive(state, map[child], flips);
+    for (const child of locals ?? [])
+      relive(state, map[child], flips);
   };
   if (on === state.live[id]) {
     if (isOpened) reliveAll(graph.children[local]);
-    return reliveAll(graph.twinsAfter[local]);
+    return reliveTwins();
   }
   recordFlip(state, id, on);
   flips.push(id);
   if (state.kind[id] === OBJECT) {
-    turnOwnKeys(state, id, on);
     const written = on && state.work.parked.get(state.slot[id]);
     if (written) parkPortions(state, id, written);
   }
   if (graph.flagNames) reliveSelectedFlags(state, id, on);
-  if (graph.rawReaders) enqueueRawReaders(state, state.slot[id]);
-  reliveAll(graph.twinsAfter[local]);
+  reliveTwins();
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined);
-  if (!on && !graph.produced[local]) {
+  if (!on && !isOutputRead(state, id)) {
     journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
   }
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
-    for (const item of state.items[id]!)
-      if (on) state.work.layoutQueue.add(item);
-      else relive(state, item, flips);
+    for (const item of state.items[id]!) relive(state, item, flips);
   reliveAll(graph.children[local]);
   reliveAll(graph.groups[local]);
-}
-/** Queue the expressions that read an undeclared key of an object, which shows with the object and leaves with it. */
-function turnOwnKeys(state: State, id: number, on: boolean): void {
-  const own = readOwnKeys(state, id, state.stored[state.slot[id]]);
-  const [before, after] = on ? [undefined, own] : [own, undefined];
-  touchUnownedReaders(state, id, before, after);
 }

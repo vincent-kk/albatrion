@@ -54,7 +54,6 @@ export const blueprint = (
     capabilities: {
       isBranchless: true,
       hasExpressions: false,
-      hasDerive: false,
       hasWatch: false,
     },
     schema,

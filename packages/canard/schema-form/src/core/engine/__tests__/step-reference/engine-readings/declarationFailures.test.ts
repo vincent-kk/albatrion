@@ -167,7 +167,7 @@ it.each(throwingScenes)('records the engine outcome of $id', async (scene) => {
     ...(isFormula
       ? { 'value /a': 'B', 'value /b': 'B' }
       : {
-          'value /f': isAbsent ? undefined : 'B',
+          'value /f': 'B',
           'value /sub/x': isAbsent ? ABSENT : 'y',
         }),
     thrown: hasError ? [`load ${FormErrorCode.ExpressionThrew}`] : [],

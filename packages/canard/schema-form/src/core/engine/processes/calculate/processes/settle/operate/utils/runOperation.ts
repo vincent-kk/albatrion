@@ -72,6 +72,7 @@ export function runOperation(
   state.ruleFailures = state.gateFailures = state.selectedFailures = undefined;
   state.inputReports = state.refusedWrites = undefined;
   state.sourceTouched.length = state.sourceBefore.length = 0;
+  state.committedFlips = undefined;
   const before = state.operation;
   const touches: Touch[] = [];
   const began: number[] = [];

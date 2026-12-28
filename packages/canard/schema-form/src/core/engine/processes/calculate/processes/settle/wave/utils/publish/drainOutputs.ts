@@ -1,4 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { isOutputRead } from '../../../utils/outputs/isOutputRead';
 
 /**
  * Visit changed containers from the deepest one up, and the kept container around each one whose output changed.
@@ -18,6 +19,6 @@ export function drainOutputs(
     for (const id of levels[depth] ?? []) {
       if (!publish(id)) continue;
       const up = state.parent[id];
-      if (up >= 0 && state.template[up].produced[state.local[up]]) add(up);
+      if (isOutputRead(state, up)) add(up);
     }
 }

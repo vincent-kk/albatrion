@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
 import type { FieldNode } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../../../foundations/types/jsonSchema';
 import { restateVacantItems } from '../../fixtures/restateVacantItems';
@@ -66,6 +67,17 @@ function compareReadings(
     reference = step(schema, reference.state, write);
     compare(reference);
   }
+}
+
+/**
+ * Expect a load that never settles, because the condition on a field's type reads the field, to leave no form.
+ * @param schema - Form supported by the production blueprint.
+ * @param source - The load data.
+ */
+function expectDiscardedLoad(schema: AuthoredSchema, source: unknown): void {
+  const { thrownErrors, root } = startSceneRun({ schema }, source);
+  expect(thrownErrors).toEqual([`load ${FormErrorCode.BudgetExceeded}`]);
+  expect(root.find('/p')).toBeNull();
 }
 
 it.each([
@@ -222,8 +234,8 @@ it('keeps accepted non-plain objects and null whole at a branch', () => {
   );
 });
 
-it('settles a direct type gate that removes its unread word from output', () => {
-  compareReadings(
+it('discards a load whose type gate makes the word it reads unreadable', () => {
+  expectDiscardedLoad(
     {
       type: 'object',
       properties: { p: { type: ['string', 'number'] } },
@@ -262,26 +274,24 @@ it('types a container from its own source before composing its child', () => {
 });
 
 it('reads absence for a type gate while its target is inactive', () => {
-  compareReadings(
-    {
-      type: 'object',
-      properties: {
-        open: { type: 'boolean' },
-        p: {
-          type: ['string', 'number'],
-          controls: { active: '../open === true' },
-        },
+  const schema = {
+    type: 'object',
+    properties: {
+      open: { type: 'boolean' },
+      p: {
+        type: ['string', 'number'],
+        controls: { active: '../open === true' },
       },
-      allOf: [
-        {
-          controls: { active: 'typeof ./p === "string"' },
-          properties: { p: { type: 'number' } },
-        },
-      ],
     },
-    { open: true, p: 'word' },
-    [{ path: '/open', value: false }],
-  );
+    allOf: [
+      {
+        controls: { active: 'typeof ./p === "string"' },
+        properties: { p: { type: 'number' } },
+      },
+    ],
+  } satisfies AuthoredSchema;
+  compareReadings(schema, { open: false, p: 'word' });
+  expectDiscardedLoad(schema, { open: true, p: 'word' });
 });
 
 it('reads the shared gate source only for its exact type target', () => {

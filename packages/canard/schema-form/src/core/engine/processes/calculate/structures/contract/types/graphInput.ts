@@ -12,7 +12,7 @@ export type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
 export type { FlagsInput } from './fieldFacetsInput';
 export type { GateConditionInput, GateInput } from './gateInput';
 export type { Kind, KindsInput } from './kindInput';
-export type { EdgeInput, LayoutInput, ShapeInput, StoredLayoutInput } from './layoutInput';
+export type { EdgeInput, LayoutInput, ShapeInput } from './layoutInput';
 
 /** The whole static input. */
 export interface GraphInput {
@@ -39,8 +39,7 @@ export interface MountServices {
    * Decide a validator-backed condition. A throw is reported as a guard failure.
    * @param gate - A gate whose condition is `guarded`
    * @param value - With `names`, an object of the present named child inputs (empty for an inactive host).
-   * Without names, the single host input. A whole-host guard selecting its host's type reads the stored host view.
-   * Otherwise an exact type-selecting read uses the live target's admitted source, and other reads use solved output.
+   * Without names, the value of the whole host. Both are what the form shows there, as every other condition reads it.
    * @returns True selects the non-negated branch and false the negated branch. Undefined, a throw, or an absent
    * guard service selects neither.
    */

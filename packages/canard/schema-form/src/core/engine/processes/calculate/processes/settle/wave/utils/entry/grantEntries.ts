@@ -2,15 +2,13 @@ import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
 import { storeHidden } from '../../../utils/install/storeHidden';
-import { evaluateStructure } from '../structure/evaluateStructure';
 import { divideLoaded } from './divideLoaded';
-import type { FormCopy } from './firstReading/copyForm';
-import { listUnreadRows } from './firstReading/listUnreadRows';
-import { followLayout } from './followLayout';
 import { grantField } from './grantField';
 import { holdEntry } from './holdEntry';
 import { holdOwnRows } from './holdOwnRows';
+import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
+import { takeEach } from './takeEach';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
@@ -18,33 +16,20 @@ import { startInsertedItem } from './startInsertedItem';
  * value a field appears with is protected from the rules until the input settles.
  * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
- * @param form - The form that step was decided on. The rows the input wrote to a list that appears are decided on the
- *   same form, before any default, and appear in the same step. The rows the form had nothing of come a step late
- *   (`listUnreadRows`).
  */
 export function grantEntries(
   state: State,
   isInput: boolean,
-  form?: FormCopy,
 ): void {
-  const entered: number[] = [];
+  const entered = takeEntering(state);
   const closed = new Set<number>();
-  for (;;) {
-    for (const id of takeEntering(state)) {
-      if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
-      entered.push(id);
-    }
-    if (!form) break;
-    const { length } = listUnreadRows(state, form.view);
-    if (length === state.work.layoutQueue.size) break;
-    // Every list has its value now, so its rows appear with what it brings.
-    evaluateStructure(state, form);
-    followLayout(state, form.view);
-  }
-  holdOwnRows(state);
+  for (const id of entered)
+    if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
+  const read = readDecided(state);
+  holdOwnRows(state, takeEach(state, state.work.rows), read);
   startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, state, state.work.loaded.splice(0));
+  divideLoaded(state, takeEach(state, state.work.loaded), read);
   for (const id of entered) holdEntry(state, id);
 }
 /**

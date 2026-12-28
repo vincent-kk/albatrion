@@ -1,13 +1,11 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { publishWave } from '../publish/publishWave';
 import { evaluateStructure } from '../structure/evaluateStructure';
-import { bringsHiddenRows } from './bringsHiddenRows';
 import { completeWave } from './completeWave';
-import { divideKept } from './divideKept';
 import { dropHiddenCarried } from './dropHiddenCarried';
-import { copyForm } from './firstReading/copyForm';
+import { listFirstLayout } from './firstReading/listFirstLayout';
 import { followLayout } from './followLayout';
-import { readFirstForm } from './readFirstForm';
+import { showFirstLayout } from './showFirstLayout';
 
 /**
  * Let the layout follow the installed input. Its conditions read the form it found: the rows it added or moved where they
@@ -15,12 +13,12 @@ import { readFirstForm } from './readFirstForm';
  * @param state - The state with the input installed.
  */
 export function followInput(state: State): void {
+  const layout = listFirstLayout(state);
+  state.work.arrivals.clear();
   publishWave(state);
-  const first = readFirstForm(state);
-  evaluateStructure(state, first);
-  const form = first ?? (bringsHiddenRows(state) ? copyForm(state) : undefined);
-  divideKept(state, first?.view ?? state);
-  followLayout(state, first?.view ?? state);
-  dropHiddenCarried(state, first?.view ?? state);
-  completeWave(state, true, form);
+  showFirstLayout(state, layout);
+  evaluateStructure(state);
+  followLayout(state);
+  dropHiddenCarried(state);
+  completeWave(state, true);
 }

@@ -9,7 +9,7 @@ import type * as calls from '../../../utils/journal/journalCall';
 import type * as journal from '../../../utils/journal/journalWrite';
 import type * as touches from '../../../utils/touches/pushCallerTouches';
 import { operate } from '../operate';
-import { captureForm, listFormDifferences } from './fixtures/captureForm';
+import { captureForm, listFormDifferences } from '../../../../../__tests__/fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 import {
   FORMS,

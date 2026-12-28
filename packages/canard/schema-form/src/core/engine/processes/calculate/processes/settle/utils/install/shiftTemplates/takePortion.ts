@@ -4,9 +4,11 @@ import {
   ARRAY,
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { Portion } from '../../../../../structures/state/types/portion';
+import type {
+  Portion,
+  PortionRow,
+} from '../../../../../structures/state/types/portion';
 import type { State } from '../../../../../structures/state/types/state';
-import { isStoredWhole } from '../../../../../structures/state/utils/readings/isStoredWhole';
 import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
 import { readOwnKeys } from '../readOwnKeys';
 
@@ -20,15 +22,10 @@ export function takePortion(state: State, item: number): Portion {
   const slot = state.slot[item];
   const id = findSourceLayout(state, item);
   const source = state.stored[slot];
-  if (state.ownRows[slot]) return { kind: 'whole', value: source };
   const waiting = state.unplaced[slot];
-  if (
-    state.kind[id] === ARRAY &&
-    !isStoredWhole(state, id) &&
-    Array.isArray(source)
-  ) {
+  if (state.kind[id] === ARRAY && Array.isArray(source)) {
     const rows = state.items[id]!.slice(0, state.members[id]);
-    return { kind: 'rows', rows: rows.map((row) => takePortion(state, row)) };
+    return { kind: 'rows', rows: rows.map((row) => takeRow(state, row)) };
   }
   const own = isPlainObject(source) ? source : undefined;
   if (state.kind[id] !== OBJECT || own !== source)
@@ -43,4 +40,17 @@ export function takePortion(state: State, item: number): Portion {
   }
   if (!own && fields.size === 0) return { kind: 'whole', value: undefined };
   return { kind: 'object', own: own && readOwnKeys(state, id, own), fields };
+}
+
+/**
+ * Take what the place of a row holds: the value of the array and the original of the field apart.
+ * @param state - The state; read only.
+ * @param row - The row.
+ * @returns Both; either can be empty.
+ */
+export function takeRow(state: State, row: number): PortionRow {
+  return {
+    own: state.ownRows[state.slot[row]],
+    field: takePortion(state, row),
+  };
 }

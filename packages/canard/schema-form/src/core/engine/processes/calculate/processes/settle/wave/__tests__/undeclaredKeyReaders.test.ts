@@ -135,3 +135,46 @@ it('reads a key named like a position in an object, and no row of a list the obj
     { s: 5 },
   ]);
 });
+
+it('tells a condition that an undeclared zero changed its sign', () => {
+  // A condition tells the two apart by dividing, so it has to be asked although they are equal.
+  const schema: AuthoredSchema = {
+    type: 'object',
+    properties: {
+      box: {
+        type: 'object',
+        properties: {
+          probe: { ...number, default: 4, controls: { active: '1 / ../code < 0' } },
+        },
+      },
+    },
+  };
+  const written = { box: { code: -0, other: 2 } };
+  const { outputs } = replayInputs(schema, { box: { code: 0, other: 1 } }, [
+    { overwrite: written },
+  ]);
+  expect(outputs[1]).toEqual(replayInputs(schema, written, []).outputs[0]);
+  expect(outputs[1]).toEqual({ box: { ...written.box, probe: 4 } });
+});
+
+/** Declaring a name does not change what a path reads (DECISIONS.md). */
+it.each([
+  ['nobody declares', {}],
+  ['the row declares', { '0': number }],
+])('reads a name of a row that is a number and that %s', (_title, named) => {
+  const { outputs } = replayInputs(
+    {
+      type: 'object',
+      properties: {
+        rows: { type: 'array', items: { type: 'object', properties: named } },
+        read: { ...number, controls: { derived: '/rows/0/0 + 1' } },
+      },
+    } as AuthoredSchema,
+    { rows: [{ '0': 5 }] },
+    [{ merge: { rows: [{ '0': 6 }] } }],
+  );
+  expect(outputs).toEqual([
+    { rows: [{ '0': 5 }], read: 6 },
+    { rows: [{ '0': 6 }], read: 7 },
+  ]);
+});

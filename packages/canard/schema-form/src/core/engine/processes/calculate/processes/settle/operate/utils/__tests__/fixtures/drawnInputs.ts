@@ -157,6 +157,32 @@ export const FORMS: Record<string, Parameters<typeof compileForm>[0]> = {
       },
     },
   },
+  'rows that are the first to read an object and a list outside': {
+    type: 'object',
+    properties: {
+      on: NUMBER,
+      d: { type: 'object', properties: { f: { type: 'string' } } },
+      tags: { type: 'array', items: NUMBER },
+      rows: {
+        type: 'array',
+        controls: { active: '../on !== 0' },
+        items: {
+          type: 'object',
+          properties: {
+            a: {
+              type: 'number',
+              default: 1,
+              controls: { active: '(../../../d)?.f === undefined' },
+            },
+            k: {
+              type: 'number',
+              controls: { derived: '((/tags) || []).length' },
+            },
+          },
+        },
+      },
+    },
+  },
   'fields of changing type': {
     type: 'object',
     controls: { discriminator: 'kind' },

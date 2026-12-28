@@ -14,6 +14,7 @@ import { isSelectedRule } from './isSelectedRule';
  */
 export function settleFlags(state: State): void {
   for (const id of state.work.flagQueue) {
+    if (state.work.ended.has(id)) continue;
     if (
       state.template[id].selectedRules?.has(state.local[id]) &&
       !isSelectedRule(state, id)

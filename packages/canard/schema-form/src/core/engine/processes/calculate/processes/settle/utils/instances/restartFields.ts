@@ -5,7 +5,6 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
-import { enqueueAddressReaders } from '../queue/enqueueAddressReaders';
 import { touchChildren } from '../queue/touchChildren';
 import { enterRow } from './enterRow';
 import { restartField } from './restartField';
@@ -20,7 +19,6 @@ import { restartField } from './restartField';
  */
 export function restartFields(state: State, id: number): void {
   if (!state.live[id]) {
-    enqueueAddressReaders(state, id);
     return void state.work.layoutQueue.add(id);
   }
   const kind = state.kind[id];

@@ -1,6 +1,7 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { State } from '../../../../../../structures/state/types/state';
+import { noteStaleOccurrence } from '../../../snapshot/noteStaleOccurrence';
 
 /**
  * Initialize the allocated coordinates of one region in order.
@@ -28,6 +29,7 @@ export function initializeOccurrences(
   ) {
     const parentOccurrence = graph.parent[index];
     const at = map[index];
+    noteStaleOccurrence(state, at, 'every');
     state.gen[at] = reused ? state.gen[at] + 1 : 0;
     state.pos[at] = -1;
     state.template[at] = graph;
@@ -61,16 +63,16 @@ export function initializeOccurrences(
     state.members[at] = 0;
     state.itemsAt[at] = state.operation;
     state.extReaders[at] = undefined;
+    state.cellReaders[at] = undefined;
     state.watch[at] = undefined;
     state.chain[at] = undefined;
-    state.rebindLevel[at] = Infinity;
     state.key[at] = undefined;
     state.injectKey[at] = undefined;
     state.heldAt[at] = -1;
     state.baseFlipAt[at] = -1;
     state.extrasSrc[at] = undefined;
     state.unplaced[at] = undefined;
-    state.ownRows[at] = state.template[at].isUndeclared;
+    state.ownRows[at] = undefined;
     state.extrasList[at] = null;
     state.savedAt[at] = -1;
     state.containersAt[at] = -1;

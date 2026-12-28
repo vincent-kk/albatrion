@@ -3,6 +3,7 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../structures/graph/types/graph';
+import type { Place } from '../../listPlacesBelow';
 import { markReadContainers } from './markReadContainers';
 import { markTrimmedPositions } from './markTrimmedPositions';
 import { readTwinCoordinates } from './readTwinCoordinates';
@@ -14,7 +15,7 @@ import { readTwinCoordinates } from './readTwinCoordinates';
  * @param graphs - Every graph of the form; each gains `produced`.
  */
 export function markProduced(graphs: readonly Graph[]): void {
-  const open: [graph: Graph, id: number][] = [];
+  const open: Place[] = [];
   for (const graph of graphs) {
     const read = markReadContainers(graph);
     graph.produced = new Array<boolean>(graph.count).fill(false);

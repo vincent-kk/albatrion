@@ -11,8 +11,8 @@ import { installContext } from './installContext';
 
 /**
  * Reset a subtree: load the target's original data into its scope as one operation that is settled and committed. Every
- * field of the scope starts over, and the conditions first read the loaded data as it stands. A whole-form load
- * installs its sources even while the root is inactive.
+ * field of the scope starts over, and the conditions first read the loaded data as it stands. The first load runs
+ * before the root shows.
  * @param state - The mounted state; its journal and change lists are reset for the operation.
  * @param id - The occurrence whose subtree is reset; the root (0) resets the whole form.
  * @param context - The context supplied by a whole-form load, if present.

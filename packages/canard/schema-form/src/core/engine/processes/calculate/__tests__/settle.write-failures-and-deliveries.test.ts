@@ -184,6 +184,6 @@ describe('write deliveries and failures through public entries', () => {
     expect.soft(root.runtime.diagnostics.status).toBe('degraded');
     expect(() => {
       throw thrown;
-    }).toThrow('Gate evaluation failed');
+    }).toThrow('Active expression failed at #/properties/g/controls/active');
   });
 });

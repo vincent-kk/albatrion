@@ -38,8 +38,6 @@ export interface ExpressionInput {
    * @returns The expression's result
    */
   evaluate(values: unknown[]): unknown;
-  /** True when `reads` lists every value the expression can observe. */
-  readonly exhaustive: boolean;
   /** Literals of a whole-expression strict comparison; present on `active` conditions only. */
   readonly literals?: readonly unknown[];
 }

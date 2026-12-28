@@ -49,6 +49,4 @@ export interface GraphAdmission<T> {
   gatePrerequisites?: Map<number, number[]>;
   /** Whether some object or array of the form states a default, which its fields then inherit. */
   hasContainerDefaults?: boolean;
-  /** Whether anything but the data decides which fields are live: a condition, a selection or a container route. */
-  hasConditions?: boolean;
 }

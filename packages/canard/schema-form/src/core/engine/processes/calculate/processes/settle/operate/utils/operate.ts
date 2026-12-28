@@ -20,6 +20,7 @@ import { readSegments } from '../../utils/lifetimes/readSegments';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 import { captureInputEntry } from './captureInputEntry';
 import { discardInput } from './discardInput';
+import { dropForm } from './discardInput/dropForm';
 import { openForm } from './openForm';
 import { readAppliedInput } from './readAppliedInput';
 import { readTarget } from './readTarget';
@@ -28,8 +29,8 @@ import { runOperation } from './runOperation';
 /**
  * Run one operation over the engine's form and collect its outcome. The first operation allocates the form with the
  * runtime's current context and the configured load data; a first load mounts through `mountState` instead. An input
- * that cannot settle is discarded whole: the form keeps what it held. A limit is told in the outcome, any other error is
- * thrown again.
+ * that cannot settle is discarded whole: the form keeps what it held. A limit is told in the outcome. Any other error,
+ * one thrown while the limit is reported included, is thrown again.
  * @param engineState - The engine state; its `state`, context and lifetimes change.
  * @param services - The mount's initial context and load data, read by the first operation only.
  * @param operation - The caller's operation.
@@ -45,44 +46,50 @@ export function operate(
   // (the class of the `unsupported` refusal; the engine declares no class for a caller's contract break).
   if (operation.kind === OPERATION_KIND_RESET && !engineState.state?.operation)
     throw new Error('reset: no form state');
-  const unopened =
-    !engineState.state && openForm(engineState, services, operation);
-  if (unopened) return unopened;
-  const target =
-    OPERATION_INPUT_TARGET_KEY in operation
-      ? readTarget(
-          engineState,
-          operation.target,
-          operation.kind === OPERATION_KIND_ARRAY,
-        )
-      : -1;
-  if (OPERATION_INPUT_TARGET_KEY in operation && target < 0)
-    return {
-      kind: 'refused',
-      ref: toOccurrenceRef(
-        typeof operation.target === 'number' ? operation.target : 0,
-      ),
-      path: $.Root,
-    };
-  const input = readAppliedInput(engineState, operation, target);
+  // Opening the form is part of its first input, so one undo serves both.
+  if (!engineState.state)
+    engineState.context = services.readContext
+      ? services.readContext()
+      : services.context;
   const entry = captureInputEntry(engineState);
+  let input: OperationInput = operation;
+  let target = -1;
   let outcome: OperationOutcome;
-  engineState.isSettling = true;
   try {
-    const scope = runOperation(engineState, input, target);
+    if (!engineState.state) openForm(engineState, services, operation);
+    if (OPERATION_INPUT_TARGET_KEY in operation) {
+      target = readTarget(
+        engineState,
+        operation.target,
+        operation.kind === OPERATION_KIND_ARRAY,
+      );
+      if (target < 0)
+        return {
+          kind: 'refused',
+          ref: toOccurrenceRef(
+            typeof operation.target === 'number' ? operation.target : 0,
+          ),
+          path: $.Root,
+        };
+    }
+    const applied = readAppliedInput(engineState, operation, target);
+    input = applied;
+    engineState.isSettling = true;
+    const scope = runOperation(engineState, applied, target);
     outcome = collectOutcome(engineState, engineState.state!, scope);
   } catch (error) {
-    if (!(error instanceof BudgetError)) {
+    let segments: ReturnType<typeof readSegments>;
+    let reports: ReturnType<typeof collectDiscardedReports>;
+    try {
+      if (!(error instanceof BudgetError)) throw error;
+      segments =
+        target < 0 && 'target' in operation && typeof operation.target !== 'number'
+          ? operation.target.segments
+          : readSegments(engineState, engineState.state!, Math.max(target, 0));
+      reports = collectDiscardedReports(engineState);
+    } finally {
       discardInput(engineState, entry);
-      throw error;
     }
-    const segments = readSegments(
-      engineState,
-      engineState.state!,
-      Math.max(target, 0),
-    );
-    const reports = collectDiscardedReports(engineState);
-    discardInput(engineState, entry);
     const extent =
       engineState.state && target >= 0
         ? readExtent(engineState.state, target)
@@ -92,6 +99,8 @@ export function operate(
     engineState.isSettling = false;
     const { state } = engineState;
     if (state) state.previousOriginals = state.injections = undefined;
+    // A first input that installed nothing leaves no trace, so the next one is the first.
+    if (state?.operation === 0) dropForm(engineState, engineState.context);
   }
   return outcome;
 }

@@ -1,5 +1,7 @@
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
+import { noteStaleOccurrence } from '../../utils/snapshot/noteStaleOccurrence';
+import { advanceSnapshot } from '../../utils/snapshot/advanceSnapshot';
 import { rollback } from '../../utils/journal/rollback';
 import type { InputEntry } from '../types/inputEntry';
 import { createSettlementWork } from './createSettlementWork';
@@ -34,7 +36,11 @@ export function discardInput(
   // The next operation compares liveness with the restored form.
   state.baselineOp = state.operation + 1;
   state.flipped.length = 0;
+  const covered = [...state.work.coveredEntries.keys()];
   emptyWorkLists(state);
+  // A stopped input may leave the first layout on the snapshot.
+  for (const id of covered) noteStaleOccurrence(state, id, 'every');
+  advanceSnapshot(state);
 }
 
 /** Give up the outputs a commit was rebuilding. The next commit builds a container without a twin in full. */
@@ -49,8 +55,7 @@ function dropRebuilds(state: State): void {
 
 /** Give up what the failed settlement left unfinished. */
 function emptyWorkLists(state: State): void {
-  for (const cell of state.rebinds)
-    if (cell < state.rebindLevel.length) state.rebindLevel[cell] = Infinity;
-  for (const list of [state.rebinds, state.retiredNow]) list.length = 0;
+  state.rebinds.clear();
+  state.retiredNow.length = 0;
   state.work = createSettlementWork(state.rank);
 }

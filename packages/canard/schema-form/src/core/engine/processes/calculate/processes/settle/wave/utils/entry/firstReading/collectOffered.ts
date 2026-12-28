@@ -3,14 +3,12 @@ import type {
   SelectionContribution,
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
+import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
-import { isOwnCondition } from '../../../../../../structures/state/utils/readings/isOwnCondition';
 import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
-import type { ReadDecision } from './readFormerDecision';
 
 /**
- * Read which declarations offer an address while the conditions of its row are undecided. A declaration inside a list
- * also carries the condition of the list, which holds wherever the row is asked about.
+ * Read which declarations offer an address while the conditions of its row are undecided.
  * @param state - The state; read only.
  * @param id - An occurrence at the address, or its selection.
  * @param plan - The declarations of the address.
@@ -24,20 +22,11 @@ export function collectOffered(
   decide: ReadDecision,
 ): { key: string; applied: SelectionContribution[]; isStated: boolean } {
   const instance = state.instanceMap[id];
-  const holds = (guard: GateCoordinate): boolean => {
-    const gate = instance[guard.occurrence];
-    if (isShownParent(state, instance[plan.twins[0]], gate)) return true;
-    return decide(gate) === !guard.negated;
-  };
+  const holds = (guard: GateCoordinate): boolean =>
+    decide(instance[guard.occurrence]) === !guard.negated;
   const [key, applied] = collectSelected(state, id, plan, holds);
   const isStated = applied.some(({ conditions }) =>
     conditions.some(({ appliesWhen }) => appliesWhen.every(holds)),
   );
   return { key, applied, isStated };
-}
-/** Tell whether a condition belongs to a field around the address. */
-function isShownParent(state: State, field: number, gate: number): boolean {
-  for (let up = state.parent[field]; up >= 0; up = state.parent[up])
-    if (isOwnCondition(state, up, gate)) return true;
-  return false;
 }

@@ -1,8 +1,11 @@
 /** Compilation refusal name indicating a virtual group declaration or usage is outside the admitted layout. */
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
-/** Compilation refusal name indicating presence gates are unsupported in the current compilation mode. */
-export const REFUSAL_GATE = 'gate';
+/**
+ * The reason the first compilation, which binds no condition, stops at one. It names no refused form: `compileGraph`
+ * compiles a form with a condition again under the rules that bind it.
+ */
+export const REFUSAL_UNBOUND_CONDITION = 'unboundCondition';
 
 /** Compilation refusal name indicating `controls.inject` handlers are unsupported in the current compilation mode. */
 export const REFUSAL_CONTROLS_INJECT = 'controls.inject';
@@ -16,9 +19,6 @@ export const REFUSAL_DEPENDENCY = 'dependency';
 /** Compilation refusal name indicating `options.terminal` is unsupported in the current compilation mode. */
 export const REFUSAL_OPTIONS_TERMINAL = 'options.terminal';
 
-/** Compilation refusal name indicating a position cell descends into a non-scalar container or unindexed step. */
-export const REFUSAL_POSITION_CONTAINER = 'position-container';
-
 /** Compilation refusal name indicating multiple candidate edges share one address without direct gate selection. */
 export const REFUSAL_SEVERAL_BINDINGS = 'severalBindings';
 
@@ -27,9 +27,6 @@ export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */
 export const REFUSAL_NO_TYPE = 'noType';
-
-/** Compilation refusal name indicating a position cell's dependency reach feeds into an item template. */
-export const REFUSAL_POSITION_FEEDS_ITEMS = 'position-feeds-items';
 
 /** Compilation refusal name indicating a field's active contributions have conflicting types. */
 export const REFUSAL_TYPE_CONFLICT = 'typeConflict';

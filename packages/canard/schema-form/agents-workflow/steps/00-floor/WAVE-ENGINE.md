@@ -1,6 +1,6 @@
 # 파동 엔진 규격과 평가 기준
 
-schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 결과를 내도록 바꾸는 작업의 규격입니다. step-builder 세션이 개발하고, 이 문서를 쓰는 세션이 결과를 평가합니다.
+schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 결과를 내도록 바꾸는 작업의 규격입니다. 구현하는 사람과 결과를 평가하는 사람을 나눕니다.
 
 동작의 정의는 여기에 다시 적지 않습니다. 정의는 Lean 모델에, 폼의 말로 옮긴 문장은 [결정 목록](../../behavior/DECISIONS.md)에 있습니다. 정하지 않은 결과는 [열린 질문](../../behavior/OPEN-QUESTIONS.md)에 있습니다.
 
@@ -48,7 +48,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 
 ## 바뀌는 코드
 
-코드를 읽고 판단한 범위입니다. 세부 설계는 step-builder가 정합니다.
+코드를 읽고 판단한 범위입니다. 세부 설계는 구현하는 사람이 정합니다.
 
 | 위치 | 바뀌는 점 |
 | --- | --- |
@@ -69,25 +69,25 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 
 ## 작업 순서
 
-이 규격은 00부터 03까지의 단계에 함께 적용합니다. 무엇을 어느 순서로 하는지는 [단계표](../README.md)와 각 단계의 안내 문서가 정합니다. 조각이 끝날 때마다 바꾼 파일을 나눠 보고하고, 평가를 기다리지 않고 같은 단계의 다음 조각을 시작합니다. 평가에서 [막는 결함](#평가-기준)이 나오면 하던 일보다 먼저 고치고, 나머지는 [미룬 결함](../03-remaining-features/KNOWN-DEFECTS.md)에 적습니다.
+이 규격은 00부터 03까지의 단계에 함께 적용합니다. 무엇을 어느 순서로 하는지는 [단계표](../README.md)와 각 단계의 안내 문서가 정합니다. 조각이 끝날 때마다 바꾼 파일을 나눠 보고하고, 평가를 기다리지 않고 같은 단계의 다음 조각을 시작합니다. 평가에서 [막는 결함](#평가-기준)이 나오면 하던 일보다 먼저 고치고, 나머지는 고칠 단계의 결함 목록(`KNOWN-DEFECTS.md`)에 적습니다. **하던 단계가 여는 폼의 결함은 그 단계의 목록에 적고, 그 단계를 닫기 전에 고칩니다.**
 
 00에서 하는 순서는 다음과 같습니다. 1~3번은 끝났습니다.
 
 1. **없애기로 한 설정을 뺍니다.** `disableAutomaticWrites`, `inactiveValue`, `unsetOnInactive`와 `node.onInactive`입니다.
 2. **판정 도구를 만듭니다.** 판정 장면을 엔진에서 실행하는 검사와, Lean에서 옮긴 참조 인터프리터입니다. 무작위 폼의 정답은 컴파일한 모델이 뽑은 [정답표](../../../tools/model-scenes/answers.jsonl)로 판정합니다.
 3. **계산을 파동으로 바꿉니다.**
-4. **시험과 문서를 새 계산에 맞춥니다.** [00의 남은 일](README.md#남은-일)에 있습니다.
+4. **시험과 문서를 새 계산에 맞춥니다.** [00의 안내](README.md)에 있습니다.
 
 ## 평가 기준
 
 평가하는 세션은 보고서의 문장이 아니라 실행 결과로 판단합니다. 결함은 다음 조각을 막는 것과 미루는 것으로 나눕니다. 드문 결함까지 모두 고친 뒤에 넘어가면 같은 코드를 다시 고치는 01~03이 늦어지고, 그때 비교도 다시 해야 하므로 이렇게 나눴습니다.
 
 - **막는 결함**은 한 원인이 어느 폼 묶음에서든 엔진이 여는 폼 200개에 하나보다 많이 나오는 것입니다. 비정상 종료, 끝나지 않는 계산과, 실패한 입력을 되돌리지 못하는 것은 비율과 관계없이 막습니다. 전에 맞던 값이 틀리게 된 것과, 폼 크기에 비례하는 일을 새로 만든 것도 막습니다.
-- **미루는 결함**은 그 밖의 값의 차이, 시험과 문서의 정리, 이름과 파일의 정리입니다. 값의 차이는 [미룬 결함](../03-remaining-features/KNOWN-DEFECTS.md)에 적습니다. 목록은 [03](../03-remaining-features/README.md)에서 참조 구현을 지우기 전에 비웁니다.
+- **미루는 결함**은 그 밖의 값의 차이, 시험과 문서의 정리, 이름과 파일의 정리입니다. 값의 차이는 고칠 단계의 결함 목록에 적습니다. 다음 조각을 막지 않는다는 뜻이며, 하던 단계가 여는 폼의 결함은 그 단계를 닫기 전에 고칩니다. [03의 목록](../03-remaining-features/KNOWN-DEFECTS.md)은 참조 구현을 지우기 전에 비웁니다.
 
 막는 결함이 없으면 그 조각을 본판의 작업 가지에 원인별로 커밋합니다. 조각은 자기가 연 폼에서 아래 기준을 지키고, 03을 닫을 때는 모든 폼에서 지켜져야 합니다.
 
-시험 범위는 [TESTPOLICY.md](../../../../../../TESTPOLICY.md)를 따릅니다. 단계를 커밋하기 전의 묶음 실행은 step-builder가 한 번만 합니다. 평가하는 세션은 그 결과 파일을 기대 실패 목록과 대조하고, 바뀐 시험 파일과 아래의 비교만 직접 실행합니다. 모든 묶음은 단계를 닫을 때 한 번 실행합니다.
+시험 범위는 [TESTPOLICY.md](../../../../../../TESTPOLICY.md)를 따릅니다. 커밋마다 바뀐 곳의 시험과 폼의 비교만 실행합니다. 평가하는 세션은 바뀐 시험 파일과 아래의 비교를 직접 실행합니다. 모든 묶음은 단계를 닫고 PR을 올리기 전에 한 번 실행하고, 그 결과 파일을 기대 실패 목록과 대조합니다.
 
 | 기준 | 통과 조건 |
 | --- | --- |
@@ -98,7 +98,7 @@ schema-form의 계산부를 [Lean 모델](../../../models/README.md)과 같은 �
 | 테스트 | 기대 실패 목록과 양쪽 방향으로 차이가 없습니다. 기대값을 바꾼 테스트는 근거가 된 결정이나 장면을 적습니다. |
 | 예외 | 특정 장면이나 폼 모양에서만 켜지거나 꺼지는 처리가 없습니다. |
 | 늘어나는 일 | 조각마다 `yarn bench:growth`가 통과합니다. 새로 나온 함수는 고칩니다. 목록에 더하는 것은 이름만 바뀌었거나 그 일이 꼭 필요할 때이며, 이유를 보고합니다. 거부하던 모양을 열면 그 모양의 시나리오를 더합니다. 크기는 64와 256으로 시작하고, [더 크게 재는 경우](../../tools/README.md#call-counts)에만 키웁니다. |
-| 시간 | [05](../05-speed/README.md)에서 [속도 기준선](records/H2b-SPEED-BUILD.md)과 같은 방법으로 블루프린트 모델과 비교합니다. 그전의 조각에서는 통과 조건으로 쓰지 않습니다. 값이 바뀌어 비교할 수 없는 항목은 이유를 적습니다. 어느 단계든 시간은 번갈아 실행한 [비율](../ALGORITHMS.md#확인하는-방법)로 적습니다. |
+| 시간 | [05](../05-speed/README.md)에서 [속도 기준선](records/H2b-SPEED-BUILD.md)과 같은 방법으로 재구축 전 엔진(태그 `archive/settlement-engine-before-rebuild`)과 비교합니다. 그전의 조각에서는 통과 조건으로 쓰지 않습니다. 값이 바뀌어 비교할 수 없는 항목은 이유를 적습니다. 어느 단계든 시간은 번갈아 실행한 [비율](../ALGORITHMS.md#확인하는-방법)로 적습니다. |
 | 코드 | 린트, 타입 검사와 `build`를 통과합니다. 쓰이지 않게 된 옛 계산 코드가 남지 않습니다. |
 | 보고 | 실행한 것, 읽은 것과 추정한 것을 구분하고 확인하지 않은 것을 적습니다. |
 
@@ -120,21 +120,28 @@ lake env lean -M8192 -T400000 ../tools/model-scenes/Scenes.lean
 
 ## 정답표를 다시 뽑는 방법
 
-[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼 93개와 무작위 폼 4,200개, 그리고 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
+[answers.jsonl](../../../tools/model-scenes/answers.jsonl)은 이름 있는 폼, 무작위 폼 5,200개와 모델의 답입니다. 모델이나 폼이 바뀔 때만 다시 뽑습니다. 시험은 이 파일만 읽으므로 Lean이 없어도 됩니다.
 
 ```sh
 cd packages/canard/schema-form
 node tools/model-scenes/answers.mjs
 ```
 
-- [Answers.lean](../../../tools/model-scenes/Answers.lean)은 JSON을 모델에 잇는 연결 프로그램이고, [forms.mjs](../../../tools/model-scenes/forms.mjs)가 무작위 폼을 만듭니다. 규칙은 모두 `models/`에서 옵니다.
+- [model-worker.mjs](../../../tools/model-scenes/model-worker.mjs)가 정답 생성과 축소에 쓰는 [Answers.lean](../../../tools/model-scenes/Answers.lean)을 빌드하고 실행합니다. 어댑터가 JSON 입력과 출력, 값 변환, 식 구문과 자바스크립트의 속성 읽기, 주입과 컨텍스트를 맡습니다. 정착 규칙은 `models/`가 정합니다.
 - [named-forms.mjs](../../../tools/model-scenes/named-forms.mjs)는 정한 규칙을 손으로 적은 폼입니다. 장면이 읽지 않거나 무작위 폼이 잘 닿지 않는 선언되지 않은 키, 값을 가지고 들어온 행, `discriminator`의 키를 다루며, 표의 맨 앞에 이름으로 들어갑니다.
 - `reads`의 첫 항목은 초기화한 뒤, 나머지는 `steps`의 입력마다 정착한 뒤의 값입니다. `own`은 살아 있는 필드의 자기 값이고 `output`은 선언되지 않은 키까지 포함한 폼의 전체 출력입니다.
 - `own`에서 객체는 `{}`, 길이가 2인 배열은 `[2]`로 적습니다. `"~"`는 읽히는 값이 없거나 배열의 자리가 비어 있음을 뜻합니다.
+- 조건은 경로와 리터럴의 `===`, `!==` 비교, `(../rows).length`와 자연수의 `===`, `!==`, `>` 비교, `(../name).includes('x')`, `(../o)[../k]`와 `(@).on`, `@.on`의 리터럴 비교를 받습니다. `typeof ../u === 'string'`처럼 값의 타입을 묻는 비교와 `(../o).a === 1`처럼 읽은 값의 속성을 묻는 비교도 받으며, 둘 다 `===`와 `!==`만 씁니다. `typeof`는 자바스크립트처럼 값이 없으면 `'undefined'`, `null`, 객체와 배열이면 `'object'`이고, 없는 값이나 `null`의 속성을 읽으면 던집니다. ` && `로 이을 수 있습니다. 메서드 이름을 경로의 일부로 읽지 않도록 `includes` 앞 경로도 괄호로 감쌉니다. 실행 중 던지는 조건은 거짓이고 지원하지 않는 구문은 오류입니다.
+- `length`, `includes`와 동적 조회는 타입을 확인할 수 있는 선언에서만 받습니다. `length`는 배열과 문자열, `includes`는 문자열, 동적 조회는 객체와 문자열 키에 한정하고, `null`을 함께 받는 타입과 조각이나 `$ref`가 선언하는 자리는 아직 거부합니다. 숫자로만 된 키와 `Object.prototype`에 있는 이름은 각각 배열 위치와 상속 속성으로 해석될 수 있어 거부합니다. `(../o).a`의 `a` 자리에 `at`이나 `values`처럼 문자열이나 배열에 원래 있는 속성의 이름을 적는 조건도 거부합니다. 읽은 값이 객체가 아닐 때 데이터에 없는 메서드를 읽기 때문입니다. `typeof`는 `'undefined'`, `'object'`, `'string'`, `'number'`, `'boolean'`과만 비교하므로, 잘못 적은 이름은 거짓이 아니라 오류가 됩니다. `options.terminal`이 있는 조상 아래의 값과 주입이 쓰는 키는 확인하지 못해 틀린 답을 낼 수 있으므로, 02와 03에서 그런 폼을 묶음에 더할 때 먼저 막습니다. 문자열 `"~"`는 빈자리 표기와 구별할 수 없어 입력으로 받지 않습니다.
+- 폼의 `context`는 초기 컨텍스트이고 `{"context":{"on":true}}` 입력은 컨텍스트 전체를 교체합니다. 모델에는 컨텍스트가 없어 루트 객체의 미선언 키 `$modelContext`에 담고 출력에서 뺍니다. 폼 데이터와 선언에는 이 이름을 쓸 수 없습니다. 초기화나 입력 뒤 모델의 데이터 처리로 컨텍스트가 달라지면 오류로 보고합니다. `reset` 입력은 정답표에서 지원하지 않습니다.
 - `inject`는 주입 함수를 데이터로 적은 것입니다. `when`이 관측한 값과 같은 첫 행의 `write`를 적용하며, `{"add":1}`은 관측한 값에 1을 더하고, `{"give":{...}}`는 적힌 객체나 배열을 쓰고, `{"clear":1}`은 대상을 지웁니다. 한 파동에 같은 대상을 두 번 쓰려면 `/p`와 `../p`처럼 경로를 다르게 적습니다.
 - 모델이 정착하지 않은 폼과 4초 안에 끝나지 않은 폼은 표에서 빼고, 뺀 수를 이유별로 출력합니다.
-- 무작위 폼은 열일곱 묶음입니다. `general` 1,000개는 기능을 고루 섞은 폼이라 거부하는 것이 남아 있는 동안 엔진이 여는 수가 적습니다. 그래서 엔진이 이미 여는 모양만 쓰는 [tags](../../../tools/model-scenes/tag-forms.mjs)(`discriminator`의 갈래), [kinds](../../../tools/model-scenes/kind-forms.mjs)(조각마다 타입이 다른 필드), [rows](../../../tools/model-scenes/row-forms.mjs)(행 안의 행과 `prefixItems`), [outputs](../../../tools/model-scenes/output-forms.mjs)(빈 값의 출력 설정과 그 출력을 읽는 조건), [types](../../../tools/model-scenes/type-forms.mjs)(타입 목록과 `null`을 받아들이는 객체와 배열), [lists](../../../tools/model-scenes/list-forms.mjs)(적용된 선언이 없는 자리를 가진 배열), [nests](../../../tools/model-scenes/nest-forms.mjs)(행 안의 객체와 배열을 조각이 선언하고 그 안에도 조각이 있는 폼), [rowTypes](../../../tools/model-scenes/row-type-forms.mjs)(함께 적용되지 않는 조각들이 같은 배열을 다른 항목 타입으로 선언하고, 조건이 읽는 값과 배열을 한 입력에 쓰는 폼), [conflicts](../../../tools/model-scenes/conflict-forms.mjs)(같은 필드를 공통 타입이 없게 선언한 조각들이 함께 적용되기도 하는 폼), [readings](../../../tools/model-scenes/reading-forms.mjs)(계산식과 조건이 선언되지 않은 이름, 꺼진 자리와 다른 타입 아래의 자리를 읽고 객체 필드에 `null`이나 숫자가 들어오는 폼), [arrivals](../../../tools/model-scenes/arrival-forms.mjs)(값이 없거나 `null`이나 다른 타입이던 자리에 꺼진 필드를 가진 객체가 들어오는 폼), [nullRows](../../../tools/model-scenes/null-row-forms.mjs)(`null`인 행을 가진 배열을 숨겼다가, 배열을 쓰면서 다시 켜는 폼), [recursions](../../../tools/model-scenes/recursive-forms.mjs)(자기를 담는 선언의 행과 객체를 넣고 빼고 바꾸는, 조건이 없는 폼), [listArrivals](../../../tools/model-scenes/list-arrival-forms.mjs)(다른 타입을 보이던 자리에 배열이 들어오거나 배열이 다른 타입으로 바뀌는 폼)를 200개씩 함께 적습니다. [injects](../../../tools/model-scenes/inject-forms.mjs)(조건이 걸린 필드, 조각과 행에 적은 주입과 숨은 대상에 쓰기) 200개는 아직 모두 거부하며, 조건이 있는 폼의 주입을 열 때 판정합니다. [terminals](../../../tools/model-scenes/terminal-forms.mjs)(객체, 배열과 행이 입력이나 계산식에 따라 브랜치와 터미널을 오가는 폼) 200개도 `options.terminal`을 열 때 판정합니다. 4초 제한에 걸리는 폼은 컴퓨터의 속도에 따라 달라지므로, 다시 뽑으면 `rows`의 폼 몇 개가 바뀔 수 있습니다.
+- 무작위 폼은 스물두 묶음입니다. `general` 1,000개는 기능을 고루 섞은 폼이라 거부하는 것이 남아 있는 동안 엔진이 여는 수가 적습니다. 그래서 엔진이 이미 여는 모양만 쓰는 [tags](../../../tools/model-scenes/tag-forms.mjs)(`discriminator`의 갈래), [kinds](../../../tools/model-scenes/kind-forms.mjs)(조각마다 타입이 다른 필드), [rows](../../../tools/model-scenes/row-forms.mjs)(행 안의 행과 `prefixItems`), [outputs](../../../tools/model-scenes/output-forms.mjs)(빈 값의 출력 설정과 그 출력을 읽는 조건), [types](../../../tools/model-scenes/type-forms.mjs)(타입 목록과 `null`을 받아들이는 객체와 배열), [lists](../../../tools/model-scenes/list-forms.mjs)(적용된 선언이 없는 자리를 가진 배열), [nests](../../../tools/model-scenes/nest-forms.mjs)(행 안의 객체와 배열을 조각이 선언하고 그 안에도 조각이 있는 폼), [rowTypes](../../../tools/model-scenes/row-type-forms.mjs)(함께 적용되지 않는 조각들이 같은 배열을 다른 항목 타입으로 선언하고, 조건이 읽는 값과 배열을 한 입력에 쓰는 폼), [conflicts](../../../tools/model-scenes/conflict-forms.mjs)(같은 필드를 공통 타입이 없게 선언한 조각들이 함께 적용되기도 하는 폼), [readings](../../../tools/model-scenes/reading-forms.mjs)(계산식과 조건이 선언되지 않은 이름, 꺼진 자리와 다른 타입 아래의 자리를 읽고 객체 필드에 `null`이나 숫자가 들어오는 폼), [arrivals](../../../tools/model-scenes/arrival-forms.mjs)(값이 없거나 `null`이나 다른 타입이던 자리에 꺼진 필드를 가진 객체가 들어오는 폼), [nullRows](../../../tools/model-scenes/null-row-forms.mjs)(`null`인 행을 가진 배열을 숨겼다가, 배열을 쓰면서 다시 켜는 폼), [recursions](../../../tools/model-scenes/recursive-forms.mjs)(자기를 담는 선언의 행과 객체를 넣고 빼고 바꾸는, 조건이 없는 폼), [listArrivals](../../../tools/model-scenes/list-arrival-forms.mjs)(다른 타입을 보이던 자리에 배열이 들어오거나 배열이 다른 타입으로 바뀌는 폼)를 200개씩 함께 적습니다. [injects](../../../tools/model-scenes/inject-forms.mjs)(조건이 걸린 필드, 조각과 행에 적은 주입과 숨은 대상에 쓰기) 200개는 아직 모두 거부하며, 조건이 있는 폼의 주입을 열 때 판정합니다. [terminals](../../../tools/model-scenes/terminal-forms.mjs)(객체, 배열과 행이 입력이나 계산식에 따라 브랜치와 터미널을 오가는 폼) 200개도 `options.terminal`을 열 때 판정합니다. 4초 제한에 걸리는 폼은 컴퓨터의 속도에 따라 달라지므로, 다시 뽑으면 `rows`의 폼 몇 개가 바뀔 수 있습니다.
+- 조건 후반부는 [conditions](../../../tools/model-scenes/condition-forms.mjs)(컨텍스트, 길이, 포함 여부, 동적 키와 복합 조건), [positions](../../../tools/model-scenes/position-forms.mjs)(행이 자기 배열의 자리를 읽거나 자리의 값이 배열의 선언을 정하는 폼), [enterings](../../../tools/model-scenes/entering-forms.mjs)(행과 함께 나타나는 기본값을 읽는 조건), [operands](../../../tools/model-scenes/operand-forms.mjs)(값의 타입이나 읽은 값의 속성을 비교하는 조건, 자기가 읽는 필드의 타입을 바꾸는 조각과 같은 조건을 가진 행), [layouts](../../../tools/model-scenes/layout-forms.mjs)(행이 다른 선언의 자리로 옮겨 가거나 행을 둘러싼 선언이 바뀌고, 필드가 받지 않는 키가 행과 함께 움직이는 폼)를 200개씩 적습니다. 모델은 루트 자신의 동적 `active`에는 답하지 않습니다.
 - 더 많은 폼을 비교할 때는 `node tools/model-scenes/answers.mjs rows 3000 4 <저장소 밖의 파일>`처럼 묶음, 개수, 작업자 수와 파일을 줍니다. 앞의 폼은 이 표와 같습니다. 값이 바뀌는 단계를 평가에 넘기기 전에 바뀐 규칙이 닿는 묶음을 3,000개씩 비교하고, 남은 차이를 모두 정해진 항목이나 열린 질문으로 설명합니다. 표의 폼만으로는 천 번에 한 번 나오는 결함을 찾지 못합니다.
+- 손으로 쓴 폼은 한 줄에 하나씩 JSON으로 적고 `node tools/model-scenes/answers.mjs --file <폼 파일> <정답 파일>`로 답을 받습니다. `schema`, `initial`, `steps`를 주며 `name`을 생략하면 줄 번호로 부릅니다. 모델이 입력 하나라도 받지 않으면 파일을 쓰지 않습니다.
+- [boundary-answers.jsonl](../../../tools/model-scenes/boundary-answers.jsonl)은 설계자와 검토자가 규칙의 경계를 겨누어 쓴 폼과 모델의 답입니다. 무작위 폼 24,000개가 놓친 결함을 이런 폼이 찾았으므로 [boundaryAnswers.workload.test.ts](../../../src/core/engine/__tests__/boundaryAnswers.workload.test.ts)가 모두 판정합니다. 한 조각의 설계나 검토에서 쓴 폼은 그 조각을 병합하기 전에 더합니다. 이름을 `<출처>/<폼 이름>`으로 적어 위의 `--file`로 답을 받고, 그 줄을 표의 끝에 붙입니다. 프로그램으로 그린 폼은 그 프로그램을 출처의 이름으로 [boundary-generators/](../../../tools/model-scenes/boundary-generators/)에 둡니다. 모델이 바뀌면 표 자체를 폼 파일로 주어 다시 뽑습니다. 모델이 정착하지 않은 입력은 `discarded`에 번호로 적습니다(초기화가 0). 시험은 엔진이 바로 그 입력을 한도 오류로 버리고 값을 그대로 두는지 확인합니다. 초기화가 정착하지 않는 폼에는 `steps`를 적지 않습니다. 모델은 24파동까지 답하고, 넘으면 도구가 그 입력까지를 64파동으로 한 번 더 묻습니다. 그래도 정착하지 않아야 `discarded`에 적습니다. 64파동 안에 정착하거나 필드 60개의 구조 한도를 넘은 폼은 엔진이 정착할 수 있으므로 도구가 오류로 거절합니다. 그래도 엔진이 정착하는 입력이 남으면 표에 넣지 않고 보고합니다. 검증기가 필요한 `if`는 도구가 오류로 거절합니다. `if`를 판정하려면 같은 조건을 `active`로 적어 답을 받고 이름을 `if-reading/`으로 시작합니다. 모든 조건은 같은 값을 읽으므로, 시험이 이런 폼의 `./이름 === 값` 조각을 같은 뜻의 `if`로 바꿔 엔진에 줍니다([modelAnswers.ts](../../../src/core/engine/__tests__/fixtures/modelAnswers.ts)).
+- `node --import tsx tools/model-scenes/compare.mts <정답 파일> [--report <파일>] [--shrink <개수>]`는 일치와 차이, 거부 사유별 폼 수를 출력합니다. 폼 이름과 축소 결과는 `--report`로 저장합니다. 축소하지 못하면 그 폼에 이유를 적고 비교를 계속합니다. 거부를 뺀 폼 200개당 차이 수를 계산하며, 하나도 열지 못하면 `null`로 적습니다. JSON 보고서는 차이가 난 폼의 원문과 처음 달라진 입력(초기화가 0), 경로와 양쪽 값을 담습니다. `--shrink`는 앞에서부터 지정한 수만큼 Lean에 다시 물으며 첫 차이까지의 입력과 선언에서 원소나 키를 하나씩 지웁니다. 선언의 타입을 유지하고 모델이 모든 입력에 답하며 마지막 입력에서 처음 차이가 나는 후보만 남깁니다. 경로와 양쪽 값이 모두 같아야 합니다. 로드 오류는 잘못된 선언이 같은 오류를 낼 수 있어 스키마를 그대로 두고 입력만 줄입니다. 값 차이를 예외나 거부로 바꾼 후보는 버립니다. 한 번 더 지울 수 없을 때 멈추므로 여러 항목을 함께 지워야 나오는 더 작은 폼은 놓칠 수 있습니다.
 - 거부하던 모양을 새로 열 때는 그 모양을 쓰는 폼을 맞는 묶음에 더합니다. 그러지 않으면 새로 연 모양을 표가 거의 보지 못합니다.
 - 값의 변환은 모델이 정하지 않으므로 제품의 [변환표](../../../src/core/engine/DETAIL.md#value-acceptance--원본의-수용과-변환)를 모델에 넣어 실행합니다.
 - `type` 없이 `const`나 `enum`만 적은 필드는 표에 없습니다. 제품은 그 값에서 타입을 추론해 선언에 적힌 것처럼 다루고, 모델은 적힌 `type`만 읽습니다. 추론은 스키마를 읽는 단계의 규칙이므로 모델과 비교하지 않습니다.

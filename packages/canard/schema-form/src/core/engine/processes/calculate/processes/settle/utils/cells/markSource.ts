@@ -1,5 +1,6 @@
 import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
 import { journalCall } from '../journal/journalCall';
 
 /**
@@ -26,5 +27,5 @@ export function markSource(state: State, at: number) {
   });
   state.sourceAt[at] = state.operation;
   state.sourceTouched.push(at);
-  state.sourceBefore.push(state.stored[at]);
+  state.sourceBefore.push(readPayload(state, at));
 }

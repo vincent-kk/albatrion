@@ -2,7 +2,6 @@ import type { State } from '../../../../../structures/state/types/state';
 import { buildOutput } from '../../../../../structures/state/utils/readings/buildOutput';
 import { isSameOutput } from '../../../../../structures/state/utils/values/isSameOutput';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
 
 /**
  * Build a container's output again and queue its readers when it differs.
@@ -18,6 +17,5 @@ export function publishOutput(state: State, id: number): boolean {
   journalWrite(state, 'solved', id);
   state.solved[id] = next;
   if (state.instrument) state.instrument.producedChanges++;
-  enqueueReaders(state, id);
   return true;
 }

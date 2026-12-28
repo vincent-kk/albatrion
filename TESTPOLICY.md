@@ -14,7 +14,7 @@ A group word immediately before `.test` sets a file's group wherever it lives. A
 
 `workload` and `scaling` files get 120 seconds per test in every Vitest project so suite load does not cut short the slow cases. Unmarked files keep their project defaults of 5 seconds for Node and jsdom and 15 seconds for the Storybook browser. The shorter behavior limit exposes cases that have grown slow enough to move to a marked file.
 
-Behavior runs after each edit and stays fast. Workload and scaling cost more and run at fixed points. A value checked only in a slow group is checked too rarely, so behavior keeps every function and every correct value. A cheap refusal on a small form belongs in behavior when it shows the boundary without spending the budget to get there.
+Behavior files run by path after each edit, so each stays fast. Workload and scaling cost more and run at fixed points. A value checked only in a slow group is checked too rarely, so behavior keeps every function and every correct value. A cheap refusal on a small form belongs in behavior when it shows the boundary without spending the budget to get there.
 
 ## Placing a new test
 
@@ -22,6 +22,7 @@ Behavior runs after each edit and stays fast. Workload and scaling cost more and
 2. Put a costly case in the workload or scaling file beside the behavior file. Keep all widths of a trend in the same scaling file. If the group file name is taken, name the distinct role before the group word.
 3. If the slow case asserts a value, cover that same assertion on a small form in behavior unless a behavior case already covers it.
 4. Move setup used by two group files of one base name to a fixture beside them (`fixtures/<name>.setup.ts` in the same `__tests__/`). Mock registrations (`vi.mock`, `vi.hoisted`) and variables a test reassigns stay in each test file.
+5. A test that walks a table of answers, such as `tools/model-scenes/answers.jsonl`, takes it in parts of a fixed number of forms with `divideForms` (`src/core/engine/__tests__/fixtures/divideForms.ts`) and closes with a test that every form was judged once. Each step adds forms to these tables: parts make a larger table more cases, where one case over the whole table grows until it exceeds the limit.
 
 ## How the field count is checked
 
@@ -50,9 +51,8 @@ The group scripts set `SCHEMA_FORM_TEST_GROUP`, which `vitest.testGroups.ts` use
 
 | Stage | Runs |
 | --- | --- |
-| After every edit | `yarn test:engine` and the part's own test files by path. |
-| A working step | The affected behavior files in every applicable project. |
-| A piece's commit | Behavior with full isolation, including `yarn test:engine --isolate` for the engine, plus workload. |
-| A landing, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group. |
+| After every edit | The part's own test files by path, for the engine `yarn test:engine src/core/engine/<path>`. |
+| A commit | The tests of what it changes: the affected behavior files in every applicable project. A change of calculated values also compares the affected forms with the model's answers. |
+| Before a pull request, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group, once, with full isolation, including `yarn test:engine --isolate`. |
 
-The Verification Discipline in [`CLAUDE.md`](CLAUDE.md) requires the widest affected run before a product-code commit. CI runs every group in every tier.
+A commit does not wait for the slow groups, because waiting for them at every commit costs more time than finding a late failure once: commits hold one cause each, so the failing one can be found. The pull request does wait: it opens only after every group passed on its last commit. CI runs every group in every tier.

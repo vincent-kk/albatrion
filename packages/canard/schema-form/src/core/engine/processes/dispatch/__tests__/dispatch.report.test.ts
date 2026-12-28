@@ -72,7 +72,7 @@ describe('chain error reporting', () => {
       { hasConsumer: () => true, report },
     );
     expect(() => dispatchSetValue(root, { a: 1 })).toThrow(
-      'Gate evaluation failed',
+      'Active expression failed at #/properties/a/controls/active',
     );
     expect(report).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenCalledWith(

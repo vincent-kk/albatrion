@@ -1,0 +1,344 @@
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindValueRules.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindValueRules.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindValueRules.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindValueRules.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from './opens';
+ import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
+ import type {
+   ContributionInput,
+@@ -55,8 +56,8 @@
+   formula: ContributionInput,
+ ): boolean {
+   const kind = unit.graph.kind[id];
+-  if (!unit.ungatedReferences || (kind !== ARRAY && kind !== OBJECT))
++  if ((!unit.ungatedReferences && !opens('derived')) || (kind !== ARRAY && kind !== OBJECT))
+     return false;
+   (unit.graph.layoutFormulas ??= new Map()).set(id, formula);
+   return true;
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileField.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileField.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileField.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileField.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from './opens';
+ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
+ import {
+   NODE_STRATEGY_BRANCH,
+@@ -77,7 +78,7 @@
+   const facets = selectFacets(edge.contributions);
+   const solved = solveKinds(facets, edge.shape.kinds);
+   if (solved.conflict) return REFUSAL_TYPE_CONFLICT;
+-  const bits = readKindBits(solved.kinds, unit.fixedInjections);
++  const bits = readKindBits(solved.kinds, unit.fixedInjections || opens('containers'));
+   if (typeof bits === 'string') return bits;
+   const { mask, rest } = bits;
+   const kind =
+@@ -123,4 +124,4 @@
+         facets,
+         compileField,
+       );
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/bindSelectionRules.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/bindSelectionRules.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/bindSelectionRules.ts	2026-12-27 18:18:00
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/bindSelectionRules.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from '../opens';
+ import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
+ import type { SelectionPlan } from '../../../../../../structures/graph/types/selection';
+ import type { State } from '../../../../../../structures/state/types/state';
+@@ -15,7 +16,7 @@
+     derived ? [derived] : [],
+   );
+   const hasContainer = plan.twins.some((twin) => graph.kind[twin] !== LEAF);
+-  if (derived.length && hasContainer) return REFUSAL_DERIVED_CONTAINER;
++  if (derived.length && hasContainer && !opens('derived')) return REFUSAL_DERIVED_CONTAINER;
+   for (const twin of plan.twins)
+     if (derived.length) {
+       graph.formula[twin] = () => undefined;
+@@ -33,4 +34,4 @@
+ /** Read the declaration that the bound selection currently supplies to this occurrence. */
+ function readSelectedDeclaration(state: State, id: number) {
+   return readSelection(state, id)?.derived?.declaration ?? null;
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/collectSelectionRows.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/collectSelectionRows.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/collectSelectionRows.ts	2026-12-27 18:18:00
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField/collectSelectionRows.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from '../opens';
+ import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+ 
+ import {
+@@ -26,14 +27,14 @@
+     if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
+     const kinds: (readonly Kind[])[] = [];
+     for (const contribution of edge.contributions) {
+-      const refusal = readContributionFeature(contribution, true, false, false, true);
++      const refusal = readContributionFeature(contribution, true, unit.fixedInjections, false, true);
+       if (refusal) return refusal;
+       if (contribution.kinds) kinds.push(contribution.kinds.names);
+     }
+     if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
+     if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds);
+     for (const names of kinds) {
+-      const bits = readKindBits(names);
++      const bits = readKindBits(names, opens('containers'));
+       if (typeof bits === 'string' && !(names === addressKinds && bits === NODE_TYPE_UNION)) return bits;
+       const type = readSelectedType(names);
+       const candidates = coordinates.get(type) ?? [];
+@@ -50,5 +51,4 @@
+     !contributions.some((facet) => facet.kinds !== undefined && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
+       !facet.admissionOnly && facet.gates.every((gate) => choice.gates.some((other) =>
+         other.schemaPath === gate.schemaPath && other.negated === gate.negated))));
+-}
+-
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileSelectionField.ts	2026-12-27 18:18:17
+@@ -53,4 +53,4 @@
+     index++;
+   }
+   return undefined;
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from './opens';
+ import { K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
+ import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+ import { REFUSAL_SEVERAL_BINDINGS } from '../../../constants/compileRefusal';
+@@ -26,7 +27,7 @@
+   if (declaration === true)
+     return compilePropertyRegion(unit, id, edge, units, pending);
+   const layout = readItemCandidates(declaration ?? [edge]);
+-  if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
++  if (!opens('arrayProperties') && layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
+     return 'arrayProperties';
+   if (
+     !unit.directGates &&
+@@ -62,4 +63,4 @@
+   if (prefix.length)
+     unit.graph.prefix[id] = prefix.map((template) => template.graph);
+   return undefined;
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/opens.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/opens.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/opens.ts	1970-01-01 09:00:00
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/opens.ts	2026-12-27 18:18:17
+@@ -0,0 +1,3 @@
++/** Experiment only: tells whether this run lifts a refusal. */
++export const opens = (name: string): boolean =>
++  (process.env.OPEN ?? '').split(',').includes(name);
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readContributionFeature.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readContributionFeature.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readContributionFeature.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readContributionFeature.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from './opens';
+ import {
+   NODE_STRATEGY_TERMINAL,
+ } from '@/schema-form/constants/fieldNodeStrategies';
+@@ -33,16 +34,16 @@
+   const structural = selections ? undefined : readDirectFeature(innerContribution, referenceFacets);
+   if (structural) return structural;
+   if (innerContribution.forbidding) return 'forbidding';
+-  if (innerContribution.strategy === NODE_STRATEGY_TERMINAL) return REFUSAL_OPTIONS_TERMINAL;
++  if (innerContribution.strategy === NODE_STRATEGY_TERMINAL && !opens('terminal')) return REFUSAL_OPTIONS_TERMINAL;
+   if (innerContribution.inject && !fixedInjections) return REFUSAL_CONTROLS_INJECT;
+   return readContributionOptions(innerContribution);
+ }
+ 
+ /** The first selection vocabulary not carried by a fixed declaration. */
+ function readDirectFeature(contributionInput: ContributionInput, referenceFacets: boolean): string | undefined {
+-  if (contributionInput.role !== DECLARATION_ROLE_DECLARATION && !referenceFacets) return "overlay";
++  if (contributionInput.role !== DECLARATION_ROLE_DECLARATION && !referenceFacets && !opens('overlay')) return "overlay";
+   if (contributionInput.inFragment) return "fragment";
+   if (contributionInput.declarationContext !== DECLARATION_CONTEXT_CONJUNCTION) return "declarationContext";
+   if (contributionInput.admissionOnly) return "admissionOnly";
+   return undefined;
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts	2026-12-27 18:18:17
+@@ -1,3 +1,4 @@
++import { opens } from './opens';
+ import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+ 
+ import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+@@ -22,6 +23,6 @@
+   const rest = mask & ~K_NULL || mask;
+   if (rest === 0) return REFUSAL_NO_TYPE;
+   const isMixed = (rest & (rest - 1)) !== 0;
+-  if (isMixed && (rest & (K_OBJECT | K_ARRAY)) !== 0 && !(containerRoutes && rest === (K_OBJECT | K_ARRAY))) return rest & K_ARRAY ? SCHEMA_TYPE_ARRAY : NODE_TYPE_UNION;
++  if (!opens('mixed') && isMixed && (rest & (K_OBJECT | K_ARRAY)) !== 0 && !(containerRoutes && rest === (K_OBJECT | K_ARRAY))) return rest & K_ARRAY ? SCHEMA_TYPE_ARRAY : NODE_TYPE_UNION;
+   return { mask, rest };
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph.ts pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph.ts
+--- pa/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph.ts	2026-12-27 18:18:18
+@@ -1,3 +1,4 @@
++import { opens } from './compileGraph/utils/opens';
+ import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+ import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
+ 
+@@ -29,12 +30,15 @@
+ export function compileGraph(input: GraphInput): CompiledGraph | string {
+   const ordinary = compileRoot(input, false);
+   if (typeof ordinary !== 'string') return ordinary;
++  if (ordinary === 'overlay' && opens('overlaySelect')) return compileRoot(input, true);
+ 
+   const features = readAdmissionFeatures(input.root);
+-  if (features.hasGate && features.hasInjection) return REFUSAL_CONTROLS_INJECT;
+-  if (features.hasGate && features.hasRecursiveReference) return REFUSAL_RECURSIVE_REFERENCE;
++  if (features.hasGate && features.hasInjection && !opens('inject')) return REFUSAL_CONTROLS_INJECT;
++  if (features.hasGate && features.hasRecursiveReference && !opens('ref')) return REFUSAL_RECURSIVE_REFERENCE;
+   if (features.hasGate) {
+-    const gated = compileRoot(input, true);
++    let gated = compileRoot(input, true, opens('inject') && features.hasInjection);
++    if (gated === REFUSAL_RECURSIVE_REFERENCE && opens('ref'))
++      gated = compileRoot(input, true, opens('inject') && features.hasInjection, features.recursiveProperties);
+     if (typeof gated === 'string') return gated;
+     return readPositionGateRefusal(gated.facts) ?? gated;
+   }
+@@ -51,4 +55,4 @@
+     if (typeof references !== 'string') return references;
+   }
+   return ordinary;
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/publishOutcomeReports.ts pb/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/publishOutcomeReports.ts
+--- pa/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/publishOutcomeReports.ts	2026-12-27 18:18:01
++++ pb/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/publishOutcomeReports.ts	2026-12-27 18:18:18
+@@ -62,6 +62,8 @@
+           message: 'A write that a function of the form attempts while the form settles has no effect',
+         },
+       });
++    } else if (report.kind === OPERATION_REPORT_INJECT_TARGET && process.env.OPEN?.includes('quiet')) {
++      continue;
+     } else if (report.kind === OPERATION_REPORT_INJECT_TARGET) {
+       const { host, schemaPath, targetPath } = report;
+       const details = {
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts pb/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts
+--- pa/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts	2026-12-27 18:18:03
++++ pb/src/core/engine/processes/calculate/processes/settle/utils/install/installValue/installObjectValue.ts	2026-12-27 18:18:19
+@@ -13,6 +13,7 @@
+ import { parkValue } from '../parkValue';
+ import { receiveObject } from '../receiveObject';
+ import { setObjectSource } from '../setObjectSource';
++import { keepLeft } from '../keepLeft';
+ 
+ /**
+  * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
+@@ -51,6 +52,10 @@
+     const live = findLiveChild(state, id, name);
+     const portion = getOwnProperty(record, name);
+     if (live >= 0) state.installValue[live](state, live, portion, writer);
+-    else if (isRecord && !isInput) parkValue(state, first, portion);
++    else if (process.env.OPEN?.includes('names') && isRecord && writer === 'rule') {
++      if (!isReservedName(state, first)) continue;
++      parkValue(state, first, portion);
++      if (isReceived) keepLeft(state, first, portion);
++    } else if (isRecord && !isInput) parkValue(state, first, portion);
+   }
+ }
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/settle/utils/install/keepLeft.ts pb/src/core/engine/processes/calculate/processes/settle/utils/install/keepLeft.ts
+--- pa/src/core/engine/processes/calculate/processes/settle/utils/install/keepLeft.ts	1970-01-01 09:00:00
++++ pb/src/core/engine/processes/calculate/processes/settle/utils/install/keepLeft.ts	2026-12-27 18:18:19
+@@ -0,0 +1,18 @@
++import type { State } from '../../../../structures/state/types/state';
++import { storeHidden } from './storeHidden';
++
++/** Experiment only: what a rule gave below an object that arrived, for the fields that stay hidden. */
++const left = new WeakMap<object, Map<number, [number, unknown]>>();
++export function keepLeft(state: State, id: number, value: unknown): void {
++  let own = left.get(state.work.parked);
++  if (!own) left.set(state.work.parked, (own = new Map()));
++  own.set(state.slot[id], [id, value]);
++}
++export function storeLeft(state: State): void {
++  const own = left.get(state.work.parked);
++  if (!own) return;
++  left.delete(state.work.parked);
++  for (const [slot, [id, value]] of own)
++    if (state.work.parked.get(slot)?.value === value && state.work.parked.has(slot))
++      storeHidden(state, id, value);
++}
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/completeWave.ts pb/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/completeWave.ts
+--- pa/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/completeWave.ts	2026-12-27 18:18:04
++++ pb/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/completeWave.ts	2026-12-27 18:18:20
+@@ -1,3 +1,4 @@
++import { storeLeft } from '../../../utils/install/keepLeft';
+ import type { State } from '../../../../../structures/state/types/state';
+ import { publishWave } from '../publish/publishWave';
+ import { queueUnreached } from '../structure/queueUnreached';
+@@ -14,10 +15,11 @@
+ ): void {
+   grantEntries(state, isInput);
+   // A value for an address that stays hidden is void as a source; a caller's one stays with its object.
++  storeLeft(state);
+   if (state.work.parked.size > 0) state.work.parked.clear();
+   if (state.work.writtenExtents.size > 0) state.work.writtenExtents.clear();
+   if (state.work.replaced.size > 0) state.work.replaced.clear();
+   queueUnreached(state, state.work.reaches);
+   state.work.reaches.clear();
+   publishWave(state);
+-}
++}
+\ No newline at end of file
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installHandlerWrite.ts pb/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installHandlerWrite.ts
+--- pa/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installHandlerWrite.ts	2026-12-27 18:18:04
++++ pb/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installHandlerWrite.ts	2026-12-27 18:18:20
+@@ -5,6 +5,10 @@
+ import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
+ import { installAt } from '../../../utils/install/installAt';
+ import { followInjectionPath } from '../request/followInjectionPath';
++import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
++import { isReservedName } from '../../../../../structures/state/utils/readings/isReservedName';
++import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
++import { setObjectSource } from '../../../utils/install/setObjectSource';
+ import { protectValue } from './protectValue';
+ import { reachTarget } from './reachTarget';
+ 
+@@ -24,6 +28,17 @@
+     : path;
+   const target = route && reachTarget(state, route);
+   if (route === undefined || target === undefined) return;
++  if (process.env.OPEN?.includes('names') && !state.live[target] && findLiveTwin(state, target) < 0 && !isReservedName(state, target)) {
++    const up = state.parent[target];
++    if (state.live[up] && state.kind[up] === OBJECT) {
++      const name = state.template[target].key[state.local[target]];
++      const record = { ...(state.stored[state.slot[up]] as object | undefined) } as Record<string, unknown>;
++      if (value === undefined) delete record[name];
++      else record[name] = value;
++      state.ownRecords.add(record);
++      return setObjectSource(state, up, record, [name]);
++    }
++  }
+   if (!state.live[target]) return installAt(state, target, value, 'rule');
+   const next = protectValue(state, target, value);
+   if (
+diff --color -ruN pa/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts pb/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts
+--- pa/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts	2026-12-27 18:18:04
++++ pb/src/core/engine/processes/calculate/processes/settle/wave/utils/install/installRequests.ts	2026-12-27 18:18:34
+@@ -47,4 +47,4 @@
+   createContainers(state, id);
+   if (!Object.is(value, state.stored[slot])) setStored(state, slot, value);
+   setLeaf(state, id, state.readAccepted[id](state, id, value));
+-}
++}
+\ No newline at end of file

@@ -3,7 +3,7 @@ import type { FormReading } from '../../types/formReading';
 import { findLiveTwin } from '../selections/findLiveTwin';
 import { excludesContainer } from './excludesContainer';
 import { matchesContainerKind } from './matchesContainerKind';
-import { readKeyPath } from './readOwnKey/readKeyPath';
+import { readKeyPath } from './readKeyPath';
 import { readUnownedValue } from './readUnownedValue';
 
 /**

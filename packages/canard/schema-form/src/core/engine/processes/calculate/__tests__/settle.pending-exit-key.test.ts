@@ -94,7 +94,7 @@ describe('pending-exit keys are built only while an exit is pending', () => {
         FieldNodeWriteKind.Input,
         WriteOption.Overwrite,
       ),
-    ).toThrow('Gate evaluation failed');
+    ).toThrow('Active expression failed at #/properties/g/controls/active');
     expect(root.__childrenByName__?.g).toBeUndefined();
     expect(root.__value__).toEqual({ t: true, a: 1 });
     expect(readRetainedSlotSource(root, '/g', 'string')).toBe('G');

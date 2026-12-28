@@ -30,8 +30,6 @@ export interface Blueprint {
     readonly isBranchless: boolean;
     /** At least one supported control was authored as an expression string. */
     readonly hasExpressions: boolean;
-    /** Automatic value/interaction rules exist independently of gates. */
-    readonly hasDerive: boolean;
     /** A watch declaration exists, including an empty authored list. */
     readonly hasWatch: boolean;
   };
@@ -62,8 +60,6 @@ export type EqualityLiteral = Nullable<string | number | boolean>;
 
 /** A compiled expression never executed during schema analysis. */
 export interface BlueprintExpression {
-  /** Compiler-only complete-read proof fixed before this expression is frozen. */
-  readonly hasCompleteReads?: boolean;
   /** Original expression position used in compilation diagnostics. */
   readonly schemaPath: string;
   /** Relative or absolute authored paths, without a first-host rewrite. */

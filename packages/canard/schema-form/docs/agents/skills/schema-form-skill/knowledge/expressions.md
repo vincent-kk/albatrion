@@ -11,11 +11,9 @@ conditionalField: {
 
 ## Path References Inside Expressions
 
-Conditions, formulas and watches read the published output. An omitted path and an array position without a value both read as `undefined`; the position still counts in the array's length. A condition that selects the type of a live field reads the stored value when it directly references that same field. When the same condition applies to a different field, the reference reads the published output.
+Conditions, formulas and watches read the published output, and an [`if`](#if--then--else) reads the same. An omitted path and an array position without a value both read as `undefined`; the position still counts in the array's length.
 
 The path does not need a field. An expression, a `watch` path and the `rootValue` of an `inject` handler also see a key the schema does not declare and a value written under the name of a field that is hidden or belongs to a branch that does not apply. Such a value is read as it was written: no field converts it, so `'1'` stays text. A `derived` expression runs again when the value changes. The value a hidden field keeps for its return is not part of the published output, and no expression reads it.
-
-When an `if` checks the whole field to choose its type, it ignores any field with a `derived` rule on any branch, including values you enter or load there. For example, `minProperties` skips a manually entered nickname even when its rule is inactive. A rule on the host or one of its ancestors makes the entire host unread. A derived array is unread along with its length. A derived item leaves its position empty and preserves the array length. Use `required` or `properties` to name a property when the condition needs to read it by name.
 
 | Reference   | Meaning                                                                                                      |
 | ----------- | ------------------------------------------------------------------------------------------------------------ |
@@ -59,7 +57,7 @@ Choosing wrong causes silent data loss (`active` where `visible` was intended) o
 
 ## watch and derived
 
-- `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. If a throwing expression degrades the form, correct the expression and perform a form-level reset or load to recover; ordinary writes do not clear degraded status. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
+- `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. While an expression throws, the form is degraded and rejects submission. The expression runs again with every later input, and the first input that ends without a failure makes the form stable again, so a write that supplies the missing value is enough and no reset or load is needed. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
 - `derived` recomputes the field when a dependency changes, replacing a manual value. A manual value can persist until recomputation. A load preserves an accepted initial value under the [load rules](value-acceptance.md#fill-on-appearance). For one-time propagation that stays editable, see [inject](inject.md).
 - Keep expressions to boolean/arithmetic/comparison. For list reductions, watch the source and compute inside the component:
 
@@ -94,8 +92,9 @@ controls: {
 }
 ```
 
-- `@` is the context object itself (the Form's `context` merged over a FormProvider's, `{}` when neither is set), and what follows it is plain JavaScript. `@.user` reads `undefined` when `user` is missing, but `@.user.plan` throws, so put `?.` after every member that can be missing: `@.user?.plan?.tier`. The parentheses in `(@).a?.b` are optional; only a field path needs them before a property access (`(../items)?.length`). A throw is not a quiet `false`: whether it happens at mount or after a context change, it reports `EXPRESSION_THREW` to `onError` and the form stays mounted but degraded, so submission is rejected until you correct the expression and recover as described under [watch and derived](#watch-and-derived).
+- `@` is the context object itself (the Form's `context` merged over a FormProvider's, `{}` when neither is set), and what follows it is plain JavaScript. `@.user` reads `undefined` when `user` is missing, but `@.user.plan` throws, so put `?.` after every member that can be missing: `@.user?.plan?.tier`. The parentheses in `(@).a?.b` are optional; only a field path needs them before a property access (`(../items)?.length`). A throw is not a quiet `false`: whether it happens at mount or after a context change, it reports `EXPRESSION_THREW` to `onError` and the form stays mounted but degraded, so submission is rejected until the expression returns again, as described under [watch and derived](#watch-and-derived).
 - When `context` changes, dependent controls expressions recompute automatically — no `watch` declaration needed.
+- An expression runs again only when the value of a path it names changes, `@` included, or after it threw. A condition also runs again when the field that hosts it, an object above that field or a condition around it turns on again, even with the same values. A context function that reads other state, such as a store or the clock, does not run again when only that state changes: `active: '@.isOpen()'` keeps its last answer until one of these happens. Put the state into `context` and read it there (`active: '@.open === true'`), so a change of it brings a new context.
 - `@` path expressions work only inside controls expressions — not in `node.find()` paths and not in `fieldInputMap` keys. (`node.find('@')` returns null and `findNodes('@')` returns an empty array; see `jsonpointer.md`.)
 
 ## Conditional Branches: oneOf / anyOf / allOf
@@ -161,6 +160,20 @@ A write that brings an object where the form had none works like loaded data: wr
 ## if / then / else
 
 Standard JSON Schema `if`/`then`/`else` gates fragments: the `then` properties belong to the shape only while the `if` guard passes, and the `else` properties only while it fails. The guard is evaluated synchronously through the validator's guard entry point; with no validator selected (no `validatorFactory` on the Form or a FormProvider, and no validator plugin), both `then` and `else` stay off.
+
+An `if` reads what an expression at the same place reads: also a key the schema does not declare and a value that a `derived` rule gave.
+
+A type that a `then` chooses must not change the answer of its own `if`. Suppose a `then` makes `amount` a number while `amount` is `'2'`. The field then reads the number 2, so the `if` fails, the field reads `'2'` again and the `if` holds again. Such an input never settles: a write is discarded with the error under [Circular References](#circular-references), and a form does not open with such a value. State a condition that also holds for the value the chosen type reads, or choose the type by another field. The same applies to `controls.active`.
+
+```typescript
+const amountSchema = {
+  type: 'object',
+  properties: { amount: { type: ['string', 'number'] } },
+  if: { properties: { amount: { enum: ['2', 2] } }, required: ['amount'] },
+  then: { properties: { amount: { type: 'number' } } },
+} satisfies JSONSchema;
+// defaultValue { amount: '2' } → { amount: 2 }
+```
 
 ## Circular References
 

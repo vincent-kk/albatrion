@@ -1,15 +1,4 @@
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { ABSENT, type BoundaryScene } from '../types';
-
-/** Diagnostic readings when the first Solve exhausts the union cycle. */
-const unionCycleDiagnostic = {
-  'value /o/u': '2',
-  'types /o/u': ['string', 'number'],
-  'value /x': ABSENT,
-  'value /o/sw': false,
-  thrown: [`0 ${FormErrorCode.BudgetExceeded}`],
-};
 
 /** Union reading: what a union shows when a gate that reads it, directly or through another field, types it. */
 export const unionReadingScenes: readonly BoundaryScene[] = [
@@ -39,6 +28,17 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'value /u': 3,
       'types /u': ['number'],
       status: 'stable',
+    },
+    decided: {
+      sequential: {
+        'load: value /u': ABSENT,
+        'load: types /u': ABSENT,
+        'load: status': 'degraded',
+        'value /u': ABSENT,
+        'types /u': ABSENT,
+        status: 'degraded',
+      },
+      fresh: { 'value /u': undefined, 'types /u': ['string', 'number'] },
     },
   },
   {
@@ -80,6 +80,19 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
       'value /data': 2,
       'types /data': ['number'],
     },
+    decided: {
+      sequential: {
+        'load: value /data': '2',
+        'load: types /data': ['string', 'number'],
+        'on: value /data': '2',
+        'on: types /data': ['string', 'number'],
+        'off: value /data': '2',
+        'off: types /data': ['string', 'number'],
+        'value /data': '2',
+        'types /data': ['string', 'number'],
+      },
+      fresh: { 'value /data': '2', 'types /data': ['string', 'number'] },
+    },
   },
   {
     id: 'union-reading/second-presented-change-in-one-settlement',
@@ -116,18 +129,13 @@ export const unionReadingScenes: readonly BoundaryScene[] = [
     steps: [{ set: '/o/sw', value: true }],
     probes: ['value /o/u', 'types /o/u', 'value /x', 'value /o/sw', 'thrown'],
     modes: ['sequential', 'fresh'],
-    state: 'known',
-    expected: unionCycleDiagnostic,
-    difference:
-      'The failed write publishes the last diagnostic sweep. A fresh load protects the stored true switch and settles with the numeric union reading.',
-    known: {
-      sequential: unionCycleDiagnostic,
-      fresh: {
-        'value /o/u': 2,
-        'types /o/u': ['number'],
-        'value /x': undefined,
-        'value /o/sw': true,
-      },
+    state: 'expected',
+    expected: {
+      'value /o/u': '2',
+      'types /o/u': ['string', 'number'],
+      'value /x': ABSENT,
+      'value /o/sw': false,
+      thrown: [],
     },
   },
 ];

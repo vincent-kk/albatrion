@@ -1,17 +1,34 @@
 import type { State } from '../../../../structures/state/types/state';
-import { rebindCell } from './rebindCell';
+import { journalWrite } from '../journal/journalWrite';
+import { enqueue } from '../queue/enqueue';
+import {
+  type CellMove,
+  togglePlaces,
+} from './flushRebinds/utils/togglePlaces';
+import { walkCell } from './walkCell';
 
 /**
- * Rebind each position cell whose arrays changed, from its lowest changed level, and clear its mark. `publishWave` calls it
- * first: after every change of an item list and before an output is published, so no cell reads a former item.
- * @param state - The state; empties `rebinds` and resets each listed cell's `rebindLevel` to Infinity.
+ * Bind each position cell whose lists changed to the way its address takes now, and queue it to be read again.
+ * `publishWave` calls it first: after every change of an item list and before an output is published, so no cell reads a
+ * former item. Every cell joins its new way before one leaves its old way: an output that some cell reads before and some
+ * cell reads after has a reader all along, so it is not built again.
+ * @param state - The state; empties `rebinds` and changes `watch`, `cellReaders`, `chain` and the queues, journaled.
  */
 export function flushRebinds(state: State): void {
-  const list = state.rebinds;
-  for (let listIndex = 0; listIndex < list.length; listIndex++) {
-    const cell = list[listIndex];
-    rebindCell(state, cell, state.rebindLevel[cell]);
-    state.rebindLevel[cell] = Infinity;
-  }
-  list.length = 0;
+  const moves = Array.from(state.rebinds, (cell) => readMove(state, cell));
+  for (const move of moves) joinWay(state, move);
+  for (const move of moves) togglePlaces(state, move, false);
+  state.rebinds.clear();
+}
+/** Read the way a cell is bound to and the one its address takes now. */
+function readMove(state: State, cell: number): CellMove {
+  return { cell, old: state.chain[cell] ?? [], ...walkCell(state, cell) };
+}
+/** Bind a cell to its new way. It stays registered along the old one. */
+function joinWay(state: State, move: CellMove): void {
+  togglePlaces(state, move, true);
+  journalWrite(state, 'chain', move.cell);
+  state.chain[move.cell] = move.way;
+  if (state.instrument?.positions) state.instrument.positions.rebinds++;
+  enqueue(state, move.cell);
 }

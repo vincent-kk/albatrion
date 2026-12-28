@@ -114,7 +114,6 @@ export function publishOutcomeReports<Self extends FieldNodeRecord<Self>>(
         cause: report.cause,
         path: report.host.path,
         schemaPath: report.schemaPath,
-        ...(report.target && { targetPath: report.target.path }),
       };
       const code =
         report.subject === FAILURE_SUBJECT_GUARD

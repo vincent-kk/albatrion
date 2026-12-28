@@ -1,3 +1,4 @@
+import type { Snapshot } from './snapshot';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
 import type {
@@ -11,12 +12,18 @@ import type { SettlementWork } from './settlementWork';
 /** The form-level state: counters, flags, the journal and the lists an operation works through; no entry per occurrence. */
 
 export interface SharedState {
+  /** The form the conditions of the open layout step read: the state as the step found it. Kind: operation scratch. */
+  readonly snapshot: Snapshot;
+  /** What the conditions have decided, whichever form reads them: `solved` of the state. */
+  readonly decisions: readonly unknown[];
+  /** Entries the state changed since `snapshot` was moved, each with the names of its record that may have changed. */
+  readonly staleOccurrences: Map<number, 'every' | readonly string[]>;
   /** Candidates whose schema, presentation or rows changed, which need a new reading even where the output stays. */
   readingCandidates?: Set<number>;
   /** Latest failures per selected formula identity and mounted field. */
   selectedFailures?: Map<number, Map<ExpressionInput, unknown>>;
-  /** The position cells with a finite `rebindLevel`, the dirty list the flush empties. Kind: operation scratch. */
-  readonly rebinds: number[];
+  /** The position cells whose way has to be followed again: new ones, and those a list told of another row. The flush empties it. Kind: operation scratch. */
+  readonly rebinds: Set<number>;
   /** The operation whose entry state liveness and holders are compared with: the current one, or 0 for a form's first input, which is compared with a form that shows nothing. Kind: rule state. */
   baselineOp: number;
   /** Fields whose liveness flipped in this operation. Kind: operation scratch. */
@@ -75,7 +82,7 @@ export interface SharedState {
   readonly sourceBefore: unknown[];
   /** Occurrences the last commit published (values and flags). Kind: operation scratch. */
   lastNotify: readonly number[];
-  /** Conditional fields reached by a liveness flip in the committed operation. Kind: operation scratch. */
+  /** Conditional fields reached by a liveness flip in the committed operation (cleared before each operation). Kind: operation scratch. */
   committedFlips?: readonly number[];
   /** Latest cause of each formula or flag that threw and has not returned since, keyed by occurrence for this operation. Kind: operation scratch. */
   ruleFailures?: Map<number, unknown>;
@@ -88,9 +95,10 @@ export interface SharedState {
   /** The published copy of each stored array or object that an array holds at a position without a field, by the stored value (never mutated in place), so an unchanged value keeps its published object. */
   readonly publishedCopies: WeakMap<object, unknown>;
   /**
-   * The stored object records that hold only what the object itself owns; any other record still holds the portions of
-   * its declared names. Holds only records the engine made: a mark on the caller's data would outlast a rollback and hold
-   * at every address that data reaches. Kind: de-duplication mark.
+   * The stored object records whose every name reads as a key of the object; any other record still holds the portions
+   * of its declared names. Whether a record still has to be divided is what `loaded` says. Holds only records the engine
+   * made: a mark on the caller's data would outlast a rollback and hold at every address that data reaches.
+   * Kind: de-duplication mark.
    */
   readonly ownRecords: WeakSet<object>;
   /** Set when the last write's input held a container that is its own ancestor and was refused. Kind: operation scratch. */

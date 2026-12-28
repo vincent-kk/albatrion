@@ -25,9 +25,4 @@ export interface PositionCounts {
   rebinds: number;
   /** Cell evaluations in `settleCell`. */
   cellEvaluations: number;
-  /** Array steps and string steps of the rebinds' resolutions. */
-  arraySteps: number;
-  stringSteps: number;
-  /** Journal entries the rebinds wrote. */
-  rebindJournal: number;
 }

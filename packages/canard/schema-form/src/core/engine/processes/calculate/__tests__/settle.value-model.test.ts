@@ -537,7 +537,7 @@ describe('per-node branch sources', () => {
     expect(root.__childrenByName__?.visible).toBeUndefined();
   });
 
-  it('Q2/Q4 lists no entry for the former container while its address holds another type', () => {
+  it('Q2/Q4 enumerates latent leaves beneath a path live as another kind', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -567,7 +567,9 @@ describe('per-node branch sources', () => {
       WriteOption.Overwrite,
     );
     expect(hasRetainedSlotOwnSource(root, '/group', 'object')).toBe(false);
-    expect(readInactiveValuesAt(root, '')).toEqual([]);
+    expect(readInactiveValuesAt(root, '')).toEqual([
+      { path: '/group/leaf', value: 'kept' },
+    ]);
   });
 
   it('Q3/WRITE-098 keeps the raw source of a number leaf through reentry', () => {

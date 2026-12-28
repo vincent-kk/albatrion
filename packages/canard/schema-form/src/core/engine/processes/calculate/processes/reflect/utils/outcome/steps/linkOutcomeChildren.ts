@@ -17,7 +17,7 @@ export function linkOutcomeChildren<Self extends FieldNodeRecord<Self>>(scope: O
     const refs = published.readings[index].childRefs!;
     const layout = scope.outcome.relocations.length ? undefined : childRefEdits.get(refs);
     if (layout && node.children) {
-      patchRecordChildren(node, layout, binding, delivery, scope.retired);
+      patchRecordChildren(node, layout, binding, delivery);
       continue;
     }
     const members: Self[] = [];

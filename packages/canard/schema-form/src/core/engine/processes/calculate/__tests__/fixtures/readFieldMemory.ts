@@ -32,14 +32,10 @@ export function readFieldMemory(engine: Calculator): FieldMemory[] {
   for (let id = 0; id < state.kind.length; id++) {
     const facts = state.slot[id] === id ? state.key[id] : undefined;
     if (!facts) continue;
-    const local = state.local[id];
-    const { selectedRules } = state.template[id];
     if (!FIELD_KINDS.includes(state.kind[id]))
       memory.push({ value: { decision: facts } });
-    // A selected formula leads its facts with the selected expression.
-    else if (selectedRules?.has(local))
-      memory.push({ value: { derivedKey: { inputs: facts.slice(1) } } });
-    else memory.push({ value: { derivedKey: { inputs: facts } } });
+    // The expression leads the facts of a formula.
+    else memory.push({ value: { derivedKey: { inputs: facts.slice(1) } } });
   }
   return memory;
 }

@@ -12,7 +12,7 @@ import { invokeGuard } from '../../../../utils/selections/invokeGuard';
  * @param state - The state with its mount service and operation failures.
  * @param id - The validator condition's occurrence.
  * @param gate - The authored condition.
- * @param reads - Values in the condition's authored order.
+ * @param reads - What the condition read, its arguments first in authored order.
  * @returns True, false, undefined for neither branch, or THREW for neither with a diagnostic.
  */
 export function evaluateGuard(

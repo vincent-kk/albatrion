@@ -5,7 +5,7 @@ import { hasNullContainerSource } from '../../../../../structures/state/utils/re
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
 import { copyItems } from '../../instances/copyItems';
-import { retireItem } from '../../instances/retireItem';
+import { trimItems } from '../../instances/trimItems';
 import { setMembers } from '../../instances/setMembers';
 import { notifyItems } from '../../positions/notifyItems';
 import { touchChildren } from '../../queue/touchChildren';
@@ -39,7 +39,7 @@ export function installArray(
   const old = state.members[id];
   const extent = old !== next.length;
   setMembers(state, id, next.length);
-  while (list.length > next.length) retireItem(state, list.pop()!);
+  trimItems(state, id, list);
   for (let index = 0; index < list.length; index++)
     placeItem(state, list[index], next[index], writer);
   appendItems(state, id, list, next, writer);

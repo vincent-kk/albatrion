@@ -18,6 +18,7 @@ export function createGraph(): Graph {
     childByKey: [],
     defaults: [],
     formula: [],
+    formulaSites: [],
     reads: [],
     readers: [],
     copyObject: undefined,

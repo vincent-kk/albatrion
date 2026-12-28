@@ -23,6 +23,7 @@ export function compileItemTemplate(
   const recursive = unit.ungatedReferences && readAncestorTemplate(unit, edge);
   if (recursive) {
     units[0].graph.hasRecursiveLayout = true;
+    recursive.isRecursive = true;
     into.push(recursive);
     return undefined;
   }

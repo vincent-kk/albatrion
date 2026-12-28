@@ -61,10 +61,6 @@ export interface SelectionPlan {
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
   readonly kinds: readonly Kind[];
-  /** Whether the selection may change admission or owner type. */
-  readonly affectsLiveness: boolean;
-  /** Whether the selection may change the address's produced value. */
-  readonly affectsOutput: boolean;
   /** Address-local interning by the selected contributions in total order. */
   readonly facts: Map<string, SelectedFacts>;
   /** Interned decision tuples that have already reached a selection. */
@@ -101,18 +97,12 @@ export interface SelectedFacts extends SchemaSite {
   readonly requiredNames: readonly string[];
 }
 
-/** One authored gate, bound at its resolved host and optional raw target. */
+/** One authored gate, bound at its resolved host. */
 export interface BoundGate {
   /** Definition used for report location and condition type. */
   readonly input: GateInput;
   /** The local field at the gate's host. */
   readonly host: number;
-  /** The local field supplying a raw read, or -1 for solved reads only. */
-  readonly rawTarget: number;
-  /** Candidate layouts used by a whole-host type guard to filter the raw view. */
-  readonly storedHost?: readonly EdgeInput[];
-  /** Reads in the condition's authored call order. */
-  readonly reads: number[];
   /** Coordinates that attach it. */
   readonly prerequisites: readonly GateCoordinate[];
 }

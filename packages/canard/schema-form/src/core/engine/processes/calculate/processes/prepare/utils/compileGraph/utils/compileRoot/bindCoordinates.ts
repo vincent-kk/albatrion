@@ -1,13 +1,4 @@
-import {
-  GATE,
-  SELECTION,
-} from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import {
-  markGatedSource,
-  markSource,
-  markUndeclaredSource,
-} from '../../../../../settle';
 import { bindEquations } from './bindEquations';
 import { bindInputLayouts } from './bindInputLayouts';
 import { bindPlacements } from './bindPlacements';
@@ -19,16 +10,7 @@ export function bindCoordinates(
   templates: readonly Graph[],
   contractGates: boolean,
 ): void {
-  const mark =
-    root.hasStoredHostReaders ||
-    templates.some((graph) => graph.rawReaders?.size)
-      ? markGatedSource
-      : markSource;
-  root.markSource = templates.some((graph) => graph.isUndeclared)
-    ? markUndeclaredSource.bind(undefined, mark)
-    : mark;
   root.hasContainerDefaults = templates.some(hasContainerDefault);
-  root.hasConditions = templates.some(hasCondition);
   for (const graph of templates) {
     bindEquations(graph, contractGates);
     bindPlacements(graph);
@@ -44,12 +26,5 @@ function hasContainerDefault({ defaults, selections }: Graph): boolean {
   );
   return [...defaults, ...selected].some(
     (value) => typeof value === 'object' && value !== null,
-  );
-}
-/** Tell a template in which something but the data decides which fields are live. */
-function hasCondition({ kind, sourceRoutes }: Graph): boolean {
-  return (
-    !!sourceRoutes?.size ||
-    kind.some((each) => each === GATE || each === SELECTION)
   );
 }

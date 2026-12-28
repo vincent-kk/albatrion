@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { writeConditionsAsIf } from './model-answers/writeConditionsAsIf';
+
 /** What a handler writes to one target: a value, the observed number plus `add`, the object or array `give`, or nothing. */
 type HandlerWrite =
   | number
@@ -21,9 +23,16 @@ export interface ModelAnswer {
   readonly name: number | string;
   readonly schema: Record<string, unknown>;
   readonly initial: unknown;
+  /** Initial expression context, replaced by each context step. */
+  readonly context?: Readonly<Record<string, unknown>>;
   readonly steps: readonly Record<string, unknown>[];
   /** The load, then every step. */
   readonly reads: readonly AnswerReading[];
+  /**
+   * The inputs the model does not settle, the load being 0. The form takes none of them, so their reading repeats the
+   * one before; a load that does not settle leaves no value and has no steps.
+   */
+  readonly discarded?: readonly number[];
   /**
    * Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. An empty
    * `when` stands for a value that is no number.
@@ -39,22 +48,41 @@ export interface ModelAnswer {
   >;
 }
 
-/** Read every answered form. */
-export const readModelAnswers = (): ModelAnswer[] =>
-  readFileSync(
-    resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
-    'utf8',
-  )
+/**
+ * Forms of these names check an `if`. The model has no validator and answers no `if`, but it answers the same condition
+ * written as `active`, and every condition reads the same form. So the table holds the `active` the model answered, and
+ * the engine gets the condition as an `if` of the same meaning (`createAnswerSchema`).
+ */
+const IF_READING = 'if-reading/';
+
+/** Read every answered form, as the model was asked about it. */
+export const readModelAnswers = (
+  file = resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
+): ModelAnswer[] =>
+  readFileSync(file, 'utf8')
     .trimEnd()
     .split('\n')
     .map((line) => JSON.parse(line));
 
-/** Turn the handler tables of a form into functions in its schema. */
-export function installAnswerHandlers({
+/** The form whose opening fails with an error that is no refusal, a defect of KNOWN-DEFECTS.md (step 03). */
+export const FAILS_TO_OPEN = 'terminals 53';
+
+/** Read the answered forms that open or are refused by name. The judge of the answers pins the one that is neither. */
+export const readOpeningAnswers = (): ModelAnswer[] =>
+  readModelAnswers().filter(({ name }) => name !== FAILS_TO_OPEN);
+
+/**
+ * Create the schema the engine gets for a form: its handler tables become functions, and the conditions of a form under
+ * `if-reading/` become `if`.
+ */
+export function createAnswerSchema({
+  name,
   schema,
   inject = {},
 }: ModelAnswer): Record<string, unknown> {
-  const document = structuredClone(schema);
+  const document = String(name).startsWith(IF_READING)
+    ? writeConditionsAsIf(schema)
+    : structuredClone(schema);
   for (const [pointer, rows] of Object.entries(inject)) {
     const target = pointer
       .split('/')

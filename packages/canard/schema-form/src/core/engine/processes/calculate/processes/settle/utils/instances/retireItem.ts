@@ -1,6 +1,5 @@
 import {
   ARRAY,
-  GATE,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
@@ -12,8 +11,8 @@ import { readExternalTargets } from './readExternalTargets';
 /**
  * End an item instance and the instances nested in it: each occurrence becomes not live and not solved, and its
  * external-reader registrations are removed. It leaves with its sources. The range is freed at the
- * operation's commit. A rule that threw is no longer pending and a presentation
- * rule no longer waits, because the row that takes its number is another one.
+ * operation's commit. A rule that threw is no longer pending, because the row that takes its number is another one, and
+ * what the lists of the settlement still hold of the item leaves no trace (`SettlementWork.ended`).
  *
  * @param state - the mounted form; appends to `retiredNow` and journals each liveness, solved and reader change.
  * @param item - an item root occurrence id; the caller removes it from its array's list.
@@ -34,16 +33,18 @@ export function retireItem(state: State, item: number, property = false) {
       retireItem(state, id, true);
       continue;
     }
-    if (state.kind[id] === ARRAY)
+    if (state.kind[id] === ARRAY) {
       for (const sub of state.items[id]!) retireItem(state, sub);
-    if (state.work.arrivals.size > 0) noteLayout(state, id);
+      state.work.overlong.delete(id);
+    }
     journalWrite(state, 'live', id);
     journalWrite(state, 'solved', id);
     if (state.live[id] && isField(state.kind[id])) state.liveCount--;
     state.live[id] = false;
     state.solved[id] = undefined;
+    state.work.ended.add(id);
+    // Unlike the lists of this settlement, this one is read by the next input, whose rows can have the number.
     state.pending.delete(id);
-    state.work.flagQueue.delete(id);
     if (
       template.formula[templateOccurrence] ||
       template.kind[templateOccurrence] === SELECTION
@@ -53,11 +54,4 @@ export function retireItem(state: State, item: number, property = false) {
           for (const target of readExternalTargets(state, map[readOccurrence]))
             toggleReader(state, target, id, false);
   }
-}
-/** Keep what an ending row showed and decided: a row that takes its place is first read through it. */
-function noteLayout(state: State, id: number): void {
-  const kind = state.kind[id];
-  if (kind === SELECTION || kind === GATE)
-    state.work.retired.set(id, state.solved[id]);
-  else if (isField(kind)) state.work.retired.set(id, state.live[id]);
 }

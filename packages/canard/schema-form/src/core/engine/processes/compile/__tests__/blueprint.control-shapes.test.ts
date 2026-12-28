@@ -32,9 +32,11 @@ describe('reserved control value shapes', () => {
     for (const value of [true, false, 'true', undefined])
       expect(() =>
         blueprint({
-          type: 'string',
+          type: 'object',
+          properties: {
+            field: { type: 'string', controls: { active: value } },
+          },
           controls: {
-            active: value,
             visible: value,
             readOnly: value,
             disabled: value,

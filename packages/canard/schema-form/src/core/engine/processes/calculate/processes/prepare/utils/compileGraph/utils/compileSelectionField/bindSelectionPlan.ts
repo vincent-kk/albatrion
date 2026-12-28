@@ -1,6 +1,5 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
-import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
 import { SELECTION } from '../../../../../../structures/graph/constants/occurrenceKinds';
@@ -66,18 +65,6 @@ export function bindSelectionPlan(
         graph.depth[field],
       )
     : -1;
-  const affectsLiveness =
-    conditional &&
-    (twins.length > 1 ||
-      !fixed.some(({ input }) => input.role === DECLARATION_ROLE_DECLARATION));
-  const affectsOutput =
-    affectsLiveness ||
-    contributions.some(
-      ({ input, guards }) =>
-        guards.length > 0 &&
-        (input.derived !== undefined ||
-          (input.kinds?.explicit === true && !input.admissionOnly)),
-    );
   const plan: SelectionPlan = {
     ...scope,
     initial,
@@ -85,8 +72,6 @@ export function bindSelectionPlan(
     resolve,
     occurrence,
     contributions,
-    affectsLiveness,
-    affectsOutput,
     keys: new Map(),
   };
   const selections = (graph.selections ??= new Map());

@@ -1,12 +1,9 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { keepContents } from '../../../utils/install/keepContents';
 import { releaseKey } from '../../../utils/install/releaseKey';
-import { touchTwinReaders } from '../../../utils/install/touchTwinReaders';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueAddressReaders } from '../../../utils/queue/enqueueAddressReaders';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
 
@@ -26,10 +23,6 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const former = left.get(slot);
     left.delete(slot);
     enqueueRules(state, id);
-    // Conditions read the loaded value here until the field appears, and nothing below a conflict.
-    enqueueAddressReaders(state, id);
-    if (excludesContainer(state, id))
-      touchTwinReaders(state, id, state.stored[slot], undefined);
     releaseKey(state, id);
     const continues =
       state.work.carried.delete(slot) ||
@@ -38,7 +31,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     else continueField(state, id);
   }
   for (const slot of left.keys()) {
-    if (forgetObservation(state, slot)) state.work.hasForgotten = true;
+    forgetObservation(state, slot);
     if (state.heldAt[slot] !== state.operation) continue;
     journalWrite(state, 'heldAt', slot);
     state.heldAt[slot] = -1;

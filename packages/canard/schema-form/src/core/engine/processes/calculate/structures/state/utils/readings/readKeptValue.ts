@@ -14,8 +14,9 @@ import { isExtraKey } from './isExtraKey';
  * @returns The kept value or undefined when no portion survives.
  */
 export function readKeptValue(state: FormReading, id: number): unknown {
+  const own = state.ownRows[state.slot[id]];
+  if (own !== undefined) return own;
   const source = state.stored[state.slot[id]];
-  if (state.ownRows[state.slot[id]]) return source;
   id = findSourceLayout(state, id);
   if (state.kind[id] === ARRAY) {
     if (!isArray(source)) return source;

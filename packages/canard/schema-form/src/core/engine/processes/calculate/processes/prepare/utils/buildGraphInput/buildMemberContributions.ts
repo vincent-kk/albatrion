@@ -56,7 +56,6 @@ export function buildMemberContributions(
         node: child.node,
         host: isGroupHosted ? { climbSteps: 1, group } : { climbSteps: 1 },
         group,
-        perTarget: declaration.ownTypes !== undefined,
         actives: emptyReadonlySet,
         isOwn: false,
         source: typeof declaration.schema === 'object' && isPlainObject(declaration.schema.controls) ? declaration.schema.controls : undefined,

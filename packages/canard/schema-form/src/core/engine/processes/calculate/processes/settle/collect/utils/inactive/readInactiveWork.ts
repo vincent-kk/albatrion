@@ -1,12 +1,15 @@
-import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import type { OperationScope } from '../../../../../structures/state/types/operationScope';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
+import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { readChildren } from '../../../utils/lifetimes/readChildren';
 import { readRef } from '../../../utils/lifetimes/readRef';
 
 /**
- * Build the affected owner paths from installed portions, liveness, and changed addresses.
+ * Build the affected owner paths from installed portions, liveness, and changed addresses. A field that begins to show
+ * takes over the children of every layout of its address, since one kept from before has not changed itself.
  * @param engineState - The engine with the previous publication and the new refs.
  * @param state - The committed core.
  * @param scope - The new-layout candidates, departures, and relocations.
@@ -16,12 +19,18 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
   const work = new Map<number, Set<number>>();
   for (const id of scope.candidates) {
     markPath(state, id, work);
-    if (state.kind[id] === ARRAY && state.itemsAt[id] === state.operation) {
-      const owner = engineState.inactive!.owners.get(readRef(engineState, state, id));
+    const list = findLayoutTwin(state, id, ARRAY);
+    if (list >= 0 && state.itemsAt[list] === state.operation) {
+      const live = findLiveTwin(state, id);
+      const owner = live < 0 ? undefined : engineState.inactive!.owners.get(readRef(engineState, state, live));
       for (const child of owner?.blocks.keys() ?? []) markPath(state, child, work);
     }
     if (state.live[id] && !engineState.readings.get(readRef(engineState, state, id)))
-      for (const child of readChildren(state, id)) markPath(state, child, work);
+      for (const kind of [OBJECT, ARRAY]) {
+        const layout = findLayoutTwin(state, id, kind);
+        if (layout < 0) continue;
+        for (const child of readChildren(state, layout)) markPath(state, child, work);
+      }
   }
   for (const id of state.committedFlips ?? []) markPath(state, id, work);
   for (const id of state.sourceTouched) markPath(state, id, work);

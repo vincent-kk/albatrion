@@ -22,6 +22,13 @@ const SETTLEMENT_OBSERVER_SETUP =
 const FIELD_COUNT_SETUP =
   'src/core/engine/__tests__/field-count/installFieldCount.ts';
 
+/**
+ * Test files that run at once. Vitest's own default is every core but one, which overloads a machine where several
+ * sessions test this package side by side; there, nine workers finished no sooner than two.
+ * VITEST_MAX_WORKERS or --maxWorkers sets another number, for a run that has the machine to itself.
+ */
+const MAX_WORKERS = 3;
+
 /** The test group the package.json test:<group> scripts select; unset runs every group. */
 const TEST_GROUP = process.env.SCHEMA_FORM_TEST_GROUP;
 
@@ -52,6 +59,7 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    maxWorkers: MAX_WORKERS,
     setupFiles: ['./vitest.groupTimeout.setup.ts'],
     projects: [
       {
@@ -176,6 +184,9 @@ export default defineConfig({
               ],
               test: {
                 name: 'storybook',
+                // Each file requests every module again. Pages side by side send Playwright network events faster than it
+                // reads them, so its answers (`cdp`, `page`) come ever later in the run: no longer timeout helps.
+                fileParallelism: false,
                 browser: {
                   enabled: true,
                   headless: true,

@@ -3,6 +3,7 @@ import { ARRAY, OBJECT, VIRTUAL } from '../../../../structures/graph/constants/o
 import type { State } from '../../../../structures/state/types/state';
 import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
 import { readGroupValue } from '../../../../structures/state/utils/readings/readGroupValue';
+import { copyOccurrence } from '../../utils/snapshot/copyOccurrence';
 
 /**
  * Publish the whole solved state after a form's first operation. Nothing is live or published before it, so every live field arrives,
@@ -19,6 +20,7 @@ export function publishSolved(state: State) {
       refreshTwin(state, id, null);
       const twin = state.twin[id];
       state.solved[id] = twin === null ? buildOutput(state, id) : copyTwin(twin);
+      copyOccurrence(state, id);
     }
   for (let id = 0; id < state.stored.length; id++)
     state.published[id] = state.solved[id];

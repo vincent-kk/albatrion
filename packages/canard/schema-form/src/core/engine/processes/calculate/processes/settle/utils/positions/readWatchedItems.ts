@@ -8,5 +8,5 @@ import type { State } from '../../../../structures/state/types/state';
  * @returns The current item list copied, or undefined when the array has no `watch`.
  */
 export function readWatchedItems(state: State, array: number): readonly number[] | undefined {
-  return state.watch[array] === undefined ? undefined : state.items[array]!.slice();
+  return state.watch[state.slot[array]] === undefined ? undefined : state.items[array]!.slice();
 }

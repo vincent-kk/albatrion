@@ -1,13 +1,11 @@
+import type { ExpressionInput } from '../../contract/types/graphInput';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';
 import type { Writer } from '../../state/types/writer';
 import type { GraphAdmission } from './graphAdmission';
-import type { PositionAddress as PositionAddressOf } from './positionAddress';
+import type { PositionAddress } from './positionAddress';
 import type { BoundGate, SelectionPlan } from './selection';
-
-/** The address of a position cell across graph boundaries. */
-export type PositionAddress = PositionAddressOf<Graph>;
 
 /** Static graph of one authored schema: one occurrence per field, flag, gate and read context key (root = 0). */
 export interface Graph extends GraphAdmission<Graph> {
@@ -20,14 +18,6 @@ export interface Graph extends GraphAdmission<Graph> {
     number,
     (state: State, id: number) => BudgetDeclaration | null
   >;
-  /** Arguments needing a resolved owner or a raw source, keyed by the consuming equation and read coordinate. */
-  gateArgumentReads?: Map<number, ReadonlyMap<number, boolean>>;
-  /** Gate readers of a slot's raw source. */
-  rawReaders?: Map<number, number[]>;
-  /** Whole-host guards by source slot, reached by descendant source writes. */
-  storedHostReaders?: Map<number, number[]>;
-  /** Whether any template needs to wake whole-host guards on descendant writes. */
-  hasStoredHostReaders?: boolean;
   /** Source writer selected for the mounted root's reader declarations. */
   markSource?: (state: State, slot: number) => void;
   /** Names of dynamically selected flag occurrences. */
@@ -87,6 +77,8 @@ export interface Graph extends GraphAdmission<Graph> {
   defaults: unknown[];
   /** Derivation of each derived occurrence, from the values of its `reads` in their order to its result (null when not derived). */
   formula: (((facts: readonly unknown[]) => unknown) | null)[];
+  /** The authored expression behind each formula of a field, one object for every template that declares it. It leads the facts the formula reads. */
+  formulaSites: (ExpressionInput | undefined)[];
   /** Local indices each occurrence reads; an index at or above `count` stands for an external. */
   reads: number[][];
   /** Occurrences that read each occurrence. */
@@ -138,7 +130,10 @@ export interface Graph extends GraphAdmission<Graph> {
   accept: number[];
   /** Node type (`NT_*`) of each field. */
   ntype: number[];
-  /** A container whose output is kept while the form settles (read by an expression, or under such a container). */
+  /**
+   * A container whose output some expression can read, or one under such a container. Whether an instance is read, and its
+   * output kept while the form settles, is asked of its readers (`isOutputRead`).
+   */
   produced: boolean[];
   /** The virtual groups each member occurrence belongs to (empty for a non-member). */
   memberGroups: number[][];

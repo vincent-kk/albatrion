@@ -1,8 +1,8 @@
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
-import type { ContributionInput } from '../../contract/types/graphInput';
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { BudgetDeclaration } from './budgetParticipant';
 import type { Portion } from './portion';
 
 /**
@@ -59,8 +59,9 @@ export interface OccurrenceTable {
   /** Array membership: the item instances' root occurrences in position order. Kind: instance structure. */
   readonly items: (number[] | undefined)[];
   /**
-   * Item count of each array occurrence with an item template, the length of its `items`. The only definition of the
-   * array's extent; journaled. Kind: instance structure.
+   * Item count of each array occurrence with an item template. The only definition of the array's extent; journaled. It is
+   * the length of `items` once an input has settled; until then a list can have more rows than its value
+   * (`SettlementWork.overlong`). Kind: instance structure.
    */
   readonly members: number[];
   /**
@@ -70,26 +71,34 @@ export interface OccurrenceTable {
    * can only name an operation whose membership ended as it began, which costs one rebuild. Kind: stamp.
    */
   readonly itemsAt: number[];
-  /** Readers of an occurrence in item instances of an enclosed template, registered per instance. Kind: instance structure. */
+  /**
+   * Rules that read an occurrence from item instances of an enclosed template, registered per instance. Kind: instance
+   * structure.
+   */
   readonly extReaders: (Set<number> | undefined)[];
   /**
-   * Per array occurrence, position k ↦ the position cells whose address reads position k of this
-   * array instance, flat as [cell, level, cell, level, …]; undefined when none. Journaled. Kind: instance structure.
+   * Per address slot, the position cells whose value the address can change (`flushRebinds`); undefined when none. A cell
+   * compares what it read itself, so it is told of a changed address even where a rule waits for a changed value.
+   * `compareAddress`, which every change of an address passes, tells it, and `enqueueReaders` does not. Kind: instance structure.
+   */
+  readonly cellReaders: (Set<number> | undefined)[];
+  /**
+   * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
+   * there; undefined when none. Journaled. Kind: instance structure.
    */
   readonly watch: (Map<number, number[]> | undefined)[];
-  /** Per position cell, (I_2..I_m, q) of its last resolution as `PositionAddress` names them, -1 where it did not resolve. Journaled. Kind: instance structure. */
+  /** Per position cell, the places its address passed when it was last bound, from the list to the last one that existed. Journaled. Kind: instance structure. */
   readonly chain: (readonly number[] | undefined)[];
-  /** Per position cell, the lowest level whose membership changed since the last flush (0 at creation), Infinity when none. Kind: operation scratch. */
-  readonly rebindLevel: number[];
   /**
    * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,
-   * led by the selected expression where a selection picks it. For a flag or a gate, which are their own slot, the
-   * facts of its last evaluation. Undefined before the first observation and once the field leaves. Kind: rule state.
+   * led by its expression, so that it moves with the field and tells there whether the formula is still the same. For
+   * a flag or a gate, which are their own slot, the facts of its last evaluation. Undefined before the first
+   * observation and once the field leaves. Kind: rule state.
    */
   readonly key: (unknown[] | undefined)[];
   /** The handler a field last ran for and the published value it saw, by address slot; undefined as for `key`. Kind: rule state. */
   readonly injectKey: (
-    | readonly [contribution: ContributionInput, value: unknown]
+    | readonly [declaration: BudgetDeclaration, value: unknown]
     | undefined
   )[];
   /** Operation in which the value at an address slot became protected, because its field appeared with it; -1 when none. Kind: stamp. */
@@ -114,16 +123,17 @@ export interface OccurrenceTable {
   )[];
   /**
    * Originals below an address slot that no field of the row's template reads: an undeclared field of an object, or
-   * everything below a value whose place has another type. A row that moves between the places of a tuple and the items
-   * after them brings them along, and shows them where a template declares them again. Journaled. Kind: rule state.
+   * everything below a value whose place has another type or no declaration. A row that moves between the places of a
+   * tuple and the items after them brings them along, and shows them where a template declares them again. Journaled.
+   * Kind: rule state.
    */
   readonly unplaced: (Portion | undefined)[];
   /**
-   * Whether the source stored at the slot of a row belongs to the array and to no field: no applied declaration offered
-   * the position when the value came. Such a value shows as it was written, as an undeclared key of an object does, and
-   * ends when a field appears there. Journaled. Kind: rule state.
+   * The value an array has itself at the slot of a row, beside what a field keeps there (`stored`); undefined when it has
+   * none. No applied declaration offered the position when the value came. It shows as it was written while no field
+   * does, as an undeclared key of an object, and ends when a field appears there. Journaled. Kind: rule state.
    */
-  readonly ownRows: (true | undefined)[];
+  readonly ownRows: unknown[];
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
@@ -170,9 +180,9 @@ export const OCCURRENCE_COLUMNS = [
   'members',
   'itemsAt',
   'extReaders',
+  'cellReaders',
   'watch',
   'chain',
-  'rebindLevel',
   'key',
   'injectKey',
   'heldAt',

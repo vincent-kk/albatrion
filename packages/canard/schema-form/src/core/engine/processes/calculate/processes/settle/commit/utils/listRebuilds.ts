@@ -15,18 +15,21 @@ import type { State } from '../../../../structures/state/types/state';
 export function listRebuilds(state: State) {
   const { changed, operation, buckets, childOccurrences } = state;
   for (let index = 0; index < changed.length; index++) {
-    const id = changed[index];
+    let child = changed[index];
     let up =
-      state.kind[id] === OBJECT || state.kind[id] === ARRAY
-        ? id
-        : state.parent[id];
-    if (up >= 0) (childOccurrences[up] ??= []).push(id);
-    while (up >= 0 && state.builtAt[up] !== operation) {
+      state.kind[child] === OBJECT || state.kind[child] === ARRAY
+        ? child
+        : state.parent[child];
+    while (up >= 0) {
+      const children = (childOccurrences[up] ??= []);
+      const isListed = state.builtAt[up] === operation;
+      // Before the child: an input that is undone empties the lists of the stamped containers.
       state.builtAt[up] = operation;
+      children.push(child);
+      if (isListed) break;
       (buckets[state.depth[up]] ??= []).push(up);
-      const next = state.parent[up];
-      if (next >= 0) (childOccurrences[next] ??= []).push(up);
-      up = next;
+      child = up;
+      up = state.parent[up];
     }
   }
 }

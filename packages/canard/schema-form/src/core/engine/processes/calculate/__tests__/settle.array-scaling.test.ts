@@ -97,13 +97,8 @@ describe('44C-01 array settlement scaling', () => {
       first: { value: 'entered' },
       current: { value: 'in-progress', primer: 'ready', reader: 'visible' },
     };
-    expect(observations).toEqual([
-      {
-        first: settled.first,
-        current: { value: 'in-progress', primer: 'ready' },
-      },
-      settled,
-    ]);
+    // The condition first reads the whole input as it was written, and nothing changes what it read.
+    expect(observations).toEqual([settled]);
     expect(root.__outputValue__).toEqual(settled);
     expect(root.runtime.diagnostics.status).toBe('stable');
   });

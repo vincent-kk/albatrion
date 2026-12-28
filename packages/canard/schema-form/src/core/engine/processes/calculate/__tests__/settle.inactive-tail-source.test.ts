@@ -10,7 +10,7 @@ import {
   dispatchSetValue,
 } from '../../dispatch';
 import { getDispatchNode } from './fixtures/getDispatchNode';
-import { runOnStepReference } from './fixtures/runOnStepReference';
+import { runOnWaveReference } from './fixtures/runOnWaveReference';
 
 it.each(['insert', 'remove'] as const)(
   '%s moves the last committed source into an inactive tuple tail position',
@@ -41,7 +41,7 @@ it.each(['insert', 'remove'] as const)(
         list: { type: 'array', prefixItems: [{ type: 'null' }], items: item },
       },
     };
-    runOnStepReference(schema, () => {
+    runOnWaveReference(schema, () => {
       const { root } = createDispatchTree(schema);
       dispatchMount(root, {
         kind: 'string',
@@ -51,15 +51,18 @@ it.each(['insert', 'remove'] as const)(
       const kind = getDispatchNode(root, 'kind');
       const sourceAt = (index: number) =>
         getDispatchNode(list, String(index), 'v');
-      expect([1, 2, 3].map((index) => sourceAt(index).source)).toEqual([
-        'first',
-        'second',
-        'third',
-      ]);
+      const words = ['first', 'second', 'third'];
+      /** The field is there under both kinds: it keeps the word, and a number shows none and gets no default. */
+      const expectWords = (positions: number[], kept: string[], shown: boolean) => {
+        const fields = positions.map(sourceAt);
+        expect(fields.map(({ source }) => source)).toEqual(kept);
+        expect(fields.map((field) => field.__value__)).toEqual(
+          kept.map((word) => (shown ? word : undefined)),
+        );
+      };
+      expectWords([1, 2, 3], words, true);
       dispatchSetValue(kind, 'number');
-      expect([1, 2, 3].map((index) => sourceAt(index).source)).toEqual([
-        37, 37, 37,
-      ]);
+      expectWords([1, 2, 3], words, false);
       dispatchSetValue(kind, 'none');
       if (operation === 'insert') dispatchInsert(list, 1, {});
       else dispatchRemove(list, 1);
@@ -73,13 +76,10 @@ it.each(['insert', 'remove'] as const)(
       else dispatchPush(list, {});
       const restored = operation === 'insert' ? [1, 2, 3] : [1, 2];
       dispatchSetValue(kind, 'string');
-      expect(restored.map((index) => sourceAt(index).source)).toEqual(
-        restored.map(() => undefined),
-      );
+      const kept = operation === 'insert' ? words : words.slice(1);
+      expectWords(restored, kept, true);
       dispatchSetValue(kind, 'number');
-      expect(restored.map((index) => sourceAt(index).source)).toEqual(
-        restored.map(() => 37),
-      );
+      expectWords(restored, kept, false);
     });
   },
 );

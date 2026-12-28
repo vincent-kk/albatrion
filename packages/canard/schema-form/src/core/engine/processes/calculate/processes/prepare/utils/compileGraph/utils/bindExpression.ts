@@ -1,5 +1,7 @@
-import type { CompileUnit } from '../../../types/compileUnit';
+import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+
 import type { ExpressionSite } from '../../../../../structures/graph/types/compiledGraph';
+import type { CompileUnit } from '../../../types/compileUnit';
 import { resolveArgument } from './resolveArgument';
 
 /**
@@ -33,7 +35,11 @@ export function bindExpression(
   if (refusal !== undefined) return refusal;
   const { expression } = site;
   const consumed = [...new Set([...reads, ...prerequisites])];
-  const places = reads.map((read) => consumed.indexOf(read));
+  const isFormula = kind === CONTROL_KEY.derived;
+  if (isFormula) graph.formulaSites[occurrence] = expression;
+  // The facts of a formula start with its expression (`Graph.formulaSites`).
+  const first = isFormula ? 1 : 0;
+  const places = reads.map((read) => first + consumed.indexOf(read));
   graph.formula[occurrence] = (facts) => {
     const values = new Array<unknown>(places.length);
     for (let index = 0; index < places.length; index++)

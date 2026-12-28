@@ -24,8 +24,8 @@ export function recordArrivals(
   const list = state.items[array]!;
   const count = state.members[array];
   for (let index = from; index < count; index++)
-    state.work.arrivals.set(list[index], {
-      occupant: index + shift < count ? list[index + shift] : undefined,
-      isNew: false,
-    });
+    state.work.arrivals.set(
+      list[index],
+      index + shift < count ? list[index + shift] : undefined,
+    );
 }

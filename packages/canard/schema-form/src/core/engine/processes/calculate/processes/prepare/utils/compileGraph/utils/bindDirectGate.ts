@@ -7,7 +7,6 @@ import {
 import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
-import { REFUSAL_GATE } from '../../../constants/compileRefusal';
 import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
@@ -39,22 +38,17 @@ export function bindDirectGate(
   graph.ownGate[id] = gate;
   graph.gated[gate].push(id);
   (unit.boundGateIds ??= new Map()).set(
-    gateIdentity(definition, graph.slot[id], -1),
+    gateIdentity(definition, graph.slot[id]),
     gate,
   );
-  const prerequisites = definition.prerequisites.map(({ host }) =>
-    resolveRead(
-      unit,
-      { climbSteps: host.climbSteps, steps: [] },
-      id,
-      contextSlot,
-      true,
-    ),
-  );
-  const ancestors = prerequisites.filter(
-    (at): at is number => typeof at === 'number',
-  );
-  if (ancestors.length !== prerequisites.length) return REFUSAL_GATE;
+  const ancestors: number[] = [];
+  for (const { host } of definition.prerequisites) {
+    const { climbSteps } = host;
+    const read = { climbSteps, steps: [] };
+    const at = resolveRead(unit, read, id, contextSlot, true);
+    if (typeof at === 'string') return at;
+    ancestors.push(at);
+  }
   if (ancestors.length) graph.gatePrerequisites!.set(gate, ancestors);
   return bindExpression(
     unit,
