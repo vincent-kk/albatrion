@@ -30,17 +30,17 @@ const BEFORE_EVERY_ENTRY = -1;
  */
 export function invokeFixedHandler(
   state: State,
-  { owner, rule, path }: HandlerFiring,
+  { owner, rule, rank, path }: HandlerFiring,
   output: unknown,
 ): InjectionWrite[] {
   const injectionState = state.injections!;
   const { schemaPath } = rule.declaration;
   const site = readInjectionSite(state, { owner, path, schemaPath }, output);
   const host = { path: site.path, edge: site.self.edge };
-  const source = { rule, path, host };
+  const source = { rule, rank, path, host };
   const guarded: NonNullable<InjectionState['activeHandler']> = { rule };
   injectionState.activeHandler = guarded;
-  injectionState.failures?.delete(`${owner}:${rule.rank}`);
+  injectionState.failures?.delete(`${owner}:${schemaPath}`);
   const fail = (place: number, report: HandlerReport) =>
     reportEntry(state, { owner, source, place }, report);
   let writes: InjectionWrite[] = [];

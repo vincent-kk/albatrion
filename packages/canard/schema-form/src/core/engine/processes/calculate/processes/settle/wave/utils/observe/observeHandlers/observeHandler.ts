@@ -6,6 +6,7 @@ import { journalWrite } from '../../../../utils/journal/journalWrite';
 import { forgetHandler } from '../../../../utils/queue/forgetHandler';
 import { readSelectedHandler } from '../../../../utils/selections/readSelectedHandler';
 import type { HandlerFiring } from '../../../types/handlerFiring';
+import { readHandlerRank } from './readHandlerRank';
 
 /** The form a wave starts with, and the handlers that see something new in it so far. */
 export interface HandlerWave {
@@ -38,5 +39,5 @@ export function observeHandler(
   journalWrite(state, 'injectKey', slot);
   state.injectKey[slot] = [rule.declaration, value];
   state.work.restlessHandlers.push(owner);
-  firing.push({ owner, rule, path });
+  firing.push({ owner, rule, rank: readHandlerRank(state, owner, rule), path });
 }

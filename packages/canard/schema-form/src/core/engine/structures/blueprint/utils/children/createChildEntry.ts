@@ -1,3 +1,4 @@
+import { BOUND_RANKS, type BoundRanks } from '../../../../foundations/utils/ranks/boundRanks';
 import type {
   BlueprintChildEntry,
   BlueprintNode,
@@ -11,6 +12,7 @@ import { copyDeclarationEvidence } from '../declarations/copyDeclarationEvidence
  * @param name - Named or positional address segment of the edge
  * @param path - Edge address in the host's coordinates
  * @param schemaPath - Authored position replacing the template's own declaration location
+ * @param ranks - The ranks of the template at this edge when another place built it
  * @returns Frozen-in-development edge and binding declarations
  */
 export const createChildEntry = (
@@ -18,6 +20,7 @@ export const createChildEntry = (
   name: string,
   path: string,
   schemaPath: string,
+  ranks?: BoundRanks,
 ): BlueprintChildEntry => {
   const declarations = new Array<PropertyDeclaration>(child.declarations.length);
   for (let index = 0; index < child.declarations.length; index++) {
@@ -41,7 +44,12 @@ export const createChildEntry = (
     }
     declarations[index] = binding;
   }
-  const entry = { name, node: child, declarations };
+  const entry = {
+    name,
+    node: child,
+    declarations,
+    ...(ranks && { [BOUND_RANKS]: ranks }),
+  };
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(declarations);
     Object.freeze(entry);

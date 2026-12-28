@@ -1,3 +1,4 @@
+import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import type { Report } from '../../../../structures/contract/types/operationOutcome';
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
 import type { EngineState } from '../../../../structures/state/types/engineState';
@@ -19,7 +20,7 @@ export function collectInjectionReports(
   const failures = Array.from(injections.failures?.values() ?? EMPTY_LIST);
   failures.sort(
     (left, right) =>
-      left.rule.rank - right.rule.rank ||
+      compareNumberLists(left.rank, right.rank) ||
       compareReactionPaths(left.path, right.path),
   );
   return failures.map(({ owner, report }) => {

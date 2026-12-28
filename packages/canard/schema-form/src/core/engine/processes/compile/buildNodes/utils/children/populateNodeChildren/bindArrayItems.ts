@@ -9,11 +9,16 @@ import {
   parsePointerSegments,
 } from '@/schema-form/helpers/jsonPointer';
 
+import {
+  BOUND_RANKS,
+  type BoundRanks,
+} from '../../../../../../foundations/utils/ranks/boundRanks';
 import type {
   AnalysisContext,
   MutableNode,
   SchemaInput,
 } from '../../../../types/analysis';
+import { readBoundRanks } from '../readBoundRanks';
 
 /**
  * Build the item template and the positional templates of an array.
@@ -33,6 +38,8 @@ export const bindArrayItems = (
     MutableNode[]
   >,
 ): void => {
+  let item: BoundRanks | undefined;
+  let prefix: (BoundRanks | undefined)[] | undefined;
   if (itemInputs.length) {
     const itemPath = joinPointer([
       ...parsePointerSegments(node.path),
@@ -40,6 +47,7 @@ export const bindArrayItems = (
     ]);
     const candidates = build(context, itemInputs, itemPath);
     node.item = candidates[0];
+    item = readBoundRanks(context, candidates, itemInputs);
     if (candidates.length > 1) node.itemCandidates = candidates;
   }
 
@@ -52,14 +60,13 @@ export const bindArrayItems = (
     let hasPrefixCandidates = false;
     for (let index = 0, count = candidates.length; index < count; index++) {
       const items = candidates[index];
-
-      if (items.length > 1) {
-        hasPrefixCandidates = true;
-        break;
-      }
+      if (items.length > 1) hasPrefixCandidates = true;
+      const ranks = readBoundRanks(context, items, positions[index][1]);
+      if (ranks) (prefix ??= new Array(count))[index] = ranks;
     }
     if (hasPrefixCandidates) node.prefixItemCandidates = candidates;
   }
+  if (item || prefix) node[BOUND_RANKS] = { item, prefix };
   if (process.env.NODE_ENV !== 'production') {
     if (node.itemCandidates) Object.freeze(node.itemCandidates);
     if (node.prefixItemCandidates) {
