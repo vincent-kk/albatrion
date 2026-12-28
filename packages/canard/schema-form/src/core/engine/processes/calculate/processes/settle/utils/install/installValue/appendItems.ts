@@ -30,7 +30,11 @@ export function appendItems(
   for (let index = list.length; index < next.length; index++) {
     const value = isProposal ? undefined : next[index];
     const item = createItem(state, array, value, undefined, index);
-    if (isProposal && index in next) parkValue(state, item, next[index], writer);
+    if (isProposal && index in next) {
+      parkValue(state, item, next[index], writer);
+      // One that a condition keeps hidden has nothing but the proposal (`settleSevered`).
+      if (state.graph.contractGates) state.work.severed.add(item);
+    }
     list.push(item);
     if (writer === 'input' && value !== undefined) enterRow(state, item);
     else state.work.layoutQueue.add(item);

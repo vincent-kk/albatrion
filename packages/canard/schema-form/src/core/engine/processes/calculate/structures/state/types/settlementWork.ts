@@ -71,6 +71,11 @@ export interface SettlementWork {
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parked: Map<number, ParkedValue>;
   /**
+   * Fields that were hidden as a rule ended the object or the list around them. What they kept ends as well, but only after
+   * the layout step: one that appears in it still takes what it kept (`settleSevered`).
+   */
+  readonly severed: WorkList;
+  /**
    * Objects and lists stored whole although a condition decides which declarations offer what lies below them, divided
    * once the layout of the step is decided (`divideLoaded`).
    */

@@ -6,14 +6,24 @@ import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
+import {
+  CUT,
+  CUT_BY_LIST,
+  type Connection,
+} from '../../../constants/connection';
+import type { Proposal } from '../../../types/proposal';
+import type { Protect } from '../../../types/protect';
 import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { joinHeld } from '../joinHeld';
+import { goesOn } from './goesOn';
 
 /**
  * Keep the protected children of an object and, when the object itself is protected, the undeclared keys it brought.
  * @param state - The state; reads the children, `heldAt` and `heldRecords`.
  * @param id - A live object.
  * @param value - The proposal.
+ * @param fresh - The objects of the proposal that replace nothing.
+ * @param connection - How the container around the object relates to what stood there.
  * @param protect - Applied to each live child and its proposed value.
  * @returns The value to install.
  */
@@ -21,11 +31,16 @@ export function protectRecord(
   state: State,
   id: number,
   value: unknown,
-  protect: (state: State, id: number, value: unknown) => unknown,
+  fresh: Proposal['fresh'] | undefined,
+  connection: Connection,
+  protect: Protect,
 ): unknown {
   const slot = state.slot[id];
   const isHeld = state.heldAt[slot] === state.operation;
   if (isHeld && !isPlainObject(state.stored[slot])) return state.stored[slot];
+  const isConnected = goesOn(state, id, value, fresh, connection);
+  const below = isConnected || connection === CUT_BY_LIST ? connection : CUT;
+  const isCut = !isConnected && (!isHeld || connection === CUT_BY_LIST);
   const declared = state.template[id].childByKey[state.local[id]]!;
   const proposed: Readonly<Record<string, unknown>> = isPlainObject(value)
     ? value
@@ -37,11 +52,16 @@ export function protectRecord(
     if (kept === undefined) delete result[key];
     else setDataProperty(result, key, kept);
   };
-  for (const name of declared.keys()) {
+  const map = state.instanceMap[id];
+  for (const [name, [first]] of declared) {
+    if (state.kind[map[first]] === VIRTUAL) continue;
     const child = findLiveChild(state, id, name);
-    if (child < 0 || state.kind[child] === VIRTUAL) continue;
+    if (child < 0) {
+      if (isCut) state.work.severed.add(map[first]);
+      continue;
+    }
     const portion = getOwnProperty(proposed, name);
-    const kept = protect(state, child, portion);
+    const kept = protect(state, child, portion, fresh, below);
     if (kept !== portion) keep(name, kept);
   }
   const held = readHeldRecord(state, slot);

@@ -47,7 +47,7 @@ export function stepInto(
       node.edit.form === 'stands' && isArray(held),
     );
   else if (node.edit.form === 'stands' && !isDivided(state, id, held))
-    node.edit = { form: 'whole', value: held };
+    node.edit = { form: 'whole', value: held, isEdited: true };
   if (node.edit.form === 'whole') return undefined;
   const container = node.edit.form === 'made' ? node.edit.container : held;
   let next: ProposalNode;

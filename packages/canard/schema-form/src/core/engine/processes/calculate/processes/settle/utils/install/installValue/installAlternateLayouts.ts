@@ -16,8 +16,9 @@ import { installRows } from './installRows';
 /**
  * Hand the portions of a value to the other object and array layouts of its address. The rows of an array layout keep
  * theirs. The fields of an object layout are hidden, so they keep their originals and take a portion only if the same
- * input shows them; a value that is no object clears them. A rule wrote to the form it saw: a name and a row that only
- * declarations without effect offer there belong to the value, also when the same wave turns the address to their type.
+ * input shows them; a value that is no object clears them, that of a rule only after the step (`settleSevered`). A rule
+ * wrote to the form it saw: a name and a row that only declarations without effect offer there belong to the value, also
+ * when the same wave turns the address to their type.
  * @param state - The state and operation journal; the source of the address itself stays for the live layout to replace.
  * @param id - The live occurrence receiving the value.
  * @param value - The supplied value.
@@ -39,7 +40,7 @@ export function installAlternateLayouts(
       for (const row of state.items[twin]!) holdOwnRow(state, row);
     if (state.kind[twin] !== OBJECT) continue;
     if (!isPlainObject(value)) {
-      clearContents(state, twin);
+      if (!isRule) clearContents(state, twin);
       continue;
     }
     const layout = state.template[twin];

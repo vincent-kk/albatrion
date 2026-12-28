@@ -33,17 +33,20 @@ export function installObjectValue(
   const at = state.slot[id];
   const declared = state.template[id].childByKey[state.local[id]]!;
   const isRecord = isPlainObject(value);
+  // A rule proposes to the form a wave already shows, and what its hidden fields keep stands until the step has granted
+  // the fields that appear (`settleSevered`).
+  const isRule = writer === 'rule';
   const isReceived =
-    isRecord && !isPlainObject(state.stored[at]);
+    !isRule && isRecord && !isPlainObject(state.stored[at]);
   const belongsToField = writer === 'input' ? isShownName : takesProposal;
   const record = isRecord ? value : EMPTY;
   if (isReceived) receiveObject(state, id, value, belongsToField);
   else
     setObjectSource(state, id, keepOwnKeys(state, id, value, belongsToField));
-  // Only an input is first read through the place it reaches: a rule proposes to the form a wave already shows.
+  // Only an input is first read through the place it reaches.
   const isInput = isReceived && writer === 'input';
   if (isInput) state.work.arrivals.set(id, id);
-  if (!isRecord) clearHiddenChildren(state, id);
+  if (!isRecord && !isRule) clearHiddenChildren(state, id);
   const map = state.instanceMap[id];
   for (const [name, list] of declared) {
     const first = map[list[0]];
@@ -54,7 +57,7 @@ export function installObjectValue(
     else if (
       isRecord &&
       !isInput &&
-      (writer !== 'rule' || belongsToField(state, first))
+      (!isRule || belongsToField(state, first))
     )
       parkValue(state, first, portion, writer);
   }
