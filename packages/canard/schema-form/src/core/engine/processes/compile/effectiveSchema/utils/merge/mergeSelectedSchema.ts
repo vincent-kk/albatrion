@@ -35,6 +35,8 @@ export function mergeSelectedSchema(
   return {
     merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, isConstant ? undefined : facets),
     hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
+    // With no selected kind the row comes from the whole address, including ungated alternatives.
+    inferredOnly: !(typed ? facets : node.declarations).some(({ schema }) => typeof schema === 'object' && schema.type !== undefined),
     ...(typed && { typed }),
   };
 }

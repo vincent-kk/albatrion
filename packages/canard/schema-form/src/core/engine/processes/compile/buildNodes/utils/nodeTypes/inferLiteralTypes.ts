@@ -1,4 +1,3 @@
-import { filter as filterArray } from '@winglet/common-utils/array';
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
@@ -33,7 +32,7 @@ export interface UnusableLiteral {
  * @param parts - The slot's static conjunction, in authored order
  * @param schemaPath - Slot location for a mixed or non-primitive literal error
  * @param recordUnusable - Optional sink for an unusable pool's authored diagnostic
- * @returns Ordered literal kinds, or undefined when the pool supplies none
+ * @returns Inferred kinds admitting null, or undefined for an unusable pool
  */
 export const inferLiteralTypes = (
   parts: readonly { schema: BlueprintSchema; schemaPath: string }[],
@@ -79,12 +78,11 @@ export const inferLiteralTypes = (
       );
     if (!types.includes(type)) types.push(type);
   }
-  if (
-    filterArray(types, (type) => type !== SCHEMA_TYPE_NULL).length === 1 &&
-    types.length > 0
-  )
+  if (types.length === 1) {
+    if (types[0] !== SCHEMA_TYPE_NULL) types.push(SCHEMA_TYPE_NULL);
     return types;
-  if (types.length === 1 && types[0] === SCHEMA_TYPE_NULL) return types;
+  }
+  if (types.length === 2 && types.includes(SCHEMA_TYPE_NULL)) return types;
   return noKind(
     schemaPath,
     'Specify type explicitly for mixed or empty literals.',

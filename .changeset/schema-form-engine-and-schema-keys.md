@@ -4,7 +4,8 @@
 
 Breaking change: 1.0.0 replaces the 0.x form engine and regroups the library's schema keys under `presentation`, `controls` and `options`. The 0.x spellings have no compatibility aliases, and the form neither reads nor warns about an old top-level key, so a schema that is not migrated silently loses that setting.
 
-Fields and rows whose kind comes from `properties`, `items`, or `prefixItems` without an applicable `type` keep `null`. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
+Fields and rows whose kind comes from `properties`, `items`, `prefixItems`, `enum`, or `const` without an applicable `type` keep `null`. Validation reports any `enum` or `const` violation. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
+These inferred fields have `isNullable: true`, so an input whose `FieldInputTestObject` requires `nullable: false` no longer matches them.
 
 Move each key to its group:
 

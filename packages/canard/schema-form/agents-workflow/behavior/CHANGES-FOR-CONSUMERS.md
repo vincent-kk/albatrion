@@ -12,7 +12,8 @@
 
 ## 기본값
 
-- `type`을 적지 않고 `properties`·`items`·`prefixItems`로 필드나 행의 종류를 정하면 `null`을 유지합니다. `null`을 빈칸으로 다루고 자식의 기본값을 채우려면 `type: 'object'`처럼 허용할 타입을 적습니다.
+- `type`을 적지 않고 `properties`·`items`·`prefixItems`·`enum`·`const`로 필드나 행의 종류를 정하면 `null`을 유지합니다. `enum`·`const`에 어긋나는 `null`은 검증기가 보고합니다. `null`을 빈칸으로 다루고 자식의 기본값을 채우려면 `type: 'object'`처럼 허용할 타입을 적습니다.
+- 이렇게 종류를 추론한 필드는 `isNullable`이 참이므로 `FieldInputTestObject`에서 `nullable: false`를 요구하는 입력기는 선택되지 않습니다.
 - 이미 보이는 필드에는 나중에 켜진 조각의 `default`를 채우지 않습니다. 지금은 조각이 켜질 때 비어 있으면 채웁니다. 조각이 새로 보여 주는 필드의 `default`는 그대로 채웁니다.
 
 ## 원본, 수용과 초기화

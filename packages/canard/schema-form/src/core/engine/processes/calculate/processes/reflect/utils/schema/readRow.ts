@@ -1,3 +1,5 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import { selectFacetDeclarations } from '../../../../../../structures/blueprint';
 import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
@@ -16,6 +18,10 @@ export function readRow(site: SchemaSite): BlueprintNode {
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
   const typed = constant ? constant.typed : selectFacetDeclarations(readOwnDeclarations(site.selections)).find(({ ownTypes }) => ownTypes !== undefined);
   const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
-  if (source) return source.node.declarationRows?.get(source.declaration.id) ?? source.node;
-  return readFallbackRow(anchor.node, site.kinds);
+  if (!source) return readFallbackRow(anchor.node, site.kinds);
+  const row = source.node.declarationRows?.get(source.declaration.id) ?? source.node;
+  const { schema } = source.declaration;
+  return typeof schema === 'object' && schema.type === undefined && row.isNullable && !site.kinds.includes(SCHEMA_TYPE_NULL)
+    ? readFallbackRow(row, site.kinds)
+    : row;
 }

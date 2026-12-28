@@ -17,6 +17,8 @@ export interface SelectedSchema {
   readonly merged: EffectiveSchema;
   /** Whether a selected facet authors `null` inside an array `type`. */
   readonly hasInlineNull: boolean;
+  /** The field accepts null by inference alone, without a type to serialize it on. */
+  readonly inferredOnly?: boolean;
   /** The first selected facet that states kinds, whose row is the field's behavior row; absent when the kinds are the template's. */
   readonly typed?: PropertyDeclaration;
 }
