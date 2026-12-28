@@ -16,13 +16,11 @@ export interface CompiledRankScope extends RankScope<TemplateUse> {
  * Say for every place of a template whose ranks depend on it what the ranks at the root of the template become there. The
  * recursive levels of a form share one template, and the rank of a handler grows with the level; a declaration that
  * several conditions bring has the rank of the last way that applies.
- * @param root - The root graph; marked when there is such a template.
  * @param scope - The compiled form; its graphs gain the ranks.
  */
-export function bindPlacedRanks(root: Graph, scope: CompiledRankScope): void {
+export function bindPlacedRanks(scope: CompiledRankScope): void {
   for (const [template, uses] of scope.uses) {
     if (!template.isRankedByPlace) continue;
-    root.hasPlacedRanks = true;
     for (const use of uses) bindRanksAt(scope, use);
   }
 }

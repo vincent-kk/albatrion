@@ -135,8 +135,6 @@ export interface GraphAdmission<T> {
    * start at its own root and the place in effect completes them.
    */
   isRankedByPlace?: true;
-  /** On the root: some template of the form is ranked by its place. */
-  hasPlacedRanks?: true;
   /**
    * What those ranks become at each place in this graph: by the coordinate of the array or of the property that opens a
    * region, then by tuple position, with the repeated item after the last one.

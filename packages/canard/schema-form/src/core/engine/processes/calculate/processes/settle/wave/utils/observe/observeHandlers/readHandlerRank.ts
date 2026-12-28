@@ -16,7 +16,6 @@ export function readHandlerRank(
   owner: number,
   { rank }: InjectionRule,
 ): readonly number[] {
-  if (!state.graph.hasPlacedRanks) return rank;
   const placed = findPlacedInstance(state, owner);
   return placed ? rebaseRank(rank, readInstalledRanks(state, placed)) : rank;
 }

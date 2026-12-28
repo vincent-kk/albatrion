@@ -49,7 +49,7 @@ export function bindInjectionDeclarations(
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
   if (!scope) return;
-  bindPlacedRanks(root, scope);
+  bindPlacedRanks(scope);
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
