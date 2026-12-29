@@ -10,7 +10,7 @@ import type {
   FieldFacts,
   FlagCells,
 } from '../../../../../structures/graph/types/compiledGraph';
-import { FAILURE_SUBJECT_FLAG } from '../../../constants/failureSubject';
+import { FAILURE_SUBJECT_FLAG } from '../../../../../structures/contract/constants/outcome';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';

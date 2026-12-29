@@ -46,9 +46,8 @@ const createDiagnosticsTree = () => {
 
 it('publishes failure, recovery, and a different failure at successive commits', () => {
   const { root, runtime, listener } = createDiagnosticsTree();
-  expect(() => dispatchMount(root, { input: 'expression' })).toThrow(
-    expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
-  );
+  // The rule only presents the field, so its failure does not stop the mount (`flagFailures.test.ts`).
+  dispatchMount(root, { input: 'expression' });
   expect(runtime.diagnostics).toMatchObject({
     status: 'degraded',
     cause: 'expression',
@@ -125,7 +124,7 @@ it('publishes one diagnostics update when a batch with a failing second member c
 
 it('publishes stable diagnostics when a clean load follows a failure', () => {
   const { root, runtime, listener } = createDiagnosticsTree();
-  expect(() => dispatchMount(root, { input: 'expression' })).toThrow();
+  dispatchMount(root, { input: 'expression' });
   listener.mockClear();
 
   dispatchMount(root, { input: 'clean' });
@@ -149,7 +148,7 @@ it('publishes stable diagnostics when a subtree reset restores a clean load', ()
 it('publishes failing mount diagnostics to a subscriber attached before mount', () => {
   const { root, runtime, listener } = createDiagnosticsTree();
 
-  expect(() => dispatchMount(root, { input: 'expression' })).toThrow();
+  dispatchMount(root, { input: 'expression' });
 
   expect(runtime.diagnostics).toMatchObject({
     status: 'degraded',

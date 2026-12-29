@@ -43,6 +43,9 @@ export const FAILURE_SUBJECT_GUARD = 'guard';
 /** Failure report subject identifying a `controls.inject` handler failure. */
 export const FAILURE_SUBJECT_HANDLER = 'handler';
 
+/** Failure report subject identifying a presentation flag expression (`visible`, `readOnly`, or `disabled`). */
+export const FAILURE_SUBJECT_FLAG = 'flag';
+
 /** Budget report phase of an input that did not settle within the wave limit. */
 export const BUDGET_PHASE_WAVE = 'wave';
 

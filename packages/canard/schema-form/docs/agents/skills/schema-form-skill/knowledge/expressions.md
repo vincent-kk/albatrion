@@ -59,6 +59,8 @@ Choosing wrong causes silent data loss (`active` where `visible` was intended) o
 
 The `visible`, `readOnly` and `disabled` expressions of an inactive field do not run, whatever makes it inactive: its own `active`, an object or list around it, or a fragment that does not apply. They run when the field becomes active, and an expression that throws is reported then.
 
+These three only present the field, so one that throws while the form loads does not stop the form: the form opens, the flag reads as if it were not stated, and `onError` receives `EXPRESSION_THREW` with origin `load`. A production form without `onError` stays silent about it. After the load, `setValue` applies the value and throws. An `active`, `derived` or `inject` that throws fails the load.
+
 ## watch and derived
 
 - `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. While an expression throws, the form is degraded and rejects submission. The expression runs again with every later input, and the first input that ends without a failure makes the form stable again, so a write that supplies the missing value is enough and no reset or load is needed. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
