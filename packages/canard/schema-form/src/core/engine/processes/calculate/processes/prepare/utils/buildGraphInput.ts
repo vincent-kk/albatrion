@@ -12,6 +12,7 @@ import { buildEdge } from './buildGraphInput/buildEdge';
 import { buildLayout } from './buildGraphInput/buildLayout';
 import { orderHandlerNames } from './buildGraphInput/orderHandlerNames';
 import { placeRank } from './buildGraphInput/placeRank';
+import { placeStanding } from './buildGraphInput/placeStanding';
 import { readRank } from './buildGraphInput/readRank';
 
 /** One input per blueprint: a blueprint is immutable, so its input is too. */
@@ -39,6 +40,7 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
     compareContributions: compareAuthoredOrder,
     orderHandlerNames,
     placeRank,
+    placeStanding,
     readRank,
   });
   inputs.set(blueprint, input);

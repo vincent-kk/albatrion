@@ -156,10 +156,7 @@ export const buildNodes = (
     nodes.push(node);
   }
   context.templates.set(key, nodes);
-  context.templateRanks.set(
-    nodes,
-    inputs.map(({ order }) => order),
-  );
+  context.templateInputs.set(nodes, inputs);
   context.built?.push(nodes);
   const here: ConstructionPath = { shape, variant, above: way };
   for (const node of nodes) {

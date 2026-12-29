@@ -2,9 +2,11 @@ import type {
   ContributionInput,
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
-import type { CompileUnit, RankPrefix } from '../../../types/compileUnit';
+import type { CompileUnit } from '../../../types/compileUnit';
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
+import { findRoot } from './findRootSite/findRoot';
 import { indexRanks } from './findRootSite/indexRanks';
+import { readStanding } from './readStanding';
 
 /** Where a declaration stands in a template. */
 interface DeclarationPlace {
@@ -18,7 +20,7 @@ interface DeclarationPlace {
 
 /**
  * Find the root declaration of a template from which a declaration inside it comes. The blueprint below the root can be
- * shared with other places and then carries their ranks, so the rank is first expressed at the root, step by step.
+ * shared with other places and then carries their ranks, so its standing is first expressed at the root, step by step.
  * @param unit - The template.
  * @param place - Where the declaration stands.
  * @param contribution - The declaration.
@@ -31,27 +33,20 @@ export function findRootSite(
 ): number {
   const { compilation, graph, orderQuestions } = unit;
   if (!orderQuestions?.length) return -1;
-  let rank = compilation.readRank(contribution);
+  let standing = readStanding(compilation, contribution);
   let held = edge;
   let at = position;
   // What a parent addresses to a field has the rank of the parent already.
   let isPlaced = contribution.host.climbSteps > 0;
   for (let field = parent; field >= 0; field = graph.parent[field]) {
-    if (!isPlaced) rank = compilation.placeRank(rank, held, at);
+    if (!isPlaced) standing = compilation.placeStanding(standing, held, at);
     held = findOwner(readOwners(unit, field), held);
     isPlaced = false;
     at = 0;
   }
-  let prefix: RankPrefix | undefined = (unit.rootPrefixes ??= indexRanks(
-    unit.rootRanks!,
-  ));
-  let found = prefix.root ?? -1;
-  for (const step of rank) {
-    prefix = prefix.next.get(step);
-    if (!prefix) break;
-    found = prefix.root ?? found;
-  }
-  return found;
+  const standings = unit.rootStandings!;
+  unit.rootPrefixes ??= indexRanks(standings);
+  return findRoot(unit.rootPrefixes, standings, standing);
 }
 
 /** Read every edge that brings declarations to a field. */

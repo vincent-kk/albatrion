@@ -47,7 +47,7 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
     })),
   );
   storeAtPlace((graph.placedRanks ??= new Map()), local, position, {
-    template: template.rootRanks!,
+    template: template.rootStandings!.map(({ rank }) => rank),
     ways,
     pairs,
   });

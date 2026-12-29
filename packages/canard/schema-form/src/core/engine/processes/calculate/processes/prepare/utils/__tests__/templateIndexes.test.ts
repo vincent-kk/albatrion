@@ -6,32 +6,48 @@ import * as places from '@/schema-form/core/engine/processes/compile/buildNodes/
 
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
+import { rebaseStanding } from '../../../../../../foundations/utils/ranks/rebaseStanding';
+import { findRoot } from '../compileGraph/utils/findRootSite/findRoot';
 import { indexRanks } from '../compileGraph/utils/findRootSite/indexRanks';
 
 afterEach(() => vi.restoreAllMocks());
 
-/** Read the root declaration at which the longest beginning of a rank ends. */
-const find = (ranks: number[][], rank: number[]) => {
-  let at = indexRanks(ranks);
-  let found = at.root;
-  for (const step of rank) {
-    const next = at.next.get(step);
-    if (!next) break;
-    at = next;
-    found = at.root ?? found;
-  }
-  return found;
-};
+/** Where a declaration stands, by its rank and the references followed at each level. */
+const stand = (rank: number[], depths: number[] = []) => ({ rank, depths });
 
 it.each([
   ['the only one', [[0, 1]], [0, 1, 4], 0],
   ['the longest', [[0], [0, 1], [0, 1, 4, 2]], [0, 1, 4], 1],
   ['the first of equal ones', [[0, 1], [0, 1]], [0, 1], 0],
-  ['none beside it', [[0, 1], [2]], [1, 1], undefined],
+  ['none beside it', [[0, 1], [2]], [1, 1], -1],
   ['one that begins every rank', [[], [3]], [2], 0],
-  ['none with the rank of a bare reference', [[-1]], [0], undefined],
+  ['none with the rank of a bare reference', [[-1]], [0], -1],
 ])('finds %s', (_, ranks, rank, root) => {
-  expect(find(ranks, rank)).toBe(root);
+  const roots = ranks.map((each) => stand(each));
+  expect(findRoot(indexRanks(roots), roots, stand(rank))).toBe(root);
+});
+
+/** The first properties of a reference, of its target and of the target of that one have one rank. */
+const tied = [[0, 0], [1, 0], [2, 0]].map((depths) => stand([0, 0], depths));
+
+it('tells root declarations of one rank apart by the references that lead to them', () => {
+  const find = (depths: number[]) =>
+    findRoot(indexRanks(tied), tied, stand([0, 0, 0, 1], depths));
+  expect([[0, 0, 0], [1, 0, 0], [2, 0, 0]].map(find)).toEqual([0, 1, 2]);
+  // The target of a reference that is the root itself stands in its run.
+  expect(find([1, 1, 0])).toBe(1);
+});
+
+it('tells two inputs of one rank apart where a shared template stands elsewhere', () => {
+  const bound = {
+    template: [[0, 0], [0, 0]],
+    place: [[4, 1, 0, 0], [4, 1, 0, 0]],
+    depths: { template: [[0, 0], [1, 0]], place: [[0, 3, 0], [0, 4, 0]] },
+  };
+  const move = (depths: number[]) =>
+    rebaseStanding(stand([0, 0, 1, 2], depths), bound);
+  expect(move([0, 0, 0])).toEqual(stand([4, 1, 0, 0, 1, 2], [0, 3, 0, 0]));
+  expect(move([1, 1, 2])).toEqual(stand([4, 1, 0, 0, 1, 2], [0, 4, 1, 2]));
 });
 
 it('asks the blueprint once for the layout order of each list of declarations', () => {
