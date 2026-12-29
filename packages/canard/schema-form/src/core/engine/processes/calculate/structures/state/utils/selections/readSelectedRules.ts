@@ -1,8 +1,7 @@
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
-
 import type { ContributionInput } from '../../../contract/types/graphInput';
+import { canWriteFormula } from '../../../contract/utils/declarations/canWriteFormula';
+import { pickSuppliers } from '../../../contract/utils/declarations/pickSuppliers';
 import type { SelectedFacts, SelectionContribution } from '../../../graph/types/selection';
-import { orderReferenceSettings } from '../../../../../../foundations/utils/selection/orderReferenceSettings';
 
 /**
  * Read the rule settings of the selected facets, the handler among them.
@@ -12,13 +11,6 @@ import { orderReferenceSettings } from '../../../../../../foundations/utils/sele
  */
 export function readSelectedRules(selected: readonly SelectionContribution[], facets: ReadonlySet<ContributionInput>):
   Pick<SelectedFacts, 'flagCells' | 'derived' | 'isDerived' | 'handler' | 'watch' | 'default' | 'omitEmpty' | 'omitTrailingEmpty' | 'requiredNames'> {
-  let derived: SelectedFacts['derived'];
-  let isDerived = false;
-  let handler: SelectedFacts['handler'];
-  let watch: SelectedFacts['watch'];
-  let fallback: unknown;
-  let omitEmpty: boolean | undefined;
-  let omitTrailingEmpty: boolean | undefined;
   const required = new Set<string>();
   const flagCells: number[] = [];
   const suppliers = selected.filter(({ input }) => facets.has(input));
@@ -26,20 +18,16 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
     for (const name of input.required ?? []) required.add(name);
     flagCells.push(...flags);
   }
-  const rules = orderReferenceSettings(suppliers, ({ input }) => input.referencePriority);
-  for (const { input, derived: bound, watch: paths } of rules) {
-    if (input.inject) handler = input;
-    if (CONTROL_KEY.derived in input) {
-      derived = bound;
-      isDerived = input.derived !== undefined && !input.derived.isBlank;
-    }
-    if (paths) watch = paths;
-    if (input.default) fallback = input.default.value;
-    if ('omitEmpty' in input) omitEmpty = input.omitEmpty;
-    if ('omitTrailingEmpty' in input) omitTrailingEmpty = input.omitTrailingEmpty;
-  }
+  const picked = pickSuppliers(suppliers, ({ input }) => input);
   return {
-    flagCells: Object.freeze(flagCells), derived, isDerived, handler, watch, default: fallback, omitEmpty, omitTrailingEmpty,
+    flagCells: Object.freeze(flagCells),
+    derived: picked.derived?.derived,
+    isDerived: canWriteFormula(picked.derived?.input),
+    handler: picked.inject?.input,
+    watch: picked.watch?.watch,
+    default: picked.default?.input.default?.value,
+    omitEmpty: picked.omitEmpty?.input.omitEmpty,
+    omitTrailingEmpty: picked.omitTrailingEmpty?.input.omitTrailingEmpty,
     requiredNames: Object.freeze([...required]),
   };
 }

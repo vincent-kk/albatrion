@@ -1,4 +1,4 @@
-import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
+import type { ContributionInput } from '../../types/graphInput';
 
 /**
  * Distinguish a formula that can write from a blank declaration observed only for its identity.

@@ -116,7 +116,7 @@ export interface GraphAdmission<T> {
    * region, then by tuple position, with the repeated item after the last one.
    */
   placedRanks?: Map<number, PlacedRanks[]>;
-  /** Handler declarations by template-local occurrence, in increasing precedence. */
+  /** Handler declarations by template-local occurrence: the one of the field, or those a selection chooses from. */
   injectionRules?: Map<number, InjectionRule[]>;
   /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
   handlerOrder?: Map<number, HandlerOrder>;

@@ -1,8 +1,8 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
-import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
-import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
+import { canWriteFormula } from '../../../../../structures/contract/utils/declarations/canWriteFormula';
+import { pickSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
 import { FLAG } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type {
@@ -16,7 +16,6 @@ import { bindExpression } from './bindExpression';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
 import { bindWatchReads } from './bindWatchReads';
-import { canWriteFormula } from './canWriteFormula';
 import { readEmptyStart } from './readEmptyStart';
 import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
@@ -44,17 +43,14 @@ export function bindFieldRules(
   contextSlot: number,
 ): FieldFacts | string {
   const { graph } = unit;
-  const settings = orderReferenceSettings(draft.facets, (input) => input.referencePriority);
-  bindProjectionOptions(graph, id, settings);
+  const suppliers = pickSuppliers(draft.facets, (input) => input);
+  bindProjectionOptions(graph, id, suppliers);
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
-  const formula = bindValueRules(unit, settings, id);
+  const formula = bindValueRules(unit, suppliers, id);
   if (typeof formula === 'string') return formula;
   const derived = formula?.derived?.expression;
-  const isDerived = formula !== undefined && canWriteFormula(formula);
-  let watch: ContributionInput['watch'];
-  if (isDerived)
-    for (const setting of settings)
-      if (setting.watch) watch = setting.watch;
+  const isDerived = canWriteFormula(formula);
+  const watch = isDerived ? suppliers.watch?.watch : undefined;
   const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
   if (typeof watched === 'string') return watched;
   const refusal =
