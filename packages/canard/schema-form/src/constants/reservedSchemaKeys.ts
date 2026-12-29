@@ -55,7 +55,12 @@ export const RESERVED_SCHEMA_KEYS = {
       writeRank: 2,
     },
     discriminator: { shallow: 'string', child: false },
-    watch: { shallow: 'string | string[]', child: false, hint: 0 },
+    watch: {
+      shallow: 'string | string[]',
+      child: false,
+      piece: true,
+      hint: 0,
+    },
   },
   options: {
     terminal: { shallow: 'boolean' },

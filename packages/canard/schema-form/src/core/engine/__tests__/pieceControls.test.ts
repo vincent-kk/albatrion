@@ -48,4 +48,87 @@ describe.each(spellings)('the controls of a fragment %s', (_, isReference) => {
     expect(root.find('/out')!.value).toBe(0);
     expect([read(1, 2), read(2, 3), read(0, 4)]).toEqual([1, 2, 0]);
   });
+
+  /** Where the field stands: the form around it, a value, and its address. */
+  const HOSTS: Readonly<Record<string, (field: object) => [object, object, string]>> = {
+    'a number': (field) => [{ properties: { p: { ...number, ...field } } }, { p: 1 }, '/p'],
+    'an object': (field) => [
+      { properties: { p: { type: 'object', properties: { m: number }, ...field } } },
+      { p: { m: 1 } },
+      '/p',
+    ],
+    'a row': (field) => [
+      { properties: { p: { type: 'array', items: { ...number, ...field } } } },
+      { p: [1, 2] },
+      '/p/1',
+    ],
+    'the root': (field) => [field, {}, ''],
+  };
+  it.each(Object.entries(HOSTS))(
+    'give %s the watch list it has with the same list of its own',
+    (_host, place) => {
+      const watch = (...paths: string[]) => ({ controls: { watch: paths } });
+      const { pieces, $defs } = spell(
+        [when(1, watch('/a')), when(2, watch('/b', '/a')), when(3, watch())],
+        isReference,
+      );
+      const open = (field: object) => {
+        const [form, value, address] = place(field);
+        const { properties, ...rest } = form as { properties?: object };
+        const root = mount(
+          { ...rest, properties: { on: number, a: number, b: number, ...properties }, $defs },
+          { on: 0, a: 5, b: 6, ...value },
+        );
+        return (values: object) => {
+          root.setValue(values, SetValueOption.Merge);
+          return root.find(address)!.watchValues;
+        };
+      };
+      const read = open({ ...watch('/b'), allOf: pieces });
+      for (const [on, own, expected] of [
+        [0, watch('/b'), [7]],
+        [1, watch('/a'), [5]],
+        [2, watch('/b', '/a'), [7, 5]],
+        [3, watch(), []],
+      ] as const) {
+        const values = { on, b: 7 };
+        expect(read(values)).toStrictEqual(expected);
+        expect(open(own)(values)).toStrictEqual(expected);
+      }
+    },
+  );
+
+  it('do not run a formula when only the watch list changes, and run it for the new list', () => {
+    const derived = { derived: '/s + 1', watch: ['/a'] };
+    const { pieces, $defs } = spell([when(1, { controls: { watch: ['/b'] } })], isReference);
+    const root = mount(
+      {
+        properties: { on: number, s: number, a: number, b: number, p: { ...number, controls: derived, allOf: pieces } },
+        $defs,
+      },
+      { on: 0, s: 1, a: 1, b: 1 },
+    );
+    const p = root.find('/p')!;
+    p.setValue(9);
+    root.find('/on')!.setValue(1);
+    root.find('/a')!.setValue(2);
+    expect(p.value).toBe(9);
+    root.find('/b')!.setValue(2);
+    expect(p.value).toBe(2);
+  });
+
+  it('count for nothing in an alternative that nothing chooses', () => {
+    const controls = { watch: ['/b'], inject: () => ({ '/b': 9 }) };
+    const { pieces, $defs } = spell([{ controls }], isReference);
+    const root = mount(
+      {
+        properties: { a: number, b: number, p: { ...number, controls: { watch: ['/a'] }, oneOf: [...pieces, {}] } },
+        $defs,
+      },
+      { a: 5, b: 6, p: 1 },
+    );
+    root.find('/p')!.setValue(2);
+    expect(root.find('/p')!.watchValues).toStrictEqual([5]);
+    expect(root.find('/b')!.value).toBe(6);
+  });
 });
