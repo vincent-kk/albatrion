@@ -31,6 +31,7 @@ import type {
 import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';
 import { inferStructureTypes } from './inferStructureTypes';
@@ -121,7 +122,7 @@ export const inferAllowedTypes = (
           index,
         );
         if (
-          branch?.controls?.active !== undefined ||
+          statesCondition(branch?.controls?.active) ||
           context.discriminatorBranches?.has(path)
         ) {
           continue;

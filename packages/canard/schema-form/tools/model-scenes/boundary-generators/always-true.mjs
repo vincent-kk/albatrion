@@ -4,7 +4,8 @@
  * four of ten `active` conditions became a literal `true`. That is no condition, so a branch that states it is as open as
  * one without controls. Forms with a handler or with a schema of their own for the engine are left out.
  *
- * The form refuses a schema in which two types that always apply have nothing in common, so the table has no such form.
+ * The engine refuses a schema in which two declarations of one field always apply and state different types, as it does
+ * without the literal. The table holds 83 such forms, which `boundaryAnswers.workload.test.ts` counts by their error.
  */
 import { readFileSync } from 'node:fs';
 

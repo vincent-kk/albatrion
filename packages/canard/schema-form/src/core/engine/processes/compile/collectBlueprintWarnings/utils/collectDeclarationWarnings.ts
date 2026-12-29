@@ -33,6 +33,7 @@ import { collectDiscriminatorTagWarnings } from './collectDiscriminatorTagWarnin
 import type { getWarningBranchFragmentIds } from './getWarningBranchFragmentIds';
 import { isNullOnlyType } from '../../utils/allowedTypes/isNullOnlyType';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../structures/blueprint';
+import { statesCondition } from '../../utils/analyze/statesCondition';
 
 /** Dependency keywords the form ignores on any declaration. */
 const IGNORED_DEPENDENCY_KEYWORDS = [SCHEMA_KEYWORD_DEPENDENT_SCHEMAS, SCHEMA_KEYWORD_DEPENDENCIES];
@@ -128,7 +129,7 @@ export const collectDeclarationWarnings = (
     if (
       isNullOnlyType(schema.type) &&
       (schema.properties !== undefined ||
-        schema.controls?.active !== undefined)
+        statesCondition(schema.controls?.active))
     )
       warning(FormWarningCode.NullBranchIgnoredForForm);
   }

@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { default as headFixture } from '@/schema-form/core/engine/__tests__/fixtures/ownedInlineHead.json';
 
+import { expectLiteralConditionCapture } from '../../../__tests__/fixtures/expectLiteralConditionCapture';
 import { expectOpenOptionsCapture } from '../../../__tests__/fixtures/expectOpenOptionsCapture';
 import { expectRecursiveBlueprint } from './fixtures/expectRecursiveBlueprint';
 import type { BlueprintSchema } from '../../../structures/blueprint';
@@ -23,7 +24,7 @@ const baseline: {
 };
 
 describe('owned-inline HEAD differential', () => {
-  it('preserves pinned graphs and accepts the open-options case with collection off and on', () => {
+  it('preserves pinned graphs and accepts the open-options and literal-condition cases with collection off and on', () => {
     expect(baseline.head).toBe('baf4cacb647ad3de7dbff7c232efddf55b0bc546');
     expect(baseline.corpus).toBe(14);
     expect(baseline.edges).toBe(45);
@@ -40,6 +41,7 @@ describe('owned-inline HEAD differential', () => {
         } else {
           const actual = captureOwnedInlineObservables(schema, collect === 1);
           if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
+          else if (sample.label === '89C-03-edge-13') expectLiteralConditionCapture(actual);
           else
             expect(actual, `${sample.label}: collect=${collect}`).toEqual(
               readExpectedBlueprint(sample.label, sample.captures[collect]),

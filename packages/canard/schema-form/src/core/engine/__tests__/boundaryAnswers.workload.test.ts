@@ -10,14 +10,20 @@ const TABLE = resolve(
   '../../../../tools/model-scenes/boundary-answers.jsonl',
 );
 
-/** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
+/**
+ * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
+ * two codes under `always-true` are schemas that contradict themselves about a type, with a literal `active: true` as
+ * without it (`literalConditions.workload.test.ts`).
+ */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'mixed-alternatives': {
     union: 115,
   },
   'always-true': {
-    array: 6,
-    arrayProperties: 1,
+    ALL_OF_TYPE_REDEFINITION: 23,
+    SHARED_NODE_KIND_CONFLICT: 60,
+    array: 4,
+    arrayProperties: 2,
     union: 5,
   },
   'alternative-types': {

@@ -72,7 +72,7 @@ it('takes no hints of a branch with a literal gate, which is no condition', () =
   expect(presentation).toEqual({ inputType: 'count' });
 });
 
-it('keeps hints of an `allOf` piece whose literal gate was resolved at compilation', () => {
+it.each([{}, { controls: { active: true } }])('keeps hints of an `allOf` piece without a condition: %j', (literal) => {
   vi.mocked(mergePresentation).mockClear();
   const field = nodeFromJSONSchema({
     jsonSchema: {
@@ -80,7 +80,7 @@ it('keeps hints of an `allOf` piece whose literal gate was resolved at compilati
       presentation: { inputType: 'count' },
       allOf: [{
         type: 'number',
-        controls: { active: true },
+        ...literal,
         title: 'Selected',
         presentation: { required: true },
       }],
@@ -91,9 +91,10 @@ it('keeps hints of an `allOf` piece whose literal gate was resolved at compilati
     title: 'Selected',
     presentation: { inputType: 'count', required: true },
   });
+  const merges = vi.mocked(mergePresentation).mock.calls.length;
   field.setValue(2);
   expect(field.jsonSchema).toBe(schema);
-  expect(mergePresentation).toHaveBeenCalledOnce();
+  expect(mergePresentation).toHaveBeenCalledTimes(merges);
 });
 
 it('skips presentation merging for title-only pieces and reuses a combined selection', () => {

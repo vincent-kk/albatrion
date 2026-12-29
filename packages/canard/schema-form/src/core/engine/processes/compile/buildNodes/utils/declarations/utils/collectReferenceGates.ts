@@ -9,6 +9,7 @@ import type {
 } from '../../../../types/analysis';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { createBlueprintGate } from '../../gates/createBlueprintGate';
+import { statesCondition } from '../../../../utils/analyze/statesCondition';
 import { type ReferenceTarget, resolveReference } from '../../references/resolveReference';
 
 /**
@@ -44,7 +45,8 @@ export function collectReferenceGates(
     )
       break;
     const targetSchema = readSchemaObject(target.schema);
-    if (targetSchema.controls?.active !== undefined)
+    const active = targetSchema.controls?.active;
+    if (statesCondition(active))
       gates.push(
         createBlueprintGate({
           kind: CONTROL_KEY.active,
@@ -52,7 +54,7 @@ export function collectReferenceGates(
             appendSegment(target.schemaPath, SCHEMA_GROUP.controls),
             CONTROL_KEY.active,
           ),
-          condition: targetSchema.controls.active,
+          condition: active,
           ...(input.isFragment && { isFragmentActive: true }),
         }),
       );

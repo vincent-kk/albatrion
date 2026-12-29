@@ -14,6 +14,7 @@ import {
 } from './model-answers/compareReading';
 import { discardInput } from './model-answers/discardInput';
 import { type ModelAnswer, createAnswerSchema } from './modelAnswers';
+import { readRefusal } from './readRefusal';
 
 /** Refusals have a name, while unexpected errors are differences at the input that raised them. */
 type Verdict =
@@ -56,8 +57,7 @@ export function judgeModelAnswer(answer: ModelAnswer): Verdict {
     }
     return { kind: 'same' };
   } catch (cause) {
-    const refusal = (cause as { details?: { refusal?: string } })?.details
-      ?.refusal;
+    const refusal = readRefusal(cause);
     if (isLoading && refusal) return { kind: 'refused', refusal };
     const message = cause instanceof Error ? cause.message : String(cause);
     return {

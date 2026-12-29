@@ -8,6 +8,7 @@ import {
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
+import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { resolveReference } from './resolveReference';
 
 /**
@@ -54,7 +55,7 @@ export const collectStaticSchemas = (
 
       const controls =
         typeof part === 'object' && part !== null ? part.controls : undefined;
-      if (controls?.active === undefined)
+      if (!statesCondition(controls?.active))
         result.push(
           ...collectStaticSchemas(
             context,

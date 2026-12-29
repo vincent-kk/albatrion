@@ -22,7 +22,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { addsCondition } from '../gates/addsCondition';
+import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
@@ -96,7 +96,7 @@ export const collectDeclarations = (
     const group = SCHEMA_GROUP.controls;
     const activePath = appendSegment(appendSegment(schemaPath, group), key);
     validateRootActive(context, path, input.isFragment, active, activePath);
-    if (!remainingTargets && !input.isAdmissionOnly)
+    if (statesCondition(active) && !remainingTargets && !input.isAdmissionOnly)
       gates.push(
         createBlueprintGate({
           kind: key,
@@ -113,7 +113,7 @@ export const collectDeclarations = (
   );
   // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
   const piece: SchemaInput =
-    input.isFragment && addsCondition(gates, input.gates)
+    input.isFragment && gates.length > input.gates.length
       ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
       : input;
   const referenceTarget = targets?.pop();

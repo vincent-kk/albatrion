@@ -5,6 +5,7 @@
 ## 자리의 종류를 고르는 방법을 먼저 설계합니다
 
 - `type` 없이 `properties`·`items`·`prefixItems`만 쓴 루트는 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 모델은 초기값 `null`을 유지합니다. 루트의 종류를 정할 때 `undeterminedKinds.test.ts`의 거부 조건도 함께 검토합니다.
+- 한 필드의 조건 없는 두 선언이 서로 다른 타입을 적으면, 함께 받을 값이 있어도 `SHARED_NODE_KIND_CONFLICT`로 거부합니다. `allOf: [{properties: {p: {type: 'number'}}}]` 옆에 `anyOf: [{properties: {p: {type: ['number', 'string']}}}]`를 적은 폼이 그렇습니다. 모델은 숫자를 받습니다. `active: true`를 적은 선언도 같습니다.
 
 **코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다. 거부만 풀면 다음과 같습니다.
 

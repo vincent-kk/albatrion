@@ -54,17 +54,12 @@ it('keeps gated and multiple-contribution hosts on the existing aggregation path
     {
       type: 'object',
       properties: { a: { type: 'string' } },
-      controls: { fields: [{ targets: ['a'], controls: { active: true } }] },
+      controls: { fields: [{ targets: ['a'], controls: { active: './a !== "x"' } }] },
     },
     {
       type: 'object',
       properties: { a: { type: 'string' } },
       allOf: [{ properties: { b: { type: 'number' } } }],
-    },
-    {
-      type: 'object',
-      controls: { active: true },
-      properties: { a: { type: 'string' } },
     },
   ]) {
     const graph = blueprint(schema as BlueprintSchema);
