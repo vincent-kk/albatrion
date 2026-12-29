@@ -138,8 +138,11 @@ def block (b : Blueprint) (plugin : Option Validator) (doc : Data)
       let rank := if k == "oneOf" then 3 else 4
       let choices ← if (Tags.name n.source).isSome then do
           let tagged ← liftM (Tags.group b q ps)
-          tagged.zipIdx.mapM fun ((g,a),i) => do
-            return (some g,guarded (← sub false [rank,i] a))
+          tagged.zipIdx.mapM fun ((tag,a),i) => do
+            let arm ← sub tag.isNone [rank,i] a
+            match tag with
+            | none => return arm
+            | some g => return (some g,guarded arm)
         else ps.zipIdx.mapM fun (a,i) => sub true [rank,i] a
       parts := (if k == "oneOf" then .oneOf choices else .anyOf choices) :: parts
     | _,_ => pure ()
@@ -186,16 +189,16 @@ def expression (plans : Plans) (p : Addr) : Part :=
 
 abbrev Kinds := Addr → List Value.Kind
 
--- Keep every edge, setting and rank in source order. Only open arms share
--- a type constraint. Repeating their union is idempotent under joint.
+-- A group's mode depends on its declarations, before sampling any guard.
+-- Open arms retain their edges and settings in both modes.
 structure Arm where
   isOpen : Bool
   sites : List Site
 
-def group (kinds : Kinds) (arms : List Arm) : List Site :=
-  let alternatives := arms.filter (·.isOpen)
-  let union := Value.Kind.all.filter fun k =>
-    alternatives.any fun arm => arm.sites.all fun d => d.allows kinds k
+def group (kinds : Kinds) (selective : Bool) (arms : List Arm) : List Site :=
+  let union := if selective then Value.Kind.all else
+    Value.Kind.all.filter fun k =>
+      arms.any fun arm => arm.isOpen && arm.sites.all fun d => d.allows kinds k
   arms.flatMap fun arm =>
     if arm.isOpen then arm.sites.map fun d => {d with grouped := some union}
     else arm.sites
@@ -209,7 +212,7 @@ mutual
       | none => []
       | some test => if g.all test then resolve kinds sample a else resolve kinds sample b
     | .allOf ps => together kinds sample ps
-    | .anyOf bs | .oneOf bs => group kinds (armsAt kinds sample bs)
+    | .anyOf bs | .oneOf bs => group kinds (bs.any (·.1.isSome)) (armsAt kinds sample bs)
   def together (kinds : Kinds) (sample : Option (Gate → Bool)) : List Part → List Site
     | [] => []
     | p :: ps => resolve kinds sample p ++ together kinds sample ps

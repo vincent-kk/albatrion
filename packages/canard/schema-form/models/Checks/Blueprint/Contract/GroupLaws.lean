@@ -6,12 +6,11 @@ open Wave.Algebra Wave.StepWave.Form Wave.StepWave.Form.Fragments
 
 variable (kinds : Kinds)
 
--- A selected arm is mandatory. If open arms exist, at least one of
--- them must admit the kind. This includes an unconstrained arm.
-theorem groupAllows (arms : List Arm) (k : Value.Kind) :
-    (group kinds arms).all (fun d => d.allows kinds k) = true ↔
+-- Only a group without selectors requires an open witness.
+theorem groupAllows (selective : Bool) (arms : List Arm) (k : Value.Kind) :
+    (group kinds selective arms).all (fun d => d.allows kinds k) = true ↔
       (∀ a ∈ arms, a.isOpen = false → ∀ d ∈ a.sites, d.allows kinds k = true) ∧
-      ((∃ a ∈ arms, a.isOpen = true) →
+      (selective = false → (∃ a ∈ arms, a.isOpen = true) →
         ∃ a ∈ arms, a.isOpen = true ∧ ∀ d ∈ a.sites, d.allows kinds k = true) := by
   have mem : k ∈ Value.Kind.all := by cases k <;> decide
   simp only [group, List.all_eq_true, List.mem_flatMap]
@@ -20,14 +19,15 @@ theorem groupAllows (arms : List Arm) (k : Value.Kind) :
     constructor
     · intro a ha closed d hd
       exact h d ⟨a,ha,by simpa [closed]⟩
-    · rintro ⟨a,ha,openA⟩
+    · rintro rfl ⟨a,ha,openA⟩
       cases hs : a.sites with
       | nil => exact ⟨a,ha,openA,by simp [hs]⟩
       | cons d ds =>
         have incl := h _ ⟨a,ha,by rw [ite_eq_left openA,hs,List.map_cons]; exact .head _⟩
-        simp only [Site.allows, Option.getD_some, List.contains_iff_mem, List.mem_filter,
-          mem, true_and, List.any_eq_true, List.all_eq_true] at incl
-        obtain ⟨b,⟨hb,ob⟩,ok⟩ := incl
+        simp only [Bool.false_eq_true, ite_false, Site.allows, Option.getD_some,
+          List.contains_iff_mem, List.mem_filter, mem, true_and, List.any_eq_true,
+          Bool.and_eq_true, List.all_eq_true] at incl
+        obtain ⟨b,hb,ob,ok⟩ := incl
         exact ⟨b,hb,ob,by simpa only [Site.allows,List.contains_iff_mem] using ok⟩
   · rintro ⟨closed,opened⟩ d ⟨a,ha,inA⟩
     cases oa : a.isOpen with
@@ -35,17 +35,46 @@ theorem groupAllows (arms : List Arm) (k : Value.Kind) :
     | true =>
       rw [ite_eq_left oa] at inA
       obtain ⟨s,_,rfl⟩ := List.mem_map.mp inA
-      obtain ⟨b,hb,ob,ok⟩ := opened ⟨a,ha,oa⟩
-      simp only [Site.allows, Option.getD_some, List.contains_iff_mem, List.mem_filter,
-        mem, true_and, List.any_eq_true, List.all_eq_true]
-      exact ⟨b,⟨hb,ob⟩,by simpa only [Site.allows,List.contains_iff_mem] using ok⟩
+      cases selective with
+      | true => simp [Site.allows,mem]
+      | false =>
+        obtain ⟨b,hb,ob,ok⟩ := opened rfl ⟨a,ha,oa⟩
+        simp only [Bool.false_eq_true, ite_false, Site.allows, Option.getD_some,
+          List.contains_iff_mem, List.mem_filter, mem, true_and, List.any_eq_true,
+          Bool.and_eq_true, List.all_eq_true]
+        exact ⟨b,hb,ob,by simpa only [Site.allows,List.contains_iff_mem] using ok⟩
+
+-- At this address only selected arms can narrow a selective group.
+-- In particular the initial reading (no sample) admits every kind here.
+theorem selectedOnly (bs : List (Option Gate × Part)) (sample : Option (Gate → Bool))
+    (selective : bs.any (·.1.isSome) = true) (k : Value.Kind) :
+    (group kinds (bs.any (·.1.isSome)) (armsAt kinds sample bs)).all
+      (fun d => d.allows kinds k) = true ↔
+      ∀ b ∈ bs, ∀ g, b.1 = some g → sample.any (· g) = true →
+        ∀ d ∈ resolve kinds sample b.2, d.allows kinds k = true := by
+  rw [selective, groupAllows]
+  simp only [Bool.true_eq_false, false_implies, and_true]
+  clear selective
+  induction bs with
+  | nil => simp [armsAt]
+  | cons b bs ih =>
+    obtain ⟨_|g,p⟩ := b
+    · simpa [armsAt] using ih
+    · cases hit : sample.any (· g) <;> simp [armsAt,hit,ih]
+
+theorem firstUnrestricted (bs : List (Option Gate × Part))
+    (selective : bs.any (·.1.isSome) = true) (k : Value.Kind) :
+    (resolve kinds none (.oneOf bs)).all (fun d => d.allows kinds k) = true ∧
+    (resolve kinds none (.anyOf bs)).all (fun d => d.allows kinds k) = true := by
+  simp only [resolve, selectedOnly kinds bs none selective k]
+  simp
 
 def source (d : Site) := (d.ptr,d.rank,d.scope)
 
-theorem groupSources (arms : List Arm) :
-    (group kinds arms).map source = (arms.flatMap Arm.sites).map source := by
+theorem groupSources (selective : Bool) (arms : List Arm) :
+    (group kinds selective arms).map source = (arms.flatMap Arm.sites).map source := by
   simp only [group]
-  generalize Value.Kind.all.filter _ = ks
+  generalize (if selective then Value.Kind.all else Value.Kind.all.filter _) = ks
   induction arms with
   | nil => rfl
   | cons a rest ih =>
@@ -68,8 +97,8 @@ theorem sameSites (test : Gate → Bool) (check : Site → Bool) (p : Part) :
   · rename_i g a b ha hb
     cases h : g.all test <;> simp [resolve,Fragments.compile,h,ha,hb]
   · rename_i ps ih; exact ih
-  · rename_i bs ih; exact (groupSources kinds _).trans ih
-  · rename_i bs ih; exact (groupSources kinds _).trans ih
+  · rename_i bs ih; exact (groupSources kinds _ _).trans ih
+  · rename_i bs ih; exact (groupSources kinds _ _).trans ih
   · rfl
   · rename_i p ps hp ih
     simp only [together,chain,List.flatMap_cons,List.map_append,hp,ih]
@@ -83,6 +112,8 @@ theorem sameSites (test : Gate → Bool) (check : Site → Bool) (p : Part) :
   · rename_i g p ih; exact ih
 
 #print axioms groupAllows
+#print axioms selectedOnly
+#print axioms firstUnrestricted
 #print axioms groupSources
 #print axioms sameSites
 

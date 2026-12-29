@@ -49,7 +49,14 @@ An active field must satisfy [every applicable activation guard](Checks/Blueprin
 
 An **open alternative** is a `oneOf` or `anyOf` branch without a selector. It contributes fields independently of validation. Its own settings apply only when exactly one declaration leads to the field. Count applicable declarations from both groups and from outside them, even when they omit the setting. An open alternative on the field itself already shares the address with the field declaration. Expanding a single declaration through `$ref` or `allOf` keeps it a single declaration at that address. Count again at each child key or array position.
 
-**Field types depend on where the alternatives appear.** Within each `anyOf` or `oneOf` on the field itself, [resolve each open branch](Checks/Blueprint/Contract/Parts.lean) through references, `allOf` and nested groups, then take the union of the types those branches admit. An unrestricted branch allows every type in that union. A group with no open branches contributes no union constraint. [Intersect](Wave/Schema/Declarations/Effective.lean) the result with the field's own `type`, other groups, each selected fragment and other declarations at the same address. Validation still uses the original schema.
+**Field types depend on where the alternatives appear.** [Classify each group](Checks/Blueprint/Contract/Parts.lean) on the field itself before evaluating its selectors. A group can have selectors even when none currently matches.
+
+- If every branch is open, resolve references, `allOf` and nested groups within each branch. Take the union of their allowed types. An unrestricted branch admits every type in that union.
+- If any branch has an activation guard or a discriminator tag, only selected branches restrict the field's type. Intersect their constraints. Before the first selection or when no selector matches, that group leaves the field's type unrestricted. This keeps the value used to select a branch readable under the other declarations.
+
+[Intersect](Wave/Schema/Declarations/Effective.lean) each group's result with the field's own `type`, other groups and other declarations at the same address. Child declarations and the eligibility of settings follow their own rules. Validation still uses the original schema.
+
+With [`controls.discriminator: "kind"`](Checks/Blueprint/Contract/Tags.lean), each group needs at least one tagged branch. Give each tagged branch a scalar `const` or a nonempty scalar `enum` in `properties.kind`. Direct references on the branch and the tag declaration count. A tag supplied only inside `allOf` or a nested group does not select the outer branch. Tag values must be disjoint across branches. A tagged branch must also satisfy its own guard. An untagged branch follows its own guard or stays open, so it can contribute alongside a tag match.
 
 | Where the types appear | What the field accepts |
 | --- | --- |
@@ -57,7 +64,7 @@ An **open alternative** is a `oneOf` or `anyOf` branch without a selector. It co
 | The same `p` also requires `"type":"number"` | No type. The active field reads as `undefined`. |
 | Two applicable parent branches declare `properties.p` separately | Both declarations apply. If one requires an object and the other an array, `p` reads as `undefined` in either order. A host can report a conflict separately. |
 
-Run [OwnAlternatives](Checks/Blueprint/Contract/OwnAlternatives.lean) for [T1–T20](Checks/Blueprint/Contract/OwnAlternatives.json). In T19 the open branch admits only `null`. Selecting the string branch leaves the intersection empty. Turning that condition off allows `null` again. [GroupLaws](Checks/Blueprint/Contract/GroupLaws.lean) states the rule for one resolved group and the preservation of declaration order for fixed guard readings.
+Run [OwnAlternatives](Checks/Blueprint/Contract/OwnAlternatives.lean) for [T1–T20](Checks/Blueprint/Contract/OwnAlternatives.json) and [MixedAlternatives](Checks/Blueprint/Contract/MixedAlternatives.lean) for [V1–V8](Checks/Blueprint/Contract/MixedAlternatives.json). T19 keeps a string readable through both condition changes. A stored `null` reads as `undefined` only while the string branch is selected. In V2 and V5 the empty object is omitted from the public output while its `kind` field remains editable. [GroupLaws](Checks/Blueprint/Contract/GroupLaws.lean) covers the type restriction of one group and preservation of declaration order for fixed guard readings.
 
 **A selector grants eligibility only to the fragment it selects.** An `if` selects its own `then` or `else`. With neither arm present, it has no effect on settings. Declarations beside `if` retain their existing eligibility. Selected fragments can provide settings even inside an open alternative, including at nested fields and array rows. This also applies to fragments selected by `controls.active` or a discriminator. A further open alternative inside a selected fragment follows the same counting rule.
 
