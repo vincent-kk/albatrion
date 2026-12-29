@@ -4,6 +4,7 @@ import { append } from '../append';
 import { isRecord } from '../isRecord';
 import type { Kind } from '../types';
 import { kindConjunction } from './kindConjunction';
+import { listChosenPieces } from './listChosenPieces';
 import type { ReferenceTarget, localReferences } from './localReferences';
 import { readDeclarationTypes } from './readDeclarationTypes';
 import { readExplicitKinds } from './readExplicitKinds';
@@ -16,6 +17,7 @@ import { unknownKind } from './unknownKind';
  * @param discriminated - Alternatives excluded by discriminator gates.
  * @param unusableLiteral - First authored location of an unusable literal pool.
  * @param visiting - Fixed declarations on the current inference path.
+ * @param isAlternative - Whether the source is an unconditional branch, whose structure and literals give no kind.
  * @returns Inferred kinds, no evidence, or an empty result for a cut recursive route.
  * @throws JSONSchemaError for a branch or literal that cannot establish its kind.
  */
@@ -31,6 +33,7 @@ export function inferKindEvidence(
     ) => readonly Kind[] | undefined;
   },
   visiting: readonly string[] = [],
+  isAlternative = visiting.length > 0,
 ): readonly Kind[] | undefined {
   if (visiting.includes(source.schemaPath)) return [];
   const cycle = visiting.length ? { isFound: false } : undefined;
@@ -94,8 +97,22 @@ export function inferKindEvidence(
         : unknownKind(source.schemaPath);
     return inferred;
   }
-  if (visiting.length > 0) return undefined;
-  if (source.schemaPath !== '#') {
+  if (isAlternative) {
+    // The pieces that a condition chooses inside a branch are its evidence when it has none without one.
+    const chosen = listChosenPieces(parts, resolve, discriminated).flatMap(
+      (piece) =>
+        inferKindEvidence(
+          piece,
+          resolve,
+          discriminated,
+          unusableLiteral,
+          stack,
+          false,
+        ) ?? [],
+    );
+    return chosen.length ? [...new Set(chosen)] : undefined;
+  }
+  if (!isFormPlace(source.schemaPath)) {
     for (const { schema } of parts) {
       if (schema.items !== undefined || schema.prefixItems !== undefined)
         return ['array'];
@@ -122,6 +139,18 @@ export function inferKindEvidence(
   const kinds = readDeclarationTypes({ enum: literals });
   if (!kinds) unusableLiteral.schemaPath ??= source.schemaPath;
   return kinds;
+}
+
+/** Tell whether a location is the root or a piece of it in place, where a structure alone gives no kind. */
+function isFormPlace(schemaPath: string): boolean {
+  const segments = schemaPath.split('/').slice(1);
+  while (segments.length) {
+    const keyword = segments.shift()!;
+    if (keyword === 'then' || keyword === 'else') continue;
+    if (!['allOf', 'oneOf', 'anyOf'].includes(keyword)) return false;
+    segments.shift();
+  }
+  return true;
 }
 
 /** Intersect branch evidence with integer as a subset of number. */

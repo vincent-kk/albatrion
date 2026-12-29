@@ -245,11 +245,7 @@ const cases = [
         mode: { type: 'string' },
       },
     },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/properties/x',
-    },
+    { status: 'constructs' },
   ],
   [
     'field-discriminator',
@@ -271,11 +267,7 @@ const cases = [
         },
       },
     },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/properties/x',
-    },
+    { status: 'constructs' },
   ],
   [
     'branch-address-already-visited',

@@ -156,7 +156,7 @@ Declare `controls.discriminator` as a nonempty string on an object or nullable-o
 
 Comparison uses `===` and combines with the branch's `controls.active` using AND. A reachable branch-only tag property is promoted to an always-mounted child. An empty tag intersection still counts as a tag, and unreachable declarations do not augment an existing host child.
 
-An untyped union host reads the tag but does not infer its own type from a gated branch. An ignored discriminator creates no gate, does not itself deactivate branchless paths, and performs no extra host-enum exclusion check.
+An untyped union host reads the tag and takes its own type from its branches, also from those that the tag or a condition chooses. An ignored discriminator creates no gate, does not itself deactivate branchless paths, and performs no extra host-enum exclusion check.
 
 Diagnostics include `propertyName` and `reason`, not tag values. Ignored warnings report once per declaration at `controls/discriminator`; unreachable warnings point to the branch schema location.
 

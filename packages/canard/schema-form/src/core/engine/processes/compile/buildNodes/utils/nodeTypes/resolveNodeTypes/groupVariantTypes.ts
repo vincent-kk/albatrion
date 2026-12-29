@@ -5,10 +5,6 @@ import {
 
 import type { Optional } from '@aileron/declare';
 
-import {
-  DECLARATION_ROLE_DECLARATION,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
-
 import { FormErrorCode } from '../../../../../../../../errors';
 import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
@@ -19,6 +15,7 @@ import type {
 } from '../../../../../../structures/blueprint';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
+import { listKindSources } from './listKindSources';
 
 /**
  * Group the contributions of a slot that exists only with its branches, one group per set of kinds.
@@ -43,9 +40,11 @@ export const groupVariantTypes = (
   const typelessOwners: number[] = [];
   const owners = context.declarationOwners;
   let ungatedMask: Optional<number>;
-  for (const declaration of declarations) {
-    if (declaration.role !== DECLARATION_ROLE_DECLARATION) continue;
-    const allowed = readKinds(declaration);
+  for (const { declaration, allowed } of listKindSources(
+    context,
+    declarations,
+    readKinds,
+  )) {
     if (!allowed?.length) {
       typelessOwners.push(declaration.id);
       continue;

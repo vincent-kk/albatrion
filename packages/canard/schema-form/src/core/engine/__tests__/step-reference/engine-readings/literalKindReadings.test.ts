@@ -220,13 +220,19 @@ it('reads every generated slot with an independent gated kind', () => {
   }
 });
 
-it('keeps an unusable pool or gated in-field evidence undetermined', () => {
+it('keeps an unusable pool undetermined unless a piece with a condition states a type', () => {
+  const chosen = field({
+    ...mixed,
+    allOf: [{ type: 'string', controls: { active: '../mode === "on"' } }],
+  });
+  expect(readConstruction(() => blueprint(chosen))).toEqual({
+    status: 'constructs',
+  });
+  expect(readConstruction(() => compileSchema(chosen))).toEqual({
+    status: 'constructs',
+  });
   const schemas = [
     field({ nullable: true }),
-    field({
-      ...mixed,
-      allOf: [{ type: 'string', controls: { active: '../mode === "on"' } }],
-    }),
     ...[
       { const: 'a', ...mixed },
       { const: 1, enum: ['a'] },

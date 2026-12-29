@@ -19,7 +19,7 @@ import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeI
 import type { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { inferAllowedTypes } from '../../nodeTypes/inferAllowedTypes';
-import { collectTagSchemas } from '../../references/collectTagSchemas';
+import { collectStaticSchemas } from '../../references/collectStaticSchemas';
 
 /**
  * Read the tag values one branch accepts, from the `const` and `enum` of its tag property.
@@ -30,7 +30,7 @@ import { collectTagSchemas } from '../../references/collectTagSchemas';
  */
 export const readBranchTag = (
   context: AnalysisContext,
-  parts: ReturnType<typeof collectTagSchemas>,
+  parts: ReturnType<typeof collectStaticSchemas>,
   propertyName: string,
 ):
   | {
@@ -52,7 +52,7 @@ export const readBranchTag = (
       propertyName,
     );
     tagProperties.push({ schema: property, schemaPath: propertyPath });
-    for (const tag of collectTagSchemas(
+    for (const tag of collectStaticSchemas(
       context,
       property,
       propertyPath,
