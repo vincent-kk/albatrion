@@ -6,7 +6,8 @@ import { isShape } from './isShape';
 
 /**
  * Select the declarations that supply settings at one address: every conjunction, and all that belongs to the shape
- * (`belongsToShape`) when there is only one. What belongs to a shape is no shape of its own.
+ * (`belongsToShape`) when there is only one. What belongs to a shape is no shape of its own, and the empty field a host has
+ * for a tag it does not state is one that supplies nothing.
  * @param declarations - The declarations that apply, in any form.
  * @param readFacts - Reads the facts of one.
  * @returns The suppliers, in the same order.
@@ -16,7 +17,9 @@ export function selectSuppliers<Declaration>(
   readFacts: (declaration: Declaration) => SupplierFacts,
 ): readonly Declaration[] {
   const facts = declarations.map(readFacts);
-  const isSole = facts.filter(isShape).length === 1;
+  const isSole =
+    facts.filter(isShape).length === 1 &&
+    !facts.some(({ isUnstatedTag }) => isUnstatedTag);
   return declarations.filter((_, index) => {
     const { isAdmissionOnly, context } = facts[index];
     if (isAdmissionOnly) return false;

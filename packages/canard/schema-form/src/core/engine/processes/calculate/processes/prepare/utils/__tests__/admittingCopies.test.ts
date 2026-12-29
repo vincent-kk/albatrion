@@ -96,3 +96,36 @@ it.each([
   expect(root.outputValue).toEqual(data);
   expect(root.find('/p/kind')).not.toBeNull();
 });
+
+/** Every output is the answer of the Lean model. */
+const open = { oneOf: [{ properties: { kind: { ...number, default: 3 } } }] };
+const host = {
+  type: 'object',
+  controls: { discriminator: 'kind' },
+  oneOf: [{ properties: { kind: { ...number, const: 1 } } }],
+};
+it.each([
+  ['a host that does not state its tag', { ...host, allOf: [open] }, {}],
+  ['no tag', { type: 'object', allOf: [open] }, { kind: 3 }],
+  [
+    'a host in an open alternative that does not state its tag, beside its target that does',
+    {
+      type: 'object',
+      $defs: { D: open.oneOf[0] },
+      oneOf: [{ properties: { o: { ...host, $ref: '#/$defs/D' } } }],
+    },
+    { o: {} },
+  ],
+  [
+    'a host in an open alternative that states the tag with the setting',
+    { type: 'object', oneOf: [{ properties: { o: { ...host, ...open.oneOf[0] } } }] },
+    { o: { kind: 3 } },
+  ],
+])('counts the empty field of a tag as a shape: %s', (_, schema, output) => {
+  const root = buildFieldNodeTree({
+    jsonSchema: schema as AuthoredSchema,
+    defaultValue: 'o' in output ? { o: {} } : {},
+  });
+  mountFieldNode(root);
+  expect(root.outputValue).toEqual(output);
+});

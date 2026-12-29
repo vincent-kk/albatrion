@@ -70,6 +70,7 @@ test('the calculator selects the facets the blueprint rule selects among the own
   let addressed = 0;
   let competing = 0;
   let lifted = 0;
+  let unstated = 0;
   for (const schema of [...AUTHORED, ...corpus.map(({ root }: { root: BlueprintSchema }) => root)])
     for (const { contributions, name } of listEdges(buildGraphInput(blueprint(schema)).root))
       for (const selection of listSelections(contributions)) {
@@ -79,8 +80,10 @@ test('the calculator selects the facets the blueprint rule selects among the own
         if (own.length < selection.length) addressed++;
         if (expected.length < own.length) competing++;
         if (own.some(({ isAdmissionOnly }) => isAdmissionOnly)) lifted++;
+        if (own.some(({ isUnstatedTag }) => isUnstatedTag)) unstated++;
       }
   expect(addressed).toBeGreaterThan(0);
   expect(competing).toBeGreaterThan(0);
   expect(lifted).toBeGreaterThan(0);
+  expect(unstated).toBeGreaterThan(0);
 });

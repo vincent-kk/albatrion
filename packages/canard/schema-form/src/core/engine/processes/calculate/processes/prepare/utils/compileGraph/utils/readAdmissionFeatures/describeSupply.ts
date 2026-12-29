@@ -14,5 +14,6 @@ export const describeSupply = (contribution: ContributionInput): string =>
     contribution.role,
     contribution.gates.length > 0,
     contribution.admissionOnly === true,
+    contribution.isUnstatedTag === true,
     isAlternative(contribution),
   ].join(' ');

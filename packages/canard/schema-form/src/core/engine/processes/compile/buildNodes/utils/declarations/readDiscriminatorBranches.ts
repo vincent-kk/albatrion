@@ -1,4 +1,5 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
@@ -86,6 +87,8 @@ export const readDiscriminatorBranches = (
   )
     return result;
   if (!isArray(host.oneOf) && !isArray(host.anyOf)) return result;
+  const isTagStated =
+    (isPlainObject(host.properties) && hasOwnProperty(host.properties, propertyName)) || undefined;
   let hostTagMask: Optional<number>;
   for (const keyword of UNION_KEYWORDS) {
     if (!isArray(host[keyword])) continue;
@@ -137,6 +140,7 @@ export const readDiscriminatorBranches = (
         Object.freeze({
           propertyName,
           values: Object.freeze([...values]),
+          ...(isTagStated && { isTagStated }),
           ...(!values.length
             ? { canLift: false }
             : hostTagTypes !== undefined &&
