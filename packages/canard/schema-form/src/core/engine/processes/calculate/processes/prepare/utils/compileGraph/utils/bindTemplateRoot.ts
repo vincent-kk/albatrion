@@ -8,6 +8,7 @@ import type {
   OrderQuestion,
   PlaceQuestion,
   RootSite,
+  RootWay,
   TemplateRequest,
 } from '../../../types/templatePlace';
 import { createAnswerGate } from './bindTemplateRoot/utils/createAnswerGate';
@@ -15,8 +16,10 @@ import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions'
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
 import { describeSettings } from './bindTemplateRoot/utils/describeSettings';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
+import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
 import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
+import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { readBindingDeclaration } from './readBindingDeclaration';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
@@ -45,17 +48,21 @@ export function bindTemplateRoot(
 ): BoundTemplate {
   const { candidates, name } = request;
   const { sites, isTied } = listRootSites(unit, request);
-  const { questions, ask } = createQuestions();
-  const askOwn = isRegion ? createOwnQuestions(sites, ask) : undefined;
+  const asked = createQuestions(listImpliedConditions(unit, request));
+  const { questions, ask } = asked;
+  const askOwn = isRegion ? createOwnQuestions(sites, asked) : undefined;
   const readSettings = describeSettings(sites);
   const boundByCandidate = candidates.map(
     () => new Map<ContributionInput, BoundDeclaration>(),
   );
-  const shape = sites.map(({ ways }, index) => {
-    const around = ask(ways.map(({ conditions }) => conditions));
-    const { candidate, contributions } = ways.at(-1)!;
+  const shape = sites.map((site, index) => {
+    const around = ask(
+      site.ways.map(({ conditions }) => conditions),
+      site.standsFirst,
+    );
+    const { candidate, contributions } = readRankedWay(site);
     const depth = contributions[0].authored.declaration.order.length;
-    const first = ways[0].contributions;
+    const first = readFirstWay(site).contributions;
     return contributions.map((contribution, at) => {
       const { gates: authored, order } = contribution.authored.declaration;
       const own = askOwn
@@ -74,6 +81,7 @@ export function bindTemplateRoot(
         contribution.schemaPath,
         contribution.role,
         contribution.admissionOnly,
+        contribution.declarationContext,
         [index, ...order.slice(depth)],
         readSettings(contribution),
         gates.map(({ answer, schemaPath, isNegated }) =>
@@ -85,10 +93,13 @@ export function bindTemplateRoot(
   const orderQuestions = listOrderQuestions(sites, isTied, questions);
   const layout = sites
     .map((_, index) => index)
-    .sort(
-      (left, right) =>
-        sites[left].ways[0].position - sites[right].ways[0].position,
-    );
+    .sort((left, right) => {
+      const one = readFirstWay(sites[left]);
+      const other = readFirstWay(sites[right]);
+      return (
+        one.candidate - other.candidate || one.layoutPlace - other.layoutPlace
+      );
+    });
   return {
     owners: candidates.map((edge, index) =>
       edge.rebind(boundByCandidate[index]),
@@ -106,9 +117,19 @@ export function bindTemplateRoot(
       shape,
       layout,
       questions.map(
-        (question) => !question.order && isDecidedByFields(question),
+        (question) =>
+          !question.order && [
+            isDecidedByFields(question),
+            question.isImplied === true,
+          ],
       ),
       orderQuestions,
     ]),
   };
 }
+
+/** Read the way at whose place a declaration lays out its fields. All of them come from one candidate. */
+const readFirstWay = ({ ways }: RootSite): RootWay =>
+  ways.reduce((first, way) =>
+    way.layoutPlace < first.layoutPlace ? way : first,
+  );

@@ -32,8 +32,10 @@ export interface RootWay {
   readonly conditions: readonly GateInput[];
   /** The root declaration of the enclosing template it comes from; -1 where no place decides the order of those. */
   readonly root: number;
-  /** Its position among all ways, by rank. */
+  /** Its position among all ways, by rank. The last way that applies gives the settings. */
   readonly position: number;
+  /** The place at which it lays out its fields, among the declarations of its candidate. The first way places them. */
+  readonly layoutPlace: number;
   /** Present on a declaration that only refers to the one of the next way and says nothing itself. */
   readonly isBare?: true;
 }
@@ -42,14 +44,23 @@ export interface RootWay {
 export interface RootSite {
   /** Tells it from the other declarations at the root, at every place that uses the template. */
   readonly address: string;
-  /** Its ways by rank. The last one gives the template the declaration's rank where the template is compiled. */
+  /** Its ways by rank. */
   readonly ways: readonly RootWay[];
+  /**
+   * Present on the second one of two that stand for one declaration (`repeatSite`). It applies while two of the ways do and
+   * has the place of the first one of them; every other declaration has that of the last one.
+   */
+  readonly standsFirst?: true;
 }
 
 /** What a template asks the place that uses it, in the terms of the enclosing unit. */
 export interface PlaceQuestion {
   /** The answer is yes while every condition of one list holds. With `order`, the conditions of each way instead. */
   readonly conditionLists: readonly (readonly GateInput[])[];
+  /** Whether the answer is yes whenever the field that uses the template shows. */
+  readonly isImplied?: boolean;
+  /** Present when the answer is yes only while two of the lists hold. */
+  readonly needsTwo?: true;
   /** Present on the question whether the first of two declarations comes last: the ways of both, one per list. */
   readonly order?: readonly OrderedWay[];
 }
@@ -64,7 +75,7 @@ export interface OrderQuestion {
   readonly question: number;
 }
 
-/** What the enclosing unit decides about the ways of the root declarations: the last one that applies counts. */
+/** What the enclosing unit decides about the ways of the root declarations. */
 export interface ChosenWays {
   /** The bound conditions of every way, by declaration and way; empty where it has only one. */
   readonly conditions: readonly (readonly (readonly GateCoordinate[])[])[];

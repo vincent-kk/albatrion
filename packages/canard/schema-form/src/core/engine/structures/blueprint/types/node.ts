@@ -40,6 +40,8 @@ interface BlueprintGateBase {
   readonly answer?: {
     /** The index of the question among those the template asks. */
     readonly index: number;
+    /** Whether the answer is yes whenever the field that uses the template shows. */
+    readonly isImplied: boolean;
     /** The authored addresses of those conditions. */
     readonly authoredPaths: readonly string[];
   };
@@ -188,6 +190,11 @@ export interface BlueprintNode {
   readonly rebind?: (
     declarations: readonly PropertyDeclaration[],
   ) => BlueprintNode;
+  /**
+   * Read the place at which each declaration lays out its fields, by id. Absent where the template has no child layout, and
+   * undefined where the declarations lay out in their own order.
+   */
+  readonly readLayoutPlaces?: () => ReadonlyMap<number, number> | undefined;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**

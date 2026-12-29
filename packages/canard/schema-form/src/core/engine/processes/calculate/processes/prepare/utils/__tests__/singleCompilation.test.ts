@@ -173,5 +173,6 @@ it('ends below a condition that gives each row an edge of its own', () => {
   expect(readAdmissionFeatures(root)).toEqual({
     opensSourceRoutes: false,
     recursiveProperties: new Set(['#/$defs/N/allOf/0/properties/rows']),
+    alternativeBearers: new Set(),
   });
 });

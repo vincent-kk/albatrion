@@ -15,6 +15,8 @@ export interface PlaceAnswer {
    * each way instead.
    */
   readonly conditionLists: readonly (readonly GateCoordinate[])[];
+  /** Present when the answer is yes only while two of the lists hold. */
+  readonly needsTwo?: true;
   /** Present when the question is whether the first of two declarations comes last. */
   readonly order?: PlaceOrder & { readonly ways: readonly OrderedWay[] };
 }
@@ -27,6 +29,8 @@ export interface OrderedWay {
   readonly position: number;
   /** Whether it is a way of the first of the two. */
   readonly isLeft: boolean;
+  /** Present on a way of a declaration that stands at its first way that applies, not at its last one (`RootSite`). */
+  readonly standsFirst?: true;
 }
 
 /** What the place of a template decides about the order of the declarations at its root. */
@@ -48,7 +52,7 @@ export interface OrderPair {
 export interface PlacedRanks {
   /** The rank of each root declaration in the template. */
   readonly template: BoundRanks['template'];
-  /** The ways each of them has to the place, with the rank it has that way. The last one that applies counts. */
+  /** The ways each of them has to the place, with the rank it has that way. One that applies counts (`pickWay`). */
   readonly ways: readonly (readonly PlacedWay[])[];
   /** The order of two ways where the place of the enclosing template decides it. */
   readonly pairs: readonly OrderPair[];

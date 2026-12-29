@@ -18,6 +18,7 @@ import { getAnswerGate } from './bindTemplateRoot/getAnswerGate';
 import { getGateRegistry } from './compileSelectionField/getGateRegistry';
 import { nameGate } from './compileSelectionField/nameGate';
 import { resolveGateHost } from './compileSelectionField/resolveGateHost';
+import { isImpliedAnswer } from './isImpliedAnswer';
 import { readDirectGate } from './readDirectGate';
 
 /**
@@ -46,6 +47,7 @@ export function bindDirectGate(
   getGateRegistry(unit, id).set(nameGate(definition), gate);
   const ancestors: number[] = [];
   for (const required of definition.prerequisites) {
+    if (isImpliedAnswer(required)) continue;
     if (CONDITION_ANSWER_KEY in required.condition) {
       ancestors.push(getAnswerGate(unit, required.condition.answer));
       continue;

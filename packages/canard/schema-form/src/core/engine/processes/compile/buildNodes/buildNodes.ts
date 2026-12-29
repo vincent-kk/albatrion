@@ -11,6 +11,7 @@ import {
 } from '@/schema-form/core/engine/processes/compile/constants/effectiveSchemaMode';
 import {
   NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN,
+  NODE_PROPERTY_READ_LAYOUT_PLACES,
   NODE_PROPERTY_REBIND,
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
@@ -30,6 +31,7 @@ import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { rebindNode } from './utils/children/rebindNode';
 import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
+import { readLayoutPlaces } from './utils/children/layout/readLayoutPlaces';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
@@ -156,6 +158,9 @@ export const buildNodes = (
         buildNodes(owner, entries, location, ancestry),
       );
     };
+    Object.defineProperty(node, NODE_PROPERTY_READ_LAYOUT_PLACES, {
+      value: () => readLayoutPlaces(context, node.declarations),
+    });
     Object.defineProperty(node, NODE_PROPERTY_REBIND, {
       value: (own: readonly PropertyDeclaration[]) =>
         rebindNode(context, node, own, populate),

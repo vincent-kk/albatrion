@@ -23,6 +23,11 @@ export interface Admission {
   readonly opensSourceRoutes: boolean;
   /** The authored properties on a cycle. Each is asked for by name, since it has to be known before it is expanded. */
   readonly recursiveProperties: ReadonlySet<string>;
+  /**
+   * Addresses of the declarations that bring a branch of an `oneOf` or `anyOf` nothing chooses, themselves or in a field
+   * below. How often one of them applies shows in the settings.
+   */
+  readonly alternativeBearers: ReadonlySet<string>;
 }
 
 /** The ways a condition is needed: each time a declaration needs it below other conditions. */

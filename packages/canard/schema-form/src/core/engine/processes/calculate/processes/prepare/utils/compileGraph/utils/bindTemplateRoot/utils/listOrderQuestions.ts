@@ -20,13 +20,16 @@ export function listOrderQuestions(
   sites.forEach((left, index) =>
     sites.slice(index + 1).forEach((right, offset) => {
       if (!isTied(left, right)) return;
-      const ways = [...left.ways, ...right.ways];
+      const ways = [left, right].flatMap((site) =>
+        site.ways.map((way) => ({ ...way, standsFirst: site.standsFirst })),
+      );
       const question = questions.push({
         conditionLists: ways.map(({ conditions }) => conditions),
-        order: ways.map(({ root, position }, at) => ({
+        order: ways.map(({ root, position, standsFirst }, at) => ({
           root,
           position,
           isLeft: at < left.ways.length,
+          ...(standsFirst && { standsFirst }),
         })),
       });
       pairs.push({

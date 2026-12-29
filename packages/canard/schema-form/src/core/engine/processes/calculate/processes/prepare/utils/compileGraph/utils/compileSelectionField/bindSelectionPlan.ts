@@ -56,7 +56,14 @@ export function bindSelectionPlan(
   const fixed = contributions.filter(isFixed);
   const initial = resolveWhere(isFixed);
   const loading = readLoadingFacts(resolveWhere);
-  const conditional = fixed.length !== contributions.length;
+  const parent = graph.parent[field];
+  const roots = contributions.map(({ edge, input }) =>
+    findRootSite(unit, { parent, edge }, input),
+  );
+  const placeOrder = bindPlaceOrder(unit, roots);
+  // Declarations that all apply always still change their last one where the place decides their order.
+  const conditional =
+    fixed.length !== contributions.length || placeOrder !== undefined;
   const occurrence = conditional
     ? addOccurrence(
         graph,
@@ -67,11 +74,6 @@ export function bindSelectionPlan(
         graph.depth[field],
       )
     : -1;
-  const parent = graph.parent[field];
-  const roots = contributions.map(({ edge, input }) =>
-    findRootSite(unit, { parent, edge }, input),
-  );
-  const placeOrder = bindPlaceOrder(unit, roots);
   const plan: SelectionPlan = {
     ...scope,
     ...(placeOrder && { placeOrder: { ...placeOrder, roots } }),

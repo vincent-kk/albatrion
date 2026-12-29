@@ -71,6 +71,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
+  'several-ways': {
+    array: 27,
+  },
   'shared-02': {
     array: 31,
     derivedContainer: 78,
