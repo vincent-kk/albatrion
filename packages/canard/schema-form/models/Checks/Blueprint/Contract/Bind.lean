@@ -158,10 +158,10 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
   -- activation guards still use every applicable declaration.
   let settings := fun (d : Site) => if d.offers then lookup d.ptr else none
   let gate := fun p => (lookup p).bind Binding.gate
-  let plans ← Parts.preparePlans b host.validator doc gate
   let getExpr := fun p => (lookup p).bind Binding.expr
   let getBody := fun p => (lookup p).bind Binding.handler
   let kinds := fun p => ((lookup p).map Binding.kinds).getD []
+  let plans ← Parts.preparePlans b host.validator doc gate kinds
   let active := Parts.graph b plans kinds
   let fixed := plans.map fun (p,e) => (p,Parts.resolve kinds none e)
   let gates := b.map fun (p,_) =>
