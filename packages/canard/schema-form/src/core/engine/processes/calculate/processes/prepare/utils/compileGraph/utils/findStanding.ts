@@ -57,7 +57,13 @@ export function findStanding(
     (place.parent < 0
       ? root < unit.headCount
       : standings[root].rank.length < standing.rank.length - 1);
-  const root = findRoot(unit.rootPrefixes, standings, standing, accept);
+  const root = findRoot(
+    unit.rootPrefixes,
+    standings,
+    standing,
+    accept,
+    unit.headCount,
+  );
   return {
     root,
     ...readStandingBelow(standings[root] ?? NO_ROOT, standing),

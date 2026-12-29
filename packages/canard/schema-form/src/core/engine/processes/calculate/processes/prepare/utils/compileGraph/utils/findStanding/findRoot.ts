@@ -10,6 +10,7 @@ import type { RankPrefix } from '../../../../types/compileUnit';
  * @param standings - Where the declarations stand, by their index.
  * @param standing - Where the one that extends stands, expressed at the root.
  * @param accept - Tells which declarations can lie around it.
+ * @param headCount - How many of the declarations stand at the root.
  * @returns The index of the declaration, or -1 when it extends none.
  */
 export function findRoot(
@@ -17,6 +18,7 @@ export function findRoot(
   standings: readonly Standing[],
   { rank, depths }: Standing,
   accept: (root: number) => boolean,
+  headCount: number,
 ): number {
   const levels = [start];
   for (const step of rank) {
@@ -31,7 +33,7 @@ export function findRoot(
     if (tied.length === 0) continue;
     const found = pickExtended(tied, (root) => standings[root].depths, depths);
     if (isFollowed(standings[found].depths, depths)) return found;
-    fallback ??= found;
+    if (found < headCount) fallback ??= found;
   }
   return fallback ?? -1;
 }
