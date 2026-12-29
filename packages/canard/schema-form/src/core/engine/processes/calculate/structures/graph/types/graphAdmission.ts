@@ -147,7 +147,10 @@ export interface GraphAdmission<T> {
   placedRanks?: Map<number, PlacedRanks[]>;
   /** Handler declarations by template-local occurrence: the one of the field, or those a selection chooses from. */
   injectionRules?: Map<number, InjectionRule[]>;
-  /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
+  /**
+   * The order in which handlers are asked below each object that several declarations give names; the layout has another. A
+   * recursive property has its order here, in the graph that holds it, and not in the region it opens.
+   */
   handlerOrder?: Map<number, HandlerOrder>;
   /** Decisions that must be yes before a direct gate evaluates: gates of fields around it, and answers of the place. */
   gatePrerequisites?: Map<number, number[]>;

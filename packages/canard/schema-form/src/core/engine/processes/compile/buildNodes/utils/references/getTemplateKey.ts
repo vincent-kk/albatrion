@@ -8,6 +8,9 @@ import { describeGate } from '../gates/describeGate';
 import { describeInputOrder } from './getTemplateKey/describeInputOrder';
 import { resolveReference } from './resolveReference';
 
+/** Marks the address of what a reference with nothing beside it leads to. No authored address begins so. */
+const REFERENCE_PREFIX = '$ref ';
+
 /**
  * Identify a template by everything a decision inside it reads: its authored inputs, relative gates and admission scopes,
  * and how the inputs stand to each other. Two uses with one key come out the same.
@@ -22,12 +25,14 @@ export function getTemplateKey(
 ): TemplateIdentity {
   const locations = inputs.map((input) => {
     const schema = readSchemaObject(input.schema);
+    // The declarations of a template begin with the reference, so the place its target is written at is another one.
     const location =
       typeof schema.$ref === 'string' && Object.keys(schema).length === 1
-        ? resolveReference(context, schema.$ref, input.schemaPath).schemaPath
+        ? REFERENCE_PREFIX +
+          resolveReference(context, schema.$ref, input.schemaPath).schemaPath
         : input.schemaPath;
     return input.isAdmissionOnly
-      ? [location, input.context, true]
+      ? [location, input.context, true, input.isUnstatedTag === true]
       : [location, input.context];
   });
   const authored = JSON.stringify(

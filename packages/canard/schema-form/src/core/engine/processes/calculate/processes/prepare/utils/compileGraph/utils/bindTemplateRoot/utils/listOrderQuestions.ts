@@ -64,4 +64,5 @@ const compareRelations = (left: Relation, right: Relation): number =>
   Math.abs(right.authoredOrder) + Math.abs(right.settingOrder) - Math.abs(left.authoredOrder) - Math.abs(left.settingOrder) ||
   left.authoredOrder - right.authoredOrder ||
   left.settingOrder - right.settingOrder ||
-  left.referenceOrder - right.referenceOrder;
+  left.referenceOrder - right.referenceOrder ||
+  left.besideOrder - right.besideOrder;

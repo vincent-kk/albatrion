@@ -4,7 +4,7 @@ import { readRankedWay } from '../bindTemplateRoot/utils/readRankedWay';
 /**
  * Index the references at the root of a template that say nothing beside them by the declaration they lead to in the end.
  * @param sites - The root declarations.
- * @returns The index of that declaration, by the authored address of the reference.
+ * @returns The index of that declaration, by the name of the reference at the root (`RootSite.address`).
  */
 export function indexReferredRoots(
   sites: readonly RootSite[],
@@ -16,11 +16,10 @@ export function indexReferredRoots(
     return next === undefined ? index : findTarget(next);
   };
   return new Map(
-    sites.flatMap((site, index) => {
-      const { isBare, contributions } = readRankedWay(site);
-      return isBare
-        ? [[contributions[0].schemaPath, findTarget(index)] as const]
-        : [];
-    }),
+    sites.flatMap((site, index) =>
+      readRankedWay(site).isBare
+        ? [[site.address, findTarget(index)] as const]
+        : [],
+    ),
   );
 }

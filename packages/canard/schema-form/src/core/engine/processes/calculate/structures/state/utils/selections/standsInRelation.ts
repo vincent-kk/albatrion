@@ -30,6 +30,7 @@ export function standsInRelation(
   return (
     found.authoredOrder === relation.authoredOrder &&
     found.settingOrder === relation.settingOrder &&
-    found.referenceOrder === relation.referenceOrder
+    found.referenceOrder === relation.referenceOrder &&
+    found.besideOrder === relation.besideOrder
   );
 }

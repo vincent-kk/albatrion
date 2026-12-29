@@ -1,8 +1,8 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
-import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import { RESERVED_SCHEMA_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { FormErrorCode } from '@/schema-form/errors';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
@@ -30,7 +30,7 @@ import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIden
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { collectStaticSchemas } from '../references/collectStaticSchemas';
+import { collectTagSchemas } from '../references/collectTagSchemas';
 import { hasSharedTag } from './utils/hasSharedTag';
 import { isTagOfTypes } from './utils/isTagOfTypes';
 import { readHostTypes } from './readDiscriminatorBranches/readHostTypes';
@@ -77,7 +77,7 @@ export const readDiscriminatorBranches = (
     );
   const { hostTypes, hostTagTypes } = readHostTypes(
     context,
-    collectStaticSchemas(context, schema, schemaPath),
+    collectTagSchemas(context, schema, schemaPath),
     propertyName,
   );
   if (
@@ -86,7 +86,8 @@ export const readDiscriminatorBranches = (
   )
     return result;
   if (!isArray(host.oneOf) && !isArray(host.anyOf)) return result;
-  let hostTagMask: Optional<number>;
+  const isTagStated =
+    (isPlainObject(host.properties) && hasOwnProperty(host.properties, propertyName)) || undefined;
   for (const keyword of UNION_KEYWORDS) {
     if (!isArray(host[keyword])) continue;
     let previousMask: Optional<number>;
@@ -97,7 +98,7 @@ export const readDiscriminatorBranches = (
         appendSegment(schemaPath, keyword),
         index,
       );
-      const parts = collectStaticSchemas(context, branch, branchPath);
+      const parts = collectTagSchemas(context, branch, branchPath);
       let branchTypes: ReturnType<typeof readAllowedTypes>;
       for (const part of parts)
         branchTypes = intersectAllowedTypes(
@@ -137,12 +138,11 @@ export const readDiscriminatorBranches = (
         Object.freeze({
           propertyName,
           values: Object.freeze([...values]),
+          ...(isTagStated && { isTagStated }),
           ...(!values.length
             ? { canLift: false }
             : hostTagTypes !== undefined &&
-                ((mask !== undefined &&
-                  (mask & (hostTagMask ??= foldAllowedTypes(hostTagTypes))) ===
-                    BIT_MASK_NONE) ||
+                (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
                   !values.some((value) => isTagOfTypes(value, hostTagTypes)))
               ? { canLift: false, isKindUnreachable: true }
               : {}),

@@ -79,6 +79,7 @@ export function buildContribution(
     scope: declaration.scope,
     ...(declaration.isShapePart && { isShapePart: true as const }),
     admissionOnly: declaration.isAdmissionOnly === true,
+    ...(declaration.isUnstatedTag && { isUnstatedTag: true as const }),
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
     gates: Object.freeze(buildGates(scope, declaration.gates, binding.group)),

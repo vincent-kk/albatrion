@@ -19,7 +19,7 @@ interface Stand {
   readonly passing: readonly RootWay[];
 }
 
-/** One way two declarations can stand to each other, with a number for its three signs. */
+/** One way two declarations can stand to each other, with a number for its four signs. */
 interface NumberedRelation {
   readonly number: number;
   readonly relation: Relation;
@@ -95,8 +95,9 @@ export function createSiteComparer(
 
 const numberRelation = (relation: Relation): NumberedRelation => ({
   number:
-    relation.authoredOrder * 9 +
-    relation.settingOrder * 3 +
-    relation.referenceOrder,
+    relation.authoredOrder * 27 +
+    relation.settingOrder * 9 +
+    relation.referenceOrder * 3 +
+    relation.besideOrder,
   relation,
 });

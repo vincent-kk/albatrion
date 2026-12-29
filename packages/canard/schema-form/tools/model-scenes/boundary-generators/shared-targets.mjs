@@ -77,3 +77,44 @@ for (const [ruleName, rule] of Object.entries(rules))
           JSON.stringify({ name, schema: copy, initial, steps, ...(Object.keys(inject).length && { inject }) }),
         );
       }
+
+/** What the rows of a list, or a recursive property, state directly beside the reference of a field, and what its target states. */
+const direct = {
+  title: [{ title: 'use' }, { title: 'target' }],
+  items: [{ items: { ...number, default: 3 } }, { items: { ...number, default: 2 } }],
+  both: [
+    { title: 'use', items: { ...number, default: 3 } },
+    { title: 'target', items: { ...number, default: 2 } },
+  ],
+};
+for (const around of ['row', 'level'])
+  for (const [beside, [use, target]] of Object.entries(direct))
+    // Two declarations of one rank must not stand by the address of their definition.
+    for (const name of ['A', 'Z']) {
+      const D = { $ref: '#/$defs/' + name };
+      const F = { $ref: '#/$defs/F' };
+      const isRow = around === 'row';
+      const put = (each) => (isRow ? { type: 'array', items: each } : each);
+      const define = { type: ['object', 'null'], properties: { f: F, ...(!isRow && { next: D }) } };
+      const schema = {
+        type: 'object',
+        properties: { a: number, p: put({ ...D, properties: { f: { ...F, ...use } } }) },
+        allOf: [{ controls: { active: '/a === 1' }, properties: { p: put(D) } }],
+        $defs: { [name]: define, F: { type: 'array', items: number, ...target } },
+      };
+      const value = (n) => (isRow ? [{ f: [n] }] : { f: [n], next: { f: [n], next: null } });
+      const push = { push: [isRow ? ['p', 0, 'f'] : ['p', 'f']] };
+      const steps = [
+        push,
+        { merge: { a: 1 } },
+        push,
+        { overwrite: { a: 0, p: value(2) } },
+        push,
+        { overwrite: { a: 1, p: value(3) } },
+        push,
+      ];
+      const initial = { a: 0, p: value(1) };
+      console.log(
+        JSON.stringify({ name: ['shared-targets', 'direct', around, beside, name].join('/'), schema, initial, steps }),
+      );
+    }

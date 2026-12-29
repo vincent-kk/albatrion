@@ -5,8 +5,10 @@ export const reverseRelation = ({
   authoredOrder,
   settingOrder,
   referenceOrder,
+  besideOrder,
 }: Relation): Relation => ({
   authoredOrder: 0 - authoredOrder,
   settingOrder: 0 - settingOrder,
   referenceOrder: 0 - referenceOrder,
+  besideOrder: 0 - besideOrder,
 });

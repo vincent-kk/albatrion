@@ -42,6 +42,14 @@ const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
 /** Container kinds, which cannot share a node with any other kind. */
 const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
 
+/** What one inference has found for the branches below its slot. */
+interface InferredBranches {
+  /** Types by authored location, except where they depend on the way to the branch. */
+  readonly types: Map<string, Optional<readonly SchemaTypeName[]>>;
+  /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
+  cuts: number;
+}
+
 /**
  * Resolve the types of one authored slot without evaluating branch guards: the authored types where it states any, else
  * the types of its ungated `oneOf` and `anyOf` branches, else those its structure or its literals imply.
@@ -51,6 +59,7 @@ const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
  * @param recordUnusable - Optional observer for a pool that supplies no kind
  * @param visiting - Schema locations on this branch-inference path
  * @param isBranch - Preserve top for a branch without type or nested branches
+ * @param known - What the slot has found so far, so that a definition two branches refer to is examined once
  * @returns Ordered allowed types, top for an unconstrained overlay, or empty for a cut recursive branch
  */
 export const inferAllowedTypes = (
@@ -60,16 +69,14 @@ export const inferAllowedTypes = (
   recordUnusable?: (failure: UnusableLiteral) => void,
   visiting: readonly string[] = EMPTY_ARRAY,
   isBranch = false,
+  known: InferredBranches = { types: new Map(), cuts: 0 },
 ): Optional<readonly SchemaTypeName[]> => {
-  if (visiting.includes(schemaPath)) return EMPTY_ARRAY;
+  if (visiting.includes(schemaPath)) {
+    known.cuts++;
+    return EMPTY_ARRAY;
+  }
   const cycle = isBranch ? { isFound: false } : undefined;
-  const parts = collectStaticSchemas(
-    context,
-    schema,
-    schemaPath,
-    EMPTY_ARRAY,
-    cycle,
-  );
+  const parts = collectStaticSchemas(context, schema, schemaPath, cycle);
   const hasBranchCycle = isBranch && cycle?.isFound;
   let hasTypeCycle: boolean;
   if (!hasBranchCycle) {
@@ -86,6 +93,7 @@ export const inferAllowedTypes = (
     hasTypeCycle = hasBranchCycle;
   }
   if (hasTypeCycle) {
+    known.cuts++;
     return EMPTY_ARRAY;
   }
   const stack = [...visiting, ...mapArray(parts, (part) => part.schemaPath)];
@@ -128,14 +136,19 @@ export const inferAllowedTypes = (
           continue;
         }
         hasKeywordBranch = true;
-        const types = inferAllowedTypes(
-          context,
-          branch,
-          path,
-          recordUnusable,
-          stack,
-          true,
-        );
+        const { cuts } = known;
+        const types = known.types.has(path)
+          ? known.types.get(path)
+          : inferAllowedTypes(
+              context,
+              branch,
+              path,
+              recordUnusable,
+              stack,
+              true,
+              known,
+            );
+        if (cuts === known.cuts) known.types.set(path, types);
         if (!types) {
           void throwBlueprintError(
             FormErrorCode.UnknownJsonSchema,
