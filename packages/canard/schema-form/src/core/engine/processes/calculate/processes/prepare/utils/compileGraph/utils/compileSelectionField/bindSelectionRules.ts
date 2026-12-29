@@ -2,9 +2,9 @@ import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKin
 import type { SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
+import { canWriteFormula } from '../../../../../../structures/contract/utils/declarations/canWriteFormula';
 import { REFUSAL_DERIVED_CONTAINER } from '../../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { mayWriteFormula } from '../mayWriteFormula';
 
 /**
  * Link the formula of the leaf types of an address to what it waits for, and refuse one that can write where the address can
@@ -20,11 +20,11 @@ export function bindSelectionRules(
 ): string | undefined {
   const { graph } = unit;
   if (!plan.contributions.some(({ derived }) => derived)) return undefined;
-  const isFixed = plan.occurrence < 0 && !plan.placeOrder;
-  const mayWrite = mayWriteFormula(
-    plan.contributions.map(({ input }) => input),
-    isFixed,
-  );
+  const isFixed = plan.occurrence < 0;
+  // A blank formula switches off those before it only where nothing decides which formula is the last one.
+  const mayWrite = isFixed
+    ? plan.initial.isDerived
+    : plan.contributions.some(({ input }) => canWriteFormula(input));
   const hasContainer = plan.twins.some((twin) => graph.kind[twin] !== LEAF);
   if (hasContainer && mayWrite) return REFUSAL_DERIVED_CONTAINER;
   const reads = new Set<number>();

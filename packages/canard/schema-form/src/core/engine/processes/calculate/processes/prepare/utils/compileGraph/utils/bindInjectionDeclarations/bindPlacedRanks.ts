@@ -34,8 +34,7 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
   const { readRank } = scope;
   const ways = sites.map((site, index) =>
     site.ways.map((way, at) => ({
-      root: way.root,
-      position: way.position,
+      standing: way.standing,
       ...(site.standsFirst && { standsFirst: true as const }),
       conditions: conditions[index][at] ?? [],
       rank: climbRank(
@@ -47,7 +46,7 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
     })),
   );
   storeAtPlace((graph.placedRanks ??= new Map()), local, position, {
-    template: template.rootRanks!,
+    template: template.rootStandings!.map(({ rank }) => rank),
     ways,
     pairs,
   });

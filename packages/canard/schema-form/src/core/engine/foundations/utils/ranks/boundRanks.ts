@@ -10,4 +10,9 @@ export interface BoundRanks {
   readonly template: readonly (readonly number[])[];
   /** The rank of each input at the place that binds it. */
   readonly place: readonly (readonly number[])[];
+  /**
+   * The references followed to each input at both (`Standing.depths`). Present where one comes by a reference with a setting
+   * beside it, because only there can two inputs have one rank.
+   */
+  readonly depths?: Pick<BoundRanks, 'template' | 'place'>;
 }

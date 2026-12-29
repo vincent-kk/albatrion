@@ -4,7 +4,7 @@ import type {
   RootSite,
   RootWay,
 } from '../../../../../types/templatePlace';
-import { isUndecided } from './isUndecided';
+import { listRelations } from '../../../../../../../structures/graph/utils/relations/listRelations';
 
 /**
  * Tell whether another declaration can stand between two ways of one, and both say something about a type, there or in a
@@ -12,7 +12,7 @@ import { isUndecided } from './isUndecided';
  * last one.
  * @param site - The declaration.
  * @param sites - All of them.
- * @param above - The declarations of the enclosing template whose order its own place decides.
+ * @param above - How the root declarations of the enclosing template stand to each other.
  */
 export function isDivided(
   { ways }: RootSite,
@@ -21,10 +21,14 @@ export function isDivided(
 ): boolean {
   const own = ways[0].contributions;
   if (!own.some(restrictsType)) return false;
-  const [first, last] = [ways[0].position, ways.at(-1)!.position];
-  const isBetween = (way: RootWay) =>
-    (first < way.position && way.position < last) ||
-    ways.some((one) => isUndecided(above, one, way));
+  const [first, last] = [ways[0], ways.at(-1)!].map(
+    ({ standing }) => standing.position,
+  );
+  const isBetween = ({ standing: { position, root } }: RootWay) =>
+    (first < position && position < last) ||
+    ways.some(
+      ({ standing }) => listRelations(above, standing.root, root).length > 1,
+    );
   const known = own.map(({ schemaPath }) => schemaPath);
   return sites.some(
     (other) =>

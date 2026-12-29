@@ -3,6 +3,8 @@
  * Every object is frozen and is its own identity. Member names are input vocabulary: prefix-less adjectives.
  * @module
  */
+import type { Standing } from '../../../../../foundations/utils/ranks/standing';
+
 import type { ContributionInput } from './contributionInput';
 import type { GateInput } from './gateInput';
 import type { HandlerOrder } from './handlerOrder';
@@ -43,6 +45,13 @@ export interface GraphInput {
     edge: EdgeInput,
     position: number,
   ): readonly number[];
+  /**
+   * Express where a declaration below an edge stands in the coordinates of the template that holds the edge. Pure.
+   * @param standing - Where it stands in the template of the edge
+   * @param edge - The edge; the root has no place
+   * @param position - The position of a tuple edge
+   */
+  placeStanding(standing: Standing, edge: EdgeInput, position: number): Standing;
   /**
    * Number the child names of an object in the order their handlers are asked at one rank. Pure.
    * @param contributions - Every contribution to the object

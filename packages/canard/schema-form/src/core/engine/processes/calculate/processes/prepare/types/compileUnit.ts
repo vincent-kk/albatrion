@@ -7,6 +7,7 @@ import type {
   ExpressionSite,
   FieldDraft,
 } from '../../../structures/graph/types/compiledGraph';
+import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
@@ -62,8 +63,8 @@ export interface WayStep extends Pick<DecidedGate, 'way'> {
 
 /** What several ranks of root declarations begin with. */
 export interface RankPrefix {
-  /** The root declaration whose rank ends here. */
-  root?: number;
+  /** The root declarations whose rank ends here. */
+  roots?: number[];
   /** The longer ones, by their next step. */
   readonly next: Map<number, RankPrefix>;
 }
@@ -80,8 +81,8 @@ export interface ReadCompilation {
   readonly templates: Map<string, CompileUnit>;
   /** Counts the templates that bring no new declaration and throws at the limit (`createRepeatCounter`). */
   readonly countRepeat: (addresses: readonly string[]) => void;
-  /** Expresses the rank of a declaration one step further out (`GraphInput.placeRank`). */
-  readonly placeRank: GraphInput['placeRank'];
+  /** Expresses where a declaration stands one step further out (`GraphInput.placeStanding`). */
+  readonly placeStanding: GraphInput['placeStanding'];
   /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */
   readonly readRank: GraphInput['readRank'];
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
@@ -108,11 +109,11 @@ export interface CompileUnit {
   gateWays?: Map<number, GateWays>;
   /** The edges of the root of the template, in the order of the edges every place offers for it. */
   readonly owners?: readonly EdgeInput[];
-  /** The ranks of the declarations at the root of the template, by their index in what it asks its place. */
-  readonly rootRanks?: readonly (readonly number[])[];
-  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findRootSite`). */
+  /** Where the declarations at the root of the template stand, by their index in what it asks its place. */
+  readonly rootStandings?: readonly Standing[];
+  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findStanding`). */
   rootPrefixes?: RankPrefix;
-  /** The pairs of those declarations whose order the place decides. */
+  /** The pairs of those declarations that do not simply stand in their order. */
   readonly orderQuestions?: readonly OrderQuestion[];
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];

@@ -1,21 +1,26 @@
+import type { Relation } from '../../../../../../../structures/graph/types/relation';
+import { reverseRelation } from '../../../../../../../structures/graph/utils/relations/reverseRelation';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type {
   RootSite,
   RootWay,
   TemplateRequest,
 } from '../../../../../types/templatePlace';
-import { dependsOnPlace } from './dependsOnPlace';
 import { isDivided } from './isDivided';
 import { listRootWays } from './listRootWays';
+import { listSiteRelations } from './listSiteRelations';
 import { readRankedWay } from './readRankedWay';
 import { repeatSite } from './repeatSite';
 
-/** The root declarations of a template, and which two have no fixed order. */
+/** The root declarations of a template, and how they can stand to each other. */
 export interface RootSites {
   /** In the order of the ways that rank them. Those without a fixed order stand by address, so that their order tells nothing. */
   readonly sites: readonly RootSite[];
-  /** Tell whether the place decides which of two declarations comes last. */
-  readonly isTied: (left: RootSite, right: RootSite) => boolean;
+  /** List how the first of two declarations can stand to the second one; empty where nothing asks. */
+  readonly readRelations: (
+    left: RootSite,
+    right: RootSite,
+  ) => readonly Relation[];
 }
 
 /**
@@ -48,20 +53,27 @@ export function listRootSites(
     )
     .sort(
       (left, right) =>
-        readRankedWay(left).position - readRankedWay(right).position,
+        readRankedWay(left).standing.position -
+        readRankedWay(right).standing.position,
     );
-  const tied = new Map(
+  const relations = new Map(
     rest.map((site, index) => [
       site,
-      new Set(
+      new Map(
         rest
           .slice(index + 1)
-          .filter((other) => dependsOnPlace(site, other, above)),
+          .map((other) => [other, listSiteRelations(site, other, above)]),
       ),
     ]),
   );
-  const isTied = (left: RootSite, right: RootSite) =>
-    tied.get(left)!.has(right) || tied.get(right)!.has(left);
+  const readRelations = (left: RootSite, right: RootSite) =>
+    relations.get(left)!.get(right) ??
+    relations.get(right)!.get(left)!.map(reverseRelation);
+  const isTied = (left: RootSite, right: RootSite) => {
+    const [relation, ...others] = readRelations(left, right);
+    if (!relation) return false;
+    return others.length > 0 || !relation.authoredOrder || !relation.settingOrder;
+  };
   const sites: RootSite[] = [];
   while (rest.length) {
     const open = rest.filter((site, index) =>
@@ -73,5 +85,5 @@ export function listRootSites(
     sites.push(next);
     rest.splice(rest.indexOf(next), 1);
   }
-  return { sites, isTied };
+  return { sites, readRelations };
 }
