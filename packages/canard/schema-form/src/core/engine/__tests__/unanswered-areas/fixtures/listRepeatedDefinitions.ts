@@ -22,11 +22,11 @@ const SETTINGS: Record<string, Schema> = {
   },
 };
 /**
- * Where the definition says it: itself, in one of its alternatives, or in one further inside. None says `required`, which a
- * sole alternative gives only where its definition is written in place.
+ * Where the definition says it: itself, in one of its alternatives, or in one further inside. The first one also requires
+ * it, which counts only while the alternative that brings the definition is the sole one.
  */
 const INSIDE: Record<string, (x: Schema) => Schema> = {
-  itself: (x) => ({ properties: { x, y: number } }),
+  itself: (x) => ({ properties: { x, y: number }, required: ['x'] }),
   alternative: (x) => ({
     properties: { y: number },
     oneOf: [{ properties: { x } }],

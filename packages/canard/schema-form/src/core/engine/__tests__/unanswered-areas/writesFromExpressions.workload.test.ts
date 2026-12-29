@@ -11,7 +11,7 @@ import { addUnrelatedFields } from './fixtures/unrelatedData';
 
 /** Which expressions write, with the number of forms compared and of addresses the inputs wrote to. */
 const WRITERS = [
-  ['formulas', 'derived', { forms: 835, writes: 624 }],
+  ['formulas', 'derived', { forms: 924, writes: 797 }],
   ['conditions', 'active', { forms: 4246, writes: 6557 }],
 ] as const;
 
