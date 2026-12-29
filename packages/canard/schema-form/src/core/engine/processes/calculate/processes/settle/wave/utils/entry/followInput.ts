@@ -2,7 +2,6 @@ import type { State } from '../../../../../structures/state/types/state';
 import { publishWave } from '../publish/publishWave';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { completeWave } from './completeWave';
-import { dropHiddenCarried } from './dropHiddenCarried';
 import { listFirstLayout } from './firstReading/listFirstLayout';
 import { followLayout } from './followLayout';
 import { showFirstLayout } from './showFirstLayout';
@@ -18,6 +17,7 @@ export function followInput(state: State): void {
   showFirstLayout(state, layout);
   evaluateStructure(state);
   followLayout(state, true);
-  dropHiddenCarried(state);
+  // A field of a moved row that this step does not show appears anew later, also to its rules.
+  state.work.carried.clear();
   completeWave(state, true);
 }

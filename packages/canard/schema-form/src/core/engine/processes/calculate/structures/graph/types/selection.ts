@@ -1,5 +1,5 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
-import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind } from '../../contract/types/graphInput';
+import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder, RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';
@@ -24,6 +24,22 @@ export interface BoundControl {
   readonly reads: number[];
 }
 
+/** A watch list bound at compilation time. */
+export interface BoundWatch {
+  /** The paths as written; one list for every template that declares them. */
+  readonly paths: readonly ReadInput[];
+  /** The coordinate each path leads to, in the same order. */
+  readonly reads: number[];
+}
+
+/** The formula of a field and the paths that wake it besides its arguments. Each can come from another declaration. */
+export interface BoundFormula {
+  /** The formula, when one applies. */
+  readonly derived?: BoundControl;
+  /** The watch list, when one applies. */
+  readonly watch?: BoundWatch;
+}
+
 /** A condition that shows or hides the whole field while its contribution applies. */
 export interface FieldCondition {
   /** The decision every showing of the field needs. */
@@ -44,8 +60,8 @@ export interface SelectionContribution {
   readonly conditions: readonly FieldCondition[];
   /** The contribution's derived expression when present. */
   readonly derived?: BoundControl;
-  /** Bound watch coordinates when the address has a formula. An empty list cancels an earlier watch. */
-  readonly watch?: readonly number[];
+  /** The bound watch list when the address has a formula. An empty list cancels an earlier watch. */
+  readonly watch?: BoundWatch;
   /** Every flag occurrence this contribution states. */
   readonly flags: readonly number[];
 }
@@ -96,7 +112,7 @@ export interface AppliedContributions {
 }
 
 /** Rule inputs computed from one canonical selection. */
-export interface SelectedFacts extends SchemaSite {
+export interface SelectedFacts extends SchemaSite, BoundFormula {
   /** The selected row's graph occurrence, or -1 when no declaration admits it. */
   readonly field: number;
   /** Bit set of the accepted kinds. */
@@ -107,14 +123,10 @@ export interface SelectedFacts extends SchemaSite {
   readonly flags: StaticFlags;
   /** Occurrences of all the selected flag expressions. */
   readonly flagCells: readonly number[];
-  /** Selected derived expression, when present. */
-  readonly derived?: BoundControl;
-  /** Whether that expression can write the field; a blank one cannot. */
+  /** Whether the selected formula can write the field; a blank one cannot. */
   readonly isDerived: boolean;
   /** The contribution whose handler the field runs, when one of the selected has a handler. */
   readonly handler?: ContributionInput;
-  /** The independently selected watch coordinates, in display order. */
-  readonly watch?: readonly number[];
   /** Selected default, if any. */
   readonly default: unknown;
   /** The last `omitEmpty` setting the selected facets state; without one the position in the data decides. */

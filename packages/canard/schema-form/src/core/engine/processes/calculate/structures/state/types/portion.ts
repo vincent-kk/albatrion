@@ -1,9 +1,13 @@
+import type { ModelValue } from '../../contract/types/modelData';
+
 /** What the place of a row holds: the value of its list and the value of a field are two things. */
 export interface PortionRow {
   /** What the list shows there itself. */
   readonly own: unknown;
   /** What the field there holds, also one that does not show or that no declaration offers any more. */
   readonly field: Portion;
+  /** What a reset gives the row. */
+  readonly original: ModelValue;
 }
 
 /**

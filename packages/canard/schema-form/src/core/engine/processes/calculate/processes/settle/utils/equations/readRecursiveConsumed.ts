@@ -3,24 +3,24 @@ import type { RecursiveRead } from '../../../../structures/graph/types/recursive
 import type { FormReading } from '../../../../structures/state/types/formReading';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
 import { journalCall } from '../journal/journalCall';
-import { readConsumed } from './readConsumed';
+import type { readConsumed } from './readConsumed';
 import { updateSubscriptions } from './readRecursiveConsumed/utils/updateSubscriptions';
 import { readShownFact } from './selection/readShownFact';
 
 /**
- * Read the arguments of an expression as `readConsumed` does, and move its registrations where a level that opened or
+ * Read the arguments of an expression, and move its registrations where a level that opened or
  * closed gives an argument another supplier.
  * @param bindings - Arguments whose suppliers traverse a recursive binding.
- * @param isSelected - Whether a selection chooses the formula.
+ * @param read - Reads the facts of the expression: `readFormulaFacts` for a formula, `readConsumed` for any other.
  * @param state - The working occurrence tree and operation journal.
  * @param id - The reading rule occurrence.
  * @param graph - The equation's compiled template.
  * @param local - The equation's coordinate in that template.
- * @returns The ordered facts of `readConsumed`.
+ * @returns The facts `read` gives.
  */
 export function readRecursiveConsumed(
   bindings: ReadonlyMap<number, RecursiveRead>,
-  isSelected: boolean,
+  read: typeof readConsumed,
   state: FormReading,
   id: number,
   graph: Graph,
@@ -30,7 +30,7 @@ export function readRecursiveConsumed(
   const map = state.instanceMap[id];
   const before = readAnchors(reads, map, graph.count);
   let moved = false;
-  const facts = readConsumed(isSelected, state, id, graph, local, (index) => {
+  const facts = read(state, id, graph, local, (index) => {
     const binding = bindings.get(index - graph.count);
     if (!binding) return readShownFact(state, map[index]);
     const supplier = readOccurrenceBinding(state, map, binding);

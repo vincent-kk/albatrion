@@ -13,15 +13,16 @@ import { findSourceLayout } from '../../../../../structures/state/utils/selectio
 import { readOwnKeys } from '../readOwnKeys';
 
 /**
- * Take what the place of a row holds: the value of the array and the original of the field apart.
+ * Take what the place of a row holds: the value of the array and the original of the field apart, and what a reset gives it.
  * @param state - The state; the records of the objects' own keys join `ownRecords`.
  * @param row - The row.
- * @returns Both; either can be empty.
+ * @returns What the place holds; every part can be empty.
  */
 export function takeRow(state: State, row: number): PortionRow {
   return {
     own: state.ownRows[state.slot[row]],
     field: takePortion(state, row),
+    original: state.original[row],
   };
 }
 /** Take what the row, or an address in it, holds by address, hidden fields and values without a field included. */

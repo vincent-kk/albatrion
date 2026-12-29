@@ -17,6 +17,7 @@ import { enterRow } from '../../../utils/instances/enterRow';
 import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { renumberItems } from '../../../utils/instances/renumberItems';
 import { setMembers } from '../../../utils/instances/setMembers';
+import { moveShownEnd } from '../../../utils/outputs/moveShownEnd';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { beginOperation } from '../writes/beginOperation';
 
@@ -49,6 +50,7 @@ export function insertItem(
   beginOperation(state);
   if (state.kind[array] !== ARRAY) installAt(state, array, [], 'input');
   const occupant = index < count ? state.items[array]![index] : undefined;
+  moveShownEnd(state, array, index, 1);
   recordArrivals(state, array, index, 1);
   const list = copyItems(state, array);
   setMembers(state, array, count + 1);

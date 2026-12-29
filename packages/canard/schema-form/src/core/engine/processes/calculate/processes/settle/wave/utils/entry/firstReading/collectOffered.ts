@@ -5,8 +5,9 @@ import type {
 } from '../../../../../../structures/graph/types/selection';
 import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
-import { collectSelected } from '../../../../../../structures/state/utils/selections/collectSelected';
+import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
 import { matchesGate } from '../../../../../../structures/state/utils/selections/matchesGate';
+import { readStandingAt } from '../../../../../../structures/state/utils/selections/readStandingAt';
 
 /**
  * Read which declarations offer an address while the conditions of its row are undecided.
@@ -25,7 +26,9 @@ export function collectOffered(
   const instance = state.instanceMap[id];
   const holds = (guard: GateCoordinate): boolean =>
     matchesGate(state, instance, guard, decide);
-  const applied = collectSelected(state, id, plan, decide);
+  const applied = collectApplied(plan, holds, (occurrence) =>
+    readStandingAt(state, instance, occurrence, decide),
+  );
   const isStated = applied.contributions.some(({ conditions }) =>
     conditions.some(({ appliesWhen }) => appliesWhen.every(holds)),
   );

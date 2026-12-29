@@ -11,11 +11,13 @@ import { installProposal } from './installProposal';
 import { createNode } from './proposal/createNode';
 import { foldWrite } from './proposal/foldWrite';
 import { listEffective } from './proposal/listEffective';
+import { resolveTarget } from './proposal/resolveTarget';
 
 /**
  * Fold the requests of a wave into one proposal, then combine it once with what is protected and install it. Protecting
- * at every entry would hide from a later entry what an earlier one proposed. A position beyond the end its list has in
- * the proposal is reported, also when a protected list is longer.
+ * at every entry would hide from a later entry what an earlier one proposed. An entry whose names lead nowhere just before
+ * it is written is reported, and so is a position beyond the end its list has in the proposal, also when a protected list is
+ * longer.
  * @param state - The state in the reaction phase; journals the sources and lists the writes that changed something.
  * @param requests - The requests, all read from the form the wave started with.
  * @throws BudgetError when a value reaches past the structure limit.
@@ -31,12 +33,14 @@ export function proposeWave(
     fresh: new WeakSet(),
   };
   for (const [id, value] of derived)
-    foldWrite(state, proposal, readTypedPath(state, id).map(String), value);
+    foldWrite(state, proposal, readTypedPath(state, id), value);
   const folded: InjectionWrite[] = [];
   for (const write of injected) {
     const names = [...write.path.map(String), ...write.below];
+    const path = resolveTarget(state, root, names);
     const value = removeUndefined(write.value, COPY_REMOVE_UNDEFINED_OPTIONS);
-    if (foldWrite(state, proposal, names, value, write)) folded.push(write);
+    if (path && foldWrite(state, proposal, path, value, write))
+      folded.push(write);
     else reportMissingTarget(state, write);
   }
   const touched: Touches = new Map(
