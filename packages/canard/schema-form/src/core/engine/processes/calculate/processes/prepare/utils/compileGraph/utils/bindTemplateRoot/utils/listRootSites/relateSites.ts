@@ -1,5 +1,5 @@
 import type { RootSite, RootWay } from '../../../../../../types/templatePlace';
-import { readRankedWay } from '../readRankedWay';
+import { readCompiledStand } from '../readCompiledStand';
 import { type Relation, relateWays } from '../relateWays';
 
 /** Two fixed declarations of which the first one does not come before the second one in both orders. */
@@ -17,7 +17,7 @@ export interface RelatedSites {
  */
 export function relateSites(
   sites: readonly RootSite[],
-  readWay: (site: RootSite) => RootWay = readRankedWay,
+  readWay: (site: RootSite) => RootWay = readCompiledStand,
 ): readonly RelatedSites[] {
   const related: RelatedSites[] = [];
   const isBehindAll: boolean[] = [];

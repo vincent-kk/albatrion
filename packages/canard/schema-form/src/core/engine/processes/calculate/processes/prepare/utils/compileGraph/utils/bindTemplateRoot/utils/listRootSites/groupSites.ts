@@ -2,10 +2,10 @@ import type {
   RootSite,
   TemplateOrder,
 } from '../../../../../../types/templatePlace';
-import { readRankedWay } from '../readRankedWay';
+import { readCompiledStand } from '../readCompiledStand';
+import { areSettled } from './areSettled';
 import { divideWays } from './divideWays';
 import { listUnsettledRoots } from './listUnsettledRoots';
-import { standAlike } from './standAlike';
 import type { SiteWay } from './types/siteWay';
 
 /** Root declarations whose order conditions can change, or which stand beside each other. */
@@ -39,11 +39,11 @@ export const groupSites = (
     const own = [...new Set(members.map(({ site }) => site))];
     // One that is alone is compared with none.
     const isSettled =
-      own.length === 1 || (unsettled.size === 0 && standAlike(own, above));
+      own.length === 1 || (unsettled.size === 0 && areSettled(own, above));
     if (isSettled)
       // The ways that rank them tell the order then, so equal orders come in equal groups.
       return divideWays(
-        own.map((site) => ({ site, way: readRankedWay(site) })),
+        own.map((site) => ({ site, way: readCompiledStand(site) })),
         above,
       ).map((group) => ({
         fixed: group.map(({ site }) => site),

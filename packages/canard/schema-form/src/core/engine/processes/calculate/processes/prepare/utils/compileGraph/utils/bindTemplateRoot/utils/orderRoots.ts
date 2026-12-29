@@ -2,7 +2,7 @@ import type { PlacedStanding } from '../../../../../../../structures/graph/types
 import type { TemplateOrder } from '../../../../../types/templatePlace';
 import type { Questions } from './createQuestions';
 import type { RootSites } from './listRootSites';
-import { readRankedWay } from './readRankedWay';
+import { readCompiledStand } from './readCompiledStand';
 
 /**
  * Tell how the root declarations of a template stand to each other, and ask the place where each one stands that belongs to a
@@ -17,7 +17,7 @@ export function orderRoots(
   const groups = sites.map(() => -1);
   const isFixed = sites.map(() => true);
   const compiled = sites.map(
-    (site): PlacedStanding => readRankedWay(site).placed,
+    (site): PlacedStanding => readCompiledStand(site).placed,
   );
   const asked = new Map<number, number>();
   ranges.forEach(({ start, changing, end, roots }, group) => {
@@ -28,7 +28,7 @@ export function orderRoots(
       isFixed[index] = index < changing;
       // Those that extend one root declaration need not tell where that one stands (`createStandingSelector`).
       if (roots.length === 1) {
-        const { rank, depths } = readRankedWay(sites[index]).standing;
+        const { rank, depths } = readCompiledStand(sites[index]).standing;
         compiled[index] = { rank, depths };
       }
       if (isAsked)
