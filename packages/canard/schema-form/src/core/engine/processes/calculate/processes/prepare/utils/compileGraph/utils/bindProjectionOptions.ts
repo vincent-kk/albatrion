@@ -1,4 +1,3 @@
-import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import type { SettingSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 
@@ -12,7 +11,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 export function bindProjectionOptions(
   graph: Graph,
   id: number,
-  suppliers: SettingSuppliers<ContributionInput>,
+  suppliers: SettingSuppliers,
 ): void {
   const omitEmpty = suppliers.omitEmpty?.omitEmpty;
   if (omitEmpty !== undefined)

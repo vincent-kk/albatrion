@@ -18,16 +18,19 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
     for (const name of input.required ?? []) required.add(name);
     flagCells.push(...flags);
   }
-  const picked = pickSuppliers(suppliers, ({ input }) => input);
+  const inputs = suppliers.map(({ input }) => input);
+  const picked = pickSuppliers(inputs);
+  const readBound = (input: ContributionInput | undefined) =>
+    input && suppliers[inputs.lastIndexOf(input)];
   return {
     flagCells: Object.freeze(flagCells),
-    derived: picked.derived?.derived,
-    isDerived: canWriteFormula(picked.derived?.input),
-    handler: picked.inject?.input,
-    watch: picked.watch?.watch,
-    default: picked.default?.input.default?.value,
-    omitEmpty: picked.omitEmpty?.input.omitEmpty,
-    omitTrailingEmpty: picked.omitTrailingEmpty?.input.omitTrailingEmpty,
+    derived: readBound(picked.derived)?.derived,
+    isDerived: canWriteFormula(picked.derived),
+    handler: picked.inject,
+    watch: readBound(picked.watch)?.watch,
+    default: picked.default?.default?.value,
+    omitEmpty: picked.omitEmpty?.omitEmpty,
+    omitTrailingEmpty: picked.omitTrailingEmpty?.omitTrailingEmpty,
     requiredNames: Object.freeze([...required]),
   };
 }

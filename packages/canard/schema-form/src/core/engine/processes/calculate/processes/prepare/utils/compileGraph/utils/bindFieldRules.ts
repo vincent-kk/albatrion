@@ -43,13 +43,13 @@ export function bindFieldRules(
   contextSlot: number,
 ): FieldFacts | string {
   const { graph } = unit;
-  const suppliers = pickSuppliers(draft.facets, (input) => input);
+  const suppliers = pickSuppliers(draft.facets);
   bindProjectionOptions(graph, id, suppliers);
   if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
   const formula = bindValueRules(unit, suppliers, id);
   if (typeof formula === 'string') return formula;
   const derived = formula?.derived?.expression;
-  const isDerived = canWriteFormula(formula);
+  const isDerived = formula !== undefined && canWriteFormula(formula);
   const watch = isDerived ? suppliers.watch?.watch : undefined;
   const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
   if (typeof watched === 'string') return watched;

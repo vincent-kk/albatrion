@@ -16,6 +16,6 @@ export function mayWriteFormula(
 ): boolean {
   if (!contributions.some(canWriteFormula)) return false;
   if (!isFixed) return true;
-  const { derived } = pickSuppliers(selectFacets(contributions), (input) => input);
+  const { derived } = pickSuppliers(selectFacets(contributions));
   return canWriteFormula(derived);
 }

@@ -96,8 +96,13 @@ function listHandlers(
   if (regionEdges) return handlers;
   const selected = graph.selections?.get(local)?.contributions;
   if (!selected) {
-    const { inject } = pickSuppliers(selectFacets(selections), (input) => input);
-    if (inject) handlers.push({ edge, input: inject });
+    // Only saves work: without a handler among the declarations there is none to pick.
+    for (const { inject: stated } of selections) {
+      if (!stated) continue;
+      const { inject } = pickSuppliers(selectFacets(selections));
+      if (inject) handlers.push({ edge, input: inject });
+      break;
+    }
     return handlers;
   }
   for (const contribution of selected) if (contribution.input.inject) handlers.push(contribution);

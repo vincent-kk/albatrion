@@ -14,7 +14,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
  */
 export function bindValueRules(
   { graph }: CompileUnit,
-  suppliers: SettingSuppliers<ContributionInput>,
+  suppliers: SettingSuppliers,
   id: number,
 ): ContributionInput | string | undefined {
   const defaultValue = suppliers.default?.default?.value;

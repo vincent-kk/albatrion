@@ -61,7 +61,7 @@ export function buildContribution(
     authored: Object.freeze({ declaration, node: binding.node }),
     schemaPath: declaration.schemaPath,
     ...(referencePriority && { referencePriority }),
-    ...(isBareReference(schema) && { isBareReference: true as const }),
+    ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
@@ -88,8 +88,6 @@ export function buildContribution(
   });
 }
 
-/** Tell a schema that has nothing but a reference. */
-const isBareReference = (schema: PropertyDeclaration['schema']): boolean =>
-  typeof schema === 'object' &&
-  schema.$ref !== undefined &&
+/** Tell a schema with a reference that says nothing else. */
+const isBareReference = (schema: Exclude<PropertyDeclaration['schema'], boolean>): boolean =>
   Object.keys(schema).length === 1;

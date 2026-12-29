@@ -2,41 +2,38 @@ import { orderReferenceSettings } from '../../../../../../foundations/utils/sele
 import type { ContributionInput } from '../../types/graphInput';
 
 /** Who supplies each setting that takes one value; a setting that nobody states is absent. */
-export interface SettingSuppliers<Entry> {
-  default?: Entry;
+export interface SettingSuppliers {
+  default?: ContributionInput;
   /** A blank formula supplies as well: it switches off the ones before it. */
-  derived?: Entry;
-  watch?: Entry;
-  inject?: Entry;
-  omitEmpty?: Entry;
-  omitTrailingEmpty?: Entry;
+  derived?: ContributionInput;
+  watch?: ContributionInput;
+  inject?: ContributionInput;
+  omitEmpty?: ContributionInput;
+  omitTrailingEmpty?: ContributionInput;
 }
 
 /**
  * Pick the supplier of each setting that takes one value: the last declaration that states it, where a declaration beside a
  * `$ref` comes after its target. Each setting is picked on its own, so a formula and its watch list can have two suppliers.
- * @param entries - The declarations that give settings (`selectFacets`), in total order.
- * @param readInput - Reads the declaration of an entry.
+ * @param facets - The declarations that give settings (`selectFacets`), in total order.
  * @returns The suppliers.
  */
-export function pickSuppliers<Entry>(
-  entries: readonly Entry[],
-  readInput: (entry: Entry) => ContributionInput,
-): SettingSuppliers<Entry> {
-  const suppliers: SettingSuppliers<Entry> = {};
+export function pickSuppliers(
+  facets: readonly ContributionInput[],
+): SettingSuppliers {
+  const suppliers: SettingSuppliers = {};
   const settings = orderReferenceSettings(
-    entries,
-    (entry) => readInput(entry).referencePriority,
+    facets,
+    ({ referencePriority }) => referencePriority,
   );
-  for (const entry of settings) {
-    const input = readInput(entry);
-    if (input.default) suppliers.default = entry;
-    if (input.derived) suppliers.derived = entry;
-    if (input.watch) suppliers.watch = entry;
-    if (input.inject) suppliers.inject = entry;
-    if (input.omitEmpty !== undefined) suppliers.omitEmpty = entry;
+  for (const input of settings) {
+    if (input.default) suppliers.default = input;
+    if (input.derived) suppliers.derived = input;
+    if (input.watch) suppliers.watch = input;
+    if (input.inject) suppliers.inject = input;
+    if (input.omitEmpty !== undefined) suppliers.omitEmpty = input;
     if (input.omitTrailingEmpty !== undefined)
-      suppliers.omitTrailingEmpty = entry;
+      suppliers.omitTrailingEmpty = input;
   }
   return suppliers;
 }
