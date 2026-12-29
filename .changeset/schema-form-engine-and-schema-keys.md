@@ -107,6 +107,8 @@ When several `allOf` entries bring the rows of a list, or a level of a recursive
 
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 
+The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.3 seconds. A schema whose definitions refer to each other under so many conditions that they repeat more than 30,000 declarations is refused when the form opens, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Nine definitions in a ring meet the limit when each brings the next one and, under a condition, the one after it, under two property names; eight open. The length of a schema does not count: 2,000 lists that are written once each open.
+
 Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
 
 ```ts

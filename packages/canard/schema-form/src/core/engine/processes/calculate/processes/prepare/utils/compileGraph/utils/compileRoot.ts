@@ -1,3 +1,4 @@
+import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
@@ -26,6 +27,7 @@ import { isBelowRecursion } from './isBelowRecursion';
  * @param input - The contract describing the static root.
  * @param admission - What the declarations of the whole form ask of the compiler.
  * @returns The compiled graph or the first unsupported feature.
+ * @throws When the definitions need too many templates (`createRepeatCounter`).
  */
 export function compileRoot(
   input: GraphInput,
@@ -45,6 +47,7 @@ export function compileRoot(
         return root;
       },
       cellsByAddress: new Map(),
+      countRepeat: createRepeatCounter(),
       placeRank: input.placeRank,
       readRank: input.readRank,
       templates: new Map(),

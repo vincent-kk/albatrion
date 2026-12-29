@@ -78,6 +78,8 @@ export interface ReadCompilation {
   readonly cellsByAddress: Map<Graph, Map<string, number>>;
   /** Templates by what they ask their place (`BoundTemplate.key`), entered before descent so that a back edge finds them. */
   readonly templates: Map<string, CompileUnit>;
+  /** Counts the templates that bring no new declaration and throws at the limit (`createRepeatCounter`). */
+  readonly countRepeat: (addresses: readonly string[]) => void;
   /** Expresses the rank of a declaration one step further out (`GraphInput.placeRank`). */
   readonly placeRank: GraphInput['placeRank'];
   /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */

@@ -1,3 +1,4 @@
+import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
 import { isAlternative } from '../isAlternative';
 import { readScanKey } from './readScanKey';
@@ -32,6 +33,7 @@ interface BindingScan {
  * of its declarations. The work follows the number of bindings and not that of the ways between them.
  * @param root - The authored root binding.
  * @returns The bindings with what leads from one to another, and what the declarations of the whole form hold.
+ * @throws When the definitions meet in too many combinations (`createRepeatCounter`).
  */
 export function scanBindings(root: EdgeInput): BindingScan {
   let hasGate = false;
@@ -39,6 +41,7 @@ export function scanBindings(root: EdgeInput): BindingScan {
   let hasReference = false;
   const alternativeLeaves = new Set<string>();
   const bindings: Binding[] = [];
+  const countRepeat = createRepeatCounter();
   const known = new Map<EdgeInput | string, Binding>();
   function meet(edge: EdgeInput, above?: Binding): void {
     const isHeld = edge.holder !== undefined;
@@ -64,6 +67,8 @@ export function scanBindings(root: EdgeInput): BindingScan {
     above?.children.push(binding);
     if (met) return;
     known.set(key, binding);
+    if (isReferenced)
+      countRepeat(edge.contributions.map(({ schemaPath }) => schemaPath));
     bindings.push(binding);
   }
   meet(root);

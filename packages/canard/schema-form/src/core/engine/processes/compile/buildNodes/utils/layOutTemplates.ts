@@ -1,3 +1,5 @@
+import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
+
 import type { AnalysisContext, MutableNode } from '../../types/analysis';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import { copyNode } from './children/copyNode';
@@ -17,7 +19,7 @@ interface LayoutFailure {
  * authored order nevertheless: each template before what stands below it, and all of that before the next template.
  * @param context - Construction state; its templates are complete or wait for a reader afterwards.
  * @param roots - The templates of the root, whose layout waits.
- * @throws The first error in the authored order.
+ * @throws The first error in the authored order, or that the definitions meet in too many combinations (`createRepeatCounter`).
  */
 export function layOutTemplates(
   context: AnalysisContext,
@@ -27,12 +29,16 @@ export function layOutTemplates(
   const { collect } = options;
   const failures = new Map<MutableNode, LayoutFailure>();
   const known = new Map<string, readonly MutableNode[]>();
+  const countRepeat = createRepeatCounter();
   let diagnostics: BlueprintDiagnostic[] = [];
   if (collect)
     context.options = { ...options, collect: (diagnostic) => diagnostics.push(diagnostic) };
   for (const [node, layout] of layouts) {
     const first = known.get(layout.variant) ?? layout.siblings;
-    known.set(layout.variant, first);
+    if (!known.has(layout.variant)) {
+      known.set(layout.variant, first);
+      countRepeat(node.declarations.map(({ schemaPath }) => schemaPath));
+    }
     const isKnown = first !== layout.siblings;
     const declarations = isKnown ? undefined : keepTwoWays(node.declarations);
     const isSole = declarations === node.declarations;
