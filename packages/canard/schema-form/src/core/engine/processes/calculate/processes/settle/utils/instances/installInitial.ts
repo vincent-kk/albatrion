@@ -10,6 +10,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { clearUnplaced } from '../install/clearUnplaced';
 import { holdRow } from '../install/holdRow';
 import { journalWrite } from '../journal/journalWrite';
+import { isPastDepthLimit } from '../lifetimes/isPastDepthLimit';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
 import { prepareInitialRoute } from './prepareInitialRoute';
@@ -56,7 +57,7 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
-  if (state.depth[id] > template.depthLimit) return;
+  if (isPastDepthLimit(state, id)) return;
   // The named fields keep nothing below a list, as its rows end below an object (`prepareInitialRoute`).
   if (current === OBJECT && kind === ARRAY)
     installInitialContents(state, id, undefined, current, originals, installInitial);

@@ -321,3 +321,61 @@ it.each([
     }),
   ).toMatchObject(result);
 });
+
+/** A list that a recursion holds and a finite place as well: `deep` nests objects down to it, and `R` repeats beside it. */
+describe('a list that a recursion shares with a finite place', () => {
+  const list = { type: 'array', items: NUMBER };
+  /** Load numbers below `depth` finite objects and in the row below `levels` rows of the recursion. */
+  const openShared = (depth: number, levels: number, isShared: boolean) => {
+    let deep: object = { $ref: '#/$defs/L' };
+    let value: object = [7];
+    for (let level = 0; level < depth; level++) {
+      deep = { type: 'object', properties: { n: deep } };
+      value = { n: value };
+    }
+    let rows: object[] = [{ list: [7] }];
+    for (let level = 0; level < levels; level++) rows = [{ kids: rows }];
+    const engine = createEngineState(
+      compileForm({
+        type: 'object',
+        properties: {
+          deep,
+          rows: { type: 'array', items: { $ref: '#/$defs/R' } },
+        },
+        $defs: {
+          L: list,
+          R: {
+            type: 'object',
+            properties: {
+              list: isShared ? { $ref: '#/$defs/L' } : { ...list, title: 'its own' },
+              kids: { type: 'array', items: { $ref: '#/$defs/R' } },
+            },
+          },
+        },
+      } as Parameters<typeof compileForm>[0]),
+    );
+    const result = run(engine, { kind: 'load', scope: 'mount', value: { deep: value, rows } });
+    return { engine, result, value };
+  };
+
+  it.each([510, 511, 530])('opens the finite place %i objects deep, and again after it was empty', (depth) => {
+    for (const isShared of [true, false]) {
+      const { engine, result, value } = openShared(depth, 0, isShared);
+      expect(result).toMatchObject(settled);
+      const { liveCount } = engine.state!;
+      expect(write(engine, 'deep', {})).toMatchObject(settled);
+      expect(engine.state!.liveCount).toBe(liveCount - 1);
+      expect(write(engine, 'deep', value)).toMatchObject(settled);
+      expect(engine.state!.liveCount).toBe(liveCount);
+    }
+  });
+
+  // The rows of `rows` lie at depth 2, each level below adds 2, and the number in the list lies 2 below its row.
+  it.each([
+    [254, settled],
+    [255, limit],
+  ])('bounds the recursion with %i levels below the first', (levels, outcome) => {
+    for (const isShared of [true, false])
+      expect(openShared(3, levels, isShared).result).toMatchObject(outcome);
+  });
+});
