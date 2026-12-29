@@ -6,10 +6,28 @@ import { readBoundaryAnswers } from './fixtures/modelAnswers';
 
 /**
  * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
- * two codes under `always-true` are schemas that contradict themselves about a type, with a literal `active: true` as
- * without it (`literalConditions.workload.test.ts`).
+ * codes in capitals are schemas that contradict themselves, those under `always-true` with a literal
+ * `active: true` as without it (`literalConditions.workload.test.ts`), or that break a rule for authors.
  */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
+  'aimed-ways': {
+    ALL_OF_TYPE_REDEFINITION: 6,
+    TERMINAL_OPTION_UNSUPPORTED: 6,
+    addressedControl: 6,
+    array: 21,
+    arrayProperties: 9,
+    derivedContainer: 2,
+    'options.terminal': 6,
+    union: 8,
+  },
+  'drawn-ways': {
+    ALL_OF_TYPE_REDEFINITION: 9,
+    SHARED_NODE_KIND_CONFLICT: 16,
+  },
+  'small-ways': {
+    ALL_OF_TYPE_REDEFINITION: 24,
+    SHARED_NODE_KIND_CONFLICT: 49,
+  },
   'mixed-alternatives': {
     union: 115,
   },
@@ -74,6 +92,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedItemRoot: 4,
     'options.terminal': 2,
     virtualGroup: 2,
+  },
+  'piece-fields': {
+    addressedControl: 216,
   },
   'placed-handlers-review': {
     DISCRIMINATOR_MISMATCH: 3,

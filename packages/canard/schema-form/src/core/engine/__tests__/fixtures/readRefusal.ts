@@ -11,7 +11,8 @@ const CONTRADICTIONS: readonly unknown[] = [
 ];
 
 /**
- * Name the reason why a form does not open, for a form the engine does not serve yet and for a schema that contradicts itself.
+ * Name the reason why a form does not open, for a form the engine does not serve yet and for a schema that contradicts itself or
+ * breaks a rule for authors.
  * `boundaryAnswers.workload.test.ts` counts the forms by these names.
  * @param error - What opening the form threw.
  * @returns The name; undefined for any other error.
@@ -22,5 +23,9 @@ export function readRefusal(error: unknown): string | undefined {
     code?: string;
     details?: { refusal?: string };
   };
-  return details?.refusal ?? (CONTRADICTIONS.includes(code) ? specific : undefined);
+  // A `terminal` option on a type without a choice breaks a rule for authors, which the model does not check.
+  const isNamed =
+    CONTRADICTIONS.includes(code) ||
+    code === FormErrorCode.TerminalOptionUnsupported;
+  return details?.refusal ?? (isNamed ? specific : undefined);
 }
