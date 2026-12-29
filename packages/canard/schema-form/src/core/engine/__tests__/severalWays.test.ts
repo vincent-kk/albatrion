@@ -518,6 +518,26 @@ it('refuses contradicting types at the declaration that comes later without a co
     );
 });
 
+it('names the branch that contradicts a field first without a condition', () => {
+  const N = { properties: { m: number } };
+  const p = {
+    type: 'object',
+    properties: { m: { type: 'string' } },
+    allOf: [when('../a === 1', refer('E'))],
+    // `E` brings `N` under a condition before this branch, and always only within it.
+    oneOf: [{ anyOf: [{ ...refer('E'), ...N }] }],
+  };
+  const $defs = { N, E: { oneOf: [refer('N')] } };
+  expect(() => open({ properties: { a: number, p }, $defs }, {})).toThrow(
+    expect.objectContaining({
+      code: 'JSON_SCHEMA_ERROR.SHARED_NODE_KIND_CONFLICT',
+      details: expect.objectContaining({
+        schemaPath: '#/properties/p/oneOf/0/anyOf/0/properties/m',
+      }),
+    }),
+  );
+});
+
 describe('a definition that an open branch without its container brings as well', () => {
   const S = { properties: { y: { ...number, default: 2 } } };
   /** Read the default at the load, with and without what narrows a branch. */

@@ -72,30 +72,39 @@ export const resolveStaticTypes = (
   }
   if (allowed.length === 0) return rejectUndetermined();
   if (context.capabilities.isBranchless) return allowed;
-  const mask = foldAllowedTypes(allowed);
-  for (const declaration of declarations) {
+  const staticTypes = allowed;
+  const mask = foldAllowedTypes(staticTypes);
+  /** Read the kinds of a branch without a condition that the slot does not take; undefined where it takes them. */
+  const readExcluded = (
+    declaration: PropertyDeclaration,
+  ): Optional<readonly SchemaTypeName[]> => {
     if (
       declaration.context !== DECLARATION_CONTEXT_DECLARATION ||
       declaration.gates.length ||
       declaration.role !== DECLARATION_ROLE_DECLARATION
     )
-      continue;
+      return undefined;
     const types = readKinds(declaration);
     // A set of null alone has a bit of its own, which a set with null and another type has not (`TYPE_MASK`).
     const admitsNull =
       declaration.isAdmissionOnly &&
       isNullOnlyType(types) &&
-      allowed.includes(SCHEMA_TYPE_NULL);
-    if (types && !admitsNull) {
-      const branchMask = foldAllowedTypes(types);
-      if ((branchMask & mask) !== branchMask)
-        throwBlueprintError(
-          FormErrorCode.SharedNodeKindConflict,
-          declaration.schemaPath,
-          { staticTypes: allowed, branchTypes: types },
-          context.options,
-        );
-    }
+      staticTypes.includes(SCHEMA_TYPE_NULL);
+    if (!types || admitsNull) return undefined;
+    const branchMask = foldAllowedTypes(types);
+    return (branchMask & mask) !== branchMask ? types : undefined;
+  };
+  if (declarations.some(readExcluded)) {
+    const [excluded] = orderUnconditional(
+      context.fragments,
+      declarations.filter(readExcluded),
+    );
+    throwBlueprintError(
+      FormErrorCode.SharedNodeKindConflict,
+      excluded.schemaPath,
+      { staticTypes, branchTypes: readExcluded(excluded)! },
+      context.options,
+    );
   }
   return allowed;
 };
