@@ -13,9 +13,9 @@ import type {
 import { FAILURE_SUBJECT_FLAG } from '../../../../../structures/contract/constants/outcome';
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
+import { bindFormula } from './bindFormula';
 import { bindProjectionOptions } from './bindProjectionOptions';
 import { bindValueRules } from './bindValueRules';
-import { bindWatchReads } from './bindWatchReads';
 import { readEmptyStart } from './readEmptyStart';
 import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
@@ -51,16 +51,7 @@ export function bindFieldRules(
   const derived = formula?.derived?.expression;
   const isDerived = formula !== undefined && canWriteFormula(formula);
   const watch = isDerived ? suppliers.watch?.watch : undefined;
-  const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
-  if (derived)
-    bindExpression(
-      unit,
-      id,
-      { field: id, subject: CONTROL_KEY.derived, expression: derived },
-      CONTROL_KEY.derived,
-      contextSlot,
-      watched,
-    );
+  if (derived) bindFormula(unit, id, derived, watch, contextSlot);
   let cells: Record<keyof FlagCells, number> | undefined;
   for (const name of FLAG_NAMES) {
     const expression = readFlagExpression(draft.facets, name);

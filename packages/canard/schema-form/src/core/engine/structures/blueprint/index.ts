@@ -27,6 +27,7 @@ export type {
   BlueprintGate,
   BlueprintGateEdge,
   BlueprintNode,
+  FragmentWay,
   PropertyDeclaration,
   SchemaFragment,
   StrategyCapability,

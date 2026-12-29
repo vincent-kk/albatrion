@@ -1,15 +1,5 @@
+import { everyKind } from './everyKind';
 import type { Kind, Template } from './types';
-
-/** Every accepted kind at the synthetic address of a virtual group. */
-const virtualKinds: readonly Kind[] = [
-  'object',
-  'array',
-  'string',
-  'number',
-  'integer',
-  'boolean',
-  'null',
-];
 
 /**
  * Read the kinds of an address independently of selection or supplied value.
@@ -17,7 +7,7 @@ const virtualKinds: readonly Kind[] = [
  * @returns Authored kinds, or the structural kind of an uncompiled reference fixture.
  */
 export function readStaticAddressKinds(template: Template): readonly Kind[] {
-  if (template.virtualMembers) return virtualKinds;
+  if (template.virtualMembers) return everyKind;
   if (template.staticNodeTypes?.length) return template.staticNodeTypes;
   if (template.base.types?.length) return template.base.types;
   if (

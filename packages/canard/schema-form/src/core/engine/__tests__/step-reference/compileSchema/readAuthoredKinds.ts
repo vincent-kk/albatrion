@@ -1,5 +1,6 @@
 import type { Kind } from '../types';
 import type { SchemaDeclaration } from './compiledTemplate';
+import { inferChosenKinds } from './inferChosenKinds';
 import { inferKindEvidence } from './inferKindEvidence';
 import type { localReferences } from './localReferences';
 
@@ -25,10 +26,12 @@ export function readAuthoredKinds(
   const kinds = new Set<Kind>();
   for (const input of inputs) {
     if (input.controlGroup || input.admissionOnly) continue;
-    const evidence = inferKindEvidence(input, resolve, discriminated, {
-      readAuthoredKinds: true,
-    });
-    for (const kind of evidence ?? []) kinds.add(kind);
+    const notes = { readAuthoredKinds: true as const };
+    const evidence = inferKindEvidence(input, resolve, discriminated, notes);
+    for (const kind of evidence?.length
+      ? evidence
+      : inferChosenKinds(input, resolve, discriminated, notes))
+      kinds.add(kind);
   }
   if (kinds.has('number')) kinds.delete('integer');
   return [...kinds];

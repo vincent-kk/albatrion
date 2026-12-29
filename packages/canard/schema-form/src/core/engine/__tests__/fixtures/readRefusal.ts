@@ -1,12 +1,13 @@
 import { FormErrorCode } from '@/schema-form/errors';
 
 /**
- * The codes of a schema in which two declarations of one field that always apply state different types. The model shows such a
- * field without a value; the engine refuses the schema when it opens.
+ * The codes of a schema that contradicts itself, which the engine refuses when it opens and the model answers all the same: two
+ * declarations of one field that always apply state different types, or two branches of a discriminator share a tag.
  */
 const CONTRADICTIONS: readonly unknown[] = [
   FormErrorCode.SharedNodeKindConflict,
   FormErrorCode.AllOfTypeRedefinition,
+  FormErrorCode.DiscriminatorMismatch,
 ];
 
 /**

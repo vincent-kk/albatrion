@@ -80,7 +80,7 @@ export function initialSources(
       : data;
     for (const entry of active) {
       const host = readings.get(entry.path);
-      const value = host && readInput(entry.source, host.types);
+      const value = host && readInput(entry.source, host.accepts);
       if (isRecord(value) || Array.isArray(value))
         scoped.write(entry.path, value);
     }
@@ -105,7 +105,7 @@ export function initialSources(
     };
     /** Check the source before omission or container composition. */
     const acceptsHeld = (path: string, value: Value) =>
-      acceptsSource(value, readings.get(path)?.types);
+      acceptsSource(value, readings.get(path)?.accepts);
     /** Read loaded and defaulted portions through accepted container ancestors. */
     const readData = (path: string) =>
       readInitialPortion(scoped.read, path, supplies, acceptsHeld);

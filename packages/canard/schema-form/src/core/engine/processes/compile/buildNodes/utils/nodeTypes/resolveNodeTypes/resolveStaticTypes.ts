@@ -22,6 +22,7 @@ import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
+import { listKindSources } from './listKindSources';
 
 /**
  * Resolve the kinds of a slot that always exists, and check the ungated declarations of union branches against them.
@@ -60,11 +61,9 @@ export const resolveStaticTypes = (
     allowed =
       readKinds(fixed[0]) ??
       unionAllowedTypes(
-        declarations.flatMap((declaration) => {
-          if (declaration.role !== DECLARATION_ROLE_DECLARATION) return [];
-          const kinds = readKinds(declaration);
-          return kinds ? [kinds] : [];
-        }),
+        listKindSources(context, declarations, readKinds).flatMap(
+          ({ allowed: kinds }) => (kinds ? [kinds] : []),
+        ),
       );
   }
   if (allowed.length === 0) return rejectUndetermined();

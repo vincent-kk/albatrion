@@ -10,14 +10,16 @@ import { readConstruction } from './fixtures/readConstruction';
 
 /** Evidence forms and whether the declaration supplies its own kind. */
 const forms = [
-  { form: 'gated oneOf', suppliesKind: false },
-  { form: 'gated allOf', suppliesKind: false },
-  { form: 'gated anyOf', suppliesKind: false },
+  { form: 'gated oneOf', suppliesKind: true },
+  { form: 'gated allOf', suppliesKind: true },
+  { form: 'gated anyOf', suppliesKind: true },
   { form: 'ungated oneOf', suppliesKind: true },
   { form: 'explicit field type', suppliesKind: true },
   { form: 'gated parent fragments', suppliesKind: true },
-  { form: 'gated structure', suppliesKind: false },
-  { form: 'nested gated alternatives', suppliesKind: false },
+  { form: 'gated structure', suppliesKind: true },
+  { form: 'nested gated alternatives', suppliesKind: true },
+  { form: 'gated alternative in an ungated one', suppliesKind: true },
+  { form: 'gated title', suppliesKind: false },
 ] as const;
 
 /** Authored positions and diagnostic pointers into their documents. */
@@ -160,6 +162,12 @@ function buildSchema(
     },
     'nested gated alternatives': {
       oneOf: [{ controls: active(fieldMode, 'text'), oneOf: alternatives }],
+    },
+    'gated alternative in an ungated one': {
+      oneOf: [{ oneOf: alternatives }],
+    },
+    'gated title': {
+      oneOf: [{ title: 'No kind', controls: active(fieldMode, 'text') }],
     },
   } satisfies Record<typeof form, Schema | undefined>;
   const field = fields[form];

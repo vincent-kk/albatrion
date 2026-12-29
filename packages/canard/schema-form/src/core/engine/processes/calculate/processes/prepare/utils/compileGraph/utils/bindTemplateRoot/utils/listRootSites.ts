@@ -9,6 +9,8 @@ import type {
 import { isDivided } from './isDivided';
 import { listRootWays } from './listRootWays';
 import { createSiteComparer } from './createSiteComparer';
+import { arrangeSites } from './listRootSites/arrangeSites';
+import { relateSites } from './listRootSites/relateSites';
 import { readRankedWay } from './readRankedWay';
 import { repeatSite } from './repeatSite';
 
@@ -16,11 +18,15 @@ import { repeatSite } from './repeatSite';
 export interface RootSites {
   /** In the order of the ways that rank them. Those without a fixed order stand by address, so that their order tells nothing. */
   readonly sites: readonly RootSite[];
-  /** List how the first of two declarations can stand to the second one; empty where nothing asks. */
-  readonly readRelations: (
-    left: RootSite,
-    right: RootSite,
-  ) => readonly Relation[];
+  /** The pairs that do not simply stand in this order, by left and right index. */
+  readonly pairs: readonly SitePair[];
+}
+
+/** Two root declarations, and how the one with the lower index can stand to the other one. */
+export interface SitePair {
+  readonly left: number;
+  readonly right: number;
+  readonly relations: readonly Relation[];
 }
 
 /**
@@ -56,35 +62,17 @@ export function listRootSites(
         readRankedWay(left).standing.position -
         readRankedWay(right).standing.position,
     );
-  const compareSites = createSiteComparer(above);
-  const relations = new Map(
-    rest.map((site, index) => [
-      site,
-      new Map(
-        rest
-          .slice(index + 1)
-          .map((other) => [other, compareSites(site, other)]),
-      ),
-    ]),
+  const related = relateSites(rest, createSiteComparer(above));
+  const sites = arrangeSites(rest, related);
+  const indices = new Map(sites.map((site, index) => [site, index]));
+  const pairs = related.map(({ left, right, relations }): SitePair => {
+    const [one, other] = [indices.get(left)!, indices.get(right)!];
+    return one < other
+      ? { left: one, right: other, relations }
+      : { left: other, right: one, relations: relations.map(reverseRelation) };
+  });
+  pairs.sort(
+    (one, other) => one.left - other.left || one.right - other.right,
   );
-  const readRelations = (left: RootSite, right: RootSite) =>
-    relations.get(left)!.get(right) ??
-    relations.get(right)!.get(left)!.map(reverseRelation);
-  const isTied = (left: RootSite, right: RootSite) => {
-    const [relation, ...others] = readRelations(left, right);
-    if (!relation) return false;
-    return others.length > 0 || !relation.authoredOrder || !relation.settingOrder;
-  };
-  const sites: RootSite[] = [];
-  while (rest.length) {
-    const open = rest.filter((site, index) =>
-      rest.slice(0, index).every((other) => isTied(site, other)),
-    );
-    const next = open.reduce((one, other) =>
-      other.address < one.address ? other : one,
-    );
-    sites.push(next);
-    rest.splice(rest.indexOf(next), 1);
-  }
-  return { sites, readRelations };
+  return { sites, pairs };
 }

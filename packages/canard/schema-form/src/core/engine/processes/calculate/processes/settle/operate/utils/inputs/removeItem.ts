@@ -9,6 +9,7 @@ import { recordArrivals } from '../../../utils/instances/recordArrivals';
 import { renumberItems } from '../../../utils/instances/renumberItems';
 import { retireItem } from '../../../utils/instances/retireItem';
 import { setMembers } from '../../../utils/instances/setMembers';
+import { moveShownEnd } from '../../../utils/outputs/moveShownEnd';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { beginOperation } from '../writes/beginOperation';
 
@@ -25,6 +26,7 @@ export function removeItem(state: State, array: number, index: number) {
   if (!(index >= 0 && index < count))
     refuseUnsupported(`remove index ${index}`);
   beginOperation(state);
+  moveShownEnd(state, array, index, -1);
   recordArrivals(state, array, index + 1, -1);
   const list = copyItems(state, array);
   retireItem(state, list.splice(index, 1)[0]);

@@ -5,10 +5,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import type { Optional } from '@aileron/declare';
 
 import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
-import {
-  JSONPointer as $,
-  appendSegment,
-} from '@/schema-form/helpers/jsonPointer';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import {
   UNDETERMINED_SLOT_TYPE_GUIDANCE,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/typeInferenceGuidance';
@@ -31,8 +28,10 @@ import type {
 import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
+import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
+import { describesRoot } from './inferAllowedTypes/describesRoot';
+import { listConditionalPieces } from './inferAllowedTypes/listConditionalPieces';
 import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';
 import { inferStructureTypes } from './inferStructureTypes';
 
@@ -52,7 +51,8 @@ interface InferredBranches {
 
 /**
  * Resolve the types of one authored slot without evaluating branch guards: the authored types where it states any, else
- * the types of its ungated `oneOf` and `anyOf` branches, else those its structure or its literals imply.
+ * the types of its ungated `oneOf` and `anyOf` branches, else those its structure or its literals imply. A branch without
+ * any takes the types that its pieces with a condition can give it.
  * @param context - Root-local reference resolver and error collector
  * @param schema - Slot declaration, possibly untyped
  * @param schemaPath - Original schema location for diagnostics
@@ -130,7 +130,7 @@ export const inferAllowedTypes = (
           index,
         );
         if (
-          statesCondition(branch?.controls?.active) ||
+          isConditionalPiece(context, branch, path) ||
           context.discriminatorBranches?.has(path)
         ) {
           continue;
@@ -187,7 +187,7 @@ export const inferAllowedTypes = (
     return inferred;
   }
   if (!hasUngatedBranch && !isBranch) {
-    if (schemaPath !== $.Fragment)
+    if (!describesRoot(schemaPath))
       for (const part of parts) {
         const structural = inferStructureTypes(part.schema);
         if (structural) return structural;
@@ -195,7 +195,22 @@ export const inferAllowedTypes = (
     const literals = inferLiteralTypes(parts, schemaPath, recordUnusable);
     if (literals) return literals;
   }
-  if (inferred === undefined) return undefined;
+  if (inferred === undefined) {
+    if (!visiting.length) return undefined;
+    // The node of the slot is fixed before a condition is read, so what one can choose inside a branch counts for it.
+    const chosen = listConditionalPieces(context, parts).flatMap((piece) =>
+      inferAllowedTypes(
+        context,
+        piece.schema,
+        piece.schemaPath,
+        recordUnusable,
+        stack,
+        false,
+        known,
+      ) ?? EMPTY_ARRAY,
+    );
+    return chosen.length ? unionAllowedTypes([chosen]) : undefined;
+  }
   return throwBlueprintError(
     FormErrorCode.UnknownJsonSchema,
     schemaPath,

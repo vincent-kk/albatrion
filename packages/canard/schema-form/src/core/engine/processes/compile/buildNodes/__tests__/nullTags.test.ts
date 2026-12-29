@@ -28,3 +28,22 @@ it.each([{ type: ['number', 'null'] }, { type: 'string', nullable: true }])(
 it('keeps a branch whose tag is null closed below a host that does not take null', () => {
   expect(open({ type: 'number' }, { const: null })).not.toHaveProperty('x');
 });
+
+/** Every output is the answer of the Lean model. */
+it('opens the branch whose tag is null beside one with another tag when no host states the type', () => {
+  const node = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      controls: { discriminator: 'kind' },
+      oneOf: [
+        { properties: { kind: { const: null }, x: { type: 'number', default: 9 } } },
+        { properties: { kind: { const: 1 }, z: { type: 'number', default: 6 } } },
+      ],
+    } as AuthoredSchema,
+    defaultValue: { kind: null } as never,
+  });
+  expect(node.outputValue).toEqual({ kind: null, x: 9 });
+  expect(node.find('/kind')).toMatchObject({ type: 'number', isNullable: true });
+  node.find('/kind')?.setValue(1 as never);
+  expect(node.outputValue).toEqual({ kind: 1, z: 6 });
+});

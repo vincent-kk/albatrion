@@ -105,6 +105,24 @@ An unconditional `allOf` inside a recursive object definition contributes fields
 
 When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
 
+Breaking change: a definition that comes back to the same field through fragments and references alone is refused with `FormErrorCode.CircularFragment`, also when a condition stands between. `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }` opened and dropped the second `A`. Move what the two share into a third definition:
+
+```typescript
+// Before
+$defs: {
+  A: { properties: { a: { type: 'string' } }, allOf: [{ $ref: '#/$defs/B' }] },
+  B: { properties: { b: { type: 'string' } }, allOf: [{ $ref: '#/$defs/A' }] },
+}
+// After
+$defs: {
+  Shared: { properties: { a: { type: 'string' }, b: { type: 'string' } } },
+  A: { $ref: '#/$defs/Shared' },
+  B: { $ref: '#/$defs/Shared' },
+}
+```
+
+Recursion through a property or the `items` of a list stays as it is.
+
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 
 A field's own `oneOf` and `anyOf` now narrow its `type`, where 0.x ignored them for the value. A value has to suit the `type` and one unconditional branch of each keyword, as in validation. A keyword with a branch that a condition or a tag chooses restricts only by the branches chosen at the moment, so a bare `{ type: 'null' }` beside them can stay. `null` in `{ type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] }` therefore reads as `undefined`, and so does any value where the `type` and the branches have nothing in common, which also reports `SHARED_NODE_CONFLICT`. Add the missing type to the branches:
@@ -117,7 +135,7 @@ const before = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 
 const after = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }, { type: 'null' }] };
 ```
 
-A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true.
+A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true. The same holds when only a member with a condition of the field's own `allOf`, `oneOf` or `anyOf` states the type, as in `p: { allOf: [{ type: 'number', controls: { active: '../on === true' } }] }`.
 
 The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.3 seconds. A schema whose definitions refer to each other under so many conditions that they repeat more than 30,000 declarations is refused when the form opens, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Nine definitions in a ring meet the limit when each brings the next one and, under a condition, the one after it, under two property names; eight open. The length of a schema does not count: 2,000 lists that are written once each open.
 
@@ -150,7 +168,7 @@ A `visible`, `readOnly` or `disabled` expression that throws while the form load
 
 An expression may change a list or an object it reads, as `(../items).sort()` does. It works on a copy of its own, so the form, other expressions and `controls.inject` handlers keep what they had. The `context` object, a `Date` and a class instance are passed as they are.
 
-Breaking change: a `controls.inject` handler that writes to a list position that does not exist now fails with `FormErrorCode.InjectTargetMissing`; 0.x ignored the entry without a word. `setValue` throws the error after the input was applied; at the mount the form still appears, `onError` receives the error once and the browser reports it as uncaught. Only that value is dropped: the input and the other entries of the same return stay, and objects or lists on the way to the position are created empty. A step below a virtual group and an operator such as `@` fail the same way. Give the whole list; a later entry of the same return can write into its rows. At the mount a loaded list keeps its rows and its length, whatever the handler returns.
+Breaking change: a `controls.inject` handler that writes to a list position that does not exist now fails with `FormErrorCode.InjectTargetMissing`; 0.x ignored the entry without a word. `setValue` throws the error after the input was applied; at the mount the form still appears, `onError` receives the error once and the browser reports it as uncaught. Only that value is dropped: the input and the other entries of the same return stay, and objects or lists on the way to the position are created empty. A name at a list, a name below a field that takes neither an object nor a list, such as `/count/note` below a number, a step below a virtual group and an operator such as `@` fail the same way; for these nothing is created on the way. Give the whole list; a later entry of the same return can write into its rows. At the mount a loaded list keeps its rows and its length, whatever the handler returns.
 
 Before, with one row in `rows`:
 

@@ -1,5 +1,4 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
   OBJECT,
@@ -16,6 +15,7 @@ import { isDeepSame } from '../../../../../../structures/state/utils/values/isDe
 import { changesNothing } from '../../writes/changesNothing';
 import type { FieldWrite } from '../../writes/runWrites';
 import { collectHiddenWrites } from './collectHiddenWrites';
+import { collectWholeMerge } from './collectWholeMerge';
 import { overlayRecord } from './overlayRecord';
 
 /** The writes of one merge. */
@@ -75,42 +75,9 @@ export function collectMergeWrites(
       if (field >= 0) collectHiddenWrites(state, field, portion, hidden);
     } else if (isPlainObject(portion) && state.kind[child] === OBJECT)
       collectMergeWrites(state, child, portion, writes);
-    else if (isPlainObject(portion)) {
-      const value = overlayRecord(readOwnRecord(state, child), portion);
-      if (!changesNothing(state, child, value))
-        shown.push({ kind: 'patched', target: child, value });
-      collectAlternateWrites(state, child, portion, hidden);
-    } else if (!changesNothing(state, child, portion))
+    else if (isPlainObject(portion))
+      collectWholeMerge(state, child, portion, writes);
+    else if (!changesNothing(state, child, portion))
       shown.push({ kind: 'value', target: child, value: portion });
   }
-}
-/** Collect the portions for the fields of an object that an address holds while it shows another type. */
-function collectAlternateWrites(
-  state: State,
-  id: number,
-  portion: Record<string, unknown>,
-  hidden: FieldWrite[],
-): void {
-  const map = state.instanceMap[id];
-  for (const local of state.selectionAt[id]?.twins ?? [])
-    for (const [key, [first]] of state.contentTemplate[map[local]].childByKey[
-      state.contentLocal[map[local]]
-    ] ?? [])
-      if (state.kind[map[local]] === OBJECT && hasOwnProperty(portion, key))
-        collectHiddenWrites(
-          state,
-          state.contentMap[map[local]][first],
-          portion[key],
-          hidden,
-        );
-}
-/** The keys an address holds for its object while it shows another type. */
-function readOwnRecord(
-  state: State,
-  id: number,
-): Record<string, unknown> | undefined {
-  const record = state.stored[state.slot[id]];
-  return isPlainObject(record) && state.ownRecords.has(record)
-    ? record
-    : undefined;
 }

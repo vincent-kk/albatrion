@@ -1,6 +1,7 @@
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
 import { markPrerequisites } from './markPrerequisites';
+import { listLeast } from './joinLists/listLeast';
 import { nameDecision } from './nameDecision';
 import { nameLists } from './nameLists';
 
@@ -18,17 +19,15 @@ export function joinLists(
   known: ReadonlyMap<string, number>,
 ): readonly (readonly GateCoordinate[])[] {
   const named = conditionLists.map((list) => list.map(nameDecision));
-  const lists = conditionLists.filter((_, index) =>
-    named.every(
-      (other, at) =>
-        at === index ||
-        !other.every((name) => named[index].includes(name)) ||
-        (other.length === named[index].length && at > index),
-    ),
-  );
+  const least = listLeast(named);
+  const lists = least.map((index) => conditionLists[index]);
   if (lists.length < 2) return lists;
+  const sharedNames = least
+    .map((index) => named[index])
+    .reduce((names, list) => names.filter((name) => list.includes(name)));
+  if (!sharedNames.length) return lists;
   const isShared = (gate: GateCoordinate) =>
-    lists.every((list) => list.map(nameDecision).includes(nameDecision(gate)));
+    sharedNames.includes(nameDecision(gate));
   const shared = lists[0].filter(isShared);
   const ways = known.get(
     nameLists(lists.map((list) => list.filter((gate) => !isShared(gate)))),

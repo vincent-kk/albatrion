@@ -1,4 +1,5 @@
 import type { Calculator } from '../../structures/contract/types/calculator';
+import { FACT_VALUES } from '../../structures/graph/constants/formulaFacts';
 import {
   ARRAY,
   LEAF,
@@ -35,7 +36,7 @@ export function readFieldMemory(engine: Calculator): FieldMemory[] {
     if (!FIELD_KINDS.includes(state.kind[id]))
       memory.push({ value: { decision: facts } });
     // The expression leads the facts of a formula.
-    else memory.push({ value: { derivedKey: { inputs: facts.slice(1) } } });
+    else memory.push({ value: { derivedKey: { inputs: facts.slice(FACT_VALUES) } } });
   }
   return memory;
 }

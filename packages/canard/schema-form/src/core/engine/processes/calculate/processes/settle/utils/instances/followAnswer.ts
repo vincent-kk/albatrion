@@ -1,5 +1,5 @@
-import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
-import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
+import type { PlaceAnswer } from '../../../../structures/graph/types/graphAdmission';
+import type { InstanceMap } from '../../../../structures/state/types/occurrenceTable';
 
 /**
  * Find the occurrence that decides an answer. One the place itself was handed is followed to where it comes from.

@@ -3,8 +3,6 @@ import type {
   InferValueType as BaseInferValueType,
 } from '@winglet/json-schema';
 
-import type { LiteralPrimitiveKind } from './literalPrimitiveKind';
-
 export type VirtualNodeValue = any[];
 
 export type AllowedValue = BaseAllowedValue | VirtualNodeValue;
@@ -20,22 +18,6 @@ type NormalizeType<Schema> = {
 
 /** The existing loose inference for shapes that cannot be narrowed statically. */
 type BroadValue = BaseInferValueType<{ type?: string }>;
-
-/** This inference narrows primitive literals and leaves other authored values broad. */
-type LiteralKind<Value> = LiteralPrimitiveKind<Value, 'unsupported'>;
-
-/** True only for one statically known primitive kind plus optional null. */
-type HasSingleLiteralKind<Value> = [
-  Exclude<LiteralKind<Value>, 'null'>,
-] extends [never]
-  ? true
-  : [Exclude<LiteralKind<Value>, 'null'>] extends ['string']
-    ? true
-    : [Exclude<LiteralKind<Value>, 'null'>] extends ['number']
-      ? true
-      : [Exclude<LiteralKind<Value>, 'null'>] extends ['boolean']
-        ? true
-        : false;
 
 /** Classifies only an explicitly authored inline branch type. */
 type InlineTypeKind<Type> = Type extends
@@ -103,24 +85,12 @@ type InlineHostValue<Branches> = Branches extends readonly [
     : BroadValue
   : BroadValue;
 
-/** `const` wins over enum for a branch-free literal-only schema. */
-type LiteralValue<Schema> = Schema extends { const: infer Value }
-  ? 'unsupported' extends LiteralKind<Value>
-    ? unknown
-    : HasSingleLiteralKind<Value> extends true
-      ? Value
-      : BroadValue
-  : Schema extends { enum: infer Values }
-    ? Values extends readonly [unknown, ...unknown[]]
-      ? HasSingleLiteralKind<Values[number]> extends true
-        ? Values[number]
-        : unknown
-      : Values extends readonly []
-        ? unknown
-        : BroadValue
-    : BroadValue;
+/** Literals pick the input of a field without a type and restrict no value, so its value can be anything. */
+type LiteralValue<Schema> = Schema extends { const: unknown } | { enum: unknown }
+  ? unknown
+  : BroadValue;
 
-/** Infer authored typed values, inline variants and branch-free literal fields. */
+/** Infer the values of authored types and inline variants. */
 export type InferValueType<T> = T extends { type: 'virtual' }
   ? VirtualNodeValue
   : T extends { type: unknown }
