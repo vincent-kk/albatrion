@@ -8,7 +8,11 @@ const number = { type: 'number' };
 const D = { $ref: '#/$defs/D' };
 const E = { $ref: '#/$defs/E' };
 const list = { type: 'array', items: D };
-const $defs = { D: number, E: { type: 'object', properties: { m: list } } };
+const $defs = {
+  D: number,
+  E: { type: 'object', properties: { m: list } },
+  M: { ...number, minimum: 3 },
+};
 
 /** A branch that a tag chooses, with what it brings to `p`. */
 const branch = (kind: number, p?: object) => ({
@@ -26,7 +30,7 @@ const listConsts = (union: string) =>
 
 /** Open a form, and read which errors a field shows for a value of the form. */
 const open = (schema: object) => {
-  const { root } = makeFieldNodeTree({ ...schema, $defs } as BlueprintSchema);
+  const { root } = makeFieldNodeTree({ $defs, ...schema } as BlueprintSchema);
   return async (value: object, path = '/kind') => {
     root.setValue(value);
     await root.validate();
@@ -92,3 +96,25 @@ describe('the errors of a tag whose branches bring one definition', () => {
     );
   });
 });
+
+it.each<[string, object[]]>([
+  ['alike', [{}, {}]],
+  ['of which the first has a title', [{ title: 'first' }, {}]],
+  ['of which the last has a title', [{}, { title: 'last' }]],
+])(
+  'validates a row that two definitions bring by turns, by two references %s',
+  async (_, beside) => {
+    const rows = (name: string) => ({
+      properties: { p: { type: 'array', items: { $ref: `#/$defs/${name}` } } },
+    });
+    const T = { allOf: [rows('M'), rows('D')] };
+    const read = open(
+      tagged([branch(0, list), branch(1)], {
+        allOf: beside.map((more) => ({ $ref: '#/$defs/T', ...more })),
+        $defs: { ...$defs, T },
+      }),
+    );
+    expect(await read({ kind: 2, p: [2] })).toEqual(listConsts('#'));
+    expect(await read({ kind: 1, p: [2] }, '/p/0')).toEqual(['#/$defs/M/minimum']);
+  },
+);

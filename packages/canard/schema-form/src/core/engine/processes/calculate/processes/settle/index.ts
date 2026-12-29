@@ -11,5 +11,5 @@ export { readRecursiveConsumed } from './utils/equations/readRecursiveConsumed';
 export { installValue } from './utils/install/installValue';
 export { installLayout } from './utils/install/installValue/installLayout';
 export { readLifetimeOriginal } from './utils/lifetimes/readLifetimeOriginal';
-export { readPlacedDeclarationIds } from './utils/lifetimes/readPlacedDeclarationIds';
+export { readPlacedContributions } from './utils/lifetimes/readPlacedContributions';
 export { toOccurrenceRef } from './utils/lifetimes/toOccurrenceRef';

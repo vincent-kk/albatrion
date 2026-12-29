@@ -25,7 +25,7 @@ export function listRootWays(
   const isBare = ({ schemaPath }: ContributionInput) =>
     bareAddresses.has(schemaPath);
   const runs = candidates.flatMap((edge, candidate) =>
-    splitRuns(edge, bareAddresses, unit.compilation).map((run) => ({
+    splitRuns(edge, bareAddresses).map((run) => ({
       candidate,
       run,
     })),
