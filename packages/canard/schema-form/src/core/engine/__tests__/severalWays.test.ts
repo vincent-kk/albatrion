@@ -214,7 +214,8 @@ describe('the shown schema of a row that several references bring', () => {
   });
 
   it('has a reference before its target where the first of two ways alone is left out', () => {
-    // `a` refers to `d`. The first way to `d` is by the first `a`, so the lists begin with what `a` states.
+    // `a` refers to `d`. The first way to `d` is by the first `a`, so the lists begin with what `a` states. A clause that two
+    // ways bring stands there once.
     const $defs = {
       d: { type: 'object', allOf: [{ title: 'd' }], required: ['d'] },
       a: { ...refer('d'), allOf: [{ title: 'a' }], required: ['a'] },
@@ -234,7 +235,7 @@ describe('the shown schema of a row that several references bring', () => {
     );
     expect(root.find('/x/0/0')?.jsonSchema).toMatchObject({
       required: ['a', 'd'],
-      allOf: [{ title: 'a' }, { title: 'd' }, { title: 'd' }],
+      allOf: [{ title: 'a' }, { title: 'd' }],
     });
   });
 

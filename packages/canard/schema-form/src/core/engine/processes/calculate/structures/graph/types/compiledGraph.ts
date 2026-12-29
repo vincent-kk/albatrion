@@ -2,7 +2,6 @@ import type {
   ContributionInput,
   EdgeInput,
   ExpressionInput,
-  GraphInput,
   Kind,
 } from '../../contract/types/graphInput';
 import type { Graph } from './graph';

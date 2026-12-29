@@ -18,7 +18,8 @@ const stand = (rank: number[], depths: number[] = []) => ({ rank, depths });
 it.each([
   ['the only one', [[0, 1]], [0, 1, 4], 0],
   ['the longest', [[0], [0, 1], [0, 1, 4, 2]], [0, 1, 4], 1],
-  ['the first of equal ones', [[0, 1], [0, 1]], [0, 1], 0],
+  // A reference that says nothing has the rank of its target, which stands behind it, and holds no field.
+  ['the last of equal ones', [[0, 1], [0, 1]], [0, 1], 1],
   ['none beside it', [[0, 1], [2]], [1, 1], -1],
   ['one that begins every rank', [[], [3]], [2], 0],
   ['none with the rank of a bare reference', [[-1]], [0], -1],

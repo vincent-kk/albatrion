@@ -153,13 +153,21 @@ export const buildNodes = (
   const here: ConstructionPath = { shape, variant, above: way };
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
+    let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
+    const readPlaces = () =>
+      (order ??= { places: readLayoutPlaces(context, node.declarations) })
+        .places;
     const populate = (draft: MutableNode) => {
-      populateNodeChildren(context, draft, (owner, entries, location) =>
-        buildNodes(owner, entries, location, here),
+      populateNodeChildren(
+        context,
+        draft,
+        (owner, entries, location) =>
+          buildNodes(owner, entries, location, here),
+        readPlaces,
       );
     };
     Object.defineProperty(node, NODE_PROPERTY_READ_LAYOUT_PLACES, {
-      value: () => readLayoutPlaces(context, node.declarations),
+      value: readPlaces,
     });
     Object.defineProperty(node, NODE_PROPERTY_REBIND, {
       value: (own: readonly PropertyDeclaration[]) =>

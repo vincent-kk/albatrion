@@ -1,16 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { placeStanding } from '../../../../../../../../../structures/state/utils/selections/placeStanding';
-import type { RootSite, UnitOrder } from '../../../../../../../types/templatePlace';
+import type { CompileUnit } from '../../../../../../../types/compileUnit';
+import type { RootSite } from '../../../../../../../types/templatePlace';
 import * as relations from '../../relateSites';
 import { groupSites } from '../groupSites';
 import { relateFixed } from '../relateFixed';
 
 /** What the enclosing template knows of the declarations around. */
-interface Around {
-  readonly order: UnitOrder;
-  readonly headCount: number;
-}
+type Around = Pick<CompileUnit, 'order' | 'headCount'>;
 /** Where a declaration stands by its only way, or by its first and its last one. */
 interface Site {
   readonly rank: readonly number[];
