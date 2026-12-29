@@ -41,11 +41,12 @@ const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = {
  * Compile the field an edge binds, and its children in layout order, into a unit's graph: one
  * occurrence per field in preorder, its kinds by the type equation, its strategy by the votes of its facets, its static
  * flags and its required mark under the parent. An array field is a branch whose item and prefix templates are compiled
- * later, outermost first (`pending`); a template's root is its local occurrence 0 with the key ''. Refuses, by name,
- * the first fact outside the compiled scope.
+ * later, outermost first (`pending`). The root of the form and that of a row are compiled here with the key ''; the root
+ * below a recursive property has the name of the property and comes from `compilePropertyRegion`. Refuses, by name, the
+ * first fact outside the compiled scope.
  * @param unit - The unit being compiled; its graph and drafts grow with every compiled field.
  * @param edge - The edge that binds the field: a property, or an item or prefix edge at a template's root.
- * @param parent - The parent occurrence, -1 for the unit's root.
+ * @param parent - The parent occurrence, -1 for the root of the form or of a row.
  * @param required - The names the parent requires; undefined for the unit's root.
  * @param pending - Collects the array fields whose templates are still to compile.
  * @param candidates - All edges of the address, in layout order.
@@ -104,7 +105,7 @@ export function compileField(
     graph,
     kind,
     pointer,
-    parent < 0 && !unit.isPropertyRegion ? EMPTY_STRING : String(edge.name),
+    parent < 0 ? EMPTY_STRING : String(edge.name),
     parent,
     segments.length,
   );

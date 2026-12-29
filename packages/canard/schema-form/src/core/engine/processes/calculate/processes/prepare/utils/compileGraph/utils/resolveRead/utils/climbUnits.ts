@@ -1,7 +1,8 @@
 import type { CompileUnit } from '../../../../../types/compileUnit';
 
 /**
- * Climb parents from a field, leaving a template through its array. A step past the form root has no target.
+ * Climb parents from a field, out of a template through the place that uses it: from a row to its list, and from a recursive
+ * property to the parent of the property (`CompileUnit.parentOccurrence`). A step past the form root has no target.
  * @param owner - The unit of the field.
  * @param steps - How many parents to climb.
  * @param host - The field.
@@ -15,7 +16,7 @@ export function climbUnits(
   let at = host;
   for (let index = 0; index < steps; index++)
     if (owner.graph.parent[at] >= 0) at = owner.graph.parent[at];
-    else if (owner.parent) [owner, at] = [owner.parent, owner.array];
+    else if (owner.parent) [owner, at] = [owner.parent, owner.parentOccurrence];
     else return [owner, -1];
   return [owner, at];
 }
