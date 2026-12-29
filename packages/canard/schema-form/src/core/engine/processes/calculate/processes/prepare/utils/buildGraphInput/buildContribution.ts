@@ -53,6 +53,7 @@ export function buildContribution(
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
     ? {}
     : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
+  const { parentId } = scope.blueprint.fragments[declaration.fragmentId];
   const gatedBranch = readGatedBranch(declaration);
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
@@ -60,6 +61,8 @@ export function buildContribution(
   return Object.freeze({
     authored: Object.freeze({ declaration, node: binding.node }),
     schemaPath: declaration.schemaPath,
+    id: declaration.fragmentId,
+    ...(parentId !== undefined && { parentId }),
     ...(referencePriority && { referencePriority }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
