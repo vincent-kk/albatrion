@@ -4,12 +4,14 @@ import type {
   RootSite,
   RootWay,
 } from '../../../../../types/templatePlace';
+import { isUndecided } from './isUndecided';
 
 /**
  * Tell whether conditions can let the declaration that comes last by rank come first where both apply: some way of it stands
- * before a way of the other, the two ways can hold together, and no later way of it holds whenever they do. A declaration that
- * only refers to another one says nothing an order could change.
- * @param left - The declaration whose last way comes first.
+ * before a way of the other, the two ways can hold together, and no way holds whenever they do that puts it back: a later one
+ * of it, or an earlier one of the other where that stands at its first way. A declaration that only refers to another one says
+ * nothing an order could change.
+ * @param left - The declaration that comes first by rank.
  * @param right - The other one.
  * @param above - The declarations of the enclosing template whose order its own place decides.
  */
@@ -19,29 +21,31 @@ export function dependsOnPlace(
   above: readonly OrderQuestion[] = [],
 ): boolean {
   if (left.ways[0].isBare || right.ways[0].isBare) return false;
-  return left.ways.some((one) =>
-    right.ways.some((other) => {
-      if (above.some((pair) => isPair(pair, one, other))) return true;
-      if (other.position > one.position) return false;
+  const isAnyUndecided = left.ways.some((one) =>
+    right.ways.some((other) => isUndecided(above, one, other)),
+  );
+  if (isAnyUndecided) return true;
+  return listStands(left).some((one) =>
+    listStands(right).some((other) => {
+      if (other.position >= one.position) return false;
       const both = listNames(one).concat(listNames(other));
       if (both.some((name) => both.includes(negate(name)))) return false;
-      return !right.ways.some(
-        (later) =>
-          later.position > one.position &&
-          listNames(later).every((name) => both.includes(name)),
-      );
+      const holds = (way: RootWay) =>
+        listNames(way).every((name) => both.includes(name));
+      const keepsLast =
+        !right.standsFirst &&
+        right.ways.some((way) => way.position > one.position && holds(way));
+      const keepsFirst =
+        left.standsFirst &&
+        left.ways.some((way) => way.position <= other.position && holds(way));
+      return !keepsLast && !keepsFirst;
     }),
   );
 }
 
-/** Tell whether two ways come from the two declarations of a pair. */
-const isPair = (
-  { left, right }: OrderQuestion,
-  one: RootWay,
-  other: RootWay,
-): boolean =>
-  (left === one.root && right === other.root) ||
-  (left === other.root && right === one.root);
+/** List the ways at which a declaration can stand. The last one is never the first of two. */
+const listStands = ({ ways, standsFirst }: RootSite): readonly RootWay[] =>
+  standsFirst ? ways.slice(0, -1) : ways;
 
 /** Name the conditions of a way by address, distance and polarity. */
 const listNames = ({ conditions }: RootWay): string[] =>

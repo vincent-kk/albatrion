@@ -7,6 +7,7 @@ import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { copyDeclarationEvidence } from '../../../../../structures/blueprint/utils/declarations/copyDeclarationEvidence';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
+import { carryDeclarationRows } from '../nodeTypes/carryDeclarationRows';
 import { deferNodeChildren } from './deferNodeChildren';
 
 /**
@@ -14,7 +15,7 @@ import { deferNodeChildren } from './deferNodeChildren';
  * are built when a reader asks for them, from what the given declarations carry, and shared with every use whose
  * declarations come out the same.
  * @param context - Tables of the published blueprint; gains the template, which every reader finds by its id.
- * @param node - The template whose place, kind and strategy the new one keeps.
+ * @param node - The template whose place, kind and strategy the new one keeps, also those each declaration gives alone.
  * @param declarations - Its declarations with the gates their children inherit and the ranks that order them.
  * @param populate - Constructor that fills one draft layout.
  * @returns The new template, with a deferred child layout.
@@ -43,6 +44,7 @@ export function rebindNode(
     },
     authoredTypes: { value: node.authoredTypes },
   });
+  carryDeclarationRows(node, rebound);
   context.nodes.push(rebound);
   deferNodeChildren(context, rebound, populate);
   return rebound;

@@ -21,14 +21,15 @@ export function isOwnList(
   if (!Array.isArray(value)) return value === undefined && !source && !count;
   if ((!source && !count) || value.length !== count) return false;
   // By index: a hole in a written list is a vacant position, not one to skip.
-  for (let index = 0; index < count; index++)
+  for (let index = 0; index < count; index++) {
+    const item = resolveLiveItem(state, state.items[id]![index]);
+    // A source that no type reads shows nothing, and a list with a hole there ends it.
     if (
-      !isOwn(
-        state,
-        resolveLiveItem(state, state.items[id]![index]),
-        value[index],
-      )
+      value[index] === undefined &&
+      state.stored[state.slot[item]] !== undefined
     )
       return false;
+    if (!isOwn(state, item, value[index])) return false;
+  }
   return true;
 }

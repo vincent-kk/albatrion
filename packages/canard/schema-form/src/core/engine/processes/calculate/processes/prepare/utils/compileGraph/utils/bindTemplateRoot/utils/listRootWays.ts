@@ -10,6 +10,7 @@ import type {
   TemplateRequest,
 } from '../../../../../types/templatePlace';
 import { findRootSite } from '../../findRootSite';
+import { isAlternative } from '../../isAlternative';
 import { isOutside } from './isOutside';
 import { listBareReferences } from './listBareReferences';
 
@@ -57,7 +58,7 @@ export function listRootWays(
           ? ''
           : 'target';
     return [
-      JSON.stringify([candidate, head.schemaPath, kind]),
+      JSON.stringify([candidate, head.schemaPath, kind, isAlternative(head)]),
       {
         candidate,
         contributions: run,
@@ -68,6 +69,7 @@ export function listRootWays(
           head,
         ),
         position: index,
+        layoutPlace: candidates[candidate].readLayoutPlace(head),
         ...(isBare(head) && { isBare: true }),
       },
     ];

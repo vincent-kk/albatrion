@@ -29,6 +29,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'handler-originals': {
     array: 2,
   },
+  'hidden-types': {
+    arrayProperties: 10,
+  },
   'inferred-kind': {
     array: 160,
     arrayProperties: 60,
@@ -67,6 +70,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 69,
     derivedContainer: 13,
     derivedItemRoot: 91,
+  },
+  'several-ways': {
+    array: 27,
   },
   'shared-02': {
     array: 31,
@@ -171,7 +177,21 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
     ['shared-ref/limits/group', 'input 0 /g'],
   ]),
 };
-const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
+/**
+ * Forms on which the engine keeps another answer than the model, with the first place where they differ, by cause.
+ * - A name written below a list: a handler writes to `../next/v` where `next` is a list. With the levels written out the
+ *   model leaves the list without a value, and with a `$ref` it shows an empty list. The engine gives both spellings the
+ *   first answer, because a reference and its levels written out are one form.
+ */
+const DECIDED: Record<string, Readonly<Record<string, string>>> = {
+  'a name written below a list': {
+    'list-name-write/recursive/a name/one row {}': 'input 1 /p0/next',
+    'list-name-write/recursive/a name/one row {v}': 'input 1 /p0/next',
+  },
+};
+const DIFFERENT_PLACES = [DEFERRED, DECIDED].flatMap((causes) =>
+  Object.values(causes).flatMap(Object.entries<string>),
+);
 
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];
@@ -182,7 +202,7 @@ const ORIGINS = [...new Set(ANSWERS.map(({ name }) => readOrigin(name)))];
 it('names only origins and forms the table holds', () => {
   const names = new Set(ANSWERS.map(({ name }) => String(name)));
   expect(names.size).toBe(ANSWERS.length);
-  expect(DEFERRED_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
+  expect(DIFFERENT_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
   expect(
     Object.keys(REFUSED).filter((origin) => !ORIGINS.includes(origin)),
   ).toEqual([]);
@@ -204,7 +224,7 @@ it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
   }
   expect({ different: Object.fromEntries(different), refused }).toEqual({
     different: Object.fromEntries(
-      DEFERRED_PLACES.filter(([name]) => readOrigin(name) === origin),
+      DIFFERENT_PLACES.filter(([name]) => readOrigin(name) === origin),
     ),
     refused: REFUSED[origin] ?? {},
   });

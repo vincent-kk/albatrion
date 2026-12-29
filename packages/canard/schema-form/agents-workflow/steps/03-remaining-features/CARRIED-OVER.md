@@ -20,6 +20,7 @@
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
 - 켜진 채 터미널로 바뀌면 보이던 자식의 원본을 모아 통째 값으로 넘기고, 돌아오면 다시 나눕니다. 나누는 일(`divideRecord`)은 있지만 모아서 상태에 쓰는 단계가 없습니다.
 - 같은 노드가 가지에서 잎으로 바뀌면 자식 목록을 `null`로 바꾸는 곳이 없습니다. `linkOutcomeChildren`이 `childRefs`가 없는 읽기를 건너뛰기 때문입니다. `options.terminal`을 열 때 여기부터 고치고, 배치 하나에서 자식이 끝난 뒤 가지가 잎으로 바뀌는 폼의 알림을 시험으로 남깁니다. 코드를 읽어 안 것이며, 그런 폼은 지금 거부되어 돌려 보지 못했습니다.
+- **하나뿐인 갈래가 `$ref`일 때의 전략 판정.** 조건 없는 `oneOf`나 `anyOf`에서 갈래 하나만 자리를 선언하고 그 선언이 `$ref`이면, 설정은 대상의 것을 받지만 전략 판정은 대상의 `options.terminal`을 세지 않습니다. 풀어 쓴 스키마는 터미널로, 참조로 쓴 스키마는 가지로 요약합니다(`readStrategyCapability`, `readTemplateStrategyCapability`). 종류와 맞지 않는 `options.terminal`도 참조로 쓰면 오류를 내지 않습니다(`validateIntrinsicTerminalOptions`). 터미널을 거부하는 동안에는 값이 달라지지 않습니다. 열기 전에 설정과 같은 규칙(`selectFacetDeclarations`)으로 맞춥니다.
 - 계산식을 가진 컨테이너(`derivedContainer`)는 지금의 표로 판정할 수 없습니다. 모델 도구의 계산식이 숫자만 돌려주므로(`Answers.lean`의 `formula`), 객체를 돌려주는 식을 모델 도구가 받아야 합니다.
 
 원인별 수와 재지 않은 것은 [측정](records/inputs/kinds-bearing/report.md)에 있습니다. 풀 리퀘스트 767에 든 커밋 `79903ae11`의 엔진으로 잰 수이므로 시작할 때 다시 잽니다.
@@ -54,7 +55,19 @@
 
 ## `options.propertyOrder`를 열 때
 
-`$ref`의 대상을 먼저 놓는 [결정](../../behavior/DECISIONS.md)보다 `options.propertyOrder`에 적은 순서가 우선합니다. 소비자 문서는 이 설정이 출력의 키만 정렬하고 화면의 필드는 옮기지 않는다고 적습니다. 화면까지 옮길지는 열기 전에 확인합니다.
+`$ref`의 대상을 먼저 놓는 [결정](../../behavior/DECISIONS.md)보다 `options.propertyOrder`에 적은 순서가 우선합니다. 화면에 보이는 필드의 순서를 먼저 만듭니다. Vincent가 화면은 반드시 바꾸고 값의 키는 되도록 함께 바꾸기로 정했습니다. 같은 목록의 "`options.propertyOrder`가 바꾸는 순서"에 예가 있습니다. 배치 순서 하나로 화면과 값의 키를 함께 정할 수 있는지, 비용이 얼마인지 재고 값의 키를 바꿀지 정합니다. 정한 것은 그 결정에 적습니다.
+
+소비자 문서는 지금 결정과 반대로, 이 설정이 출력의 키만 정렬하고 화면의 필드는 옮기지 않는다고 적습니다. 설정을 여는 커밋에서 다음을 함께 고칩니다.
+
+- 사이트의 [schema-reference.mdx](../../../../../../documents/docs/canard/schema-form/schema-reference.mdx)와 [한국어 번역](../../../../../../documents/i18n/ko/docusaurus-plugin-content-docs/current/canard/schema-form/schema-reference.mdx)
+- [`jsonSchema.ts`](../../../src/core/engine/foundations/types/jsonSchema.ts)에 있는 `propertyOrder`의 문서 주석
+- 변경 기록 [schema-form-engine-and-schema-keys.md](../../../../../../.changeset/schema-form-engine-and-schema-keys.md). 0.x의 `propertyKeys`와 달리 화면의 순서를 바꾸지 않는다고 적은 문장이 있습니다. 그전에 배포되어 이 파일이 없으면 변경 기록을 새로 더합니다.
+
+이 단계에서 정하고 시험으로 남길 것은 다음과 같습니다.
+
+- **목록에 있지만 그런 필드가 없는 이름.** 화면에 아무것도 보이지 않는 것으로 합니다. 소비자 문서도 이 설정이 없는 값을 만들지 않는다고 적습니다.
+- **순서가 바뀔 때의 노드.** 노드는 그대로이고 자리만 옮겨야 합니다. 조건이 목록을 가진 조각을 켜고 끄는 폼으로 확인합니다.
+- **배치 순서를 함께 쓰는 것.** 엔진은 이벤트, 보관한 자식과 `inactiveValues`의 순서도 배치 순서로 정합니다(`orderByLayout`). 화면의 순서를 배치 순서로 만들면 이 순서들도 함께 바뀌므로, 그래도 되는지 확인합니다.
 
 ## 옛 엔진의 관찰을 기다리는 시험
 

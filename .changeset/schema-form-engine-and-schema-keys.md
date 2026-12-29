@@ -133,3 +133,5 @@ controls: {
 A handler that writes to a name the schema does not declare now keeps the value as an extra key of the parent object, as the initial data does, where 0.x ignored it. Return only names you want in the submitted value.
 
 A `controls.inject` handler that opens a nullable object which refers to itself fails with `FormErrorCode.BudgetExceeded`, also when the value ends in `null`: `{ '/x': { v: 1, next: null } }`, where `next` is declared like `x`. The input is discarded. Refer to the object through a list, or write the value with `setValue`; both settle.
+
+`node.inactiveValues` lists what hidden fields keep in the order of the schema layout. Where conditions give one field an object type and an array type, it can keep the fields of the one and the rows of the other. The type that is declared first then comes first, so an object declared before an array lists `/shape/width` before `/shape/0`.

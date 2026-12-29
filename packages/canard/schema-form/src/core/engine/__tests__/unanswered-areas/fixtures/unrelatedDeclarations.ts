@@ -82,6 +82,26 @@ export const UNRELATED_DECLARATIONS = {
     },
     $defs: { unrelatedTarget: NUMBER },
   },
+  // Neither has a condition or a tag, so nothing chooses between the branches and all of them stand side by side.
+  'alternatives nothing chooses': {
+    properties: {
+      unrelatedObject: {
+        type: 'object',
+        oneOf: [
+          { properties: { a: NUMBER } },
+          { properties: { b: NUMBER } },
+        ],
+      },
+      unrelatedOther: {
+        type: 'object',
+        properties: { a: NUMBER },
+        anyOf: [
+          { properties: { a: { minimum: 1 } } },
+          { required: ['a'], properties: { b: NUMBER } },
+        ],
+      },
+    },
+  },
   'a list': list(),
   'a list that leaves its empty end out': list({ omitTrailingEmpty: true }),
   'a formula': {

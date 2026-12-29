@@ -89,6 +89,37 @@ describe('an input that never settles', () => {
     expect(root.diagnostics?.status).toBe('stable');
   });
 
+  it.each([
+    [1, 1028],
+    [8, 1035],
+  ])(
+    'goes on for one wave for each of %i rows, not for the answers they take from their place',
+    (count, waves) => {
+      const active = (condition: string) => ({
+        controls: { active: condition },
+      });
+      // The rows hide themselves, and show again as soon as nobody can read them.
+      const { root } = replayInputs(
+        {
+          type: 'object',
+          properties: {
+            rows: {
+              type: 'array',
+              items: { type: 'object', properties: { v: number } },
+              ...active('/rows/0/v !== 2'),
+            },
+            g: { ...number, default: 5, ...active('/rows/0 === undefined') },
+            read: { ...number, controls: { derived: '/g' } },
+          },
+        } as AuthoredSchema,
+        { rows: Array.from({ length: count }, () => ({ v: 1 })) },
+        [],
+      );
+      expect(fail(root, { set: ['/rows/0/v', 2] }).phase).toBe('wave');
+      expect(root.diagnostics?.iterations).toBe(waves);
+    },
+  );
+
   it('calls a handler once per wave', () => {
     const inject = vi.fn((value: unknown) =>
       typeof value === 'number' && value > 0 ? { '': value + 1 } : undefined,

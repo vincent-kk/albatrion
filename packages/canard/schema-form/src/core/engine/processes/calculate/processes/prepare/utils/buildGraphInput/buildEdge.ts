@@ -59,6 +59,12 @@ export function buildEdge(
     ...(node.kind === NODE_TYPE_VIRTUAL && node.fields && { members: node.fields }),
     ...(holder !== undefined && { holder }),
     layout: () => (layout ??= readLayout(child)),
+    readLayoutPlace: (contribution: ContributionInput) => {
+      const index = own.indexOf(contribution.authored.declaration);
+      // What the parent addresses to the child names no field.
+      if (index < 0) return contributions.indexOf(contribution);
+      return node.readLayoutPlaces?.()?.get(node.declarations[index].id) ?? index;
+    },
     rebind: (kept: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
       const byDeclaration = new Map(
         [...kept].map(([{ authored }, bound]) => [authored.declaration, bound]),

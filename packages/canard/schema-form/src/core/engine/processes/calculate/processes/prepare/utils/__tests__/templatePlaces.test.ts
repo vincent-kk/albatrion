@@ -156,6 +156,42 @@ it.each([
   },
 );
 
+it('lets no field of a row be chosen by a condition its list needs itself to show', () => {
+  const rows = list(link('Row'));
+  const Row = {
+    type: 'object',
+    properties: { v: number, w: when('../v === 1', number) },
+  };
+  const [, free] = compileTemplates({ p: rows }, { Row });
+  const around = {
+    'its own condition': { p: when('../a === 1', rows) },
+    'the condition of an object around it': {
+      o: when('../a === 1', { type: 'object', properties: { p: rows } }),
+    },
+    'both, inside another list': {
+      q: when(
+        '../a === 1',
+        list({
+          type: 'object',
+          properties: { p: when('../../../b === 1', rows) },
+        }),
+      ),
+    },
+  };
+  for (const [name, properties] of Object.entries(around))
+    expect(compileTemplates(properties, { Row }).at(-1)!.count, name).toBe(
+      free.count,
+    );
+  // A selection can show the list by its other declaration, so the fields of this one are chosen.
+  const pieces = [
+    when('./a === 1', { properties: { p: rows } }),
+    when('./b === 1', { properties: { p: { type: 'array' } } }),
+  ];
+  expect(
+    compileTemplates({}, { Row }, { allOf: pieces }).at(-1)!.answers?.size,
+  ).toBe(1);
+});
+
 /** The depth limit of each template, by the address of its root; the graph of the form comes first. */
 const listLimits = (...form: Parameters<typeof compileTemplates>) =>
   compileTemplates(...form).map(({ depthLimit }) => depthLimit);

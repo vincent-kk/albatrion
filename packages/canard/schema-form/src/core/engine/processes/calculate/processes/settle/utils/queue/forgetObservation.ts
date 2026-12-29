@@ -8,6 +8,7 @@ import { forgetHandler } from './forgetHandler';
  * @param slot - The address slot of a field that left or starts over.
  */
 export function forgetObservation(state: State, slot: number): void {
-  forgetFormula(state, slot);
-  forgetHandler(state, slot);
+  // Every field that starts over comes through here, and most have neither.
+  if (state.key[slot] !== undefined) forgetFormula(state, slot);
+  if (state.injectKey[slot] !== undefined) forgetHandler(state, slot);
 }

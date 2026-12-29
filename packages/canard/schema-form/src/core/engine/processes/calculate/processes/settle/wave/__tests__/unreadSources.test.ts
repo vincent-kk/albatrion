@@ -1,4 +1,7 @@
-import { it } from 'vitest';
+import { expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { FieldNode } from '@/schema-form/core/surface';
 
 import { type JointCase, playJointForm } from './fixtures/playJointForm';
 import { active, list, number, object } from './fixtures/schemaPieces';
@@ -80,3 +83,23 @@ it.each<JointCase>([
 ])('ends a source that no type reads %s', (...joint) =>
   playJointForm(...joint),
 );
+
+/** The forms of the model cannot say that a list has a row without a value, so this follows from the rule alone (settle/DETAIL.md). */
+it('ends a source that no type reads in a row that the list is given without a value', () => {
+  const rows = (condition: string, row: object) => ({
+    ...active(condition),
+    properties: { c: list(row) },
+  });
+  const inject = (value: unknown) =>
+    value === 1 ? { '/c': [undefined] } : undefined;
+  const root = nodeFromJSONSchema({
+    jsonSchema: object(
+      { k: number, s: { ...number, controls: { inject } } },
+      { allOf: [rows('/k === 1', number), rows('/k === 2', list(number))] },
+    ) as any,
+    defaultValue: { k: 2, c: [5] },
+  }) as unknown as FieldNode;
+  root.find('/s')!.setValue(1);
+  root.find('/k')!.setValue(1);
+  expect(root.outputValue).toEqual({ k: 1, s: 1, c: [undefined] });
+});

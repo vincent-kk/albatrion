@@ -50,7 +50,7 @@
 - `ajv6`, `ajv7`, `ajv8` 플러그인의 `customKeywordBranchSelection.test.tsx`가 모두 통과합니다. 조건 없는 `oneOf` 폼을 `overlay`로 거부하여 각각 2개가 실패합니다. 플러그인의 시험은 기대 실패 목록에 들어가지 않습니다.
 - 컴파일이 한 번입니다. 폼 전체의 모양으로 규칙을 바꾸는 표시는 두 예외를 여는 물음 하나뿐이며, 03의 문서가 그것을 지울 일로 적고 있습니다. 무관한 선언을 더한 폼이 원래 폼과 같은지는 `unrelatedDeclarations` 시험 둘이 판정합니다. 거기에 남은 거부는 두 예외의 것뿐입니다.
 - [고칠 결함](KNOWN-DEFECTS.md)과 [넘어온 일](CARRIED-OVER.md)이 비어 있습니다.
-- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건도 주입도 없는 폼의 호출 수는 [기준](records/inputs/lifted-refusals/call-counts.tsv)보다 늘지 않습니다.
+- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건도 주입도 없는 폼과 조건이 둘러싼 목록의 호출 수는 [기준](records/inputs/lifted-refusals/call-counts.tsv)보다 늘지 않습니다.
 
 ## 일하는 방법
 
