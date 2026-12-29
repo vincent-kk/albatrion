@@ -111,3 +111,21 @@ it('gives a handler the children that are there in a recursion, and no `properti
     expect('properties' in read).toBe('properties' in (node.jsonSchema as Schema));
   }
 });
+
+it('shows a handler every row of a tuple at its own place, beside a closed one', () => {
+  let told: Schema = {};
+  const inject = (_: unknown, { rootJSONSchema }: Schema) => void (told = structuredClone(rootJSONSchema.properties.t));
+  const place = (title: string, more: Schema = {}) => ({ type: 'number', title, ...more });
+  const root = open(
+    {
+      properties: {
+        t: { type: 'array', prefixItems: [place('A', { controls: { active: false } }), place('B'), place('C')] },
+        ask: { ...number, controls: { inject } },
+      },
+    },
+    { t: [1, 2] },
+  );
+  root.find('/ask')!.setValue(1 as never);
+  expect(told).toEqual(root.find('/t')!.jsonSchema);
+  expect(told.prefixItems.map(({ title }: Schema) => title)).toEqual(['A', 'B', 'C']);
+});
