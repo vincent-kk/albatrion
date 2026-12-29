@@ -60,10 +60,12 @@ export function bindWalk(
     bare,
     order: bindPlaceOrder(unit, roots),
   };
-  const giving = CONTAINER_KINDS.flatMap((kind) => {
-    const asked = listAsked(readers, kind, bind);
-    return asked ? [[kind, { ...all, asked }] as const] : [];
-  });
+  const giving = readers
+    ? CONTAINER_KINDS.flatMap((kind) => {
+        const asked = listAsked(readers, kind, bind);
+        return asked ? [[kind, { ...all, asked }] as const] : [];
+      })
+    : [];
   const walk: SlotWalk = {
     ...all,
     ...(giving.length > 0 && { giving: Object.fromEntries(giving) }),

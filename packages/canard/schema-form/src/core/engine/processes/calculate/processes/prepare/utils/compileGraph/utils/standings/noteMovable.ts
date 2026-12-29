@@ -85,6 +85,7 @@ export function noteMovable(
   for (const { at, compiled, isFixed: fixed } of added)
     addRoot(unit, at, compiled, fixed);
   unit.rootPrefixes = undefined;
+  if (!readers) return;
   const depth = parent < 0 ? 0 : unit.graph.depth[parent] + 1;
   for (const kind of CONTAINER_KINDS) {
     const asked = listAsked(readers, kind, () => []);

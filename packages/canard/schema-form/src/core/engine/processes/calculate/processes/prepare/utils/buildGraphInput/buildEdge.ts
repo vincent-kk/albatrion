@@ -44,7 +44,7 @@ export function buildEdge(
     .filter(({ isValidationOnly }) => isValidationOnly)
     .map((declaration) => ({
       id: declaration.fragmentId,
-      readGiving: createGivingReader(scope, declaration),
+      readGiving: declaration.branch && createGivingReader(scope, declaration),
       ...(declaration.opens && { opens: declaration.opens }),
       ...(isBareReference(declaration.schema) && { isBareReference: true as const }),
       ways: buildWays(

@@ -61,9 +61,10 @@ export function buildContribution(
       scope.blueprint.fragments[declaration.fragmentId].ways)
     : [];
   const gatedBranch = readGatedBranch(declaration);
-  const readGiving = binding.isOwn
-    ? createGivingReader(scope, declaration)
-    : undefined;
+  const readGiving =
+    binding.isOwn && declaration.branch
+      ? createGivingReader(scope, declaration)
+      : undefined;
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
     typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;

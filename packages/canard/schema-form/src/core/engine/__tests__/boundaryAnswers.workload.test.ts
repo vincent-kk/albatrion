@@ -13,7 +13,7 @@ import { readBoundaryAnswers } from './fixtures/modelAnswers';
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'aimed-ways': {
     ALL_OF_TYPE_REDEFINITION: 6,
-    TERMINAL_OPTION_UNSUPPORTED: 6,
+    TERMINAL_OPTION_UNSUPPORTED: 4,
     addressedControl: 6,
     array: 21,
     arrayProperties: 9,

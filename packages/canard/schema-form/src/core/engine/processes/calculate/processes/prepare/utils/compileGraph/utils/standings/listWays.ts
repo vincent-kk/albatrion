@@ -16,8 +16,8 @@ import { findStanding } from '../findStanding';
 
 /** The ways to the declarations of an address, with what each declaration says about them. */
 interface ListedWays extends Pick<SlotWalk, 'ways' | 'opens' | 'bare'> {
-  /** What reads what each asks before it lets anything in it give children. */
-  readonly readers: readonly ContributionInput['readGiving'][];
+  /** What reads what each asks before it lets anything in it give children; absent where none asks. */
+  readonly readers?: readonly ContributionInput['readGiving'][];
 }
 
 /**
@@ -28,7 +28,7 @@ interface ListedWays extends Pick<SlotWalk, 'ways' | 'opens' | 'bare'> {
  * @param contributions - The contributions.
  * @param bind - Binds the conditions of a way. Those of a declaration with one way are asked with the declaration itself.
  * @returns The ways of each one, where a way refers to another one by its position, what each one says about types as an open
- *   alternative, and which say nothing but `$ref`, and what asks them for children.
+ *   alternative, which say nothing but `$ref`, and what reads the conditions under which they give children.
  */
 export function listWays(
   unit: CompileUnit,
@@ -41,12 +41,14 @@ export function listWays(
     ...[...new Set(contributions.map(({ edge }) => edge))].flatMap(listLeads),
   ];
   const positions = new Map<EdgeInput, Map<number, number>>();
-  nodes.forEach(({ edge, input: { id, host } }, node) => {
+  let hasReader = false;
+  for (const [node, { edge, input }] of nodes.entries()) {
+    if (input.readGiving) hasReader = true;
     const byId = positions.get(edge) ?? new Map<number, number>();
     positions.set(edge, byId);
     // What a parent addresses to the field holds nothing there.
-    if (host.climbSteps === 0) byId.set(id, node);
-  });
+    if (input.host.climbSteps === 0) byId.set(input.id, node);
+  }
   const ways = nodes.map(({ edge, input }, node): readonly WalkWay[] => {
     const isLead = node >= contributions.length;
     const external = (standing?: Standing): WalkWay => ({
@@ -75,7 +77,7 @@ export function listWays(
   return {
     ways,
     opens: nodes.map(({ input }) => input.opens),
-    readers: nodes.map(({ input }) => input.readGiving),
+    ...(hasReader && { readers: nodes.map(({ input }) => input.readGiving) }),
     bare: new Set(
       nodes.flatMap(({ input }, node) => (input.isBareReference ? [node] : [])),
     ),
