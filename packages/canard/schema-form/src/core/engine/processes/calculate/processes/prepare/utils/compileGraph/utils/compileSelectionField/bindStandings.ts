@@ -4,7 +4,7 @@ import type {
 } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
-import { findStanding } from '../findStanding';
+import { listStandings } from '../listStandings';
 
 /**
  * Bind where the contributions of an address stand in a template.
@@ -17,23 +17,12 @@ import { findStanding } from '../findStanding';
 export function bindStandings(
   unit: CompileUnit,
   parent: number,
-  contributions: readonly Pick<SelectionContribution, 'edge' | 'input'>[],
+  contributions: readonly SelectionContribution[],
 ): SelectionPlan['placeOrder'] {
   const isReferred = contributions.some(({ input }) => input.referencePriority);
   if (!unit.rootStandings || contributions.length < 2) return undefined;
   if (!isReferred && !unit.orderQuestions?.length) return undefined;
-  const standings = contributions.map(({ edge, input }, position) => {
-    const referred =
-      parent < 0 && input.isBareReference
-        ? unit.referredRoots?.get(input.schemaPath)
-        : undefined;
-    return {
-      ...(referred === undefined
-        ? findStanding(unit, { parent, edge }, input)
-        : { root: referred, rank: [], depths: [] }),
-      position,
-    };
-  });
+  const standings = listStandings(unit, parent, contributions);
   const roots = standings.map(({ root }) => root);
   const { pairs } = bindPlaceOrder(unit, roots);
   const isMixed = isReferred && roots.some((root) => root !== roots[0]);

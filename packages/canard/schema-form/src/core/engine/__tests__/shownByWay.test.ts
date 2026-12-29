@@ -47,6 +47,31 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["q"]]]');
   });
 
+  it('opens a list whose rows set something directly beside a reference that a later way brings alone', () => {
+    const [D, F] = ['D', 'F'].map((name) => ({ $ref: `#/$defs/${name}` }));
+    const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
+    const root = openForm(
+      {
+        type: 'object',
+        properties: {
+          a: { type: 'number' },
+          ...list({ ...D, properties: { f: { ...F, type: 'array', title: 'use' } } }).properties,
+        },
+        allOf: [{ controls: { active: '/a === 1' }, ...list(D) }],
+        $defs: {
+          D: { type: 'object', properties: { f: F } },
+          F: { type: 'array', title: 'target', items: { type: 'number' } },
+        },
+      },
+      { a: 0, p: [{ f: [] }] },
+    );
+    const shown = [0, 1, 0].map((a) => {
+      root.find('/a')!.setValue(a as never);
+      return (root.find('/p/0/f')!.jsonSchema as Record<string, unknown>).title;
+    });
+    expect(shown).toEqual(['use', 'target', 'use']);
+  });
+
   it.each<[string, string, unknown, unknown]>([
     ['items', 'array', { type: 'number', title: 'use' }, { type: 'number', title: 'target' }],
     ['prefixItems', 'array', [{ type: 'number', title: 'use' }], [{ type: 'number', title: 'target' }]],
