@@ -127,7 +127,10 @@ export interface PropertyDeclaration {
   readonly schemaPath: string;
   /** Original immutable-by-contract authored object. */
   readonly schema: BlueprintSchema;
-  /** Types supplied by this declaration alone, absent for settings-only contributions. */
+  /**
+   * Types supplied by this declaration alone, absent for settings-only contributions and for implied ones that a type which
+   * always applies excludes.
+   */
   readonly ownTypes?: readonly SchemaTypeName[];
   /** The open alternatives that a shape, or a piece that a condition chooses in one, states with its reference and `allOf`. */
   readonly alternatives?: readonly AlternativeGroup[];
