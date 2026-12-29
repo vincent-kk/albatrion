@@ -1,0 +1,76 @@
+import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
+import { isAlternative } from '../isAlternative';
+import { readScanKey } from './readScanKey';
+import { mayHoldChildren } from './mayHoldChildren';
+import { mergeWays } from './mergeWays';
+
+/** A binding that can hold children. */
+export interface Binding {
+  /** The edge of the shortest way to it, the one that was laid out. */
+  readonly edge: EdgeInput;
+  /** Whether a reference led to it. Only then can another edge be the same binding. */
+  readonly isReferenced: boolean;
+  /** The bindings its layout leads to, a repeated one as often as it is met. */
+  readonly children: Binding[];
+  /** Whether it, or a leaf right below it, comes from an alternative nothing chooses. */
+  bearsAlternative: boolean;
+}
+
+/** What one scan of the declarations finds. */
+interface BindingScan {
+  /** Every binding that can hold children, the root first and a nearer one before a farther one. */
+  readonly bindings: readonly Binding[];
+  /** Addresses of the declarations of the leaves that come from an alternative nothing chooses. */
+  readonly alternativeLeaves: ReadonlySet<string>;
+  readonly hasGate: boolean;
+  readonly hasInjection: boolean;
+  readonly hasReference: boolean;
+}
+
+/**
+ * Visit the bindings of the layout level by level and lay each out once, where its shortest way meets it, from one way to each
+ * of its declarations. The work follows the number of bindings and not that of the ways between them.
+ * @param root - The authored root binding.
+ * @returns The bindings with what leads from one to another, and what the declarations of the whole form hold.
+ */
+export function scanBindings(root: EdgeInput): BindingScan {
+  let hasGate = false;
+  let hasInjection = false;
+  let hasReference = false;
+  const alternativeLeaves = new Set<string>();
+  const bindings: Binding[] = [];
+  const known = new Map<EdgeInput | string, Binding>();
+  function meet(edge: EdgeInput, above?: Binding): void {
+    const isHeld = edge.holder !== undefined;
+    hasReference ||= isHeld;
+    for (const { gates, inject } of edge.contributions) {
+      hasGate ||= gates.length > 0;
+      hasInjection ||= inject !== undefined;
+    }
+    const bearsAlternative = edge.contributions.some(isAlternative);
+    // The compiler asks no leaf for its layout, so asking here would build one for each.
+    if (!mayHoldChildren(edge)) {
+      if (!bearsAlternative) return;
+      if (above) above.bearsAlternative = true;
+      for (const { schemaPath } of edge.contributions)
+        alternativeLeaves.add(schemaPath);
+      return;
+    }
+    const isReferenced = isHeld || above?.isReferenced === true;
+    // Without a reference only the same edge can come back, so no key is built for it.
+    const key = isReferenced ? readScanKey(edge) : edge;
+    const met = known.get(key);
+    const binding = met ?? { edge, isReferenced, children: [], bearsAlternative };
+    above?.children.push(binding);
+    if (met) return;
+    known.set(key, binding);
+    bindings.push(binding);
+  }
+  meet(root);
+  for (const binding of bindings) {
+    const { properties, items, prefix } = mergeWays(binding.edge).layout();
+    for (const child of [...properties, ...(items ?? []), ...prefix.flat()])
+      meet(child, binding);
+  }
+  return { bindings, alternativeLeaves, hasGate, hasInjection, hasReference };
+}
