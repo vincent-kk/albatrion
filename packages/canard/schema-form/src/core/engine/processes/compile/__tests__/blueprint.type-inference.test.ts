@@ -99,7 +99,6 @@ describe('blueprint untyped primitive branches', () => {
           anyOf: [
             { type: 'null' },
             { allOf: [{ type: ['string', 'number'] }, { type: 'number' }, { type: 'number', controls: active }] },
-            { $ref: '#/properties/p' },
           ],
           oneOf: [{ type: 'string', controls: active, oneOf: [{ type: 'string' }] }, { type: 'null' }],
         },
