@@ -4,7 +4,7 @@ import { markCreatedCells } from '../positions/markCreatedCells';
 import { journalCall } from '../journal/journalCall';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
 import { connectAnswers } from './instantiate/utils/connectAnswers';
-import { followAnswer } from './instantiate/utils/followAnswer';
+import { followAnswer } from './followAnswer';
 import type { PlaceAnswer } from '../../../../structures/graph/types/graphAdmission';
 import { registerExternalReaders } from './instantiate/utils/registerExternalReaders';
 
