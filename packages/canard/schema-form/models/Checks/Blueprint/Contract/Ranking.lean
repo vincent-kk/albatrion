@@ -136,9 +136,9 @@ private theorem appendData (i : Nat) : ∀ (r : List Nat),
 
 -- One complete path suffices since the two precedence keys are equal.
 theorem childPrecedence (b : Blueprint) (plans : Parts.Plans)
-    (check : Wave.StepWave.Tree.Raw Nat → Addr → Site → Bool) (a c : Site)
+    (kinds : Parts.Kinds) (a c : Site)
     (tie : a.precedence = c.precedence) (paired : a.precedence.length % 2 = 0) :
-    let g := Parts.graph b plans check
+    let g := Parts.graph b plans kinds
     (∀ x ∈ g.properties a, ∀ y ∈ g.properties c, x.2.precedence = y.2.precedence) ∧
     (∀ i j, ∀ x ∈ g.items a i, ∀ y ∈ g.items c j, x.precedence = y.precedence) := by
   have edge (p q : Addr) (i j : Nat) :

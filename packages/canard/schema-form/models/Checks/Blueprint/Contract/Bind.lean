@@ -94,7 +94,7 @@ def childControl (host : Host) (d : Addr) (v : Data) : Result Binding := do
 def providers (fields : List (Addr × Addr × Binding)) (d : Site) : List Site :=
   fields.filterMap fun (target,ptr,c) =>
     if target == d.ptr && (c.fallback.isSome || c.expr.isSome || c.handler.isSome) then
-      some ⟨ptr,d.rank.dropLast.dropLast,d.scope⟩
+      some ⟨ptr,d.rank.dropLast.dropLast,d.scope,none⟩
     else none
 
 -- Initial and subsequent interpretations share the host conversions.
@@ -161,12 +161,13 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
   let plans ← Parts.preparePlans b host.validator doc gate
   let getExpr := fun p => (lookup p).bind Binding.expr
   let getBody := fun p => (lookup p).bind Binding.handler
-  let active := Parts.schema b (plans.map fun (p,e) => (p,e.1))
+  let kinds := fun p => ((lookup p).map Binding.kinds).getD []
+  let active := Parts.graph b plans kinds
+  let fixed := plans.map fun (p,e) => (p,Parts.resolve kinds none e)
   let gates := b.map fun (p,_) =>
     let parent := fields.filterMap fun (q,_,c) => if q == p then c.gate else none
     let own := Parts.guards b gate p
     (p,Controls.enabled parent own,parent.isEmpty && own.isEmpty)
-  let allows := fun (d : Site) k => (lookup d.ptr).any fun a => a.kinds.contains k
   -- Resolve terminal with the same precedence for child admission
   -- and public projection. Skip lookups if no site sets the option.
   let terminal : List Site → Bool := if bound.any (fun e => e.2.terminal.isSome) then
@@ -174,11 +175,10 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
     else fun _ => false
   let graph := {active with
     terminal := terminal
-    allows := allows
     enabled := fun r p d => (gates.lookup d.ptr).all fun g => g.1 r p
     expand := fun r p d => providers fields d ++ active.expand r p d
     fixed := fun d => providers fields d ++
-      (((plans.lookup d.ptr).map Prod.snd).getD []).map (Site.under d.rank d.scope)}
+      ((fixed.lookup d.ptr).getD []).map (Site.under d.rank d.scope)}
   let first := {graph with
     enabled := fun _ _ d => (gates.lookup d.ptr).all Prod.snd
     expand := fun _ _ d => graph.fixed d}
@@ -196,7 +196,7 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
       sourceOrder (fun p => (getBody p).isSome) else Schema.pathsOf
     key := Address.key
     addr := Address.addr
-    base := initialRule host.base allows graph.initialSites
+    base := initialRule host.base graph.allows graph.initialSites
     fallback := fun x p => Wave.Schema.Graph.Evaluation.pick
       (fun d => (settings d).bind Binding.fallback) (Schema.atSite x) p
     formula := fun d => ((settings d).bind Binding.expr).map fun _ => d.ptr

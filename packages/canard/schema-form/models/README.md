@@ -45,9 +45,19 @@ These are the **premises of the form contract**. Lean expresses them through dat
 | [Program](Wave/StepWave/Form/Program.lean) | The graph plus interpretation, defaults, expression and handler bindings, traversal limit, address conversion, ordering, routing and protection policies. These inputs must agree across runs. |
 | [Frame](Wave/StepWave/Form/Settlement/Transition.lean) | The stored root, selected layout, protection information, previous observations and parent-owned data at one wave. The public root alone cannot reconstruct an intermediate frame. |
 
-Apply [all selected type constraints](Wave/Schema/Declarations/Effective.lean) together. Their intersection determines the allowed types. If one declaration requires an object and another requires an array at the same active field, the field reads as `undefined` in either order. A host can report a conflict separately. A field must satisfy [every applicable activation guard](Checks/Blueprint/Contract/Activation.lean), including those on a reference target, its use site and parent controls. Excluded fragments supply no guards. Evaluate a field's relative paths at the occurrence and a parent's `controls.fields` paths at the parent.
+An active field must satisfy [every applicable activation guard](Checks/Blueprint/Contract/Activation.lean), including those on a reference target, its use site and parent controls. Excluded fragments supply no guards. Evaluate a field's relative paths at the occurrence and a parent's `controls.fields` paths at the parent.
 
 An **open alternative** is a `oneOf` or `anyOf` branch without a selector. It contributes fields independently of validation. Its own settings apply only when exactly one declaration leads to the field. Count applicable declarations from both groups and from outside them, even when they omit the setting. An open alternative on the field itself already shares the address with the field declaration. Expanding a single declaration through `$ref` or `allOf` keeps it a single declaration at that address. Count again at each child key or array position.
+
+**Field types depend on where the alternatives appear.** Within each `anyOf` or `oneOf` on the field itself, [resolve each open branch](Checks/Blueprint/Contract/Parts.lean) through references, `allOf` and nested groups, then take the union of the types those branches admit. An unrestricted branch allows every type in that union. A group with no open branches contributes no union constraint. [Intersect](Wave/Schema/Declarations/Effective.lean) the result with the field's own `type`, other groups, each selected fragment and other declarations at the same address. Validation still uses the original schema.
+
+| Where the types appear | What the field accepts |
+| --- | --- |
+| `p` contains `"anyOf":[{"type":"string"},{"type":"null"}]` | A string or `null` |
+| The same `p` also requires `"type":"number"` | No type. The active field reads as `undefined`. |
+| Two applicable parent branches declare `properties.p` separately | Both declarations apply. If one requires an object and the other an array, `p` reads as `undefined` in either order. A host can report a conflict separately. |
+
+Run [OwnAlternatives](Checks/Blueprint/Contract/OwnAlternatives.lean) for [T1–T20](Checks/Blueprint/Contract/OwnAlternatives.json). In T19 the open branch admits only `null`. Selecting the string branch leaves the intersection empty. Turning that condition off allows `null` again. [GroupLaws](Checks/Blueprint/Contract/GroupLaws.lean) states the rule for one resolved group and the preservation of declaration order for fixed guard readings.
 
 **A selector grants eligibility only to the fragment it selects.** An `if` selects its own `then` or `else`. With neither arm present, it has no effect on settings. Declarations beside `if` retain their existing eligibility. Selected fragments can provide settings even inside an open alternative, including at nested fields and array rows. This also applies to fragments selected by `controls.active` or a discriminator. A further open alternative inside a selected fragment follows the same counting rule.
 
