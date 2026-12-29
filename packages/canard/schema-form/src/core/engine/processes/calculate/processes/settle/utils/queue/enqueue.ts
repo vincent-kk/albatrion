@@ -3,7 +3,7 @@ import {
   GATE,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
-import { isPresentation } from '../../../../structures/graph/utils/isPresentation';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 
 /**
@@ -19,7 +19,7 @@ export function enqueue(state: State, id: number): void {
     state.queuedAt[id] = state.revision;
     state.work.heap.push(id);
   } else if (kind === CELL) state.work.cellQueue.add(id);
-  else if (isPresentation(kind)) state.work.flagQueue.add(id);
+  else if (IS_PRESENTATION[kind]) state.work.flagQueue.add(id);
   else if (state.queuedAt[id] !== state.observation) {
     state.queuedAt[id] = state.observation;
     state.work.ruleQueue.add(id);

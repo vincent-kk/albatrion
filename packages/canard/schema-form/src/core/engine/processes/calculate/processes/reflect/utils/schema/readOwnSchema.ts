@@ -1,4 +1,5 @@
 import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
+import { SCHEMA_KEYWORD_PROPERTIES } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import { mergeSelectedSchema, retypeSchema } from '../../../../../compile';
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
@@ -20,9 +21,12 @@ export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const conflict = site.conflict?.authored.declaration.id;
   const retyped = retypeSchema(selected, site.kinds);
   // Fields belong to an object: another kind that writes `properties` beside its type never has one.
-  const takesNoObject =
-    site.kinds.length > 0 && !site.kinds.includes(SCHEMA_TYPE_OBJECT);
-  const effective = takesNoObject ? omitProperties(retyped) : retyped;
+  const hasNoFields =
+    typeof retyped.schema === 'object' &&
+    retyped.schema[SCHEMA_KEYWORD_PROPERTIES] !== undefined &&
+    site.kinds.length > 0 &&
+    !site.kinds.includes(SCHEMA_TYPE_OBJECT);
+  const effective = hasNoFields ? omitProperties(retyped) : retyped;
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;
   return Object.freeze({
     schema: effective.schema,

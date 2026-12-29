@@ -1,4 +1,4 @@
-import { isPresentation } from '../../../../structures/graph/utils/isPresentation';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
@@ -9,7 +9,7 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  */
 export function publishValues(state: State, notify: readonly number[]): void {
   for (const id of notify) {
-    if (isPresentation(state.kind[id])) continue;
+    if (IS_PRESENTATION[state.kind[id]]) continue;
     journalWrite(state, 'published', id);
     state.published[id] = state.solved[id];
   }

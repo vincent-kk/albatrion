@@ -26,8 +26,9 @@ import { isSameEffectiveSchema } from '../../../record/isSameEffectiveSchema';
 export function publishSchemaFields<Self extends FieldNodeRecord<Self>>(node: Self, reading: Reading, previous: Reading | undefined, binding: RecordBinding<Self>): void {
   const held = binding.schemas.get(reading.selections);
   if (held && previous && previous.edge === reading.edge && previous.selections === reading.selections && previous.kinds === reading.kinds && previous.absentRows === reading.absentRows) return;
-  node.__selectedDeclarationIds__ = holdSchema(binding, reading).declarationIds;
-  const effective = readEffectiveSchema(reading, (site) => holdSchema(binding, site).schema);
+  const own = held ?? holdSchema(binding, reading);
+  node.__selectedDeclarationIds__ = own.declarationIds;
+  const effective = reading.absentRows ? readEffectiveSchema(reading, (site) => holdSchema(binding, site).schema) : own.schema;
   const schema = node.behavior.type === SCHEMA_TYPE_OBJECT && reading.strategy === NODE_STRATEGY_BRANCH ? omitProperties(effective) : effective;
   // What a new record starts with is no reading, and keeping it would let the order of the keys tell how the form got here.
   if (node.__schema__ === schema || (previous && isSameEffectiveSchema(node.__schema__, schema))) return;

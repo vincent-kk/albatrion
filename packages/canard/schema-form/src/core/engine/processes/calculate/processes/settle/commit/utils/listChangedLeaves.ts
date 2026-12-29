@@ -1,7 +1,7 @@
 import { isSameValueZero } from '@winglet/common-utils/lib';
 
 import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
-import { isPresentation } from '../../../../structures/graph/utils/isPresentation';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { journalWrite } from '../../utils/journal/journalWrite';
@@ -20,7 +20,7 @@ export function listChangedLeaves(state: State): number[] {
   for (let index = 0; index < changed.length; index++) {
     const id = changed[index];
     if (state.kind[id] === OBJECT || state.kind[id] === ARRAY) continue;
-    if (isPresentation(state.kind[id])) notify.push(id);
+    if (IS_PRESENTATION[state.kind[id]]) notify.push(id);
     else if (!isSameValueZero(state.published[id], state.solved[id])) {
       const solvedValue = state.solved[id];
       if (
