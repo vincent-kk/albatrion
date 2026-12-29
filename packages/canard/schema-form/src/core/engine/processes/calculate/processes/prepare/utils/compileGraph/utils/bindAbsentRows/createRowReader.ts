@@ -10,6 +10,7 @@ import type { TemplatePlace } from '../../../../types/templatePlace';
 import { bindAbsentAnswer } from './bindAbsentAnswer';
 import { bindAbsentStanding } from './bindAbsentStanding';
 import { bindOutsideCondition } from './bindOutsideCondition';
+import { bindTupleEnd } from './bindTupleEnd';
 import { readOwnPlace } from './readOwnPlace';
 import { readUnlessNext } from './readUnlessNext';
 import type { MetNeed, OutsideNeed } from './types/absentScope';
@@ -84,7 +85,13 @@ export function createRowReader(
       const readList = around.readArgument(OWN_LIST, aroundDepth);
       listReads.set(
         name,
-        readList && readUnlessNext(read, readList, place, firstRepeated),
+        readList &&
+          readUnlessNext(
+            read,
+            readList,
+            place,
+            bindTupleEnd(unit, id, around),
+          ),
       );
     }
     return listReads.get(name);

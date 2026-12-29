@@ -33,13 +33,13 @@ export function openTemplate(
 ): OpenedTemplate {
   const { compilation, compareContributions } = unit;
   const { id, position, candidates } = request;
-  const { owners, questions, rootOrder, sites, key } = bindTemplateRoot(
+  const { owners, questions, rootOrder, sites, applies, key } = bindTemplateRoot(
     unit,
     request,
     region !== undefined,
   );
   const places = (unit.places ??= []);
-  const place = { id, position, questions, candidates, sites };
+  const place = { id, position, questions, candidates, sites, applies };
   const known = compilation.templates.get(key);
   if (known) {
     places.push({ ...place, template: known });

@@ -297,6 +297,36 @@ describe('a list leaves out what depends on the row', () => {
     expect(readRows(root).items).not.toHaveProperty('title');
   });
 
+  it('and one that reads the place behind the tuple that stands now, not behind a closed one', () => {
+    const row = (address: string): Schema => ({
+      type: 'object',
+      properties: { k: number },
+      allOf: [when(address + '/k === undefined', { title: 'T', default: {} })],
+    });
+    const tuple = (count: number) => ({ prefixItems: Array.from({ length: count }, () => ({ type: 'object', title: 'place' })) });
+    const pieces = (base: number) => [when('/on === 1', tuple(base + 2)), when('/on === 2', tuple(base + 1))];
+    // The number of open places with `on` at 0, 1 and 2.
+    const LISTS: readonly (readonly [readonly number[], (items: Schema) => Schema])[] = [
+      [[0, 2, 1], (items) => list({ items, allOf: pieces(0) })],
+      [[1, 3, 2], (items) => list({ ...tuple(1), items, allOf: pieces(1) })],
+      [[0, 2, 1], (items) => ({ ...list({ $ref: '#/$defs/L' }), $defs: { L: { type: 'array', items, allOf: pieces(0) } } })],
+    ];
+    for (const [ends, create] of LISTS)
+      for (const at of [0, 1, 2, 3])
+        for (const address of [`/p/${at}`, `../${at}`]) {
+          const root = open(create(row(address)), { on: 0, p: [] });
+          for (const length of [0, 1, 2]) {
+            for (const on of [0, 1, 2]) {
+              root.find('/on')!.setValue(on as never);
+              const next = Math.max(length, ends[on]);
+              const { items } = readRows(root) as { items: Schema };
+              expect('title' in items, `${address}, ${length} rows, on ${on}`).toBe(next !== at);
+            }
+            findList(root).push({} as never);
+          }
+        }
+  });
+
   it('and a piece whose condition is the `active` of a field as well, wherever the other use stands', () => {
     const D = { ...number, title: 'D', default: 3, controls: { active: '../a === 1' } };
     const own = { ...number, title: 'own', default: 4 };
