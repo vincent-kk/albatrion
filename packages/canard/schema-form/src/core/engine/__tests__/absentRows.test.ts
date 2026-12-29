@@ -28,6 +28,15 @@ const list = (p: Schema, more: Schema = {}): Schema => ({
   ...more,
 });
 const piece = (p: Schema) => ({ properties: { p } });
+/** An object, or null, whose second alternative brings `y` while its pieces leave the object. Nothing chooses one. */
+const openBranch = (pieces: readonly Schema[]): Schema => ({
+  type: ['object', 'null'],
+  properties: { k: number },
+  anyOf: [
+    { type: 'object', properties: { x: number } },
+    { type: 'object', properties: { y: number }, allOf: pieces },
+  ],
+});
 const readRows = (root: FieldNode) => findList(root).jsonSchema as Schema;
 
 describe('a list without rows shows what its next row will show', () => {
@@ -67,6 +76,12 @@ describe('a list without rows shows what its next row will show', () => {
       ],
       $defs: { D: { title: 'D', allOf: outside } },
     },
+    'with a field that waits for the pieces of an open branch': list({
+      items: openBranch([
+        when('/on === 1', { type: 'null' }),
+        when('/on !== 0', { properties: { z: number } }),
+      ]),
+    }),
     'that is a list itself': list({
       items: {
         type: 'array',
@@ -260,6 +275,17 @@ describe('a list leaves out what depends on the row', () => {
     findList(root).push();
     expect(root.find('/p/0')!.jsonSchema).toHaveProperty('title', 'inner');
     expect(readRows(root).items).toBe(items);
+  });
+
+  it('a field of an open branch that waits for a condition on the row', () => {
+    const root = open(
+      list({ items: openBranch([when('./k === 1', { type: 'null' })]) }),
+    );
+    const { items } = readRows(root) as { items: { properties: Schema } };
+    expect(Object.keys(items.properties)).toEqual(['k', 'x']);
+    findList(root).push();
+    const { properties } = root.find('/p/0')!.jsonSchema as { properties: Schema };
+    expect(Object.keys(properties)).toEqual(['k', 'x', 'y']);
   });
 
   it.each([
