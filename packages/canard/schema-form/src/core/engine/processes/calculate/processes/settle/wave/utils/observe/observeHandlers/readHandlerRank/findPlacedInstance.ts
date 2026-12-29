@@ -1,5 +1,6 @@
 import type { InstanceMap } from '../../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../../structures/state/types/state';
+import { readInstanceHolder } from '../../../../../utils/instances/readInstanceHolder';
 
 /**
  * Find the innermost instance around a field whose ranks depend on its place.
@@ -11,19 +12,11 @@ export function findPlacedInstance(
   state: State,
   owner: number,
 ): InstanceMap | undefined {
-  for (let at = owner; at >= 0; at = readHolder(state, state.instanceMap[at]))
+  for (
+    let at = owner;
+    at >= 0;
+    at = readInstanceHolder(state, state.instanceMap[at])
+  )
     if (state.template[at].isRankedByPlace) return state.instanceMap[at];
   return undefined;
-}
-
-/**
- * Read the field that uses the template of an instance: the list of a row, or the property a region lies below, which is an
- * occurrence of the instance around it.
- * @param state - The mounted layout.
- * @param map - The instance.
- * @returns The occurrence, or -1 for the form itself.
- */
-export function readHolder(state: State, map: InstanceMap): number {
-  const root = map[0];
-  return state.instanceMap[root] === map ? state.parent[root] : root;
 }

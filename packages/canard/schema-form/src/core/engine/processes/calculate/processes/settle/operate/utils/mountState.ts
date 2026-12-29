@@ -51,7 +51,6 @@ export function mountState(
     entering: ENTERING_KIND_ARRIVAL,
     loadScope: 0,
     target: 0,
-    isWrite: false,
     commits: true,
     interactionResets: undefined,
     touches,

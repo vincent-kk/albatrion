@@ -2,6 +2,7 @@ import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKin
 import type { State } from '../../../../../../structures/state/types/state';
 import { installAt } from '../../../../utils/install/installAt';
 import { installLeaf } from '../../../../utils/install/installValue/installLeaf';
+import { isKept } from '../../../../utils/install/isKept';
 import { CONNECTED } from '../../../constants/connection';
 import type {
   Installation,
@@ -10,7 +11,6 @@ import type {
 } from '../../../types/proposal';
 import { installFormula } from '../installFormula';
 import { protectValue } from '../protectValue';
-import { isKept } from './isKept';
 import { noteTouches } from './noteTouches';
 
 /**

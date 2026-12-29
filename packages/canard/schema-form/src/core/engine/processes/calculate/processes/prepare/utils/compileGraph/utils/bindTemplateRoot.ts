@@ -24,7 +24,7 @@ import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { readBindingDeclaration } from './readBindingDeclaration';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
-export interface BoundTemplate {
+interface BoundTemplate {
   /** The edges of the root. The conditions around the template are answers of the place in them and in all below. */
   readonly owners: readonly EdgeInput[];
   readonly questions: readonly PlaceQuestion[];

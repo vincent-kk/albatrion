@@ -31,7 +31,7 @@ export interface Admission {
 }
 
 /** The ways a condition is needed: each time a declaration needs it below other conditions. */
-export interface GateWays {
+interface GateWays {
   /** The condition as the first declaration states it. */
   readonly input: GateInput;
   /** The field it reads. */
@@ -61,7 +61,7 @@ export interface ReadCompilation {
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
   parents?: ReadonlyMap<Graph, readonly Place[]>;
   /** Sibling formulas share their remaining climb and descent. Only the selected route tables survive binding. */
-  routesByParent?: Map<Graph, Map<string, RecursiveRead['cellsByOrigin']>>;
+  routesByParent?: Map<Graph, Map<string, RecursiveRead['targetsByOrigin']>>;
 }
 
 /**

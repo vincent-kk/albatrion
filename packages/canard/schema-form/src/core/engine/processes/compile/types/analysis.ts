@@ -48,6 +48,8 @@ export interface SchemaInput {
   role: PropertyDeclaration['role'];
   fragment?: MutableFragment;
   isFragment?: boolean;
+  /** The fragment belongs to the shape that holds it (`PropertyDeclaration.isShapePart`). */
+  isShapePart?: true;
   /** The owning declaration that supplies this property is a fragment. */
   isDeclaredInFragment?: true;
   /** A discriminator tag lift that admits its address without giving facets. */

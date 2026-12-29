@@ -6,7 +6,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
 
 /** Where a declaration stands in a template. */
-export interface DeclarationPlace {
+interface DeclarationPlace {
   /** The field that holds the edge; -1 for the root of the template. */
   readonly parent: number;
   /** The edge that brings the declaration. */

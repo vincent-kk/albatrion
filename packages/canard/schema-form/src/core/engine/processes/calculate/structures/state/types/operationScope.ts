@@ -11,8 +11,6 @@ export interface OperationScope {
   readonly loadScope: number;
   /** The operation's target occurrence (the root for a load or a context change), -1 when none. */
   readonly target: number;
-  /** Whether the operation wrote its target (a write, an update or an array verb). */
-  readonly isWrite: boolean;
   /** Whether a stored value outside the readings changed (the form context), so the operation commits. */
   readonly commits: boolean;
   /** Lifetimes whose interaction state the operation invalidates. */

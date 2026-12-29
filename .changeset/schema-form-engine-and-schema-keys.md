@@ -75,6 +75,26 @@ Properties beside a `$ref` add fields to its target. The target's fields come fi
 
 The form combines `presentation` one key at a time. A field with `presentation: { required: true }` beside a `$ref` keeps its target's `inputType`. For the same key, a setting beside the reference takes precedence over the target, an applied fragment takes precedence over the field, and later fragments win at the same rank. A key set to `undefined` inherits its value. When a fragment stops applying, its own keys disappear and earlier settings return. The form takes each `style`, `FieldInputProps` or `errorMessages` object as a whole. When overriding one of these objects, include every property you still need.
 
+A field that only a `oneOf` branch without a condition or a tag declares now shows, where 0.x left it out. It takes the settings of that branch while no other declaration brings it, whether the branch writes them in place, through a `$ref` or through an `allOf`; the same holds for `anyOf`. Once `properties` or a second such branch declares the field too, the settings of these branches do not count and their `controls.inject` handlers do not run. 0.x ran the handler of the first branch. Move a setting that must always hold into `properties`, or give each branch a condition:
+
+```ts
+// Before: the handler of the first branch ran
+const before = {
+  type: 'object',
+  oneOf: [
+    { properties: { price: { type: 'number', injectTo: writeTotal } } },
+    { properties: { price: { type: 'number' }, tax: { type: 'number' } } },
+  ],
+};
+
+// After
+const after = {
+  type: 'object',
+  properties: { price: { type: 'number', controls: { inject: writeTotal } } },
+  oneOf: [{ properties: { tax: { type: 'number' } } }],
+};
+```
+
 An array can reuse an ancestor schema with a bare reference such as `items: { $ref: "#" }`. Compilation ends even when the reference has no other settings.
 
 Relative paths that climb past the form root have no value. Formulas, conditions, flags and `controls.watch` use the actual depth of each field, including each occurrence in a recursive form. An injection handler skips a write above the root and keeps its other writes. Use an absolute path when the root is the intended starting point.

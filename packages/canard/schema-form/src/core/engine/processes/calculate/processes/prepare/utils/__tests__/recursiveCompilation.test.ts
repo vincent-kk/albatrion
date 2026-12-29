@@ -5,7 +5,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import * as outer from '../compileGraph/utils/resolveRead/utils/bindOuterRead';
 import * as origins from '../compileGraph/utils/resolveRead/utils/listReadOrigins';
 import * as parents from '../compileGraph/utils/resolveRead/utils/indexParents';
-import * as relative from '../compileGraph/utils/resolveRead/utils/resolveRelativeCells';
+import * as relative from '../compileGraph/utils/resolveRead/utils/resolveRelativeTargets';
 
 const number = { type: 'number' } as const;
 
@@ -16,7 +16,7 @@ afterEach(() => {
 it('shares the reverse index and each route across sibling readers of two recursive lists', () => {
   const index = vi.spyOn(parents, 'indexParents');
   const paths = vi.spyOn(origins, 'listReadOrigins');
-  const routes = vi.spyOn(relative, 'resolveRelativeCells');
+  const routes = vi.spyOn(relative, 'resolveRelativeTargets');
   const rows = { type: 'array', items: { $ref: '#/$defs/node' } } as const;
   const formula = (derived: string) => ({ ...number, controls: { derived } });
   const root = nodeFromJSONSchema({
@@ -56,7 +56,7 @@ it('shares the reverse index and each route across sibling readers of two recurs
 
 it('binds finite external reads directly without resolving recursive routes or indexing parents', () => {
   const index = vi.spyOn(parents, 'indexParents');
-  const routes = vi.spyOn(relative, 'resolveRelativeCells');
+  const routes = vi.spyOn(relative, 'resolveRelativeTargets');
   const direct = vi.spyOn(outer, 'bindOuterRead');
   const fields = {
     x: number,

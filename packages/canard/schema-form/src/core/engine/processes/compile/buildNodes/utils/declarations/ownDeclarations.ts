@@ -1,11 +1,10 @@
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
-  DECLARATION_SCOPE_FRAGMENT,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { AnalysisContext } from '../../../types/analysis';
-import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import { belongsToShape, type PropertyDeclaration } from '../../../../../structures/blueprint';
 import { recordStrategyVote } from '../nodeTypes/recordStrategyVote';
 import type { resolveNodeTypes } from '../nodeTypes/resolveNodeTypes';
 
@@ -13,7 +12,7 @@ import type { resolveNodeTypes } from '../nodeTypes/resolveNodeTypes';
  * Take one kind's contributions into its template, recording what each says about the node's strategy.
  * @param context - Construction state that records the votes
  * @param group - Contributions sharing the template's kinds
- * @param isLeaf - Whether the template binds no children, so a union branch's declaration only validates it
+ * @param isLeaf - Whether the template binds no children, so a union branch that nothing chooses only validates it
  * @returns The template's declarations, frozen in development, and those of them that always apply or are gated
  */
 export const ownDeclarations = (
@@ -32,7 +31,7 @@ export const ownDeclarations = (
     const declaration = group.declarations[item];
     recordStrategyVote(context, declaration, group.allowed);
     const owned =
-      declaration.scope === DECLARATION_SCOPE_FRAGMENT &&
+      !belongsToShape(declaration) &&
       declaration.context === DECLARATION_CONTEXT_DECLARATION &&
       isLeaf
         ? {

@@ -57,7 +57,7 @@ export function instantiate(
   for (const [external, question] of graph.answerReads ?? [])
     map[templateCount + external] = followAnswer(enclosing!, answers![question]);
   for (const [external, binding] of graph.recursiveReads ?? [])
-    map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
+    map[templateCount + external] = readOccurrenceBinding(state, map, binding);
   // A position cell is created unbound; its first rebind, at the next flush, queues it.
   markCreatedCells(state, graph, map);
   registerExternalReaders(state, graph, map);

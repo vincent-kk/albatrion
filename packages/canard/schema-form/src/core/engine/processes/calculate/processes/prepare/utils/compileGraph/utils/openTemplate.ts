@@ -9,7 +9,7 @@ import { createGraph } from './createGraph';
 const NO_RANK: readonly number[] = [-1];
 
 /** The unit of a template, with the edges its root has to be compiled from when no other place did so before. */
-export interface OpenedTemplate {
+interface OpenedTemplate {
   readonly template: CompileUnit;
   readonly owners?: readonly EdgeInput[];
 }

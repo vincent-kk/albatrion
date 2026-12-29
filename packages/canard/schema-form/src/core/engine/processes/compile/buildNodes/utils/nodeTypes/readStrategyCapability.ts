@@ -15,10 +15,12 @@ import {
 
 import { hasBranchLayout } from '../../../../../foundations/utils/nodeIdentity/hasBranchLayout';
 import { readStrategyVote } from '../../../../../foundations/utils/nodeIdentity/readStrategyVote';
-import type {
-  BlueprintNode,
-  StrategyCapability,
+import {
+  type BlueprintNode,
+  type StrategyCapability,
+  belongsToShape,
 } from '../../../../../structures/blueprint';
+import { isPartOf } from './readStrategyCapability/isPartOf';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
 
 /** Shared results keep an authored capability from allocating per template. */
@@ -62,7 +64,7 @@ export function readStrategyCapability(
     ({ declaration }) =>
       declaration.strategyVote !== undefined &&
       (declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
-        declaration.role === DECLARATION_ROLE_DECLARATION),
+        belongsToShape(declaration)),
   );
 
   let canBeTerminal = false;
@@ -73,7 +75,7 @@ export function readStrategyCapability(
       (vote) =>
         allowsTogether(shape.gates, vote.gates) &&
         (vote.declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
-          (vote === shape &&
+          (isPartOf(vote.declaration, shape.declaration) &&
             !shapes.some(
               (other) => other !== shape && implies(shape.gates, other.gates),
             ))),
@@ -104,7 +106,7 @@ export function readStrategyCapability(
       guaranteed.some(
         ({ declaration }) => declaration.context === DECLARATION_CONTEXT_CONJUNCTION,
       ) ||
-      (guaranteed.includes(shape) &&
+      (guaranteed.length > 0 &&
         !shapes.some(
           (other) =>
             other !== shape && allowsTogether(shape.gates, other.gates),

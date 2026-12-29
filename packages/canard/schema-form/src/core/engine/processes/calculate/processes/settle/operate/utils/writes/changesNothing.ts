@@ -6,8 +6,7 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { isMisfit } from '../../../../../structures/state/utils/readings/isMisfit';
-import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
+import { isKept } from '../../../utils/install/isKept';
 
 /**
  * Tell whether giving a live field a value leaves the form as it is: the value is the field's own one, every field it
@@ -22,11 +21,7 @@ export function changesNothing(
   id: number,
   value: unknown,
 ): boolean {
-  return (
-    isOwnValue(state, id, value) &&
-    !bringsRows(state, id, value) &&
-    !isMisfit(state, id)
-  );
+  return isKept(state, id, value) && !bringsRows(state, id, value);
 }
 /** Tell whether a value has rows for the field or for an array below it. */
 function bringsRows(state: State, id: number, value: unknown): boolean {

@@ -94,7 +94,7 @@ def formulaResult := Scenario.run Services.host 4 4 formulas
 -- Nested positions are numeric. Equal keys preserve layout order.
 theorem rows :
     let entry := fun (k : String) (n : Nat) (r : List Nat) =>
-      ([Step.index 1,.index n,.key k],[Site.mk [] r])
+      ([Step.index 1,.index n,.key k],[Site.direct [] r])
     sourceOrder (fun _ => true) (some [entry "a" 10 [1],entry "a" 2 [1],
       entry "b" 2 [1],entry "c" 10 [0]]) =
     [[.index 1,.index 10,.key "c"],[.index 1,.index 2,.key "a"],
@@ -107,10 +107,10 @@ theorem rows :
 theorem dataIndices (p q : Addr) (xs ys : List (Nat × Nat))
     (tags : xs.map Prod.fst = ys.map Prod.fst)
     (fragments : xs.filter (fun e => e.1 != 0) = ys.filter (fun e => e.1 != 0)) :
-    (Site.mk p (xs.flatMap fun (k,i) => [k,i])).precedence =
-    (Site.mk q (ys.flatMap fun (k,i) => [k,i])).precedence := by
+    (Site.direct p (xs.flatMap fun (k,i) => [k,i])).precedence =
+    (Site.direct q (ys.flatMap fun (k,i) => [k,i])).precedence := by
   induction xs generalizing ys with
-  | nil => cases ys <;> simp_all [Site.precedence]
+  | nil => cases ys <;> simp_all [Site.direct,Site.precedence]
   | cons x xs ih =>
     obtain ⟨k,i⟩ := x
     cases ys with
@@ -121,9 +121,9 @@ theorem dataIndices (p q : Addr) (xs ys : List (Nat × Nat))
       obtain ⟨rfl,tags⟩ := tags
       by_cases data : k = 0
       · simp [data] at fragments
-        simpa [Site.precedence,Site.precedence.pairs,data] using ih ys tags fragments
+        simpa [Site.direct,Site.precedence,Site.precedence.pairs,data] using ih ys tags fragments
       · simp [data] at fragments
-        simpa [Site.precedence,Site.precedence.pairs,fragments.1] using ih ys tags fragments.2
+        simpa [Site.direct,Site.precedence,Site.precedence.pairs,fragments.1] using ih ys tags fragments.2
 
 private theorem appendData (i : Nat) : ∀ (r : List Nat),
     (Site.precedence.pairs r).length % 2 = 0 →
@@ -142,11 +142,11 @@ theorem childPrecedence (b : Blueprint) (plans : Parts.Plans)
     (∀ x ∈ g.properties a, ∀ y ∈ g.properties c, x.2.precedence = y.2.precedence) ∧
     (∀ i j, ∀ x ∈ g.items a i, ∀ y ∈ g.items c j, x.precedence = y.precedence) := by
   have edge (p q : Addr) (i j : Nat) :
-      (Site.mk p (a.rank ++ [0,i])).precedence =
-      (Site.mk q (c.rank ++ [0,j])).precedence := by
+      (a.child p i).precedence = (c.child q j).precedence := by
     have other := paired
     rw [tie] at other
     unfold Site.precedence at *
+    simp only [Site.child]
     rw [appendData i _ paired,appendData j _ other,tie]
   constructor
   · intro x hx y hy
@@ -192,7 +192,7 @@ theorem arrangeStable {N D : Type} (g : Schema N D) (ds : List D) (a b : D)
   some (["x","z","y"],["x","y","z"])
 
 -- On an incomplete path the appended index would occupy a tag slot.
-#guard (Site.mk [] ([1] ++ [0,0])).precedence != (Site.mk [] ([1] ++ [0,1])).precedence
+#guard (Site.direct [] ([1] ++ [0,0])).precedence != (Site.direct [] ([1] ++ [0,1])).precedence
 
 -- A row of the first property fires before the next property.
 #guard (do

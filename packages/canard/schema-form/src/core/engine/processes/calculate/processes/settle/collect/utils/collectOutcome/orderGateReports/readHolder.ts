@@ -4,11 +4,13 @@ import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
 import { readCandidates } from '../../../../../../structures/graph/utils/ranks/readCandidates';
 import { readItemCandidates } from '../../../../../../structures/graph/utils/ranks/readItemCandidates';
+import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../structures/state/types/state';
+import { readInstanceHolder } from '../../../../utils/instances/readInstanceHolder';
 
-/** A place in the compiled form with the occurrence that stands there in the open one. */
+/** A place in the compiled form with the instance of its graph in the open one. */
 export interface HeldPlace extends TemplateUse {
-  readonly at: number;
+  readonly map: InstanceMap;
 }
 
 /**
@@ -16,28 +18,30 @@ export interface HeldPlace extends TemplateUse {
  * stands for a recursive property the property itself.
  * @param state - The open form.
  * @param facts - The fields of every graph.
- * @param place - The place; the coordinate that stands for a property has the occurrence of the property.
+ * @param place - The place.
  * @returns The holder, or undefined at the root of the form.
  */
 export function readHolder(
   state: State,
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
-  { graph, local, at }: HeldPlace,
+  { graph, local, map }: HeldPlace,
 ): HeldPlace | undefined {
   const parent = graph.parent[local];
-  if (parent >= 0)
-    return { graph, local: parent, position: 0, at: state.parent[at] };
-  if (graph === state.graph) return undefined;
+  if (parent >= 0) return { graph, local: parent, position: 0, map };
+  const holder = readInstanceHolder(state, map);
+  if (holder < 0) return undefined;
   const template = { owners: readCandidates(facts, { graph, local }) };
-  const isProperty = graph !== state.template[at];
-  const holder = isProperty ? at : state.parent[at];
-  const around = { graph: state.template[holder], local: state.local[holder] };
+  const around = {
+    graph: state.template[holder],
+    local: state.local[holder],
+    map: state.instanceMap[holder],
+  };
   const { edge, typeEdges = [edge] } = facts.get(around.graph)![around.local];
-  if (isProperty)
-    return { ...around, place: { candidates: typeEdges, template }, at: holder };
-  const position = state.pos[state.slot[at]];
+  if (holder === map[0])
+    return { ...around, place: { candidates: typeEdges, template } };
+  const position = state.pos[state.slot[map[0]]];
   const candidates = readRowEdges(typeEdges, position);
-  return { ...around, position, place: { candidates, template }, at: holder };
+  return { ...around, position, place: { candidates, template } };
 }
 /** Read the edges that offer the row at a position of a list. */
 function readRowEdges(

@@ -25,10 +25,7 @@ export interface InjectionRule {
 /** One run of a handler, which a report about its entries names. */
 interface InjectionSource {
   readonly rule: InjectionRule;
-  /** The rank of the handler from the root of the form, which orders the reports before the address. */
-  readonly rank: readonly number[];
-  /** The field's address, which orders the reports. */
-  readonly path: ReactionPath;
+  /** The field that runs it, as its report names it. */
   readonly host: Extract<Report, { kind: 'injectTarget' }>['host'];
 }
 
@@ -74,7 +71,6 @@ export interface InjectionState {
         string,
         {
           owner: number;
-          rule: InjectionRule;
           report: Extract<
             Report,
             { kind: 'failure' | 'injectTarget' | 'virtualValues' }

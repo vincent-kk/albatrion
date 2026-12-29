@@ -1,8 +1,8 @@
 import {
   ARRAY,
   OBJECT,
-} from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { InputField } from '../readInjectionInput/readInjectionInputKeys';
+} from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { InputField } from '../../types/inputField';
 
 /**
  * Resolve one typed layout coordinate, independent of membership. The first declaration of a name is enough: a name it does

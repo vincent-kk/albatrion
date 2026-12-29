@@ -14,6 +14,7 @@ import { type CompiledRankScope, bindPlacedRanks } from './bindInjectionDeclarat
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
 import { markHidingLists } from './bindInjectionDeclarations/markHidingLists';
 import { readUse } from './bindInjectionDeclarations/readUse';
+import { selectFacets } from './selectFacets';
 
 /**
  * Index the handlers of a form by field, in increasing precedence: a declaration beside a `$ref` wins over the one of
@@ -82,8 +83,8 @@ function createScope(
 }
 
 /**
- * Every declaration of a field that has a handler, with the edge that brings it. Those of another type or of a piece
- * that does not apply are among them.
+ * Every declaration that can give a field its handler, with the edge that brings it. Where conditions choose the declarations,
+ * those of another type or of a piece that does not apply are among them, and `readSelectedRules` picks one.
  */
 function listHandlers(
   graph: Graph,
@@ -96,7 +97,7 @@ function listHandlers(
   if (regionEdges) return handlers;
   const selected = graph.selections?.get(local)?.contributions;
   if (!selected) {
-    for (const input of selections) if (input.inject) handlers.push({ edge, input });
+    for (const input of selectFacets(selections)) if (input.inject) handlers.push({ edge, input });
     return handlers;
   }
   for (const contribution of selected) if (contribution.input.inject) handlers.push(contribution);

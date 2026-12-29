@@ -76,7 +76,7 @@ export interface OrderQuestion {
 }
 
 /** What the enclosing unit decides about the ways of the root declarations. */
-export interface ChosenWays {
+interface ChosenWays {
   /** The bound conditions of every way, by declaration and way; empty where it has only one. */
   readonly conditions: readonly (readonly (readonly GateCoordinate[])[])[];
   /** The order of the ways where the place of the enclosing unit decides it. */

@@ -22,7 +22,7 @@ export function markProduced(graphs: readonly Graph[]): void {
     graph.produced = new Array<boolean>(graph.count).fill(false);
     for (let id = 0; id < graph.count; id++)
       if (read[id]) open.push([graph, id]);
-    open.push(...markTrimmedPositions(graph));
+    open.push(...markTrimmedPositions(graph), ...listRecursiveTargets(graph));
   }
   const properties = new Map<Graph, Place[]>();
   for (const graph of graphs)
@@ -41,6 +41,17 @@ export function markProduced(graphs: readonly Graph[]): void {
       for (const root of readTwinCoordinates(template, 0))
         open.push([template, root]);
   }
+}
+/** List what the arguments of a graph read across a recursion, at every place their climb can end at. */
+function listRecursiveTargets(graph: Graph): Place[] {
+  const reads = [...(graph.recursiveReads?.values() ?? [])];
+  return reads.flatMap(({ targetsByOrigin }) =>
+    [...targetsByOrigin].flatMap(([owner, targets]) =>
+      [...targets.values()].flatMap((target) =>
+        readTwinCoordinates(owner, target).map((id): Place => [owner, id]),
+      ),
+    ),
+  );
 }
 /** Tell a field with children. */
 function isContainer(kind: number): boolean {

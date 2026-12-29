@@ -1,5 +1,4 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { FormReading } from '../../types/formReading';
 import { isExtraKey } from './isExtraKey';
@@ -18,9 +17,5 @@ export function ownsName(
   name: string,
 ): boolean {
   const record = state.stored[state.slot[id]];
-  return (
-    isPlainObject(record) &&
-    hasOwnProperty(record, name) &&
-    isExtraKey(state, id, record, name)
-  );
+  return isPlainObject(record) && isExtraKey(state, id, record, name);
 }

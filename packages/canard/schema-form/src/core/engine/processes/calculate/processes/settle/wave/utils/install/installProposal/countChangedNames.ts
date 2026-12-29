@@ -12,7 +12,7 @@ import { findLiveChild } from '../../../../../../structures/state/utils/address/
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import { isDeepSame } from '../../../../../../structures/state/utils/values/isDeepSame';
-import { isKept } from './isKept';
+import { isKept } from '../../../../utils/install/isKept';
 
 /**
  * Compare the value a wave gives an address with what the form has there.

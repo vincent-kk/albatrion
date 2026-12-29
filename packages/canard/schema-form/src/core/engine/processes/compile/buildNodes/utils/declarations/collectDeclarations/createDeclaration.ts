@@ -2,6 +2,7 @@ import { readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import {
   EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
+  EVIDENCE_KEY_IS_SHAPE_PART,
   EVIDENCE_KEY_OWN_TYPES,
 } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 import {
@@ -90,6 +91,8 @@ export const createDeclaration = (
     });
   if (input.isDeclaredInFragment)
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
+  if (input.isShapePart)
+    Object.defineProperty(declaration, EVIDENCE_KEY_IS_SHAPE_PART, { value: true });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(fragment.order);
     Object.freeze(fragment.gates);

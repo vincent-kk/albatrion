@@ -173,3 +173,32 @@ it.each([
     ).toEqual(['/r']);
   },
 );
+
+/** A step is a position where a list shows and a name anywhere else, whichever type is written first. */
+it.each([
+  ['a list shows', 1, [{ a: 3 }], ['r', 0, 'a']],
+  ['an object with the key 0 shows', 2, { 0: { a: 3 } }, ['r', '0', 'a']],
+  ['no type shows', 3, { 0: { a: 3 } }, ['r', '0', 'a']],
+])('tells the address a handler wrote by what stands there: %s', (_, k, r, segments) => {
+  const inject = (value: unknown) => (value === 1 ? { '/r/0/a': 7 } : undefined);
+  const row = { type: 'object', properties: { a: NUMBER } };
+  const pieces = [NUMBER, { type: 'array', items: row }, { type: 'object', properties: { 0: row } }].map(
+    (schema, index) => ({ controls: { active: './k === ' + index }, properties: { r: schema } }),
+  );
+  const orders = [[0, 1, 2], [1, 2, 0], [2, 1, 0]];
+  for (const allOf of orders.map((order) => order.map((index) => pieces[index]))) {
+    const properties = { k: NUMBER, go: { ...NUMBER, controls: { inject } } };
+    const form = mount(
+      compileForm({ type: 'object', properties, allOf } as Parameters<typeof compileForm>[0]),
+      { k, go: 0, r },
+    );
+    const { touches } = run(form, {
+      kind: 'write',
+      target: { segments: ['go'] },
+      mode: 'replace',
+      origin: 'call',
+      value: 1,
+    }) as SettledOutcome;
+    expect(touches.filter(({ writer }) => writer !== 'caller').map((touch) => touch.segments)).toEqual([segments]);
+  }
+});
