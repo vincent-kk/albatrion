@@ -16,6 +16,7 @@ export function readObjectInputKeys(
 ): ReadonlyMap<string, readonly BlueprintNode[] | undefined> {
   const keys: Map<string, BlueprintNode[] | undefined> = new Map();
   for (const template of templates) {
+    template.materializeChildren?.();
     for (const { name, node } of template.childEntries) {
       const candidates = keys.get(name);
       if (candidates) {

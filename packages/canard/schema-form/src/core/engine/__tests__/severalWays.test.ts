@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { SetValueOption } from '@/schema-form/core/surface';
+import { type ArrayNode, SetValueOption } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
@@ -329,5 +329,28 @@ it.each<[string, object, readonly [unknown, unknown]]>([
       { k: chosen, r: [{}] },
     );
     expect(root.find('/r/0/x')?.value).toBe(2);
+  }
+});
+
+it('puts the declared names of an inserted row first, also where another list uses the same definitions', () => {
+  // The condition is closed, so nothing gives the row a field `c`. Its name is declared all the same.
+  const holds = (items: object) => ({
+    type: 'object',
+    properties: { mode: number, values: { type: 'array' } },
+    allOf: [when('./mode === 0', { properties: { values: { type: 'array', ...items } } })],
+  });
+  const $defs = {
+    Row: { type: 'object', properties: { c: number } },
+    Part: { type: 'object', properties: { z: { type: 'array', prefixItems: [refer('Row')] } } },
+    P: holds({ prefixItems: [refer('Part')] }),
+    Q: holds({ items: refer('Part') }),
+  };
+  const left = { type: 'array', prefixItems: [refer('P')] };
+  const right = { type: 'array', items: refer('Q') };
+  for (const properties of [{ left }, { right, left }]) {
+    const root = open({ properties, $defs }, { left: [{ values: [] }] });
+    const values = root.find('/left/0/values') as ArrayNode;
+    values.insert(0, { z: [{ b: 1, c: 2 }] } as never);
+    expect(JSON.stringify(values.value)).toBe('[{"z":[{"c":2,"b":1}]}]');
   }
 });

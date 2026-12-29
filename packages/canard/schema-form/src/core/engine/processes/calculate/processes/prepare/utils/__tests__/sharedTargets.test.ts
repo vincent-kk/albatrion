@@ -31,8 +31,7 @@ const countDeclarations = (schema: object): number[] => {
 it.each<[string, (piece: number) => object, number[]]>([
   ['nothing', () => ({}), [1]],
   ['a title', (piece) => ({ title: `row ${piece}` }), [1]],
-  // The references state a structure as well, so the definition also has a declaration at its first way (`repeatSite`).
-  ['a field', (piece) => ({ properties: { [`y${piece}`]: number } }), [2]],
+  ['a field', (piece) => ({ properties: { [`y${piece}`]: number } }), [1]],
   ['an `active` that is no condition', () => ({ controls: { active: true } }), [1]],
   // Each of these conditions chooses the definition for its own reference.
   ['a condition of the row', (piece) => ({ controls: { active: `./x !== ${piece}` } }), [8]],
