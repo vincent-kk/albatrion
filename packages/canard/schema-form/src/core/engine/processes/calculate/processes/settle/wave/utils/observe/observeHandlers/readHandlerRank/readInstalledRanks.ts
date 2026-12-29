@@ -1,10 +1,10 @@
 import type { BoundRanks } from '../../../../../../../../../foundations/utils/ranks/boundRanks';
 import { rebaseRank } from '../../../../../../../../../foundations/utils/ranks/rebaseRank';
-import { ARRAY } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { PlacedRanks } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { InstanceMap } from '../../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../../structures/state/types/state';
-import { findPlacedInstance, readHolder } from './findPlacedInstance';
+import { readInstanceHolder } from '../../../../../utils/instances/readInstanceHolder';
+import { findPlacedInstance } from './findPlacedInstance';
 import { listOpenWays } from './listOpenWays';
 
 /**
@@ -14,7 +14,7 @@ import { listOpenWays } from './listOpenWays';
  * @returns The same object until the template, or one around it, stands at another place or applies in another way.
  */
 export function readInstalledRanks(state: State, map: InstanceMap): BoundRanks {
-  const holder = readHolder(state, map);
+  const holder = readInstanceHolder(state, map);
   const placed = readPlace(state, map, holder);
   const ways = listOpenWays(state, state.instanceMap[holder], placed);
   const outer = findPlacedInstance(state, holder);
@@ -44,7 +44,7 @@ function readPlace(
   const graph = state.template[holder];
   const local = state.local[holder];
   const places = graph.placedRanks!.get(local)!;
-  if (state.kind[holder] !== ARRAY) return places[0];
+  if (holder === map[0]) return places[0];
   const position = state.pos[state.slot[map[0]]];
   return places[Math.min(position, graph.prefix[local]?.length ?? 0)];
 }

@@ -3,6 +3,7 @@ import { climbRank } from '../../../../../../structures/graph/utils/ranks/climbR
 import { readCandidates } from '../../../../../../structures/graph/utils/ranks/readCandidates';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../../structures/state/types/state';
+import { moveRank } from './moveRank';
 import { readHolder } from './readHolder';
 
 /**
@@ -22,7 +23,11 @@ export function readAuthoredRank(
   declaration: ContributionInput,
 ): readonly number[] {
   const { facts, ranks } = engineState.compiled;
-  const field = { graph: state.template[id], local: state.local[id], at: id };
+  const field = {
+    graph: state.template[id],
+    local: state.local[id],
+    map: state.instanceMap[id],
+  };
   const edges = readCandidates(facts, field);
   const edge = edges.find(({ contributions }) =>
     contributions.includes(declaration),
@@ -31,6 +36,7 @@ export function readAuthoredRank(
     {
       facts,
       placeRank: ranks.placeRank,
+      moveRank: (...move) => moveRank(ranks.readRank, ...move),
       readUse: (use) => readHolder(state, facts, use),
     },
     readHolder(state, facts, field),
