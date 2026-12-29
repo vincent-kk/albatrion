@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
@@ -154,5 +155,19 @@ describe.each(spellings)('the controls of a fragment %s', (_, isReference) => {
     expect(read(2, 1)).toEqual({ on: 2, kind: 1, w: 3 });
     expect(read(2, 2)).toEqual({ on: 2, kind: 2, z: 4 });
     expect(read(2, 3)).toEqual({ on: 2, kind: 3 });
+  });
+
+  it('are refused for the children they address as the controls of the field are', () => {
+    const refuse = (controls: object) => {
+      const { pieces, $defs } = spell([{ controls }], isReference);
+      const properties = { m: number };
+      const open = (field: object) => () => mount({ properties, ...field, $defs }, {});
+      return [open({ controls }), open({ allOf: pieces })];
+    };
+    const entry = (controls: object) => ({ fields: [{ targets: ['m'], controls }] });
+    for (const open of refuse(entry({ default: 5 })))
+      expect(open).toThrow(/addressedControl/);
+    for (const open of refuse(entry({ inject: () => ({}) })))
+      expect(open).toThrow(expect.objectContaining({ code: FormErrorCode.UnknownGroupKey }));
   });
 });

@@ -31,7 +31,7 @@ describe('blueprint diagnostic data and late collection', () => {
   it('rejects unknown node, fragment, and fields control keys', () => {
     for (const schema of [
       { type: 'string', controls: { typo: true } },
-      { type: 'object', allOf: [{ controls: { watch: [] } }] },
+      { type: 'object', allOf: [{ controls: { typo: true } }] },
       {
         type: 'object',
         controls: {

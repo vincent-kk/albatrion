@@ -47,20 +47,9 @@ export const RESERVED_SCHEMA_KEYS = {
       derive: 2,
     },
     fields: { shallow: 'array', child: false },
-    inject: {
-      shallow: 'function',
-      child: false,
-      piece: true,
-      derive: 3,
-      writeRank: 2,
-    },
-    discriminator: { shallow: 'string', child: false, piece: true },
-    watch: {
-      shallow: 'string | string[]',
-      child: false,
-      piece: true,
-      hint: 0,
-    },
+    inject: { shallow: 'function', child: false, derive: 3, writeRank: 2 },
+    discriminator: { shallow: 'string', child: false },
+    watch: { shallow: 'string | string[]', child: false, hint: 0 },
   },
   options: {
     terminal: { shallow: 'boolean' },
@@ -98,7 +87,7 @@ export type ReservedShallowType = {
     : never;
 }[keyof typeof RESERVED_SCHEMA_KEYS];
 
-/** Fixed node-control traversal order, allocated once at module initialization. */
+/** Fixed traversal order of the keys a field and a fragment may state, allocated once at module initialization. */
 export const RESERVED_CONTROL_KEYS = getObjectKeys(
   RESERVED_SCHEMA_KEYS.controls,
 );
@@ -106,12 +95,6 @@ export const RESERVED_CONTROL_KEYS = getObjectKeys(
 export const CHILD_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(
   (key): key is RoleKeys<ControlRules, 'child'> =>
     RESERVED_SCHEMA_KEYS.controls[key].child,
-);
-/** The keys a fragment may state. They belong to the field that holds it. */
-export const PIECE_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(
-  (key) =>
-    RESERVED_SCHEMA_KEYS.controls[key].child ||
-    'piece' in RESERVED_SCHEMA_KEYS.controls[key],
 );
 /** Preserve authored expression compilation order independently of object property order. */
 export const EXPRESSION_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(

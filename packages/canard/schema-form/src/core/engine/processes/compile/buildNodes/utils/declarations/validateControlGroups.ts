@@ -22,14 +22,14 @@ import { isControlFieldsEntry } from './validateControlGroups/isControlFieldsEnt
  * @param context - Error collector and authored root
  * @param schema - Schema whose controls belong to this position
  * @param schemaPath - Original diagnostic location
- * @param allowed - The keys this position may state
+ * @param allowed - The keys this position may state: every one for a field and its fragments, fewer for an entry of `fields`
  * @returns Nothing; malformed extension declarations throw a schema error
  */
 export const validateControlGroups = (
   context: AnalysisContext,
   schema: BlueprintSchema,
   schemaPath: string,
-  allowed: readonly string[],
+  allowed: readonly string[] = RESERVED_CONTROL_KEYS,
 ): void => {
   const record = readSchemaObject(schema);
   const controls = record.controls;

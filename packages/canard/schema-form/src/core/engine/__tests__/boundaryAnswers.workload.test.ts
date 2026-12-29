@@ -61,6 +61,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 2,
     virtualGroup: 2,
   },
+  'piece-fields': {
+    addressedControl: 216,
+  },
   'position-laws': {
     array: 6,
     'options.terminal': 16,
