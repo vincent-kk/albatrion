@@ -40,13 +40,13 @@ def runOne (spec : Data) : Result Table := do
 theorem competition (d : Site) :
     d.shared.ptr = d.ptr ∧ d.shared.rank = d.rank ∧
     (d.shared.offers = true ↔ d.scope = .regular) := by
-  rcases d with ⟨p, r, s⟩
+  rcases d with ⟨p, r, s, _⟩
   cases s <;> simp [Site.shared, Site.offers]
 
 -- A shared parent cannot disqualify a sole declaration of its child.
 theorem freshChild (d : Site) (p : Tree.Addr) (i : Nat) :
     d.shared.child p i = d.child p i ∧ (d.child p i).offers = true := by
-  rcases d with ⟨q, r, s⟩
+  rcases d with ⟨q, r, s, _⟩
   cases s <;> exact ⟨rfl, rfl⟩
 
 #print axioms competition

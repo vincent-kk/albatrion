@@ -21,22 +21,27 @@ structure Site where
   ptr : Addr
   rank : List Nat
   scope : Scope
+  -- Only for a contribution inside an open group at this address.
+  grouped : Option (List Value.Kind) := none
   deriving DecidableEq
 
-def Site.direct (ptr : Addr) (rank : List Nat) : Site := ⟨ptr,rank,.regular⟩
+def Site.direct (ptr : Addr) (rank : List Nat) : Site := ⟨ptr,rank,.regular,none⟩
+
+def Site.allows (localKinds : Addr → List Value.Kind) (d : Site) (k : Value.Kind) :=
+  (d.grouped.getD (localKinds d.ptr)).contains k
 
 def Site.offers (d : Site) := d.scope != .sharedOpen
 
 -- Each data edge starts a new comparison. Expanding the same edge through
 -- a reference or a fragment preserves its eligibility at this address.
 def Site.child (d : Site) (ptr : Addr) (i : Nat) : Site :=
-  ⟨ptr,d.rank ++ [0,i],if d.scope == .regular then .regular else .soleOpen⟩
+  ⟨ptr,d.rank ++ [0,i],if d.scope == .regular then .regular else .soleOpen,none⟩
 
 def Site.shared (d : Site) : Site :=
   if d.scope == .soleOpen then {d with scope := .sharedOpen} else d
 
 def Site.under (base : List Nat) (scope : Scope) (s : Site) : Site :=
-  ⟨s.ptr,base ++ s.rank,if s.scope == .regular then scope else s.scope⟩
+  {s with rank := base ++ s.rank, scope := if s.scope == .regular then scope else s.scope}
 
 -- Data edges contribute depth to precedence. Fragment edges retain their order.
 def Site.precedence (s : Site) := pairs s.rank
@@ -47,12 +52,10 @@ where
 
 namespace Parts
 
-abbrev Part := Fragments.Part Gate Site
+-- An absent selector identifies an open arm even when all other gates succeed.
+abbrev Part := Fragments.Part (Option Gate) Site
 abbrev Plans := List (Addr × Part)
--- The second projection contains only declarations available before
--- sampling any guard. Active controls constrain presence after this read.
-abbrev Planned := Part × List Site
-abbrev Build := StateT (List (Addr × Planned)) (Except String)
+abbrev Build := StateT Plans (Except String)
 
 def condition (plugin : Option Validator) (doc : Data) (p : Addr) :
     Result (Option Gate) := do
@@ -77,7 +80,7 @@ mutual
   def blocks (r : List Nat) (scope : Scope) : List Part → List Part
     | [] => []
     | p :: ps => under r scope p :: blocks r scope ps
-  def choices (r : List Nat) : List (Gate × Part) → List (Gate × Part)
+  def choices (r : List Nat) : List (Option Gate × Part) → List (Option Gate × Part)
     | [] => []
     | (g,p) :: ps => (g,under r .regular p) :: choices r ps
 end
@@ -108,12 +111,15 @@ theorem underLower (r : List Nat) (scope : Scope) (p : Part) :
 
 #print axioms underLower
 
+def guarded : Option Gate × Part → Part
+  | (none,p) => p
+  | (some g,p) => .cond (some g) p (.allOf [])
+
 def block (b : Blueprint) (plugin : Option Validator) (doc : Data)
-    (sub : Bool → List Nat → Addr → Build Planned) (p : Addr) : Build Planned := do
+    (sub : Bool → List Nat → Addr → Build (Option Gate × Part)) (p : Addr) : Build Part := do
   let some n := b.lookup p | throw (pointer p ++ " missing declaration")
   let .obj pairs := n.source | throw (pointer p ++ " expected object")
   let mut parts : List Part := [.site (.direct p [])]
-  let mut fixed : List (List Site) := [[.direct p []]]
   for (k,v) in pairs do
     let q := p ++ [.key k]
     match k,v with
@@ -121,26 +127,23 @@ def block (b : Blueprint) (plugin : Option Validator) (doc : Data)
       if (n.source.get "then").isSome || (n.source.get "else").isSome then
         let some g ← liftM (condition plugin doc p) | continue
         let arm := fun key => if (n.source.get key).isSome then
-          Prod.fst <$> sub false [2,if key == "then" then 0 else 1] (p ++ [.key key])
+          guarded <$> sub false [2,if key == "then" then 0 else 1] (p ++ [.key key])
           else pure (.allOf [])
-        parts := .cond g (← arm "then") (← arm "else") :: parts
+        parts := .cond (some g) (← arm "then") (← arm "else") :: parts
     | "allOf",.arr xs =>
       let ps ← (children q xs).zipIdx.mapM fun (a,i) => sub false [1,i] a
-      parts := .allOf (ps.map Prod.fst) :: parts
-      fixed := (ps.flatMap Prod.snd) :: fixed
+      parts := .allOf (ps.map guarded) :: parts
     | "anyOf",.arr xs | "oneOf",.arr xs =>
       let ps := children q xs
-      let tagged := (Tags.name n.source).isSome
-      let guards ← if tagged then liftM (Tags.group b q ps)
-        else pure (ps.map fun a => ((fun _ _ => true : Gate),a))
-      let branches ← guards.zipIdx.mapM fun ((g,a),i) => do
-        let (part,sites) ← sub (!tagged) [if k == "oneOf" then 3 else 4,i] a
-        return ((g,part),if tagged then [] else sites)
-      let choices := branches.map Prod.fst
-      fixed := (branches.flatMap Prod.snd) :: fixed
+      let rank := if k == "oneOf" then 3 else 4
+      let choices ← if (Tags.name n.source).isSome then do
+          let tagged ← liftM (Tags.group b q ps)
+          tagged.zipIdx.mapM fun ((g,a),i) => do
+            return (some g,guarded (← sub false [rank,i] a))
+        else ps.zipIdx.mapM fun (a,i) => sub true [rank,i] a
       parts := (if k == "oneOf" then .oneOf choices else .anyOf choices) :: parts
     | _,_ => pure ()
-  return (.allOf parts.reverse,fixed.reverse.flatten)
+  return .allOf parts.reverse
 
 -- A fragment gate decides whether that fragment contributes anything.
 -- The same syntax on a field edge is instead tested by Schema.select.
@@ -152,28 +155,28 @@ def guardAll (gs : List Gate) : Gate := fun r p => gs.all (fun g => g r p)
 -- Reuse plans by source address. No occurrence readings enter the cache.
 -- Only in-place edges consume this syntax bound. Child edges stay in b.
 def plan (b : Blueprint) (plugin : Option Validator) (doc : Data)
-    (gate : Addr → Option Gate) : Nat → Addr → Build Planned
+    (gate : Addr → Option Gate) : Nat → Addr → Build Part
   | 0,p => throw (pointer p ++ " cyclic in-place expansion outside contract")
   | fuel+1,p => do
     if let some part := (← get).lookup p then return part
     let some n := b.lookup p | throw (pointer p ++ " missing declaration")
-    let sub := fun bare r q => do
-      let (localPart,sites) ← plan b plugin doc gate fuel q
+    let sub := fun (bare : Bool) r q => do
+      let localPart ← plan b plugin doc gate fuel q
       let gs := guards b gate q
       -- At the current address an open alternative already shares its
       -- owner's declaration. Its children will be counted independently.
       match gs with
       | [] =>
         let scope := if bare then Scope.sharedOpen else .regular
-        pure (under r scope localPart,sites.map (Site.under r scope))
-      | gs => pure (Fragments.Part.cond (guardAll gs) (under r .regular localPart) (.allOf []),[])
+        pure (none,under r scope localPart)
+      | gs => pure (some (guardAll gs),under r .regular localPart)
     let chunks ← n.sites.mapM (block b plugin doc sub)
-    let planned : Planned := (.allOf (chunks.map Prod.fst),chunks.flatMap Prod.snd)
+    let planned : Part := .allOf chunks
     modify fun known => (p,planned) :: known
     return planned
 
 def preparePlans (b : Blueprint) (plugin : Option Validator) (doc : Data)
-    (gate : Addr → Option Gate) : Result (List (Addr × Planned)) := do
+    (gate : Addr → Option Gate) : Result Plans := do
   let visit := plan b plugin doc gate b.length
   let (_,plans) ← (b.forM fun (p,_) => do let _ ← visit p; pure ()).run []
   return plans
@@ -181,26 +184,50 @@ def preparePlans (b : Blueprint) (plugin : Option Validator) (doc : Data)
 def expression (plans : Plans) (p : Addr) : Part :=
   (plans.lookup p).getD (.allOf [])
 
--- Lower once for each stored plan, before reading any occurrence.
-def lowered (plans : Plans) : Plans :=
-  plans.map fun (p,e) => (p,ActiveBranches.lower e)
+abbrev Kinds := Addr → List Value.Kind
 
-theorem loweredAt (plans : Plans) :
-    expression (lowered plans) = fun p => ActiveBranches.lower (expression plans p) := by
-  funext p
-  induction plans with
-  | nil => rfl
-  | cons head tail ih =>
-    obtain ⟨q,e⟩ := head
-    by_cases same : p = q
-    · subst q; simp [expression,lowered]
-    · simpa [expression,lowered,List.lookup,show (p == q) = false by simp [same]] using ih
+-- Keep every edge, setting and rank in source order. Only open arms share
+-- a type constraint. Repeating their union is idempotent under joint.
+structure Arm where
+  isOpen : Bool
+  sites : List Site
+
+def group (kinds : Kinds) (arms : List Arm) : List Site :=
+  let alternatives := arms.filter (·.isOpen)
+  let union := Value.Kind.all.filter fun k =>
+    alternatives.any fun arm => arm.sites.all fun d => d.allows kinds k
+  arms.flatMap fun arm =>
+    if arm.isOpen then arm.sites.map fun d => {d with grouped := some union}
+    else arm.sites
+
+-- No sample means the initial reading. It includes unconditional sites
+-- and neither arm of a condition, including an explicit else.
+mutual
+  def resolve (kinds : Kinds) (sample : Option (Gate → Bool)) : Part → List Site
+    | .site d => [d]
+    | .cond g a b => match sample with
+      | none => []
+      | some test => if g.all test then resolve kinds sample a else resolve kinds sample b
+    | .allOf ps => together kinds sample ps
+    | .anyOf bs | .oneOf bs => group kinds (armsAt kinds sample bs)
+  def together (kinds : Kinds) (sample : Option (Gate → Bool)) : List Part → List Site
+    | [] => []
+    | p :: ps => resolve kinds sample p ++ together kinds sample ps
+  def armsAt (kinds : Kinds) (sample : Option (Gate → Bool)) : List (Option Gate × Part) → List Arm
+    | [] => []
+    | (g,p) :: ps =>
+      let rest := armsAt kinds sample ps
+      if g.all (fun h => sample.any (· h)) then
+        ⟨g.isNone,resolve kinds sample p⟩ :: rest
+      else rest
+end
 
 -- Child edges extend the occurrence rank even on a recursive return.
 -- Repeated items share a declaration rank. Their data indices order firings.
-def graph (b : Blueprint) (plans : Plans) (check : Raw Nat → Addr → Site → Bool) :
+def graph (b : Blueprint) (plans : Plans) (kinds : Kinds) :
     Schema Nat Site where
   roots := [.direct [] []]
+  allows := Site.allows kinds
   sharedEdge := Site.shared
   rank := some Site.precedence
   position := some Site.rank
@@ -208,24 +235,8 @@ def graph (b : Blueprint) (plans : Plans) (check : Raw Nat → Addr → Site →
     (k,d.child p i)
   items d i := (b.lookup d.ptr).toList.flatMap fun n =>
     (n.items i).map fun p => d.child p (if i < n.initial.length then i else 0)
-  -- After selection the flat list no longer records which sites were
-  -- guarded. Apply the occurrence scope while that boundary is visible.
   expand r p d :=
-    (Fragments.compile (fun g => g r p) (check r p)
-      (under d.rank d.scope (expression plans d.ptr))).sites
-
-def schema (b : Blueprint) (plans : Plans) := graph b (lowered plans) (fun _ _ _ => true)
-
--- Lowering preserves every ordered list of contributions before ranking.
-theorem sameGraph (b : Blueprint) (plans : Plans) (check : Raw Nat → Addr → Site → Bool) :
-    schema b plans = graph b plans check := by
-  unfold schema graph
-  rw [loweredAt]
-  congr 1
-  funext r p d
-  rw [underLower,ActiveBranches.sites,Fragments.independent _ _ (check r p)]
-
-#print axioms sameGraph
+    resolve kinds (some (fun g => g r p)) (under d.rank d.scope (expression plans d.ptr))
 
 end Parts
 end Checks.Blueprint.Contract

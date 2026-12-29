@@ -8,7 +8,7 @@ local instance : DecidableEq Wave.Algebra.Value.Path.Step := Schema.eqStep
 
 -- A rank prefix moves any selected plan without changing its providers,
 -- order, multiplicity or internal eligibility. Guard readings are fixed.
-theorem prefixSites (test : Gate → Bool) (check : Site → Bool) (r : List Nat)
+theorem prefixSites (test : Option Gate → Bool) (check : Site → Bool) (r : List Nat)
     (p : Parts.Part) :
     (Fragments.compile test check (Parts.under r .regular p)).sites =
       (Fragments.compile test check p).sites.map (Site.under r .regular) := by
@@ -39,11 +39,11 @@ theorem prefixSites (test : Gate → Bool) (check : Site → Bool) (r : List Nat
 
 -- An open alternative cannot offer its own settings at its owner's
 -- address. The chosen arm contributes exactly its original sites.
-theorem separate (test : Gate → Bool) (check : Site → Bool) (r : List Nat)
-    (ptr : Addr) (g : Gate) (yes no : Parts.Part) :
+theorem separate (test : Option Gate → Bool) (check : Site → Bool) (r : List Nat)
+    (ptr : Addr) (g : Option Gate) (yes no : Parts.Part) :
     (Fragments.compile test check (Parts.under r .sharedOpen
       (.allOf [.site (.direct ptr []), .cond g yes no]))).sites =
-    ⟨ptr,r,.sharedOpen⟩ :: (Fragments.compile test check
+    ⟨ptr,r,.sharedOpen,none⟩ :: (Fragments.compile test check
       (if test g then yes else no)).sites.map (Site.under r .regular) := by
   cases h : test g <;>
     simp [Parts.under,Parts.blocks,Fragments.compile,chain,h,prefixSites,Site.direct,Site.under]
