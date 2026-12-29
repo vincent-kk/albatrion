@@ -137,3 +137,22 @@ describe.each(Object.entries(PLACES))('conditions that meet each other %s', (_, 
     }
   });
 });
+
+it('keeps what a hidden object was loaded with where its definition is a piece of another field', () => {
+  const inner = (more: Json) => object({ x: object({ x: number, y: number }) }, more);
+  const defined = { D: inner({ controls: { active: '../b === 1' } }) };
+  // The piece stands first, so that the objects below the definition are compiled for it.
+  const uses = { p: { type: 'object', allOf: [{ allOf: [D] }] }, q: D };
+  for (const names of [['p', 'q'], ['q', 'p']] as const) {
+    const schema = object({ b: number, ...Object.fromEntries(names.map((name) => [name, uses[name]])) });
+    for (const form of [{ ...schema, $defs: defined }, copyDefinitions(schema, defined)]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: form as AuthoredSchema,
+        defaultValue: { b: 2, q: { x: { x: 7, y: 8 } } } as never,
+      }) as FieldNode;
+      expect(root.value).toEqual({ b: 2 });
+      root.find('/b')!.setValue(1 as never);
+      expect(root.value, JSON.stringify(form)).toEqual({ b: 1, q: { x: { x: 7, y: 8 } } });
+    }
+  }
+});
