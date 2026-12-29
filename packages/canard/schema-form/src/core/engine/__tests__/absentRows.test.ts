@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import type { ArrayNode, FieldNode } from '@/schema-form/core/surface';
+import { type ArrayNode, type FieldNode, readFieldNodeOwnSchema } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 import { FieldNodeEventType } from '../structures/record';
@@ -374,6 +374,46 @@ describe('a change of what the next row shows', () => {
     expect(told).not.toHaveBeenCalled();
     root.find('/on')!.setValue(1 as never);
     expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it('is no change of the list at a place that has a row, until the row leaves', () => {
+    const place = (more: Schema = {}) => ({ ...string, title: 'A', allOf: [when('/on === 1', { title: 'on' })], ...more });
+    const closing = place({ controls: { active: '/off !== 1' } });
+    const off = { properties: { off: number } };
+    for (const [keyword, more] of [
+      ['prefixItems', {}],
+      ['items', { additionalItems: false }],
+    ] as const) {
+      const root = open(
+        { ...list({ [keyword]: [closing, place()], ...more }), allOf: [off] },
+        { on: 0, p: ['a'] },
+      );
+      let events = 0;
+      findList(root).subscribe(({ type }) => {
+        if (type & FieldNodeEventType.UpdateJsonSchema) events++;
+      });
+      const set = (path: string, value: number) => root.find(path)!.setValue(value as never);
+      const readTitles = () => (readRows(root)[keyword] as Schema[]).map(({ title }) => title);
+      // The second place has no row, so its change is one of the list. With a row there, nothing is left that could change.
+      set('/on', 1);
+      expect([events, readTitles()]).toEqual([1, ['on', 'on']]);
+      findList(root).push('b' as never);
+      const own = readFieldNodeOwnSchema(findList(root));
+      events = 0;
+      set('/on', 0);
+      expect([events, readTitles()]).toEqual([0, ['A', 'A']]);
+      expect(readFieldNodeOwnSchema(findList(root))).toBe(own);
+      expect((readRows(root)[keyword] as Schema[])[0]).toBe(root.find('/p/0')!.jsonSchema);
+      // What changed meanwhile shows when the place is empty, by a row that is taken out and by one that is closed.
+      findList(root).pop();
+      expect([events, readTitles()]).toEqual([1, ['A', 'A']]);
+      set('/on', 1);
+      events = 0;
+      set('/off', 1);
+      expect([events, readTitles()]).toEqual([0, ['on', 'on']]);
+      set('/on', 0);
+      expect([events, readTitles()]).toEqual([1, ['A', 'A']]);
+    }
   });
 
   it('keeps the object of the list and of every place that did not change', () => {
