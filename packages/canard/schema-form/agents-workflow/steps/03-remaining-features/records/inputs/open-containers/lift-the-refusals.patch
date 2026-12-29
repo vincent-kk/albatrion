@@ -1,0 +1,61 @@
+diff --color -ru a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileChildren.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileChildren.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileChildren.ts	2026-12-29 08:14:51
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileChildren.ts	2026-12-30 04:48:16
+@@ -35,11 +35,6 @@
+   owners: readonly EdgeInput[] = [edge],
+ ): string | undefined {
+   const layouts = owners.map((owner) => owner.layout());
+-  if (
+-    (unit.graph.accept[id] & K_ARRAY) === 0 &&
+-    layouts.some((layout) => layout.prefix.length || layout.items)
+-  )
+-    return SCHEMA_TYPE_ARRAY;
+   const byName = new Map<string, EdgeInput[]>();
+   for (const layout of layouts)
+     for (const child of layout.properties) {
+diff --color -ru a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts	2026-12-29 14:29:02
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileTemplates.ts	2026-12-30 04:48:16
+@@ -26,8 +26,6 @@
+   if (isPropertyRegion)
+     return compilePropertyRegion(unit, id, owners, units, pending);
+   const layout = readItemCandidates(owners);
+-  if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
+-    return 'arrayProperties';
+   const prefix: CompileUnit[] = [];
+   for (const [position, candidates] of layout.prefix.entries()) {
+     const feature = compileItemTemplate(
+diff --color -ru a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures.ts	2026-12-30 04:28:20
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readAdmissionFeatures.ts	2026-12-30 04:43:01
+@@ -31,7 +31,7 @@
+         for (const address of listNames(edge)) recursiveProperties.add(address);
+   }
+   return {
+-    opensSourceRoutes: !found.hasGate && (found.hasInjection || found.hasReference),
++    opensSourceRoutes: true,
+     recursiveProperties,
+     alternativeBearers,
+   };
+diff --color -ru a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts	2026-12-28 23:50:38
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/readKindBits.ts	2026-12-30 04:45:43
+@@ -21,7 +21,5 @@
+   for (const kind of kinds) mask |= KIND_BITS[kind];
+   const rest = mask & ~K_NULL || mask;
+   if (rest === 0) return REFUSAL_NO_TYPE;
+-  const isMixed = (rest & (rest - 1)) !== 0;
+-  if (isMixed && (rest & (K_OBJECT | K_ARRAY)) !== 0 && !(containerRoutes && rest === (K_OBJECT | K_ARRAY))) return rest & K_ARRAY ? SCHEMA_TYPE_ARRAY : NODE_TYPE_UNION;
+   return { mask, rest };
+ }
+diff --color -ru a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/selections/readSelectedType.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/selections/readSelectedType.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/selections/readSelectedType.ts	2026-12-28 23:50:38
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/selections/readSelectedType.ts	2026-12-30 04:45:51
+@@ -14,5 +14,6 @@
+  */
+ export function readSelectedType(kinds: readonly Kind[]): number {
+   const mask = kinds.reduce((bits, kind) => bits | KIND_BITS[kind], 0);
+-  return types[mask & ~K_NULL || mask] ?? NT_UNION;
++  const container = kinds.find((kind) => kind === 'object' || kind === 'array');
++  return types[mask & ~K_NULL || mask] ?? (container ? types[KIND_BITS[container]] : NT_UNION);
+ }
