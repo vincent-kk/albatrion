@@ -1,7 +1,9 @@
+import { compareNumberLists } from '../../../../../../../../foundations/utils/compute/compareNumberLists';
 import { orderReferenceSettings } from '../../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
+import type { RootStanding } from '../../../../../../structures/graph/types/relation';
 import { compareWays } from '../../../../../../structures/state/utils/selections/compareWays';
-import { relateStandings } from '../../../../../../structures/state/utils/selections/relateStandings';
+import { placeStanding } from '../../../../../../structures/state/utils/selections/placeStanding';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { listStandings } from '../listStandings';
 
@@ -40,6 +42,8 @@ export function isReorderedByPlace(
   )
     return true;
   const fixed = { ...rootOrder!, read: new Map<number, number>() };
+  const place = (standing: RootStanding) =>
+    placeStanding(standing, fixed, isUnread);
   const listed = orderReferenceSettings(
     standings,
     ({ position }) => contributions[position].referencePriority,
@@ -48,8 +52,10 @@ export function isReorderedByPlace(
     standings.some(
       (standing, index) =>
         index > 0 &&
-        relateStandings(standings[index - 1], standing, fixed, isUnread)
-          .authoredOrder > 0,
+        compareNumberLists(
+          place(standings[index - 1]).rank,
+          place(standing).rank,
+        ) > 0,
     ) ||
     listed.some(
       (standing, index) =>

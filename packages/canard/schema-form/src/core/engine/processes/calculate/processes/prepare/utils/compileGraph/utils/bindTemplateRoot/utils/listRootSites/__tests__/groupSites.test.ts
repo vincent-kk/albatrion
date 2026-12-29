@@ -1,12 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import * as below from '../../../../../../../../../structures/graph/utils/relations/relateBelow';
+import { placeStanding } from '../../../../../../../../../structures/state/utils/selections/placeStanding';
 import type {
   RootSite,
   RootWay,
   TemplateOrder,
 } from '../../../../../../../types/templatePlace';
+import { NO_ORDER } from '../../../noOrder';
 import { listStands } from '../../listStands';
+import * as ways from '../../relateWays';
 import { groupSites } from '../groupSites';
 import { relateSites } from '../relateSites';
 
@@ -17,14 +19,22 @@ interface Way {
   root?: number;
 }
 let position = 0;
-const way = ({ rank, depths = [0], under = [], root = -1 }: Way): RootWay => ({
-  candidate: 0,
-  contributions: [],
-  conditions: [],
-  conditionNames: under,
-  standing: { rank, depths, root, position: position++ },
-  layoutPlace: 0,
-});
+const way = (
+  { rank, depths = [0], under = [], root = -1 }: Way,
+  above?: TemplateOrder,
+): RootWay => {
+  const standing = { rank, depths, root, position: position++ };
+  const order = { ...(above ?? NO_ORDER), read: new Map<number, number>() };
+  return {
+    candidate: 0,
+    contributions: [],
+    conditions: [],
+    conditionNames: under,
+    standing,
+    placed: placeStanding(standing, order, () => undefined),
+    layoutPlace: 0,
+  };
+};
 /** Root declarations by address, with the ways to each. The ways stand by rank where they are listed so. */
 const listSites = (
   ways: Readonly<Record<string, Way[]>>,
@@ -33,7 +43,7 @@ const listSites = (
   const all = Object.entries(ways)
     .flatMap(([address, list]) => list.map((each) => ({ address, each })))
     .sort((left, right) => compare(left.each, right.each))
-    .map(({ address, each }) => ({ address, way: way(each) }));
+    .map(({ address, each }) => ({ address, way: way(each, above) }));
   return Object.keys(ways).map((address) => {
     const site = {
       address,
@@ -146,8 +156,8 @@ describe('the groups of the root declarations of a template', () => {
       groups: [0, 0, 1],
       isFixed: [true, false, true],
       compiled: [0, 1, 2].map((index) => ({
-        ...way(at(index)).standing,
-        group: -1,
+        rank: [1, index],
+        depths: [0, 0],
       })),
       questions: new Map(),
     };
@@ -163,7 +173,7 @@ describe('the groups of the root declarations of a template', () => {
   });
 
   it('cost a few comparisons for each way', () => {
-    const relate = vi.spyOn(below, 'relateBelow');
+    const relate = vi.spyOn(ways, 'relateWays');
     const count = (size: number) => {
       const sites = listSites(
         Object.fromEntries(
@@ -192,7 +202,7 @@ it('relates fixed declarations that stand beside each other, and no two in one o
     z: [at(2)],
   });
   expect(
-    relateSites(sites, undefined).map(({ left, right, relation }) => [
+    relateSites(sites).map(({ left, right, relation }) => [
       left.address + right.address,
       relation.referenceOrder,
     ]),

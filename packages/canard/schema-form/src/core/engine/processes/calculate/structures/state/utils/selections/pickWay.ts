@@ -1,7 +1,7 @@
 import type { OrderedWay } from '../../../graph/types/graphAdmission';
 import type { PlaceOrder } from '../../../graph/types/relation';
 import { compareWays } from './compareWays';
-import type { StandingReader } from './relateStandings';
+import type { StandingReader } from './placeStanding';
 
 /**
  * Pick the way at which a declaration stands: the last one, or the first one where the declaration says so.

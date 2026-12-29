@@ -8,13 +8,11 @@ export interface RootStanding extends Standing {
   readonly position: number;
 }
 
-/** Where a declaration at the root of a template stands at one place, with those it extends in the templates around. */
-export interface PlacedStanding extends RootStanding {
-  /** The group of the root declaration it extends (`RootOrder.groups`); -1 for none. */
-  readonly group: number;
-  /** Where that one stands; absent where everything it is compared with extends the same one. */
-  readonly above?: PlacedStanding;
-}
+/**
+ * Where a declaration at the root of a template stands at one place, in the terms of what brings those of its group there. Only
+ * standings of one group can be compared.
+ */
+export type PlacedStanding = Standing;
 
 /** How the root declarations of a template stand to each other. */
 export interface RootOrder {
@@ -23,7 +21,7 @@ export interface RootOrder {
    * beside each other, or conditions around the template can change their order.
    */
   readonly groups: readonly number[];
-  /** Where each one stands where the template was compiled. */
+  /** Where each one stands where the template was compiled, as its place tells it (`PlacedStanding`). */
   readonly compiled: readonly PlacedStanding[];
 }
 
@@ -31,22 +29,4 @@ export interface RootOrder {
 export interface PlaceOrder extends RootOrder {
   /** The occurrences that hold where a declaration stands at the place, for those whose order can change. */
   readonly read: ReadonlyMap<number, number>;
-}
-
-/**
- * How one declaration stands to another. Each order is negative when it comes before the other one, positive when it comes
- * after, and 0 when the two stand beside each other, as a reference and its target do.
- */
-export interface Relation {
-  /** In the order the declarations are written, which decides the first type and, for handlers of one rank, whose names go first. */
-  readonly authoredOrder: number;
-  /** In the order in which settings replace each other: by rank, with the place of a property among its siblings left out. */
-  readonly settingOrder: number;
-  /** By the references followed, fewer last. It decides the settings of two beside each other; 0 for all others. */
-  readonly referenceOrder: number;
-  /**
-   * In the order the blueprint collects two of one rank, which no other order tells: what a declaration refers to comes after
-   * it, but its own pieces and their fields after those of what it refers to. 0 while only the pieces below can tell.
-   */
-  readonly besideOrder: number;
 }

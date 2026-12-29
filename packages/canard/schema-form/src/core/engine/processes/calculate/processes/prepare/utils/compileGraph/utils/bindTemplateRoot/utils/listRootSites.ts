@@ -1,4 +1,3 @@
-import type { Relation } from '../../../../../../../structures/graph/types/relation';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type {
   RootSite,
@@ -10,6 +9,7 @@ import { groupSites } from './listRootSites/groupSites';
 import { relateSites } from './listRootSites/relateSites';
 import { listRootWays } from './listRootWays';
 import { listStands } from './listStands';
+import type { Relation } from './relateWays';
 import { repeatSite } from './repeatSite';
 
 /** The root declarations of a template, and how they can stand to each other. */
@@ -77,7 +77,7 @@ export function listRootSites(
     const changing = sites.length;
     sites.push(...group.changing);
     groups.push({ start, changing, end: sites.length, roots: group.roots });
-    for (const { left, right, relation } of relateSites(group.fixed, above))
+    for (const { left, right, relation } of relateSites(group.fixed))
       fixedRelations.push([
         sites.indexOf(left, start),
         sites.indexOf(right, start),

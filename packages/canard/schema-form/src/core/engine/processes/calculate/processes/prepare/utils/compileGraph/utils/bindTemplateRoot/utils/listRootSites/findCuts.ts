@@ -33,7 +33,7 @@ export function findCuts<Owner extends object>(
     for (const tie of nameTies(each)) last.set(tie, at);
   });
   const isLater = (one: RootWay, other: RootWay) =>
-    relateWays(one, other, above).settingOrder > 0;
+    relateWays(one, other).settingOrder > 0;
   // Settings leave the place of a property out, so a way that is written behind another one can stand before it.
   const least: RootWay[] = [];
   for (let at = ways.length - 1; at >= 0; at--) {
@@ -52,8 +52,8 @@ export function findCuts<Owner extends object>(
     if (
       !next ||
       (reach === at &&
-        relateWays(way, next.way, above).authoredOrder < 0 &&
-        relateWays(greatest, least[at + 1], above).settingOrder < 0)
+        relateWays(way, next.way).authoredOrder < 0 &&
+        relateWays(greatest, least[at + 1]).settingOrder < 0)
     )
       cuts.push(at + 1);
   });

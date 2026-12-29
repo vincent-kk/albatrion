@@ -1,6 +1,6 @@
 import type { PlaceOrder, RootStanding } from '../../../graph/types/relation';
-import { compareSettings } from '../../../graph/utils/relations/compareSettings';
-import { type StandingReader, relateStandings } from './relateStandings';
+import { compareSettings } from '../../../graph/utils/ranks/compareSettings';
+import { type StandingReader, placeStanding } from './placeStanding';
 
 /**
  * Compare which of two declarations comes last where settings replace each other.
@@ -16,5 +16,7 @@ export const compareWays = (
   order: PlaceOrder,
   read: StandingReader,
 ): number =>
-  compareSettings(relateStandings(one, other, order, read)) ||
-  one.position - other.position;
+  compareSettings(
+    placeStanding(one, order, read),
+    placeStanding(other, order, read),
+  ) || one.position - other.position;

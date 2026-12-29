@@ -1,9 +1,10 @@
+import { compareNumberLists } from '../../../../../../../../../foundations/utils/compute/compareNumberLists';
 import type { HandlerOrder } from '../../../../../../../structures/contract/types/handlerOrder';
 import type { SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../../structures/state/types/state';
+import { placeStanding } from '../../../../../../../structures/state/utils/selections/placeStanding';
 import { readSelection } from '../../../../../../../structures/state/utils/selections/readSelection';
 import { readStandingAt } from '../../../../../../../structures/state/utils/selections/readStandingAt';
-import { relateStandings } from '../../../../../../../structures/state/utils/selections/relateStandings';
 
 /**
  * Number the child names of an object where its declarations stand to each other as its place says: by the order they are
@@ -29,18 +30,16 @@ export function orderAppliedNames(
       .filter(({ owner }) => applied.includes(owner))
       .map(({ owner, index }) => {
         const at = contributions.findIndex(({ input }) => input === owner);
-        return { name, index, standing: standings[at] };
+        const { rank, depths } = placeStanding(standings[at], rootOrder, read);
+        return { name, index, rank, depths };
       }),
   );
-  names.sort((left, right) => {
-    const { authoredOrder, referenceOrder } = relateStandings(
-      left.standing,
-      right.standing,
-      rootOrder,
-      read,
-    );
-    return authoredOrder || left.index - right.index || referenceOrder;
-  });
+  names.sort(
+    (left, right) =>
+      compareNumberLists(left.rank, right.rank) ||
+      left.index - right.index ||
+      compareNumberLists(right.depths, left.depths),
+  );
   const numbers = new Map<string, number>();
   for (const { name } of names)
     if (!numbers.has(name)) numbers.set(name, numbers.size);

@@ -31,7 +31,7 @@ export function standAlike(
       );
     return JSON.stringify([
       ordered.map(({ address }) => address),
-      relateSites(ordered, above, readWay).map(({ left, right, relation }) => [
+      relateSites(ordered, readWay).map(({ left, right, relation }) => [
         left.address,
         right.address,
         relation,

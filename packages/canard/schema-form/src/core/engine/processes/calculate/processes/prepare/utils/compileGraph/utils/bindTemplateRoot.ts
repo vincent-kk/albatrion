@@ -98,7 +98,7 @@ export function bindTemplateRoot(
       ];
     });
   });
-  const rootOrder = orderRoots(rootSites, asked, unit.rootOrder);
+  const rootOrder = orderRoots(rootSites, asked);
   const layout = sites
     .map((_, index) => index)
     .sort((left, right) => {

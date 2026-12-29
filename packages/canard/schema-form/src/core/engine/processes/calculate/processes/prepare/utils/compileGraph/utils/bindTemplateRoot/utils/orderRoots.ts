@@ -1,8 +1,5 @@
 import type { PlacedStanding } from '../../../../../../../structures/graph/types/relation';
-import type {
-  RootSite,
-  TemplateOrder,
-} from '../../../../../types/templatePlace';
+import type { TemplateOrder } from '../../../../../types/templatePlace';
 import type { Questions } from './createQuestions';
 import type { RootSites } from './listRootSites';
 import { readRankedWay } from './readRankedWay';
@@ -12,15 +9,16 @@ import { readRankedWay } from './readRankedWay';
  * group whose order conditions can change. That is one question for each declaration, however many they are compared with.
  * @param rootSites - The declarations and their groups.
  * @param questions - What the template asks its place; gains the questions.
- * @param above - The order of the root declarations of the enclosing template.
  */
 export function orderRoots(
   { sites, groups: ranges }: RootSites,
   { questions }: Questions,
-  above: TemplateOrder | undefined,
 ): TemplateOrder {
   const groups = sites.map(() => -1);
   const isFixed = sites.map(() => true);
+  const compiled = sites.map(
+    (site): PlacedStanding => readRankedWay(site).placed,
+  );
   const asked = new Map<number, number>();
   ranges.forEach(({ start, changing, end, roots }, group) => {
     const isAsked = changing < end;
@@ -28,6 +26,11 @@ export function orderRoots(
       const { stands, standsFirst } = sites[index];
       groups[index] = group;
       isFixed[index] = index < changing;
+      // Those that extend one root declaration need not tell where that one stands (`createStandingSelector`).
+      if (roots.length === 1) {
+        const { rank, depths } = readRankedWay(sites[index]).standing;
+        compiled[index] = { rank, depths };
+      }
       if (isAsked)
         asked.set(
           index,
@@ -44,14 +47,5 @@ export function orderRoots(
         );
     }
   });
-  const compile = (site: RootSite): PlacedStanding => {
-    const { standing } = readRankedWay(site);
-    const { root } = standing;
-    return {
-      ...standing,
-      group: above?.groups[root] ?? -1,
-      ...(above?.compiled[root] && { above: above.compiled[root] }),
-    };
-  };
-  return { groups, isFixed, compiled: sites.map(compile), questions: asked };
+  return { groups, isFixed, compiled, questions: asked };
 }

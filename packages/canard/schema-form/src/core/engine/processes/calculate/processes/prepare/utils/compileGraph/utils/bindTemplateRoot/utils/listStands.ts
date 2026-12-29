@@ -1,10 +1,9 @@
-import { compareSettings } from '../../../../../../../structures/graph/utils/relations/compareSettings';
+import { compareSettings } from '../../../../../../../structures/graph/utils/ranks/compareSettings';
 import type {
   RootSite,
   RootWay,
   TemplateOrder,
 } from '../../../../../types/templatePlace';
-import { relateWays } from './relateWays';
 
 /**
  * List the ways at which a declaration can stand. A way never counts while another one applies whenever it does and comes
@@ -27,7 +26,7 @@ export function listStands(
   for (const way of ways)
     if (!stands.some((stand) => passes(stand, way)))
       stands = [...stands.filter((stand) => !passes(way, stand)), way];
-  stands.sort((left, right) => compareCompiled(left, right, above));
+  stands.sort(compareCompiled);
   if (!standsFirst || stands.length === 1) return stands;
   // The one behind all others is never the first of two.
   return stands.filter((way) =>
@@ -47,14 +46,10 @@ function comesBehind(
     root === against ||
     above.groups[root] !== above.groups[against] ||
     (above.isFixed[root] && above.isFixed[against]);
-  return isSettled && compareCompiled(one, other, above) > 0;
+  return isSettled && compareCompiled(one, other) > 0;
 }
 
 /** Compare which of two ways comes last where the enclosing template was compiled. */
-const compareCompiled = (
-  one: RootWay,
-  other: RootWay,
-  above: TemplateOrder | undefined,
-): number =>
-  compareSettings(relateWays(one, other, above)) ||
+const compareCompiled = (one: RootWay, other: RootWay): number =>
+  compareSettings(one.placed, other.placed) ||
   one.standing.position - other.standing.position;

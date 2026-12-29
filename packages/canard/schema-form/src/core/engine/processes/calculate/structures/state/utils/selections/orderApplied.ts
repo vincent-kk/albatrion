@@ -1,11 +1,21 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
+import type { WalkGraph } from '../../../../../../foundations/utils/walks/types/walkGraph';
+import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
+import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
 import type {
   AppliedContributions,
   SelectionPlan,
 } from '../../../graph/types/selection';
-import { compareWays } from './compareWays';
-import { type StandingReader, relateStandings } from './relateStandings';
+import { type StandingReader, placeStanding } from './placeStanding';
+
+/** Every way to a contribution is written out, so none is reached from another one. */
+const WRITTEN_OUT: WalkGraph<number> = {
+  readTarget: () => undefined,
+  readPieces: () => EMPTY_ARRAY,
+};
 
 /** Joins the two orders in a key. */
 const ORDER_SEPARATOR = ' ';
@@ -23,23 +33,16 @@ export function orderApplied(
   applied: readonly number[],
   read: StandingReader,
 ): AppliedContributions {
-  const authored = applied.slice().sort((left, right) => {
-    const [one, other] = [standings[left], standings[right]];
-    const { authoredOrder, besideOrder, referenceOrder } = relateStandings(
-      one,
-      other,
-      order,
-      read,
-    );
-    // A target comes after its reference. Below one root declaration the list has them as they were collected.
-    const isTargetLater = one.root === other.root ? 0 : 0 - referenceOrder;
-    return authoredOrder || besideOrder || isTargetLater || left - right;
+  const arrivals = applied.map((node) => {
+    const { rank, depths } = placeStanding(standings[node], order, read);
+    return { node, rank, hops: depths };
   });
-  const settings = applied
-    .slice()
-    .sort((left, right) =>
-      compareWays(standings[left], standings[right], order, read),
-    );
+  const written = walkAuthored(arrivals, WRITTEN_OUT, false);
+  const authored = [...written.keys()];
+  // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
+  const settings = [
+    ...walkSettings([...written.values()].reverse(), WRITTEN_OUT).keys(),
+  ];
   return {
     key:
       authored.join(KEY_JOIN_SEPARATOR) +

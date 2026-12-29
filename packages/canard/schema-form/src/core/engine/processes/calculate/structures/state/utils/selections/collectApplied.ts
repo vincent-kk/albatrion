@@ -6,7 +6,7 @@ import type {
   SelectionPlan,
 } from '../../../graph/types/selection';
 import { orderApplied } from './orderApplied';
-import type { StandingReader } from './relateStandings';
+import type { StandingReader } from './placeStanding';
 
 /**
  * Read which contributions apply at an address: the ones whose guards hold. The `active` conditions they state for the field

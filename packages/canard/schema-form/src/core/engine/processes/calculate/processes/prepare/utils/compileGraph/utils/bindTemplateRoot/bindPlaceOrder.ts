@@ -1,9 +1,7 @@
 import type { PlaceOrder } from '../../../../../../structures/graph/types/relation';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { getAnswerGate } from './getAnswerGate';
-
-/** The order in a graph without root declarations. */
-const NO_ORDER: PlaceOrder = { groups: [], compiled: [], read: new Map() };
+import { NO_ORDER } from './noOrder';
 
 /**
  * Bind how the root declarations that some declarations in a template come from stand to each other. Where one stands is read

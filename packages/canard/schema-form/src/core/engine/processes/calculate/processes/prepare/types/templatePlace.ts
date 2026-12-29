@@ -4,6 +4,7 @@ import type {
   GateInput,
 } from '../../../structures/contract/types/graphInput';
 import type { OrderedWay } from '../../../structures/graph/types/graphAdmission';
+import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type {
   PlaceOrder,
   RootOrder,
@@ -38,6 +39,8 @@ export interface RootWay {
   readonly standing: RootStanding;
   /** The place at which it lays out its fields, among the declarations of its candidate. The first way places them. */
   readonly layoutPlace: number;
+  /** Where it stands where the enclosing template was compiled (`placeStanding`). */
+  readonly placed: Standing;
   /** Present on a declaration that only refers to the one of the next way and says nothing itself. */
   readonly isBare?: true;
   /** The address of what a bare reference refers to, among the declarations at the root (`RootSite.address`). */
