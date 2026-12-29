@@ -4,6 +4,7 @@ import {
   EVIDENCE_KEY_IS_SHAPE_PART,
   EVIDENCE_KEY_OWN_TYPES,
   EVIDENCE_KEY_STRATEGY_VOTE,
+  EVIDENCE_KEY_OPENS,
   EVIDENCE_KEY_WITHIN,
 } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 
@@ -18,13 +19,15 @@ export function copyDeclarationEvidence(
   source: PropertyDeclaration,
   target: PropertyDeclaration,
 ): void {
-  const { ownTypes, alternatives, strategyVote, isDeclaredInFragment, isShapePart, within } = source;
+  const { ownTypes, alternatives, strategyVote, isDeclaredInFragment, isShapePart, within, opens } = source;
   if (ownTypes !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_OWN_TYPES, { value: ownTypes });
   if (alternatives !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_ALTERNATIVES, { value: alternatives });
   if (within !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_WITHIN, { value: within });
+  if (opens !== undefined)
+    Object.defineProperty(target, EVIDENCE_KEY_OPENS, { value: opens });
   if (strategyVote !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_STRATEGY_VOTE, { value: strategyVote });
   if (isDeclaredInFragment)

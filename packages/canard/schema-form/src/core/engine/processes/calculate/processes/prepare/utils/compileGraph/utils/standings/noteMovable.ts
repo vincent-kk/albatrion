@@ -24,10 +24,10 @@ export function noteMovable(
   const movable = contributions.filter(({ input }) => input.ways.length > 1);
   if (movable.length === 0) return;
   const { order, standings } = unit;
-  const ways = listWays(unit, parent, contributions, () => []);
+  const { ways, opens } = listWays(unit, parent, contributions, () => []);
   const nodes = contributions.map((_, node) => node);
   const walked = walkSlot(
-    { ways, count: nodes.length, order: { ...order, read: new Map() } },
+    { ways, opens, count: nodes.length, order: { ...order, read: new Map() } },
     nodes,
     () => true,
     readSurroundings({ ...order, read: new Map() }, () => undefined),

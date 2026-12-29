@@ -20,6 +20,7 @@ import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
 import { needsSelection } from './needsSelection';
+import { noteMovable } from './standings/noteMovable';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
@@ -144,6 +145,7 @@ export function compileField(
     isRequired: required?.includes(String(edge.name)) === true,
     flags,
   });
+  noteMovable(unit, parent, candidates);
   return kind === LEAF
     ? undefined
     : compileFieldLayout(

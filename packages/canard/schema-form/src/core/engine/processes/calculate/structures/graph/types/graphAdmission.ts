@@ -50,7 +50,10 @@ export interface WalkedAround {
   readonly field: number;
   readonly walk: SlotWalk;
   /** The contributions of its address. */
-  readonly contributions: readonly SelectionContribution[];
+  readonly contributions: readonly Pick<
+    SelectionContribution,
+    'edge' | 'input' | 'guards'
+  >[];
   /** Its positions among them, one for each candidate that carries it. */
   readonly nodes: readonly number[];
 }

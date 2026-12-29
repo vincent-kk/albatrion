@@ -3,6 +3,7 @@ import type { FieldFacts } from '../../../../../../structures/graph/types/compil
 import { bindDirectGate } from '../bindDirectGate';
 import { bindFieldRules } from '../bindFieldRules';
 import { bindPlaceAnswers } from '../bindTemplateRoot/bindPlaceAnswers';
+import { bindWalk } from '../standings/bindWalk';
 import { bindSelectionPlan } from '../compileSelectionField/bindSelectionPlan';
 
 /**
@@ -32,6 +33,13 @@ export function bindUnitRules(
     const facts = bindFieldRules(unit, draft, id, contextSlot);
     if (typeof facts === 'string') return facts;
     fields.push(facts);
+    // Without a selection the order below a declaration still follows its open ways.
+    bindWalk(
+      unit,
+      id,
+      draft.selections.map((input) => ({ edge: draft.edge, input, guards: [] })),
+      contextSlot,
+    );
   }
   for (const [id, candidates] of unit.selectionCandidates ?? []) {
     const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);

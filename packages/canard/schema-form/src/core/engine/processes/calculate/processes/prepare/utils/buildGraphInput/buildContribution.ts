@@ -50,7 +50,7 @@ export function buildContribution(
   declaration: PropertyDeclaration & { readonly [REFERENCE_SETTING_PRIORITY]?: ContributionInput['referencePriority'] },
   binding: ContributionBinding,
 ): ContributionInput {
-  const { schema, ownTypes, alternatives, within, strategyVote } = declaration;
+  const { schema, ownTypes, alternatives, within, opens, strategyVote } = declaration;
   const referencePriority = declaration[REFERENCE_SETTING_PRIORITY];
   // The copy of a tag that only admits its values holds none of its branch's conditions, so no setting may follow it.
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
@@ -95,6 +95,7 @@ export function buildContribution(
     }),
     ...(binding.isOwn && alternatives !== undefined && { alternatives }),
     ...(binding.isOwn && within !== undefined && { within }),
+    ...(binding.isOwn && opens !== undefined && { opens }),
     ...(isFragment && controls?.unsetValue !== undefined && { unsetsHost: true }),
     ...(schema === false && { forbidding: true }),
     ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),

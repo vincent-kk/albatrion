@@ -7,8 +7,11 @@ export const EVIDENCE_KEY_IS_SHAPE_PART = 'isShapePart';
 /** Non-enumerable declaration property storing the open alternatives that a declaration states. */
 export const EVIDENCE_KEY_ALTERNATIVES = 'alternatives';
 
-/** Non-enumerable declaration property storing the open alternative around a piece that a condition chooses. */
+/** Non-enumerable declaration property storing the open alternatives around a piece that a condition chooses. */
 export const EVIDENCE_KEY_WITHIN = 'within';
+
+/** Non-enumerable declaration property storing what an open alternative says about types. */
+export const EVIDENCE_KEY_OPENS = 'opens';
 
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';

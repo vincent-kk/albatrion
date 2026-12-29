@@ -9,8 +9,8 @@ import type { CompileUnit } from '../../../../types/compileUnit';
 import { findStanding } from '../findStanding';
 
 /**
- * Tell whether the order of the contributions of an address, or how many shapes it has, follows from the ways that are open:
- * several ways bring one of them, or what lies around them can stand at several places.
+ * Tell whether the order of the contributions of an address, how many shapes it has, or which open alternative lies around one
+ * follows from the ways that are open: several ways bring one of them, or what lies around them can stand at several places.
  * @param unit - The unit.
  * @param parent - The field that holds the address; -1 for the root.
  * @param contributions - The contributions, in the order they were compiled.
@@ -21,7 +21,13 @@ export function isOrderedByWays(
   parent: number,
   contributions: readonly Pick<SelectionContribution, 'edge' | 'input'>[],
 ): boolean {
-  if (contributions.some(({ input }) => input.ways.length > 1)) return true;
+  if (
+    contributions.some(
+      ({ input: { ways, within } }) =>
+        ways.length > 1 || (within !== undefined && within.length > 1),
+    )
+  )
+    return true;
   const { order, standings } = unit;
   if (standings.length === 0) return false;
   const placed = contributions.map(

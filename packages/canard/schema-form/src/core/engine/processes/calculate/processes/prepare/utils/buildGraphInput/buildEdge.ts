@@ -42,6 +42,7 @@ export function buildEdge(
     .filter(({ isValidationOnly }) => isValidationOnly)
     .map((declaration) => ({
       id: declaration.fragmentId,
+      ...(declaration.opens && { opens: declaration.opens }),
       ways: buildWays(
         scope,
         scope.blueprint.fragments[declaration.fragmentId].ways,

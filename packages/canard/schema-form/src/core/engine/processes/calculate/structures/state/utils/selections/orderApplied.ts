@@ -32,7 +32,7 @@ export function orderApplied(
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { standings, settings } = walkSlot(
+  const { standings, settings, readWithin } = walkSlot(
     walk,
     applied,
     holds,
@@ -49,14 +49,26 @@ export function orderApplied(
       standings.get(node)!.isSeveral
     );
   });
+  const within = new Map(
+    authored.flatMap((node) => {
+      const { input } = contributions[node];
+      return input.within && input.within.length > 1
+        ? [[input, readWithin(node)] as const]
+        : [];
+    }),
+  );
+  const places = [...within].flatMap(([input, open]) =>
+    input.within!.map((each) => (open.includes(each) ? 1 : 0)),
+  );
   return {
-    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0]]
+    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places]
       .map((nodes) => nodes.join(KEY_JOIN_SEPARATOR))
       .join(PART_SEPARATOR),
     contributions: authored.map((index) => contributions[index]),
     settings: settings.map((index) => contributions[index].input),
     written: written.map((index) => contributions[index].input),
     ...(hasSeveralShapes && { hasSeveralShapes }),
+    ...(within.size > 0 && { within }),
   };
 }
 

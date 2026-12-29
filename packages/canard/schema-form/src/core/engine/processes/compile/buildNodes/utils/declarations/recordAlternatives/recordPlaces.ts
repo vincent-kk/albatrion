@@ -1,6 +1,7 @@
 import { DECLARATION_CONTEXT_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import {
   EVIDENCE_KEY_ALTERNATIVES,
+  EVIDENCE_KEY_OPENS,
   EVIDENCE_KEY_WITHIN,
 } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 
@@ -56,6 +57,9 @@ export function recordPlaces(
     const place: Draft = { groups: [], hasPieces: false };
     known.set(piece, place);
     readParts(piece, place, place);
+    // Only a piece that a condition chooses asks which alternative it lies in.
+    if (place.hasPieces)
+      Object.defineProperty(piece, EVIDENCE_KEY_OPENS, { value: place });
     return place;
   };
   /** Read a shape, or a piece that a condition chooses, with the open alternative around it. */

@@ -2,6 +2,7 @@ import { belongsToShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { readSupplierFacts } from '../readSupplierFacts';
 import { isOnlyWithin } from './isOnlyWithin';
+import type { OpenPlaces } from './readWithin';
 
 /**
  * List the declarations whose types restrict a field: those that give its settings, and after them every other shape of the
@@ -9,11 +10,13 @@ import { isOnlyWithin } from './isOnlyWithin';
  * so a value has to suit it as well. The type of a piece inside an open alternative is not among them: it narrows that one.
  * @param selections - The declarations that apply, in total order.
  * @param facets - Those that give settings (`selectFacets`). The first one with a type decides the node, so they come first.
+ * @param places - The open alternatives around the pieces by their open ways.
  * @returns The declarations.
  */
 export function listTypeSources(
   selections: readonly ContributionInput[],
   facets: readonly ContributionInput[],
+  places?: OpenPlaces,
 ): readonly ContributionInput[] {
   const given = new Set(facets);
   const others = selections.filter(
@@ -23,5 +26,5 @@ export function listTypeSources(
       input.host.climbSteps === 0 &&
       belongsToShape(readSupplierFacts(input)),
   );
-  return [...facets, ...others].filter((input) => !isOnlyWithin(input));
+  return [...facets, ...others].filter((input) => !isOnlyWithin(input, places));
 }

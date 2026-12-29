@@ -15,7 +15,11 @@ import {
   type StrategyCapability,
   belongsToShape,
 } from '../../../../../structures/blueprint';
-import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
+import { implies } from './readStrategyCapability/compareStrategyGates';
+import {
+  type StrategyGates,
+  readStrategyGates,
+} from './readStrategyCapability/readStrategyGates';
 
 /** A template can offer more than one behavior when a different type row is selected. */
 const SWITCHABLE = Object.freeze({
@@ -36,7 +40,7 @@ export function readTemplateStrategyCapability(
   // Rows that all publish the same need no proof of which of them can apply.
   if ([...rows.values()].every((row) => row.strategyCapability === strategyCapability))
     return strategyCapability;
-  const prior: ReadonlyMap<string, boolean>[] = [];
+  const prior: StrategyGates[] = [];
   let range: StrategyCapability | undefined;
   for (const declaration of declarations) {
     if (
@@ -49,9 +53,7 @@ export function readTemplateStrategyCapability(
     const gates = readStrategyGates(declaration.gates);
     if (
       !gates ||
-      prior.some((required) =>
-        [...required].every(([key, polarity]) => gates.get(key) === polarity),
-      )
+      prior.some((required) => implies(gates, required))
     )
       continue;
     const capability =
@@ -59,7 +61,7 @@ export function readTemplateStrategyCapability(
     range = combine(range, capability);
     if (range.kind === STRATEGY_CAPABILITY_SWITCHABLE) return range;
     if (declaration.context === DECLARATION_CONTEXT_CONJUNCTION) {
-      if (gates.size === 0) return range;
+      if (gates.fixed.size === 0 && gates.joined.length === 0) return range;
       prior.push(gates);
     }
   }

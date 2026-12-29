@@ -5,6 +5,7 @@ import { solveKinds } from './solveKinds';
 import { listAlternativeTypes } from './solveSelectedKinds/listAlternativeTypes';
 import { listTypeSources } from './solveSelectedKinds/listTypeSources';
 import { isOnlyWithin } from './solveSelectedKinds/isOnlyWithin';
+import type { OpenPlaces } from './solveSelectedKinds/readWithin';
 
 /** The kinds of a field, and what decides its node. */
 interface SelectedKinds extends SolvedKinds {
@@ -23,18 +24,20 @@ interface SelectedKinds extends SolvedKinds {
  * @param selections - The declarations that apply, in total order.
  * @param facets - Those that give settings (`selectFacets`).
  * @param staticKinds - The kinds used when no declaration states any.
+ * @param places - The open alternatives around the pieces by their open ways, where the ways to a piece differ in them.
  * @returns The kinds, the conflicting declaration if any, and what decides the node.
  */
 export function solveSelectedKinds(
   selections: readonly ContributionInput[],
   facets: readonly ContributionInput[],
   staticKinds: readonly Kind[],
+  places?: OpenPlaces,
 ): SelectedKinds {
-  const written = listTypeSources(selections, facets);
-  const sources = [...written, ...listAlternativeTypes(selections)];
+  const written = listTypeSources(selections, facets, places);
+  const sources = [...written, ...listAlternativeTypes(selections, places)];
   const typed =
     written.find(({ kinds }) => kinds !== undefined) ??
-    selections.find((input) => !isOnlyWithin(input) && readOfferedKinds(input));
+    selections.find((input) => !isOnlyWithin(input, places) && readOfferedKinds(input));
   return {
     ...solveKinds(sources, staticKinds),
     sources,

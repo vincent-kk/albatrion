@@ -5,6 +5,7 @@ import type {
 import type {
   GateCoordinate,
   SelectionContribution,
+  SlotWalk,
   WalkWay,
 } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
@@ -19,14 +20,15 @@ import { findStanding } from '../findStanding';
  * @param parent - The field that holds the address; -1 for the root.
  * @param contributions - The contributions.
  * @param bind - Binds the conditions of a way. Those of a declaration with one way are asked with the declaration itself.
- * @returns The ways of each one; a way refers to another one by its position.
+ * @returns The ways of each one, where a way refers to another one by its position, and what each one says about types as an open
+ *   alternative.
  */
 export function listWays(
   unit: CompileUnit,
   parent: number,
   contributions: readonly Pick<SelectionContribution, 'edge' | 'input'>[],
   bind: (gates: readonly GateInput[]) => readonly GateCoordinate[],
-): readonly (readonly WalkWay[])[] {
+): Pick<SlotWalk, 'ways' | 'opens'> {
   const nodes = [
     ...contributions,
     ...[...new Set(contributions.map(({ edge }) => edge))].flatMap(listLeads),
@@ -38,7 +40,7 @@ export function listWays(
     // What a parent addresses to the field holds nothing there.
     if (host.climbSteps === 0) byId.set(id, node);
   });
-  return nodes.map(({ edge, input }, node): readonly WalkWay[] => {
+  const ways = nodes.map(({ edge, input }, node): readonly WalkWay[] => {
     const isLead = node >= contributions.length;
     const external = (standing?: Standing): WalkWay => ({
       standing: {
@@ -63,6 +65,7 @@ export function listWays(
         : { from, ...(way.place && { place: way.place }), guards };
     });
   });
+  return { ways, opens: nodes.map(({ input }) => input.opens) };
 }
 
 /** List what stands between the contributions of an edge. */

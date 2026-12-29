@@ -72,6 +72,8 @@ export interface ContributionInput {
   readonly alternatives?: readonly AlternativeGroup[];
   /** The open alternatives around a piece that a condition chooses (`PropertyDeclaration.within`). */
   readonly within?: readonly (OpenAlternative | undefined)[];
+  /** What it says about types as an open alternative of the field (`PropertyDeclaration.opens`). */
+  readonly opens?: OpenAlternative;
   /** The authored schema is `false`: a selected facet ends the type fold with no conflict and the static kinds. */
   readonly forbidding?: true;
   /** Strategy vote. */

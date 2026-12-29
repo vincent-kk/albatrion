@@ -112,7 +112,7 @@ export const buildNodes = (
         kind,
         hasUnionLayoutChildren: bindUnionChildren,
         declarations: ownedDeclarations,
-      }),
+      }, context.declarationOwners),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)

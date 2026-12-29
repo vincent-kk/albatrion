@@ -22,7 +22,7 @@ import { listWays } from './listWays';
 export function bindWalk(
   unit: CompileUnit,
   field: number,
-  contributions: readonly SelectionContribution[],
+  contributions: readonly Pick<SelectionContribution, 'edge' | 'input' | 'guards'>[],
   context: number,
 ): SlotWalk | undefined {
   const parent = unit.graph.parent[field];
@@ -33,7 +33,7 @@ export function bindWalk(
     contributions.some(({ input }) => input.referencePriority);
   if (!isReferred && !isOrderedByWays(unit, parent, contributions))
     return undefined;
-  const ways = listWays(unit, parent, contributions, (gates) =>
+  const { ways, opens } = listWays(unit, parent, contributions, (gates) =>
     gates.flatMap((gate) => {
       if (gate.decidesField) return [];
       if (!isJoinedGate(gate) || gate.host.climbSteps > 0)
@@ -46,6 +46,7 @@ export function bindWalk(
   const walk: SlotWalk = {
     ways,
     count: contributions.length,
+    opens,
     order: bindPlaceOrder(unit, roots),
   };
   contributions.forEach(({ edge, input }, node) => {

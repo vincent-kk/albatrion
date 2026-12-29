@@ -1,3 +1,4 @@
+import type { OpenAlternative } from '../../../../../structures/blueprint';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
 import type { SchemaSite } from '../../contract/types/calculator';
@@ -87,6 +88,8 @@ export interface SlotWalk {
    * leaves to the validator.
    */
   readonly count: number;
+  /** What each of them says about types as an open alternative, where a condition chooses pieces in it. */
+  readonly opens: readonly (OpenAlternative | undefined)[];
   /** How the declarations around stand to each other. */
   readonly order: PlaceOrder;
 }
@@ -134,6 +137,8 @@ export interface AppliedContributions {
   readonly written?: readonly ContributionInput[];
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
   readonly hasSeveralShapes?: true;
+  /** The open alternatives around a piece by its open ways, for each piece whose ways differ in them. */
+  readonly within?: ReadonlyMap<ContributionInput, NonNullable<ContributionInput['within']>>;
 }
 
 /** Rule inputs computed from one canonical selection. */

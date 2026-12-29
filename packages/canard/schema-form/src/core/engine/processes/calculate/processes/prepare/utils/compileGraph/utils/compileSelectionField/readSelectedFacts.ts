@@ -26,7 +26,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes }: AppliedContributions): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within }: AppliedContributions): SelectedFacts {
   const cached = plan.facts.get(key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -43,7 +43,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : plan.kinds;
-  const { kinds, isStated, conflict, sources, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds);
+  const { kinds, isStated, conflict, sources, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds, within);
   const type = readSelectedType(
     isFixedConjunction(plan.candidates) ? kinds : nodeKinds,
   );

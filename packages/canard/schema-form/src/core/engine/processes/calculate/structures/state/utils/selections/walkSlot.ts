@@ -1,3 +1,4 @@
+import type { OpenAlternative } from '../../../../../../structures/blueprint';
 import type {
   Arrival,
   WalkGraph,
@@ -29,6 +30,8 @@ export interface WalkedSlot {
   readonly standings: ReadonlyMap<number, PlacedStanding>;
   /** In the order in which their settings replace each other. */
   readonly settings: readonly number[];
+  /** Read the open alternatives around one by its open ways, undefined for a way that none holds. */
+  readonly readWithin: (node: number) => readonly (OpenAlternative | undefined)[];
 }
 
 /**
@@ -40,7 +43,7 @@ export interface WalkedSlot {
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
-  { ways, count }: SlotWalk,
+  { ways, count, opens }: SlotWalk,
   applied: readonly number[],
   holds: (guard: GateCoordinate) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
@@ -102,6 +105,20 @@ export function walkSlot(
     several.set(node, found);
     return found;
   };
+  const around = new Map<number, ReadonlySet<OpenAlternative | undefined>>();
+  const readWithin = (node: number): ReadonlySet<OpenAlternative | undefined> => {
+    const known = around.get(node);
+    if (known) return known;
+    const found = new Set(
+      open[node].flatMap(({ from }) => {
+        if (from === undefined) return [undefined];
+        const alternative = opens[from];
+        return alternative ? [alternative] : [...readWithin(from)];
+      }),
+    );
+    around.set(node, found);
+    return found;
+  };
   const standings: StandingsByNode = new Map();
   for (const [node, { rank, hops }] of first) {
     if (node >= count) continue;
@@ -115,5 +132,6 @@ export function walkSlot(
   return {
     standings,
     settings: [...last.keys()].filter((node) => node < count),
+    readWithin: (node) => [...readWithin(node)],
   };
 }

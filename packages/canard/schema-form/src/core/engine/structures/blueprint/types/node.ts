@@ -123,6 +123,8 @@ export interface PropertyDeclaration {
    * alternative holds. The type of the piece narrows the alternative that such a way lies in, and not the field.
    */
   readonly within?: readonly (OpenAlternative | undefined)[];
+  /** What it says about types as an open alternative of the field, for the pieces that conditions choose in it. */
+  readonly opens?: OpenAlternative;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
