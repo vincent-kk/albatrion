@@ -1,6 +1,7 @@
 import { compareNumberLists } from '../../../../../../../../../foundations/utils/compute/compareNumberLists';
 import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
 import type { RootSite } from '../../../../../types/templatePlace';
+import { readRankedWay } from './readRankedWay';
 
 /**
  * Describe how the settings of the root declarations stand to each other across references. Ranks and hop counts grow with
@@ -11,12 +12,10 @@ import type { RootSite } from '../../../../../types/templatePlace';
 export function describeSettings(
   sites: readonly RootSite[],
 ): (contribution: ContributionInput) => unknown {
-  const priorities = sites.flatMap(({ ways }) =>
-    ways
-      .at(-1)!
-      .contributions.flatMap(
-        ({ referencePriority }) => referencePriority ?? [],
-      ),
+  const priorities = sites.flatMap((site) =>
+    readRankedWay(site).contributions.flatMap(
+      ({ referencePriority }) => referencePriority ?? [],
+    ),
   );
   const holders = [...new Set(priorities.map(({ holder }) => holder))];
   const places = holders.map((holder) => {

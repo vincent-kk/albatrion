@@ -33,6 +33,7 @@ type KnownOffers = Map<InstanceMap, (boolean | undefined)[]>;
 /**
  * Tell whether one condition gives the names behind it away. An answer of the place joins `active`s of fields with
  * conditions of fragments, so the conditions behind it are asked one by one.
+ * An answer that needs two of its lists is asked for one: the declaration that needs only one of them gives the same names.
  */
 function offersNames(
   state: FormReading,

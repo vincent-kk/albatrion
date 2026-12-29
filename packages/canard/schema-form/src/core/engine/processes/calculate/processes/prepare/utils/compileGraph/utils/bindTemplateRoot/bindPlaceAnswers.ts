@@ -45,8 +45,8 @@ export function bindPlaceAnswers(
   places.forEach((place, index) => {
     const { id, position, questions, sites } = place;
     const { asked, ways: conditions } = bound[index];
-    const answers = questions.map(({ order }, question) =>
-      bindAnswer(unit, id, asked[question], order),
+    const answers = questions.map((question, at) =>
+      bindAnswer(unit, id, asked[at], question),
     );
     if (answers.length) {
       const answersAt = (graph.answersAt ??= new Map());

@@ -5,7 +5,7 @@ import { type RankScope, climbRank } from './climbRank';
 /**
  * Say for every place of a template whose ranks depend on it what the ranks at the root of the template become there. The
  * recursive levels of a form share one template, and the rank of a handler grows with the level; a declaration that
- * several conditions bring has the rank of the last way that applies.
+ * several conditions bring has the rank of a way that applies.
  * @param root - The root graph; marked when there is such a template.
  * @param scope - The compiled form; its graphs gain the ranks.
  */
@@ -27,6 +27,7 @@ function bindRanksAt(scope: RankScope, use: PlacedUse): void {
     site.ways.map((way, at) => ({
       root: way.root,
       position: way.position,
+      ...(site.standsFirst && { standsFirst: true as const }),
       conditions: conditions[index][at] ?? [],
       rank: climbRank(
         scope,

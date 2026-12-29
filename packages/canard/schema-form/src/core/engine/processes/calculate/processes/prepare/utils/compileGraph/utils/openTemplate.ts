@@ -2,6 +2,7 @@ import type { EdgeInput } from '../../../../../structures/contract/types/graphIn
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { TemplateRequest } from '../../../types/templatePlace';
 import { bindTemplateRoot } from './bindTemplateRoot';
+import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { createGraph } from './createGraph';
 
 /** Begins no rank. Its target has the rank of a bare reference, and everything below comes from the target. */
@@ -51,8 +52,8 @@ export function openTemplate(
     array: region ? unit.graph.parent[id] : id,
     ...region,
     owners,
-    rootRanks: sites.map(({ ways }) => {
-      const { isBare, contributions } = ways.at(-1)!;
+    rootRanks: sites.map((site) => {
+      const { isBare, contributions } = readRankedWay(site);
       return isBare ? NO_RANK : compilation.readRank(contributions[0]);
     }),
     orderQuestions,

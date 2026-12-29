@@ -19,6 +19,11 @@ export interface Admission {
   readonly hasGate: boolean;
   /** At least one declaration contributes a handler. */
   readonly hasInjection: boolean;
+  /**
+   * Addresses of the declarations that bring a branch of an `oneOf` or `anyOf` nothing chooses, themselves or in a field
+   * below. How often one of them applies shows in the settings.
+   */
+  readonly alternativeBearers: ReadonlySet<string>;
   /** An authored holder can share its target with other addresses. */
   readonly hasReference: boolean;
   /** Fixed virtual groups and object/list routes can follow the source. */

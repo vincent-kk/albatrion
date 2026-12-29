@@ -35,6 +35,11 @@ export interface EdgeInput {
    */
   layout(): LayoutInput;
   /**
+   * Read the place at which a contribution lays out the fields of the child among those of this edge. It is not its rank: the
+   * first declaration of a name places it, while the last one gives its settings.
+   */
+  readLayoutPlace(contribution: ContributionInput): number;
+  /**
    * Bind the same child with some of its contributions, each under other conditions, which its children inherit.
    * @param kept - Every contribution that stays, with how it is bound.
    */

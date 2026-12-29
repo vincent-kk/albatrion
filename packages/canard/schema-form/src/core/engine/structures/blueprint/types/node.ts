@@ -188,6 +188,11 @@ export interface BlueprintNode {
   readonly rebind?: (
     declarations: readonly PropertyDeclaration[],
   ) => BlueprintNode;
+  /**
+   * Read the place at which each declaration lays out its fields, by id. Absent where the template has no child layout, and
+   * undefined where the declarations lay out in their own order.
+   */
+  readonly readLayoutPlaces?: () => ReadonlyMap<number, number> | undefined;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**

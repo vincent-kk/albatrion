@@ -2,6 +2,7 @@ import type { GateCoordinate } from '../../../graph/types/selection';
 import type { InstanceMap } from '../../types/occurrenceTable';
 import type { ReadDecision } from '../../types/readDecision';
 import { comesLast } from './comesLast';
+import { holdsEnough } from './holdsEnough';
 
 /**
  * Read what the place of an instance answers when its conditions are read otherwise than they are in effect. The decision
@@ -20,10 +21,10 @@ export function readPlaceAnswer(
 ): boolean {
   const known = readings?.get(instance)?.[question];
   if (known !== undefined) return known;
-  const { conditionLists, order } = instance.place!.answers[question];
-  const answer = order
-    ? comesLast(conditionLists, order, holds)
-    : conditionLists.some((list) => list.every(holds));
+  const asked = instance.place!.answers[question];
+  const answer = asked.order
+    ? comesLast(asked.conditionLists, asked.order, holds)
+    : holdsEnough(asked, holds);
   if (readings) {
     const answered = readings.get(instance) ?? [];
     answered[question] = answer;

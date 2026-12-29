@@ -1,13 +1,12 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { GATE } from '../../../../../../../structures/graph/constants/occurrenceKinds';
-import type {
-  OrderedWay,
-  PlaceAnswer,
-} from '../../../../../../../structures/graph/types/graphAdmission';
+import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
 import { comesLast } from '../../../../../../../structures/state/utils/selections/comesLast';
+import { holdsEnough } from '../../../../../../../structures/state/utils/selections/holdsEnough';
 import type { CompileUnit } from '../../../../../types/compileUnit';
+import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { addOccurrence } from '../../addOccurrence';
 import { bindPlaceOrder } from '../bindPlaceOrder';
 import { dropImplied } from './dropImplied';
@@ -20,13 +19,13 @@ import { nameLists } from './nameLists';
  * @param unit - The unit that answers.
  * @param field - The list or the recursive property that uses the template.
  * @param conditionLists - The conditions behind the answer (`PlaceAnswer.conditionLists`).
- * @param ways - Present when the question is which of two declarations comes last: the way each list belongs to.
+ * @param question - What is asked beside the lists: which of two declarations comes last, or whether two lists hold.
  */
 export function bindAnswer(
   unit: CompileUnit,
   field: number,
   conditionLists: readonly (readonly GateCoordinate[])[],
-  ways?: readonly OrderedWay[],
+  { order: ways, needsTwo }: Pick<PlaceQuestion, 'order' | 'needsTwo'> = {},
 ): PlaceAnswer {
   if (ways) {
     const above = bindPlaceOrder(
@@ -45,11 +44,18 @@ export function bindAnswer(
   }
   const { graph } = unit;
   const known = (unit.answersByConditions ??= new Map());
-  const lists = joinLists(
-    graph,
-    conditionLists.map((list) => dropImplied(graph, list)),
-    known,
-  );
+  const needed = conditionLists.map((list) => dropImplied(graph, list));
+  if (needsTwo) {
+    const name = 'two of ' + nameLists(needed);
+    const occurrence =
+      known.get(name) ??
+      addAnswer(unit, field, needed.flat(), (holds) =>
+        holdsEnough({ conditionLists: needed, needsTwo }, holds),
+      );
+    known.set(name, occurrence);
+    return { occurrence, conditionLists, needsTwo };
+  }
+  const lists = joinLists(graph, needed, known);
   const [[only]] = lists;
   if (lists.length === 1 && lists[0].length === 1 && !only.negated)
     return { occurrence: only.occurrence, conditionLists };
