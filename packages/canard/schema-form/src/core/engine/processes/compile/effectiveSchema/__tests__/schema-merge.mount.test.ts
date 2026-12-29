@@ -54,13 +54,31 @@ afterEach(() => {
 });
 
 // filid:contract schema-merge-mount
-it('keeps hints of a branch whose literal gate was resolved at compilation', () => {
-  vi.mocked(mergePresentation).mockClear();
+it('takes no hints of a branch with a literal gate, which is no condition', () => {
   const field = nodeFromJSONSchema({
     jsonSchema: {
       type: 'number',
       presentation: { inputType: 'count' },
       oneOf: [{
+        type: 'number',
+        controls: { active: true },
+        title: 'Open',
+        presentation: { required: true },
+      }],
+    } as AuthoredSchema,
+  });
+  const { title, presentation } = field.jsonSchema as Record<string, unknown>;
+  expect(title).toBeUndefined();
+  expect(presentation).toEqual({ inputType: 'count' });
+});
+
+it('keeps hints of an `allOf` piece whose literal gate was resolved at compilation', () => {
+  vi.mocked(mergePresentation).mockClear();
+  const field = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'number',
+      presentation: { inputType: 'count' },
+      allOf: [{
         type: 'number',
         controls: { active: true },
         title: 'Selected',

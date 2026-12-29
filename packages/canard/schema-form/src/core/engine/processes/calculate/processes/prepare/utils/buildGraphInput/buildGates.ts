@@ -7,7 +7,7 @@ import type { GateInput } from '../../../../structures/contract/types/graphInput
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
 import { isFieldActive } from './isFieldActive';
-import { isUnconditional } from './isUnconditional';
+import { isUnconditional } from '../../../../../../structures/blueprint';
 import { readHost } from './readHost';
 
 /**

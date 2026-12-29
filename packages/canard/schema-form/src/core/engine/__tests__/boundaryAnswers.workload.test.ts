@@ -12,6 +12,11 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
+  'always-true': {
+    array: 6,
+    arrayProperties: 1,
+    union: 5,
+  },
   'alternative-types': {
     array: 49,
     arrayProperties: 10,

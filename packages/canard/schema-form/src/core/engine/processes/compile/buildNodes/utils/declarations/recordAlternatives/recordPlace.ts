@@ -11,6 +11,7 @@ import type {
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
 import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
+import { addsCondition } from '../../gates/addsCondition';
 import { refersBack } from './refersBack';
 import { statesType } from './statesType';
 
@@ -45,7 +46,7 @@ export function recordPlace(
       if (ALTERNATIVE_RANKS.includes(rank) && piece.context === DECLARATION_CONTEXT_DECLARATION) {
         if (!refersBack(piece, pieces))
           (open[rank] ??= []).push(recordPlace(piece, pieces, 'alternative'));
-      } else if (piece.gates.length > part.gates.length) {
+      } else if (addsCondition(piece.gates, part.gates)) {
         recordPlace(piece, pieces, within);
         if (within === place) place.hasPieces = true;
       } else parts.push(piece);

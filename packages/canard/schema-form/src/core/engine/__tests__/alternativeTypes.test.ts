@@ -304,3 +304,28 @@ it('starts an empty row as the container that its alternatives leave', () => {
   expect(push({ oneOf: [object, none] })).toEqual([undefined]);
   expect(push({ type: ['object', 'null'], properties: { x: number }, oneOf: [object] })).toEqual([{}]);
 });
+
+describe('a branch with a literal `active: true`', () => {
+  const always = { controls: { active: true } };
+  it('is open, so its settings do not count beside another declaration of the field', () => {
+    const branch = { ...always, properties: { p: { ...number, default: 7 } } };
+    for (const [beside, shown] of [
+      [{ properties: { a: number, p: number }, oneOf: [branch] }, undefined],
+      [{ properties: { a: number }, oneOf: [branch, open({ ...number, default: 9 })] }, undefined],
+      [{ properties: { a: number }, oneOf: [branch] }, 7],
+    ] as const) {
+      const root = nodeFromJSONSchema({ jsonSchema: { type: 'object', ...beside } as AuthoredSchema, defaultValue: { a: 1 } as never }) as FieldNode;
+      expect(root.find('/p')!.value).toBe(shown);
+    }
+  });
+
+  it('is open in the field itself, so it unites with the others', () => {
+    for (const given of ['t', null]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { p: { type: ['string', 'null'], anyOf: [{ ...text, ...always }, none] } } } as AuthoredSchema,
+        defaultValue: { p: given } as never,
+      }) as FieldNode;
+      expect(root.find('/p')!.value).toBe(given);
+    }
+  });
+});

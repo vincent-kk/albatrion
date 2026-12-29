@@ -22,6 +22,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { addsCondition } from '../gates/addsCondition';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
@@ -112,7 +113,7 @@ export const collectDeclarations = (
   );
   // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
   const piece: SchemaInput =
-    input.isFragment && gates.length > input.gates.length
+    input.isFragment && addsCondition(gates, input.gates)
       ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
       : input;
   const referenceTarget = targets?.pop();

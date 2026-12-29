@@ -1,6 +1,6 @@
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
-import type { BlueprintGate } from '../../../../../../structures/blueprint';
+import type { BlueprintGate } from '../../types/node';
 
 /**
  * Tell a literal that adds no condition.

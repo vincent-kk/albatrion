@@ -3,7 +3,7 @@ import type {
   BoundDeclaration,
   ContributionInput,
 } from '../../../../structures/contract/types/graphInput';
-import { isUnconditional } from './isUnconditional';
+import { isUnconditional } from '../../../../../../structures/blueprint';
 
 /**
  * Write the answers of a place into the conditions of a declaration at the root of a template. A condition around the

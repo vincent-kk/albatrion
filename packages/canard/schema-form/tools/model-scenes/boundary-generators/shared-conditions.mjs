@@ -8,9 +8,6 @@
  * use         the field itself, a piece in `allOf`, `oneOf` or `anyOf`, a piece of a piece, or pieces in opposite order
  * fragment    up to three fragments of the object around the field, with and without a condition
  * host        the root, an object, the rows of a list, or a definition whose rows recur
- *
- * The table leaves out the forms in which an alternative that nothing chooses and a piece that a condition chooses give one
- * address two types.
  */
 import { createDice } from '../dice.mjs';
 
