@@ -222,6 +222,89 @@ describe('a type conflict is told', () => {
     expect(tell(rows, { rows: initial }, steps)).toEqual(told);
   });
 
+  /** The first piece that applies gives the node its type. */
+  const typed = object(switches, {
+    allOf: [
+      while1('a', { s: { type: 'boolean' } }),
+      while1('b', { s: number }),
+      while1('c', { s: string }),
+    ],
+  });
+  const all = { a: 1, b: 1, c: 1 };
+  it.each<[string, Step[], string[][]]>([
+    [
+      'not again when the piece that gave the node its type leaves or comes back',
+      [set('/a', 0), set('/a', 1), set('/b', 0), set('/a', 0), set('/b', 1)],
+      [['/s'], [], [], [], [], ['/s']],
+    ],
+    [
+      'not again when one input changes the type of the node',
+      [
+        (root) => root.setValue({ ...all, a: 0 }),
+        (root) => root.resetSubtree(),
+        (root) => root.setValue({ ...all, c: 0 }),
+      ],
+      [['/s'], [], [], []],
+    ],
+    [
+      'again when the node had left and comes back with another type',
+      [(root) => root.setValue({}), (root) => root.setValue({ ...all, a: 0 })],
+      [['/s'], [], ['/s']],
+    ],
+  ])('%s', (_, steps, told) => {
+    expect(tell(typed, all, steps)).toEqual(told);
+  });
+
+  it('once for the rows that a list written whole goes on with', () => {
+    expect(
+      tell(rows, { rows: [conflict] }, [
+        change((list) => list.setValue([conflict])),
+        (root) => root.setValue({ rows: [{ ...conflict, m: 1 }] }),
+      ]),
+    ).toEqual([['/rows/0/s'], [], []]);
+  });
+
+  const row = object(switches, { allOf: pieces });
+  const refer = { $ref: '#/$defs/row' };
+  const inList = (list: object) => ({
+    ...object({ rows: { type: 'array', ...list } }),
+    $defs: { row },
+  });
+  const quiet = { ...conflict, b: 0 };
+  it.each<[string, object]>([
+    ['written in both places', { prefixItems: [row], items: row }],
+    ['by one reference', { prefixItems: [refer], items: refer }],
+    ['between two places', { prefixItems: [refer, row], items: refer }],
+    [
+      'inside a list of the row',
+      {
+        prefixItems: [
+          object({ rows: { type: 'array', items: refer }, m: number }),
+        ],
+        items: object({ m: number, rows: { type: 'array', items: row } }),
+      },
+    ],
+  ])('once for a row that crosses the end of a tuple, %s', (name, list) => {
+    const isInner = name.startsWith('inside');
+    const wrap = (value: object) => (isInner ? { rows: [value] } : value);
+    const at = (position: number) =>
+      `/rows/${position}${isInner ? '/rows/0' : ''}/s`;
+    expect(
+      tell(
+        inList(list) as AuthoredSchema,
+        { rows: [quiet, conflict].map(wrap) },
+        [
+          change((rows) => rows.remove(0)),
+          change((rows) => rows.insert(0, wrap(quiet))),
+          // The row with the conflict stays behind the one that arrives with its own.
+          change((rows) => rows.insert(0, wrap(conflict))),
+          change((rows) => rows.remove(2)),
+          change((rows) => rows.push(wrap(conflict))),
+        ],
+      ),
+    ).toEqual([[at(1)], [], [], [at(0)], [], [at(2)]]);
+  });
+
   const forms = readBoundaryAnswers().filter(({ name }) =>
     String(name).startsWith('shared-targets-review/standing-conflict/'),
   );

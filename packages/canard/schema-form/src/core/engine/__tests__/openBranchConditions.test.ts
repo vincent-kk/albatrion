@@ -119,6 +119,28 @@ it('asks a condition of a child only while its piece applies and the branch take
   ).toEqual([[], [], [inner], []]);
 });
 
+it('takes the tag of a branch away with its other children', () => {
+  const branch = {
+    properties: { z: number },
+    controls: { discriminator: 'kind' },
+    oneOf: [1, 2].map((tag) => ({ properties: { kind: { const: tag } } })),
+    allOf: [when('/a === 1', none)],
+  };
+  const root = buildFieldNodeTree({
+    jsonSchema: createSchema(branch),
+    defaultValue: { a: 0, p: { kind: 1 } },
+  } as unknown as Parameters<
+    typeof buildFieldNodeTree
+  >[0]) as unknown as FieldNode;
+  mountFieldNode(root);
+  const listNames = () => root.find('/p')!.children!.map(({ name }) => name);
+  expect(listNames()).toEqual(['x', 'z', 'kind']);
+  root.find('/a')!.setValue(1);
+  expect(listNames()).toEqual(['x']);
+  root.find('/a')!.setValue(0);
+  expect(root.outputValue).toEqual({ a: 0, p: { kind: 1 } });
+});
+
 it('asks a condition of a branch only while the branch applies', () => {
   const { properties } = createSchema({
     properties: { z: number },

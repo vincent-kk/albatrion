@@ -24,6 +24,7 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   selected: new Map(),
   entering: new Set(),
   carried: new Map(),
+  formerSlots: new Map(),
   parked: new Map(),
   cut: new Map(),
   cutByList: new Set(),

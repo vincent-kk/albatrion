@@ -11,7 +11,7 @@
 
 | 이름 | 입력과 모델의 결과 | 엔진의 결과 | 나온 비율 |
 | --- | --- | --- | --- |
-| `untyped-null/object-list/missing` | `f: {properties: {x: {type:'number'}}, items: {type:'number'}}`를 `{}`로 열면 `/f/x`는 값 없는 필드입니다. | 배열을 택해 `/f/x`가 없습니다. 구조가 둘인 자리의 종류를 정할 때 고칩니다. | 해당 모양 1건 |
+| `untyped-null/object-list/missing` | `f: {properties: {x: {type:'number'}}, items: {type:'number'}}`를 `{}`로 열면 `/f/x`는 값 없는 필드이고, `{f: {x: 1}}`로 열면 1입니다. | 배열을 택해 두 폼 모두 `/f/x`가 없습니다. 구조가 둘인 자리의 종류를 정할 때 고칩니다. | 해당 모양 1건 |
 | `terminals 53` (정답표의 무작위 폼) | 폼이 열립니다. | `union`으로 거부해야 할 폼에 타입을 적으라는 오류를 냅니다. 객체와 숫자를 함께 받는 `p` 아래에서 조각이 `s`에 `options.terminal`만 적은 모양입니다. | terminals 5,613개 중 21개 |
 | 가상 그룹의 `resetSubtree` (모델에 없습니다. 그룹을 여는 단계에서 시험을 더합니다) | 그룹의 구성원이 불러온 값으로 돌아갑니다. `{a:'x',k:2,z:1}`로 열고 그룹에 `['q',3]`을 쓴 뒤 되돌리면 `['x',2]`입니다. | `['q',3]`이 남고, 되돌렸다는 알림만 갑니다. 그룹의 `children`도 비어 있습니다. | 그룹은 조건이 없고 `inject`나 `$ref`가 있는 폼에서만 열립니다 |
 | `mixed-position-formula`([폼과 모델의 답](records/inputs/kinds-with-injection/kinds.answers.jsonl)) | 객체와 배열을 함께 받는 필드를 식이 읽습니다. 배열이 객체로 바뀌면 `/box/0`을 읽는 계산식은 앞의 값을 지킵니다. | 식은 값을 잃습니다. 이런 필드는 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열리므로, 이 단계가 여러 타입을 여는 일과 함께 고칩니다. | 묶음에 없는 모양입니다 |

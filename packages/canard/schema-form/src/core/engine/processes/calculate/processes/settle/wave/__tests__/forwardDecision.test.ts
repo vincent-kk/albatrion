@@ -92,6 +92,9 @@ it('asks the conditions behind a joined one once in a reading of its own', () =>
   for (let time = 0; time < 3; time++)
     expect(matchesGate(state, instance, joined, earlier)).toBe(true);
   expect(asked).toEqual([1, 2]);
+  const refused = { ...joined, negated: true };
+  expect(matchesGate(state, instance, refused, earlier)).toBe(false);
+  expect(matchesGate(state, instance, refused, read({ 1: true, 2: false }))).toBe(true);
 });
 
 it('forwards an undecided condition of a recursive property to the fields below it without satisfying either polarity', () => {
