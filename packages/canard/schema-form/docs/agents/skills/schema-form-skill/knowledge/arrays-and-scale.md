@@ -124,6 +124,12 @@ arrayNode.batch(() => {
 
 This example requires a branch array with item children. Alternatively, read the array before the batch, compute the final array, and call `setValue(finalArray)` once. For a terminal array, compute from its array value rather than `children`, which is null.
 
+## Settings of a Row Before It Exists
+
+`node.jsonSchema.items` of a list tells what holds for every new row: all declarations of the row merged as the row itself merges them, a `$ref` resolved, and pieces chosen by conditions that read only outside the row. `prefixItems` tells the same for each place of a tuple. The list receives `FieldNodeEventType.UpdateJsonSchema` when this changes.
+
+A piece that depends on the row's own value (`if`/`then`/`else`, a discriminator branch, `active: './kind === 1'`) is left out of the merged settings and stays visible only as it is written in `allOf`, `if` or `oneOf`. Read the settings of a row that exists from the row: `node.find('./0')?.jsonSchema`. A definition that contains itself is shown as it is written, with its `$ref`, where it comes back.
+
 ## Rendering Items in a Custom Input
 
 A custom array `FieldInput` renders children through `ChildFields` — omitting it makes items disappear:

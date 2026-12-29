@@ -18,13 +18,14 @@ export function readInjectionContext(site: CallbackSite, schemaPath: string) {
   const context = {
     dataPath: site.path,
     schemaPath,
-    jsonSchema: copySchema(site.self),
+    jsonSchema: undefined,
     parentValue: undefined,
     parentJSONSchema: undefined,
     rootValue: undefined,
     rootJSONSchema: undefined,
     context: cloneLite(view.context),
   };
+  installLazyCopy(context, 'jsonSchema', () => copySchema(site.self));
   installLazyCopy(context, 'parentValue', () => copyCallerInput(view.parentValue));
   const parent = site.parent;
   installLazyCopy(context, 'parentJSONSchema', () => parent ? copySchema(parent) : null);

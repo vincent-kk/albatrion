@@ -103,6 +103,16 @@ Recursive arrays can use the same `$ref` for a tuple position and the remaining 
 
 An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
 
+Breaking change: `node.jsonSchema.items` and `prefixItems` of a list hold the merged settings of a new row, where they held the last declaration as it was written. `items: { $ref: '#/$defs/Color' }` shows the `type` and `enum` of `Color`, so inputs that choose from `items.enum` take such a list, and two `allOf` pieces that each describe the rows both count. A piece under a condition outside the row, such as `active: '/mode === 1'`, appears and disappears with it, and the list receives `FieldNodeEventType.UpdateJsonSchema`. A piece that depends on the row's own value is left out until the row exists. Read it from the row, and a schema as you wrote it from the schema you passed to the form:
+
+```typescript
+// before: the reference as it is written
+const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color' }
+// after: what every new row shows
+const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color', type: 'string', enum: [...] }
+const first = listNode.find('./0')?.jsonSchema; // what this row shows
+```
+
 When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
 
 Breaking change: a definition that comes back to the same field through fragments and references alone is refused with `FormErrorCode.CircularFragment`, also when a condition stands between. `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }` opened and dropped the second `A`. Move what the two share into a third definition:

@@ -62,6 +62,19 @@ export interface SchemaSite {
   readonly hasTypeConflict: boolean;
   /** The contribution that first emptied the intersection. */
   readonly conflict?: ContributionInput;
+  /** On a list with declared rows, what the rows show that are not there yet. The same facts give the same object. */
+  readonly absentRows?: AbsentRows;
+}
+
+/** What the rows of a list show that are not there yet: what holds for every row, whatever it will contain. */
+export interface AbsentRows {
+  /**
+   * The facts by tuple position, with the repeated row after the last one. No selected contribution where nothing declares the
+   * row now; undefined for a definition that comes back to itself, which the list shows as it is written.
+   */
+  readonly sites: readonly (SchemaSite | undefined)[];
+  /** Number of tuple positions. */
+  readonly tupleLength: number;
 }
 
 /**

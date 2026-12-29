@@ -1,4 +1,5 @@
 import {
+  ABSENT_ROWS,
   GATE,
   LEAF,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
@@ -18,7 +19,7 @@ export function bindEquations(graph: Graph): void {
   for (let local = 0; local < graph.count; local++) {
     if (!graph.formula[local]) continue;
     const kind = graph.kind[local];
-    if (kind === LEAF) continue;
+    if (kind === LEAF || kind === ABSENT_ROWS) continue;
     graph.evaluate[local] =
       kind === GATE ? evaluateContractGate : evaluateDecision;
   }

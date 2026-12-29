@@ -1,7 +1,5 @@
-import {
-  FLAG,
-  GATE,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { isPresentation } from '../../../../../structures/graph/utils/isPresentation';
 import type { State } from '../../../../../structures/state/types/state';
 import { enqueue } from '../../../utils/queue/enqueue';
 import { isAttached } from './isAttached';
@@ -18,7 +16,7 @@ export function retryPending(state: State): void {
   for (const id of thrown) {
     if (id >= state.kind.length || !isAttached(state, id)) continue;
     enqueue(state, id);
-    if (state.kind[id] !== GATE && state.kind[id] !== FLAG)
+    if (state.kind[id] !== GATE && !isPresentation(state.kind[id]))
       state.work.retries.add(id);
   }
 }
