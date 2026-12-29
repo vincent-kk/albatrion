@@ -74,7 +74,7 @@ context·입력 잠금은 실시간 변경을 지원하며 렌더러·입력 설
 
 `node.batch(fn)`은 동기 쓰기를 묶습니다. `visitSubtree(visitor)`는 자기 노드, 자손을 전위·형제 순서로 방문하며 false 반환은 그 노드의 자손을 건너뜁니다. 방문자는 필수 FieldNode를 받습니다. 연결된 순회는 현재 형상, 분리된 순회는 고정된 하위 트리를 방문합니다. 중복 도달 노드는 한 번만 방문하고 순회 중 생긴 노드는 놓칠 수 있습니다.
 
-batch 안에서 스칼라 값 쓰기는 표시만 해 두었다가 가장 바깥 batch가 끝날 때 한 번 정착하므로, 그 사이의 `value`·`children` 읽기는 직전 커밋을 보고 `setValue`에 전달한 갱신자는 같은 batch의 앞선 호출이 만든 값을 읽습니다. 배열 메서드는 앞선 표시를 먼저 정착하고 자기 정렬을 즉시 적용하므로 그 뒤의 읽기는 적용된 정렬을 봅니다. `resetSubtree()`는 범위 밖의 앞선 쓰기를 정착하고 범위 안의 앞선 쓰기는 버린 뒤 즉시 로드합니다. 정착 결과 그 필드가 떼어지면(예: 비활성이 되면) reset을 거부하고 범위 안의 쓰기를 유지합니다. Form reset도 batch 안에서 즉시 로드합니다. 상태·외부 오류 변경은 즉시 적용하지만 구독·onChange·검증 전달은 가장 바깥 쓰기나 batch가 끝날 때까지 기다립니다. 읽기 전용 순회는 쓰기가 발생할 때까지 write 경계를 열지 않고 리스너 안에서도 사용할 수 있습니다.
+batch 안에서도 값 쓰기, 배열 메서드, `resetSubtree()`, Form reset은 batch 밖에서처럼 호출한 자리에서 정착하고, 그로 인한 기본값·계산식·처리기도 그때 실행합니다. 그래서 `value`·`children` 읽기와 `setValue`에 전달한 갱신자는 마지막으로 끝난 호출의 결과를 봅니다. `resetSubtree()`는 범위 안의 앞선 쓰기를 대신하고 범위 밖의 쓰기는 유지합니다. 앞선 쓰기로 떼어진 필드(예: 비활성이 된 필드)는 reset을 받지 않습니다. 상태·외부 오류 변경도 즉시 적용합니다. 구독·onChange·검증 전달은 가장 바깥 쓰기나 batch가 끝날 때까지 기다렸다가 batch 전과 후의 폼을 견주므로, 원래대로 돌아온 값은 알리지 않습니다. 읽기 전용 순회는 쓰기가 발생할 때까지 write 경계를 열지 않고 리스너 안에서도 사용할 수 있습니다.
 
 방문자 실패는 이미 수행한 쓰기를 적용한 뒤 전파합니다. 리스너 안의 값 쓰기 순회에서는 실패가 직접 호출자 대신 리스너 채널로 보고될 수 있습니다. handle에는 visitSubtree가 없으므로 `handle.node`를 사용하십시오.
 
@@ -194,7 +194,7 @@ export function Application() {
 
 `FieldNodeState.Edited`는 사용자 입력을 기록하며 프로그램·자동 쓰기에는 설정하지 않습니다. 기본 입력 blur는 다음 애니메이션 프레임에 Touched를 기록하고 사용자 입력은 플래그를 명시적으로 쓸 수 있습니다. `isEdited`, `isTouched`는 해당 플래그입니다. `node.state`·`setState`는 사용자 플래그도 받고 Form reset·clearState는 사용자 플래그도 지웁니다. `globalState`는 true 또는 부재인 집계 플래그를 방출합니다. 일괄 변경에는 하위 트리 상태·error 메서드를 사용하십시오.
 
-array 노드의 `push(value?)`, `insert(index, value?)`는 길이를, `pop()`·`remove(index)`는 제거한 값을, `update(index, value)`는 갱신한 값을, `clear()`는 void를 반환합니다. insert는 0부터 length까지 정수 index를 받고 잘못된 index에서는 원래 길이를 반환합니다. minItems·maxItems는 강제하지 않습니다. batch에서는 배열 연산 전에 앞선 값 표시를 정착합니다. 각 연산은 동기로 반환하고 순차 호출과 같은 살아 있는 항목 노드를 유지하며 통지는 최외곽 batch 경계에서 합칩니다. 배열 연산 전에 `isArrayNode`로 확인하십시오.
+array 노드의 `push(value?)`, `insert(index, value?)`는 길이를, `pop()`·`remove(index)`는 제거한 값을, `update(index, value)`는 갱신한 값을, `clear()`는 void를 반환합니다. insert는 0부터 length까지 정수 index를 받고 잘못된 index에서는 원래 길이를 반환합니다. minItems·maxItems는 강제하지 않습니다. batch 안에서도 각 연산은 호출한 자리에서 정착하고, 동기로 반환하며, 순차 호출과 같은 살아 있는 항목 노드를 유지합니다. 통지는 최외곽 batch 경계에서 합칩니다. 배열 연산 전에 `isArrayNode`로 확인하십시오.
 
 공개 가드는 unknown을 받는 isFieldNode와 FieldNode·null·undefined를 받는 isArrayNode·isBooleanNode·isBranchNode·isNumberNode·isObjectNode·isStringNode·isTerminalNode·isUnionNode·isVirtualNode입니다. 이 아홉 종류·`strategy` 가드는 null·undefined에 false를 반환합니다.
 
