@@ -15,7 +15,7 @@ import type { AbsentRowReader } from './createRowReader';
 export function createOwnSelector(
   { graph, drafts }: CompileUnit,
   id: number,
-  { decide, decideCondition }: AbsentRowReader,
+  { readGuard, decideCondition }: AbsentRowReader,
 ): (facts: readonly unknown[]) => SchemaSite {
   const plan = graph.selections?.get(id);
   if (plan) {
@@ -24,12 +24,9 @@ export function createOwnSelector(
       ...plan.contributions.flatMap(({ guards }) => guards),
       ...listOrderGates(plan.placeOrder?.pairs ?? []),
     ];
-    const decisions = new Map(
-      listed.map((gate) => [gate, decide(gate.occurrence)]),
-    );
+    const guards = new Map(listed.map((gate) => [gate, readGuard(gate)]));
     return (facts) => {
-      const holds = (gate: GateCoordinate) =>
-        decisions.get(gate)!(facts) === !gate.negated;
+      const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
       return plan.resolve(collectApplied(plan, holds));
     };
   }
@@ -43,7 +40,7 @@ export function createOwnSelector(
   const undeclared = Object.freeze({ ...declared, selections: [] });
   const gates = selections
     .flatMap((contribution) => contribution.gates)
-    .filter(({ decidesField }) => !decidesField)
+    .filter(({ isOfField, decidesField }) => !isOfField && !decidesField)
     .map(({ condition, negated, host }) => ({
       negated,
       decision: decideCondition(condition, graph.depth[id] - host.climbSteps),

@@ -7,6 +7,9 @@ import type { PlaceAnswer } from '../../../../../../../structures/graph/types/gr
 /** Tells a decision from what a selection reads; undefined while there is none, which neither polarity accepts. */
 export type Decision = (facts: readonly unknown[]) => boolean | undefined;
 
+/** Tells from what a selection reads whether a condition stands as a declaration needs it. */
+export type Guard = (facts: readonly unknown[]) => boolean;
+
 /** Reads one argument from what a selection reads. The same occurrence has the same reader. */
 export type ReadFact = (facts: readonly unknown[]) => unknown;
 

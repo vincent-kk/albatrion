@@ -1,12 +1,26 @@
-import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
+import type {
+  GateInput,
+  ReadInput,
+} from '../../../../../../structures/contract/types/graphInput';
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
+import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import { CONDITION_ANSWER_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
 import { bindAbsentAnswer } from './bindAbsentAnswer';
 import { bindOutsideCondition } from './bindOutsideCondition';
+import { readOwnPlace } from './readOwnPlace';
+import { readUnlessNext } from './readUnlessNext';
 import type { MetNeed, OutsideNeed } from './types/absentScope';
-import type { Decision, RowReader } from './types/rowReader';
+import type {
+  Decision,
+  Guard,
+  ReadFact,
+  RowReader,
+} from './types/rowReader';
+
+/** The list of a row, by a climb that begins there. */
+const OWN_LIST: ReadInput = { climbSteps: 0, steps: [] };
 
 /** Reads in a row that is not there. */
 export interface AbsentRowReader extends RowReader {
@@ -14,6 +28,8 @@ export interface AbsentRowReader extends RowReader {
   readonly needs: ReadonlyMap<string, MetNeed>;
   /** Ask the place of the row for something. */
   readonly meet: (need: OutsideNeed) => unknown;
+  /** Read whether a condition stands as a declaration needs it. The `active` of a field around it always does. */
+  readonly readGuard: (gate: GateCoordinate) => Guard;
   /** Read a decision of the template of the row. */
   readonly decide: (occurrence: number) => Decision;
   /**
@@ -50,18 +66,31 @@ export function createRowReader(
       { question },
       around.readAnswer(unit.graph.answersAt!.get(id)![position ?? 0][question]),
     );
+  const listReads = new Map<string, ReadFact | undefined>();
+  /** Read an argument whose climb begins where the template is used. One that names the row itself has nothing to read. */
+  const readAround = (argument: ReadInput): ReadFact | undefined => {
+    const read = around.readArgument(argument, aroundDepth);
+    if (position === undefined || !read) return read;
+    const place = readOwnPlace(unit, id, argument);
+    const firstRepeated = unit.graph.prefix[id]?.length ?? 0;
+    if (place === undefined || position < firstRepeated)
+      return place === position ? undefined : read;
+    const name = JSON.stringify(argument);
+    if (!listReads.has(name)) {
+      const readList = around.readArgument(OWN_LIST, aroundDepth);
+      listReads.set(
+        name,
+        readList && readUnlessNext(read, readList, place, firstRepeated),
+      );
+    }
+    return listReads.get(name);
+  };
   const readArgument: RowReader['readArgument'] = (argument, depth) => {
     if (!('climbSteps' in argument))
-      return note(
-        { argument, depth },
-        around.readArgument(argument, aroundDepth),
-      );
+      return note({ argument, depth }, readAround(argument));
     if (argument.climbSteps <= depth) return undefined;
     const climbSteps = argument.climbSteps - depth - 1;
-    return note(
-      { argument, depth },
-      around.readArgument({ ...argument, climbSteps }, aroundDepth),
-    );
+    return note({ argument, depth }, readAround({ ...argument, climbSteps }));
   };
   const decideCondition: AbsentRowReader['decideCondition'] = (
     condition,
@@ -87,6 +116,18 @@ export function createRowReader(
     known.set(occurrence, decision);
     return decision;
   };
+  const readGuard = (gate: GateCoordinate): Guard => {
+    const bound = graph.boundGates?.get(gate.occurrence);
+    const field = sites.get(gate.occurrence)?.field;
+    // What is shown of a field that is there says nothing of whether it is there.
+    if (
+      bound?.input.isOfField ||
+      (field !== undefined && graph.ownGate[field] === gate.occurrence)
+    )
+      return () => true;
+    const decision = decide(gate.occurrence);
+    return (facts) => decision(facts) === !gate.negated;
+  };
   const answers = new Map<PlaceAnswer, Decision>();
   return {
     needs,
@@ -95,11 +136,12 @@ export function createRowReader(
         ? readQuestion(need.question)
         : readArgument(need.argument, need.depth),
     decide,
+    readGuard,
     decideCondition,
     readArgument,
     conditions: around.conditions,
     readAnswer: (answer) => {
-      const decision = answers.get(answer) ?? bindAbsentAnswer(answer, decide);
+      const decision = answers.get(answer) ?? bindAbsentAnswer(answer, readGuard);
       answers.set(answer, decision);
       return decision;
     },

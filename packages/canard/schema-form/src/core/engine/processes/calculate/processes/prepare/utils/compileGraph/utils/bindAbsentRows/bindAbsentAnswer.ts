@@ -3,28 +3,25 @@ import type { GateCoordinate } from '../../../../../../structures/graph/types/se
 import { holdsEnough } from '../../../../../../structures/state/utils/selections/holdsEnough';
 import { standsInRelation } from '../../../../../../structures/state/utils/selections/standsInRelation';
 import { listOrderGates } from '../bindTemplateRoot/listOrderGates';
-import type { Decision } from './types/rowReader';
+import type { Decision, Guard } from './types/rowReader';
 
 /**
  * Bind what a row that is not there answers to the rows of a list in it, from the conditions behind the answer.
  * @param answer - What the place of the list answers.
- * @param decide - Reads a condition of the row.
+ * @param readGuard - Reads a condition of the row as a declaration needs it.
  */
 export function bindAbsentAnswer(
   answer: PlaceAnswer,
-  decide: (occurrence: number) => Decision,
+  readGuard: (gate: GateCoordinate) => Guard,
 ): Decision {
   const { conditionLists, order } = answer;
   const gates = [
     ...conditionLists.flat(),
     ...listOrderGates(order?.pairs ?? []),
   ];
-  const decisions = new Map(
-    gates.map(({ occurrence }) => [occurrence, decide(occurrence)]),
-  );
+  const guards = new Map(gates.map((gate) => [gate, readGuard(gate)]));
   return (facts) => {
-    const holds = ({ occurrence, negated }: GateCoordinate) =>
-      decisions.get(occurrence)!(facts) === !negated;
+    const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
     return order
       ? standsInRelation(conditionLists, order, holds)
       : holdsEnough(answer, holds);

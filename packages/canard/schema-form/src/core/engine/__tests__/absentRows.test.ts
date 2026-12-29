@@ -236,6 +236,41 @@ describe('a list leaves out what depends on the row', () => {
     expect(readRows(root).items).toBe(items);
   });
 
+  it.each([
+    ['asks the row', './x === 6'],
+    ['throws', '(/none).x === 1'],
+    ['is closed from outside', '/on === 1'],
+    ['is off', false],
+  ])('but no field of a row whose own `active` %s', (_, active) => {
+    const items = { type: 'object', title: 'row', properties: { x: number }, controls: { active } };
+    const shown = readRows(open(list({ items }), { on: 0 })).items as Schema;
+    expect(shown).toMatchObject({ title: 'row', properties: { x: number } });
+    const named = { ...list({ items: { $ref: '#/$defs/R' } }), $defs: { R: items } };
+    expect(readRows(open(named, { on: 0 })).items).toHaveProperty('properties.x', number);
+  });
+
+  it('and one that reads the place of the next row by any address', () => {
+    const row = (active: string): Schema => ({
+      type: 'object',
+      properties: { v: number },
+      allOf: [when(active, { title: 'T' })],
+    });
+    for (const address of ['./v', '../0/v', '/p/0/v']) {
+      const tuple = open(list({ prefixItems: [row(address + ' === undefined')] }));
+      expect((readRows(tuple).prefixItems as Schema[])[0]).not.toHaveProperty('title');
+      const root = open(list({ items: row(address + ' === undefined') }));
+      expect(readRows(root).items).not.toHaveProperty('title');
+    }
+    // Another place of the list is outside, and so is the first one as soon as a row stands there.
+    const other = open(list({ prefixItems: [row('/p/1/v === undefined'), row('../0/v === undefined')] }));
+    expect(readRows(other).prefixItems).toMatchObject([{ title: 'T' }, { title: 'T' }]);
+    const root = open(list({ items: row('/p/0/v === 1') }));
+    findList(root).push({ v: 1 } as never);
+    expect(readRows(root).items).toHaveProperty('title', 'T');
+    findList(root).clear();
+    expect(readRows(root).items).not.toHaveProperty('title');
+  });
+
   it('and a condition that throws while no row is there, without a report', () => {
     const throws = when('(/on).a.b === 1', { title: 'never' });
     const root = open(
