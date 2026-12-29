@@ -1,5 +1,6 @@
-import { afterEach, expect, it } from 'vitest';
+import { expect, it } from 'vitest';
 
+import { countListSteps } from '../../../../../../__tests__/fixtures/countListSteps';
 import { blueprint } from '../../../../../compile';
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
@@ -30,21 +31,8 @@ const chain = (length: number, name: (at: number) => string) =>
     ]),
   );
 
-/** Methods that go over a list to compare or to search. */
-const SEARCHES = ['includes', 'some', 'every'] as const;
-const originals = SEARCHES.map((name) => [name, Array.prototype[name]] as const);
-const restore = () => {
-  for (const [name, original] of originals)
-    Object.defineProperty(Array.prototype, name, {
-      value: original,
-      configurable: true,
-      writable: true,
-    });
-};
-afterEach(restore);
-
-/** Count the searches through lists while a form of `length` definitions is compiled. */
-function countSearches(make: (length: number) => object, length: number): number {
+/** Count what searches through lists look at while a form of `length` definitions is compiled. */
+function countSteps(make: (length: number) => object, length: number): number {
   const input = buildGraphInput(
     blueprint({
       type: 'object',
@@ -52,30 +40,17 @@ function countSearches(make: (length: number) => object, length: number): number
       $defs: make(length),
     } as AuthoredSchema),
   );
-  let count = 0;
-  for (const [name, original] of originals)
-    Object.defineProperty(Array.prototype, name, {
-      configurable: true,
-      writable: true,
-      value(this: unknown[], ...args: unknown[]) {
-        count++;
-        return Reflect.apply(original, this, args);
-      },
-    });
-  try {
+  return countListSteps(() => {
     expect(typeof compileGraph(input)).not.toBe('string');
-  } finally {
-    restore();
-  }
-  return count;
+  });
 }
 
 it.each(Object.entries(FAMILIES))(
   'binds the ways to a condition for a cost that follows their number: %s',
   (_, make) => {
-    // Two more definitions make four times the ways.
-    const [few, more, many] = [6, 8, 10].map((length) => countSearches(make, length));
-    expect(more / few).toBeLessThan(6);
-    expect(many / more).toBeLessThan(6);
+    const [few, more, many] = [8, 10, 12].map((length) => countSteps(make, length));
+    // Two more definitions make four times the ways, and each has two conditions more to be looked at.
+    expect(more / few).toBeLessThan(8);
+    expect(many / more).toBeLessThan(8);
   },
 );
