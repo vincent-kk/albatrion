@@ -92,3 +92,34 @@ it('adds the templates to the tables of the published blueprint, also in a form 
     '#/properties/box/allOf/1',
   );
 });
+
+it('keeps the type each declaration gives the field, over the children of the new template', () => {
+  const string = { type: 'string' };
+  const { root } = blueprint({
+    type: 'object',
+    properties: {
+      on: number,
+      box: { type: 'object', properties: { a: string } },
+    },
+    allOf: [
+      { controls: { active: '/on === 1' }, properties: { box: number } },
+      {
+        controls: { active: '/on === 2' },
+        properties: { box: { type: 'object', properties: { b: string } } },
+      },
+    ],
+  });
+  const box = enter(root, 'box');
+  const again = box.rebind!(withoutGates(box));
+  const readRows = ({ declarationRows }: BlueprintNode) =>
+    [...declarationRows!].map(([id, { kind, strategyCapability }]) => ({
+      id,
+      kind,
+      strategyCapability,
+    }));
+  expect(readRows(box)).not.toEqual([]);
+  expect(readRows(again)).toEqual(readRows(box));
+  again.materializeChildren!();
+  for (const row of again.declarationRows!.values())
+    expect(row.childEntries).toBe(again.childEntries);
+});
