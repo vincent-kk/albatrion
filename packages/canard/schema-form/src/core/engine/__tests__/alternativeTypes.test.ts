@@ -1,0 +1,210 @@
+import { describe, expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { FieldNode } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
+
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+
+/**
+ * The types of all declarations that apply restrict a field, also those of an alternative that gives no settings because the
+ * field has another shape. The expected values are the answers of the model.
+ */
+type Json = Record<string, unknown>;
+const number = { type: 'number' };
+const text = { type: 'string' };
+const both = { type: ['number', 'string'] };
+const nullable = { type: ['number', 'null'] };
+const container = { type: 'object', properties: { x: number } };
+/** Declares `p` in a fragment that applies while `a` is 1. */
+const chosen = (p: Json) => ({ controls: { active: './a === 1' }, properties: { p } });
+const open = (p: Json) => ({ properties: { p } });
+
+/** The ways to write the declaration of an alternative. */
+const spell = (p: Json): Record<string, Json> => ({
+  inline: p,
+  'by a reference': { $ref: '#/$defs/target' },
+  'in an allOf': { allOf: [p] },
+  'in an allOf, by a reference': { allOf: [{ $ref: '#/$defs/target' }] },
+});
+/** Where the object with the fragments stands. */
+const PLACES: Record<string, readonly [declare: (holder: Json) => Json, hold: (value: Json) => Json, at: string]> = {
+  'in the form': [(holder) => holder, (value) => value, ''],
+  'in a row': [
+    (items) => ({ type: 'object', properties: { r: { type: 'array', items } } }),
+    (row) => ({ r: [row] }),
+    '/r/0',
+  ],
+};
+
+/**
+ * The alternative, what stands beside it, the value of `p`, what `p` shows of it while `a` is 2 and while it is 1, and whether
+ * the types have nothing in common then.
+ */
+const CASES: readonly [name: string, alternative: Json, beside: Json, given: unknown, off: unknown, on: unknown, isConflict?: true][] = [
+  ['a text beside a chosen number', text, { allOf: [chosen(number)] }, 't', 't', undefined, true],
+  ['a number beside a chosen text', number, { allOf: [chosen(text)] }, 4, 4, undefined, true],
+  ['a number beside a chosen object', number, { allOf: [chosen(container)] }, 4, 4, undefined, true],
+  ['an object beside a chosen number', container, { allOf: [chosen(number)] }, { x: 7 }, { x: 7 }, undefined, true],
+  ['a number beside a chosen number or text', number, { allOf: [chosen(both)] }, 't', undefined, undefined],
+  ['a number beside a chosen number or text', number, { allOf: [chosen(both)] }, 4, 4, 4],
+  ['a number beside a chosen nullable number', number, { allOf: [chosen(nullable)] }, null, undefined, undefined],
+  ['a nullable number beside a chosen number', nullable, { allOf: [chosen(number)] }, null, null, undefined],
+  ['a number beside `properties` with both', number, { properties: { p: both } }, 't', undefined, undefined],
+  ['a number beside `properties` with both', number, { properties: { p: both } }, 4, 4, 4],
+  ['a number beside another that can be null', number, { anyOf: [open(nullable)] }, null, undefined, undefined],
+  ['a number beside another number and a chosen object', number, { allOf: [chosen(container)], anyOf: [open(number)] }, 4, 4, undefined, true],
+  ['a text beside another text and a chosen number', text, { allOf: [chosen(number)], anyOf: [open(text)] }, 't', 't', undefined, true],
+];
+
+describe.each(Object.entries(PLACES))('the types of a field %s', (_, [declare, hold, at]) => {
+  it.each(CASES)('count %s: case %#', (__, alternative, beside, given, off, on, isConflict) => {
+    for (const [spelling, p] of Object.entries(spell(alternative))) {
+      const { properties, ...fragments } = beside as { properties?: Json };
+      const holder = { type: 'object', properties: { a: number, ...properties }, ...fragments, oneOf: [open(p)] };
+      const root = nodeFromJSONSchema({
+        jsonSchema: { ...declare(holder), $defs: { target: alternative } } as AuthoredSchema,
+        defaultValue: hold({ a: 2, p: given }) as never,
+      }) as FieldNode;
+      const check = (step: string, shown: unknown) => {
+        const field = root.find(`${at}/p`)!;
+        expect(field.value, `${spelling}, ${step}`).toEqual(shown);
+        // What the field cannot read stays with it.
+        expect(field.isMisfit, `${spelling}, ${step}`).toBe(shown === undefined);
+      };
+      const turn = (a: number) => root.find(`${at}/a`)!.setValue(a as never);
+      check('off', off);
+      if (isConflict)
+        expect(() => turn(1), spelling).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+      else turn(1);
+      check('on', on);
+      turn(2);
+      check('off again', off);
+    }
+  });
+});
+
+it.each([
+  ['a text or null', { anyOf: [text, { type: 'null' }] }, [['t', 't'], [null, null]]],
+  ['a number or a text', { oneOf: [number, text] }, [[4, 4], ['t', 't']]],
+  ['both, with a branch for one of them', { ...both, oneOf: [number] }, [[4, 4], ['t', 't']]],
+])('keeps the alternatives a field states itself a union: %s', (_, p, values) => {
+  for (const [given, shown] of values) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { p } } as AuthoredSchema,
+      defaultValue: { p: given } as never,
+    }) as FieldNode;
+    expect(root.find('/p')!.value).toBe(shown);
+  }
+});
+
+it('asks for no type of an alternative below a fragment that does not apply', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, p: number },
+      allOf: [{ controls: { active: './a === 2' }, oneOf: [open({ ...both }), open(text)] }],
+    } as AuthoredSchema,
+    defaultValue: { a: 1, p: 4 } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBe(4);
+  expect(() => root.find('/a')!.setValue(2 as never)).toThrow();
+  expect(root.find('/p')!.value).toBeUndefined();
+  root.find('/a')!.setValue(1 as never);
+  expect(root.find('/p')!.value).toBe(4);
+});
+
+it('narrows a number to an integer beside an alternative that states one', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, p: number },
+      allOf: [{ controls: { active: './a === 1' }, oneOf: [open({ type: 'integer' })] }],
+    } as AuthoredSchema,
+    defaultValue: { a: 2, p: 4 } as never,
+  }) as FieldNode;
+  const field = root.find('/p')!;
+  expect(field.jsonSchema).toMatchObject({ type: 'number' });
+  root.find('/a')!.setValue(1 as never);
+  expect(field.value).toBe(4);
+  expect(field.jsonSchema).toMatchObject({ type: 'integer' });
+});
+
+/** Fields whose own alternatives offer types, beside a piece from the object that states another set of them. */
+const none = { type: 'null' };
+const OWN: readonly [name: string, field: Json, piece: Json, values: readonly (readonly [given: unknown, shown: unknown])[]][] = [
+  ['a text or null, beside a text', { anyOf: [text, none] }, text, [['t', 't'], [null, undefined]]],
+  ['a text or null, beside a number or null', { anyOf: [text, none] }, nullable, [['t', undefined], [null, null]]],
+  ['a number or a text, beside a nullable number', { oneOf: [number, text] }, nullable, [[4, 4], [null, undefined], ['t', undefined]]],
+  ['a text or null as a branch with parts', { anyOf: [{ allOf: [text] }, { anyOf: [none] }] }, text, [['t', 't'], [null, undefined]]],
+  ['both keywords, which meet', { oneOf: [number, text], anyOf: [text, none] }, { type: ['number', 'string', 'null'] }, [['t', 't'], [4, '4'], [null, undefined]]],
+  ['a branch that a condition chooses decides for the others', { anyOf: [{ ...text, controls: { active: '../b === 1' } }, none] }, { type: ['string', 'null'] }, [['t', 't']]],
+  ['a branch that takes any value restricts nothing', { type: ['string', 'null'], anyOf: [{ title: 'any' }, none] }, { type: ['string', 'null'] }, [['t', 't'], [null, null]]],
+  ['its own `type` decides, as it does alone', { ...both, oneOf: [number] }, { type: ['string', 'null'] }, [['t', 't'], [4, '4']]],
+];
+/** The ways to bring the field and the piece to one address. */
+const BESIDE: Record<string, (field: Json, piece: Json) => Json> = {
+  'the piece always applies': (p, piece) => ({ properties: { p }, allOf: [open(piece)] }),
+  'the piece stands below a condition, as an alternative': (p, piece) => ({ properties: { p }, allOf: [{ controls: { active: './a === 1' }, oneOf: [open(piece)] }] }),
+  'a condition chooses the piece': (p, piece) => ({ properties: { p }, allOf: [chosen(piece)] }),
+  'the field is an alternative': (p, piece) => ({ oneOf: [open(p)], allOf: [chosen(piece)] }),
+  'the field stands behind a reference': (p, piece) => ({ properties: { p: { $ref: '#/$defs/own' } }, allOf: [chosen(piece)], $defs: { own: p } }),
+};
+
+describe.each(Object.entries(BESIDE))('the types a field offers with alternatives, when %s', (_, write) => {
+  it.each(OWN)('meet the others as one: %s', (__, field, piece, values) => {
+    for (const [given, shown] of values) {
+      const { properties, ...rest } = write(field, piece) as { properties?: Json };
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, b: number, ...properties }, ...rest } as AuthoredSchema,
+        defaultValue: { a: 1, b: 1, p: given } as never,
+      }) as FieldNode;
+      expect(root.find('/p')!.value, JSON.stringify(given)).toBe(shown);
+    }
+  });
+});
+
+it('lets the alternatives of an alternative restrict the declaration beside it', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties: { p: nullable }, oneOf: [open({ anyOf: [number] })] } as AuthoredSchema,
+    defaultValue: { p: null } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBeUndefined();
+  root.find('/p')!.setValue(4 as never);
+  expect(root.find('/p')!.value).toBe(4);
+});
+
+it.each([
+  ['a text', { oneOf: [text] }, container, 't'],
+  ['a number or a text', { anyOf: [number, text] }, container, 't'],
+  ['a number or a text', { anyOf: [number, text] }, container, 4],
+  ['a text in parts', { allOf: [{ oneOf: [text, none] }] }, { type: 'array', items: number }, 't'],
+])('takes the kind of the field from its own alternatives alone: %s', (_, field, piece, given) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number },
+      allOf: [chosen(piece)],
+      oneOf: [open(field)],
+    } as AuthoredSchema,
+    defaultValue: { a: 2, p: given } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBe(given);
+  expect(root.find('/p')!.strategy).toBe('terminal');
+  expect(() => root.find('/a')!.setValue(1 as never)).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+  expect(root.find('/p')!.value).toBeUndefined();
+  root.find('/a')!.setValue(2 as never);
+  expect(root.find('/p')!.value).toBe(given);
+});
+
+it('leaves a branch that refers back to its field out of the types it offers', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, p: { anyOf: [text, { $ref: '#/properties/p' }] } },
+      allOf: [chosen({ type: ['string', 'null'] })],
+    } as AuthoredSchema,
+    defaultValue: { a: 1, p: null } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBeUndefined();
+});

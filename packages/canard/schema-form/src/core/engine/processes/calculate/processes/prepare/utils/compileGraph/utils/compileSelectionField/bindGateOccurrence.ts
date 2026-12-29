@@ -5,13 +5,12 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import { GATE } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
 import {
   CONDITION_ANSWER_KEY,
   CONDITION_PROPERTY_KEY,
 } from '../../../../constants/gateCondition';
-import type { CompileUnit } from '../../../../types/compileUnit';
+import type { CompileUnit, DecidedGate, WayStep } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
 import { getAnswerGate } from '../bindTemplateRoot/getAnswerGate';
 import { bindConditionReads } from './bindConditionReads';
@@ -30,16 +29,16 @@ import { resolveGateHost } from './resolveGateHost';
  * @param field - The field the condition is stated for.
  * @param definition - The condition with its prerequisites.
  * @param context - The occurrence of the context in the root unit.
- * @returns The occurrence that decides it, or the refusal of a host or a read the template does not have.
+ * @returns What decides it, or the refusal of a host or a read the template does not have.
  */
 export function bindGateOccurrence(
   unit: CompileUnit,
   field: number,
   definition: GateInput,
   context: number,
-): number | string {
+): DecidedGate | string {
   if (CONDITION_ANSWER_KEY in definition.condition)
-    return getAnswerGate(unit, definition.condition.answer);
+    return { occurrence: getAnswerGate(unit, definition.condition.answer) };
   const host = resolveGateHost(unit.graph, field, definition.host.climbSteps);
   if (host < 0) return REFUSAL_DEPENDENCY;
   const registry = getGateRegistry(unit, host);
@@ -48,27 +47,30 @@ export function bindGateOccurrence(
   if (typeof at === 'string') return at;
   registry.set(name, at);
   const ways = unit.gateWays?.get(at);
-  if (!ways) return at;
+  if (!ways) return { occurrence: at };
   const known = ways.known.get(definition);
-  if (known !== undefined) return known;
-  const list: GateCoordinate[] = [];
+  if (known) return known;
+  const steps: WayStep[] = [];
   for (const required of definition.prerequisites) {
     const bound = bindGateOccurrence(unit, field, required, context);
     if (typeof bound === 'string') return bound;
-    list.push(makeGateCoordinate(bound, required));
+    const needed = makeGateCoordinate(bound.occurrence, required);
+    steps.push({ needed, way: bound.way });
   }
-  const way = JSON.stringify(list);
-  if (!waitsFor(unit, list, at)) {
-    ways.known.set(definition, at);
-    ways.lists.set(way, list);
-    return at;
+  const path = JSON.stringify(steps);
+  let occurrence: number | string = at;
+  if (waitsFor(unit, steps, at)) {
+    const apart = name + path;
+    occurrence = registry.get(apart) ?? addGate(unit, host, definition, context);
+    if (typeof occurrence === 'string') return occurrence;
+    registry.set(apart, occurrence);
   }
-  const apart = registry.get(name + way) ?? addGate(unit, host, definition, context);
-  if (typeof apart === 'string') return apart;
-  registry.set(name + way, apart);
-  ways.known.set(definition, apart);
-  unit.gateWays!.get(apart)!.lists.set(way, list);
-  return apart;
+  const { lists, names } = unit.gateWays!.get(occurrence)!;
+  const way = names.get(path) ?? lists.push(steps) - 1;
+  names.set(path, way);
+  const decided = { occurrence, way };
+  ways.known.set(definition, decided);
+  return decided;
 }
 
 /** Add the occurrence of a condition no declaration needed before, or refuse a read of it. */
@@ -100,7 +102,8 @@ function addGate(
     host,
     consumed,
     known: new Map(),
-    lists: new Map(),
+    lists: [],
+    names: new Map(),
   });
   return at;
 }

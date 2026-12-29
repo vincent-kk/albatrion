@@ -43,6 +43,7 @@ import { getTemplateKey } from './utils/references/getTemplateKey';
 import { isRecurring } from './utils/references/isRecurring';
 import { layOutTemplates } from './utils/layOutTemplates';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
+import { recordAlternatives } from './utils/declarations/recordAlternatives';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
 
 /** Static construction has no active gated declaration IDs. */
@@ -73,6 +74,7 @@ export const buildNodes = (
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
     const firstId = context.declarationId;
+    const firstIndex = declarations.length;
     collectDeclarations(
       context,
       inputs[index],
@@ -81,6 +83,9 @@ export const buildNodes = (
       undefined,
       declarations,
     );
+    // A shape on its own has no alternatives.
+    if (declarations.length - firstIndex > 1)
+      recordAlternatives(context, declarations.slice(firstIndex));
     if (inputs.length > 1)
       noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
   }

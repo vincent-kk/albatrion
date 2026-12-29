@@ -137,3 +137,49 @@ describe.each(Object.entries(PLACES))('conditions that meet each other %s', (_, 
     }
   });
 });
+
+describe.each(Object.entries(PLACES))('a condition in a fragment that is closed %s', (_, [declare, hold, at]) => {
+  /** The definition stands outside of the fragment too, so its own condition is decided while the fragment is closed. */
+  it.each<[name: string, p: Json]>([
+    ['a definition', { ...D, allOf: [X] }],
+    ['a piece of its own', { ...D, allOf: [{ controls: { active: '(../b === 1 ? { v: 1 } : undefined).v === 1' }, default: 5 }] }],
+    ['a definition two steps below', { ...D, allOf: [{ ...D, allOf: [X] }] }],
+  ])('is not asked where %s stands below a definition that applies', (__, inside) => {
+    const defined = {
+      D: { ...number, controls: { active: '../a === 1' } },
+      X: { ...number, default: 5, controls: { active: '(../b === 1 ? { v: 1 } : undefined).v === 1' } },
+    };
+    const p = { ...number, allOf: [D] };
+    const schema = declare(object({ a: number, b: number, p }, { allOf: [fragment('./b === 1', { ...number, allOf: [inside] })] }));
+    for (const [a, b] of [[1, 1], [1, 2], [2, 1], [2, 2]]) {
+      const [root, twin] = [{ ...schema, $defs: { ...(schema.$defs as Json), ...defined } }, copyDefinitions(schema, defined)].map(
+        (form) => nodeFromJSONSchema({ jsonSchema: form as AuthoredSchema, defaultValue: hold({ a, b }) as never }) as FieldNode,
+      );
+      expect(root.value, `a ${a}, b ${b}`).toEqual(twin.value);
+      for (const next of [{ b: 2 }, { a: 1 }, { b: 1 }, { a: 2 }, { b: 2 }, { a: 1 }]) {
+        for (const each of [root, twin])
+          (at ? each.find(at)! : each).setValue(next as never, SetValueOption.Merge);
+        expect(root.value, `a ${a}, b ${b}, then ${JSON.stringify(next)}`).toEqual(twin.value);
+      }
+    }
+  });
+});
+
+it('keeps what a hidden object was loaded with where its definition is a piece of another field', () => {
+  const inner = (more: Json) => object({ x: object({ x: number, y: number }) }, more);
+  const defined = { D: inner({ controls: { active: '../b === 1' } }) };
+  // The piece stands first, so that the objects below the definition are compiled for it.
+  const uses = { p: { type: 'object', allOf: [{ allOf: [D] }] }, q: D };
+  for (const names of [['p', 'q'], ['q', 'p']] as const) {
+    const schema = object({ b: number, ...Object.fromEntries(names.map((name) => [name, uses[name]])) });
+    for (const form of [{ ...schema, $defs: defined }, copyDefinitions(schema, defined)]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: form as AuthoredSchema,
+        defaultValue: { b: 2, q: { x: { x: 7, y: 8 } } } as never,
+      }) as FieldNode;
+      expect(root.value).toEqual({ b: 2 });
+      root.find('/b')!.setValue(1 as never);
+      expect(root.value, JSON.stringify(form)).toEqual({ b: 1, q: { x: { x: 7, y: 8 } } });
+    }
+  }
+});

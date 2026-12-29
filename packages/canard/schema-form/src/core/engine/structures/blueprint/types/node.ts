@@ -100,6 +100,11 @@ export interface PropertyDeclaration {
   readonly schema: BlueprintSchema;
   /** Types supplied by this declaration alone, absent for settings-only contributions. */
   readonly ownTypes?: readonly SchemaTypeName[];
+  /**
+   * Types that the alternatives of a shape offer together, on a shape that states no `type`. A piece that a condition chooses
+   * inside the shape and that states one carries the same list, because it decides for the shape while it applies.
+   */
+  readonly alternatives?: readonly SchemaTypeName[];
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */

@@ -15,8 +15,8 @@ import type { SolvedKinds } from '../../../types/fieldKinds';
 /**
  * Intersect authored kinds, retaining initial literal evidence. A structure supplies
  * fallback kinds only when no declaration states a type.
- * @param facets - Facet contributions in total order.
- * @param staticKinds - The shape's kinds, used when no facet states kinds.
+ * @param facets - The contributions whose types count, the one that decides the node first.
+ * @param staticKinds - The shape's kinds, used when none of them states kinds.
  * @returns The kinds and the conflicting contribution, if any.
  */
 export function solveKinds(

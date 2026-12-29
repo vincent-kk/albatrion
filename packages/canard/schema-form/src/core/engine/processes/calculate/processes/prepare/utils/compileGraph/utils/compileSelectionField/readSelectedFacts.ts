@@ -8,12 +8,12 @@ import type { ContributionInput } from '../../../../../../structures/contract/ty
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { SelectedFacts, SelectionContribution, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { isFixedConjunction } from './isFixedConjunction';
+import { solveSelectedKinds } from './solveSelectedKinds';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
 import { readSupplierFacts } from '../readSupplierFacts';
 import { selectFacets } from '../selectFacets';
-import { solveKinds } from '../solveKinds';
 import { readActiveBranches } from '../../../../../../structures/state/utils/selections/readActiveBranches';
 import { readSelectedRules } from '../../../../../../structures/state/utils/selections/readSelectedRules';
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
@@ -38,14 +38,13 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
       : Object.freeze(selected.map(({ input }) => input));
   const facets = selectFacets(selections);
   const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
-  const typed = facets.find((facet) => facet.kinds !== undefined);
   // Declared in branches of a discriminator alone, none of which applies: nothing restricts the value.
   const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   const isUnrestricted = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const staticKinds = isUnrestricted ? readAddressKinds(plan.candidates) : plan.kinds;
-  const { kinds, conflict } = solveKinds(facets, staticKinds);
+  const { kinds, conflict, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds);
   const type = readSelectedType(
-    isFixedConjunction(plan.candidates) ? kinds : typed?.kinds?.names ?? staticKinds,
+    isFixedConjunction(plan.candidates) ? kinds : nodeKinds,
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
   const edge = leading ?? plan.candidates[0];

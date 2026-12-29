@@ -38,10 +38,26 @@ export interface GateWays {
   readonly host: number;
   /** What its rule reads; gains what it waits for. */
   readonly consumed: number[];
-  /** The bound forms of the condition met so far, with the occurrence that decides each. */
-  readonly known: Map<GateInput, number>;
-  /** The conditions that lead to it on each way, by what they are. */
-  readonly lists: Map<string, readonly GateCoordinate[]>;
+  /** The bound forms of the condition met so far, with what decides each. */
+  readonly known: Map<GateInput, DecidedGate>;
+  /** The nearest conditions on each way. */
+  readonly lists: (readonly WayStep[])[];
+  /** The position of each way in `lists`, by its conditions and the ways that lead to those. */
+  readonly names: Map<string, number>;
+}
+
+/** A condition as one declaration states it, bound. */
+export interface DecidedGate {
+  /** The occurrence that decides it. */
+  readonly occurrence: number;
+  /** Which of the ways to it (`GateWays.lists`) the declaration takes; absent for an answer of the place, which has one. */
+  readonly way?: number;
+}
+
+/** A condition on the way to another one. */
+export interface WayStep extends Pick<DecidedGate, 'way'> {
+  /** The decision the way needs. */
+  readonly needed: GateCoordinate;
 }
 
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */

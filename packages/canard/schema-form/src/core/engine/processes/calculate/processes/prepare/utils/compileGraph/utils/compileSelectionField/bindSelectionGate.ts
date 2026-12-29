@@ -21,5 +21,5 @@ export function bindSelectionGate(
   const bound = bindGateOccurrence(unit, field, definition, context);
   return typeof bound === 'string'
     ? bound
-    : makeGateCoordinate(bound, definition);
+    : makeGateCoordinate(bound.occurrence, definition);
 }

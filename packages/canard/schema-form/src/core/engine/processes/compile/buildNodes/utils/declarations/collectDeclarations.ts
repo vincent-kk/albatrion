@@ -10,14 +10,12 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
-  SCHEMA_KEYWORD_ALL_OF,
-  SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_ELSE,
-  SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_THEN,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
+import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
 import type {
   BlueprintGate,
   PropertyDeclaration,
@@ -41,15 +39,6 @@ import { createFragmentInput } from './collectDeclarations/createFragmentInput';
 
 /** Annotates the lazily created maps by declaration id; an argument-less `new Map()` would be `Map<any, any>`. */
 type DeclarationIds = Map<number, number>;
-
-/** Keyword ranks form the authored total order, independent of object insertion order. */
-const FRAGMENT_KEYWORDS = [
-  [SCHEMA_KEYWORD_ALL_OF, 1],
-  [SCHEMA_KEYWORD_THEN, 2],
-  [SCHEMA_KEYWORD_ELSE, 2],
-  [SCHEMA_KEYWORD_ONE_OF, 3],
-  [SCHEMA_KEYWORD_ANY_OF, 4],
-] as const;
 
 /**
  * Expand one slot's fragments in keyword order without expanding child nodes.
