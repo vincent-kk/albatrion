@@ -26,11 +26,18 @@ export function orderApplied(
 ): AppliedContributions {
   const authored = applied
     .slice()
-    .sort(
-      (left, right) =>
-        readRelation(standings[left], standings[right], pairs, holds)
-          .authoredOrder || left - right,
-    );
+    .sort((left, right) => {
+      const [one, other] = [standings[left], standings[right]];
+      const { authoredOrder, besideOrder, referenceOrder } = readRelation(
+        one,
+        other,
+        pairs,
+        holds,
+      );
+      // A target comes after its reference. Below one root declaration the list has them as they were collected.
+      const isTargetLater = one.root === other.root ? 0 : 0 - referenceOrder;
+      return authoredOrder || besideOrder || isTargetLater || left - right;
+    });
   const settings = applied
     .slice()
     .sort((left, right) =>

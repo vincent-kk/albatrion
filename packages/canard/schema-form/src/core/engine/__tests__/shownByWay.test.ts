@@ -80,20 +80,20 @@ describe('what a field shows of a definition that several ways bring', () => {
     ['anyOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
     ['then', 'object', { title: 'use' }, { title: 'target' }],
   ])(
-    'is the `%s` of the reference until a later way opens, stated beside it or in a piece',
+    'is the `%s` of a piece beside the reference until a later way opens, and that of the target where both state it at one place',
     (key, type, use, target) => {
       const field = (value: unknown) => ({
         properties: { f: { type, ...(key === 'then' && { if: {} }), [key]: value } },
       });
       const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
       const D = { $ref: '#/$defs/D' };
-      const show = (put: (each: object) => object) => {
+      const show = (put: (each: object) => object, own = put(field(use)), given = put(field(target))) => {
         const root = openForm(
           {
             type: 'object',
-            properties: { a: { type: 'number' }, ...list({ ...D, ...put(field(use)) }).properties },
+            properties: { a: { type: 'number' }, ...list({ ...D, ...own }).properties },
             allOf: [{ controls: { active: '/a === 1' }, ...list(D) }],
-            $defs: { D: { type: 'object', ...put(field(target)) } },
+            $defs: { D: { type: 'object', ...given }, F: field(target).properties.f },
           },
           { a: 0, p: [{ f: type === 'array' ? [] : {} }] },
         );
@@ -102,8 +102,12 @@ describe('what a field shows of a definition that several ways bring', () => {
           return (root.find('/p/0/f')!.jsonSchema as Record<string, unknown>)[key];
         });
       };
-      expect(show((each) => each)).toEqual([use, target, use]);
-      expect(show((each) => ({ allOf: [each] }))).toEqual([use, target, use]);
+      const inPiece = (each: object) => ({ allOf: [each] });
+      expect(show(inPiece)).toEqual([use, target, use]);
+      expect(show((each) => each)).toEqual([target, target, target]);
+      const F = { $ref: '#/$defs/F' };
+      const beside = { properties: { f: { ...F, ...field(use).properties.f } } };
+      expect(show(inPiece, beside, { properties: { f: F } })).toEqual([target, target, target]);
     },
   );
 

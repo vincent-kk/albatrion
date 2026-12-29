@@ -1,7 +1,10 @@
 import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import { compareAlignedRanks } from '../../../../../../foundations/utils/ranks/compareAlignedRanks';
-import type { Standing } from '../../../../../../foundations/utils/ranks/standing';
-import type { Relation } from '../../types/relation';
+import type { Relation, RootStanding } from '../../types/relation';
+import { readBesideOrder } from './relateBelow/readBesideOrder';
+
+/** Where a declaration stands below the one it extends, and its position in the list of the template. */
+type StandingBelow = Omit<RootStanding, 'root'>;
 
 /**
  * Relate two declarations by the ones they extend, and where those stand beside each other by what lies below them.
@@ -11,19 +14,22 @@ import type { Relation } from '../../types/relation';
  */
 export function relateBelow(
   above: Relation,
-  one: Standing,
-  other: Standing,
+  one: StandingBelow,
+  other: StandingBelow,
 ): Relation {
   const settingOrder =
     above.settingOrder || Math.sign(compareAlignedRanks(one.rank, other.rank));
+  const authoredOrder =
+    above.authoredOrder || Math.sign(compareNumberLists(one.rank, other.rank));
   return {
-    authoredOrder:
-      above.authoredOrder ||
-      Math.sign(compareNumberLists(one.rank, other.rank)),
+    authoredOrder,
     settingOrder,
     referenceOrder: settingOrder
       ? 0
       : above.referenceOrder ||
         Math.sign(compareNumberLists(other.depths, one.depths)),
+    besideOrder: authoredOrder
+      ? 0
+      : above.besideOrder || readBesideOrder(above, one, other),
   };
 }

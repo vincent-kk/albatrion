@@ -6,12 +6,17 @@ import { relateBelow } from '../relateBelow';
 import { reverseRelation } from '../reverseRelation';
 
 /** Where a declaration stands below the one it extends, by rank and by the references followed at each level. */
-const stand = (rank: number[], depths: number[]) => ({ rank, depths });
+const stand = (rank: number[], depths: number[], position = 0) => ({
+  rank,
+  depths,
+  position,
+});
 const relation = (
   authoredOrder: number,
   settingOrder: number,
   referenceOrder = 0,
-) => ({ authoredOrder, settingOrder, referenceOrder });
+  besideOrder = 0,
+) => ({ authoredOrder, settingOrder, referenceOrder, besideOrder });
 const before = relation(-1, -1);
 const beside = relation(0, 0);
 /** A reference and its target: the reference gives the settings. */
@@ -33,11 +38,32 @@ it.each([
     before,
   ],
   [
-    'by the references to the outer level before those to the inner one',
+    'by the references to the outer level before those to the inner one, and by the list for the authored order',
     beside,
-    stand([0, 0], [1, 0]),
+    stand([0, 0], [1, 0], 1),
+    stand([0, 0], [0, 1], 0),
+    relation(0, 0, -1, 1),
+  ],
+  [
+    'as a reference and its target below them, whose pieces are still to tell',
+    beside,
+    stand([0, 0], [0, 0]),
     stand([0, 0], [0, 1]),
-    relation(0, 0, -1),
+    nearer,
+  ],
+  [
+    'with a field of the target behind the one beside the reference',
+    nearer,
+    stand([0, 0], [0, 0]),
+    stand([0, 0], [0, 0]),
+    relation(0, 0, 1, -1),
+  ],
+  [
+    'with a piece beside the reference behind the one of the target',
+    nearer,
+    stand([1, 0], [0]),
+    stand([1, 0], [0]),
+    relation(0, 0, 1, 1),
   ],
   [
     'by name in the authored order alone, when both write the property at another place',
