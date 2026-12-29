@@ -47,7 +47,13 @@ export const RESERVED_SCHEMA_KEYS = {
       derive: 2,
     },
     fields: { shallow: 'array', child: false },
-    inject: { shallow: 'function', child: false, derive: 3, writeRank: 2 },
+    inject: {
+      shallow: 'function',
+      child: false,
+      piece: true,
+      derive: 3,
+      writeRank: 2,
+    },
     discriminator: { shallow: 'string', child: false },
     watch: { shallow: 'string | string[]', child: false, hint: 0 },
   },
@@ -91,10 +97,16 @@ export type ReservedShallowType = {
 export const RESERVED_CONTROL_KEYS = getObjectKeys(
   RESERVED_SCHEMA_KEYS.controls,
 );
-/** Child/fragment controls share one scope flag in the canonical declaration. */
+/** The keys an entry of `controls.fields` may give its children. */
 export const CHILD_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(
   (key): key is RoleKeys<ControlRules, 'child'> =>
     RESERVED_SCHEMA_KEYS.controls[key].child,
+);
+/** The keys a fragment may state. They belong to the field that holds it. */
+export const PIECE_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(
+  (key) =>
+    RESERVED_SCHEMA_KEYS.controls[key].child ||
+    'piece' in RESERVED_SCHEMA_KEYS.controls[key],
 );
 /** Preserve authored expression compilation order independently of object property order. */
 export const EXPRESSION_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(

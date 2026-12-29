@@ -22,22 +22,19 @@ import { isControlFieldsEntry } from './validateControlGroups/isControlFieldsEnt
  * @param context - Error collector and authored root
  * @param schema - Schema whose controls belong to this position
  * @param schemaPath - Original diagnostic location
- * @param fragment - Whether this fragment or fields entry uses the restricted key list
+ * @param allowed - The keys this position may state
  * @returns Nothing; malformed extension declarations throw a schema error
  */
 export const validateControlGroups = (
   context: AnalysisContext,
   schema: BlueprintSchema,
   schemaPath: string,
-  fragment: boolean,
+  allowed: readonly string[],
 ): void => {
   const record = readSchemaObject(schema);
   const controls = record.controls;
   if (controls !== undefined) {
     const group = SCHEMA_GROUP.controls;
-    const allowed: readonly string[] = fragment
-      ? CHILD_CONTROL_KEYS
-      : RESERVED_CONTROL_KEYS;
     if (!controls || typeof controls !== 'object' || isArray(controls))
       throwBlueprintError(
         FormErrorCode.InvalidControlShape,
@@ -82,7 +79,12 @@ export const validateControlGroups = (
           context.options,
         );
       }
-      validateControlGroups(context, { controls: entry.controls }, path, true);
+      validateControlGroups(
+        context,
+        { controls: entry.controls },
+        path,
+        CHILD_CONTROL_KEYS,
+      );
     }
   }
 };

@@ -1,6 +1,10 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
+import {
+  PIECE_CONTROL_KEYS,
+  RESERVED_CONTROL_KEYS,
+} from '@/schema-form/constants/reservedSchemaKeys';
 import { createPieceCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createPieceCounter';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
@@ -79,7 +83,7 @@ export const collectDeclarations = (
     context,
     input.schema,
     input.schemaPath,
-    input.isFragment ?? false,
+    input.isFragment ? PIECE_CONTROL_KEYS : RESERVED_CONTROL_KEYS,
   );
   validateSchemaOptions(context, schema.options, input.schemaPath);
   validatePresentation(context, schema.presentation, input.schemaPath);
