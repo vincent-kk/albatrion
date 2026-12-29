@@ -179,6 +179,20 @@ describe('what a parent shows is put together when somebody reads it', () => {
     expect(root.jsonSchema).toBe(before);
   });
 
+  it('and no `properties` where the field takes no object', () => {
+    const properties = { x: number };
+    const root = open({
+      properties: {
+        piece: { properties, allOf: [number] },
+        beside: { type: 'number', properties },
+        implied: { properties },
+      },
+    });
+    expect(root.find('/piece')!.jsonSchema).not.toHaveProperty('properties');
+    expect(root.find('/beside')!.jsonSchema).not.toHaveProperty('properties');
+    expect(root.find('/implied')!.jsonSchema).toHaveProperty('properties.x', number);
+  });
+
   it('as the object from before once the settings of the parent come back', () => {
     const root = open(
       {

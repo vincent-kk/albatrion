@@ -1,7 +1,10 @@
+import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
+
 import { mergeSelectedSchema, retypeSchema } from '../../../../../compile';
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import { omitProperties } from './omitProperties';
 
 /**
  * State the settings that the declarations of a field give it: when the selection is the anchor edge's own contribution list and that
@@ -15,7 +18,11 @@ export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const constant = site.selections === site.edge.contributions ? schema : undefined;
   const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings));
   const conflict = site.conflict?.authored.declaration.id;
-  const effective = retypeSchema(selected, site.kinds);
+  const retyped = retypeSchema(selected, site.kinds);
+  // Fields belong to an object: another kind that writes `properties` beside its type never has one.
+  const takesNoObject =
+    site.kinds.length > 0 && !site.kinds.includes(SCHEMA_TYPE_OBJECT);
+  const effective = takesNoObject ? omitProperties(retyped) : retyped;
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;
   return Object.freeze({
     schema: effective.schema,
