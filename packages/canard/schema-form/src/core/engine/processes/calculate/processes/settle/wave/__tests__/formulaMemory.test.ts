@@ -184,6 +184,69 @@ it.each<[title: string, F: object, first: object, rest: object]>([
   },
 );
 
+/**
+ * The first row has `v` 1 unless the last column says otherwise, and the second, whose `v` is 2, moves to its place. So
+ * `/rows/0/v` goes from 1 to 2 and `../v` stays 2.
+ */
+it.each<
+  [title: string, first: string[], rest: string[], f: number, v?: number]
+>([
+  [
+    'keeps the value where the only path left says the same',
+    ['../v'],
+    ['../v', '/rows/0/v'],
+    23,
+  ],
+  [
+    'runs where the only path left says another value',
+    ['/rows/0/v'],
+    ['../v', '/rows/0/v'],
+    4,
+  ],
+  ['runs in the other order too', ['/rows/0/v'], ['/rows/0/v', '../v'], 4],
+  [
+    'finds a path that is written alike first',
+    ['../v', '/rows/0/v'],
+    ['/rows/0/v', '../v'],
+    4,
+  ],
+  [
+    'runs where two paths lead to one address and said two things',
+    ['../../0/v'],
+    ['../v', '/rows/0/v'],
+    4,
+  ],
+  [
+    'keeps the value where they said one thing',
+    ['../../0/v'],
+    ['../v', '/rows/0/v'],
+    23,
+    2,
+  ],
+  ['hears a new path from its present value', ['/s'], ['../v'], 23],
+])('a list stated for each place %s', (_, first, rest, f, v = 1) => {
+  const place = (watch: string[]) =>
+    object({ v: number, f: shared({ watch }) });
+  const { root, remove } = open(
+    {
+      properties: {
+        s: number,
+        rows: list(place(rest), { prefixItems: [place(first)] }),
+      },
+      $defs: { F: formula('/s + 1') },
+    },
+    {
+      s: 3,
+      rows: [
+        { v, f: 15 },
+        { v: 2, f: 23 },
+      ],
+    },
+  );
+  remove('/rows', 0);
+  expect(root.outputValue).toEqual({ s: 3, rows: [{ v: 2, f }] });
+});
+
 describe('a formula that threw', () => {
   const F = { ...text, controls: { derived: '(/s).trim()' } };
   const nullable = { type: ['string', 'null'] };

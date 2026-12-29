@@ -35,6 +35,17 @@ const PATHS = [
   '/rows/1/v',
   '/rows/2/none',
 ];
+/** Each path alone, and twice around another one. */
+const LISTS = PATHS.flatMap((path) => [[path], [path, '/a', path]]);
+/** Every two paths, in both orders. */
+const PAIRS = PATHS.flatMap((one) => PATHS.map((other) => [one, other]));
+/** Both places state the list beside the reference to the field, so each has a list of its own that says the same. */
+const STATED = 'the list stated at each place';
+const stateAtEachPlace = (watch: string[]) => {
+  const state = () =>
+    object({ v: number, f: { ...f, controls: { watch: [...watch] } } });
+  return { prefixItems: [state()], items: state() };
+};
 const DERIVED = ['/s + 1', '../v + 1', '/s + ../../../s', '/rows/1/v + 1'];
 const HISTORIES: Record<string, readonly Input[]> = {
   removal: [{ remove: ['/rows', 0] }, { merge: { a: 5 } }],
@@ -81,29 +92,34 @@ const read = (
 
 describe.each(Object.keys(HISTORIES))('after a %s', (history) => {
   const inputs = HISTORIES[history];
-  it.each([...Object.keys(TEMPLATES), 'a second list of the rows'])(
+  it.each([...Object.keys(TEMPLATES), STATED, 'a second list of the rows'])(
     'a formula with a watch list settles alike beside %s',
     (template) => {
       const others =
-        template in TEMPLATES ? {} : { o: list({ $ref: '#/$defs/R' }) };
+        template in TEMPLATES || template === STATED
+          ? {}
+          : { o: list({ $ref: '#/$defs/R' }) };
+      const placesOf = (watch: string[]) =>
+        template === STATED ? stateAtEachPlace(watch) : TEMPLATES[template];
       for (const derived of DERIVED)
-        for (const path of PATHS)
-          for (const watch of [[path], [path, '/a', path]])
-            expect({
-              derived,
+        for (const watch of derived === DERIVED[0]
+          ? [...LISTS, ...PAIRS]
+          : LISTS)
+          expect({
+            derived,
+            watch,
+            outputs: read(
+              placesOf(watch) ?? {},
               watch,
-              outputs: read(
-                TEMPLATES[template] ?? {},
-                watch,
-                derived,
-                inputs,
-                others,
-              ),
-            }).toEqual({
               derived,
-              watch,
-              outputs: read({}, watch, derived, inputs),
-            });
+              inputs,
+              others,
+            ),
+          }).toEqual({
+            derived,
+            watch,
+            outputs: read({}, watch, derived, inputs),
+          });
     },
   );
 });
