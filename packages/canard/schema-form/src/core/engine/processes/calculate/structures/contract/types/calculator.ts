@@ -44,6 +44,11 @@ export interface SchemaSite {
   readonly typedEdge?: EdgeInput;
   /** Every selected contribution, in total order (objects of `GraphInput`). The same selection gives the same array. */
   readonly selections: readonly ContributionInput[];
+  /**
+   * The same contributions in the order in which their settings replace each other, where the place of a template tells it.
+   * Without it the references beside which they stand do.
+   */
+  readonly settings?: readonly ContributionInput[];
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */
@@ -332,6 +337,14 @@ export interface Calculator {
    * @returns The stored value
    */
   readStored(ref: OccurrenceRef, emptyItem: unknown): unknown;
+  /**
+   * Read which declarations apply at a lifetime whose template several ways lead to or several places share, as this place
+   * brings them. `Reading.selections` names one way for all of them there.
+   * @param ref - A lifetime
+   * @returns The authored identities by every way that is open; undefined where `Reading.selections` tells them or the
+   * lifetime is not live
+   */
+  readPlacedDeclarationIds(ref: OccurrenceRef): readonly number[] | undefined;
   /**
    * Store an interaction patch.
    * @param ref - A lifetime

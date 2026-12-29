@@ -1,11 +1,9 @@
-import { compareSettings } from '../../../../../../../../structures/graph/utils/relations/compareSettings';
-import { listRelations } from '../../../../../../../../structures/graph/utils/relations/listRelations';
-import { relateBelow } from '../../../../../../../../structures/graph/utils/relations/relateBelow';
 import type {
   OrderQuestion,
   RootSite,
   RootWay,
 } from '../../../../../../types/templatePlace';
+import { comesBehind } from './comesBehind';
 
 /**
  * Tell whether a declaration never stands at a way while some conditions hold, because another way of it is open then too and
@@ -17,19 +15,13 @@ import type {
  */
 export const isPassed = (
   { ways, standsFirst }: RootSite,
-  { standing }: RootWay,
+  at: RootWay,
   open: ReadonlySet<string>,
   above: readonly OrderQuestion[],
 ): boolean =>
-  ways.some(({ standing: other, conditionNames }) => {
-    if (other === standing) return false;
-    if (!conditionNames.every((name) => open.has(name))) return false;
-    return listRelations(above, other.root, standing.root).every(
-      ({ relation }) => {
-        const order =
-          compareSettings(relateBelow(relation, other, standing)) ||
-          other.position - standing.position;
-        return standsFirst ? order < 0 : order > 0;
-      },
-    );
-  });
+  ways.some(
+    (way) =>
+      way !== at &&
+      way.conditionNames.every((name) => open.has(name)) &&
+      (standsFirst ? comesBehind(at, way, above) : comesBehind(way, at, above)),
+  );

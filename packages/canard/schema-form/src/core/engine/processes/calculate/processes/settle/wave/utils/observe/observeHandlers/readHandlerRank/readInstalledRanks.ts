@@ -1,5 +1,5 @@
 import type { BoundRanks } from '../../../../../../../../../foundations/utils/ranks/boundRanks';
-import { rebaseRank } from '../../../../../../../../../foundations/utils/ranks/rebaseRank';
+import { rebaseRankAt } from '../../../../../../../../../foundations/utils/ranks/rebaseRankAt';
 import type { PlacedRanks } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { InstanceMap } from '../../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../../structures/state/types/state';
@@ -27,8 +27,8 @@ export function readInstalledRanks(state: State, map: InstanceMap): BoundRanks {
     known.ways.every((way, index) => way === ways[index])
   )
     return known.ranks;
-  const place = ways.map(({ rank }) =>
-    around ? rebaseRank(rank, around) : rank,
+  const place = ways.map(({ rank, placedRoot }) =>
+    around ? rebaseRankAt(rank, placedRoot, around) : rank,
   );
   const ranks = { template: placed.template, place };
   state.installedRanks.set(map, { ways, around, ranks });

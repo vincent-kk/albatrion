@@ -1,3 +1,4 @@
+import { pickExtended } from '../../../../../../../../foundations/utils/ranks/pickExtended';
 import type { Standing } from '../../../../../../../../foundations/utils/ranks/standing';
 import type { RankPrefix } from '../../../../types/compileUnit';
 
@@ -22,16 +23,7 @@ export function findRoot(
     if (!prefix) break;
     roots = prefix.roots ?? roots;
   }
-  if (!roots) return -1;
-  if (roots.length === 1) return roots[0];
-  // A run holds the target of its reference, which one reference more leads to at the last level.
-  const followed = roots.filter((root) =>
-    standings[root].depths.every((hops, level, levels) =>
-      level === levels.length - 1 ? hops <= depths[level] : hops === depths[level],
-    ),
-  );
-  const readLast = (root: number) => standings[root].depths.at(-1) ?? 0;
-  return (followed.length ? followed : roots).reduce((one, other) =>
-    readLast(other) > readLast(one) ? other : one,
-  );
+  return roots
+    ? pickExtended(roots, (root) => standings[root].depths, depths)
+    : -1;
 }

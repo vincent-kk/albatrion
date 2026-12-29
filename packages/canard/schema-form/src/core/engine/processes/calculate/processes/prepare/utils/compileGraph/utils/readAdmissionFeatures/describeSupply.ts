@@ -1,5 +1,5 @@
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
-import { isAlternative } from '../isAlternative';
+import { isAlternative } from '../../../../../../structures/contract/utils/declarations/isAlternative';
 
 /**
  * Describe what a declaration supplies to the layout of its address: which one it is, whether it stands without a condition and

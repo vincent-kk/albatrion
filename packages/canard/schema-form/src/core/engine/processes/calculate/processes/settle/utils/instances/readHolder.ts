@@ -1,12 +1,12 @@
-import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
-import type { FieldFacts } from '../../../../../../structures/graph/types/compiledGraph';
-import type { Graph } from '../../../../../../structures/graph/types/graph';
-import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
-import { readCandidates } from '../../../../../../structures/graph/utils/ranks/readCandidates';
-import { readItemCandidates } from '../../../../../../structures/graph/utils/ranks/readItemCandidates';
-import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
-import type { State } from '../../../../../../structures/state/types/state';
-import { readInstanceHolder } from '../../../../utils/instances/readInstanceHolder';
+import type { EdgeInput } from '../../../../structures/contract/types/graphInput';
+import type { FieldFacts } from '../../../../structures/graph/types/compiledGraph';
+import type { Graph } from '../../../../structures/graph/types/graph';
+import type { TemplateUse } from '../../../../structures/graph/types/templateUse';
+import { readCandidates } from '../../../../structures/graph/utils/ranks/readCandidates';
+import { readItemCandidates } from '../../../../structures/graph/utils/ranks/readItemCandidates';
+import type { InstanceMap } from '../../../../structures/state/types/occurrenceTable';
+import type { State } from '../../../../structures/state/types/state';
+import { readInstanceHolder } from './readInstanceHolder';
 
 /** A place in the compiled form with the instance of its graph in the open one. */
 export interface HeldPlace extends TemplateUse {

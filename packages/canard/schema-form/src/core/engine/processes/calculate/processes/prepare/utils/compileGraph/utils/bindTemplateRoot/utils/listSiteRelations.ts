@@ -8,6 +8,7 @@ import type {
   RootSite,
   RootWay,
 } from '../../../../../types/templatePlace';
+import { comesBehind } from './listSiteRelations/comesBehind';
 import { excludesWay } from './listSiteRelations/excludesWay';
 import { isPassed } from './listSiteRelations/isPassed';
 
@@ -27,8 +28,8 @@ export function listSiteRelations(
 ): readonly Relation[] {
   if (left.ways[0].isBare || right.ways[0].isBare) return EMPTY_ARRAY;
   const found = new Map<string, Relation>();
-  for (const one of listStands(left))
-    for (const other of listStands(right)) {
+  for (const one of listStands(left, above))
+    for (const other of listStands(right, above)) {
       // Two that stand for one declaration never do so at the same way.
       if (one === other || excludesWay(one, other)) continue;
       const open = new Set([...one.conditionNames, ...other.conditionNames]);
@@ -43,6 +44,13 @@ export function listSiteRelations(
   return [...found.values()];
 }
 
-/** List the ways at which a declaration can stand. The last one is never the first of two. */
-const listStands = ({ ways, standsFirst }: RootSite): readonly RootWay[] =>
-  standsFirst ? ways.slice(0, -1) : ways;
+/** List the ways at which a declaration can stand. One behind all others is never the first of two. */
+const listStands = (
+  { ways, standsFirst }: RootSite,
+  above: readonly OrderQuestion[],
+): readonly RootWay[] =>
+  standsFirst
+    ? ways.filter((way) =>
+        ways.some((other) => other !== way && !comesBehind(way, other, above)),
+      )
+    : ways;

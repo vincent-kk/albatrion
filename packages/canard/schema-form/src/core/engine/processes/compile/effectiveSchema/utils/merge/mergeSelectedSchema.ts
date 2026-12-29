@@ -22,6 +22,8 @@ import { mergeEffectiveSchema } from './mergeEffectiveSchema';
  * @param isAtomic - The blueprint's renderer atomic-value predicate.
  * @param selected - The field's own selected declarations in total order, without controls other fields address to it.
  * @param isConstant - Whether every contribution applies without a runtime gate.
+ * @param settings - The same declarations in the order in which their settings replace each other, where the place of the
+ *   field tells it.
  * @returns The merge with the facts `retypeSchema` and the behavior row read.
  */
 export function mergeSelectedSchema(
@@ -29,13 +31,21 @@ export function mergeSelectedSchema(
   isAtomic: Blueprint['isAtomic'],
   selected: readonly PropertyDeclaration[],
   isConstant: boolean,
+  settings?: readonly PropertyDeclaration[],
 ): SelectedSchema {
   const facets = selectFacetDeclarations(selected);
   const typed = facets.find(decidesKind);
   // Even a gate compiled away as true is still a gate to the static merge.
   const useStatic = isConstant && selected.every(({ gates }) => gates.length === 0);
   return {
-    merged: mergeEffectiveSchema(node, [], { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic }, undefined, useStatic ? undefined : facets),
+    merged: mergeEffectiveSchema(
+      node,
+      [],
+      { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic },
+      undefined,
+      useStatic ? undefined : facets,
+      settings?.filter((declaration) => facets.includes(declaration)),
+    ),
     hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     // With no selected kind the row comes from the whole address, including ungated alternatives.
     writesNull: (typed ? facets : node.declarations).some(({ schema }) => writesNull(schema)),

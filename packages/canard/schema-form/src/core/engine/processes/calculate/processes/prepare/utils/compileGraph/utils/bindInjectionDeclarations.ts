@@ -9,11 +9,14 @@ import type { GraphInput } from '../../../../../structures/contract/types/graphI
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { pickSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
-import { climbRank } from '../../../../../structures/graph/utils/ranks/climbRank';
+import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
+import { climbStanding } from '../../../../../structures/graph/utils/ranks/climbStanding';
 import { type CompiledRankScope, bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
+import { findPlacedRoot } from './bindInjectionDeclarations/findPlacedRoot';
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
 import { markHidingLists } from './bindInjectionDeclarations/markHidingLists';
 import { readUse } from './bindInjectionDeclarations/readUse';
+import { findStanding } from './findStanding';
 import { selectFacets } from './selectFacets';
 
 /**
@@ -27,9 +30,10 @@ import { selectFacets } from './selectFacets';
 export function bindInjectionDeclarations(
   units: readonly CompileUnit[],
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
-  input: Pick<GraphInput, 'placeRank' | 'readRank' | 'orderHandlerNames'>,
+  input: Pick<GraphInput, 'placeStanding' | 'readRank' | 'orderHandlerNames'>,
 ): void {
   const root = units[0].graph;
+  const unitsByGraph = new Map(units.map((unit) => [unit.graph, unit]));
   const declarations = new Map<string, BudgetDeclaration>();
   /** The graphs with a handler that observes a whole object or list. */
   const observing = new Set<Graph>();
@@ -47,13 +51,17 @@ export function bindInjectionDeclarations(
       if (graph.kind[local] !== LEAF) observing.add(graph);
       scope ??= createScope(units, facts, input);
       const from = readUse(scope.uses, graph, local);
+      const unit = unitsByGraph.get(graph)!;
+      const parent = graph.parent[local];
       const rules = handlers.map(({ edge, input: contribution }) => {
         const callback = contribution.inject!;
         const { schemaPath } = callback;
         const declaration = declarations.get(schemaPath) ?? { schemaPath, kind: CONTROL_KEY.inject };
         declarations.set(schemaPath, declaration);
-        const rank = climbRank(scope!, from, edge, input.readRank(contribution));
-        return { contribution, rank, callback, declaration };
+        const { rank } = climbStanding(scope!, from, edge, readStanding(input, contribution));
+        const { root: extended } = findStanding(unit, { parent, edge }, contribution);
+        const placedRoot = findPlacedRoot(scope!.uses, graph, extended);
+        return { contribution, rank, placedRoot, callback, declaration };
       });
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
@@ -75,13 +83,13 @@ export function bindInjectionDeclarations(
 function createScope(
   units: readonly CompileUnit[],
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
-  { placeRank, readRank }: Pick<GraphInput, 'placeRank' | 'readRank'>,
+  { placeStanding, readRank }: Pick<GraphInput, 'placeStanding' | 'readRank'>,
 ): CompiledRankScope {
   const uses = listTemplateUses(units);
   return {
     facts,
     uses,
-    placeRank,
+    placeStanding,
     readRank,
     readUse: ({ graph, local }) => readUse(uses, graph, local),
   };

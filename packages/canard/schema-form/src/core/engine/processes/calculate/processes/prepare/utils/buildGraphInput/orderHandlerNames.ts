@@ -27,6 +27,7 @@ export function orderHandlerNames(
     return Object.keys(schema.properties).map((name, index) => ({
       name,
       owner,
+      index,
       references: owner.referencePriority?.referenceDepths ?? EMPTY_ARRAY,
       rank: [...own.order, 0, index],
     }));
@@ -38,10 +39,10 @@ export function orderHandlerNames(
       compareNumberLists(right.references, left.references),
   );
   const places = new Map<string, HandlerPlace[]>();
-  names.forEach(({ name, owner }, place) => {
+  names.forEach(({ name, owner, index }, place) => {
     const known = places.get(name);
-    if (known) known.push({ owner, place });
-    else places.set(name, [{ owner, place }]);
+    if (known) known.push({ owner, index, place });
+    else places.set(name, [{ owner, index, place }]);
   });
   return places;
 }

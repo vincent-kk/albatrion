@@ -11,7 +11,6 @@ import { compareAuthoredOrder } from './buildGraphInput/compareAuthoredOrder';
 import { buildEdge } from './buildGraphInput/buildEdge';
 import { buildLayout } from './buildGraphInput/buildLayout';
 import { orderHandlerNames } from './buildGraphInput/orderHandlerNames';
-import { placeRank } from './buildGraphInput/placeRank';
 import { placeStanding } from './buildGraphInput/placeStanding';
 import { readRank } from './buildGraphInput/readRank';
 
@@ -39,7 +38,6 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
     root: buildEdge(scope, root, [], (child) => buildLayout(scope, child)),
     compareContributions: compareAuthoredOrder,
     orderHandlerNames,
-    placeRank,
     placeStanding,
     readRank,
   });

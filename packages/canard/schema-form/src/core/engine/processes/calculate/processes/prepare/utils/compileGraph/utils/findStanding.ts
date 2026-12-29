@@ -9,7 +9,7 @@ import type { Standing } from '../../../../../../../foundations/utils/ranks/stan
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
 import { findRoot } from './findStanding/findRoot';
 import { indexRanks } from './findStanding/indexRanks';
-import { readStanding } from './readStanding';
+import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
 
 /** Where a declaration stands in a template. */
 interface DeclarationPlace {

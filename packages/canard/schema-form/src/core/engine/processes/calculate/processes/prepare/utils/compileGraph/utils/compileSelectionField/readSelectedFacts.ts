@@ -30,8 +30,9 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const cached = plan.facts.get(key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
-  // The place of a template can put the contributions in another order.
+  // The place of a template can put the contributions, or their settings, in another order.
   const selections =
+    !settings &&
     only?.contributions.length === selected.length &&
     selected.every(({ input }, index) => input === only.contributions[index])
       ? only.contributions
@@ -53,7 +54,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const edge = leading ?? plan.candidates[0];
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
-    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, kinds, hasTypeConflict: conflict !== undefined, conflict,
+    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept: conflict ? 0 : isUnrestricted ? readShownKinds(graph.kind[field], kinds) : foldKinds(kinds),
     emptyStart: readEmptyStart(sources),

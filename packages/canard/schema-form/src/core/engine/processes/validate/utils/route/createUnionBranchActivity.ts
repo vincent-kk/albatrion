@@ -62,14 +62,17 @@ export const createUnionBranchActivity = <Self extends FieldNodeRecord<Self>>(
         for (const child of current.children ?? [])
           if (preparation.conditional.has(child.blueprintNode))
             pending.push(child);
-        const ids =
+        const selected =
           current.__selectedDeclarationIds__ ??
           committed?.get(getCommittedDeclarationKey(current)) ??
           EMPTY_ARRAY;
+        const placed = runtime.readPlacedDeclarationIds?.(current);
+        // The fragments bound at the node are those of its template, the conditions around it those of its place.
+        const ids = placed ? [...selected, ...placed] : selected;
         visited.set(current, ids);
         const activity = hosts.get(current);
         if (activity) activity.ids = ids;
-        for (const id of ids) {
+        for (const id of placed ?? selected) {
           for (const binding of preparation.evidence.get(id) ?? EMPTY_ARRAY) {
             let owner: Self | null = current;
             for (let step = 0; owner && step < binding.distance; step++)

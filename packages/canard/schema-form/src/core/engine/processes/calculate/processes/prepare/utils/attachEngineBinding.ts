@@ -39,4 +39,8 @@ export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(
   runtime.settlementState = state;
   runtime.refuseSettlementCallbackWrite = (path) =>
     engine.refuseCallbackWrite(path);
+  runtime.readPlacedDeclarationIds = (node) => {
+    const ref = state.binding.refs.get(node);
+    return ref === undefined ? undefined : engine.readPlacedDeclarationIds(ref);
+  };
 }

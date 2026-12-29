@@ -1,4 +1,5 @@
 import type { BoundRanks } from './boundRanks';
+import { pickExtended } from './pickExtended';
 import type { Standing } from './standing';
 
 /**
@@ -12,22 +13,19 @@ export function rebaseStanding(
   { template, place, depths: followed }: BoundRanks,
 ): Standing {
   const { rank, depths } = standing;
-  const extendsRank = (index: number) =>
-    template[index].every((step, at) => step === rank[at]);
-  // The last level is the one of the input itself, where a declaration can be the target of it.
-  const extendsReferences = (index: number) =>
-    followed?.template[index].every(
-      (hops, at, levels) => at === levels.length - 1 || hops === depths[at],
-    ) === true;
-  let found = -1;
+  let tied: number[] = [];
   for (let index = 0; index < template.length; index++) {
-    const longer =
-      found < 0 ? 1 : template[index].length - template[found].length;
-    if (longer < 0 || !extendsRank(index)) continue;
-    if (longer || (!extendsReferences(found) && extendsReferences(index)))
-      found = index;
+    if (!template[index].every((step, at) => step === rank[at])) continue;
+    const longer = tied.length
+      ? template[index].length - template[tied[0]].length
+      : 1;
+    if (longer > 0) tied = [index];
+    else if (longer === 0) tied.push(index);
   }
-  if (found < 0) return standing;
+  if (!tied.length) return standing;
+  const found = followed
+    ? pickExtended(tied, (index) => followed.template[index], depths)
+    : tied[0];
   const below = rank.slice(template[found].length);
   const around = followed?.place[found] ?? [];
   if (!around.length) return { rank: [...place[found], ...below], depths };

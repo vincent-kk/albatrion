@@ -1,8 +1,10 @@
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { GraphInput } from '../../../../../../structures/contract/types/graphInput';
 import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
-import { type RankScope, climbRank } from '../../../../../../structures/graph/utils/ranks/climbRank';
+import { readStanding } from '../../../../../../structures/contract/utils/declarations/readStanding';
+import { type RankScope, climbStanding } from '../../../../../../structures/graph/utils/ranks/climbStanding';
 import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
+import { findPlacedRoot } from './findPlacedRoot';
 import type { PlacedUse } from './listTemplateUses';
 
 /** What the ranks of a compiled form are followed with. */
@@ -31,18 +33,18 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
   const { graph, local, position, place } = use;
   const { candidates, chosenWays, sites, template } = place;
   const { conditions, pairs } = chosenWays!;
-  const { readRank } = scope;
   const ways = sites.map((site, index) =>
     site.ways.map((way, at) => ({
       standing: way.standing,
       ...(site.standsFirst && { standsFirst: true as const }),
       conditions: conditions[index][at] ?? [],
-      rank: climbRank(
+      placedRoot: findPlacedRoot(scope.uses, graph, way.standing.root),
+      rank: climbStanding(
         scope,
         { graph, local, position },
         candidates[way.candidate],
-        readRank(way.contributions[0]),
-      ),
+        readStanding(scope, way.contributions[0]),
+      ).rank,
     })),
   );
   storeAtPlace((graph.placedRanks ??= new Map()), local, position, {

@@ -4,7 +4,9 @@ import type { ContributionInput } from './contributionInput';
 export interface HandlerPlace {
   /** The object's own declaration whose `properties` name the child. It counts only while it applies. */
   readonly owner: ContributionInput;
-  /** A number that no other name of the object shares. */
+  /** The position of the name in those `properties`. */
+  readonly index: number;
+  /** A number that no other name of the object shares, by the order the declarations have where the object was compiled. */
   readonly place: number;
 }
 

@@ -72,6 +72,36 @@ describe('a setting beside a reference, while another way brings the target agai
     },
   );
 
+  // The table holds the forms as `own-pieces/default/item`.
+  it.each([
+    { order: 'before', a: 1, b: 0, expected: 5 },
+    { order: 'before', a: 0, b: 1, expected: 2 },
+    { order: 'behind', a: 1, b: 0, expected: 5 },
+    { order: 'behind', a: 0, b: 1, expected: 2 },
+  ])(
+    'in a piece of the property applies with its own reference alone: $order the other way, a = $a, b = $b',
+    ({ order, a, b, expected }) => {
+      const pieced = {
+        ...target,
+        properties: {
+          m: { type: 'array', items: { ...number, allOf: [{ default: 5 }] } },
+        },
+      };
+      const ways = [when('../a === 1', pieced), when('../b === 1', target)];
+      const root = open(
+        {
+          properties: {
+            a: number,
+            b: number,
+            p: { ...nullable, allOf: order === 'before' ? ways : ways.reverse() },
+          },
+        },
+        { a, b },
+      );
+      expect(readDefault(root)).toBe(expected);
+    },
+  );
+
   it('wins over a target that another branch of the tag brings', () => {
     const root = open(
       {

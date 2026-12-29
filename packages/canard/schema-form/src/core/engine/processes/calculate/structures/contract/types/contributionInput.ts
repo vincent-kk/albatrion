@@ -16,6 +16,10 @@ export interface ContributionInput {
   readonly schemaPath: string;
   /** Single-valued setting precedence when a reference chain authored this contribution. */
   readonly referencePriority?: ReferenceSettingPriority;
+  /** Tells it from the other declarations of the edge (`parentId`). */
+  readonly id: number;
+  /** The declaration that brought it: the one whose `$ref` leads to it or whose piece it is. It need not be on the edge. */
+  readonly parentId?: number;
   /** The schema says nothing but `$ref`. */
   readonly isBareReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */

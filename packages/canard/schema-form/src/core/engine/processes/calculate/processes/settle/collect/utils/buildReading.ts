@@ -53,7 +53,7 @@ export function buildReading(engineState: EngineState, state: State, id: number,
     state, id, facts, selected, facts.isRequired,
   );
   const reading: Reading = {
-    edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections,
+    edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections, settings: selected?.settings,
     kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
     conflict: selected?.conflict, activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
     segments, parentRef: id === 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy: facts.strategy,

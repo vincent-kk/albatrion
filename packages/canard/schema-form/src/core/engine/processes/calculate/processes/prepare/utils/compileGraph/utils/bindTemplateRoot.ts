@@ -22,7 +22,7 @@ import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions'
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { readBindingDeclaration } from './readBindingDeclaration';
-import { readStanding } from './readStanding';
+import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
 interface BoundTemplate {

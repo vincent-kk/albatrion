@@ -368,6 +368,12 @@ export interface FieldNodeRuntime<Self>
    * @returns True when the callback records and refuses this write
    */
   refuseSettlementCallbackWrite?: (path: string) => boolean;
+  /**
+   * Read the declarations that apply to a field by every way that is open, where its published selection names one way for all.
+   * @param node - The record of the field.
+   * @returns Their authored identities, or undefined where `__selectedDeclarationIds__` tells them.
+   */
+  readPlacedDeclarationIds?: (node: Self) => readonly number[] | undefined;
   /** Number of current-shape nodes with a truthy value for each state key. */
   globalStateCounts: Map<string, number>;
   /** Stable aggregate of keys whose count is positive. */

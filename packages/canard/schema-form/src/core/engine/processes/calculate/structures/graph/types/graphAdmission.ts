@@ -79,6 +79,8 @@ export interface PlacedRanks extends PlaceWays<PlacedWay> {
 /** One way of a root declaration to a place, with the rank the declaration has that way. */
 export interface PlacedWay extends ConditionalWay {
   readonly rank: readonly number[];
+  /** The root declaration it extends in the next template outwards whose ranks depend on the place, by index; -1 for none. */
+  readonly placedRoot: number;
 }
 
 /** One way of a root declaration to a place, with what it brings there. */

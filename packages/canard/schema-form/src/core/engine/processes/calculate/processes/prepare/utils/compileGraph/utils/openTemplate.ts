@@ -5,7 +5,7 @@ import type { TemplateRequest } from '../../../types/templatePlace';
 import { bindTemplateRoot } from './bindTemplateRoot';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { createGraph } from './createGraph';
-import { readStanding } from './readStanding';
+import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
 
 /** Begins no rank. Its target has the rank of a bare reference, and everything below comes from the target. */
 const NO_STANDING: Standing = { rank: [-1], depths: [] };

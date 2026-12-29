@@ -56,8 +56,8 @@ it('refuses definitions that meet in ever new combinations by name instead of ru
 });
 
 it('opens a form just below the limit and refuses the next larger one', () => {
-  // 29,968 of the 30,000 declarations.
-  expect(open(ring(11))).toBe(287);
+  // 26,096 of the 30,000 declarations.
+  expect(open(ring(11))).toBe(265);
   expect(() => open(ring(12))).toThrow('Schema budget exceeded');
 });
 

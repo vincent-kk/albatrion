@@ -13,6 +13,8 @@ export interface InjectionRule {
    * stands at several places (`readHandlerRank`).
    */
   readonly rank: readonly number[];
+  /** The declaration at the root of that template which it extends, by index; -1 where the rank is from the root of the form. */
+  readonly placedRoot: number;
   /** Authored address and adapter callback. */
   readonly callback: NonNullable<ContributionInput['inject']>;
   /**
