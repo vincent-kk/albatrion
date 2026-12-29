@@ -4,6 +4,7 @@ import type {
   PlaceQuestion,
   RootSite,
 } from '../../../../../types/templatePlace';
+import { createConditionReader } from './listOrderQuestions/createConditionReader';
 import type { RootSites } from './listRootSites';
 
 /**
@@ -20,6 +21,7 @@ export function listOrderQuestions(
   questions: PlaceQuestion[],
 ): OrderQuestion[] {
   const pairs: OrderQuestion[] = [];
+  const readConditions = createConditionReader();
   sites.forEach((left, index) =>
     sites.slice(index + 1).forEach((right, offset) => {
       const relations = readRelations(left, right)
@@ -27,20 +29,18 @@ export function listOrderQuestions(
         .sort(compareRelations);
       if (!relations.length || (relations.length === 1 && isBefore(relations[0])))
         return;
-      const ways = [left, right].flatMap((site) =>
-        site.ways.map(({ conditions, standing }) => ({
-          conditions,
-          order: {
-            standing,
-            isLeft: site === left,
-            ...(site.standsFirst && { standsFirst: site.standsFirst }),
-          },
+      const conditionLists = readConditions(left.ways, right.ways);
+      const orderedWays = [left, right].flatMap((site) =>
+        site.ways.map(({ standing }) => ({
+          standing,
+          isLeft: site === left,
+          ...(site.standsFirst && { standsFirst: site.standsFirst }),
         })),
       );
       const ask = (relation: Relation): number =>
         questions.push({
-          conditionLists: ways.map(({ conditions }) => conditions),
-          order: { ways: ways.map(({ order }) => order), relation },
+          conditionLists,
+          order: { ways: orderedWays, relation },
         }) - 1;
       pairs.push({
         left: index,
@@ -64,4 +64,5 @@ const compareRelations = (left: Relation, right: Relation): number =>
   Math.abs(right.authoredOrder) + Math.abs(right.settingOrder) - Math.abs(left.authoredOrder) - Math.abs(left.settingOrder) ||
   left.authoredOrder - right.authoredOrder ||
   left.settingOrder - right.settingOrder ||
-  left.referenceOrder - right.referenceOrder;
+  left.referenceOrder - right.referenceOrder ||
+  left.besideOrder - right.besideOrder;

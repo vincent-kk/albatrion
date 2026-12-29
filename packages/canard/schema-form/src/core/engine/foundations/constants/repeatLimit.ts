@@ -5,3 +5,9 @@
  * seconds with 1 GB.
  */
 export const REPEAT_LIMIT = 30_000;
+
+/**
+ * How many questions about the order of two declarations take as much memory as one declaration. Where several ways bring the
+ * same declarations, the place answers one for every two of them whose order the conditions change.
+ */
+export const QUESTIONS_PER_DECLARATION = 4;

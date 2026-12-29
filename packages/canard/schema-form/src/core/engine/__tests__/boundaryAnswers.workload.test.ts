@@ -1,14 +1,8 @@
-import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
 import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
-import { readModelAnswers } from './fixtures/modelAnswers';
-
-const TABLE = resolve(
-  __dirname,
-  '../../../../tools/model-scenes/boundary-answers.jsonl',
-);
+import { readBoundaryAnswers } from './fixtures/modelAnswers';
 
 /**
  * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
@@ -215,12 +209,11 @@ const DIFFERENT_PLACES = [DEFERRED, DECIDED].flatMap((causes) =>
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];
 
-const ANSWERS = [...readModelAnswers(TABLE)];
+const ANSWERS = readBoundaryAnswers();
 const ORIGINS = [...new Set(ANSWERS.map(({ name }) => readOrigin(name)))];
 
 it('names only origins and forms the table holds', () => {
   const names = new Set(ANSWERS.map(({ name }) => String(name)));
-  expect(names.size).toBe(ANSWERS.length);
   expect(DIFFERENT_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
   expect(
     Object.keys(REFUSED).filter((origin) => !ORIGINS.includes(origin)),

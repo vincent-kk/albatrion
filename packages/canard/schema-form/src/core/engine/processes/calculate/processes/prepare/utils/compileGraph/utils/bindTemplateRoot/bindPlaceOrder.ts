@@ -12,17 +12,27 @@ export function bindPlaceOrder(
   unit: CompileUnit,
   roots: readonly number[],
 ): PlaceOrder {
-  const pairs = (unit.orderQuestions ?? [])
-    .filter(({ left, right }) => roots.includes(left) && roots.includes(right))
-    .map(({ left, right, relations }) => ({
-      left,
-      right,
-      relations: relations.map(({ relation, question }) => ({
-        relation,
-        ...(question !== undefined && {
-          gate: { occurrence: getAnswerGate(unit, question), negated: false },
-        }),
+  const { orderQuestions } = unit;
+  if (!orderQuestions?.length) return NO_ORDER;
+  const asked = new Set(roots);
+  const name = [...asked].sort((left, right) => left - right).join();
+  const known = (unit.placeOrders ??= new Map());
+  const order = known.get(name) ?? {
+    pairs: orderQuestions
+      .filter(({ left, right }) => asked.has(left) && asked.has(right))
+      .map(({ left, right, relations }) => ({
+        left,
+        right,
+        relations: relations.map(({ relation, question }) => ({
+          relation,
+          ...(question !== undefined && {
+            gate: { occurrence: getAnswerGate(unit, question), negated: false },
+          }),
+        })),
       })),
-    }));
-  return { pairs };
+  };
+  known.set(name, order);
+  return order;
 }
+
+const NO_ORDER: PlaceOrder = { pairs: [] };

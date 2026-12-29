@@ -79,6 +79,7 @@ export const createDeclaration = (
     scope: input.isFragment ? DECLARATION_SCOPE_FRAGMENT : DECLARATION_SCOPE_NODE,
     isValidationOnly: false,
     ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
+    ...(input.isUnstatedTag && { isUnstatedTag: true }),
     context: input.context,
     gates: fragment.gates.slice(),
     ...(childActiveGates === undefined ? {} : { childActiveGates }),

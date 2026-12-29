@@ -43,6 +43,8 @@ export interface RootWay {
   readonly layoutPlace: number;
   /** Present on a declaration that only refers to the one of the next way and says nothing itself. */
   readonly isBare?: true;
+  /** The address of what a bare reference refers to, among the declarations at the root (`RootSite.address`). */
+  readonly target?: string;
 }
 
 /** A declaration at the root of a template, however many ways lead there. */

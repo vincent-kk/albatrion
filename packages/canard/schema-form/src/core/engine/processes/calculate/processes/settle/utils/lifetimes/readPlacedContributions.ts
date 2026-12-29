@@ -1,5 +1,4 @@
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
-import { listBareReferences } from '../../../../structures/contract/utils/declarations/listBareReferences';
 import { readRootAddress } from '../../../../structures/contract/utils/declarations/readRootAddress';
 import { splitRuns } from '../../../../structures/contract/utils/declarations/splitRuns';
 import type { EngineState } from '../../../../structures/state/types/engineState';
@@ -30,10 +29,9 @@ export function readPlacedContributions(
   if (!use?.place) return undefined;
   const { candidates, template } = use.place;
   const owners = template.owners!;
-  const bareAddresses = listBareReferences(candidates);
   const listRuns = (edges: typeof owners) =>
     edges.flatMap((edge, candidate) =>
-      splitRuns(edge, bareAddresses).map((run) => ({
+      splitRuns(edge).map((run) => ({
         address: readRootAddress(candidate, run[0]),
         run,
       })),

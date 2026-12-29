@@ -8,7 +8,7 @@ import type {
 } from '../../../../../types/templatePlace';
 import { isDivided } from './isDivided';
 import { listRootWays } from './listRootWays';
-import { listSiteRelations } from './listSiteRelations';
+import { createSiteComparer } from './createSiteComparer';
 import { readRankedWay } from './readRankedWay';
 import { repeatSite } from './repeatSite';
 
@@ -56,13 +56,14 @@ export function listRootSites(
         readRankedWay(left).standing.position -
         readRankedWay(right).standing.position,
     );
+  const compareSites = createSiteComparer(above);
   const relations = new Map(
     rest.map((site, index) => [
       site,
       new Map(
         rest
           .slice(index + 1)
-          .map((other) => [other, listSiteRelations(site, other, above)]),
+          .map((other) => [other, compareSites(site, other)]),
       ),
     ]),
   );

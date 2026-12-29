@@ -7,7 +7,7 @@
  * others one wave later: their names end in `later`. The names with `recursion` give a value to a recursive field, then
  * change it in the next wave; the model settles fewer than half of them. `missing` lists the inputs that report a position
  * no list has, folded here over plain data, for one wave.
- * There are 185,827 forms, 113,477 of them in one wave. `boundary-answers.jsonl` holds the smallest form of each combination
+ * There are 185,827 forms, 113,477 of them in one wave. `boundary-answers/` holds the smallest form of each combination
  * of entries in one plain list or object that was once wrong, a few others by even steps, and for nested lists, later waves
  * and recursions the smallest forms that show each pair of: the field, what it holds, the first entry, the second entry,
  * how the entries are divided among handlers and waves, and the input.

@@ -56,10 +56,40 @@ it('refuses definitions that meet in ever new combinations by name instead of ru
 });
 
 it('opens a form just below the limit and refuses the next larger one', () => {
-  // 26,096 of the 30,000 declarations.
-  expect(open(ring(11))).toBe(265);
+  // The definition is one declaration for all references to it, so there are fewer templates than ways to combine those. The
+  // questions how the ways stand to each other take most of the 30,000.
+  expect(open(ring(11))).toBe(177);
   expect(() => open(ring(12))).toThrow('Schema budget exceeded');
 });
+
+it.each([
+  ['a title', (piece: number) => ({ title: `row ${piece}` })],
+  ['a field', (piece: number) => ({ properties: { [`y${piece}`]: number } })],
+])(
+  'opens 150 kinds of rows that all refer to one definition, each with %s beside it',
+  (_, beside) => {
+    const kinds = countTo(150);
+    const rows = {
+      type: 'object',
+      properties: { kind: number },
+      controls: { discriminator: 'kind' },
+      oneOf: kinds.map((kind) => ({
+        properties: {
+          kind: { ...number, const: kind },
+          rows: {
+            type: 'array',
+            items: { $ref: '#/$defs/row', ...beside(kind) },
+          },
+        },
+      })),
+    };
+    const row = {
+      type: 'object',
+      properties: Object.fromEntries(countTo(5).map((at) => [`x${at}`, number])),
+    };
+    expect(open({ ...rows, $defs: { row } })).toBe(2);
+  },
+);
 
 it('opens 2,000 lists that are written once each, whatever they refer to', () => {
   const row = { type: 'object', properties: { a: number } };

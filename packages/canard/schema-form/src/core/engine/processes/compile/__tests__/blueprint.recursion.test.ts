@@ -8,8 +8,10 @@ describe('blueprint finite reference and shape graph', () => {
   it('accepts an ungated object recursion, including nullable recursion, as a shared back edge', () => {
     for (const type of ['object', ['object', 'null']]) {
       const result = blueprint({ type, properties: { next: { $ref: '#' } } });
-      expect(result.nodes).toHaveLength(1);
-      expect(result.root.childEntries[0].node).toBe(result.root);
+      // The root is written in place, and every level below it comes by the reference.
+      const level = result.root.childEntries[0].node;
+      expect(result.nodes).toEqual([result.root, level]);
+      expect(level.childEntries[0].node).toBe(level);
     }
   });
   it('accepts an ungated A-to-B-to-A object property cycle as a finite graph', () => {
@@ -37,8 +39,10 @@ describe('blueprint finite reference and shape graph', () => {
       type: 'object',
       properties: { children: { type: 'array', items: { $ref: '#' } } },
     });
-    expect(result.nodes).toHaveLength(2);
-    expect(result.root.childEntries[0].node.item).toBe(result.root);
+    const list = result.root.childEntries[0].node;
+    const row = list.item!;
+    expect(result.nodes).toEqual([result.root, list, row]);
+    expect(row.childEntries[0].node).toBe(list);
   });
   it('cuts conditional property recursion with a finite graph', () => {
     const result = blueprint({
@@ -92,7 +96,7 @@ describe('blueprint finite reference and shape graph', () => {
     const owner = gates.findIndex((item) => item.condition === './parentOn');
     expect(owner).toBeGreaterThanOrEqual(0);
     expect(owner).toBeLessThan(gates.indexOf(gate));
-    expect(result.nodes.length).toBeLessThan(4);
+    expect(result.nodes.length).toBeLessThan(5);
   });
 
   it('retains referenced overlays and child shape for a gated-only property', () => {

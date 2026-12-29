@@ -24,6 +24,8 @@ export interface ContributionInput {
   readonly isTarget?: true;
   /** The schema says nothing but `$ref`. */
   readonly isBareReference?: true;
+  /** A condition stands as `active` beside its `$ref`. It chooses the target as well, so the target stays with it. */
+  readonly hasActiveReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */
   readonly role: 'declaration' | 'overlay';
   /** `conjunction` always joins the facets; `declaration` joins only with the sole shape. */
@@ -34,6 +36,8 @@ export interface ContributionInput {
   readonly isShapePart?: true;
   /** Admits the field and supplies no facet. */
   readonly admissionOnly: boolean;
+  /** It admits a tag whose host does not state the field: the empty field of the host, a shape that supplies no facet. */
+  readonly isUnstatedTag?: true;
   /** Authored as or inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */
   readonly inFragment: boolean;
   /** Where its expressions evaluate and report; `{ climbSteps: 0 }` for the field's own declaration. */

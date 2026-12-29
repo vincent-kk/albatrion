@@ -1,4 +1,3 @@
-import { resolve } from 'node:path';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
@@ -10,13 +9,12 @@ import * as bound from '../processes/calculate/processes/settle/wave/utils/struc
 import { CELL } from '../processes/calculate/structures/graph/constants/occurrenceKinds';
 import * as structure from '../processes/calculate/processes/settle/wave/utils/structure/settleFlips';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
-import { readModelAnswers } from './fixtures/modelAnswers';
+import { readBoundaryAnswers } from './fixtures/modelAnswers';
 
 const ref = { $ref: '#/$defs/N' };
 const number = { type: 'number' };
 const node = { type: ['object', 'null'], properties: { v: number, next: ref } };
-const table = resolve(__dirname, '../../../../tools/model-scenes/boundary-answers.jsonl');
-const cases = readModelAnswers(table).filter(({ name }) =>
+const cases = ['gated-shapes', 'if-reading', 'recursive-admission'].flatMap(readBoundaryAnswers).filter(({ name }) =>
   name === 'recursive-admission/shell' ||
   /^(if-reading\/)?gated-shapes\/recursion\/fragment\/list\/(inside|outside)\/declared\/next\/(written|reversed)\/(load|write)$/.test(String(name)),
 );

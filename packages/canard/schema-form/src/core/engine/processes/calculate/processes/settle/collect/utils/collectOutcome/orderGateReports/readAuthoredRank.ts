@@ -44,9 +44,9 @@ export function readAuthoredRank(
           ranks,
           standing,
           {
-            compiled: listRootHeads(compiled, use.place!.candidates),
+            compiled: listRootHeads(compiled),
             here: [
-              ...listRootHeads(here, use.place!.candidates),
+              ...listRootHeads(here),
               ...listAppliedHeads(state, use).filter((head) =>
                 here.contributions.includes(head),
               ),

@@ -1,5 +1,3 @@
-import { resolve } from 'node:path';
-
 import { expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
@@ -14,12 +12,10 @@ import { isNamedError } from './fixtures/isNamedError';
 import {
   type ModelAnswer,
   createAnswerSchema,
-  readModelAnswers,
+  readBoundaryAnswers,
 } from './fixtures/modelAnswers';
 
-const FORMS = readModelAnswers(
-  resolve(__dirname, '../../../../tools/model-scenes/boundary-answers.jsonl'),
-);
+const FORMS = readBoundaryAnswers();
 /** Compiling a validator for every form takes minutes, so each test takes one of these parts. */
 const PARTS = 16;
 

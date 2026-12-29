@@ -234,7 +234,8 @@ it('ends for a list of the root itself', () => {
   );
   for (let index = 0; index < nodes.length; index++)
     nodes[index].materializeChildren?.();
-  expect(nodes).toHaveLength(3);
+  // The root, its two fields and the row, whose fields are those two again.
+  expect(nodes).toHaveLength(4);
 });
 
 /** Definitions that bring one another under one name, each with the next one and, under a condition, the one after it. */

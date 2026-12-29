@@ -3,7 +3,7 @@
  * place only the first rows declare became the list's own, and then the outer rows move, so the field returns and a
  * condition reads what it left. The original is a number, an object, a list, a list of lists or a list of objects, and
  * the condition reads the place itself or something inside it. It prints each form as one JSON line; run from the
- * package: `node tools/model-scenes/boundary-generators/row-originals.mjs`. `boundary-answers.jsonl` holds a part of
+ * package: `node tools/model-scenes/boundary-generators/row-originals.mjs`. `boundary-answers/` holds a part of
  * them.
  */
 import { createDice } from '../dice.mjs';

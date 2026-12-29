@@ -71,9 +71,12 @@ export function bindInjectionDeclarations(
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
+      // Every place of a region brings declarations of its own, so the property that opens it holds the order.
+      if (fields[local].regionEdges) continue;
+      const names =
+        graph.propertyRegions?.get(local)?.children[0] ?? graph.children[local];
       const order =
-        graph.children[local].length > 1 &&
-        input.orderHandlerNames(fields[local].selections);
+        names.length > 1 && input.orderHandlerNames(fields[local].selections);
       if (order) (graph.handlerOrder ??= new Map()).set(local, order);
     }
   for (const graph of facts.keys()) markHidingLists(graph);

@@ -1,6 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
 import { expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
@@ -13,23 +10,17 @@ import {
 import { applyAndSettle } from './fixtures/model-answers/applyAndSettle';
 import { applyAnswerStep } from './fixtures/applyAnswerStep';
 import { listTagErrors } from './fixtures/listTagErrors';
-import { type ModelAnswer, createAnswerSchema } from './fixtures/modelAnswers';
+import {
+  type ModelAnswer,
+  createAnswerSchema,
+  readBoundaryAnswers,
+} from './fixtures/modelAnswers';
 
-/** The model has no validator, so no answer tells which errors a tag shows. */
-const TABLE = fileURLToPath(
-  new URL('../../../../tools/model-scenes/boundary-answers.jsonl', import.meta.url),
-);
-
-/** Read the tagged forms of an origin. */
+/** Read the tagged forms of an origin. The model has no validator, so no answer tells which errors a tag shows. */
 const readTagged = (origin: string): ModelAnswer[] =>
-  readFileSync(TABLE, 'utf8')
-    .split('\n')
-    .filter(
-      (line) =>
-        line.startsWith(`{"name":"${origin}/`) &&
-        line.includes('"discriminator"'),
-    )
-    .map((line) => JSON.parse(line));
+  readBoundaryAnswers(origin).filter((form) =>
+    JSON.stringify(form).includes('"discriminator"'),
+  );
 
 /** Build a form, unless the engine refuses it by name: `boundaryAnswers.workload.test.ts` pins the refusals. */
 function build(jsonSchema: object, value: unknown): FieldNode | undefined {

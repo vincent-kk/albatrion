@@ -102,7 +102,7 @@ export function collectPropertyInputs(
       ...input,
       gates: descendGateHosts(input.gates, EDGE_KIND_PROPERTY),
     });
-    if (discriminatorIndex >= 0)
+    if (discriminator?.kind === CONTROL_KEY.discriminator)
       entry.inputs.push({
         ...input,
         gates: descendGateHosts(
@@ -111,6 +111,7 @@ export function collectPropertyInputs(
         ),
         context: DECLARATION_CONTEXT_DECLARATION,
         isAdmissionOnly: true,
+        ...(!discriminator.condition.isTagStated && { isUnstatedTag: true }),
       });
   }
 }

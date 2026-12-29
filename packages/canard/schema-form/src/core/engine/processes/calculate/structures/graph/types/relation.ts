@@ -19,11 +19,16 @@ export interface Relation {
   readonly settingOrder: number;
   /** By the references followed, fewer last. It decides the settings of two beside each other; 0 for all others. */
   readonly referenceOrder: number;
+  /**
+   * In the order the blueprint collects two of one rank, which no other order tells: what a declaration refers to comes after
+   * it, but its own pieces and their fields after those of what it refers to. 0 while only the pieces below can tell.
+   */
+  readonly besideOrder: number;
 }
 
 /** Two declarations at the root of a template, and how they can stand to each other. */
 export interface RelatedPair<Possible extends { readonly relation: Relation }> {
-  /** Index of the first one. */
+  /** Index of the first one, which is the lower one. */
   readonly left: number;
   /** Index of the second one. */
   readonly right: number;

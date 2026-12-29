@@ -6,22 +6,19 @@ import type {
 import { comesBehind } from './comesBehind';
 
 /**
- * Tell whether a declaration never stands at a way while some conditions hold, because another way of it is open then too and
- * counts instead: a later one, or an earlier one where the declaration stands at its first way.
+ * List the ways that count instead of one way of a declaration while both are open: the later ones, or the earlier ones where
+ * the declaration stands at its first way.
  * @param site - The declaration.
  * @param at - The way.
- * @param open - The names of the conditions that hold.
  * @param above - How the root declarations of the enclosing template stand to each other.
  */
-export const isPassed = (
+export const listPassingWays = (
   { ways, standsFirst }: RootSite,
   at: RootWay,
-  open: ReadonlySet<string>,
   above: readonly OrderQuestion[],
-): boolean =>
-  ways.some(
+): readonly RootWay[] =>
+  ways.filter(
     (way) =>
       way !== at &&
-      way.conditionNames.every((name) => open.has(name)) &&
       (standsFirst ? comesBehind(at, way, above) : comesBehind(way, at, above)),
   );

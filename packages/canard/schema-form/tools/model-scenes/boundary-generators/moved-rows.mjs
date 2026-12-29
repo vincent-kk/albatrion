@@ -1,7 +1,7 @@
 /**
  * Print the forms drawn for the origin `moved-rows`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/moved-rows.mjs`. Rows of a list with a prefix move across its end, so another
- * declaration receives what they hold. `boundary-answers.jsonl` holds a part of them; its forms under `moved-rows/small/` are
+ * declaration receives what they hold. `boundary-answers/` holds a part of them; its forms under `moved-rows/small/` are
  * written by hand, and those under `moved-rows/cut/` are forms of `stored` up to the first input that once went wrong.
  */
 import { createDice } from '../dice.mjs';

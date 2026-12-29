@@ -3,7 +3,7 @@ import { createDice } from './dice.mjs';
 /**
  * Forms that give the object `b` as a whole, or null: a handler on `on` does, or a formula that copies `src`. Below `b` are
  * fields, a fragment, a list of rows and a nested object, most of them shown by a condition.
- * A handler that gives a list to the list itself is not drawn: the forms of `give-list/` in `boundary-answers.jsonl` do that.
+ * A handler that gives a list to the list itself is not drawn: `boundary-answers/give-list.jsonl` does that.
  * @param {number} seed
  */
 export function createGivenObjectForm(seed) {

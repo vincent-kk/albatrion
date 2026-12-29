@@ -54,6 +54,8 @@ export interface SchemaInput {
   isDeclaredInFragment?: true;
   /** A discriminator tag lift that admits its address without giving facets. */
   isAdmissionOnly?: true;
+  /** The host of the lifted tag does not state it (`PropertyDeclaration.isUnstatedTag`). */
+  isUnstatedTag?: true;
 }
 /** What a template is known by while the graph is built. */
 export interface TemplateIdentity {
@@ -117,6 +119,8 @@ export interface AnalysisContext {
   layouts: Map<MutableNode, WaitingLayout>;
   /** What the layout under construction has built so far (`WaitingLayout.built`). */
   built?: (readonly MutableNode[])[];
+  /** Counts the declarations a field writes out again (`createPieceCounter`); made for the first fragment or reference. */
+  countPiece?: (owner: number, address: string) => void;
   /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */

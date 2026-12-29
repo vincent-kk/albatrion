@@ -11,12 +11,14 @@ import { readFileSync } from 'node:fs';
 
 import { createDice } from '../dice.mjs';
 
-const FAMILIES = ['own-alternatives', 'alternative-types', 'open-alternatives'];
+/** The origins to change, in the order that the walk over their forms depends on. */
+const FAMILIES = ['open-alternatives', 'alternative-types', 'own-alternatives'];
 const count = Number(process.argv[2]);
-const lines = readFileSync(new URL('../boundary-answers.jsonl', import.meta.url), 'utf8').trimEnd().split('\n');
-const forms = lines
+const forms = FAMILIES.flatMap((family) =>
+  readFileSync(new URL(`../boundary-answers/${family}.jsonl`, import.meta.url), 'utf8').trimEnd().split('\n'),
+)
   .map((line) => JSON.parse(line))
-  .filter((form) => FAMILIES.includes(String(form.name).split('/')[0]) && !form.inject && !form.engineSchema);
+  .filter((form) => !form.inject && !form.engineSchema);
 
 /** Replace conditions below a schema. */
 function open(value, chance, key) {

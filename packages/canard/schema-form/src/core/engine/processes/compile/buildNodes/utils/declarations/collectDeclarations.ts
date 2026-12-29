@@ -1,6 +1,7 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
+import { createPieceCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createPieceCounter';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
@@ -117,6 +118,9 @@ export const collectDeclarations = (
       ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
       : input;
   const referenceTarget = targets?.pop();
+  // Only what a declaration of the field leads to can come in several ways.
+  if (ownerId !== undefined)
+    (context.countPiece ??= createPieceCounter())(ownerId, input.schemaPath);
   const priority =
     input.referencePriority ??
     (referenceTarget && Object.getOwnPropertyNames(schema).length > 1

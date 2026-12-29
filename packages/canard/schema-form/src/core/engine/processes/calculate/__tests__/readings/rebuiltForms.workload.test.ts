@@ -1,9 +1,8 @@
-import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import {
-  readModelAnswers,
+  readBoundaryAnswers,
   readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
@@ -42,12 +41,7 @@ it('compares every form that opens once', () => {
  * The forms of the boundary table whose object holds the value at the name of a hidden field itself. An output of which only
  * the places that changed are made again has to keep that value.
  */
-const OWN_NAMES = readModelAnswers(
-  resolve(
-    __dirname,
-    '../../../../../../../tools/model-scenes/boundary-answers.jsonl',
-  ),
-).filter(({ name }) => String(name).startsWith('own-name/'));
+const OWN_NAMES = readBoundaryAnswers('own-name');
 
 it('holds what it derives again where an object holds the name of a hidden field itself', () => {
   const different: Record<string, readonly string[]> = {};
