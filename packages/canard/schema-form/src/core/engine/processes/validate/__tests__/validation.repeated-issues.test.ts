@@ -155,6 +155,49 @@ describe('issues of one verdict', () => {
     expect((await validate(schema, {}, answer(issues))).verdict).toBe(issues);
   });
 
+  /** Two values that differ only in what enumerable string keys do not show. */
+  const field = Symbol('field');
+  const hidden = (id: number) => Object.defineProperty({}, 'id', { value: id });
+  const named = (id: number) => Object.assign([1], { id });
+  it.each([
+    { what: 'a symbol key', first: { [field]: 1 }, second: { [field]: 2 } },
+    { what: 'a nested symbol key', first: { at: [{ [field]: 1 }] }, second: { at: [{ [field]: 2 }] } },
+    { what: 'a hidden key', first: hidden(1), second: hidden(2) },
+    { what: 'a named key of a list', first: named(1), second: named(2) },
+    { what: 'a hole in a list', first: { list: Array(1) }, second: { list: [undefined] } },
+  ])('all stay when their originals differ in $what', async ({ first, second }) => {
+    const issues = [issue({ source: first }), issue({ source: second })];
+    expect((await validate(schema, {}, answer(issues))).verdict).toBe(issues);
+  });
+
+  it('are the same when they share an original that cannot be compared', async () => {
+    const source = { [field]: 1 };
+    const issues = [issue({ source }), issue({ source })];
+    expect((await validate(schema, {}, answer(issues))).verdict).toEqual([issues[0]]);
+  });
+
+  /** An issue whose original cannot be read. */
+  const unreadable = (message: string) =>
+    Object.defineProperty(issue({ message }), 'source', {
+      enumerable: true,
+      get: () => {
+        throw new Error('unavailable');
+      },
+    });
+  it.each([
+    { what: 'different messages', messages: ['one', 'two'] },
+    { what: 'one message', messages: ['one', 'one'] },
+  ])('with $what stay when their original cannot be read', async ({ messages }) => {
+    let latest: readonly ValidationIssue[] = [];
+    const { root, verdict } = await validate(schema, {}, {
+      ...answer([]),
+      compile: () => () => (latest = messages.map(unreadable)),
+    });
+    expect(verdict).toBe(latest);
+    const again = await dispatchValidate(root);
+    expect(again).toBe(latest);
+  });
+
   it.each(['details', 'source'] as const)(
     'are compared in a time that grows with their number when only %s tells them apart',
     async (key) => {
