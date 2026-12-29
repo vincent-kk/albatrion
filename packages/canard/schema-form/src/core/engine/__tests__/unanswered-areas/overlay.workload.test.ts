@@ -4,7 +4,6 @@ import { expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import { buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
-import { FormErrorCode } from '@/schema-form/errors';
 
 import { divideForms } from '../fixtures/divideForms';
 import { type Form, playForm } from './fixtures/playForm';
@@ -32,13 +31,11 @@ it.each(parts)(
     for (const { name, plain, active } of part) {
       expect(active.name).toBe(name.replace(/plain$/, 'active'));
       if (name.includes('/bare/') && name.includes('/type/')) {
-        const code = name.includes('/allOf/')
-          ? FormErrorCode.AllOfTypeRedefinition
-          : FormErrorCode.SharedNodeKindConflict;
+        const refusal = name.includes('/allOf/')
+          ? 'ALL_OF_TYPE_REDEFINITION'
+          : 'SHARED_NODE_KIND_CONFLICT';
         for (const form of [plain, active])
-          expect(() => playForm(form), name).toThrow(
-            expect.objectContaining({ code }),
-          );
+          expect(playForm(form), name).toBe(refusal);
         continue;
       }
       const readings = playForm(plain);
