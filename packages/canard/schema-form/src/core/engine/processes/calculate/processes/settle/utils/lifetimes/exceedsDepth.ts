@@ -1,5 +1,6 @@
 import type { State } from '../../../../structures/state/types/state';
 import { closesFields } from '../../../../structures/state/utils/readings/closesFields';
+import { readWhole } from '../../../../structures/state/utils/readings/readWhole';
 import { isOpaqueObject } from '../../../../structures/state/utils/values/isOpaqueObject';
 
 /**
@@ -23,5 +24,9 @@ export function exceedsDepth(state: State, id: number): boolean {
 function isReadWhole(state: State, id: number): boolean {
   if (closesFields(state, id)) return true;
   const written = state.work.parked.get(state.slot[id])?.value;
-  return written === null || isOpaqueObject(written);
+  return (
+    written === null ||
+    isOpaqueObject(written) ||
+    readWhole(state, id, written) !== undefined
+  );
 }

@@ -25,6 +25,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     arrayProperties: 10,
     union: 31,
   },
+  'conditional-types': {
+    union: 24,
+  },
   'first-layout-audit': {
     'options.terminal': 40,
   },
@@ -45,6 +48,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'hidden-types': {
     arrayProperties: 10,
   },
+  'implied-beside-types': {
+    array: 12,
+    arrayProperties: 12,
+  },
   'inferred-kind': {
     array: 160,
     arrayProperties: 60,
@@ -52,6 +59,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'mixed-kinds': {
     array: 7,
+  },
+  'nested-kinds': {
+    array: 35,
   },
   'overlay-02': {
     array: 2,

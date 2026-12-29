@@ -13,6 +13,7 @@ import { RECURSION_DEPTH_LIMIT } from '../../../../settle';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
+import { K_EVERY } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { bindSourceRoutes } from './bindSourceRoutes';
 import { compileField } from './compileField';
 import { bindCoordinates } from './compileRoot/bindCoordinates';
@@ -87,6 +88,10 @@ export function compileRoot(
     const refusal = bindSourceRoutes(unit);
     if (refusal) return refusal;
   }
+  // The layouts were chosen by the kinds of a field. Without a stated type its value is not bound to them.
+  for (const { graph, drafts } of units)
+    for (const [local, draft] of drafts.entries())
+      if (draft?.takesEveryValue) graph.accept[local] = K_EVERY;
   finalize(root.graph);
   bindInjectionDeclarations(units, facts, input);
   bindCoordinates([...facts.keys()]);

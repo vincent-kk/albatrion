@@ -13,6 +13,9 @@ const NUMBER = { type: 'number' };
 const FIELDS = {
   numbers: { enum: [1, 2] },
   'typed under a condition': { allOf: [{ ...NUMBER, controls: { active: '../a === 1' } }] },
+  object: { properties: { x: NUMBER } },
+  list: { items: NUMBER },
+  tuple: { prefixItems: [NUMBER] },
   number: NUMBER,
   'typed object': { type: 'object', properties: { x: NUMBER } },
 };

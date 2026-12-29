@@ -1,17 +1,18 @@
-import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
+import { isEmptyObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
+import { isOpaqueObject } from '../values/isOpaqueObject';
 import { excludesContainer } from './excludesContainer';
-import { hasNullContainerSource } from './hasNullContainerSource';
 import { lacksOwnReading } from './lacksOwnReading';
 import { ownsName } from './ownsName';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
 import { readExtras } from './readExtras';
 import { readStoredCopy } from './readStoredCopy';
+import { readWhole } from './readWhole';
 
 /**
  * Build a container's output from the value each live child places in it (`placeChild`). An array keeps undefined at the position of an item that places nothing; an object has no key
@@ -31,7 +32,16 @@ export function buildOutput(
   reserve = false,
   outputs: readonly unknown[] = state.solved,
 ): unknown {
-  if (hasNullContainerSource(state, id)) return null;
+  const at = state.slot[id];
+  const stored = state.stored[at];
+  const whole = readWhole(state, id, stored);
+  if (whole !== undefined)
+    return isOpaqueObject(whole)
+      ? whole
+      : readStoredCopy(
+          outputs === state.published ? state.publishedCopies : state.solvedCopies,
+          whole,
+        );
   if (excludesContainer(state, id)) return undefined;
   const isVacant = lacksOwnReading(state, id);
   if (isVacant && state.kind[id] === ARRAY) return undefined;
@@ -45,15 +55,6 @@ export function buildOutput(
     }
     return out;
   }
-  const at = state.slot[id];
-  const stored = state.stored[at];
-  if (
-    stored !== null &&
-    typeof stored === 'object' &&
-    !Array.isArray(stored) &&
-    !isPlainObject(stored)
-  )
-    return stored;
   const template = state.contentTemplate[id];
   const instanceMap = state.contentMap[id];
   const out: Record<string, unknown> = {};

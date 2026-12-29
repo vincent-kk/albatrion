@@ -1,7 +1,7 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
-import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { closesFields } from '../../../../../structures/state/utils/readings/closesFields';
 import { markChanged } from '../../cells/markChanged';
 import { setStored } from '../../cells/setStored';
 import { copyItems } from '../../instances/copyItems';
@@ -29,7 +29,8 @@ export function installArray(
 ): void {
   const at = state.slot[id];
   const vacancy = changesVacancy(state, id, value);
-  const hadNullSource = hasNullContainerSource(state, id);
+  const source = state.stored[at];
+  const wasWhole = closesFields(state, id);
   const before = state.items[id]!;
   const list = copyItems(state, id);
   setStored(state, at, value);
@@ -42,7 +43,8 @@ export function installArray(
     placeItem(state, list[index], next[index], writer);
   appendItems(state, id, list, next, writer);
   notifyItems(state, id, 0, Math.max(before.length, list.length), before);
-  const hasNullChange = hadNullSource !== hasNullContainerSource(state, id);
-  if (hasNullChange) touchChildren(state, id);
-  if (extent || vacancy || hasNullChange) markChanged(state, id);
+  const isWhole = closesFields(state, id);
+  if (wasWhole !== isWhole) touchChildren(state, id);
+  const isReplaced = source !== value && (wasWhole || isWhole);
+  if (extent || vacancy || isReplaced) markChanged(state, id);
 }

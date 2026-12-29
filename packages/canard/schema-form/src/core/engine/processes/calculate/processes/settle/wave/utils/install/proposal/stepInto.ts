@@ -6,6 +6,7 @@ import {
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
@@ -58,12 +59,13 @@ export function stepInto(
   return next;
 }
 /**
- * Tell whether the fields of the form divide what a field holds. A row that waits to appear has no fields in effect, and a leaf
- * that shows an object or a list has none at all.
+ * Tell whether the fields of the form divide what a field holds. A row that waits to appear has no fields in effect, a leaf has
+ * none at all, and neither shows any while the field shows a value whole (`closesFields`).
  */
 const isDivided = (state: State, id: number): boolean =>
   state.live[id] &&
-  (state.kind[id] === OBJECT || state.items[id] !== undefined);
+  (state.kind[id] === OBJECT || state.items[id] !== undefined) &&
+  !closesFields(state, id);
 /**
  * Read the container a field holds, also in a row that has its value and appears with the next layout step. A value the list
  * shows there itself is not the field's.
