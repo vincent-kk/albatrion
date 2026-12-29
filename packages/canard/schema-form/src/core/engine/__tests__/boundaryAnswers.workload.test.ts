@@ -50,6 +50,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'conditional-types': {
     union: 24,
   },
+  'container-handlers': {
+    derivedContainer: 42,
+  },
   'first-layout-audit': {
     'options.terminal': 40,
   },
