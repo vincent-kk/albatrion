@@ -5,20 +5,21 @@ import type { BudgetDeclaration } from '../../../../../structures/state/types/bu
 import type { FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
-import { markInjectionReach } from './markInjectionReach';
+import { collectTemplates } from '../../collectTemplates';
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
-import { type RankScope, climbRank } from './bindInjectionDeclarations/climbRank';
+import { climbRank } from '../../../../../structures/graph/utils/ranks/climbRank';
+import { type CompiledRankScope, bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
+import { markHidingLists } from './bindInjectionDeclarations/markHidingLists';
 import { readUse } from './bindInjectionDeclarations/readUse';
 
 /**
- * Index the handlers of a whole root by field, in increasing precedence: a declaration beside a `$ref` wins over the one of
+ * Index the handlers of a form by field, in increasing precedence: a declaration beside a `$ref` wins over the one of
  * its target. Each keeps the rank it has at its place, which orders the handlers of different fields. A shared template
  * carries the ranks of the place that built it, so they are followed outwards through every place that binds one.
- * @param units - Every unit, with the root first; its graph owns the schema facts.
+ * @param units - Every unit, with the root first; its graph owns the schema facts of a form with a handler.
  * @param facts - Field facts in each graph and item template.
  * @param input - Gives the ranks of the declarations and the order of the names of an object.
  */
@@ -29,17 +30,17 @@ export function bindInjectionDeclarations(
 ): void {
   const root = units[0].graph;
   const declarations = new Map<string, BudgetDeclaration>();
-  let scope: RankScope | undefined;
+  /** The graphs with a handler that observes a whole object or list. */
+  const observing = new Set<Graph>();
+  let scope: CompiledRankScope | undefined;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
-      const handlers = orderReferenceSettings(
-        listDeclarations(graph, local, fields).filter(({ input }) => input.inject),
-        ({ input }) => input.referencePriority,
-      );
-      if (!handlers.length) continue;
-      if (graph.kind[local] !== LEAF) root.hasContainerInjections = true;
-      const { uses } = (scope ??= { facts, uses: listTemplateUses(units), input });
-      const from = readUse(uses, graph, local);
+      const declared = listHandlers(graph, local, fields);
+      if (!declared.length) continue;
+      const handlers = orderReferenceSettings(declared, ({ input }) => input.referencePriority);
+      if (graph.kind[local] !== LEAF) observing.add(graph);
+      scope ??= createScope(units, facts, input);
+      const from = readUse(scope.uses, graph, local);
       const rules = handlers.map(({ edge, input: contribution }) => {
         const callback = contribution.inject!;
         const { schemaPath } = callback;
@@ -50,7 +51,9 @@ export function bindInjectionDeclarations(
       });
       (graph.injectionRules ??= new Map()).set(local, rules);
     }
-  if (scope) bindPlacedRanks(root, scope);
+  if (!scope) return;
+  for (const graph of collectTemplates(observing)) graph.hasHandlerAround = true;
+  bindPlacedRanks(scope);
   root.injectionFacts = facts;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
@@ -59,23 +62,43 @@ export function bindInjectionDeclarations(
         input.orderHandlerNames(fields[local].selections);
       if (order) (graph.handlerOrder ??= new Map()).set(local, order);
     }
-  markInjectionReach(facts.keys());
+  for (const graph of facts.keys()) markHidingLists(graph);
+}
+
+/** Gather what the ranks of the form are followed with. */
+function createScope(
+  units: readonly CompileUnit[],
+  facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
+  { placeRank, readRank }: Pick<GraphInput, 'placeRank' | 'readRank'>,
+): CompiledRankScope {
+  const uses = listTemplateUses(units);
+  return {
+    facts,
+    uses,
+    placeRank,
+    readRank,
+    readUse: ({ graph, local }) => readUse(uses, graph, local),
+  };
 }
 
 /**
- * Every declaration of a field with the edge that brings it, those of another type or of a piece that does not apply
- * included.
+ * Every declaration of a field that has a handler, with the edge that brings it. Those of another type or of a piece
+ * that does not apply are among them.
  */
-function listDeclarations(
+function listHandlers(
   graph: Graph,
   local: number,
   fields: readonly FieldFacts[],
 ): readonly Pick<SelectionContribution, 'edge' | 'input'>[] {
   const { edge, regionEdges, selections } = fields[local];
+  const handlers: Pick<SelectionContribution, 'edge' | 'input'>[] = [];
   // The property itself has its handlers in the graph that holds it.
-  if (regionEdges) return [];
-  return (
-    graph.selections?.get(local)?.contributions ??
-    selections.map((input) => ({ edge, input }))
-  );
+  if (regionEdges) return handlers;
+  const selected = graph.selections?.get(local)?.contributions;
+  if (!selected) {
+    for (const input of selections) if (input.inject) handlers.push({ edge, input });
+    return handlers;
+  }
+  for (const contribution of selected) if (contribution.input.inject) handlers.push(contribution);
+  return handlers;
 }

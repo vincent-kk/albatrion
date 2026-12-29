@@ -34,7 +34,7 @@ export function installObjectValue(
   const declared = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   const isRecord = isPlainObject(value);
   // A rule proposes to the form a wave already shows, and what its hidden fields keep stands until the step has granted
-  // the fields that appear (`settleSevered`).
+  // the fields that appear (`settleCuts`).
   const isRule = writer === 'rule';
   const isReceived =
     !isRule && isRecord && !isPlainObject(state.stored[at]);

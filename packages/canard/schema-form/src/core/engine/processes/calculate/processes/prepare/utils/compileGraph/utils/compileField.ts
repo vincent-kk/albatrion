@@ -59,8 +59,9 @@ export function compileField(
   pending: PendingTemplate[],
   candidates: readonly EdgeInput[] = [edge],
 ): string | undefined {
-  const properties = parent >= 0 && unit.compilation.admission?.recursiveProperties;
-  const shells = properties
+  const { opensSourceRoutes, recursiveProperties: properties } =
+    unit.compilation.admission;
+  const shells = parent >= 0 && properties.size
     ? candidates.filter(
         (candidate) =>
           properties.has(readBindingDeclaration(candidate)) ||
@@ -89,7 +90,7 @@ export function compileField(
   const facets = selectFacets(edge.contributions);
   const solved = solveKinds(facets, edge.shape.kinds);
   if (solved.conflict) return REFUSAL_TYPE_CONFLICT;
-  const bits = readKindBits(solved.kinds, unit.compilation.admission?.allowsSourceLayouts);
+  const bits = readKindBits(solved.kinds, opensSourceRoutes);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
   const kind =

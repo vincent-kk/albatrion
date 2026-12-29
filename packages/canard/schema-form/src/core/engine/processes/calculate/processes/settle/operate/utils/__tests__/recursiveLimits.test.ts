@@ -153,3 +153,55 @@ it('admits the millionth live field and rolls back the next one', () => {
   });
   expect(engine.state!.liveCount).toBe(999_999);
 });
+
+/** A number below as many objects as the depth says, the first of them at depth 1. */
+const nest = (depth: number): { schema: object; value: unknown } => {
+  let schema: object = NUMBER;
+  let value: unknown = 1;
+  for (let level = 1; level < depth; level++) {
+    schema = { type: 'object', properties: { a: schema } };
+    value = { a: value };
+  }
+  return { schema, value };
+};
+const load = (properties: object, $defs: object, value: object) =>
+  run(
+    createEngineState(
+      compileForm({ type: 'object', properties, $defs } as Parameters<
+        typeof compileForm
+      >[0]),
+    ),
+    { kind: 'load', scope: 'mount', value } as never,
+  );
+const rowsOf = (more: object = {}) => ({
+  N: { type: 'object', properties: { ...more, rows: { type: 'array', items: ref } } },
+});
+
+const settled = { kind: 'settled', reports: [] };
+
+it('admits a field of any depth that does not repeat, also beside a recursion', () => {
+  const { schema, value } = nest(600);
+  expect(load({ a: schema }, {}, { a: value })).toMatchObject(settled);
+  expect(
+    load({ a: schema, rows: rowsOf().N.properties.rows }, rowsOf(), {
+      a: value,
+      rows: [{ rows: [] }],
+    }),
+  ).toMatchObject(settled);
+  expect(
+    load({ a: schema, top: ref }, { N: nullable }, { a: value, top: null }),
+  ).toMatchObject(settled);
+});
+
+it.each([
+  [510, settled],
+  [511, limit],
+])('counts the depth of a field %i levels below a row that repeats from the root', (depth, result) => {
+  const { schema, value } = nest(depth);
+  // The row stands two levels below the root.
+  expect(
+    load({ rows: rowsOf().N.properties.rows }, rowsOf({ a: schema }), {
+      rows: [{ a: value }],
+    }),
+  ).toMatchObject(result);
+});

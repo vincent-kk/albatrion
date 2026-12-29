@@ -4,7 +4,6 @@ import type { InputRecord } from '../../../../structures/state/types/inputRecord
 import type { Instrument } from '../../../../structures/state/types/instrument';
 import type { Snapshot } from '../../../../structures/state/types/snapshot';
 import type { State } from '../../../../structures/state/types/state';
-import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 import { activate } from '../../utils/instances/activate';
 import { instantiate } from '../../utils/instances/instantiate';
 import { createInputRecord } from './createInputRecord';
@@ -29,7 +28,6 @@ export function allocateState(
   const solved: unknown[] = [];
   const form: Omit<State, 'snapshot' | keyof InputRecord> = {
     graph,
-    depthLimit: graph.hasRecursiveLayout ? RECURSION_DEPTH_LIMIT : Infinity,
     instrument,
     guard,
     markSource: graph.markSource!,
@@ -114,7 +112,7 @@ export function allocateState(
   };
   const state: State = {
     ...form,
-    ...createInputRecord({ graph, rank }),
+    ...createInputRecord({ rank }),
     snapshot,
   };
   for (const [local, plan] of graph.selections ?? [])

@@ -6,7 +6,7 @@
 
 ## 범위와 순서
 
-`compileGraph`는 `readAdmissionFeatures`로 폼 전체의 사실을 먼저 읽습니다. 조건에 재귀가 겹치면 `ref`를 반환하고, 나머지 폼은 그 사실로 한 번 컴파일합니다. 7번이 이 거부를 없앱니다.
+`compileGraph`는 `readAdmissionFeatures`로 선언을 한 번 훑고 모든 폼을 한 번 컴파일합니다. 조건, 주입, 참조와 재귀가 함께 있다는 이유로 거부하는 폼은 없습니다.
 
 **03까지 두 예외를 유지합니다.** 객체·배열 겸용 필드와 가상 그룹은 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열립니다. 조건이 있는 폼에서는 열지 않습니다. 컨테이너의 계산식은 재귀가 있는 폼을 포함해 모든 폼에서 `derivedContainer`로 거부합니다. 조건을 추가해 새로 열릴 조합은 `array`, `virtualGroup`, `derivedContainer` 등 해당 이유로 거부합니다. `union`, `options.terminal`과 `SelectionPlan.twins`의 종류 선택 개편도 03에 남깁니다.
 
@@ -112,41 +112,27 @@
 
 ## 8. 수명을 한 방법으로 기록하고 통째로 읽는 객체를 고칩니다
 
-결정의 ‘로드와 마운트’, ‘배열’, ‘비활성 목록 순서’를 따릅니다. 같은 수명은 핸들을 유지하고 떠난 필드는 이전 원본과 순서를 남깁니다. `diffLifetimes`는 `markArraysBelow`가 배열이나 재귀 영역을 표시해 `hasArraysBelow`가 참이면 대상 아래의 직전 목록을 훑고 `admitSubtree`로 다시 내려갑니다. `diffInjectionLifetimes`도 바뀐 외부 배열과 영역을 따로 봅니다. `retireItem`은 `liveCount`를 줄이고 직접 끄므로 `recordFlip`에는 남지 않습니다.
+결정의 ‘로드와 마운트’, ‘배열’, ‘비활성 목록 순서’를 따릅니다. 같은 수명은 핸들을 유지하고 떠난 필드는 이전 원본과 순서를 남깁니다. 수명을 정하는 기록과 순서는 [settle](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#불변식과-각각이-막는-실패)에 적었습니다.
 
-생성·종료 때 남긴 기록으로 바뀐 수명만 순서대로 정리합니다. `settleBaseline`은 뒤집힘이 있을 때만 넘기고 `collectGateLifetimes`는 새 부모가 함께 받아들인 자식 등 중복을 뺀 뒤 정렬합니다. `collectChanged`는 선택 좌표에서만 현재 살아 있는 후보를 찾습니다. `readInactiveWork`는 숨은 필드나 남은 비활성 기록이 있을 때만 실행합니다. 붙어 있는 필드 수와 `liveCount`를 비교하는 안은 `instantiate`, `retireItem`, 영역에서 재사용한 루트와 실패 복구까지 다시 세어 일치해야 합니다. `liveCount`에서 제외하는 가상 그룹을 섞지 않습니다. `savePreviousOriginals`는 이미 로드와 부분 재설정에서 경로와 관계없이 호출합니다.
-
-`contractGates`와 `hasSourceDependentLayout`을 없앱니다. 거부는 줄지 않습니다. 조건·주입 없는 잎 쓰기는 수명 정리와 비활성 경로 수집, 다른 종류 탐색에 새로 들어가지 않아야 합니다. 배열 옆 키 하나를 병합할 때 행 수만큼 방문하지 않는지 확인합니다. `freeRanges`는 그래프별 시작점만 저장합니다. `instantiate`가 행에는 `count`, 루트를 공유하는 영역에는 `count - 1`칸을 쓰므로 한 그래프가 두 역할에 쓰이지 않는지 검증합니다. 섞인다면 길이까지 구분해야 합니다.
-
-그다음 `date-object-with-fields`를 고칩니다. 모델에는 `Date`가 없습니다. 결정의 ‘입력값 수용’과 엔진 `DETAIL.md`의 일반 객체 외에는 참조 하나로 둔다는 규칙을 적용합니다. `buildOutput`은 통째로 읽어도 `isAdmitted`는 자식을 허용하고 `setObjectSource`는 수용한 `null` 전환에만 자식을 다시 살핍니다. 통째로 수용한 객체 아래도 닫고 그 상태가 바뀔 때만 자식을 다시 판정합니다. `readLiveChildren`이 이전 목록을 재사용하지 않도록 부모의 변경을 기록합니다. `step-reference/engine-readings/acceptanceReading.test.ts`와 객체 단일 타입에서 일반 객체·`Date`·일반 객체 순으로 바꾸고 자식 기본값 유무, 자식 소멸과 원본 참조를 확인합니다.
+조건이 있는지에 따라 기록을 달리 두는 표시는 없습니다. 비활성 목록과 읽기 후보를 모든 폼이 가지며, 바뀐 것이 없으면 할 일도 없습니다.
 
 ## 9. 한 번만 컴파일합니다
 
-‘선언 순서’, ‘현재 속성’, ‘결과 재사용’에 따라 `compileGraph.ts`는 `compileRoot`를 한 번만 부릅니다. 선언 방문 중 처리기를 모으고 틀이 다 모이면 읽기를 연결해 `finalize`와 `bindCoordinates`로 마칩니다. `directGates`, 경로 선택용 `hasGate`·`hasInjection`·`hasReference`와 이제 아무 폼도 만나지 않는 거부 `unboundRule`을 없앱니다. 03 경계는 보존합니다.
+‘선언 순서’, ‘현재 속성’, ‘결과 재사용’에 따라 `compileGraph.ts`는 `compileRoot`를 한 번만 부릅니다. 선언 방문 중 처리기를 모으고 틀이 다 모이면 읽기를 연결해 `finalize`와 `bindCoordinates`로 마칩니다. 선언을 묶을 때 폼에 조건이나 주입이 있는지 묻지 않습니다. 03 경계는 보존합니다.
 
 합치기 전에 고정·조건 경로 모두로 열리는 폼의 선언·좌표·읽기·결과를 대조합니다. `inheritsSelectedGate`는 선택된 조상의 조건을 상속할 때 필요합니다. 시험용 `Instrument`와 `readTarget`의 `segments` 유지 여부와 파일 배치는 마지막에 정합니다.
 
 ### 폼 전체를 보는 표시와 읽는 곳
 
-‘생략’은 해당 선언이 없을 때 할 일이 없는 검사입니다. ‘결과’는 연결·허용·값·수명·보고 순서가 달라질 수 있어 같은 동작을 보존해야 하는 자리입니다. 선언 위치의 색인은 남길 수 있습니다.
+폼 전체의 모양으로 규칙을 바꾸는 물음은 `opensSourceRoutes` 하나입니다. 새 규칙이 폼에 무엇이 있는지 알아야 할 것 같으면 그 선언이나 그 틀에 묻습니다. 폼에 물으면 무관한 선언을 더한 것만으로 결과가 달라질 수 있습니다. 두 정답표의 모든 계열을 무관한 선언 13종 옆에서 견주는 `unrelatedDeclarations` 시험 둘이 이것을 확인합니다.
 
-| 표시 | 읽는 곳과 판단 |
+| 표시 | 누가 읽고 무엇을 정하는가 |
 | --- | --- |
-| `hasGate`, `hasInjection`, `hasReference` | `readAdmissionFeatures`가 조건·주입·참조를 확인하고 `compileGraph`가 조건과 재귀가 함께 있을 때의 거부를 정합니다. `readBindingFeature` → `readContributionFeature`와 `compileRoot`가 주입을 허용하고 연결합니다. |
-| `recursiveProperties` | `readAdmissionFeatures`가 순환을 찾으면 집합을 만들고 순환 위에 있는 속성의 선언을 모두 넣습니다. 행만 재귀이면 빈 집합입니다. `compileGraph`·`compileRoot`는 허용 여부, `compileField`·`compileItemTemplate`·`isReferenceEdge`는 재귀 경계, `resolveArgument`·`bindOuterRead`는 읽기 연결을 정합니다. |
-| `directGates` | `readBindingFeature`와 `collectSelectionRows`가 `readContributionFeature`로 조건을 허용하고, `bindUnitRules`가 직접 조건을 연결합니다. `compileRoot`가 `contractGates`와 `bindCoordinates`로 전달합니다. |
-| `allowsSourceLayouts` | `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 허용합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. |
-| `contractGates` | `bindCoordinates` → `bindEquations`는 조건 평가기를 고릅니다. `createCalculator`는 자식 변경·비활성 기록을, `createInputRecord`는 읽기 후보를 만듭니다. `settleBaseline`은 뒤집힘을 보관합니다. `readTarget`은 숨은 배열 편집, `setMembers`는 원본 변경 추적, `installContext`는 변경 표시를 바꿉니다. 결과가 같다고 단정할 수 없습니다. `evaluateGuard`·`setSelectedFailure`의 실패 기록과 `collectChanged`의 후보 교체는 조건·선택이 없을 때만 생략해도 됩니다. |
-| `hasSourceDependentLayout` | `bindSourceRoutes`가 기록합니다. `createCalculator`, `settleBaseline`, `reliveGroup`은 수명 기록을 바꿉니다. 고정 경로에서는 생략할 수 있습니다. |
-| `hasRecursiveLayout` | `compilePropertyRegion`·`compileItemTemplate`이 기록합니다. `refuseExcessDepth`와 `recordFlip` 안 `isTooDeep`의 한도, `orderByLayout` 안 `readLayoutKey`의 순서, `buildReading`과 `readRequired`의 필수 여부가 결과에 닿습니다. `beginOperation`은 주입 없이도 영역 기록을 만들고 `notifyItems`는 외부 독자를 깨우며 `markInjectionReach`는 도달 범위를 반복 전파합니다. 주입도 재귀도 없을 때 이 일은 생략합니다. |
-| `hasContainerDefaults`, `hasContainerInjections`, `injectionReach` | 각각 `bindCoordinates`, `bindInjectionDeclarations`, `markInjectionReach`가 기록합니다. `readEntryDefault`의 부모 기본값 탐색, `markChanged`의 조상 처리기 탐색, `noteUnseen`이 적는, 끝이 처리기를 가릴 수 있는 배열의 확인만 생략합니다. `markInjectionReach`는 정적 `graph.omitTrailingEmpty`만 보므로 선택으로 켜지는 경우도 확인합니다. |
-| `injectionFacts` | `beginOperation`에서 주입과 재귀가 모두 없으면 기록 생성을 생략합니다. `installRequests`는 처리기가 없는 폼의 계산식을 제안으로 모으지 않고 바로 설치하며, 결과는 두 방법이 같아야 합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. `state.injections`가 있을 때만 `diffInjectionLifetimes`와 `readLiveChildren`이 영역 변경을 봅니다. |
-| 루트의 `hasArraysBelow` | `markSourceAncestors`와 `diffLifetimes`가 배열이 없는 폼에서 일을 생략합니다. |
+| `Admission.opensSourceRoutes` | `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. 조건이 없고 주입이나 참조가 있을 때 참입니다. 03이 지웁니다. |
+| `hasHandlers`(`injectionFacts`) | 일만 줄입니다. 처리기가 없는 폼은 처리기가 읽을 것을 적지 않고(`beginOperation`), 계산식을 제안으로 모으지 않고 하나씩 설치하며(`installRequests`), 규칙이 읽지 않는 컨테이너의 사본을 따로 두지 않습니다(`rebuildOutputs`). 모든 폼에서 켜면 `load`가 64행에서 5,833번, 256행에서 24,333번, 잎 하나 쓰기가 354번 늘어 [기준](records/inputs/lifted-refusals/call-counts.tsv)을 넘습니다(셈). |
 
-`compileItemTemplate`·`compileUndeclaredTail`은 `directGates`와 공용 `compilation`을 넘기고 `compilePropertyRegion`은 단위를 복사합니다. `isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다. `inRecursiveRegion`도 단위별 표시이며, `bindSourceRoutes`가 재귀 영역 안의 겸용 필드를 거부할 때만 읽습니다.
+자신에 대한 답만 가진 표시는 폼 전체의 물음이 아닙니다. 순환 위의 속성인지(`recursiveProperties`에 이름으로 묻습니다), 아무것도 고르지 않는 갈래를 자신이나 아래에 가진 선언인지(`alternativeBearers`에 주소로 묻습니다), 틀이 되풀이되는지(`depthLimit`), 순위를 자리가 정하는지(`isRankedByPlace`), 둘레의 컨테이너가 기본값이나 처리기를 가졌는지(`hasDefaultAround`, `hasHandlerAround`), 목록의 빈 끝이 행의 처리기를 가릴 수 있는지(`hidingLists`)가 그렇습니다.
 
-시험의 `createEngineState.ts`는 `contractGates`와 `hasSourceDependentLayout`으로 제품의 기록 할당을 재현합니다. `stateLayout.test.ts`는 `injectionFacts`와 `hasRecursiveLayout`으로 기록 생성을 검증합니다. `listReaderDifferences`는 재귀일 때 외부 독자·셀·위치 구독 대조를 생략하므로 7에서 보강합니다.
-
-`src/core/engine/processes/compile/compile.ts`의 `blueprint`는 `hasChildTargets`로 대상 검사를, `hasExpressions`·`hasWatch`로 식 준비와 개발용 동결을 생략합니다. `collectSchemaCapabilities`는 `hasExpressions`로 중복 탐색을, `getFeatureNodeIndex`·`captureDetachedFieldNodeReads`는 `hasWatch`로 무관한 일을 건너뜁니다. `isBranchless`는 `collectDeclarations`·`resolveNodeTypes`·`resolveStaticTypes`에서 소유자 기록과 타입 필터링을 줄입니다. `hasRecursiveShapes`는 `blueprint`에서 지연 확장을 위한 접근자와 동결 여부를 정합니다. 이들은 계산 경로를 고르지 않습니다.
+청사진을 만드는 `processes/compile`의 `hasChildTargets`, `hasExpressions`, `hasWatch`와 `isBranchless`는 그래프를 만들기 전의 일만 줄입니다. 없애면 늘어나는 일의 크기는 재지 않았습니다.
 
 단계마다 바뀌는 `DETAIL.md`를 먼저 고치고 해당 시험, 모델 비교와 `yarn bench:growth`를 실행합니다. 마지막에 `tools/engine-tests/lists/failing-tests.tsv`의 02 행과 정답표·장면의 02 사유가 없어야 합니다. 단순 폼의 호출 수는 늘지 않아야 합니다. 거부 이름이 바뀌면 실제 폼과 새 원인을 기록합니다. `../00-floor/WAVE-ENGINE.md`의 ‘평가 기준’과 저장소 `TESTPOLICY.md`대로 전체 시험과 기대 실패를 양방향으로 대조하고 빌드, 린트, 타입 검사를 확인합니다. 보고 순서처럼 모델이 정하지 않은 차이는 실제 폼과 양쪽 결과를 제시하고 결정합니다.

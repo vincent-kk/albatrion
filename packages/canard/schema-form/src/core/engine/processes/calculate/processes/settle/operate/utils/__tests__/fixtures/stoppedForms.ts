@@ -1,6 +1,7 @@
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import type { OperationInput } from '../../../../../../structures/contract/types/calculator';
+import { GIVEN_FORMS } from './givenForms';
 
 const NUMBER = { type: 'number' };
 const HIDDEN = { ...NUMBER, controls: { active: '/on === 1' } };
@@ -125,6 +126,25 @@ export const FORMS: Record<string, Form> = {
     },
     initial: { l: [{ o: { p: 1, z: 2 } }] },
     steps: [{ insert: ['l', 0, {}] }, { remove: ['l', 0] }],
+  },
+  'rows of objects and lists that all end and come again': {
+    schema: {
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: { o: { type: 'object', properties: { a: NUMBER } }, l: TRIMMED },
+          },
+        },
+      },
+    },
+    initial: { rows: [{ o: { a: 1 }, l: ['x', ''] }, { o: { a: 2 } }] },
+    steps: [
+      { merge: { rows: [] } },
+      { push: ['rows', { o: { a: 3 }, l: ['y', ''] }] },
+    ],
   },
   'a list that leaves its empty end out': {
     schema: { type: 'object', properties: { rows: TRIMMED } },
@@ -416,6 +436,9 @@ export const FORM_INPUTS: readonly (readonly [
   name: string,
   index: number,
   form: Form,
-])[] = Object.entries(FORMS).flatMap(([name, form]) =>
+])[] = Object.entries({
+  ...FORMS,
+  ...GIVEN_FORMS,
+}).flatMap(([name, form]) =>
   [undefined, ...form.steps].map((_, index) => [name, index, form] as const),
 );

@@ -1,25 +1,24 @@
-import type { Report } from '../../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
-import { orderByLayout } from '../../../utils/lifetimes/orderByLayout';
+import type { PlacedReport } from '../../../../../structures/state/types/operationReports';
 import { readGateFailure } from './readGateFailure';
 
 /**
- * Collect current direct expression failures by field, with the actual instance's pointer and live ref.
+ * Collect the conditions that threw, each with the address and the live ref of the field that has it.
  * @param engineState - The compiled rules, final lifetimes and per-operation gate failure records.
- * @returns The distinct failing gates in layout order, the tie-break within an authored declaration.
+ * @returns One report per condition, in the order they threw.
  */
-export function collectGateFailureReports(engineState: EngineState): Extract<Report, { kind: 'failure' }>[] {
-  const state = engineState.state;
-  const failures = state?.gateFailures;
-  if (!state || !failures?.size) return [];
-  const byOwner = new Map<number, number[]>();
-  for (const gate of failures.keys()) {
-    const graph = state.template[gate];
-    const owner = state.instanceMap[gate][graph.owner[state.local[gate]]];
-    const list = byOwner.get(owner) ?? [];
-    list.push(gate);
-    byOwner.set(owner, list);
+export function collectGateFailureReports(
+  engineState: EngineState,
+): PlacedReport[] {
+  const { state } = engineState;
+  const placed: PlacedReport[] = [];
+  for (const [gate, cause] of state?.gateFailures ?? []) {
+    const { owner } = state!.template[gate];
+    const id = state!.instanceMap[gate][owner[state!.local[gate]]];
+    placed.push({
+      id,
+      report: readGateFailure(engineState, state!, id, gate, cause),
+    });
   }
-  return orderByLayout(state, [], new Set(byOwner.keys())).flatMap((id) =>
-    byOwner.get(id)!.map((gate) => readGateFailure(engineState, state, id, gate, failures.get(gate))));
+  return placed;
 }

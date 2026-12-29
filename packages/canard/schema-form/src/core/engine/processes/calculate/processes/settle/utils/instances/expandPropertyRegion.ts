@@ -40,7 +40,6 @@ export function expandPropertyRegion(state: State, id: number): boolean {
   state.contentLocal[id] = 0;
   state.contentMap[id] = map;
   activate(state, region, map);
-  if (state.injections) (state.injections.regions ??= new Set()).add(id);
   listChanged(state, id);
   return true;
 }

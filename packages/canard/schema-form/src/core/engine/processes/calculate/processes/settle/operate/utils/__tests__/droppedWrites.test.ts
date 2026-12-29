@@ -28,13 +28,13 @@ describe('a write that equals what a container shows', () => {
     expect(root.find('/a')!.source).toBeUndefined();
   });
 
-  it('leaves an object that is no record as it is when a child without a value is cleared', () => {
+  it('finds no child to clear below an object that is no record', () => {
     const date = new Date(0);
     const root = nodeFromJSONSchema({
       jsonSchema: { type: 'object', properties: { b: box } },
       defaultValue: { b: date },
     });
-    root.find('/b/x')!.setValue(undefined);
+    expect(root.find('/b/x')).toBeNull();
     expect(root.find('/b')!.source).toEqual(date);
     expect(root.outputValue).toEqual({ b: date });
   });

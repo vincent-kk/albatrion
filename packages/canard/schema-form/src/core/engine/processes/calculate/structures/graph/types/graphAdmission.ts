@@ -65,7 +65,7 @@ export interface PlacedWay extends Omit<OrderedWay, 'isLeft'> {
   readonly conditions: readonly GateCoordinate[];
 }
 
-/** Whole-root admission facts and rules selected in one compiled template. */
+/** What admission binds for one compiled template. `injectionFacts` alone stands on the graph of the form. */
 export interface GraphAdmission<T> {
   /** On-demand expansions of property shells, by their local binding. */
   propertyRegions?: Map<number, T>;
@@ -73,8 +73,6 @@ export interface GraphAdmission<T> {
   rootExternals?: Map<number, number>;
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
-  /** On the root: some template of the form has such an argument, so the readers of a list follow its rows. */
-  hasRecursiveReads?: true;
   /** The occurrences that hold an answer of the place, each with the index of its question. */
   answers?: Map<number, number>;
   /**
@@ -82,10 +80,11 @@ export interface GraphAdmission<T> {
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
-  /** Whether a declared reaction observes a composed container. */
-  hasContainerInjections?: boolean;
-  /** Whether an installed source can open, close or switch a container route. */
-  hasSourceDependentLayout?: boolean;
+  /**
+   * A handler of this graph, or of one around a place that uses it, observes a whole object or list. It only saves the way
+   * up to such a handler.
+   */
+  hasHandlerAround?: true;
   /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
   sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
   /** The address each `KEY` occurrence reads. */
@@ -98,14 +97,9 @@ export interface GraphAdmission<T> {
   omitEmpty?: Map<number, boolean>;
   /** Coordinates whose output, when it is an array, loses the empty positions at its end. */
   omitTrailingEmpty?: Set<number>;
-  /**
-   * Coordinates with handlers at or below their declared layout. Absent where no list of the form leaves its empty end out,
-   * because then only a change of its own value reaches a handler.
-   */
-  injectionReach?: Set<number>;
-  /** The root's authored layout contains a recursive template link. */
-  hasRecursiveLayout?: boolean;
-  /** Schema facts for every graph in a root admitted for fixed-route injections. */
+  /** Lists that can leave out their empty end and have a handler on a row: what the end hides or shows wakes it. */
+  hidingLists?: Set<number>;
+  /** The declarations of every field, for the handlers that read their schemas. Present in a form with a handler (`hasHandlers`). */
   injectionFacts?: ReadonlyMap<
     T,
     readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]
@@ -115,8 +109,6 @@ export interface GraphAdmission<T> {
    * start at its own root and the place in effect completes them.
    */
   isRankedByPlace?: true;
-  /** On the root: some template of the form is ranked by its place. */
-  hasPlacedRanks?: true;
   /**
    * What those ranks become at each place in this graph: by the coordinate of the array or of the property that opens a
    * region, then by tuple position, with the repeated item after the last one.
@@ -126,10 +118,11 @@ export interface GraphAdmission<T> {
   injectionRules?: Map<number, InjectionRule[]>;
   /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
   handlerOrder?: Map<number, HandlerOrder>;
-  /** The contract compiler admits direct conditional fields. */
-  contractGates?: boolean;
   /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
   gatePrerequisites?: Map<number, number[]>;
-  /** Whether some object or array of the form states a default, which its fields then inherit. */
-  hasContainerDefaults?: boolean;
+  /**
+   * An object or list of this graph, or of one around a place that uses it, states a default, which the fields below
+   * inherit. It only saves the way up to such a default.
+   */
+  hasDefaultAround?: true;
 }

@@ -1,6 +1,10 @@
 import { removeUndefined } from '@winglet/common-utils/object';
 
-import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  LEAF,
+  OBJECT,
+} from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
 import { clearUnplaced } from '../install/clearUnplaced';
@@ -52,6 +56,9 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
-  if (state.depth[id] > state.depthLimit) return;
+  if (state.depth[id] > template.depthLimit) return;
+  // The named fields keep nothing below a list, as its rows end below an object (`prepareInitialRoute`).
+  if (current === OBJECT && kind === ARRAY)
+    installInitialContents(state, id, undefined, current, originals, installInitial);
   installInitialContents(state, id, value, kind, originals, installInitial);
 }

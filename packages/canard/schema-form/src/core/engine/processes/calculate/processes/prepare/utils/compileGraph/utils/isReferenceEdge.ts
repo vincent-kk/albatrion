@@ -3,12 +3,12 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import { readBindingKey } from './readBindingKey';
 
 /**
- * A repeated layout in this unit cannot expand again. Only a precomputed back edge to a different
- * template has a region or row that can take over the expansion.
+ * Tell whether an edge comes back below itself inside its own unit, where it cannot expand again. One that comes back in
+ * another unit has a region or a row that takes over the expansion.
  * @param unit - The unit the field is compiled in.
  * @param parent - The field's parent occurrence in `unit`, -1 for the unit's root.
  * @param edge - The edge that binds the field.
- * @returns True when this pass must refuse the edge as `ref`.
+ * @returns True when the compiler must refuse the edge as `ref`.
  */
 export function isReferenceEdge(
   unit: CompileUnit,
@@ -28,7 +28,7 @@ export function isReferenceEdge(
           ancestor.holder === edge.holder &&
           readBindingKey([ancestor]) === readBindingKey([edge]))
       )
-        return !unit.compilation.admission?.recursiveProperties || index === unit;
+        return index === unit;
     }
   return false;
 }

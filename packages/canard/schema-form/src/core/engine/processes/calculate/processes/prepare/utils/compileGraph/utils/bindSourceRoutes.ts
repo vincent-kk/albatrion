@@ -19,7 +19,7 @@ const CONTAINERS = K_OBJECT | K_ARRAY;
  * @returns The refusal for a mixed route that cannot survive a recursive expansion.
  */
 export function bindSourceRoutes(unit: CompileUnit): string | undefined {
-  const { graph, compilation, drafts } = unit;
+  const { graph, drafts } = unit;
   const count = drafts.length;
   for (let local = 0; local < count; local++) {
     if (graph.kind[local] === LEAF) continue;
@@ -28,7 +28,6 @@ export function bindSourceRoutes(unit: CompileUnit): string | undefined {
       !graph.selections?.has(local) && (mask & CONTAINERS) === CONTAINERS;
     if (!isMixed && (mask & K_NULL) === 0) continue;
     if (isMixed && isBelowRecursion(unit)) return SCHEMA_TYPE_ARRAY;
-    compilation.root.graph.hasSourceDependentLayout = true;
     (graph.sourceRoutes ??= new Map()).set(local, { isMixed });
   }
   return undefined;

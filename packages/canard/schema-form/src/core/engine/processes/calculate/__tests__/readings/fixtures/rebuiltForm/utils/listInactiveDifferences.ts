@@ -1,21 +1,24 @@
 import { collectInactiveChanges } from '../../../../../processes/settle/collect/utils/inactive/collectInactiveChanges';
-import { listSubtree } from '../../../../../processes/settle/utils/lifetimes/listSubtree';
+import { isField } from '../../../../../structures/graph/utils/isField';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { InactiveState } from '../../../../../structures/state/types/inactiveState';
 import type { State } from '../../../../../structures/state/types/state';
 import { listDifference } from './listDifference';
+import type { InstanceTree } from './readInstanceTree';
 
 /**
- * Compare the values the live fields list for the hidden ones below them with a list collected as on a first load.
+ * Compare the values the live fields list for the hidden ones below them with a list collected anew. It asks for every
+ * field of the form, hidden ones included, and so uses nothing of what tells an input where to look.
  * @param engineState - The engine state; read only.
  * @param state - The settled form.
- * @returns One line per difference; none for a form without conditions, which keeps no such list.
+ * @param tree - The instances of the form.
+ * @returns One line per difference.
  */
 export function listInactiveDifferences(
   engineState: EngineState,
   state: State,
+  { ids }: InstanceTree,
 ): string[] {
-  if (!engineState.inactive) return [];
   const inactive: InactiveState = {
     owners: new Map(),
     entriesByPath: new Map(),
@@ -24,7 +27,7 @@ export function listInactiveDifferences(
     { ...engineState, readings: new Map(), inactive },
     state,
     {
-      candidates: listSubtree(state, 0).filter((id) => state.live[id]),
+      candidates: [...ids].filter((id) => isField(state.kind[id])),
       entering: 'arrival',
       loadScope: 0,
       target: 0,

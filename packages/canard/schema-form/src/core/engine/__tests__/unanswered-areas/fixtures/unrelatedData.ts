@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { Random } from '../../fixtures/createRandom';
 import type { InputReading } from './playForm';
@@ -75,10 +75,13 @@ export const omitUnrelated = (
     output: omitFields(output),
   }));
 
-/** Leave the unrelated names or addresses out of an object. */
-const omitFields = (value: unknown): unknown =>
-  isPlainObject(value)
-    ? Object.fromEntries(
-        Object.entries(value).filter(([name]) => !isUnrelated(name)),
-      )
-    : value;
+/** Leave the unrelated names or addresses out of a value, also inside it: a form that names its root has them there. */
+const omitFields = (value: unknown): unknown => {
+  if (isArray(value)) return value.map(omitFields);
+  if (!isPlainObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([name, each]) =>
+      isUnrelated(name) ? [] : [[name, omitFields(each)]],
+    ),
+  );
+};

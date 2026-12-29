@@ -1,6 +1,6 @@
 import type { ParkedValue } from '../../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { storeHidden } from '../../../../utils/install/storeHidden';
 import { grantField } from '../grantField';
 
@@ -12,12 +12,12 @@ export interface GrantedStep {
   readonly claimed: number[];
   /** What a rule proposed for fields that appeared with another value, a field after its parent. */
   readonly proposed: (readonly [id: number, value: ParkedValue])[];
-  /** The fields below a null, which the step gives nothing. */
-  readonly closed: Set<number>;
+  /** Whether a container closes the fields below it (`closesFields`) or lies in one that does; the step gives them nothing. */
+  readonly closed: Map<number, boolean>;
 }
 
 /**
- * Give one field that appears its value. A field below a null gets nothing: it leaves with the next step. What was
+ * Give one field that appears its value. A field below a value read whole gets nothing: it leaves with the next step. What was
  * written there still ends the source it kept.
  * @param state - The state after a layout step; stores the source, journaled.
  * @param id - A field that appears; its parent has had its turn. One that is not live after all is passed over.
@@ -31,13 +31,16 @@ export function grantEntry(
   if (!state.live[id]) return;
   const parent = state.parent[id];
   const written = state.work.parked.get(state.slot[id]);
-  if (!closed.has(parent) && !hasNullContainerSource(state, parent)) {
+  let isClosed = closed.get(parent);
+  if (isClosed === undefined)
+    closed.set(parent, (isClosed = closesFields(state, parent)));
+  if (!isClosed) {
     if (!grantField(state, id, isInput)) return;
     claimed.push(id);
     if (written && !isInput) proposed.push([id, written]);
     return;
   }
-  closed.add(id);
+  closed.set(id, true);
   claimed.push(id);
   if (written) storeHidden(state, id, written.value);
 }

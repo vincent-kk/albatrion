@@ -8,6 +8,7 @@ import type {
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
+import { RECURSION_DEPTH_LIMIT } from '../../../../settle';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
@@ -19,7 +20,6 @@ import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
 import { isBelowRecursion } from './isBelowRecursion';
-import { markArraysBelow } from './markArraysBelow';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
@@ -31,9 +31,7 @@ export function compileRoot(
   input: GraphInput,
   admission: Admission,
 ): CompiledGraph | string {
-  const directGates = admission.hasGate;
   const root: CompileUnit = {
-    directGates,
     compareContributions: input.compareContributions,
     graph: createGraph(),
     drafts: [],
@@ -63,8 +61,9 @@ export function compileRoot(
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
   const visited = new Map<CompileUnit, boolean>();
-  if (units.some((unit) => isBelowRecursion(unit, visited)))
-    root.graph.hasRecursiveLayout = true;
+  for (const unit of units)
+    if (isBelowRecursion(unit, visited))
+      unit.graph.depthLimit = RECURSION_DEPTH_LIMIT;
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,
@@ -75,12 +74,10 @@ export function compileRoot(
   );
   root.graph.contextSlots.push([$.Context, contextSlot]);
   const facts = new Map<Graph, readonly FieldFacts[]>();
-  const arraysBelow = new Map<Graph, readonly boolean[]>();
   for (const unit of units) {
     const bound = bindUnitRules(unit, contextSlot);
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
-    arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
   for (const unit of units) {
@@ -88,17 +85,13 @@ export function compileRoot(
     if (refusal) return refusal;
   }
   finalize(root.graph);
-  root.graph.contractGates = directGates;
-  if (admission.hasInjection)
-    bindInjectionDeclarations(units, facts, input);
-  bindCoordinates(root.graph, [...facts.keys()], directGates);
+  bindInjectionDeclarations(units, facts, input);
+  bindCoordinates([...facts.keys()]);
   return {
     graph: root.graph,
     fields: facts.get(root.graph)!,
     facts,
-    arraysBelow,
     sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
-    compareContributions: (left, right) =>
-      input.compareContributions(left, right),
+    ranks: input,
   };
 }

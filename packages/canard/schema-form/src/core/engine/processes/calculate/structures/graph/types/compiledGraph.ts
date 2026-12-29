@@ -28,6 +28,8 @@ export interface FieldFacts {
   readonly edge: EdgeInput;
   /** For the coordinate that stands for a recursive property: every edge the fields below it were compiled from. */
   readonly regionEdges?: readonly EdgeInput[];
+  /** For a list or a recursive property that several edges declare: those of its own type, which offer what lies below. */
+  readonly typeEdges?: readonly EdgeInput[];
   /** Every selected contribution, in the edge's total order. */
   readonly selections: readonly ContributionInput[];
   /** Kinds solved by the type equation. */
@@ -70,10 +72,8 @@ export interface CompiledGraph {
   readonly fields: readonly FieldFacts[];
   /** Facts of each field by its graph (the form's and every item or prefix template) and local occurrence; an item field's `segments` are relative to its item's root. */
   readonly facts: ReadonlyMap<Graph, readonly FieldFacts[]>;
-  /** Per graph and local field occurrence: whether its subtree, itself included, holds an array field. */
-  readonly arraysBelow: ReadonlyMap<Graph, readonly boolean[]>;
   /** The rule of each formula or flag, by its graph (the form's and every template) and local occurrence. */
   readonly sites: ReadonlyMap<Graph, ReadonlyMap<number, ExpressionSite>>;
-  /** The declarations' authored order, used for the delivery of rule failures. */
-  readonly compareContributions: GraphInput['compareContributions'];
+  /** Reads the authored rank of a declaration and expresses it at a place, for the order of the reports. */
+  readonly ranks: Pick<GraphInput, 'placeRank' | 'readRank'>;
 }

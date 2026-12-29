@@ -12,8 +12,7 @@ export function bindRecursiveRead(
   unit: CompileUnit,
   binding: RecursiveRead,
 ): number {
-  const { compilation, graph } = unit;
-  compilation.root.graph.hasRecursiveReads = true;
+  const { graph } = unit;
   const index = graph.externals.push(-1) - 1;
   const cellsByOrigin = resolveRelativeCells(unit, binding);
   (graph.recursiveReads ??= new Map()).set(

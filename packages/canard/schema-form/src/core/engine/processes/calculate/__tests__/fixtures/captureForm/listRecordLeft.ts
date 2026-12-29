@@ -25,6 +25,8 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   entering: new Set(),
   carried: new Set(),
   parked: new Map(),
+  cut: new Map(),
+  cutByList: new Set(),
   severed: new Set(),
   loaded: new Set(),
   rows: new Set(),
@@ -41,7 +43,7 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
 };
 /** The rest of the record of a form at rest. */
 const EMPTY_RECORD: Readonly<
-  Record<Exclude<keyof InputRecord, 'work' | 'readingCandidates'>, unknown>
+  Record<Exclude<keyof InputRecord, 'work'>, unknown>
 > = {
   reportSources: undefined,
   inputReports: undefined,
@@ -56,9 +58,9 @@ const EMPTY_RECORD: Readonly<
   sourceBefore: [],
   rebinds: new Set(),
   flipped: [],
-  committedFlips: undefined,
   retiredNow: [],
   changed: [],
+  readingCandidates: new Set(),
   repairedTwins: { twin: new Set(), solvedTwin: new Set() },
   replacedOutputs: new Map(),
   lastNotify: [],
@@ -68,7 +70,6 @@ const EMPTY_RECORD: Readonly<
 export const RECORD_NAMES: ReadonlySet<string> = new Set([
   ...Object.keys(EMPTY_RECORD),
   'work',
-  'readingCandidates',
 ]);
 
 /**
@@ -78,15 +79,12 @@ export const RECORD_NAMES: ReadonlySet<string> = new Set([
  * @returns The names of the members, those of its work as `work.<name>`.
  */
 export function listRecordLeft(state: State): string[] {
-  const { work, graph, readingCandidates } = state;
-  // A form without conditions notes no candidates.
-  const candidates = graph.contractGates ? new Set() : undefined;
+  const { work } = state;
   const queues = { ...work, heap: listWaitingConditions(work) };
   // The compiled form holds the shared empty list too, and `copyEntry` tells what it holds by identity.
   const record = { ...state, lastNotify: [...state.lastNotify] };
   return [
     ...listFilled(record, EMPTY_RECORD, ''),
-    ...listFilled({ readingCandidates }, { readingCandidates: candidates }, ''),
     ...listFilled(queues, EMPTY_WORK, 'work.'),
     ...Object.keys(work)
       .filter((name) => !(name in EMPTY_WORK))

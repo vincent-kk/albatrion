@@ -6,9 +6,10 @@ import {
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
 import type { OccurrenceRef, Reading } from '../../../../structures/contract/types/calculator';
-import type { MisfitNotice, Report, SettledOutcome, SourceChange } from '../../../../structures/contract/types/operationOutcome';
+import type { MisfitNotice, SettledOutcome, SourceChange } from '../../../../structures/contract/types/operationOutcome';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
+import type { PlacedReport } from '../../../../structures/state/types/operationReports';
 import type { OperationScope } from '../../../../structures/state/types/operationScope';
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
 import { ENTERING_KIND_ARRIVAL } from '../../constants/operationScope';
@@ -43,9 +44,9 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  * @returns The settled outcome, its lists in new-layout order.
  */
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
-  const inactiveChanges = engineState.inactive ? collectInactiveChanges(engineState, state, scope) : EMPTY_LIST;
+  const inactiveChanges = collectInactiveChanges(engineState, state, scope);
   for (const { ref } of scope.departures) endLifetime(engineState, ref);
-  let conflicts: Extract<Report, { kind: 'typeConflict' }>[] | undefined;
+  let conflicts: PlacedReport[] | undefined;
   let entering: OccurrenceRef[] | undefined;
   let arrivals: OccurrenceRef[] | undefined;
   let readingChanges: OccurrenceRef[] | undefined;
@@ -58,7 +59,7 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     const reading = buildReading(engineState, state, id, ref);
     engineState.readings.set(ref, reading);
     if (reading.hasTypeConflict) (conflicts ??= []).push({
-      kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict,
+      id, report: { kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict },
     });
     if (previous) {
       if (scope.entering) (entering ??= []).push(ref);
@@ -76,7 +77,7 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
       (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, inScope, reading.segments) });
   }
   return composeSettledOutcome(scope, entering, arrivals, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
-    orderGateReports(engineState, scope.reports, conflicts));
+    scope.reports || conflicts ? orderGateReports(engineState, state, scope.reports, conflicts) : EMPTY_LIST);
 }
 
 function attributeSource(engineState: EngineState, state: State, id: number, scope: OperationScope, ref: OccurrenceRef, segments: Reading['segments']): SourceChange {

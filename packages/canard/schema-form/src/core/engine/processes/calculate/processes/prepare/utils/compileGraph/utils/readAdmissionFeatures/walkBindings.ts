@@ -20,8 +20,8 @@ interface Binding {
 }
 
 /**
- * Visit the bindings of the layout, each expanded once, and collect their gates, handlers, references and the
- * properties on a cycle. Those are the strongly connected bindings (Tarjan), so the set belongs to the definitions and
+ * Visit the bindings of the layout, each expanded once, and collect what the one question about the form asks, the
+ * declarations that bear an alternative nothing chooses and the properties on a cycle. Those are the strongly connected bindings (Tarjan), so the set belongs to the definitions and
  * not to the place through which the walk entered them.
  * @param root - The authored root binding.
  * @param isKeyed - Whether a binding is known by its key. A condition or a piece gives every expansion of one binding
@@ -35,7 +35,8 @@ export function walkBindings(
   let hasGate = false;
   let hasInjection = false;
   let hasReference = false;
-  let recursiveProperties: Set<string> | undefined;
+  let isRecursive = false;
+  const recursiveProperties = new Set<string>();
   const alternativeBearers = new Set<string>();
   const open: Binding[] = [];
   const bindings = new Map<EdgeInput | string, Binding>();
@@ -83,20 +84,17 @@ export function walkBindings(
       if (isBearer) bear(each.edge, above);
     }
     if (first === CLOSED) return CLOSED;
-    recursiveProperties ??= new Set();
+    isRecursive = true;
     for (const each of cycle)
       if (each.edge.kind === EDGE_KIND_PROPERTY)
         recursiveProperties.add(readBindingDeclaration(each.edge));
     return CLOSED;
   }
   visit(root);
-  if (!isKeyed && (hasReference || recursiveProperties)) return undefined;
+  if (!isKeyed && (hasReference || isRecursive)) return undefined;
   return {
-    hasGate,
-    hasInjection,
-    alternativeBearers,
-    hasReference,
+    opensSourceRoutes: !hasGate && (hasInjection || hasReference),
     recursiveProperties,
-    allowsSourceLayouts: !hasGate && (hasInjection || hasReference),
+    alternativeBearers,
   };
 }

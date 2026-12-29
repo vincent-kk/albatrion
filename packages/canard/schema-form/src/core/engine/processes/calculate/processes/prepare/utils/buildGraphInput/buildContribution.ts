@@ -66,6 +66,7 @@ export function buildContribution(
     ...(isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
+    scope: declaration.scope,
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),

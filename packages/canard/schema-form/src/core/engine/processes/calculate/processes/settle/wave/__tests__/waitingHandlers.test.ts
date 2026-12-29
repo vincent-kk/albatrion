@@ -197,7 +197,7 @@ describe('an output that needs no repair for a handler', () => {
     expect(inject).not.toHaveBeenCalled();
   });
 
-  it('is a list that shows its end or holds no handler, while none has something to compare', () => {
+  it('is a list that shows its end or has no handler on a row itself, while none has something to compare', () => {
     const inject = () => undefined;
     const counts = [
       { options: {}, w: { ...number, controls: { inject } } },
@@ -220,8 +220,9 @@ describe('an output that needs no repair for a handler', () => {
       root.find('/x')?.setValue(5);
       return placed.count;
     });
-    // The last list has its row placed in each of the two waves, to see where it ends; the others at the end alone.
-    expect(counts).toEqual([10, 10, 11]);
+    // Each list has its row placed at the end alone. A row that the end hides is empty, so a handler inside it, as in the
+    // last list, has nothing new to see, and no wave looks where that list ends.
+    expect(counts).toEqual([10, 10, 10]);
   });
 });
 

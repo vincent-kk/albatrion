@@ -3,8 +3,10 @@ import type { Writer } from '../../../../../structures/state/types/writer';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
 import { listOpenRow } from '../../instances/listOpenRow';
 import { restartItem } from '../../instances/restartItem';
+import { holdRow } from '../holdRow';
 import { parkValue } from '../parkValue';
 import { storeHidden } from '../storeHidden';
+import { wasFieldName } from '../wasFieldName';
 
 /**
  * Give an existing item the value a whole array write has for its position. In the caller's array every row is a new
@@ -27,6 +29,11 @@ export function placeItem(
   else if (state.live[live])
     state.installValue[live](state, live, value, writer);
   // What the field of the row keeps is not the value the rule gives.
-  else return parkValue(state, live, value, writer, true);
+  else {
+    // What the list showed there itself ends where the row is a field's.
+    if (state.ownRows[state.slot[live]] !== undefined && wasFieldName(state, live))
+      holdRow(state, live, undefined);
+    return parkValue(state, live, value, writer);
+  }
   listOpenRow(state, item);
 }

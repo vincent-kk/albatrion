@@ -25,16 +25,7 @@ export function changesNothing(
   return (
     isOwnValue(state, id, value) &&
     !bringsRows(state, id, value) &&
-    !keepsUnread(state, id)
-  );
-}
-/** Tell whether the field, or a live one below it, keeps a source it cannot read, which the write would end. */
-function keepsUnread(state: State, id: number): boolean {
-  if (isMisfit(state, id)) return true;
-  if (state.kind[id] !== OBJECT) return false;
-  const map = state.contentMap[id];
-  return state.contentTemplate[id].children[state.contentLocal[id]].some(
-    (child) => keepsUnread(state, map[child]),
+    !isMisfit(state, id)
   );
 }
 /** Tell whether a value has rows for the field or for an array below it. */

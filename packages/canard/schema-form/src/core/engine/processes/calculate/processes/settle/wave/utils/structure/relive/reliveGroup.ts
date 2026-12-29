@@ -1,10 +1,9 @@
 import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { listChanged } from '../../../../utils/cells/listChanged';
-import { journalWrite } from '../../../../utils/journal/journalWrite';
+import { recordFlip } from '../../../../utils/lifetimes/recordFlip';
 import { isEligible } from './isEligible';
-import { recordFlip } from './recordFlip';
 
 /**
  * Follow a change of a virtual group's liveness: it is live while its owner is and its condition (if declared) holds.
@@ -16,7 +15,7 @@ export function reliveGroup(state: State, id: number): void {
   const on =
     state.live[parent] &&
     state.kind[parent] === OBJECT &&
-    !hasNullContainerSource(state, parent) &&
+    !closesFields(state, parent) &&
     isEligible(
       state,
       state.template[id],
@@ -24,10 +23,6 @@ export function reliveGroup(state: State, id: number): void {
       state.instanceMap[id],
     );
   if (on === state.live[id]) return;
-  if (state.graph.hasSourceDependentLayout) recordFlip(state, id, on);
-  else {
-    journalWrite(state, 'live', id);
-    state.live[id] = on;
-  }
+  recordFlip(state, id, on);
   listChanged(state, id);
 }

@@ -7,6 +7,7 @@ import { markSource } from '../../../../settle';
  */
 export function createGraph(): Graph {
   return {
+    depthLimit: Infinity,
     count: 0,
     pointer: [],
     parent: [],

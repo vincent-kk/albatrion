@@ -16,6 +16,9 @@ const piece = (active: string, properties: object) => ({
   allOf: [{ controls: { active }, properties }],
 });
 
+/** A field that stays hidden. */
+const off = { ...number, controls: { active: '../p === 1' } };
+
 /** Pieces that make `c` a number until `on` is 1, and then of another type. */
 const turning = (c: object) => ({
   allOf: [
@@ -32,6 +35,17 @@ type Case = [
   write: Readonly<Record<string, unknown>>,
   output: object,
 ];
+
+/** Give the handler its turn and compare the output. */
+function playNames(...[, fields, form, initial, write, output]: Case): void {
+  const inject = (value: unknown) => (value === 1 ? write : undefined);
+  const root = nodeFromJSONSchema({
+        jsonSchema: object({ go: { ...number, controls: { inject } }, ...fields }, form) as any,
+        defaultValue: initial,
+      }) as unknown as FieldNode;
+  root.find('/go')!.setValue(1);
+  expect(root.outputValue).toEqual({ go: 1, ...output });
+}
 
 /** Every output is the answer of the Lean model. A handler of `go` writes once `go` is 1, and `go` is left out. */
 it.each<Case>([
@@ -108,15 +122,33 @@ it.each<Case>([
     { '/c': [1, 2], '/on': 1 },
     { on: 1, c: [undefined, undefined] },
   ],
-])('drops %s', (_, fields, form, initial, write, output) => {
-  const inject = (value: unknown) => (value === 1 ? write : undefined);
-  const root = nodeFromJSONSchema({
-        jsonSchema: object({ go: { ...number, controls: { inject } }, ...fields }, form) as any,
-        defaultValue: initial,
-      }) as unknown as FieldNode;
-  root.find('/go')!.setValue(1);
-  expect(root.outputValue).toEqual({ go: 1, ...output });
-});
+])('drops %s', (...names) => playNames(...names));
+
+/** The object keeps such a key until a field shows there. */
+it.each<Case>([
+  [
+    'a key of a new row whose piece applies there but keeps the field hidden',
+    { on: number, c: list(object({ a: number }, piece('/on === 1', { u: off }))) },
+    {},
+    { on: 1, c: [] },
+    { '/c': [{ a: 1, u: 5 }] },
+    { on: 1, c: [{ a: 1, u: 5 }] },
+  ],
+  [
+    'a key of an object that appears with such a piece',
+    {
+      on: number,
+      c: {
+        ...object({ a: number }, piece('/on === 1', { u: off })),
+        controls: { active: '/on === 1' },
+      },
+    },
+    {},
+    { on: 0 },
+    { '/on': 1, '/c': { a: 1, u: 5 } },
+    { on: 1, c: { a: 1, u: 5 } },
+  ],
+])('keeps %s', (...names) => playNames(...names));
 
 /** What the caller gives is divided by the declarations it brings about. Both outputs are the answers of the Lean model. */
 describe('the caller gives every field its part of an object that appears', () => {

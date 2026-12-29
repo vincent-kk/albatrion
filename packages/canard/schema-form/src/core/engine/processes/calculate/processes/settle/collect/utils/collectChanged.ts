@@ -16,9 +16,8 @@ import { findLiveTwin } from '../../../../structures/state/utils/selections/find
  */
 export function collectChanged(state: State): Set<number> {
   const seen = new Set<number>();
-  if (state.readingCandidates)
-    for (const id of state.readingCandidates)
-      seen.add(state.live[id] ? id : readShownTwin(state, id));
+  for (const id of state.readingCandidates)
+    seen.add(state.live[id] ? id : readShownTwin(state, id));
   for (const at of state.lastNotify) {
     const id = state.kind[at] === FLAG ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
     if (hasReading(state.kind[id]))

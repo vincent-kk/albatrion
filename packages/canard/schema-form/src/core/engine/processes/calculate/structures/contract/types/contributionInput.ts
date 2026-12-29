@@ -19,8 +19,10 @@ export interface ContributionInput {
   readonly isBareReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */
   readonly role: 'declaration' | 'overlay';
-  /** `conjunction` always joins the facets; `declaration` joins only as the sole shape. */
+  /** `conjunction` always joins the facets; `declaration` joins only with the sole shape. */
   readonly declarationContext: 'conjunction' | 'declaration';
+  /** `node` is the field's declaration or the target of its reference; `fragment` is a fragment inside either. */
+  readonly scope: 'node' | 'fragment';
   /** Admits the field and supplies no facet. */
   readonly admissionOnly: boolean;
   /** Authored as or inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */

@@ -4,11 +4,12 @@ import { advanceSnapshot } from '../../utils/snapshot/advanceSnapshot';
 import { rollback } from '../../utils/journal/rollback';
 import type { InputEntry } from '../types/inputEntry';
 import { dropForm } from './discardInput/dropForm';
+import { releaseEnded } from './releaseEnded';
 
 /**
  * Undo an input that failed: the form holds again what it held when the input began, and the next input starts from
  * there. A form whose first input failed is dropped with its lifetimes, so the next input is its first. An operation
- * that is closed already (`commit`) stays.
+ * that is closed already (`commit`) stays, and what its ended rows had goes, as it does without the failure.
  * The operation, revision, observation and container revision counters stay advanced: a stamp the journal does not cover
  * names the discarded operation, and no later operation may take it for its own. What the input noted for itself stays:
  * the undo reads it, and `closeInput` gives it up.
@@ -23,7 +24,7 @@ export function discardInput(
   if (!mounted) return dropForm(engineState, context);
   const state = engineState.state!;
   const hasBegun = state.operation !== mounted.operation;
-  if (hasBegun && state.baselineOp > state.operation) return;
+  if (hasBegun && state.baselineOp > state.operation) return releaseEnded(state);
   engineState.context = context;
   state.loadData = mounted.loadData;
   if (!hasBegun) return;

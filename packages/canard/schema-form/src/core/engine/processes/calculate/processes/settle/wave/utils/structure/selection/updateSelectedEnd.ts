@@ -5,7 +5,7 @@ import { readShownEnd } from '../../../../utils/outputs/readShownEnd';
  * Note how many rows a list showed the handlers last when its new selection starts or stops leaving the empty end out, so
  * that the next wave asks the handlers of the rows in between (`observeEnd`). Afterwards nothing tells which end it had.
  * @param state - The state of a form with handlers in the layout step; `ends` and `trimmedLists` may gain the list.
- * @param list - The live list; one below which no handler lies is left alone.
+ * @param list - The live list; one whose end hides no handler is left alone.
  * @param didTrim - Whether it left its empty end out before the step.
  */
 export function updateSelectedEnd(
@@ -13,7 +13,7 @@ export function updateSelectedEnd(
   list: number,
   didTrim: boolean,
 ): void {
-  if (!state.template[list].injectionReach?.has(state.local[list])) return;
+  if (!state.template[list].hidingLists?.has(state.local[list])) return;
   const { trimmedLists, ends } = state.injections!;
   trimmedLists.add(list);
   if (ends.has(list)) return;

@@ -38,7 +38,6 @@ export function parkPortions(
     state.work.parked.set(state.slot[child], {
       value: getOwnProperty(record, name),
       isPartial: false,
-      isReplacing: written.isReplacing,
     });
   }
 }

@@ -22,6 +22,6 @@ export function updateSelectedRequired(
   for (const name of new Set([...previous, ...next])) {
     if (previous.includes(name) === next.includes(name)) continue;
     const child = findLiveChild(state, owner, name);
-    if (child >= 0) state.readingCandidates?.add(child);
+    if (child >= 0) state.readingCandidates.add(child);
   }
 }

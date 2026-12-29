@@ -13,9 +13,9 @@ import { readChildren } from '../../../utils/lifetimes/readChildren';
  * @returns The frozen list of its live child references.
  */
 export function readLiveChildren(engineState: EngineState, state: State, id: number, previous: readonly OccurrenceRef[] | null | undefined): readonly OccurrenceRef[] {
-  if (previous && !state.injections?.regions?.has(id) && state.itemsAt[id] !== state.operation) {
-    const places = engineState.childLayouts?.get(id);
-    return places ? patchChildRefs(engineState, state, id, previous, places) : previous;
+  if (previous && state.itemsAt[id] !== state.operation) {
+    const places = engineState.childLayouts.get(id);
+    return places ? patchChildRefs(engineState, state, previous, places) : previous;
   }
   const refs: OccurrenceRef[] = [];
   for (const child of readChildren(state, id)) if (state.live[child] && engineState.refGen[child] === state.gen[child]) refs.push(engineState.refOf[child]);

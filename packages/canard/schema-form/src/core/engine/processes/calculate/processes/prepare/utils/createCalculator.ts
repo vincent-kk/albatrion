@@ -63,13 +63,8 @@ export function createCalculator(
     context: undefined,
     isSettling: false,
     interactions: new Map(),
-    childLayouts:
-      compiled.graph.contractGates || compiled.graph.hasSourceDependentLayout
-        ? new Map()
-        : undefined,
-    inactive: compiled.graph.contractGates
-      ? { owners: new Map(), entriesByPath: new Map() }
-      : undefined,
+    childLayouts: new Map(),
+    inactive: { owners: new Map(), entriesByPath: new Map() },
     refOf: [],
     refGen: [],
     idOf: new Map(),
@@ -87,7 +82,7 @@ export function createCalculator(
       operate(engineState, services, operation),
     read: (ref: OccurrenceRef): Reading | undefined => engineState.readings.get(ref),
     readInactiveEntries: (ref: OccurrenceRef): readonly InactiveEntry[] =>
-      engineState.inactive?.owners.get(ref)?.entries ?? EMPTY_ARRAY,
+      engineState.inactive.owners.get(ref)?.entries ?? EMPTY_ARRAY,
     readOriginal: (ref: OccurrenceRef): ModelValue =>
       engineState.readings.get(ref)
         ? readLifetimeOriginal(engineState, engineState.state!, ref)

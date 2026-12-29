@@ -35,5 +35,5 @@ export function applySelection(
   updateSelectedOutput(state, next, before, after);
   if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);
   else updateSelectedContainer(state, next, before, after);
-  state.readingCandidates?.add(next);
+  state.readingCandidates.add(next);
 }

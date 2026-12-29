@@ -14,10 +14,12 @@ import type { Standing } from '../../../types/standing';
 import { joinHeld } from '../joinHeld';
 import { goesOn } from './goesOn';
 import { isCut } from './isCut';
+import { noteCut } from './noteCut';
 
 /**
  * Keep the protected children of an object and, when the object itself is protected, the undeclared keys it brought.
- * @param state - The state; reads the children, `heldAt` and `heldRecords`.
+ * @param state - The state; reads the children, `heldAt` and `heldRecords`. `cut` gains an object that does not go on and has
+ *   a hidden field.
  * @param id - A live object.
  * @param value - The proposal.
  * @param standing - What the writes above the object left of what stood there.
@@ -34,7 +36,6 @@ export function protectRecord(
   const slot = state.slot[id];
   const isHeld = state.heldAt[slot] === state.operation;
   if (isHeld && !isPlainObject(state.stored[slot])) return state.stored[slot];
-  const isEnding = isCut(state, id, value, standing);
   const below: Standing =
     standing.connection === CUT_BY_LIST || goesOn(state, id, value, standing)
       ? standing
@@ -50,10 +51,11 @@ export function protectRecord(
     if (kept === undefined) delete result[key];
     else setDataProperty(result, key, kept);
   };
+  let hasHidden = false;
   for (const field of listFields(state, id)) {
     const child = findLiveTwin(state, field);
     if (child < 0) {
-      if (isEnding) state.work.severed.add(field);
+      hasHidden = true;
       continue;
     }
     const name = state.template[field].key[state.local[field]];
@@ -71,5 +73,8 @@ export function protectRecord(
       !(declared.has(key) && findLiveChild(state, id, key) >= 0)
     )
       keep(key, joinHeld(brought[key], getOwnProperty(proposed, key)));
-  return result ?? value;
+  const kept = result ?? value;
+  if (hasHidden && isCut(state, id, value, standing))
+    noteCut(state, id, kept, standing.connection);
+  return kept;
 }

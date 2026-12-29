@@ -4,6 +4,8 @@ import type { InactiveEntry } from '../../contract/types/calculator';
 export interface InactiveOwner {
   /** Nonempty child blocks by occurrence. */
   readonly blocks: Map<number, readonly InactiveEntry[]>;
+  /** The children that have a block, in layout order. */
+  readonly order: number[];
   /** Flat entries in publication order. */
   readonly entries: readonly InactiveEntry[];
 }

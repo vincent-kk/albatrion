@@ -17,5 +17,5 @@ export function holdRow(state: State, row: number, value: unknown): void {
   const array = state.parent[slot];
   if (state.live[array]) markChanged(state, array);
   // Another type can show there, whose source is the list.
-  else state.readingCandidates?.add(array);
+  else state.readingCandidates.add(array);
 }

@@ -28,7 +28,7 @@
 | `compareNumberLists` | 4,160 | 65,792 | 15.82 |
 | `sameModelValue` | 17,420 | 266,252 | 15.28 |
 | `sameModelValue.ts`의 익명 함수 | 17,420 | 266,252 | 15.28 |
-| `readRecursiveLayoutKey` | 4,290 | 66,306 | 15.46 |
+| `readLayoutKey` | 4,290 | 66,306 | 15.46 |
 | `readChildPosition` | 4,290 | 66,306 | 15.46 |
 | `readTypedPath` | 4,418 | 66,818 | 15.12 |
 | `isSameOutput` | 33,282 | 526,338 | 15.81 |
