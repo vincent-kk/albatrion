@@ -21,15 +21,13 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
   let omitTrailingEmpty: boolean | undefined;
   const required = new Set<string>();
   const flagCells: number[] = [];
-  for (const { input, flags } of selected) {
-    if (!facets.has(input)) continue;
+  const suppliers = selected.filter(({ input }) => facets.has(input));
+  for (const { input, flags } of suppliers) {
     for (const name of input.required ?? []) required.add(name);
     flagCells.push(...flags);
   }
-  const rules = selected.length > 1 ? orderReferenceSettings(selected, ({ input }) => input.referencePriority) : selected;
-  for (const { input, derived: bound, watch: paths } of rules) {
-    if (input.inject) handler = input;
-    if (!facets.has(input)) continue;
+  for (const { input } of orderByReference(selected)) if (input.inject) handler = input;
+  for (const { input, derived: bound, watch: paths } of orderByReference(suppliers)) {
     if (CONTROL_KEY.derived in input) {
       derived = bound;
       isDerived = input.derived !== undefined && !input.derived.isBlank;
@@ -44,3 +42,11 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
     requiredNames: Object.freeze([...required]),
   };
 }
+
+/**
+ * Order declarations that share a reference by the precedence of their settings. Only those that can give what is read
+ * belong into the list: each keeps a slot, and the rank of a declaration with several ways is that of one way, so one that
+ * gives nothing would move another past the declarations between them.
+ */
+const orderByReference = (declarations: readonly SelectionContribution[]): readonly SelectionContribution[] =>
+  orderReferenceSettings(declarations, ({ input }) => input.referencePriority);

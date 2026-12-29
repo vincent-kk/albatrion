@@ -5,6 +5,7 @@ import { FormWarningCode } from '@/schema-form/errors';
 import { divideForms } from '../fixtures/divideForms';
 import { comparePlays, createPlayComparison } from './fixtures/comparePlays';
 import { drawPlainReferences } from './fixtures/drawPlainReferences';
+import { listOrderedPieces } from './fixtures/listOrderedPieces';
 import { listRepeatedDefinitions } from './fixtures/listRepeatedDefinitions';
 import type { Form } from './fixtures/playForm';
 import { playInDetail } from './fixtures/playInDetail';
@@ -16,7 +17,11 @@ import { SPELLINGS, spellForm } from './fixtures/referenceSpellings';
  * keys and of the settings, flags and required marks.
  */
 const { parts, names, judged } = divideForms(
-  [...listRepeatedDefinitions(), ...drawPlainReferences(600)],
+  [
+    ...listRepeatedDefinitions(),
+    ...listOrderedPieces(),
+    ...drawPlainReferences(600),
+  ],
   100,
 );
 const comparison = createPlayComparison();
