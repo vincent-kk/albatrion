@@ -1,5 +1,6 @@
 import { compareNumberLists } from '../compute/compareNumberLists';
 import type { Arrival, WalkGraph } from './types/walkGraph';
+import { compareMeetings } from './utils/compareMeetings';
 import { gatherGroups } from './utils/gatherGroups';
 import { listArrivals } from './utils/listArrivals';
 
@@ -9,8 +10,9 @@ import { listArrivals } from './utils/listArrivals';
  * place. It is left out only once all its pieces have been followed.
  * @param arrivals - The declarations of the address itself that apply.
  * @param graph - What they refer to and which of their pieces apply.
- * @param isTargetFirst - Whether the target of a reference comes before the declaration that refers to it, as fields are laid
- *   out, or after it, as the first type is looked for. The pieces of the target come first either way.
+ * @param isTargetFirst - Whether the target of a reference comes before the declaration that refers to it, as the names of one
+ *   rank do, or both stand as they are met (`compareMeetings`), as the first type is looked for. Neither is the layout of
+ *   fields, where the whole target goes first with its pieces.
  * @returns Every declaration that applies with its first way.
  */
 export function walkAuthored<Node>(
@@ -25,29 +27,26 @@ export function walkAuthored<Node>(
     compareRanks: compareNumberLists,
     isPast: (node: Node) => complete.has(node),
   };
+  const sort = (
+    ways: readonly Arrival<Node>[],
+    isBeforePieces: boolean,
+  ): Arrival<Node>[] =>
+    ways
+      .slice()
+      .sort((left, right) =>
+        isTargetFirst
+          ? compareNumberLists(right.hops, left.hops)
+          : compareMeetings(left, right, isBeforePieces),
+      );
   const enter = (members: readonly Arrival<Node>[]): void => {
-    const group = members
-      .filter(({ node }) => !complete.has(node))
-      .sort((left, right) => compareNumberLists(right.hops, left.hops));
-    for (const arrival of isTargetFirst ? group : group.slice().sort(compareChains))
+    const group = members.filter(({ node }) => !complete.has(node));
+    for (const arrival of sort(group, false))
       if (!first.has(arrival.node)) first.set(arrival.node, arrival);
-    walk(listArrivals(group, readPieces));
+    walk(listArrivals(sort(group, true), readPieces));
     for (const { node } of group) complete.add(node);
   };
   const walk = (reached: readonly Arrival<Node>[]): void =>
     gatherGroups(reached, gathering).forEach(enter);
-  walk(
-    arrivals
-      .slice()
-      .sort((left, right) => compareNumberLists(right.hops, left.hops)),
-  );
+  walk(sort(arrivals, false));
   return first;
 }
-
-/** Order arrivals at one rank with the pieces of a target first, and every chain of references from its beginning. */
-const compareChains = (
-  { hops: left }: Arrival<unknown>,
-  { hops: right }: Arrival<unknown>,
-): number =>
-  compareNumberLists(right.slice(0, -1), left.slice(0, -1)) ||
-  left[left.length - 1] - right[right.length - 1];
