@@ -18,6 +18,7 @@ export const createStandings = (
   | 'standingQuestions'
   | 'walked'
   | 'standingCells'
+  | 'slotCells'
 > => ({
   standings: [...heads],
   headCount: heads.length,
@@ -30,4 +31,5 @@ export const createStandings = (
   standingQuestions: rootOrder?.questions ?? new Map(),
   walked: new Map(),
   standingCells: new Map(),
+  slotCells: new Map(),
 });

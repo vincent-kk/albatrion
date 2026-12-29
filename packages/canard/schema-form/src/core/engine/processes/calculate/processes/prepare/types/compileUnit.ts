@@ -12,7 +12,7 @@ import type { Graph } from '../../../structures/graph/types/graph';
 import type { WalkedAround } from '../../../structures/graph/types/graphAdmission';
 import type { PlaceOrder } from '../../../structures/graph/types/relation';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
-import type { GateCoordinate } from '../../../structures/graph/types/selection';
+import type { GateCoordinate, SlotWalk } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
 import type { TemplatePlace, UnitOrder } from './templatePlace';
 
@@ -135,6 +135,8 @@ export interface CompileUnit {
   readonly walked: Map<number, WalkedAround>;
   /** The occurrences that hold where one of those stands, by its index. */
   readonly standingCells: Map<number, number>;
+  /** The occurrences that hold where the declarations of an address stand, by its ways (`getSlotCell`). */
+  readonly slotCells: Map<SlotWalk, number>;
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];
   /** The places in this unit that use a template. */

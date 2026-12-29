@@ -7,6 +7,11 @@ import type {
   PlacedStanding,
   RootStanding,
 } from '../../../../structures/graph/types/relation';
+import type {
+  SlotStandings,
+  WalkedAround,
+} from '../../../../structures/graph/types/graphAdmission';
+import type { SlotWalk } from '../../../../structures/graph/types/selection';
 import type { InstanceMap } from '../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../structures/state/types/state';
 import { extendStanding } from '../../../../structures/state/utils/selections/extendStanding';
@@ -16,6 +21,8 @@ import { readInstanceHolder } from '../instances/readInstanceHolder';
 
 /** Annotates the maps; an argument-less `new Map()` would be `Map<any, any>`. */
 type StandingsByRoot = Map<number, PlacedStanding>;
+/** The same by the ways of an address. */
+type StandingsByWalk = Map<SlotWalk, SlotStandings>;
 
 /** Reads the rank of a declaration of a field in the whole form, by its last open way. */
 export type RankReader = (
@@ -31,6 +38,7 @@ export type RankReader = (
  */
 export function createRankReader(state: State): RankReader {
   const known = new Map<InstanceMap, StandingsByRoot>();
+  const slots = new Map<InstanceMap, StandingsByWalk>();
   const place = (
     instance: InstanceMap,
     standing: RootStanding,
@@ -51,22 +59,35 @@ export function createRankReader(state: State): RankReader {
     byRoot.set(root, around);
     return around;
   };
-  const walkAround = (instance: InstanceMap, root: number): PlacedStanding => {
-    const { walk, contributions, nodes } =
-      state.contentTemplate[instance[0]].standings!.walked.get(root)!;
+  const walk = (
+    instance: InstanceMap,
+    { walk: ways, contributions }: WalkedAround,
+  ): SlotStandings => {
+    const byWalk: StandingsByWalk = slots.get(instance) ?? new Map();
+    slots.set(instance, byWalk);
+    const met = byWalk.get(ways);
+    if (met) return met;
     const holds = (gate: Parameters<typeof matchesGate>[2]) =>
       matchesGate(state, instance, gate);
     const applied = contributions.flatMap(({ guards }, node) =>
       guards.every(holds) ? [node] : [],
     );
-    const { standings } = walkSlot(walk, applied, holds, {
+    const { standings } = walkSlot(ways, applied, holds, {
       place: (standing, end) => place(instance, standing, end),
       isSeveral: (around) => readAround(instance, around).isSeveral,
     });
+    byWalk.set(ways, standings);
+    return standings;
+  };
+  const walkAround = (instance: InstanceMap, root: number): PlacedStanding => {
+    const around =
+      state.contentTemplate[instance[0]].standings!.walked.get(root)!;
+    const { nodes } = around;
+    const standings = walk(instance, around);
     const node = nodes.find((each) => standings.has(each));
     if (node !== undefined) return standings.get(node)!;
     // Nothing below a declaration that does not apply runs, so any of its ways will do.
-    const way = walk.ways[nodes[0]].find(({ standing }) => standing);
+    const way = around.walk.ways[nodes[0]].find(({ standing }) => standing);
     const { standing = { root: -1, rank: [], depths: [0], position: 0 } } = way ?? {};
     const at = place(instance, standing, 'last');
     return { first: at, last: at, isSeveral: false };

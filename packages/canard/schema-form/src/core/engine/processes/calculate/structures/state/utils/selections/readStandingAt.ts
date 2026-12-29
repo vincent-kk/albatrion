@@ -3,6 +3,7 @@ import type { FormReading } from '../../types/formReading';
 import type { InstanceMap } from '../../types/occurrenceTable';
 import type { ReadDecision } from '../../types/readDecision';
 import { isPlacedStanding } from './isPlacedStanding';
+import { isSlotStandings } from './isSlotStandings';
 import { keepAnswer } from './keepAnswer';
 import { matchesGate } from './matchesGate';
 
@@ -33,14 +34,22 @@ export function readStandingAt(
   const walked =
     read &&
     state.contentTemplate[instance[0]]?.walkedStandings?.get(occurrence);
-  if (walked)
+  if (walked) {
+    const { slotReaders } = state.contentTemplate[instance[0]];
     // A question has a number from 0 on, so an occurrence of the instance itself gets one below.
-    return keepAnswer(instance, -1 - occurrence, read, isPlacedStanding, () =>
-      walked(
-        (gate) => matchesGate(state, instance, gate, read),
-        (around) => readStandingAt(state, instance, around, read),
-      ),
+    const standings = keepAnswer(
+      instance,
+      -1 - walked.slot,
+      read,
+      isSlotStandings,
+      () =>
+        slotReaders!.get(walked.slot)!(
+          (gate) => matchesGate(state, instance, gate, read),
+          (around) => readStandingAt(state, instance, around, read),
+        ),
     );
+    return walked.find(standings);
+  }
   const standing = state.solved[instance[occurrence]];
   return isPlacedStanding(standing) ? standing : undefined;
 }

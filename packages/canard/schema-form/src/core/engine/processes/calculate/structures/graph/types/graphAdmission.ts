@@ -32,11 +32,22 @@ export type StandingSelector = (
   read: (occurrence: number) => PlacedStanding | undefined,
 ) => PlacedStanding;
 
-/** Tells where a declaration stands by the ways to it that are open in a reading. */
-export type WalkedStanding = (
+/** Where the declarations of an address stand by the ways that are open, by position; without those that do not apply. */
+export type SlotStandings = ReadonlyMap<number, PlacedStanding>;
+
+/** Walks the open ways of an address in a reading. */
+export type SlotReader = (
   holds: (guard: GateCoordinate) => boolean,
   read: (occurrence: number) => PlacedStanding | undefined,
-) => PlacedStanding;
+) => SlotStandings;
+
+/** Finds a declaration among those of its address. */
+export interface WalkedStanding {
+  /** The occurrence that holds where they stand. */
+  readonly slot: number;
+  /** Reads where this one stands; for one that does not apply, where the template was compiled. */
+  readonly find: (standings: SlotStandings) => PlacedStanding;
+}
 
 /** Where the declarations at the root of a template stand in the enclosing template at one place. */
 export interface PlacedHeads {
@@ -92,9 +103,11 @@ export interface GraphAdmission<T> {
    * decisions in effect asks what is behind them.
    */
   joinedGates?: Map<number, readonly (readonly GateCoordinate[])[]>;
-  /** What decides the standings of declarations in this graph that several ways bring, by occurrence. */
+  /** What walks the ways of an address whose declarations others extend, by the occurrence that holds `SlotStandings`. */
+  slotReaders?: Map<number, SlotReader>;
+  /** Where each declaration that several ways bring is found, by the occurrence that holds its `PlacedStanding`. */
   walkedStandings?: Map<number, WalkedStanding>;
-  /** The occurrences that decide where a declaration stands at a place of this graph (`PlacedStanding`). */
+  /** The occurrences that hold no yes or no: where one declaration stands, or all those of an address. */
   standingCells?: Set<number>;
   /**
    * What this graph answers to the templates it uses: by the coordinate of the list or the recursive property, then by tuple
