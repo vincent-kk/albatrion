@@ -7,6 +7,7 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
+import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { clearContents } from '../clearContents';
 import { holdOwnRow } from '../holdOwnRow';
 import { parkValue } from '../parkValue';
@@ -43,6 +44,8 @@ export function installAlternateLayouts(
       if (!isRule) clearContents(state, twin);
       continue;
     }
+    // A recursive property that has not opened has no field yet that could keep its portion.
+    expandPropertyRegion(state, twin);
     const layout = state.contentTemplate[twin];
     const below = state.contentMap[twin];
     for (const child of layout.children[state.contentLocal[twin]])
