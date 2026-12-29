@@ -1,10 +1,12 @@
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
-import { climbRank } from '../../../../../../structures/graph/utils/ranks/climbRank';
+import { readStanding } from '../../../../../../structures/contract/utils/declarations/readStanding';
+import { climbStanding } from '../../../../../../structures/graph/utils/ranks/climbStanding';
 import { readCandidates } from '../../../../../../structures/graph/utils/ranks/readCandidates';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../../structures/state/types/state';
-import { listAppliedLast } from './listAppliedLast';
-import { moveRank } from './moveRank';
+import { listAppliedHeads } from './listAppliedHeads';
+import { listRootHeads } from './listRootHeads';
+import { moveStanding } from './moveStanding';
 import { readHolder } from './readHolder';
 
 /**
@@ -33,23 +35,30 @@ export function readAuthoredRank(
   const edge = edges.find(({ contributions }) =>
     contributions.includes(declaration),
   );
-  return climbRank(
+  return climbStanding(
     {
       facts,
-      placeRank: ranks.placeRank,
-      moveRank: (rank, compiled, here, isPlaced, use) =>
-        moveRank(
-          ranks.readRank,
-          rank,
-          compiled,
-          listAppliedLast(state, use, here),
+      placeStanding: ranks.placeStanding,
+      moveStanding: (standing, compiled, here, isPlaced, use) =>
+        moveStanding(
+          ranks,
+          standing,
+          {
+            compiled: listRootHeads(ranks, compiled, use.place!.template.owners!),
+            here: [
+              ...listRootHeads(ranks, here, use.place!.candidates),
+              ...listAppliedHeads(state, use).filter((head) =>
+                here.contributions.includes(head),
+              ),
+            ],
+          },
           isPlaced,
         ),
       readUse: (use) => readHolder(state, facts, use),
     },
     readHolder(state, facts, field),
     edge ?? edges[0],
-    ranks.readRank(declaration),
+    readStanding(ranks, declaration),
     declaration.host.climbSteps > 0,
-  );
+  ).rank;
 }

@@ -257,3 +257,48 @@ describe.each(Object.entries(THROWING))('%s that throws', (_, controls) => {
     expect(keepLast(listFailures({ ...schema, $defs: definitions }, given, name))).toEqual(place(order));
   });
 });
+
+describe('a failure in a piece whose rank a piece of the definition behind it has too', () => {
+  const s: Json = { ...NUMBER, controls: THROWING['a formula'] };
+  /** Something the row of `m` states. */
+  const row = (properties: Json): Json => ({ properties: { m: list(object(properties)) } });
+
+  it('is reported behind what stands before the piece while that of the definition is closed', () => {
+    const schema = object(
+      { go: NUMBER },
+      {
+        $defs: { D: { allOf: [{ controls: { active: false }, ...row({}) }] } },
+        allOf: [use('D'), { ...use('D'), ...row({ y: s }), allOf: [row({ a: s })] }],
+      },
+    );
+    expect(listFailures(schema, { go: 1, m: [{}] }, 'go')).toEqual(['/m/0/y', '/m/0/a']);
+  });
+
+  it('is reported by the way of its own reference while a later way brings the definition', () => {
+    const when = (name: string, piece: Json): Json => ({ ...piece, controls: { active: `/${name} === 1` } });
+    const E = { ...use('D'), allOf: [row({ e: s })] };
+    const form = (one: number, two: number) => {
+      const schema = object(
+        { go: NUMBER, one: NUMBER, two: NUMBER },
+        {
+          $defs: { D: { type: 'object', allOf: [row({ d: s })] }, E },
+          allOf: [when('one', use('E')), row({ b: s }), when('two', use('D'))],
+        },
+      );
+      const value = { go: 0, one, two, m: [{}] };
+      const mounted = mount(compileForm(schema as Parameters<typeof compileForm>[0]), value);
+      const outcome = run(mounted, {
+        kind: 'write',
+        origin: 'call',
+        mode: 'replace',
+        target: { segments: ['go'] },
+        value: 1,
+      } satisfies OperationInput);
+      if (outcome.kind !== 'settled') throw new Error(outcome.kind);
+      return outcome.reports.flatMap((report) => ('host' in report ? [report.host.path] : []));
+    };
+    expect(form(1, 0)).toEqual(['/m/0/d', '/m/0/e', '/m/0/b']);
+    expect(form(1, 1)).toEqual(['/m/0/e', '/m/0/b', '/m/0/d']);
+    expect(form(0, 1)).toEqual(['/m/0/b', '/m/0/d']);
+  });
+});

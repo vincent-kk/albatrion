@@ -35,17 +35,6 @@ export interface GraphInput {
    */
   readRank(contribution: ContributionInput): readonly number[];
   /**
-   * Express a rank of an edge's template in the coordinates of the template that holds the edge. Pure.
-   * @param rank - A rank below the edge
-   * @param edge - The edge; the root has no place
-   * @param position - The position of a tuple edge
-   */
-  placeRank(
-    rank: readonly number[],
-    edge: EdgeInput,
-    position: number,
-  ): readonly number[];
-  /**
    * Express where a declaration below an edge stands in the coordinates of the template that holds the edge. Pure.
    * @param standing - Where it stands in the template of the edge
    * @param edge - The edge; the root has no place

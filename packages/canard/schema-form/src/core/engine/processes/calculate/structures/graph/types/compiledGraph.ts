@@ -77,5 +77,5 @@ export interface CompiledGraph {
   /** The rule of each formula or flag, by its graph (the form's and every template) and local occurrence. */
   readonly sites: ReadonlyMap<Graph, ReadonlyMap<number, ExpressionSite>>;
   /** Reads the authored rank of a declaration and expresses it at a place, for the order of the reports. */
-  readonly ranks: Pick<GraphInput, 'placeRank' | 'readRank'>;
+  readonly ranks: Pick<GraphInput, 'placeStanding' | 'readRank'>;
 }

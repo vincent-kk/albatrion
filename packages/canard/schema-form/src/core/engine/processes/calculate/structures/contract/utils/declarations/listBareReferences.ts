@@ -1,4 +1,4 @@
-import type { EdgeInput } from '../../../../../../../structures/contract/types/graphInput';
+import type { EdgeInput } from '../../types/graphInput';
 
 /**
  * List the declarations at the root of a template that only refer to another one. The target of such a reference is the same

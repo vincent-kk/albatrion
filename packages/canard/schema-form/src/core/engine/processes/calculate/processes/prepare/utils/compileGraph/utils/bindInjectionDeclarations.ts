@@ -9,7 +9,8 @@ import type { GraphInput } from '../../../../../structures/contract/types/graphI
 import type { SelectionContribution } from '../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { pickSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
-import { climbRank } from '../../../../../structures/graph/utils/ranks/climbRank';
+import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
+import { climbStanding } from '../../../../../structures/graph/utils/ranks/climbStanding';
 import { type CompiledRankScope, bindPlacedRanks } from './bindInjectionDeclarations/bindPlacedRanks';
 import { findPlacedRoot } from './bindInjectionDeclarations/findPlacedRoot';
 import { listTemplateUses } from './bindInjectionDeclarations/listTemplateUses';
@@ -29,7 +30,7 @@ import { selectFacets } from './selectFacets';
 export function bindInjectionDeclarations(
   units: readonly CompileUnit[],
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
-  input: Pick<GraphInput, 'placeRank' | 'readRank' | 'orderHandlerNames'>,
+  input: Pick<GraphInput, 'placeStanding' | 'readRank' | 'orderHandlerNames'>,
 ): void {
   const root = units[0].graph;
   const unitsByGraph = new Map(units.map((unit) => [unit.graph, unit]));
@@ -57,7 +58,7 @@ export function bindInjectionDeclarations(
         const { schemaPath } = callback;
         const declaration = declarations.get(schemaPath) ?? { schemaPath, kind: CONTROL_KEY.inject };
         declarations.set(schemaPath, declaration);
-        const rank = climbRank(scope!, from, edge, input.readRank(contribution));
+        const { rank } = climbStanding(scope!, from, edge, readStanding(input, contribution));
         const { root: extended } = findStanding(unit, { parent, edge }, contribution);
         const placedRoot = findPlacedRoot(scope!.uses, graph, extended);
         return { contribution, rank, placedRoot, callback, declaration };
@@ -82,13 +83,13 @@ export function bindInjectionDeclarations(
 function createScope(
   units: readonly CompileUnit[],
   facts: ReadonlyMap<Graph, readonly FieldFacts[]>,
-  { placeRank, readRank }: Pick<GraphInput, 'placeRank' | 'readRank'>,
+  { placeStanding, readRank }: Pick<GraphInput, 'placeStanding' | 'readRank'>,
 ): CompiledRankScope {
   const uses = listTemplateUses(units);
   return {
     facts,
     uses,
-    placeRank,
+    placeStanding,
     readRank,
     readUse: ({ graph, local }) => readUse(uses, graph, local),
   };
