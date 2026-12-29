@@ -25,14 +25,17 @@ export interface BuildScope {
   readonly expressionInputs: Map<BlueprintExpression, ExpressionInput>;
   /** One list of reads per authored `watch`, so every template that declares it has the same one. */
   readonly watchLists: WeakMap<readonly unknown[], readonly ReadInput[]>;
+  /** The bound lists of each joined condition, by the condition they are asked behind; none where they tell that themselves. */
+  readonly wayLists: WeakMap<
+    GateWays,
+    Map<GateInput | undefined, readonly (readonly GateInput[])[]>
+  >;
   /**
    * One layout per parent declaration list: a recursive reference reaches a declaration list whose children are
    * already built and gets that layout, so the graph stays finite and each edge is one per pair (child entry or
    * item template at one position, the parent's own declaration list).
    */
   readonly layouts: WeakMap<readonly PropertyDeclaration[], LayoutInput>;
-  /** The bound conditions of the ways of a declaration, by the ways and by what is asked before them (`buildGates`). */
-  readonly wayLists: WeakMap<GateWays, Map<GateInput | undefined, readonly (readonly GateInput[])[]>>;
 }
 
 /** What binds one child under its parent: its template, its own declarations and how it joins the parent. */

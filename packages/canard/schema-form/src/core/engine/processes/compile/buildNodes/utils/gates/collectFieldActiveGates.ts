@@ -1,4 +1,3 @@
-import { createBlueprintGate } from '../../../../../structures/blueprint';
 import { map } from '@winglet/common-utils/array';
 
 import type { Dictionary } from '@aileron/declare';
@@ -7,9 +6,10 @@ import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 
-import type {
-  BlueprintGate,
-  PropertyDeclaration,
+import {
+  type BlueprintGate,
+  type PropertyDeclaration,
+  createBlueprintGate,
 } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';

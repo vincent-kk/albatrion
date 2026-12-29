@@ -8,14 +8,16 @@ type GateDescriptor = readonly [
   hostEdges: BlueprintGate['hostEdges'],
   owners: readonly GateDescriptor[] | undefined,
   isOfFragment: boolean,
+  isAssumed: boolean,
 ];
 
 /**
  * Encode an authored clause and its position relative to the template's frame. An answer of the place is told by its
- * question. The `active` of a definition stands at one address where the definition is a field and where it is a piece of one,
+ * question, and a joined condition by its number. The `active` of a definition stands at one address where the definition is a field and where it is a piece of one,
  * and the two are read differently, so the role is part of the description.
  * @param gate - Any constructed gate
- * @returns Kind, authored location, negation, relative owner prerequisites and whether a fragment states it
+ * @returns Kind, authored location, negation, relative owner prerequisites, whether a fragment states it and whether it counts
+ *   as passed while nothing is decided
  */
 export const describeGate = (gate: BlueprintGate): GateDescriptor => [
   gate.kind,
@@ -28,4 +30,5 @@ export const describeGate = (gate: BlueprintGate): GateDescriptor => [
   gate.hostEdges,
   gate.appliesWhen?.map(describeGate),
   gate.isFragmentActive === true,
+  gate.isAssumed === true,
 ];

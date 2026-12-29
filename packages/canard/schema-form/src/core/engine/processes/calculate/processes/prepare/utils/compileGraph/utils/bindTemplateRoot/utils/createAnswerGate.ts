@@ -3,6 +3,7 @@ import { listGates } from '../../../../../../../structures/contract/utils/declar
 import { CONDITION_ANSWER_KEY } from '../../../../../constants/gateCondition';
 import type { SharedCondition } from '../../../../../types/templatePlace';
 import type { Questions } from './createQuestions';
+import { isAssumedAtFirst } from './isAssumedAtFirst';
 import { isDecidedByFields } from './isDecidedByFields';
 
 /**
@@ -27,6 +28,7 @@ export function createAnswerGate(
       authoredPaths: listAuthoredPaths(index, asked),
     }),
     ...(!isDecidedByFields(question) && { isFragmentActive: true as const }),
+    ...(isAssumedAtFirst(question) && { isAssumed: true as const }),
   });
 }
 

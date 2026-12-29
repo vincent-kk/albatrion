@@ -1,9 +1,11 @@
-import { createBlueprintGate } from '../../../../../../structures/blueprint';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type { BlueprintGate } from '../../../../../../structures/blueprint';
+import {
+  type BlueprintGate,
+  createBlueprintGate,
+} from '../../../../../../structures/blueprint';
 import type {
   AnalysisContext,
   SchemaInput,

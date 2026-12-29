@@ -41,7 +41,7 @@ export function checkAuthored(
     (typeof schema.$id === 'string' || typeof schema.id === 'string')
   )
     getResourceIndex(context);
-  validateControlGroups(context, input.schema, schemaPath, isFragment);
+  validateControlGroups(context, input.schema, schemaPath);
   validateSchemaOptions(context, schema.options, schemaPath);
   validatePresentation(context, schema.presentation, schemaPath);
   const ownTypes =

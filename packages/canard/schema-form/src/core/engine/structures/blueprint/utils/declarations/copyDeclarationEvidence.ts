@@ -1,5 +1,6 @@
 import {
   EVIDENCE_KEY_ALTERNATIVES,
+  EVIDENCE_KEY_BRANCH,
   EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
   EVIDENCE_KEY_IS_SHAPE_PART,
   EVIDENCE_KEY_OWN_TYPES,
@@ -19,11 +20,13 @@ export function copyDeclarationEvidence(
   source: PropertyDeclaration,
   target: PropertyDeclaration,
 ): void {
-  const { ownTypes, alternatives, strategyVote, isDeclaredInFragment, isShapePart, within, opens } = source;
+  const { ownTypes, alternatives, branch, strategyVote, isDeclaredInFragment, isShapePart, within, opens } = source;
   if (ownTypes !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_OWN_TYPES, { value: ownTypes });
   if (alternatives !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_ALTERNATIVES, { value: alternatives });
+  if (branch !== undefined)
+    Object.defineProperty(target, EVIDENCE_KEY_BRANCH, { value: branch });
   if (within !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_WITHIN, { value: within });
   if (opens !== undefined)

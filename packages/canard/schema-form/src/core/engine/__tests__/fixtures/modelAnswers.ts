@@ -25,6 +25,8 @@ export interface ModelAnswer {
   readonly schema: Record<string, unknown>;
   /** The authored if/else when the model answered its equivalent pair of active fragments. */
   readonly engineSchema?: Record<string, unknown>;
+  /** The handlers of `engineSchema`, whose pointers lead through its `then` and `else`; `inject` where they are the same. */
+  readonly engineInject?: ModelAnswer['inject'];
   readonly initial: unknown;
   /** Initial expression context, replaced by each context step. */
   readonly context?: Readonly<Record<string, unknown>>;
@@ -124,9 +126,10 @@ export function createAnswerSchema({
   schema,
   engineSchema = schema,
   inject = {},
+  engineInject = inject,
 }: ModelAnswer): Record<string, unknown> {
   const document = structuredClone(engineSchema);
-  for (const [pointer, rows] of Object.entries(inject)) {
+  for (const [pointer, rows] of Object.entries(engineInject)) {
     const target = pointer
       .split('/')
       .slice(1)

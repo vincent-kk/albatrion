@@ -25,6 +25,8 @@ export interface GateInput {
    * condition; any other one belongs to a fragment, which takes no part before it is chosen.
    */
   readonly isOfField: boolean;
+  /** It counts as passed while no condition is decided (`BlueprintGate.isAssumed`). */
+  readonly isAssumed?: true;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */
@@ -67,8 +69,10 @@ export type GateConditionInput =
       readonly authoredPaths: readonly string[];
     }
   | {
-      /** Several ways bring the declaration, and it applies while one is open. Equal for conditions that ask the same ways. */
+      /** One of several lists of conditions has to hold. Equal for conditions that ask the same lists. */
       readonly ways: number;
-      /** The conditions of each way, told from the host of this one. A way is open while its whole list holds. */
+      /** An open alternative asks it before it gives children (`GateWays.after`), so it chooses no declaration. */
+      readonly isAdmission?: true;
+      /** The conditions of each list, told from the host of this one. */
       readonly lists: readonly (readonly GateInput[])[];
     };

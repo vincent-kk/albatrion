@@ -213,14 +213,12 @@ export type Report =
       readonly sourcePath: string;
     }
   | {
-      /** The selected explicit kinds of a live field share nothing. */
+      /** The selected explicit kinds of a live field share nothing, and did not before the operation. */
       readonly kind: 'typeConflict';
       /** The field. */
       readonly ref: OccurrenceRef;
       /** Authored address of the conflicting contribution. */
       readonly schemaPath?: string;
-      /** False when the previous reading already conflicted. */
-      readonly isNew: boolean;
     }
   | {
       /** A budget was exceeded. */

@@ -64,9 +64,10 @@ export const blueprint = (
     declarationId: 0,
     declarationOwners: undefined,
     templates: new Map(),
+    gateWays: new Map(),
+    admissions: new WeakMap(),
     templateInputs: new WeakMap(),
     layouts: new Map(),
-    gateWays: new Map(),
   };
   const [root] = buildNodes(
     context,

@@ -23,10 +23,9 @@ it.each([
 
 it.each([
   ['node', 'fields'],
-  ['node', 'fragment'],
   ['fields', 'fragment'],
 ] as const)(
-  'rejects an inject pair in %s and %s control groups',
+  'rejects an inject pair in %s and %s control groups, because an entry of `fields` takes none',
   (first, second) => {
     expect(() =>
       createTestTree(injectControlPlacements(first, second)),

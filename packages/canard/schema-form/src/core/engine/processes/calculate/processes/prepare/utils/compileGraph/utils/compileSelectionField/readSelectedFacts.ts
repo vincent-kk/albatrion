@@ -4,12 +4,11 @@ import {
 
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
-import { KIND_BITS } from '../../../../../../structures/contract/utils/kinds/kindBits';
+import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { isFixedConjunction } from './isFixedConjunction';
 import { solveSelectedKinds } from '../solveSelectedKinds';
-import { readUnstatedKinds } from '../readUnstatedKinds';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
@@ -49,12 +48,12 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
   const edge = leading ?? plan.candidates[0];
-  const mask = kinds.reduce((bits, kind) => bits | KIND_BITS[kind], 0);
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
     field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
-    accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? mask : readUnstatedKinds(graph.kind[field], mask),
+    // Without a stated type nothing restricts the value.
+    accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY,
     emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets), settings),
@@ -62,3 +61,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   plan.facts.set(key, facts);
   return facts;
 }
+
+/** Fold kinds into a bit set of the `K_*` constants. */
+const foldKinds = (kinds: SelectedFacts['kinds']): number =>
+  kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0);

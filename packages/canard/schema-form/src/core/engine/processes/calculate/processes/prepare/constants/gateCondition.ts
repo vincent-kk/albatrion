@@ -10,7 +10,7 @@ export const CONDITION_LITERAL_KEY = 'literal';
 /** Property key identifying a condition the place of use answers. */
 export const CONDITION_ANSWER_KEY = 'answer';
 
-/** Property key identifying a condition that holds while one of several ways to a declaration is open. */
+/** Property key identifying a condition that holds while one of several lists of conditions does. */
 export const CONDITION_WAYS_KEY = 'ways';
 
 /** Property key on `ReadInput` indicating the whole form context object is read. */

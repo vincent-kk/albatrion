@@ -25,6 +25,7 @@ const createContext = (
   declarationId: 0,
   declarationOwners: undefined,
   templates: new Map(),
+  admissions: new WeakMap(),
   templateInputs: new WeakMap(),
   layouts: new Map(),
 });

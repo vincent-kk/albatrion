@@ -78,8 +78,8 @@ function offersNames(
     offered.set(-1 - guard.occurrence, met);
     return met;
   }
-  // A condition inside what is not laid out has nothing to read yet.
-  if (gate === undefined) return false;
+  // A condition inside what is not laid out has nothing to read yet, so it chooses no piece.
+  if (gate === undefined) return guard.isAssumed === true;
   const host = state.template[gate].owner[state.local[gate]];
   return (
     findLiveTwin(state, state.instanceMap[gate][host], read) >= 0 &&

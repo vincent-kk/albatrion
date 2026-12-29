@@ -1,12 +1,16 @@
 import type { ReferenceSettingPriority } from '../../../foundations/utils/selection/referenceSettingPriority';
 import type { Optional } from '@aileron/declare';
 
+import type {
+  Admission,
+  BroughtDeclaration,
+} from '../buildNodes/types/verdict';
 import type { AuthoredReader } from '../utils/authored/createAuthoredReader';
 
 import type {
   Blueprint,
-  BlueprintChildEntry,
   BlueprintGate,
+  BlueprintChildEntry,
   BlueprintNode,
   BlueprintOptions,
   BlueprintSchema,
@@ -117,9 +121,14 @@ export interface AnalysisContext {
   declarationOwners: Optional<Map<number, readonly number[]>>;
   /** The place at which a declaration lays out its fields among those of its address, by id. Absent while none changes places. */
   layoutPlaces?: Map<number, number>;
-  /** The conditions of declarations with several ways, by what they ask (`joinGates`). */
-  readonly gateWays: Map<string, GateWays>;
   templates: Map<string, MutableNode[]>;
+  /** The joined conditions, by what they ask (`joinGates`). */
+  readonly gateWays: Map<string, GateWays>;
+  /** What the ways to a declaration of a node ask before it gives children, by the kind of the container (`admitWays`). */
+  readonly admissions: WeakMap<
+    BroughtDeclaration,
+    Map<string, Admission | undefined>
+  >;
   /** The inputs each list of templates was built from, for their ranks; a place with others shares the templates. */
   templateInputs: WeakMap<readonly MutableNode[], readonly SchemaInput[]>;
   /** Templates whose layout waits for its turn, in the order they were met. Empty once the graph is published. */

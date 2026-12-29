@@ -2,6 +2,7 @@ import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundati
 
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
+import { recordBranches } from './recordAlternatives/recordBranches';
 import { recordPlaces, type Piece } from './recordAlternatives/recordPlaces';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
@@ -27,8 +28,9 @@ export function recordAlternatives(
       else pieces.set(way.holderId, [{ declaration, way }]);
     }
   }
-  recordPlaces(
+  const places = recordPlaces(
     declarations.filter(({ role }) => role === DECLARATION_ROLE_DECLARATION),
     pieces,
   );
+  recordBranches(fragments, declarations, places);
 }

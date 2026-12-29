@@ -1,5 +1,7 @@
-import { describeGate } from '../../../../../structures/blueprint';
-import type { BlueprintGate } from '../../../../../structures/blueprint';
+import {
+  type BlueprintGate,
+  describeGate,
+} from '../../../../../structures/blueprint';
 
 /**
  * Append a gate with only the prerequisites the target still needs to check.

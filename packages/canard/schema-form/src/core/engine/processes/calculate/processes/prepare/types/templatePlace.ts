@@ -44,6 +44,8 @@ export type PlaceCondition =
       readonly shared: number;
       /** Whether the `active`s of fields alone can decide it with yes (`isDecidedByFields`). */
       readonly isOfField: boolean;
+      /** Whether it counts as passed for another reason while nothing is decided (`isAssumedAtFirst`). */
+      readonly isAssumed?: true;
     };
 
 /** A condition over others: it holds while every one of some list does. */

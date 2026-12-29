@@ -13,6 +13,7 @@ import type { PlaceCondition } from '../../../../../types/templatePlace';
 import { isJoinedGate } from '../../compileSelectionField/bindJoinedGate';
 import { createAnswerGate } from './createAnswerGate';
 import type { Questions } from './createQuestions';
+import { isAssumedAtFirst } from './isAssumedAtFirst';
 import { isDecidedByFields } from './isDecidedByFields';
 import { isOutside } from './isOutside';
 
@@ -45,10 +46,14 @@ export function createRootBinder(
     const read = lists.map(readOutsideList);
     const isAround = read.every((list) => list !== undefined);
     const index = isAround ? share(read) : -1;
-    const condition =
+    const condition: PlaceCondition | undefined =
       index < 0
         ? undefined
-        : { shared: index, isOfField: isDecidedByFields(shared[index]) };
+        : {
+            shared: index,
+            isOfField: isDecidedByFields(shared[index]),
+            ...(isAssumedAtFirst(shared[index]) && { isAssumed: true }),
+          };
     outside.set(lists, condition);
     return condition;
   };

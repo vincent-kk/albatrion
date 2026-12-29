@@ -23,9 +23,15 @@ import { populateVirtualNodes } from './populateVirtualNodes';
 import { collectItemInputs } from './utils/collectItemInputs';
 import type { ItemInputs } from './utils/collectItemInputs';
 import { collectPropertyInputs } from './utils/collectPropertyInputs';
-import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
-import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
 import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
+import { listChildGates } from './populateNodeChildren/listChildGates';
+import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
+
+/** What every child of a declaration inherits from it. */
+type InheritedFacts = Pick<
+  SchemaInput,
+  'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
+>;
 
 /**
  * Bind object properties and array templates without allocating runtime nodes.
@@ -65,16 +71,13 @@ export const populateNodeChildren = (
     ),
   );
   const places = readPlaces();
+  const holders = new Map(
+    node.declarations.map((each) => [each.fragmentId, each]),
+  );
   for (const declaration of node.declarations) {
     const schema = readSchemaObject(declaration.schema);
-    if (isNullOnlyType(schema.type))
-      continue;
-    const base: Pick<
-      SchemaInput,
-      'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
-    > = {
+    const base: Omit<InheritedFacts, 'gates'> = {
       context: declaration.context,
-      gates: declaration.gates,
       fragment: context.fragments[declaration.fragmentId],
       role: DECLARATION_ROLE_DECLARATION,
       ...(places && { layoutPlace: places.get(declaration.id) }),
@@ -85,17 +88,41 @@ export const populateNodeChildren = (
       bindProperties &&
       schema.properties &&
       typeof schema.properties === 'object'
-    )
-      collectPropertyInputs(context, node.path, declaration, schema.properties, base, fieldControls, properties);
-    if (bindItems)
-      collectItemInputs(
+    ) {
+      const gates = listChildGates(
         context,
+        holders,
         declaration,
-        schema,
-        // A position takes the rest items of every declaration after the tuples, so it needs the places in any list.
-        places ? base : { ...base, layoutPlace: declaration.id },
-        collected,
+        SCHEMA_TYPE_OBJECT,
       );
+      if (gates)
+        collectPropertyInputs(
+          context,
+          node.path,
+          declaration,
+          schema.properties,
+          { ...base, gates },
+          fieldControls,
+          properties,
+        );
+    }
+    if (bindItems) {
+      const gates = listChildGates(
+        context,
+        holders,
+        declaration,
+        SCHEMA_TYPE_ARRAY,
+      );
+      if (gates)
+        collectItemInputs(
+          context,
+          declaration,
+          schema,
+          // A position takes the rest items of every declaration after the tuples, so it needs the places in any list.
+          { ...base, gates, ...(!places && { layoutPlace: declaration.id }) },
+          collected,
+        );
+    }
   }
   for (const [index, inputs] of tuples)
     for (const { firstIndex, input } of tailInputs)

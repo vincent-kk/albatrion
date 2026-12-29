@@ -8,9 +8,10 @@ import type { GateCoordinate } from '../../../../../../structures/graph/types/se
  */
 export const makeGateCoordinate = (
   occurrence: number,
-  { negated, isOfField }: GateInput,
+  { negated, isOfField, isAssumed }: GateInput,
 ): GateCoordinate => ({
   occurrence,
   negated,
   ...(isOfField && { isOfField }),
+  ...(isAssumed && { isAssumed }),
 });

@@ -13,6 +13,8 @@ export interface GateCoordinate {
   readonly negated: boolean;
   /** Present on the `active` of a field around the target, which hides the field without giving away the names in it. */
   readonly isOfField?: true;
+  /** Present on a condition that counts as passed while none is decided (`GateInput.isAssumed`). */
+  readonly isAssumed?: true;
 }
 
 /** A control bound at compilation time, with arguments in authored order. */

@@ -9,8 +9,16 @@ export { readHolder } from './utils/declarations/readHolder';
 export { selectFacetDeclarations } from './utils/declarations/selectFacetDeclarations';
 export { isShape } from './utils/declarations/isShape';
 export { selectSuppliers } from './utils/declarations/selectSuppliers';
-export type { AlternativeGroup, OpenAlternative } from './types/alternatives';
+export type {
+  AlternativeGroup,
+  BranchWay,
+  ChosenPiece,
+  OpenAlternative,
+} from './types/alternatives';
 export type { SupplierFacts } from './types/supplierFacts';
+export type { ContainerKind, Verdict } from './types/verdict';
+export { foldVerdict } from './utils/alternatives/foldVerdict';
+export { judgePlace } from './utils/alternatives/judgePlace';
 export { writesNull } from './utils/declarations/writesNull';
 export { collectIfGateReadNames } from './utils/gates/collectIfGateReadNames';
 export { createBlueprintGate } from './utils/gates/createBlueprintGate';

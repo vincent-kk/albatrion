@@ -9,6 +9,7 @@ import type { AnalysisContext } from '../../../types/analysis';
 import { belongsToShape, type PropertyDeclaration } from '../../../../../structures/blueprint';
 import { recordStrategyVote } from '../nodeTypes/recordStrategyVote';
 import type { resolveNodeTypes } from '../nodeTypes/resolveNodeTypes';
+import { dropExcludedKinds } from './ownDeclarations/dropExcludedKinds';
 
 /**
  * Take one kind's contributions into its template, recording what each says about the node's strategy.
@@ -31,6 +32,7 @@ export const ownDeclarations = (
   const conjunctions: PropertyDeclaration[] = [];
   for (let item = 0; item < group.declarations.length; item++) {
     const declaration = group.declarations[item];
+    dropExcludedKinds(declaration, group.allowed);
     recordStrategyVote(context, declaration, group.allowed);
     const owned =
       !belongsToShape(declaration) &&

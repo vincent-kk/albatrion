@@ -13,6 +13,9 @@ export const EVIDENCE_KEY_WITHIN = 'within';
 /** Non-enumerable declaration property storing what an open alternative says about types. */
 export const EVIDENCE_KEY_OPENS = 'opens';
 
+/** Non-enumerable declaration property storing the ways to a declaration that lead through an open alternative. */
+export const EVIDENCE_KEY_BRANCH = 'branch';
+
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
 

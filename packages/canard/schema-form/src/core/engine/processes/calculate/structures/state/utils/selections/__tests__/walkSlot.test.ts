@@ -98,7 +98,7 @@ describe('the walk of the open ways of an address', () => {
   });
 
   it('tells the alternatives around a piece by its open ways alone', () => {
-    const alternative: OpenAlternative = { types: ['string'], groups: [], hasPieces: true };
+    const alternative: OpenAlternative = { types: ['string'], groups: [], pieces: [] };
     const pieces = [
       [own([1, 0])],
       [from(0, [3, 0])],
