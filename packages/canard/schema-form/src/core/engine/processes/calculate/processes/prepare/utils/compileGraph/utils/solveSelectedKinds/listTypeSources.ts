@@ -14,9 +14,10 @@ export function listTypeSources(
   selections: readonly ContributionInput[],
   facets: readonly ContributionInput[],
 ): readonly ContributionInput[] {
+  const given = new Set(facets);
   const others = selections.filter(
     (input) =>
-      !facets.includes(input) &&
+      !given.has(input) &&
       !input.admissionOnly &&
       input.host.climbSteps === 0 &&
       belongsToShape(readSupplierFacts(input)),
