@@ -10,7 +10,7 @@ import {
 } from '../../../../../settle';
 import { bindArgumentReaders } from './bindEquations/bindArgumentReaders';
 
-/** Attach each equation's argument traversal, evaluator and any gate prerequisites. */
+/** Attach each equation's argument traversal and evaluator. */
 export function bindEquations(graph: Graph): void {
   graph.evaluate = new Array<NonNullable<Graph['evaluate']>[number]>(
     graph.count,
@@ -20,14 +20,7 @@ export function bindEquations(graph: Graph): void {
     const kind = graph.kind[local];
     if (kind === LEAF) continue;
     graph.evaluate[local] =
-      kind === GATE
-        ? evaluateContractGate.bind(
-            undefined,
-            (graph.gatePrerequisites?.get(local) ?? []).map((required) =>
-              graph.reads[local].indexOf(required),
-            ),
-          )
-        : evaluateDecision;
+      kind === GATE ? evaluateContractGate : evaluateDecision;
   }
   bindArgumentReaders(graph);
 }

@@ -4,7 +4,7 @@ import type { BoundGate } from '../../../../../structures/graph/types/selection'
 import type { State } from '../../../../../structures/state/types/state';
 import { matchesGate } from '../../../../../structures/state/utils/selections/matchesGate';
 import { THREW } from '../../../constants/threw';
-import { journalWrite } from '../../../utils/journal/journalWrite';
+import { keepFacts } from '../decision/keepFacts';
 import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
 import { publishDecision } from './publishDecision';
@@ -53,14 +53,4 @@ function publishOwn(
 ): void {
   if (state.solved[id] !== decision) state.work.restless.push(id);
   publishDecision(state, id, decision);
-}
-/** Store the facts of the decision, or none when it cannot be reused. */
-function keepFacts(
-  state: State,
-  id: number,
-  facts: unknown[] | undefined,
-): void {
-  if (state.key[id] === facts) return;
-  journalWrite(state, 'key', id);
-  state.key[id] = facts;
 }

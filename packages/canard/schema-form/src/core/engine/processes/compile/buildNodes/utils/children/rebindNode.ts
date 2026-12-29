@@ -3,8 +3,10 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
-import type { PropertyDeclaration } from '../../../../../structures/blueprint';
-import { copyDeclarationEvidence } from '../../../../../structures/blueprint/utils/declarations/copyDeclarationEvidence';
+import {
+  type PropertyDeclaration,
+  copyDeclarationEvidence,
+} from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
 import { carryDeclarationRows } from '../nodeTypes/carryDeclarationRows';

@@ -29,6 +29,9 @@ export function listRootWays(
   const bareAddresses = listBareReferences(candidates);
   const isBare = ({ schemaPath }: ContributionInput) =>
     bareAddresses.has(schemaPath);
+  // The target of a reference has the rank of the reference, while a fragment lies deeper.
+  const readDepth = (contribution: ContributionInput) =>
+    unit.compilation.readRank(contribution).length;
   const runs = candidates.flatMap(({ contributions }, candidate) => {
     const heads: ContributionInput[][] = [];
     for (const contribution of contributions) {
@@ -36,7 +39,9 @@ export function listRootWays(
       if (
         !run ||
         isHead(contribution) ||
-        (isBare(run[0]) && isTarget(run[0], contribution))
+        (isBare(run[0]) &&
+          contribution.role === DECLARATION_ROLE_OVERLAY &&
+          readDepth(contribution) === readDepth(run[0]))
       )
         heads.push([contribution]);
       else run.push(contribution);
@@ -79,11 +84,3 @@ export function listRootWays(
 /** Tell a contribution that begins a way from one that comes with it. */
 const isHead = ({ role, host }: ContributionInput): boolean =>
   role === DECLARATION_ROLE_DECLARATION || host.climbSteps > 0;
-
-/** Tell the target of a reference. It has the rank of the reference, while a fragment lies deeper. */
-const isTarget = (
-  { authored: reference }: ContributionInput,
-  { role, authored }: ContributionInput,
-): boolean =>
-  role === DECLARATION_ROLE_OVERLAY &&
-  authored.declaration.order.length === reference.declaration.order.length;

@@ -65,10 +65,13 @@ export function listReaderDifferences(
         for (const read of graph.reads[local]!)
           if (read >= graph.count) {
             const binding = graph.recursiveReads?.get(read - graph.count);
+            const question = graph.answerReads?.get(read - graph.count);
             const supplier = binding
               ? resolveSupplier(state, map, binding, differences)
-              : map[read]!;
-            if (binding)
+              : question !== undefined
+                ? resolveAnswer(state, map, question)
+                : map[read]!;
+            if (binding || question !== undefined)
               differences.push(
                 ...listDifference('supplier of ' + id, map[read], supplier),
               );

@@ -101,6 +101,41 @@ it('takes the setting of the last declaration when a tag moves it, though every 
   expect(root.value).toEqual({ kind: 1, p: [{ x: 3, y: 1 }] });
 });
 
+it('takes the setting of the last declaration on every level, with an alternative between two ways of another one', () => {
+  const definition = (name: string, value: number) => ({
+    type: 'object',
+    properties: {
+      g: number,
+      y: { ...number, default: value },
+      n: when('../g === 1', refer(name)),
+    },
+  });
+  const root = open(
+    {
+      properties: { b: number },
+      allOf: [
+        listing(refer('D')),
+        listing(refer('E')),
+        { anyOf: [listing(refer('D'))] },
+        when('./b === 1', listing(refer('D'))),
+      ],
+      $defs: { D: definition('D', 11), E: definition('E', 51) },
+    },
+    { b: 0 },
+  );
+  const p = [{ g: 1, n: { g: 1, n: { g: 0 } } }];
+  root.setValue({ p }, SetValueOption.Merge);
+  expect(root.value).toEqual({
+    b: 0,
+    p: [{ g: 1, y: 51, n: { g: 1, y: 51, n: { g: 0, y: 51 } } }],
+  });
+  root.setValue({ b: 1, p }, SetValueOption.Overwrite);
+  expect(root.value).toEqual({
+    b: 1,
+    p: [{ g: 1, y: 11, n: { g: 1, y: 11, n: { g: 0, y: 11 } } }],
+  });
+});
+
 it('lays out the keys by the first declaration below a recursion, though a later one gives the settings', () => {
   const D = {
     type: 'object',

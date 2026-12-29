@@ -15,6 +15,8 @@ export interface ContributionInput {
   readonly schemaPath: string;
   /** Single-valued setting precedence when a reference chain authored this contribution. */
   readonly referencePriority?: ReferenceSettingPriority;
+  /** The schema says nothing but `$ref`. */
+  readonly isBareReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */
   readonly role: 'declaration' | 'overlay';
   /** `conjunction` always joins the facets; `declaration` joins only with the sole shape. */
