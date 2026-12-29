@@ -3,9 +3,8 @@ import { getOwnProperty, setDataProperty } from '@winglet/common-utils/object';
 
 import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
-import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
-import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
+import { isHeldKey } from '../../../../utils/install/isHeldKey';
 import { listFields } from '../../../../utils/install/listFields';
 import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { CUT, CUT_BY_LIST } from '../../../constants/connection';
@@ -40,7 +39,6 @@ export function protectRecord(
     standing.connection === CUT_BY_LIST || goesOn(state, id, value, standing)
       ? standing
       : { fresh: standing.fresh, connection: CUT };
-  const declared = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   const proposed: Readonly<Record<string, unknown>> = isPlainObject(value)
     ? value
     : EMPTY;
@@ -68,10 +66,7 @@ export function protectRecord(
     ? held
     : EMPTY;
   for (const key of Object.keys(brought))
-    if (
-      isExtraKey(state, id, brought, key) &&
-      !(declared.has(key) && findLiveChild(state, id, key) >= 0)
-    )
+    if (isHeldKey(state, id, brought, key))
       keep(key, joinHeld(brought[key], getOwnProperty(proposed, key)));
   const kept = result ?? value;
   if (hasHidden && isCut(state, id, value, standing))

@@ -1,8 +1,7 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../structures/state/types/state';
-import { isExtraKey } from '../../../../structures/state/utils/readings/isExtraKey';
-import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
+import { isHeldKey } from './isHeldKey';
 import { readHeldRecord } from './readHeldRecord';
 import { wasFieldName } from './wasFieldName';
 
@@ -19,12 +18,6 @@ export function takesProposal(state: State, child: number): boolean {
   const held = readHeldRecord(state, state.slot[object]);
   return !(
     isPlainObject(held) &&
-    isExtraKey(
-      state,
-      object,
-      held,
-      state.template[child].key[state.local[child]],
-    ) &&
-    findLiveTwin(state, child) < 0
+    isHeldKey(state, object, held, state.template[child].key[state.local[child]])
   );
 }

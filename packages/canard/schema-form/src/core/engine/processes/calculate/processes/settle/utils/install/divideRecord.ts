@@ -1,4 +1,5 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
+import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
@@ -32,7 +33,7 @@ export function divideRecord(
   ]!) {
     const child = map[first];
     if (
-      source[name] === undefined ||
+      getOwnProperty(source, name) === undefined ||
       state.kind[child] === VIRTUAL ||
       isReserved(state, child)
     )
