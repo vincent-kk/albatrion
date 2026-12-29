@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { FormErrorCode } from '@/schema-form/errors';
 
+import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
 import { fireHandler } from './fixtures/fireHandler';
 import { type WriteCase, settleWrite } from './fixtures/settleWrite';
 
@@ -220,4 +222,22 @@ it.each([
 ])('%s', (_, x, held, address, source) => {
   const { root } = fireHandler({ x }, { x: held }, { [address]: 5 });
   expect(root.find('/x')!.source).toEqual(source);
+});
+
+/** An input that brings an object protects the names it brought, and not the others. */
+it.each([
+  ['adds a key', '/x/t', { u: 1, t: 5 }],
+  ['keeps the key it brought', '/x/u', { u: 1 }],
+])('%s to an object that a field without a type gets with the load', (_, address, output) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        go: { ...number, controls: { inject: () => ({ [address]: 5 }) } },
+        x: { enum: [1, 2] },
+      },
+    } as AuthoredSchema,
+    defaultValue: { go: 1, x: { u: 1 } } as never,
+  });
+  expect(root.find('/x')!.value).toEqual(output);
 });
