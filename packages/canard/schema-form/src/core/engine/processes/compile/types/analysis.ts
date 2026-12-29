@@ -111,11 +111,8 @@ export interface AnalysisContext {
   /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */
   layoutPlaces?: Map<number, number>;
   templates: Map<string, MutableNode[]>;
-  /** The ranks of the inputs each list of templates was built from; a place with others shares the templates. */
-  templateRanks: WeakMap<
-    readonly MutableNode[],
-    readonly (readonly number[])[]
-  >;
+  /** The inputs each list of templates was built from, for their ranks; a place with others shares the templates. */
+  templateInputs: WeakMap<readonly MutableNode[], readonly SchemaInput[]>;
   /** Templates whose layout waits for its turn, in the order they were met. Empty once the graph is published. */
   layouts: Map<MutableNode, WaitingLayout>;
   /** What the layout under construction has built so far (`WaitingLayout.built`). */

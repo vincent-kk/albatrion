@@ -1,6 +1,6 @@
 import type {
+  AppliedContributions,
   GateCoordinate,
-  SelectionContribution,
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
 import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
@@ -14,20 +14,20 @@ import { matchesGate } from '../../../../../../structures/state/utils/selections
  * @param id - An occurrence at the address, or its selection.
  * @param plan - The declarations of the address.
  * @param decide - Reads the conditions.
- * @returns The key of the selection, its contributions, and whether some of them states a condition for the field.
+ * @returns The selection, and whether some of its contributions states a condition for the field.
  */
 export function collectOffered(
   state: State,
   id: number,
   plan: SelectionPlan,
   decide: ReadDecision,
-): { key: string; applied: SelectionContribution[]; isStated: boolean } {
+): { applied: AppliedContributions; isStated: boolean } {
   const instance = state.instanceMap[id];
   const holds = (guard: GateCoordinate): boolean =>
     matchesGate(state, instance, guard, decide);
-  const [key, applied] = collectSelected(state, id, plan, holds);
-  const isStated = applied.some(({ conditions }) =>
+  const applied = collectSelected(state, id, plan, holds);
+  const isStated = applied.contributions.some(({ conditions }) =>
     conditions.some(({ appliesWhen }) => appliesWhen.every(holds)),
   );
-  return { key, applied, isStated };
+  return { applied, isStated };
 }

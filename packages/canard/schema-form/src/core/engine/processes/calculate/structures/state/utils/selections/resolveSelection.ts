@@ -21,8 +21,7 @@ export function resolveSelection(state: FormReading, id: number, plan: Selection
   }
   const held = plan.keys.get(key);
   if (held) return held;
-  const [selection, contributions] = collectSelected(state, id, plan);
-  const facts = plan.resolve(selection, contributions);
+  const facts = plan.resolve(collectSelected(state, id, plan));
   plan.keys.set(key, facts);
   return facts;
 }

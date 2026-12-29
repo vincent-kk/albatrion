@@ -4,9 +4,14 @@ import type {
   GateInput,
 } from '../../../structures/contract/types/graphInput';
 import type {
+  AskedOrder,
   OrderPair,
-  OrderedWay,
 } from '../../../structures/graph/types/graphAdmission';
+import type {
+  RelatedPair,
+  Relation,
+  RootStanding,
+} from '../../../structures/graph/types/relation';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { CompileUnit } from './compileUnit';
 
@@ -30,10 +35,10 @@ export interface RootWay {
   readonly contributions: readonly ContributionInput[];
   /** The conditions around the template. The declaration applies this way while all of them hold. */
   readonly conditions: readonly GateInput[];
-  /** The root declaration of the enclosing template it comes from; -1 where no place decides the order of those. */
-  readonly root: number;
-  /** Its position among all ways, by rank. The last way that applies gives the settings. */
-  readonly position: number;
+  /** Names of the same conditions, equal for one condition on two ways (`nameCondition`). */
+  readonly conditionNames: readonly string[];
+  /** Where it stands in the enclosing template, among all ways. The last way that applies gives the settings. */
+  readonly standing: RootStanding;
   /** The place at which it lays out its fields, among the declarations of its candidate. The first way places them. */
   readonly layoutPlace: number;
   /** Present on a declaration that only refers to the one of the next way and says nothing itself. */
@@ -61,25 +66,25 @@ export interface PlaceQuestion {
   readonly isImplied?: boolean;
   /** Present when the answer is yes only while two of the lists hold. */
   readonly needsTwo?: true;
-  /** Present on the question whether the first of two declarations comes last: the ways of both, one per list. */
-  readonly order?: readonly OrderedWay[];
+  /** Present on the question whether the first of two declarations stands to the second one in a relation. */
+  readonly order?: AskedOrder;
 }
 
-/** Two root declarations of a template whose order the place decides. */
-export interface OrderQuestion {
-  /** Index of the first one. */
-  readonly left: number;
-  /** Index of the second one. */
-  readonly right: number;
-  /** The question whether the first one comes last. */
-  readonly question: number;
+/** Two root declarations of a template that do not simply stand in their order. */
+export type OrderQuestion = RelatedPair<AskedRelation>;
+
+/** A relation two root declarations can have. */
+interface AskedRelation {
+  readonly relation: Relation;
+  /** The question whether the two stand so. Absent on the last relation. */
+  readonly question?: number;
 }
 
 /** What the enclosing unit decides about the ways of the root declarations. */
 interface ChosenWays {
   /** The bound conditions of every way, by declaration and way; empty where it has only one. */
   readonly conditions: readonly (readonly (readonly GateCoordinate[])[])[];
-  /** The order of the ways where the place of the enclosing unit decides it. */
+  /** How the root declarations of the enclosing unit stand to each other. */
   readonly pairs: readonly OrderPair[];
 }
 

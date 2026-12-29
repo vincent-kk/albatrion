@@ -2,6 +2,7 @@ import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind } from '../../contract/types/graphInput';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder } from './graphAdmission';
+import type { RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';
 
 /** An attached condition and the polarity required by a contribution or a dependent condition. */
@@ -60,13 +61,18 @@ export interface SelectionPlan {
   readonly candidates: readonly EdgeInput[];
   /** All contributions to the address, ordered by author position. */
   readonly contributions: readonly SelectionContribution[];
-  /** Present where the place of the template decides the order of contributions: the root declaration each comes from. */
-  readonly placeOrder?: PlaceOrder & { readonly roots: readonly number[] };
+  /**
+   * Present where contributions come from several declarations at the root of a template, and their order there is not that of
+   * the list or one of them comes by a reference with a setting beside it: where each one stands.
+   */
+  readonly placeOrder?: PlaceOrder & {
+    readonly standings: readonly RootStanding[];
+  };
   /** Whether every declaration belongs to a branch a discriminator chooses. */
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
   readonly kinds: readonly Kind[];
-  /** Address-local interning by the selected contributions in total order. */
+  /** Address-local interning by the selected contributions in their orders (`AppliedContributions.key`). */
   readonly facts: Map<string, SelectedFacts>;
   /** Interned decision tuples that have already reached a selection. */
   readonly keys: Map<string, SelectedFacts>;
@@ -75,7 +81,17 @@ export interface SelectionPlan {
   /** Selection that first reads loaded data: the declarations under no condition but those around the address. */
   readonly loading: SelectedFacts;
   /** Intern the selected contributions to the address. */
-  resolve(key: string, selected: readonly SelectionContribution[]): SelectedFacts;
+  resolve(applied: AppliedContributions): SelectedFacts;
+}
+
+/** The contributions of an address that apply together. */
+export interface AppliedContributions {
+  /** Names them by position, with the orders they stand in. */
+  readonly key: string;
+  /** In the order they are written at the place. */
+  readonly contributions: readonly SelectionContribution[];
+  /** In the order in which their settings replace each other, where the place of a template tells it (`placeOrder`). */
+  readonly settings?: readonly ContributionInput[];
 }
 
 /** Rule inputs computed from one canonical selection. */

@@ -48,7 +48,7 @@ export function compileRoot(
       },
       cellsByAddress: new Map(),
       countRepeat: createRepeatCounter(),
-      placeRank: input.placeRank,
+      placeStanding: input.placeStanding,
       readRank: input.readRank,
       templates: new Map(),
     },

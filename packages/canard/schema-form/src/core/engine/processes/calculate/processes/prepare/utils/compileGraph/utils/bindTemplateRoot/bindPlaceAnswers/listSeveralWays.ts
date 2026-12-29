@@ -15,9 +15,8 @@ export const listSeveralWays = (
   sites.flatMap(({ ways, standsFirst }, site) =>
     ways.length > 1 && !standsFirst
       ? [
-          ways.map(({ root, position, contributions }, way) => ({
-            root,
-            position,
+          ways.map(({ standing, contributions }, way) => ({
+            standing,
             contributions,
             conditions: conditions[site][way],
           })),

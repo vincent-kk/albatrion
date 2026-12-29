@@ -7,7 +7,7 @@ import { KIND_BITS, K_EVERY, K_NULL } from '../../../../../../structures/contrac
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { ARRAY, OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import type { SelectedFacts, SelectionContribution, SelectionPlan } from '../../../../../../structures/graph/types/selection';
+import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { isFixedConjunction } from './isFixedConjunction';
 import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readAddressKinds } from './readAddressKinds';
@@ -23,11 +23,10 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * Intern the facts determined by the selected contributions.
  * @param graph - The template containing the address's possible fields.
  * @param plan - The address's ordered contributions and interned results.
- * @param key - The selected contribution coordinates, in order.
- * @param selected - The contributions at those coordinates.
+ * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, key: string, selected: readonly SelectionContribution[]): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings }: AppliedContributions): SelectedFacts {
   const cached = plan.facts.get(key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -59,7 +58,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     accept: conflict ? 0 : isUnrestricted ? readShownKinds(graph.kind[field], kinds) : foldKinds(kinds),
     emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
-    ...readSelectedRules(selected, new Set<ContributionInput>(facets)),
+    ...readSelectedRules(selected, new Set<ContributionInput>(facets), settings),
   });
   plan.facts.set(key, facts);
   return facts;

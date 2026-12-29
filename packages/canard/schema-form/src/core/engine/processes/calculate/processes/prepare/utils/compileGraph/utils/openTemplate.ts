@@ -1,12 +1,14 @@
+import type { Standing } from '../../../../../../../foundations/utils/ranks/standing';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { TemplateRequest } from '../../../types/templatePlace';
 import { bindTemplateRoot } from './bindTemplateRoot';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { createGraph } from './createGraph';
+import { readStanding } from './readStanding';
 
 /** Begins no rank. Its target has the rank of a bare reference, and everything below comes from the target. */
-const NO_RANK: readonly number[] = [-1];
+const NO_STANDING: Standing = { rank: [-1], depths: [] };
 
 /** The unit of a template, with the edges its root has to be compiled from when no other place did so before. */
 interface OpenedTemplate {
@@ -56,9 +58,9 @@ export function openTemplate(
     parentOccurrence: region ? unit.graph.parent[id] : id,
     ...region,
     owners,
-    rootRanks: sites.map((site) => {
+    rootStandings: sites.map((site) => {
       const { isBare, contributions } = readRankedWay(site);
-      return isBare ? NO_RANK : compilation.readRank(contributions[0]);
+      return isBare ? NO_STANDING : readStanding(compilation, contributions[0]);
     }),
     orderQuestions,
     drafts: [],
