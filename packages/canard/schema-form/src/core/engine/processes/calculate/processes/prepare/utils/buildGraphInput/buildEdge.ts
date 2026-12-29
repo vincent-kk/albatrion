@@ -9,9 +9,7 @@ import { bindGates } from './bindGates';
 import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { buildContribution } from './buildContribution';
 import { buildGates } from './buildGates';
-import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReadonlySet';
 import { buildShape } from './buildShape';
-import { collectFieldActives } from './collectFieldActives';
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
@@ -32,11 +30,10 @@ export function buildEdge(
   readLayout: (child: ChildBinding) => LayoutInput,
 ): EdgeInput {
   const { node, own } = child;
-  const actives = collectFieldActives(own);
   const contributions = own
     .filter(({ isValidationOnly }) => !isValidationOnly)
     .map((declaration) => buildContribution(scope, declaration, {
-      node, host: { climbSteps: 0 }, actives, isOwn: true,
+      node, host: { climbSteps: 0 }, isOwn: true,
     }))
     .concat(addressed)
     .sort(compareAuthoredOrder);
@@ -95,7 +92,6 @@ export function buildEdge(
               gates: buildGates(
                 scope,
                 byDeclaration.get(contribution.authored.declaration)!.gates,
-                emptyReadonlySet,
               ),
             }),
         );
