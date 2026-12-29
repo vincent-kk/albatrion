@@ -8,10 +8,11 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_ANSWER_KEY, CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { inheritsSelectedGate } from './inheritsSelectedGate';
 import { isImpliedAnswer } from './isImpliedAnswer';
+import { isReorderedByPlace } from './needsSelection/isReorderedByPlace';
 import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
 /**
- * Tell whether an address needs selected facts for fragment or alternative candidates.
+ * Tell whether an address needs selected facts: for fragment or alternative candidates, or for the order its place tells.
  * @param unit - The field's compilation graph.
  * @param parent - Its parent occurrence, or -1 for a graph root.
  * @param candidates - The address's structural candidates.
@@ -31,7 +32,10 @@ export function needsSelection(
         return true;
       if (contribution.flags) flags++;
     }
-    return flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null);
+    return (
+      (flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null)) ||
+      isReorderedByPlace(unit, parent, candidates[0])
+    );
   }
   if (contributions.length !== 1) return true;
   const [contribution] = contributions;

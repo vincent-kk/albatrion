@@ -17,7 +17,7 @@ import { findStanding } from '../findStanding';
 export function bindStandings(
   unit: CompileUnit,
   parent: number,
-  contributions: readonly SelectionContribution[],
+  contributions: readonly Pick<SelectionContribution, 'edge' | 'input'>[],
 ): SelectionPlan['placeOrder'] {
   const isReferred = contributions.some(({ input }) => input.referencePriority);
   if (!unit.rootStandings || contributions.length < 2) return undefined;
