@@ -1,14 +1,14 @@
-import { belongsToShape } from '../../../../../../../../../structures/blueprint';
-import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
-import { readSupplierFacts } from '../../readSupplierFacts';
+import { belongsToShape } from '../../../../../../../../structures/blueprint';
+import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
+import { readSupplierFacts } from '../readSupplierFacts';
 
 /**
  * List the declarations whose types restrict a field: those that give its settings, and after them every other shape of the
  * address with what belongs to it. Such a shape is an alternative that nothing chooses beside another declaration. It applies,
- * so a value has to suit it as well.
+ * so a value has to suit it as well. The type of a piece inside an open alternative is not among them: it narrows that one.
  * @param selections - The declarations that apply, in total order.
  * @param facets - Those that give settings (`selectFacets`). The first one with a type decides the node, so they come first.
- * @returns The declarations; `facets` itself where there is no other.
+ * @returns The declarations.
  */
 export function listTypeSources(
   selections: readonly ContributionInput[],
@@ -21,5 +21,5 @@ export function listTypeSources(
       input.host.climbSteps === 0 &&
       belongsToShape(readSupplierFacts(input)),
   );
-  return others.length > 0 ? [...facets, ...others] : facets;
+  return [...facets, ...others].filter(({ within }) => within === undefined);
 }

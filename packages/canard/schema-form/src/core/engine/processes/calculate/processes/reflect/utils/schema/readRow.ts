@@ -1,6 +1,6 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { belongsToShape, selectFacetDeclarations, writesNull } from '../../../../../../structures/blueprint';
+import { belongsToShape, decidesKind, selectFacetDeclarations, writesNull } from '../../../../../../structures/blueprint';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
@@ -31,9 +31,8 @@ export function readRow(site: SchemaSite): BlueprintNode {
 
 /** Find the declaration that decides the node: the first one with a type that gives settings, else that of another shape. */
 function findTyped(own: readonly PropertyDeclaration[]): PropertyDeclaration | undefined {
-  const isTyped = ({ ownTypes }: PropertyDeclaration) => ownTypes !== undefined;
   return (
-    selectFacetDeclarations(own).find(isTyped) ??
-    own.find((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration) && isTyped(declaration))
+    selectFacetDeclarations(own).find(decidesKind) ??
+    own.find((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration) && decidesKind(declaration))
   );
 }

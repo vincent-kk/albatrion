@@ -9,7 +9,7 @@ import { ARRAY, OBJECT } from '../../../../../../structures/graph/constants/occu
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { SelectedFacts, SelectionContribution, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { isFixedConjunction } from './isFixedConjunction';
-import { solveSelectedKinds } from './solveSelectedKinds';
+import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
@@ -43,21 +43,21 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : plan.kinds;
-  const { kinds, conflict, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds);
+  const { kinds, conflict, sources, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds);
   const type = readSelectedType(
     isFixedConjunction(plan.candidates) ? kinds : nodeKinds,
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
   // No type applies, so nothing restricts the value.
   const isUnrestricted =
-    isUnchosenTag || (declares && !typed && !selections.some(({ forbidding }) => forbidding));
+    isUnchosenTag || (declares && sources.every(({ kinds: own, forbidding }) => !own && !forbidding));
   const edge = leading ?? plan.candidates[0];
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
     field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept: conflict ? 0 : isUnrestricted ? readShownKinds(graph.kind[field], kinds) : foldKinds(kinds),
-    emptyStart: readEmptyStart(facets),
+    emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets)),
   });

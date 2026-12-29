@@ -1,10 +1,11 @@
+import type { AlternativeGroup, OpenAlternative } from '../../../../../structures/blueprint';
 import type { ReferenceSettingPriority } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 
 import type { AuthoredContribution } from './authoredFacts';
 import type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
 import type { FlagsInput } from './fieldFacetsInput';
 import type { GateInput } from './gateInput';
-import type { Kind, KindsInput } from './kindInput';
+import type { KindsInput } from './kindInput';
 import type { CallbackSite } from './calculator';
 
 /** One authored contribution bound to the edge that carries it. List order on an edge is the model's total order. */
@@ -42,8 +43,10 @@ export interface ContributionInput {
   };
   /** Kinds, when the contribution states any. */
   readonly kinds?: KindsInput;
-  /** Types the alternatives of a shape offer together, on the shape and on each piece that decides them while it applies. */
-  readonly alternatives?: readonly Kind[];
+  /** The open alternatives that it states, on a shape and on a piece that a condition chooses. */
+  readonly alternatives?: readonly AlternativeGroup[];
+  /** The open alternative around a piece that a condition chooses. Its kinds narrow this alternative, not the field. */
+  readonly within?: OpenAlternative;
   /** The authored schema is `false`: a selected facet ends the type fold with no conflict and the static kinds. */
   readonly forbidding?: true;
   /** Strategy vote. */

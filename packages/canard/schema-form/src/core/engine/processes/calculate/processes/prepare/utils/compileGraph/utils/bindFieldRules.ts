@@ -45,7 +45,7 @@ export function bindFieldRules(
   const { graph } = unit;
   const suppliers = pickSuppliers(draft.facets);
   bindProjectionOptions(graph, id, suppliers);
-  if (id === 0) graph.emptyStart = readEmptyStart(draft.facets);
+  if (id === 0) graph.emptyStart = readEmptyStart(draft.typeSources);
   const formula = bindValueRules(unit, suppliers, id);
   if (typeof formula === 'string') return formula;
   const derived = formula?.derived?.expression;

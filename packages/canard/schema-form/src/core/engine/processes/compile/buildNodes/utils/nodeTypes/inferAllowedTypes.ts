@@ -28,7 +28,7 @@ import type {
   BlueprintSchema,
   SchemaTypeName,
 } from '../../../../../structures/blueprint';
-import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
+import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';

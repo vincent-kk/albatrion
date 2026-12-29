@@ -54,6 +54,7 @@ export function compileVirtualField(
     edge,
     selections: facets,
     facets,
+    typeSources: facets,
     kinds: edge.shape.kinds,
     strategy: NODE_STRATEGY_BRANCH,
     segments,

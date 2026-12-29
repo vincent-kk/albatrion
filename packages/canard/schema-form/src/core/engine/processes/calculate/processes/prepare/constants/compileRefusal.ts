@@ -9,6 +9,3 @@ export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */
 export const REFUSAL_NO_TYPE = 'noType';
-
-/** Compilation refusal name indicating a field's active contributions have conflicting types. */
-export const REFUSAL_TYPE_CONFLICT = 'typeConflict';

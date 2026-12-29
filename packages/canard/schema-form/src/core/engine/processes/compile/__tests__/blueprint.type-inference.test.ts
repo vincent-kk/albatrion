@@ -88,32 +88,35 @@ describe('blueprint untyped primitive branches', () => {
     });
   });
 
-  it.each([
-    [{ anyOf: [{ type: 'string' }, { type: 'null' }] }],
-    [{ anyOf: [{ type: ['string', 'null'] }, { type: 'number' }] }],
-    [{ anyOf: [{ type: 'integer' }, { type: 'number' }, { type: 'string', nullable: true }] }],
-    [{ oneOf: [{ type: 'string' }, { type: 'number' }], anyOf: [{ type: 'number' }, { type: 'boolean' }] }],
-    [{ allOf: [{ anyOf: [{ type: 'string' }] }], anyOf: [{ type: 'number' }] }],
-    [{ anyOf: [{ allOf: [{ type: ['string', 'number'] }, { type: 'number' }] }, { $ref: '#/$defs/text' }] }],
-    [{ $ref: '#/$defs/either', anyOf: [{ type: 'null' }] }],
-    [{ anyOf: [{ type: 'null' }, { type: 'string', controls: { active: '../a === 1' } }] }],
-  ])('records for the other declarations of the field the types it has alone: %j', (field) => {
+  it('records the open alternatives of a shape and of the pieces that a condition chooses in it', () => {
+    const active = { active: '../a === 1' };
     const { root } = blueprint({
       type: 'object',
-      properties: { p: field },
-      $defs: { text: { type: 'string' }, either: { anyOf: [{ type: 'string' }, { type: 'number' }] } },
+      properties: {
+        p: {
+          type: ['string', 'number', 'null'],
+          $ref: '#/$defs/either',
+          anyOf: [
+            { type: 'null' },
+            { allOf: [{ type: ['string', 'number'] }, { type: 'number' }, { type: 'number', controls: active }] },
+            { type: 'string', controls: active, oneOf: [{ type: 'string' }] },
+            { $ref: '#/properties/p' },
+          ],
+          oneOf: [{ type: 'string' }, { title: 'any' }],
+        },
+      },
+      $defs: { either: { anyOf: [{ type: 'string' }, { type: 'number' }] } },
     } as never);
-    const { node } = root.childEntries[0];
-    expect(node.declarations[0].alternatives).toEqual(node.authoredTypes);
-  });
-
-  it.each([
-    [{ type: ['string', 'number'], oneOf: [{ type: 'number' }] }],
-    [{ allOf: [{ type: 'number' }], anyOf: [{ type: 'number' }] }],
-    [{ type: 'string' }],
-  ])('records none where the field states a type: %j', (field) => {
-    const { root } = blueprint({ type: 'object', properties: { p: field } } as never);
-    expect(root.childEntries[0].node.declarations[0].alternatives).toBeUndefined();
+    const { declarations } = root.childEntries[0].node;
+    const [shape] = declarations;
+    const leaf = (types: string[], hasPieces = false) => ({ types, groups: [], hasPieces });
+    // The keyword of the reference stands on its own, and `oneOf` takes any value.
+    expect(shape.alternatives).toEqual([[leaf(['null']), leaf(['number'], true)], [leaf(['string']), leaf(['number'])]]);
+    const at = (path: string) => declarations.find(({ schemaPath }) => schemaPath === path)!;
+    expect(at('#/properties/p/anyOf/1/allOf/2').within).toBe(shape.alternatives![0][1]);
+    const chosen = at('#/properties/p/anyOf/2');
+    expect(chosen.within).toBeUndefined();
+    expect(chosen.alternatives).toEqual([[leaf(['string'])]]);
   });
 
   it.each([

@@ -15,7 +15,6 @@ import { ARRAY, LEAF, OBJECT } from '../../../../../structures/graph/constants/o
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import type { StaticFlags } from '../../../../../structures/graph/types/staticFlags';
 import { readSelectedType } from '../../../../../structures/state/utils/selections/readSelectedType';
-import { REFUSAL_TYPE_CONFLICT } from '../../../constants/compileRefusal';
 import { addOccurrence } from './addOccurrence';
 import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
@@ -29,6 +28,7 @@ import { readStaticFlags } from './readStaticFlags';
 import { readStorageKind } from './readStorageKind';
 import { selectFacets } from './selectFacets';
 import { solveKinds } from './solveKinds';
+import { solveSelectedKinds } from './solveSelectedKinds';
 
 /** The default route is fixed by the admitted container bits except where both layouts exist. */
 const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = {
@@ -73,8 +73,8 @@ export function compileField(
           ),
       )
     : undefined;
-  if (needsSelection(unit, parent, candidates))
-    return compileSelectionField(
+  const select = () =>
+    compileSelectionField(
       unit,
       candidates,
       parent,
@@ -83,14 +83,22 @@ export function compileField(
       compileField,
       shells,
     );
+  if (needsSelection(unit, parent, candidates)) return select();
   const { graph, drafts } = unit;
   if (edge.kind === NODE_TYPE_VIRTUAL) return compileVirtualField(unit, edge, parent);
   const isPropertyShell = shells?.includes(edge) === true;
   const feature = readBindingFeature(unit, edge, parent, isPropertyShell);
   if (feature) return feature;
   const facets = selectFacets(edge.contributions);
-  const solved = solveKinds(facets, edge.shape.kinds);
-  if (solved.conflict) return REFUSAL_TYPE_CONFLICT;
+  let hasAlternatives = false;
+  for (const { alternatives } of edge.contributions)
+    if (alternatives) hasAlternatives = true;
+  // Only saves work: a field without alternatives has no other types than those of its declarations.
+  const solved = hasAlternatives
+    ? solveSelectedKinds(edge.contributions, facets, edge.shape.kinds)
+    : { ...solveKinds(facets, edge.shape.kinds), sources: facets };
+  // A field whose own types have nothing in common stands without a value, which a selection can say.
+  if (solved.conflict) return select();
   const bits = readKindBits(solved.kinds, opensSourceRoutes);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
@@ -120,6 +128,7 @@ export function compileField(
     edge,
     selections: edge.contributions,
     facets,
+    typeSources: solved.sources,
     kinds: solved.kinds,
     strategy: kind === LEAF ? NODE_STRATEGY_TERMINAL : NODE_STRATEGY_BRANCH,
     segments: Object.freeze(segments),

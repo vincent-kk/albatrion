@@ -107,6 +107,16 @@ When several `allOf` entries bring the rows of a list, or a level of a recursive
 
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 
+A field's own `oneOf` and `anyOf` now narrow its `type`, where 0.x ignored them for the value. A value has to suit the `type` and one unconditional branch of each keyword, as in validation. `null` in `{ type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] }` therefore reads as `undefined`, and so does any value where the `type` and the branches have nothing in common, which also reports `SHARED_NODE_CONFLICT`. Add the missing type to the branches:
+
+```ts
+// Before: the field kept null, and validation refused it
+const before = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] };
+
+// After
+const after = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }, { type: 'null' }] };
+```
+
 A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true.
 
 The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.3 seconds. A schema whose definitions refer to each other under so many conditions that they repeat more than 30,000 declarations is refused when the form opens, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Nine definitions in a ring meet the limit when each brings the next one and, under a condition, the one after it, under two property names; eight open. The length of a schema does not count: 2,000 lists that are written once each open.

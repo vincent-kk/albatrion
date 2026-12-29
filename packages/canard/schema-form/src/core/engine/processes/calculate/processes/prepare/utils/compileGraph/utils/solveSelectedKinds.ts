@@ -1,0 +1,43 @@
+import type { ContributionInput, Kind } from '../../../../../structures/contract/types/graphInput';
+import type { SolvedKinds } from '../../../types/fieldKinds';
+import { readOfferedKinds } from './readOfferedKinds';
+import { solveKinds } from './solveKinds';
+import { listAlternativeTypes } from './solveSelectedKinds/listAlternativeTypes';
+import { listTypeSources } from './solveSelectedKinds/listTypeSources';
+
+/** The kinds of a field, and what decides its node. */
+interface SelectedKinds extends SolvedKinds {
+  /** What restricts the value, each with its kinds; empty of kinds where nothing does. */
+  readonly sources: readonly ContributionInput[];
+  /** The kinds that decide the node; those of the address where no declaration has any. */
+  readonly nodeKinds: readonly Kind[];
+  /** The declaration that has them. */
+  readonly typed: ContributionInput | undefined;
+}
+
+/**
+ * Solve the kinds of a field from everything that restricts them: the types of the declarations that apply, and each `oneOf`
+ * or `anyOf` a field states as one type. The first declaration that writes a type decides the node, and the alternatives do
+ * only where none writes one.
+ * @param selections - The declarations that apply, in total order.
+ * @param facets - Those that give settings (`selectFacets`).
+ * @param staticKinds - The kinds used when no declaration states any.
+ * @returns The kinds, the conflicting declaration if any, and what decides the node.
+ */
+export function solveSelectedKinds(
+  selections: readonly ContributionInput[],
+  facets: readonly ContributionInput[],
+  staticKinds: readonly Kind[],
+): SelectedKinds {
+  const written = listTypeSources(selections, facets);
+  const sources = [...written, ...listAlternativeTypes(selections)];
+  const typed =
+    written.find(({ kinds }) => kinds !== undefined) ??
+    selections.find((input) => !input.within && readOfferedKinds(input));
+  return {
+    ...solveKinds(sources, staticKinds),
+    sources,
+    nodeKinds: typed?.kinds?.names ?? (typed && readOfferedKinds(typed)) ?? staticKinds,
+    typed,
+  };
+}

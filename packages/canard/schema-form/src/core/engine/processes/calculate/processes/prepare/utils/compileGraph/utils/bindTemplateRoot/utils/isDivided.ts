@@ -37,5 +37,5 @@ export function isDivided(
 }
 
 /** Tell whether a declaration states a type or a structure, or takes no value at all. */
-const restrictsType = ({ kinds, forbidding }: ContributionInput): boolean =>
-  kinds !== undefined || forbidding === true;
+const restrictsType = ({ kinds, alternatives, forbidding }: ContributionInput): boolean =>
+  kinds !== undefined || alternatives !== undefined || forbidding === true;

@@ -10,6 +10,5 @@ forbidding	src/core/engine/processes/calculate/processes/prepare/utils/attachEng
 noType	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
 options.propertyOrder	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
-typeConflict	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
 union	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
 virtualGroup	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03

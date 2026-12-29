@@ -10,8 +10,8 @@
  *
  * Declarations that always apply have one set of kinds, because the engine refuses two when it compiles the form. A field
  * has one declaration with a type that always applies, and with `untyped` none that states one: then only the fragments with a
- * condition do, and nothing restricts the value while none applies. The model also intersects the alternatives that a field
- * states itself, which the engine takes as a union, so no field has any.
+ * condition do, and nothing restricts the value while none applies. No field states alternatives of its own: `own-alternatives`
+ * has those.
  */
 import { createDice } from '../dice.mjs';
 

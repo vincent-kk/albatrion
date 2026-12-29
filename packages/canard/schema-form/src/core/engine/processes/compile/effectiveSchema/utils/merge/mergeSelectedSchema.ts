@@ -5,7 +5,7 @@ import {
   EFFECTIVE_SCHEMA_MODE_RUNTIME,
 } from '@/schema-form/core/constants/effectiveSchemaMode';
 
-import { selectFacetDeclarations, writesNull } from '../../../../../structures/blueprint';
+import { decidesKind, selectFacetDeclarations, writesNull } from '../../../../../structures/blueprint';
 import type {
   Blueprint,
   BlueprintNode,
@@ -31,7 +31,7 @@ export function mergeSelectedSchema(
   isConstant: boolean,
 ): SelectedSchema {
   const facets = selectFacetDeclarations(selected);
-  const typed = facets.find(({ ownTypes }) => ownTypes !== undefined);
+  const typed = facets.find(decidesKind);
   // Even a gate compiled away as true is still a gate to the static merge.
   const useStatic = isConstant && selected.every(({ gates }) => gates.length === 0);
   return {

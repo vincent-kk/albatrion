@@ -1,3 +1,4 @@
+import type { AlternativeGroup, OpenAlternative } from './alternatives';
 import type {
   BOUND_RANKS,
   BoundRanks,
@@ -100,11 +101,10 @@ export interface PropertyDeclaration {
   readonly schema: BlueprintSchema;
   /** Types supplied by this declaration alone, absent for settings-only contributions. */
   readonly ownTypes?: readonly SchemaTypeName[];
-  /**
-   * Types that the alternatives of a shape offer together, on a shape that states no `type`. A piece that a condition chooses
-   * inside the shape and that states one carries the same list, because it decides for the shape while it applies.
-   */
-  readonly alternatives?: readonly SchemaTypeName[];
+  /** The open alternatives that a shape, or a piece that a condition chooses in one, states with its reference and `allOf`. */
+  readonly alternatives?: readonly AlternativeGroup[];
+  /** The open alternative around a piece that a condition chooses. Its type narrows this alternative, not the field. */
+  readonly within?: OpenAlternative;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */

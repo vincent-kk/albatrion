@@ -5,7 +5,10 @@ import {
   SCHEMA_TYPE_NUMBER,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { SchemaTypeName } from '../../../../structures/blueprint';
+import type { TYPE_MASK } from './foldAllowedTypes';
+
+/** A JSON kind accepted by the engine. */
+type TypeName = keyof typeof TYPE_MASK;
 
 /**
  * Intersect accepted JSON types while retaining anchor order and integer subsets.
@@ -14,12 +17,12 @@ import type { SchemaTypeName } from '../../../../structures/blueprint';
  * @returns Ordered intersection, with an empty list representing impossibility
  */
 export const intersectAllowedTypes = (
-  left: Optional<readonly SchemaTypeName[]>,
-  right: Optional<readonly SchemaTypeName[]>,
-): Optional<readonly SchemaTypeName[]> => {
+  left: Optional<readonly TypeName[]>,
+  right: Optional<readonly TypeName[]>,
+): Optional<readonly TypeName[]> => {
   if (!left) return right;
   if (!right) return left;
-  const result: SchemaTypeName[] = [];
+  const result: TypeName[] = [];
   for (const type of left) {
     const matched = right.includes(type)
       ? type

@@ -48,10 +48,12 @@ export interface FieldFacts {
   readonly isDerived: boolean;
 }
 
-/** A field's facts before its rules are bound: everything but the flag occurrences, plus its facet contributions. */
+/** A field's facts before its rules are bound: everything but the flag occurrences, plus its facet and type contributions. */
 export interface FieldDraft extends Omit<FieldFacts, 'flagCells' | 'isDerived'> {
   /** The selections that supply facets, in total order. */
   readonly facets: readonly ContributionInput[];
+  /** What restricts its types; its facets where it states no alternatives. */
+  readonly typeSources: readonly ContributionInput[];
 }
 
 /** What one expression evaluation failure is attached to: the occurrence whose formula threw, and its rule. */

@@ -18,7 +18,8 @@ import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
-import { solveSelectedKinds } from './solveSelectedKinds';
+import { solveSelectedKinds } from '../solveSelectedKinds';
+import { readOfferedKinds } from '../readOfferedKinds';
 
 /** Group every reachable type's owners, allowing back edges only at reserved property shells. */
 export function collectSelectionRows(
@@ -39,8 +40,10 @@ export function collectSelectionRows(
       const refusal = readContributionFeature(contribution);
       if (refusal) return refusal;
       if (fixed) continue;
+      if (contribution.within) continue;
       if (contribution.kinds) kinds.push(contribution.kinds.names);
-      if (contribution.alternatives) kinds.push(contribution.alternatives);
+      const offered = contribution.alternatives && readOfferedKinds(contribution);
+      if (offered) kinds.push(offered);
     }
     if (fixed) {
       const facets = selectFacets(edge.contributions);
@@ -64,7 +67,7 @@ export function collectSelectionRows(
 /** Static kinds can win when a declaration supplies no typed conjunction along its own gate path. */
 function needsStaticKinds(contributions: readonly ContributionInput[]): boolean {
   return contributions.some((choice) => choice.role === DECLARATION_ROLE_DECLARATION &&
-    !contributions.some((facet) => facet.kinds !== undefined && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
+    !contributions.some((facet) => facet.kinds !== undefined && !facet.within && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
       !facet.admissionOnly && facet.gates.every((gate) => choice.gates.some((other) =>
         other.schemaPath === gate.schemaPath && other.negated === gate.negated))));
 }

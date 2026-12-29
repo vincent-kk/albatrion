@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { FieldNode } from '@/schema-form/core/surface';
+import { type FieldNode, buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
@@ -87,11 +87,13 @@ describe.each(Object.entries(PLACES))('the types of a field %s', (_, [declare, h
 it.each([
   ['a text or null', { anyOf: [text, { type: 'null' }] }, [['t', 't'], [null, null]]],
   ['a number or a text', { oneOf: [number, text] }, [[4, 4], ['t', 't']]],
-  ['both, with a branch for one of them', { ...both, oneOf: [number] }, [[4, 4], ['t', 't']]],
-])('keeps the alternatives a field states itself a union: %s', (_, p, values) => {
+  ['both, with branches for both', { ...both, oneOf: [number, text] }, [[4, 4], ['t', 't']]],
+  ['both, with a branch for one of them', { ...both, oneOf: [number] }, [[4, 4], ['t', undefined]]],
+  ['one keyword in the field and in its reference, each on its own', { $ref: '#/$defs/either', anyOf: [text] }, [['t', 't'], [null, undefined]]],
+])('unites the alternatives of one keyword and meets the rest: %s', (_, p, values) => {
   for (const [given, shown] of values) {
     const root = nodeFromJSONSchema({
-      jsonSchema: { type: 'object', properties: { p } } as AuthoredSchema,
+      jsonSchema: { type: 'object', properties: { p }, $defs: { either: { type: ['string', 'null'], anyOf: [text, { type: 'null' }] } } } as AuthoredSchema,
       defaultValue: { p: given } as never,
     }) as FieldNode;
     expect(root.find('/p')!.value).toBe(shown);
@@ -138,9 +140,9 @@ const OWN: readonly [name: string, field: Json, piece: Json, values: readonly (r
   ['a number or a text, beside a nullable number', { oneOf: [number, text] }, nullable, [[4, 4], [null, undefined], ['t', undefined]]],
   ['a text or null as a branch with parts', { anyOf: [{ allOf: [text] }, { anyOf: [none] }] }, text, [['t', 't'], [null, undefined]]],
   ['both keywords, which meet', { oneOf: [number, text], anyOf: [text, none] }, { type: ['number', 'string', 'null'] }, [['t', 't'], [4, '4'], [null, undefined]]],
-  ['a branch that a condition chooses decides for the others', { anyOf: [{ ...text, controls: { active: '../b === 1' } }, none] }, { type: ['string', 'null'] }, [['t', 't']]],
+  ['a piece that a condition chooses inside a branch narrows that one', { anyOf: [{ ...both, allOf: [{ ...number, controls: { active: '../b === 1' } }] }, none] }, { type: ['number', 'string', 'null'] }, [['t', undefined], [4, 4], [null, null]]],
   ['a branch that takes any value restricts nothing', { type: ['string', 'null'], anyOf: [{ title: 'any' }, none] }, { type: ['string', 'null'] }, [['t', 't'], [null, null]]],
-  ['its own `type` decides, as it does alone', { ...both, oneOf: [number] }, { type: ['string', 'null'] }, [['t', 't'], [4, '4']]],
+  ['its own `type` meets them too', { type: ['number', 'string', 'null'], oneOf: [number, none] }, { type: ['number', 'string'] }, [['t', undefined], [4, 4], [null, undefined]]],
 ];
 /** The ways to bring the field and the piece to one address. */
 const BESIDE: Record<string, (field: Json, piece: Json) => Json> = {
@@ -259,4 +261,46 @@ describe('a field to which no declaration with a type applies', () => {
       expect(root.find('/p')!.value).toBeUndefined();
     }
   });
+});
+
+it('leaves a field without a value where nothing suits both a chosen branch and the open ones', () => {
+  for (const given of ['t', null]) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number, p: { type: ['string', 'null'], anyOf: [{ ...text, controls: { active: '../a === 1' } }, none] } },
+      } as AuthoredSchema,
+      defaultValue: { a: 2, p: null } as never,
+    }) as FieldNode;
+    const field = root.find('/p')!;
+    // The conflict is reported, and what is written stays stored.
+    expect(() => root.setValue({ a: 1, p: given } as never)).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+    expect(field.value, JSON.stringify(given)).toBeUndefined();
+    expect(field.isMisfit, JSON.stringify(given)).toBe(true);
+    root.find('/a')!.setValue(2 as never);
+    expect(field.value, JSON.stringify(given)).toBe(given === null ? null : undefined);
+  }
+});
+
+it('reports at the load a field whose type suits none of its branches, and opens the form', () => {
+  const root = buildFieldNodeTree({ jsonSchema: { type: 'object', properties: { a: number, p: { ...number, anyOf: [text] } } } as AuthoredSchema });
+  expect(() => mountFieldNode(root, { a: 1, p: 4 })).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+  expect(root.find('/p')).toMatchObject({ value: undefined, isMisfit: true, type: 'number' });
+  root.find('/a')!.setValue(2 as never);
+  expect(root.value).toEqual({ a: 2 });
+});
+
+it('starts an empty row as the container that its alternatives leave', () => {
+  const object = { type: 'object', properties: { x: number } };
+  const push = (items: Json) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { r: { type: 'array', items } } } as AuthoredSchema,
+      defaultValue: { r: [] } as never,
+    }) as FieldNode;
+    (root.find('/r') as unknown as { push(): void }).push();
+    return root.find('/r')!.value;
+  };
+  expect(push({ ...object, anyOf: [object, none] })).toEqual([{}]);
+  expect(push({ oneOf: [object, none] })).toEqual([undefined]);
+  expect(push({ type: ['object', 'null'], properties: { x: number }, oneOf: [object] })).toEqual([{}]);
 });
