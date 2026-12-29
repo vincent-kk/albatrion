@@ -11,7 +11,6 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   heap: [],
   ruleQueue: new Set(),
   handlerQueue: new Set(),
-  retries: new Set(),
   reaches: new Map(),
   overlong: new Set(),
   ended: new Set(),

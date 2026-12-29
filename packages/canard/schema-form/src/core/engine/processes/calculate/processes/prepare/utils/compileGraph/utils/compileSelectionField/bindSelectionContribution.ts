@@ -1,5 +1,4 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
 import type {
   ContributionInput,
@@ -10,15 +9,14 @@ import type {
 import { FLAG } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type {
-  BoundControl,
   FieldCondition,
   GateCoordinate,
   SelectionContribution,
 } from '../../../../../../structures/graph/types/selection';
 import { FAILURE_SUBJECT_FLAG } from '../../../../../../structures/contract/constants/outcome';
 import { addOccurrence } from '../addOccurrence';
+import { bindControl } from '../bindControl';
 import { bindExpression } from '../bindExpression';
-import { resolveArgument } from '../resolveArgument';
 import { bindSelectionGate } from './bindSelectionGate';
 import { FLAG_NAMES } from '../readFlagExpression';
 
@@ -80,24 +78,6 @@ export function bindSelectionContribution(
     flags.push(flag);
   }
   return { edge, input, guards, conditions, derived, flags };
-}
-
-/** Bind a formula's arguments without choosing a formula for the address. */
-function bindControl(
-  unit: CompileUnit,
-  field: number,
-  expression: ExpressionInput,
-  context: number,
-): BoundControl {
-  const reads = expression.reads.map((read) =>
-    resolveArgument(unit, read, field, context),
-  );
-  unit.holders.push(reads);
-  return {
-    expression,
-    reads,
-    declaration: { schemaPath: expression.schemaPath, kind: CONTROL_KEY.derived },
-  };
 }
 
 /** Restrict the control to a compiled flag expression. */

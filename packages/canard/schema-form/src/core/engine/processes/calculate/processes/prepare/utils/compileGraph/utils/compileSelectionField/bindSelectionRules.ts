@@ -31,7 +31,7 @@ export function bindSelectionRules(
   if (mayWrite)
     for (const { derived, watch } of isFixed ? [plan.initial] : plan.contributions) {
       if (derived) for (const read of derived.reads) reads.add(read);
-      if (watch) for (const read of watch) reads.add(read);
+      if (watch) for (const read of watch.reads) reads.add(read);
     }
   for (const twin of plan.twins) {
     if (graph.kind[twin] !== LEAF) continue;

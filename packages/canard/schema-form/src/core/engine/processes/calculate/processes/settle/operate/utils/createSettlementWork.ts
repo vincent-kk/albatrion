@@ -13,7 +13,6 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     heap: new OccurrenceHeap(rank),
     ruleQueue: new OccurrenceList(),
     handlerQueue: new OccurrenceList(),
-    retries: new Set(),
     reaches: new Map(),
     overlong: new Set(),
     ended: new Set(),

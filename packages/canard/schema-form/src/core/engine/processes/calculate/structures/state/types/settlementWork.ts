@@ -20,8 +20,6 @@ export interface SettlementWork {
   readonly ruleQueue: WorkList;
   /** Fields whose handler may observe another value at the next wave. */
   readonly handlerQueue: WorkList;
-  /** Formulas to run in this operation even if they observe what they did, because they threw. */
-  readonly retries: Set<number>;
   /**
    * How far the conditions of the open layout step could read below each container the step asked about, as the first
    * position out of reach (`readReach`). A list admits the rows before it. A named field has the position -1, so an object

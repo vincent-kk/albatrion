@@ -1,7 +1,7 @@
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
 import type { SelectionContribution } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { bindWatchReads } from '../bindWatchReads';
+import { bindWatch } from '../bindWatch';
 import { bindSelectionContribution } from './bindSelectionContribution';
 
 /**
@@ -32,7 +32,7 @@ export function bindContributions(
         context,
       );
       if (hasFormula && input.watch) {
-        const watch = bindWatchReads(unit, field, input.watch, context);
+        const watch = bindWatch(unit, field, input.watch, context);
         contributions.push({ ...result, watch });
       } else contributions.push(result);
     }
