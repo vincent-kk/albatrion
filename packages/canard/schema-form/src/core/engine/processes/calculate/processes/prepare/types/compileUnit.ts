@@ -31,15 +31,15 @@ export interface Admission {
 }
 
 /** The ways a condition is needed: each time a declaration needs it below other conditions. */
-interface GateWays {
+export interface GateWays {
   /** The condition as the first declaration states it. */
   readonly input: GateInput;
   /** The field it reads. */
   readonly host: number;
   /** What its rule reads; gains what it waits for. */
   readonly consumed: number[];
-  /** The bound forms of the condition met so far. */
-  readonly known: Set<GateInput>;
+  /** The bound forms of the condition met so far, with the occurrence that decides each. */
+  readonly known: Map<GateInput, number>;
   /** The conditions that lead to it on each way, by what they are. */
   readonly lists: Map<string, readonly GateCoordinate[]>;
 }

@@ -74,3 +74,66 @@ describe.each(Object.entries(PLACES))('a field %s', (_, [declare, hold, at]) => 
       }
   });
 });
+
+/** Copy the definition of every reference below `$defs`, so that no two places share one. */
+const copyDefinitions = ({ $defs, ...form }: Json, defined: Json): Json => {
+  const copies: Json = {};
+  const walk = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(walk);
+    if (typeof value !== 'object' || value === null) return value;
+    const each = Object.fromEntries(Object.entries(value).map(([key, inner]) => [key, walk(inner)]));
+    const name = typeof each.$ref === 'string' && each.$ref.slice('#/$defs/'.length);
+    if (!name || !(name in defined)) return each;
+    const copy = `copy${Object.keys(copies).length}`;
+    copies[copy] = defined[name];
+    return { ...each, $ref: `#/$defs/${copy}` };
+  };
+  return { ...(walk(form) as Json), $defs: { ...(walk($defs ?? {}) as Json), ...copies } };
+};
+const D = { $ref: '#/$defs/D' };
+const X = { $ref: '#/$defs/X' };
+const fragment = (active: string, p: Json): Json => ({ controls: { active }, properties: { p } });
+/** The way to a condition passes the same condition, or two conditions are met in either order. */
+const CIRCLES: Record<string, readonly Json[]> = {
+  'a field and a piece of it': [fragment('./b === 1', { ...D, allOf: [D] })],
+  'a piece and a piece of that': [fragment('./b === 1', { ...number, allOf: [{ ...D, allOf: [D] }] })],
+  'three pieces deep': [fragment('./b === 1', { ...D, allOf: [{ ...X, allOf: [{ ...D, allOf: [X] }] }] })],
+  'two pieces in opposite order': [
+    fragment('./b === 1', { ...number, allOf: [{ ...X, allOf: [D] }, { ...D, allOf: [X] }] }),
+  ],
+  'two fields in opposite order, under two conditions': [
+    fragment('./b === 1', { ...X, allOf: [D] }),
+    fragment('./c === 1', { ...D, allOf: [X] }),
+  ],
+  'two pieces in opposite order, under two conditions': [
+    fragment('./b === 1', { ...number, allOf: [{ ...X, allOf: [D] }] }),
+    fragment('./c === 1', { ...number, allOf: [{ ...D, allOf: [X] }] }),
+  ],
+};
+
+describe.each(Object.entries(PLACES))('conditions that meet each other %s', (_, [declare, hold, at]) => {
+  it.each(Object.entries(CIRCLES))('decide as those of separate definitions do: %s', (__, allOf) => {
+    // Each condition throws when it is asked while no fragment that leads to it applies.
+    const guard = (name: string) => `(../b === 1 || ../c === 1 ? { v: ../${name} } : undefined).v === 1`;
+    const defined = {
+      D: { ...number, default: 3, controls: { active: guard('a') } },
+      X: { ...number, default: 5, controls: { active: guard('d') } },
+    };
+    const names = { a: number, b: number, c: number, d: number };
+    const schema = declare(object(names, { allOf }));
+    const open = (jsonSchema: Json, value: Json) =>
+      nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: hold(value) as never }) as FieldNode;
+    const shared = { ...schema, $defs: { ...(schema.$defs as Json), ...defined } };
+    const values = [1, 2].flatMap((a) => [1, 2].flatMap((b) => [1, 2].flatMap((c) => [1, 2].map((d) => ({ a, b, c, d })))));
+    for (const value of values) {
+      const root = open(shared, value);
+      const twin = open(copyDefinitions(schema, defined), value);
+      expect(root.value, JSON.stringify(value)).toEqual(twin.value);
+      for (const next of [{ b: 2 }, { a: 1 }, { d: 1 }, { c: 1 }, { b: 1 }, { d: 2 }, { a: 2 }, { b: 2, c: 2 }]) {
+        for (const each of [root, twin])
+          (at ? each.find(at)! : each).setValue(next as never, SetValueOption.Merge);
+        expect(root.value, `${JSON.stringify(value)}, then ${JSON.stringify(next)}`).toEqual(twin.value);
+      }
+    }
+  });
+});
