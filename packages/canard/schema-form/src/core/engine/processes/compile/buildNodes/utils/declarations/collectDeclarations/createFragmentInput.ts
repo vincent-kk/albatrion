@@ -16,8 +16,10 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { MutableFragment, SchemaInput } from '../../../../types/analysis';
-import type { BlueprintGate } from '../../../../../../structures/blueprint';
-import { createBlueprintGate } from '../../gates/createBlueprintGate';
+import {
+  type BlueprintGate,
+  createBlueprintGate,
+} from '../../../../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 
 /** What a contribution passes on to the fragments it holds. */

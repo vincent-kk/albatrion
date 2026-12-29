@@ -15,7 +15,7 @@ import { matchesGate } from './matchesGate';
  * @returns Undefined while nothing decided it.
  */
 export function readStandingAt(
-  state: Pick<FormReading, 'solved'>,
+  state: Pick<FormReading, 'solved' | 'contentTemplate'>,
   instance: InstanceMap,
   occurrence: number,
   read?: ReadDecision,

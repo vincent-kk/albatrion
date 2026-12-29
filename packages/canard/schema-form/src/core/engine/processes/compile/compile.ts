@@ -64,6 +64,8 @@ export const blueprint = (
     declarationId: 0,
     declarationOwners: undefined,
     templates: new Map(),
+    gateWays: new Map(),
+    verdicts: new WeakMap(),
     templateInputs: new WeakMap(),
     layouts: new Map(),
   };
