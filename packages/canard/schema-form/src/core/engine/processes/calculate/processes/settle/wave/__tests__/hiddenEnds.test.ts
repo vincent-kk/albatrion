@@ -7,8 +7,8 @@ import { active, list, number, object } from './fixtures/schemaPieces';
 
 /**
  * A handler sees what the output shows at its row, so an empty row behind the end of a list that leaves it out has no value for
- * the handler. The expected calls are those of the Lean model's definition (`Observation.observed` reads what is published);
- * the model tool cannot judge them, because its handlers tell numbers alone.
+ * the handler. The expected calls are those of the Lean model's definition (`Observation.observed` reads what is published).
+ * The tables of the model hold values, not calls, so the calls are counted here.
  */
 
 const TYPES = {
