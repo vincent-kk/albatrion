@@ -2,7 +2,8 @@ import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import type { FormReading } from '../../types/formReading';
 import type { SelectedFacts, SelectionPlan } from '../../../graph/types/selection';
-import { collectSelected } from './collectSelected';
+import { collectApplied } from './collectApplied';
+import { matchesGate } from './matchesGate';
 
 /**
  * Resolve the facts the current decisions select, interning equivalent selections.
@@ -21,7 +22,9 @@ export function resolveSelection(state: FormReading, id: number, plan: Selection
   }
   const held = plan.keys.get(key);
   if (held) return held;
-  const facts = plan.resolve(collectSelected(state, id, plan));
+  const facts = plan.resolve(
+    collectApplied(plan, (guard) => matchesGate(state, map, guard)),
+  );
   plan.keys.set(key, facts);
   return facts;
 }

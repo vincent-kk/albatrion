@@ -1,6 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { readMember } from './readUnownedValue/readMember';
+import { readMember } from '../values/readMember';
 
 /**
  * Follow names and positions into a stored value. A position can be spelled as a string.

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { describeThrown } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/describeThrown';
 import { startSceneRun } from '@/schema-form/core/__tests__/boundary-scenes/fixtures/utils/startSceneRun';
-import { FormErrorCode, FormWarningCode } from '@/schema-form/errors';
+import { FormErrorCode } from '@/schema-form/errors';
 import type { JSONSchema } from '@/schema-form/types';
 
 import { step } from '../step';
@@ -10,10 +10,10 @@ import { step } from '../step';
 interface TargetCase {
   name: string;
   entries: [string, string][];
-  /** What the step reference refuses. The engine follows the model and writes it (DECISIONS.md, "모델"). */
+  /** What the step reference refuses. The engine follows the model and writes a name nobody declares (DECISIONS.md, "모델"). */
   refusal?: { address: string; target: string };
-  /** Declared values that end with the write, because the field cannot read what it received. */
-  ends?: 'source';
+  /** The name leads nowhere, so the engine drops the entry as well. */
+  isDropped?: true;
   allowsExtras?: true;
   includesExtra?: true;
   loads?: true;
@@ -24,7 +24,7 @@ const cases: TargetCase[] = [
     name: 'child of a scalar source',
     entries: [['../source/child', 'X']],
     refusal: { address: '../source/child', target: '/source/child' },
-    ends: 'source',
+    isDropped: true,
   },
   {
     name: 'undeclared sibling',
@@ -74,7 +74,7 @@ const cases: TargetCase[] = [
 describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
   'injections from $parentPath/source',
   ({ parentPath }) => {
-    it.each(cases)('writes every entry, declared or not: $name', (scenario) => {
+    it.each(cases)('writes every entry with a place, declared or not: $name', (scenario) => {
       const row = {
         type: 'object',
         additionalProperties: scenario.allowsExtras ?? false,
@@ -149,17 +149,17 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         }
       }
 
-      const { [scenario.ends ?? '']: _, ...appliedRow } = {
+      const appliedRow = {
         ...expectedRow,
         ...(scenario.refusal &&
-          !scenario.ends &&
+          !scenario.isDropped &&
           Object.fromEntries(
             scenario.entries.map(([address, value]) => [
               address.slice('../'.length),
               value,
             ]),
           )),
-      } as Record<string, unknown>;
+      };
       expect(root.outputValue).toEqual(
         isNested ? { rows: [untouchedRow, appliedRow] } : appliedRow,
       );
@@ -168,11 +168,10 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         ? loaded
         : step(schema, loaded.state, { path: sourcePath, value: 'A' });
       expect(result.error).toBeUndefined();
-      expect(thrown).toBeUndefined();
-      // The field that received an object warns as if a caller had written it.
-      expect(reports.map(({ code }) => code)).toEqual(
-        scenario.ends ? [FormWarningCode.Misfit] : [],
-      );
+      const codes = scenario.isDropped ? [FormErrorCode.InjectTargetMissing] : [];
+      expect(reports.map(({ code }) => code)).toEqual(codes);
+      if (scenario.isDropped) expect(thrown).toContain(codes[0]);
+      else expect(thrown).toBeUndefined();
       if (scenario.refusal) {
         const { address, target } = scenario.refusal;
         const report = {

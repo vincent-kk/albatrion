@@ -42,26 +42,6 @@ describe("a handler that writes to a position a list does not have", () => {
       { x: [1] },
     ],
     [
-      "a position where nobody declares anything",
-      {},
-      {},
-      { "/x/0": 5 },
-      { x: [] },
-    ],
-    [
-      "a position of a field that takes an object and a list and has neither",
-      {
-        u: {
-          type: ["object", "array"],
-          properties: { a: number },
-          items: number,
-        },
-      },
-      {},
-      { "/u/0": 5 },
-      {},
-    ],
-    [
       "a row an earlier entry took away",
       rows,
       one,
@@ -144,13 +124,6 @@ describe("a handler that writes to a position a list does not have", () => {
       {},
       { "/r": [{ t: [] }], "/r/0/t/0": 5, "/k": 6 },
       { r: [{ t: [] }], k: 6 },
-    ],
-    [
-      "below a number, which becomes an empty list",
-      { r: number },
-      { r: 1 },
-      { "/r/0": 5, "/k": 6 },
-      { k: 6 },
     ],
   ])(
     "names the address and the source, and writes the other entry: %s",

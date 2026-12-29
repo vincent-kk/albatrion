@@ -1,29 +1,33 @@
-import type { InstanceMap } from '../../../types/occurrenceTable';
-import type { GateCoordinate, SelectionContribution } from '../../../../graph/types/selection';
-import type { FormReading } from '../../../types/formReading';
-import type { ReadDecision } from '../../../types/readDecision';
-import { findLiveTwin } from '../../selections/findLiveTwin';
-import { matchesGate } from '../../selections/matchesGate';
+import type {
+  GateCoordinate,
+  SelectionContribution,
+} from '../../../graph/types/selection';
+import type { FormReading } from '../../types/formReading';
+import type { InstanceMap } from '../../types/occurrenceTable';
+import type { ReadDecision } from '../../types/readDecision';
+import { findLiveTwin } from '../selections/findLiveTwin';
+import { matchesGate } from '../selections/matchesGate';
 
 /**
  * Tell whether every condition of a contribution lets it offer a name of an object, shown or hidden. The `active` of a
  * field shows or hides the field without giving its name away. A fragment offers its names while it applies, and none
  * applies in a hidden object: its conditions have nothing to read there.
  * @param state - The form; reads the decided conditions.
- * @param child - The first occurrence at the name.
+ * @param instance - The instance the contribution is bound in, or the one a row or a level that is not laid out would have
+ *   (`bindPlace`).
  * @param contribution - A contribution at the name.
  * @param read - Reads the conditions when they are not the ones in effect.
  * @returns Whether the contribution offers the name.
  */
 export function appliesFromAbove(
   state: FormReading,
-  child: number,
-  { guards }: SelectionContribution,
+  instance: InstanceMap,
+  { guards }: Pick<SelectionContribution, 'guards'>,
   read?: ReadDecision,
 ): boolean {
   const known: KnownOffers = new Map();
   return guards.every((guard) =>
-    offersNames(state, state.instanceMap[child], guard, known, read),
+    offersNames(state, instance, guard, known, read),
   );
 }
 
@@ -43,10 +47,10 @@ function offersNames(
   read?: ReadDecision,
 ): boolean {
   if (guard.isOfField) return true;
-  const gate = instance[guard.occurrence];
+  const gate: number | undefined = instance[guard.occurrence];
   const question = instance.place?.questions.get(guard.occurrence);
   if (question !== undefined) {
-    if (!read && state.solved[gate] === true) return true;
+    if (!read && gate !== undefined && state.solved[gate] === true) return true;
     const { enclosing, answers } = instance.place!;
     const offered = known.get(instance) ?? [];
     known.set(instance, offered);
@@ -57,6 +61,8 @@ function offersNames(
         ),
     ));
   }
+  // A condition inside what is not laid out has nothing to read yet.
+  if (gate === undefined) return false;
   const host = state.template[gate].owner[state.local[gate]];
   return (
     findLiveTwin(state, state.instanceMap[gate][host], read) >= 0 &&
