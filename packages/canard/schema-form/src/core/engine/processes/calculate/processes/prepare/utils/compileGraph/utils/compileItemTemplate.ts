@@ -1,11 +1,8 @@
-import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
-import { canWriteFormula } from './canWriteFormula';
 import { compileField } from './compileField';
+import { mayWriteFormula } from './mayWriteFormula';
 import { openTemplate } from './openTemplate';
-import { readLastFormula } from './readLastFormula';
-import { selectFacets } from './selectFacets';
 
 /**
  * Compile the rows a list has at one position, once for all positions that ask their place the same.
@@ -28,15 +25,12 @@ export function compileItemTemplate(
   position: number,
 ): string | undefined {
   if (
-    candidates.some(({ contributions }) => {
-      if (!contributions.some(canWriteFormula)) return false;
-      if (contributions.some(({ gates }) => gates.length)) return true;
-      const settings = orderReferenceSettings(
-        selectFacets(contributions),
-        (input) => input.referencePriority,
-      );
-      return canWriteFormula(readLastFormula(settings));
-    })
+    candidates.some(({ contributions }) =>
+      mayWriteFormula(
+        contributions,
+        contributions.every(({ gates }) => !gates.length),
+      ),
+    )
   )
     return 'derivedItemRoot';
   const { template, owners } = openTemplate(
