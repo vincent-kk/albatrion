@@ -54,6 +54,8 @@ export interface SchemaInput {
   isDeclaredInFragment?: true;
   /** A discriminator tag lift that admits its address without giving facets. */
   isAdmissionOnly?: true;
+  /** The host of the lifted tag does not state it (`PropertyDeclaration.isUnstatedTag`). */
+  isUnstatedTag?: true;
 }
 /** What a template is known by while the graph is built. */
 export interface TemplateIdentity {

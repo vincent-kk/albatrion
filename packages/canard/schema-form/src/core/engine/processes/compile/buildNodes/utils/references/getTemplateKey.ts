@@ -32,7 +32,7 @@ export function getTemplateKey(
           resolveReference(context, schema.$ref, input.schemaPath).schemaPath
         : input.schemaPath;
     return input.isAdmissionOnly
-      ? [location, input.context, true]
+      ? [location, input.context, true, input.isUnstatedTag === true]
       : [location, input.context];
   });
   const authored = JSON.stringify(

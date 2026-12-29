@@ -56,6 +56,8 @@ type DiscriminatorCondition = {
   readonly propertyName: string;
   /** Authored tag values retained without coercion. */
   readonly values: readonly unknown[];
+  /** The host states the property itself, so it has no empty field of that name (`PropertyDeclaration.isUnstatedTag`). */
+  readonly isTagStated?: true;
   /** An impossible tag contributes no child declaration or lifted input. */
   readonly canLift?: false;
   /** Host-declared tag kinds make every value of this branch unreachable. */
@@ -121,6 +123,11 @@ export interface PropertyDeclaration {
   readonly isValidationOnly: boolean;
   /** A discriminator tag lift that admits its address without giving facets. */
   readonly isAdmissionOnly?: true;
+  /**
+   * A tag lift whose host does not state the property itself. The host then has an empty field of that name: a shape that gives
+   * no facets, beside which an open alternative is not the only one.
+   */
+  readonly isUnstatedTag?: true;
   /** Disjunctive declarations do not constrain shared nodes. */
   readonly context: 'conjunction' | 'declaration';
   /** All conditions that must hold for this contribution. Empty means always active. */

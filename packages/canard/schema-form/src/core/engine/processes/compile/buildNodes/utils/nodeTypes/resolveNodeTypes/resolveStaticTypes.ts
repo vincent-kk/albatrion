@@ -7,6 +7,8 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import { FormErrorCode } from '../../../../../../../../errors';
 import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
@@ -16,6 +18,7 @@ import type {
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
 import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
+import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
@@ -75,7 +78,12 @@ export const resolveStaticTypes = (
     )
       continue;
     const types = readKinds(declaration);
-    if (types) {
+    // A set of null alone has a bit of its own, which a set with null and another type has not (`TYPE_MASK`).
+    const admitsNull =
+      declaration.isAdmissionOnly &&
+      isNullOnlyType(types) &&
+      allowed.includes(SCHEMA_TYPE_NULL);
+    if (types && !admitsNull) {
       const branchMask = foldAllowedTypes(types);
       if ((branchMask & mask) !== branchMask)
         throwBlueprintError(

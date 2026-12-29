@@ -99,4 +99,45 @@ def probe (doc script : Data) :=
   (contract_json% r#"{"initial":{"p":3},"steps":[{"set":["p",null]}],"watch":["p"]}"#) ==
     some [["undefined"],["null"]]
 
+-- The parent owns z as an extra. Check the field and its parent's
+-- reading separately, including the edit that selects a null value.
+def extra := run Services.host 40 8 (contract_json% r#"{
+  "type":"object","properties":{"a":{"type":"number"},
+    "p":{"type":["object","null"],"properties":{"k":{"type":"number"}},
+      "oneOf":[{"type":"object","properties":{"x":{"type":"number"}}},
+        {"type":"null","properties":{"z":{"type":"number"}}}]}}}"#)
+  (contract_json% r#"{"initial":{"a":1,"p":{"k":1,"x":2,"z":3}},
+    "steps":[{"set":["p",null]}],"watch":[["p","k"],["p","x"],["p","z"],"p"]}"#)
+  (fun v => match v with
+    | some (.object o) => "object.z=" ++ showValue (o.read "z")
+    | _ => showValue v)
+#guard settled extra == some [["1","2","off","object.z=3"],["off","off","off","null"]]
+#eval IO.println (render extra)
+
+-- The forbidden edge crosses a reference, a conjunction and two unions.
+-- The same declaration remains effective at another occurrence.
+#guard probe (contract_json% r##"{
+  "$defs":{"S":{"properties":{"x":{"default":9},"z":{"default":8}}}},
+  "properties":{"p":{"anyOf":[{"oneOf":[{"allOf":[{"type":"number"},{"$ref":"#/$defs/S"}]},
+    {"type":"object","properties":{"x":{"default":2}}}]},{"type":"null"}]},
+    "q":{"$ref":"#/$defs/S"}}}"##)
+  (contract_json% r#"{"initial":{"p":{},"q":{}},"steps":[],
+    "watch":[["p","x"],["p","z"],["q","x"],["q","z"]]}"#) ==
+    some [["2","off","9","8"]]
+
+-- Neither a tuple position nor a tail declaration may borrow array
+-- support from a sibling. Check an existing position and a new one.
+#guard probe (contract_json% r#"{"properties":{"r":{"anyOf":[
+  {"type":"array","items":{"type":"number","default":3}},
+  {"type":"object","prefixItems":[{"type":"string"}],"items":{"type":"null"}}]}}}"#)
+  (contract_json% r#"{"initial":{"r":[7]},"steps":[{"push":["r"]}],
+    "watch":[["r",0],["r",1]]}"#) == some [["7","off"],["7","3"]]
+
+-- A selected fragment still offers a default for the field itself.
+#guard probe (contract_json% r#"{"properties":{"a":{},"p":{"oneOf":[
+  {"type":"object","properties":{"x":{"default":2}}},
+  {"type":"null","allOf":[{"controls":{"active":"../a === 1"},"default":null}]}
+]}}}"#) (contract_json% r#"{"initial":{"a":1},"steps":[],"watch":["p",["p","x"]]}"#) ==
+  some [["null","off"]]
+
 end Checks.Blueprint.Contract.OwnAlternatives

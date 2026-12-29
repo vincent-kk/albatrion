@@ -21,6 +21,7 @@ export function keepTwoWays(
       context,
       gates.length > 0,
       declaration.isAdmissionOnly === true,
+      declaration.isUnstatedTag === true,
       declaration.isValidationOnly,
     ].join(' ');
     const count = ways.get(supply) ?? 0;

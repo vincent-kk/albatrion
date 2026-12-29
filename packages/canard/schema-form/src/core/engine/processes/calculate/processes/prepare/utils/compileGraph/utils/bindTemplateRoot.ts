@@ -83,6 +83,7 @@ export function bindTemplateRoot(
         contribution.schemaPath,
         contribution.role,
         contribution.admissionOnly,
+        contribution.isUnstatedTag === true,
         contribution.declarationContext,
         [index, ...rank],
         depths,

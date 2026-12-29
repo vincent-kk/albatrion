@@ -7,8 +7,20 @@ import {
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
+import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { resolveReference } from './resolveReference';
+
+/** Asks an `allOf` piece whether it applies only under a condition. */
+type PieceQuestion = (
+  context: AnalysisContext,
+  piece: BlueprintSchema,
+  schemaPath: string,
+) => boolean;
+
+/** Tell whether a piece states an `active` itself. */
+const statesOwnCondition: PieceQuestion = (_context, piece) =>
+  statesCondition(readSchemaObject(piece).controls?.active);
 
 /**
  * Collect a slot's static conjunction, each authored location once: every reader intersects what the parts state, so a part
@@ -18,6 +30,7 @@ import { resolveReference } from './resolveReference';
  * @param schema - Current schema declaration
  * @param schemaPath - Authored location of the declaration
  * @param cycle - Optional observer of a reference or allOf path re-entry
+ * @param isLeftOut - Tells which `allOf` pieces are conditional; by default those that state an `active` themselves
  * @returns Ordered schema locations: body, reference target, ungated allOf
  */
 export const collectStaticSchemas = (
@@ -25,6 +38,7 @@ export const collectStaticSchemas = (
   schema: BlueprintSchema,
   schemaPath: string,
   cycle?: { isFound: boolean },
+  isLeftOut: PieceQuestion = statesOwnCondition,
 ): { schema: BlueprintSchema; schemaPath: string }[] => {
   const result: ReturnType<typeof collectStaticSchemas> = [];
   /** Whether the walk is still inside a location it has met. */
@@ -49,14 +63,12 @@ export const collectStaticSchemas = (
     if (!isArray(allOf)) return;
     for (let index = 0, count = allOf.length; index < count; index++) {
       if (!(index in allOf)) continue;
-      const part = allOf[index];
-      const controls =
-        typeof part === 'object' && part !== null ? part.controls : undefined;
-      if (!statesCondition(controls?.active))
-        visit(
-          part,
-          appendSegment(appendSegment(path, SCHEMA_KEYWORD_ALL_OF), index),
-        );
+      const partPath = appendSegment(
+        appendSegment(path, SCHEMA_KEYWORD_ALL_OF),
+        index,
+      );
+      if (!isLeftOut(context, allOf[index], partPath))
+        visit(allOf[index], partPath);
     }
   };
   visit(schema, schemaPath);

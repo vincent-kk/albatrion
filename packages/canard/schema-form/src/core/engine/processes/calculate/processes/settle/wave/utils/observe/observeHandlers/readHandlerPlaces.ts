@@ -22,9 +22,7 @@ export function readHandlerPlaces(
   const places: number[] = [];
   for (let at = id; state.parent[at] >= 0; at = state.parent[at]) {
     const up = state.parent[at];
-    const order = state.contentTemplate[up].handlerOrder?.get(
-      state.contentLocal[up],
-    );
+    const order = state.template[up].handlerOrder?.get(state.local[up]);
     const name = state.template[at].key[state.local[at]];
     const named = order?.get(name);
     const plan = named && state.template[up].selections?.get(state.local[up]);
