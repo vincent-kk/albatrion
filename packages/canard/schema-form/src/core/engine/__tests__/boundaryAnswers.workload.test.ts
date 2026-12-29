@@ -62,7 +62,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     union: 6,
   },
   'handled-regions': {
-    array: 14,
+    array: 13,
     arrayProperties: 12,
   },
   'handler-originals': {
