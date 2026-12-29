@@ -1,5 +1,5 @@
 import type { CompileUnit } from '../../../../../types/compileUnit';
-import { reachExternal } from '../../compileSelectionField/reachExternal';
+import { reachExternal } from './bindOuterRead/reachExternal';
 
 /** Bind a static external or a direct root read. */
 export function bindOuterRead(

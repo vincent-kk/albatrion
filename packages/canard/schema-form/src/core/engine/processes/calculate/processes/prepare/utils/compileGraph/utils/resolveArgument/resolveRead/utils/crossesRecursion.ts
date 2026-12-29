@@ -1,4 +1,4 @@
-import type { CompileUnit } from '../../../../../types/compileUnit';
+import type { CompileUnit } from '../../../../../../types/compileUnit';
 
 /**
  * Test whether a relative read leaves a reusable unit on its way to the owning graph.

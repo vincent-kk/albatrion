@@ -1,10 +1,10 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
-import { CELL } from '../../../../../../../structures/graph/constants/occurrenceKinds';
-import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import type { ReadCompilation } from '../../../../../types/compileUnit';
-import { addOccurrence } from '../../addOccurrence';
-import { readAddressStep } from './readAddressStep';
+import { CELL } from '../../../../../../../../structures/graph/constants/occurrenceKinds';
+import type { Graph } from '../../../../../../../../structures/graph/types/graph';
+import type { ReadCompilation } from '../../../../../../types/compileUnit';
+import { addOccurrence } from '../../../addOccurrence';
+import { readAddressStep } from '../../utils/readAddressStep';
 
 /**
  * Share a cell among all readers of one path, including those that reach it through different parents.

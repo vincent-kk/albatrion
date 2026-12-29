@@ -5,9 +5,9 @@ import {
 
 import type { ReadInput } from '../../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { bindOuterRead } from '../resolveRead/utils/bindOuterRead';
-import { climbUnits } from '../resolveRead/utils/climbUnits';
-import { descendLayouts } from '../resolveRead/utils/descendLayouts';
+import { bindOuterRead } from './utils/bindOuterRead';
+import { climbUnits } from './utils/climbUnits';
+import { descendLayouts } from './utils/descendLayouts';
 import { findKey } from './bindKeyRead/findKey';
 
 /**

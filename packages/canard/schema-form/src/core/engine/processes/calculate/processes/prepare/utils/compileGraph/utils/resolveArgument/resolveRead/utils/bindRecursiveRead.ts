@@ -1,5 +1,5 @@
-import type { RecursiveRead } from '../../../../../../../structures/graph/types/recursiveRead';
-import type { CompileUnit } from '../../../../../types/compileUnit';
+import type { RecursiveRead } from '../../../../../../../../structures/graph/types/recursiveRead';
+import type { CompileUnit } from '../../../../../../types/compileUnit';
 import { resolveRelativeTargets } from './resolveRelativeTargets';
 
 /**

@@ -1,9 +1,9 @@
-import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import type { RecursiveRead } from '../../../../../../../structures/graph/types/recursiveRead';
-import type { CompileUnit } from '../../../../../types/compileUnit';
-import { descendLayouts } from './descendLayouts';
+import type { Graph } from '../../../../../../../../structures/graph/types/graph';
+import type { RecursiveRead } from '../../../../../../../../structures/graph/types/recursiveRead';
+import type { CompileUnit } from '../../../../../../types/compileUnit';
+import { descendLayouts } from '../../utils/descendLayouts';
 import { listReadOrigins } from './listReadOrigins';
-import { readAddressStep } from './readAddressStep';
+import { readAddressStep } from '../../utils/readAddressStep';
 import { resolvePosition } from './resolvePosition';
 
 /**
