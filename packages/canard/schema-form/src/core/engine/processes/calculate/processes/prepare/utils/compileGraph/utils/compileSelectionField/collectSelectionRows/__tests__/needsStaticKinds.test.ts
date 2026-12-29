@@ -76,7 +76,7 @@ it('answers as the comparison of every declaration with every conjunction', () =
   expect(Math.min(answers.true, answers.false)).toBeGreaterThan(500);
 });
 
-it('reads the conditions of each way a few times, however many ways there are', () => {
+it('reads the conditions of each way once, however many ways there are', () => {
   // Ten choices one below the other, two each: the ways to a reference without a type, and to the type it refers to.
   const read = (choices: number) => {
     const ways = Array.from({ length: 2 ** choices }, (_, way) =>
@@ -90,5 +90,5 @@ it('reads the conditions of each way a few times, however many ways there are', 
     expect(needsStaticKinds(contributions)).toBe(false);
     return count.read / (2 * ways.length * choices);
   };
-  expect([read(6), read(10)].map(Math.ceil)).toEqual([2, 2]);
+  expect([read(6), read(10)].map(Math.ceil)).toEqual([1, 1]);
 });
