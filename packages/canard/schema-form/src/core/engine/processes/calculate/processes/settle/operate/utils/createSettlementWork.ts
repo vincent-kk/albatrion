@@ -25,7 +25,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     deep: new OccurrenceList(),
     selected: new OccurrenceMap(),
     entering: new OccurrenceList(),
-    carried: new Set(),
+    carried: new Map(),
     parked: new Map(),
     cut: new OccurrenceMap(),
     cutByList: new Set(),

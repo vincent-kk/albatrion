@@ -2,6 +2,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { publishWave } from '../publish/publishWave';
 import { queueUnreached } from '../structure/queueUnreached';
 import { checkDepth } from './checkDepth';
+import { dropHiddenCarried } from './dropHiddenCarried';
 import { grantEntries } from './grantEntries';
 import { settleCuts } from './settleCuts';
 
@@ -12,6 +13,7 @@ import { settleCuts } from './settleCuts';
  * @throws BudgetError when a field that shows lies deeper than it may.
  */
 export function completeWave(state: State, isInput: boolean): void {
+  if (state.work.carried.size > 0) dropHiddenCarried(state);
   grantEntries(state, isInput);
   if (state.work.deep.size > 0) checkDepth(state);
   if (state.work.cut.size + state.work.severed.size > 0) settleCuts(state);

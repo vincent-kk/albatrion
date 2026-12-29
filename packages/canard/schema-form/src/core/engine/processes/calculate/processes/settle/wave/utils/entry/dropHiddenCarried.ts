@@ -1,18 +1,21 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
-import { forgetObservation } from '../../../utils/queue/forgetObservation';
+import { measureReach } from '../structure/measureReach';
 
 /**
- * End the continuation of the fields of a moved row that neither the first layout nor the first layout step shows: they
- * appear anew later, also to their rules. The rows of a list wait for their own step, so for them the first layout tells.
- * @param state - The state after the first layout step; shortens `carried`, which has lost the fields that step showed, and
- *   journals the observations.
+ * End the continuation of the fields of a moved row that their place in the new row hides: they appear anew later, also to
+ * their rules. A field goes on waiting while its container waits as well, and while the conditions of the step could not read
+ * as far as its row.
+ * @param state - The state after the fields of a layout step followed their conditions, before it is published; shortens
+ *   `carried`, which has lost the fields the step showed.
  */
 export function dropHiddenCarried(state: State): void {
-  const { carried } = state.work;
-  for (const slot of carried)
-    if (findLiveTwin(state.snapshot, slot) < 0) {
-      carried.delete(slot);
-      forgetObservation(state, slot);
-    }
+  const { carried, reaches } = state.work;
+  for (const id of carried.keys()) {
+    const parent = state.parent[id];
+    const isWaiting = state.live[parent]
+      ? state.pos[id] >=
+        (reaches.get(parent) ?? measureReach(state.snapshot, parent))
+      : carried.has(state.slot[parent]);
+    if (!isWaiting) carried.delete(id);
+  }
 }
