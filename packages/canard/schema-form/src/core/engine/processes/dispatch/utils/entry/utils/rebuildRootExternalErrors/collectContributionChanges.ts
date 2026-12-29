@@ -5,7 +5,7 @@ import type { ValidationIssue } from '../../../../../validate';
 interface ContributionChanges {
   /** Issues the live changed nodes hold now. */
   readonly placed: ReadonlySet<ValidationIssue>;
-  /** Issues any changed node contributed before. */
+  /** Issues a changed node contributed before and no unchanged node holds. */
   readonly retired: ReadonlySet<ValidationIssue>;
 }
 
@@ -35,5 +35,21 @@ export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
     const list = runtime.nodeErrors?.get(node);
     if (list) for (let at = 0; at < list.length; at++) placed.add(list[at]);
   }
+  if (retired.size) keepSharedIssues(retired, contributions, new Set(nodes));
   return { placed, retired };
+};
+
+/**
+ * Take back the issues that a node outside this rebuild still holds.
+ * @param retired - Issues the changed nodes contributed before; loses those held elsewhere
+ * @param contributions - What each node contributed to the root's list
+ * @param changed - Nodes whose own lists decide by what they hold now
+ */
+const keepSharedIssues = (
+  retired: Set<ValidationIssue>,
+  contributions: ReadonlyMap<unknown, readonly { dataPath: string }[]>,
+  changed: ReadonlySet<unknown>,
+): void => {
+  for (const [node, list] of contributions)
+    if (!changed.has(node)) for (const issue of list) retired.delete(issue);
 };

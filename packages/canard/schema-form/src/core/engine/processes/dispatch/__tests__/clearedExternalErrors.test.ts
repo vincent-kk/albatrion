@@ -47,3 +47,29 @@ describe.each([
     expect(root.globalErrors).toEqual([held]);
   });
 });
+
+describe('one error object that two rows hold', () => {
+  it.each([
+    { how: 'setExternalErrors([])', release: (node: FieldNode) => node.setExternalErrors([]), left: [] },
+    { how: 'clearExternalErrors()', release: (node: FieldNode) => node.clearExternalErrors(), left: [] },
+    {
+      how: 'another error',
+      release: (node: FieldNode) => node.setExternalErrors([{ dataPath: '/rows/0', message: 'Other' }]),
+      left: ['Other'],
+    },
+    {
+      how: 'the removal of its row',
+      release: (node: FieldNode) => (node.parentNode as ArrayNode).remove(0),
+      left: [],
+    },
+  ])('stays in the list of the form once when one row lets it go by $how', ({ release, left }) => {
+    const { root, moved, issue, fresh } = moveRow();
+    fresh.setExternalErrors([issue]);
+    expect(root.globalErrors).toEqual([issue]);
+    release(fresh);
+    expect(moved.errors).toEqual([issue]);
+    expect(root.globalErrors.map(({ message }) => message)).toEqual(['Seven', ...left]);
+    moved.clearExternalErrors();
+    expect(root.globalErrors.map(({ message }) => message)).toEqual(left);
+  });
+});
