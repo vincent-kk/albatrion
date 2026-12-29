@@ -17,9 +17,9 @@ import { isReferenceEdge } from '../isReferenceEdge';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
-import { solveKinds } from '../solveKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
+import { solveSelectedKinds } from './solveSelectedKinds';
 
 /** Group every reachable type's owners, allowing back edges only at reserved property shells. */
 export function collectSelectionRows(
@@ -43,7 +43,7 @@ export function collectSelectionRows(
     }
     if (fixed) {
       const facets = selectFacets(edge.contributions);
-      kinds.push(solveKinds(facets, edge.shape.kinds).kinds);
+      kinds.push(solveSelectedKinds(edge.contributions, facets, edge.shape.kinds).kinds);
     } else {
       if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));

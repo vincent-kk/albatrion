@@ -129,3 +129,70 @@ it('narrows a number to an integer beside an alternative that states one', () =>
   expect(field.value).toBe(4);
   expect(field.jsonSchema).toMatchObject({ type: 'integer' });
 });
+
+/** Fields whose own alternatives offer types, beside a piece from the object that states another set of them. */
+const none = { type: 'null' };
+const OWN: readonly [name: string, field: Json, piece: Json, values: readonly (readonly [given: unknown, shown: unknown])[]][] = [
+  ['a text or null, beside a text', { anyOf: [text, none] }, text, [['t', 't'], [null, undefined]]],
+  ['a text or null, beside a number or null', { anyOf: [text, none] }, nullable, [['t', undefined], [null, null]]],
+  ['a number or a text, beside a nullable number', { oneOf: [number, text] }, nullable, [[4, 4], [null, undefined], ['t', undefined]]],
+  ['a text or null as a branch with parts', { anyOf: [{ allOf: [text] }, { anyOf: [none] }] }, text, [['t', 't'], [null, undefined]]],
+  ['both keywords, which meet', { oneOf: [number, text], anyOf: [text, none] }, { type: ['number', 'string', 'null'] }, [['t', 't'], [4, '4'], [null, undefined]]],
+  ['a branch that a condition chooses decides for the others', { anyOf: [{ ...text, controls: { active: '../b === 1' } }, none] }, { type: ['string', 'null'] }, [['t', 't']]],
+  ['a branch that takes any value restricts nothing', { type: ['string', 'null'], anyOf: [{ title: 'any' }, none] }, { type: ['string', 'null'] }, [['t', 't'], [null, null]]],
+  ['its own `type` decides, as it does alone', { ...both, oneOf: [number] }, { type: ['string', 'null'] }, [['t', 't'], [4, '4']]],
+];
+/** The ways to bring the field and the piece to one address. */
+const BESIDE: Record<string, (field: Json, piece: Json) => Json> = {
+  'the piece always applies': (p, piece) => ({ properties: { p }, allOf: [open(piece)] }),
+  'the piece stands below a condition, as an alternative': (p, piece) => ({ properties: { p }, allOf: [{ controls: { active: './a === 1' }, oneOf: [open(piece)] }] }),
+  'a condition chooses the piece': (p, piece) => ({ properties: { p }, allOf: [chosen(piece)] }),
+  'the field is an alternative': (p, piece) => ({ oneOf: [open(p)], allOf: [chosen(piece)] }),
+  'the field stands behind a reference': (p, piece) => ({ properties: { p: { $ref: '#/$defs/own' } }, allOf: [chosen(piece)], $defs: { own: p } }),
+};
+
+describe.each(Object.entries(BESIDE))('the types a field offers with alternatives, when %s', (_, write) => {
+  it.each(OWN)('meet the others as one: %s', (__, field, piece, values) => {
+    for (const [given, shown] of values) {
+      const { properties, ...rest } = write(field, piece) as { properties?: Json };
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, b: number, ...properties }, ...rest } as AuthoredSchema,
+        defaultValue: { a: 1, b: 1, p: given } as never,
+      }) as FieldNode;
+      expect(root.find('/p')!.value, JSON.stringify(given)).toBe(shown);
+    }
+  });
+});
+
+it('lets the alternatives of an alternative restrict the declaration beside it', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties: { p: nullable }, oneOf: [open({ anyOf: [number] })] } as AuthoredSchema,
+    defaultValue: { p: null } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBeUndefined();
+  root.find('/p')!.setValue(4 as never);
+  expect(root.find('/p')!.value).toBe(4);
+});
+
+it.each([
+  ['a text', { oneOf: [text] }, container, 't'],
+  ['a number or a text', { anyOf: [number, text] }, container, 't'],
+  ['a number or a text', { anyOf: [number, text] }, container, 4],
+  ['a text in parts', { allOf: [{ oneOf: [text, none] }] }, { type: 'array', items: number }, 't'],
+])('takes the kind of the field from its own alternatives alone: %s', (_, field, piece, given) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number },
+      allOf: [chosen(piece)],
+      oneOf: [open(field)],
+    } as AuthoredSchema,
+    defaultValue: { a: 2, p: given } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBe(given);
+  expect(root.find('/p')!.strategy).toBe('terminal');
+  expect(() => root.find('/a')!.setValue(1 as never)).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+  expect(root.find('/p')!.value).toBeUndefined();
+  root.find('/a')!.setValue(2 as never);
+  expect(root.find('/p')!.value).toBe(given);
+});

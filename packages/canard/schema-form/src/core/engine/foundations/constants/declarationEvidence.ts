@@ -4,6 +4,9 @@ export const EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT = 'isDeclaredInFragment';
 /** Non-enumerable declaration property recording that a fragment belongs to the shape that holds it. */
 export const EVIDENCE_KEY_IS_SHAPE_PART = 'isShapePart';
 
+/** Non-enumerable declaration property storing the types that the alternatives of a shape offer. */
+export const EVIDENCE_KEY_ALTERNATIVES = 'alternatives';
+
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
 
