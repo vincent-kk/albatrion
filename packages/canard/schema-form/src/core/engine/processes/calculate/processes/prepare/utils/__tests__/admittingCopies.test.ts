@@ -105,8 +105,8 @@ const host = {
   oneOf: [{ properties: { kind: { ...number, const: 1 } } }],
 };
 it.each([
-  ['a host that does not state its tag', { ...host, allOf: [open] }, {}],
-  ['no tag', { type: 'object', allOf: [open] }, { kind: 3 }],
+  ['a host that does not state its tag', { ...host, allOf: [open] }, {}, {}],
+  ['no tag', { type: 'object', allOf: [open] }, {}, { kind: 3 }],
   [
     'a host in an open alternative that does not state its tag, beside its target that does',
     {
@@ -115,16 +115,18 @@ it.each([
       oneOf: [{ properties: { o: { ...host, $ref: '#/$defs/D' } } }],
     },
     { o: {} },
+    {},
   ],
   [
     'a host in an open alternative that states the tag with the setting',
     { type: 'object', oneOf: [{ properties: { o: { ...host, ...open.oneOf[0] } } }] },
+    { o: {} },
     { o: { kind: 3 } },
   ],
-])('counts the empty field of a tag as a shape: %s', (_, schema, output) => {
+])('counts the empty field of a tag as a shape: %s', (_, schema, value, output) => {
   const root = buildFieldNodeTree({
     jsonSchema: schema as AuthoredSchema,
-    defaultValue: 'o' in output ? { o: {} } : {},
+    defaultValue: value,
   });
   mountFieldNode(root);
   expect(root.outputValue).toEqual(output);
