@@ -113,6 +113,19 @@ const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color', type: 'string
 const first = listNode.find('./0')?.jsonSchema; // what this row shows
 ```
 
+Breaking change: `node.jsonSchema.properties` of an object holds what each child shows, where it held the fields of one declaration as they were written. Each entry is the `jsonSchema` of the child itself, so a field that a `$ref`, another `allOf` piece or an open condition brings is there with its title and limits, and a field that a condition closed has no entry. A tuple shows its rows in `prefixItems` in the same way. `FieldNodeEventType.UpdateJsonSchema` tells that the settings of the node itself changed: a change of a child sends it at the child and not at the parents, and the payload of an object has no `properties`. Subscribe to the child where you draw its settings from the parent, and read the schema you passed to the form where you need every declared field:
+
+```typescript
+// before: every declared field as it is written, and an event of the parent
+Object.keys(objectNode.jsonSchema.properties);
+// after: the fields that are there
+Object.keys(objectNode.jsonSchema.properties);
+Object.keys(formSchema.properties); // every declared field, from your own schema
+const unsubscribe = objectNode.find('./price')?.subscribe(({ type }) => {
+  if (type & FieldNodeEventType.UpdateJsonSchema) redrawPrice();
+});
+```
+
 When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
 
 Breaking change: a definition that comes back to the same field through fragments and references alone is refused with `FormErrorCode.CircularFragment`, also when a condition stands between. `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }` opened and dropped the second `A`. Move what the two share into a third definition:

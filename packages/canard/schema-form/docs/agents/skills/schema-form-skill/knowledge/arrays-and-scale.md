@@ -126,9 +126,9 @@ This example requires a branch array with item children. Alternatively, read the
 
 ## Settings of a Row Before It Exists
 
-`node.jsonSchema.items` of a list tells what holds for every new row: all declarations of the row merged as the row itself merges them, a `$ref` resolved, and pieces chosen by conditions that read only outside the row. `prefixItems` tells the same for each place of a tuple. The list receives `FieldNodeEventType.UpdateJsonSchema` when this changes.
+`node.jsonSchema.items` of a list tells what holds for every new row: all declarations of the row merged as the row itself merges them, a `$ref` resolved, and pieces chosen by conditions that read only outside the row. It includes the fields of an object row under `properties`; a field whose `active` reads the row has no entry. `prefixItems` tells the same for each place of a tuple, and shows the row itself at a place that has one. The list receives `FieldNodeEventType.UpdateJsonSchema` when this changes.
 
-A piece that depends on the row's own value (`if`/`then`/`else`, a discriminator branch, `active: './kind === 1'`) is left out of the merged settings and stays visible only as it is written in `allOf`, `if` or `oneOf`. Read the settings of a row that exists from the row: `node.find('./0')?.jsonSchema`. A definition that contains itself is shown as it is written, with its `$ref`, where it comes back.
+A piece that depends on the row's own value (`if`/`then`/`else`, a discriminator branch, `active: './kind === 1'`) is left out of the merged settings and stays visible only as it is written in `allOf`, `if` or `oneOf`. Read the settings of a row that exists from the row: `node.find('./0')?.jsonSchema`. A definition that contains itself is resolved for the row, and shown as it is written, with its `$ref`, inside of it.
 
 ## Rendering Items in a Custom Input
 
