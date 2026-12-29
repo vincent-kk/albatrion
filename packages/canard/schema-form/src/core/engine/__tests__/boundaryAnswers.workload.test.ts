@@ -7,7 +7,8 @@ import { readBoundaryAnswers } from './fixtures/modelAnswers';
 /**
  * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
  * two codes under `always-true` are schemas that contradict themselves about a type, with a literal `active: true` as
- * without it (`literalConditions.workload.test.ts`).
+ * without it (`literalConditions.workload.test.ts`). The one under `null-by-intersection` meets a branch that is only null
+ * beside a branch of another kind.
  */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'mixed-alternatives': {
@@ -52,6 +53,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'mixed-kinds': {
     array: 7,
+  },
+  'null-by-intersection': {
+    SHARED_NODE_KIND_CONFLICT: 54,
   },
   'overlay-02': {
     array: 2,
