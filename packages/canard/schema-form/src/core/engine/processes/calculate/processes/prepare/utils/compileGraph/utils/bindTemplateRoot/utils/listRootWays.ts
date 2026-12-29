@@ -1,5 +1,3 @@
-import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
-import { listBareReferences } from '../../../../../../../structures/contract/utils/declarations/listBareReferences';
 import { readRootAddress } from '../../../../../../../structures/contract/utils/declarations/readRootAddress';
 import { splitRuns } from '../../../../../../../structures/contract/utils/declarations/splitRuns';
 import type { CompileUnit } from '../../../../../types/compileUnit';
@@ -21,11 +19,8 @@ export function listRootWays(
   unit: CompileUnit,
   { id, position, candidates }: TemplateRequest,
 ): readonly (readonly [address: string, way: RootWay])[] {
-  const bareAddresses = listBareReferences(candidates);
-  const isBare = ({ schemaPath }: ContributionInput) =>
-    bareAddresses.has(schemaPath);
   const runs = candidates.flatMap((edge, candidate) =>
-    splitRuns(edge, bareAddresses).map((run) => ({
+    splitRuns(edge).map((run) => ({
       candidate,
       run,
     })),
@@ -48,7 +43,7 @@ export function listRootWays(
         conditionNames: conditions.map(nameCondition),
         standing: { ...findStanding(unit, place, head), position: index },
         layoutPlace: candidates[candidate].readLayoutPlace(head),
-        ...(isBare(head) && { isBare: true }),
+        ...(head.isBareReference && { isBare: true }),
       },
     ];
   });

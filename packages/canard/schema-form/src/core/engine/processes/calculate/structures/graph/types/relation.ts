@@ -23,7 +23,7 @@ export interface Relation {
 
 /** Two declarations at the root of a template, and how they can stand to each other. */
 export interface RelatedPair<Possible extends { readonly relation: Relation }> {
-  /** Index of the first one. */
+  /** Index of the first one, which is the lower one. */
   readonly left: number;
   /** Index of the second one. */
   readonly right: number;

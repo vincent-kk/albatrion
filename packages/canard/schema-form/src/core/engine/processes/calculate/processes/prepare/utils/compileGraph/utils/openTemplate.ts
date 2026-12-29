@@ -45,10 +45,13 @@ export function openTemplate(
     (known.users ??= []).push(unit);
     return { template: known };
   }
+  // What the place brings by several ways is one declaration here, and that is what the fields below hold. Each way costs what
+  // it has to be compared with.
   compilation.countRepeat(
-    candidates.flatMap(({ contributions }) =>
+    owners.flatMap(({ contributions }) =>
       contributions.map(({ schemaPath }) => schemaPath),
     ),
+    questions.filter(({ order }) => order).length,
   );
   const template: CompileUnit = {
     compareContributions,

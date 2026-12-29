@@ -9,9 +9,11 @@ import type {
 } from '../../../structures/graph/types/compiledGraph';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { PlaceOrder } from '../../../structures/graph/types/graphAdmission';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
+import type { OrderNeeds } from './answerNeeds';
 import type { OrderQuestion, TemplatePlace } from './templatePlace';
 
 /** What the compiler has to know of the declarations before it compiles the first. */
@@ -80,7 +82,7 @@ export interface ReadCompilation {
   /** Templates by what they ask their place (`BoundTemplate.key`), entered before descent so that a back edge finds them. */
   readonly templates: Map<string, CompileUnit>;
   /** Counts the templates that bring no new declaration and throws at the limit (`createRepeatCounter`). */
-  readonly countRepeat: (addresses: readonly string[]) => void;
+  readonly countRepeat: (addresses: readonly string[], questions?: number) => void;
   /** Expresses where a declaration stands one step further out (`GraphInput.placeStanding`). */
   readonly placeStanding: GraphInput['placeStanding'];
   /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */
@@ -121,6 +123,10 @@ export interface CompileUnit {
   places?: TemplatePlace[];
   /** Occurrences that combine several conditions into one answer, by what they combine. */
   answersByConditions?: Map<string, number>;
+  /** How the root declarations stand to each other, by the ones asked for (`bindPlaceOrder`). */
+  placeOrders?: Map<string, PlaceOrder>;
+  /** What questions about the same ways need, by the bound conditions of those ways. */
+  orderNeeds?: WeakMap<readonly (readonly GateCoordinate[])[], OrderNeeds>;
   /** The units that use the template beside its parent. */
   users?: CompileUnit[];
   /** True for the fields below a recursive property. Coordinate 0 stands for the property and binds no rule. */

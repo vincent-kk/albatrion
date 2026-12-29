@@ -24,6 +24,8 @@ export interface ContributionInput {
   readonly isTarget?: true;
   /** The schema says nothing but `$ref`. */
   readonly isBareReference?: true;
+  /** A condition stands as `active` beside its `$ref`. It chooses the target as well, so the target stays with it. */
+  readonly hasActiveReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */
   readonly role: 'declaration' | 'overlay';
   /** `conjunction` always joins the facets; `declaration` joins only with the sole shape. */
