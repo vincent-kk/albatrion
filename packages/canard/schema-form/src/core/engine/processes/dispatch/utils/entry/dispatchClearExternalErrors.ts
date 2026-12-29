@@ -19,9 +19,10 @@ export const dispatchClearExternalErrors = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   if (!enterNonSettleEntry(node)) return;
   const runtime = node.rootNode.runtime;
+  const previous = runtime.nodeErrors?.get(node);
   if (!runtime.nodeErrors?.delete(node)) return;
   if (node === node.rootNode) publishRootExternalErrors(node);
-  else propagateExternalErrorsToRoot(node);
+  else propagateExternalErrorsToRoot(node, previous);
   queueNonSettleEvent(node, FieldNodeEventType.UpdateError, NO_ISSUES);
   closeNonSettleEntry(node);
 };

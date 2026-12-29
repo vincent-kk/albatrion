@@ -21,11 +21,12 @@ export const dispatchSetExternalErrors = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   if (!enterNonSettleEntry(node)) return;
   const runtime = node.rootNode.runtime;
-  if (runtime.nodeErrors?.get(node) === errors) return;
+  const previous = runtime.nodeErrors?.get(node);
+  if (previous === errors) return;
   const nodeErrors: NodeErrors = (runtime.nodeErrors ??= new Map());
   nodeErrors.set(node, errors);
   if (node === node.rootNode) publishRootExternalErrors(node);
-  else propagateExternalErrorsToRoot(node);
+  else propagateExternalErrorsToRoot(node, previous);
   queueNonSettleEvent(node, FieldNodeEventType.UpdateError, errors);
   closeNonSettleEntry(node);
 };

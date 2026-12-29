@@ -13,7 +13,7 @@ interface ContributionChanges {
  * Compare what each changed node contributed to the root's external list with what it holds now.
  * @param runtime - Tree that holds the nodes' external issues
  * @param nodes - Nodes whose external issues changed since the last rebuild
- * @param contributions - Lists of the last rebuild; the entry of a detached node is removed
+ * @param contributions - Lists of the last rebuild, with what a node took and gave up since; the entry of a detached node is removed
  * @returns The issues placed and retired, by reference
  */
 export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(

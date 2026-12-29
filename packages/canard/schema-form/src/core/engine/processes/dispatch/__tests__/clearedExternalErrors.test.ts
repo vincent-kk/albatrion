@@ -73,3 +73,22 @@ describe('one error object that two rows hold', () => {
     expect(root.globalErrors.map(({ message }) => message)).toEqual(left);
   });
 });
+
+it.each([
+  { how: 'cleared', release: (node: FieldNode) => node.clearExternalErrors(), left: [] },
+  {
+    how: 'replaced',
+    release: (node: FieldNode) => node.setExternalErrors([{ dataPath: '/rows/0', message: 'Other' }]),
+    left: ['Other'],
+  },
+])('an error given to the form and a field goes when it is $how in the same batch', ({ release, left }) => {
+  const { root, moved, issue } = moveRow();
+  root.clearExternalErrors();
+  moved.clearExternalErrors();
+  root.batch(() => {
+    root.setExternalErrors([issue]);
+    moved.setExternalErrors([issue]);
+    release(moved);
+  });
+  expect(root.globalErrors.map(({ message }) => message)).toEqual(left);
+});
