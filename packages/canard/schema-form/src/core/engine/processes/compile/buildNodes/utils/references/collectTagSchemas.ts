@@ -1,5 +1,3 @@
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
 import { collectStaticSchemas } from './collectStaticSchemas';
@@ -23,7 +21,6 @@ export const collectTagSchemas = (
     context,
     schema,
     schemaPath,
-    EMPTY_ARRAY,
     undefined,
     isConditionalPiece,
   );

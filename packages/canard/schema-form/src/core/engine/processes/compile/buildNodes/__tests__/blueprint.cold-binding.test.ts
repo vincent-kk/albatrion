@@ -6,6 +6,7 @@ import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtur
 import { expectLiteralConditionCapture } from '../../../../__tests__/fixtures/expectLiteralConditionCapture';
 import { expectOpenOptionsCapture } from '../../../../__tests__/fixtures/expectOpenOptionsCapture';
 import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
+import { expectRecursiveList } from '../../__tests__/fixtures/expectRecursiveList';
 import { readExpectedBlueprint } from '../../__tests__/fixtures/readExpectedBlueprint';
 import { blueprint } from '../../compile';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
@@ -90,6 +91,11 @@ describe('cold blueprint child declaration binding', () => {
         sample.label === '89C-03-edge-24'
       ) {
         expectRecursiveBlueprint(schema, true);
+        expect(schema, sample.label).toEqual(before);
+        continue;
+      }
+      if (sample.label === '89C-03-edge-25') {
+        expectRecursiveList(schema, true);
         expect(schema, sample.label).toEqual(before);
         continue;
       }

@@ -6,6 +6,7 @@ import { default as headFixture } from '@/schema-form/core/engine/__tests__/fixt
 import { expectLiteralConditionCapture } from '../../../__tests__/fixtures/expectLiteralConditionCapture';
 import { expectOpenOptionsCapture } from '../../../__tests__/fixtures/expectOpenOptionsCapture';
 import { expectRecursiveBlueprint } from './fixtures/expectRecursiveBlueprint';
+import { expectRecursiveList } from './fixtures/expectRecursiveList';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { captureOwnedInlineObservables } from './fixtures/captureOwnedInlineObservables';
 import { readExpectedBlueprint } from './fixtures/readExpectedBlueprint';
@@ -38,6 +39,8 @@ describe('owned-inline HEAD differential', () => {
           sample.label === '89C-03-edge-24'
         ) {
           expectRecursiveBlueprint(schema, collect === 1);
+        } else if (sample.label === '89C-03-edge-25') {
+          expectRecursiveList(schema, collect === 1);
         } else {
           const actual = captureOwnedInlineObservables(schema, collect === 1);
           if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);

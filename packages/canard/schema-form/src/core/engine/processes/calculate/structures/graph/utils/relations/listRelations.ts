@@ -7,6 +7,7 @@ const BESIDE: Relation = {
   authoredOrder: 0,
   settingOrder: 0,
   referenceOrder: 0,
+  besideOrder: 0,
 };
 const BEFORE: Relation = { ...BESIDE, authoredOrder: -1, settingOrder: -1 };
 const IN_ORDER = [{ relation: BEFORE }] as const;

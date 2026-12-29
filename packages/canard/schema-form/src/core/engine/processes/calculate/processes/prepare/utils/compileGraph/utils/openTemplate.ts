@@ -5,6 +5,7 @@ import type { TemplateRequest } from '../../../types/templatePlace';
 import { bindTemplateRoot } from './bindTemplateRoot';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { createGraph } from './createGraph';
+import { indexReferredRoots } from './openTemplate/indexReferredRoots';
 import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
 
 /** Begins no rank. Its target has the rank of a bare reference, and everything below comes from the target. */
@@ -65,6 +66,7 @@ export function openTemplate(
       const { isBare, contributions } = readRankedWay(site);
       return isBare ? NO_STANDING : readStanding(compilation, contributions[0]);
     }),
+    referredRoots: indexReferredRoots(sites),
     orderQuestions,
     drafts: [],
     holders: [],

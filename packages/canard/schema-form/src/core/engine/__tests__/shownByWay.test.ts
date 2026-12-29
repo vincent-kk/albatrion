@@ -46,4 +46,116 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(show({ type: 'array', items: use }, [{}] as never)[1]).toBe('/p/0 [["properties",["q"]]]');
     expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["q"]]]');
   });
+
+  it('opens a list whose rows set something directly beside a reference that a later way brings alone', () => {
+    const [D, F] = ['D', 'F'].map((name) => ({ $ref: `#/$defs/${name}` }));
+    const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
+    const root = openForm(
+      {
+        type: 'object',
+        properties: {
+          a: { type: 'number' },
+          ...list({ ...D, properties: { f: { ...F, type: 'array', title: 'use' } } }).properties,
+        },
+        allOf: [{ controls: { active: '/a === 1' }, ...list(D) }],
+        $defs: {
+          D: { type: 'object', properties: { f: F } },
+          F: { type: 'array', title: 'target', items: { type: 'number' } },
+        },
+      },
+      { a: 0, p: [{ f: [] }] },
+    );
+    const shown = [0, 1, 0].map((a) => {
+      root.find('/a')!.setValue(a as never);
+      return (root.find('/p/0/f')!.jsonSchema as Record<string, unknown>).title;
+    });
+    expect(shown).toEqual(['use', 'target', 'use']);
+  });
+
+  it.each<[string, string, unknown, unknown]>([
+    ['items', 'array', { type: 'number', title: 'use' }, { type: 'number', title: 'target' }],
+    ['prefixItems', 'array', [{ type: 'number', title: 'use' }], [{ type: 'number', title: 'target' }]],
+    ['additionalItems', 'array', true, false],
+    ['oneOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
+    ['anyOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
+    ['then', 'object', { title: 'use' }, { title: 'target' }],
+  ])(
+    'is the `%s` of a piece beside the reference until a later way opens, and that of the target where both state it at one place',
+    (key, type, use, target) => {
+      const field = (value: unknown) => ({
+        properties: { f: { type, ...(key === 'then' && { if: {} }), [key]: value } },
+      });
+      const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
+      const D = { $ref: '#/$defs/D' };
+      const show = (put: (each: object) => object, own = put(field(use)), given = put(field(target))) => {
+        const root = openForm(
+          {
+            type: 'object',
+            properties: { a: { type: 'number' }, ...list({ ...D, ...own }).properties },
+            allOf: [{ controls: { active: '/a === 1' }, ...list(D) }],
+            $defs: { D: { type: 'object', ...given }, F: field(target).properties.f },
+          },
+          { a: 0, p: [{ f: type === 'array' ? [] : {} }] },
+        );
+        return [0, 1, 0].map((a) => {
+          root.find('/a')!.setValue(a as never);
+          return (root.find('/p/0/f')!.jsonSchema as Record<string, unknown>)[key];
+        });
+      };
+      const inPiece = (each: object) => ({ allOf: [each] });
+      expect(show(inPiece)).toEqual([use, target, use]);
+      expect(show((each) => each)).toEqual([target, target, target]);
+      const F = { $ref: '#/$defs/F' };
+      const beside = { properties: { f: { ...F, ...field(use).properties.f } } };
+      expect(show(inPiece, beside, { properties: { f: F } })).toEqual([target, target, target]);
+    },
+  );
+
+  it('is the `$ref` to the definition whose settings a row shows, where another piece brings that one again', () => {
+    const rows = (name: string) => ({ properties: { next: { type: 'array', items: { $ref: `#/$defs/${name}` } } } });
+    const nullable = (title: string, more: object) => ({ type: ['object', 'null'], title, ...more });
+    const root = openForm(
+      {
+        type: 'object',
+        properties: { a: { type: 'number' }, p: { $ref: '#/$defs/A', title: 'use' } },
+        $defs: {
+          A: nullable('A', { ...rows('A'), allOf: [rows('B'), { controls: { active: '/a === 1' }, ...rows('B') }] }),
+          B: nullable('B', { properties: { h: { type: 'number' } } }),
+        },
+      },
+      { a: 0, p: { next: [{}] } },
+    );
+    expect(root.find('/p/next/0')!.jsonSchema).toMatchObject({ $ref: '#/$defs/B', title: 'B' });
+  });
+
+  it.each<[string, object, string]>([
+    ['oneOf', { oneOf: [{}] }, 'E'],
+    ['anyOf', { anyOf: [{}] }, 'E'],
+    ['oneOf with a tag', { controls: { discriminator: 'kind' }, oneOf: [{ kind: { const: 1 } }] }, 'D'],
+  ])('is the `$ref` to the definition that gives a row its settings, where %s brings another one', (_, holder, expected) => {
+    const bring = (name: string, more = {}) => ({ properties: { p: { $ref: `#/$defs/${name}` }, ...more } });
+    const define = (title: string) => ({
+      type: 'object',
+      title,
+      properties: { g: { type: 'number' }, n: { type: 'array', items: { $ref: `#/$defs/${title}` } } },
+    });
+    const branches = Object.fromEntries(
+      Object.entries(holder).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.map((tag) => bring('D', tag)) : value,
+      ]),
+    );
+    const root = openForm(
+      {
+        type: 'object',
+        properties: { b: { type: 'number' }, kind: { type: 'number' } },
+        ...branches,
+        allOf: [bring('D'), bring('E'), { controls: { active: '/b === 1' }, ...bring('D') }],
+        $defs: { D: define('D'), E: define('E') },
+      },
+      { b: 0, kind: 1, p: { n: [{ n: [{}] }] } },
+    );
+    for (const address of ['/p/n/0', '/p/n/0/n/0'])
+      expect(root.find(address)!.jsonSchema).toMatchObject({ $ref: `#/$defs/${expected}`, title: expected });
+  });
 });
