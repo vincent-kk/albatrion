@@ -54,7 +54,7 @@ export const RESERVED_SCHEMA_KEYS = {
       derive: 3,
       writeRank: 2,
     },
-    discriminator: { shallow: 'string', child: false },
+    discriminator: { shallow: 'string', child: false, piece: true },
     watch: {
       shallow: 'string | string[]',
       child: false,

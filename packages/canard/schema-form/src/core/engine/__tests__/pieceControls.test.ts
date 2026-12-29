@@ -131,4 +131,28 @@ describe.each(spellings)('the controls of a fragment %s', (_, isReference) => {
     expect(root.find('/p')!.watchValues).toStrictEqual([5]);
     expect(root.find('/b')!.value).toBe(6);
   });
+
+  it('select the branches written in the same fragment by the tag it names', () => {
+    const branch = (kind: number, name: string) => ({
+      properties: { kind: { ...number, const: kind }, [name]: { ...number, default: kind + 2 } },
+    });
+    const tagged = (...names: [string, string]) => ({
+      controls: { discriminator: 'kind' },
+      oneOf: [branch(1, names[0]), branch(2, names[1])],
+    });
+    const { pieces, $defs } = spell(
+      [when(1, tagged('x', 'y')), when(2, tagged('w', 'z'))],
+      isReference,
+    );
+    const root = mount({ properties: { on: number }, allOf: pieces, $defs }, {});
+    const read = (on: number, kind: number) => {
+      root.setValue({ on, kind });
+      return root.value;
+    };
+    expect(read(1, 1)).toEqual({ on: 1, kind: 1, x: 3 });
+    expect(read(1, 2)).toEqual({ on: 1, kind: 2, y: 4 });
+    expect(read(2, 1)).toEqual({ on: 2, kind: 1, w: 3 });
+    expect(read(2, 2)).toEqual({ on: 2, kind: 2, z: 4 });
+    expect(read(2, 3)).toEqual({ on: 2, kind: 3 });
+  });
 });
