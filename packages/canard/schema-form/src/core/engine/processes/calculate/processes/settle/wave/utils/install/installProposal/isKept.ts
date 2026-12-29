@@ -1,6 +1,6 @@
 import type { State } from '../../../../../../structures/state/types/state';
+import { isMisfit } from '../../../../../../structures/state/utils/readings/isMisfit';
 import { isOwnValue } from '../../../../../../structures/state/utils/readings/isOwnValue';
-import { keepsUnread } from '../../../../../../structures/state/utils/readings/keepsUnread';
 
 /**
  * Tell whether a live field of a container that stands has a value already, so that writing it changes nothing. A source
@@ -11,5 +11,5 @@ import { keepsUnread } from '../../../../../../structures/state/utils/readings/k
  * @returns Whether nothing would change.
  */
 export function isKept(state: State, id: number, value: unknown): boolean {
-  return isOwnValue(state, id, value) && !keepsUnread(state, id);
+  return isOwnValue(state, id, value) && !isMisfit(state, id);
 }
