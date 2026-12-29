@@ -39,7 +39,10 @@ const FormChildrenRendererInner = <
   return (
     <>
       {render({
-        jsonSchema: rootNode?.jsonSchema,
+        // Put together with the schemas of the children only for a function that reads it.
+        get jsonSchema() {
+          return rootNode?.jsonSchema;
+        },
         node: rootNode,
         defaultValue: rootNode?.defaultValue,
         value: rootNode?.value,
