@@ -4,8 +4,12 @@ import type { WorkList } from '../../../../../../structures/state/types/workList
 import { buildOutput } from '../../../../../../structures/state/utils/readings/buildOutput';
 import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
-import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
+import { SHOWN_TYPE } from '../../../../constants/shownType';
 import { OccurrenceList } from '../../../../utils/lists/OccurrenceList';
+import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
+import { listUnreadContainers } from '../../../../utils/outputs/listUnreadContainers';
+import { listReadPlaces } from '../../../../utils/positions/listReadPlaces';
+import { walkCell } from '../../../../utils/positions/walkCell';
 import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
 import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
@@ -59,6 +63,10 @@ export function projectLayout(state: State, layout: Layout): void {
         : undefined;
     const at = isLeaf ? state.parent[id] : id;
     if (isOutputRead(state, at)) containers.add(at);
+    // Past an address of several types a cell can go on here to a place nobody has read, so nobody keeps its output.
+    for (const cell of state.watch[slot]?.get(SHOWN_TYPE) ?? [])
+      for (const place of listReadPlaces(state, cell, walkCell(snapshot, cell).way))
+        for (const container of listUnreadContainers(state, place)) containers.add(container);
   }
   drainOutputs(state, containers, (id) => {
     const next = live[id] ? buildOutput(snapshot, id) : undefined;

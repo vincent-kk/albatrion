@@ -131,3 +131,31 @@ it('does not show a field of a hidden object before the object', () => {
   );
   expect(outputs[1]).toEqual([{ o: { v: 3 } }]);
 });
+
+describe('a condition reads a row or an object below an address of two types while its row arrives', () => {
+  const contents = {
+    'the row of a list': ['/0', list(object({ x: number })), [{ x: 5 }]],
+    'an object in an object': ['/y', object({ y: object({ x: number }) }), { y: { x: 5 } }],
+    'a number': ['/0/x', list(object({ x: number })), [{ x: 5 }]],
+  } as const;
+  it.each(Object.entries(contents))('%s', (_, [below, own, value]) => {
+    const declare = (active: string, l: object) => ({ controls: { active }, properties: { l } });
+    const schema = {
+      type: 'object',
+      properties: {
+        on: number,
+        mark: number,
+        d: list(object({}, declare('/on === 1', own), declare('/on === 2', number))),
+        g: { ...number, default: 99, controls: { active: `/d/0/l${below} === undefined` } },
+      },
+      allOf: [{ controls: { active: '/mark === 1' }, properties: { g: { default: 6 } } }],
+    };
+    const { outputs } = replayInputs(
+      schema as AuthoredSchema,
+      { on: 1, mark: 0, d: [{ l: value }] },
+      [{ insert: ['/d', 0, { l: value }] }, { merge: { mark: 1 } }, { merge: { on: 0 } }],
+    );
+    // A field that shows for a moment keeps the default of that moment.
+    expect(outputs[3]).toMatchObject({ g: 6 });
+  });
+});
