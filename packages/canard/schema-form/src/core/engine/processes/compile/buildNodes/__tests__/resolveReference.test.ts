@@ -21,6 +21,7 @@ const createContext = (
   options,
   nodes: [],
   fragments: [],
+  gateWays: new Map(),
   declarationId: 0,
   declarationOwners: undefined,
   templates: new Map(),

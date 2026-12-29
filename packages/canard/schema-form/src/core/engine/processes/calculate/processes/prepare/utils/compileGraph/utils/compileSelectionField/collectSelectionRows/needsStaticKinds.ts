@@ -5,6 +5,7 @@ import {
 
 import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
 import { createNameSets } from '../../createNameSets';
+import { nameGate } from '../nameGate';
 import { isOnlyWithin } from '../../solveSelectedKinds/isOnlyWithin';
 
 /**
@@ -34,6 +35,6 @@ const suppliesKinds = (contribution: ContributionInput): boolean =>
   contribution.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
   !contribution.admissionOnly;
 
-/** Name the conditions of a contribution. Two are one when they are stated at one address and hold on the same side. */
+/** Name the conditions of a contribution. Two are one when they ask the same and hold on the same side. */
 const nameGates = ({ gates }: ContributionInput): readonly string[] =>
-  gates.map(({ schemaPath, negated }) => (negated ? '!' : '@') + schemaPath);
+  gates.map((gate) => (gate.negated ? '!' : '@') + nameGate(gate));

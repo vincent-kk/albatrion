@@ -48,12 +48,15 @@ export function walkSlot(
   holds: (guard: GateCoordinate) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
 ): WalkedSlot {
-  const isApplied = ways.map((_, node) => node < count && applied.includes(node));
+  const passed: (boolean | undefined)[] = ways.map((_, node) =>
+    node < count ? false : undefined,
+  );
+  for (const node of applied) passed[node] = true;
   // What a leaf leaves to the validator is no contribution, and leads to some all the same.
   const isPassed = (node: number): boolean =>
-    node < count
-      ? isApplied[node]
-      : ways[node].some((way) => isOpen(way) && way.guards.every(holds));
+    (passed[node] ??= ways[node].some(
+      (way) => isOpen(way) && way.guards.every(holds),
+    ));
   const isOpen = ({ from }: WalkWay): boolean =>
     from === undefined || isPassed(from);
   const open = ways.map((each, node) => {

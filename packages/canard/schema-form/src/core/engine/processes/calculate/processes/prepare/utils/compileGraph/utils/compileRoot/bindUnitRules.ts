@@ -33,17 +33,23 @@ export function bindUnitRules(
     const facts = bindFieldRules(unit, draft, id, contextSlot);
     if (typeof facts === 'string') return facts;
     fields.push(facts);
-    // Without a selection the order below a declaration still follows its open ways.
-    bindWalk(
-      unit,
-      id,
-      draft.selections.map((input) => ({ edge: draft.edge, input, guards: [] })),
-      contextSlot,
-    );
   }
-  for (const [id, candidates] of unit.selectionCandidates ?? []) {
-    const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);
-    if (refusal) return refusal;
+  // A field stands before those below it, whose order asks for the ways of its declarations.
+  for (let id = 0; id < fields.length; id++) {
+    const candidates = unit.selectionCandidates?.get(id);
+    if (candidates) {
+      const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);
+      if (refusal) return refusal;
+    } else if (!(id === 0 && unit.isPropertyRegion) && unit.graph.slot[id] === id) {
+      // Without a selection the order below a declaration still follows its open ways.
+      const { edge, selections } = unit.drafts[id];
+      bindWalk(
+        unit,
+        id,
+        selections.map((input) => ({ edge, input, guards: [] })),
+        contextSlot,
+      );
+    }
   }
   bindPlaceAnswers(unit, contextSlot);
   return fields;

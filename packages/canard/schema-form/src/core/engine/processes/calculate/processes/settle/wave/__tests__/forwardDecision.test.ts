@@ -29,7 +29,7 @@ it('reads the conditions behind an answer where they are read otherwise than the
       { occurrence: 9, conditionLists: [[gate(0), gate(1)], [gate(2, true)]] },
     ],
   };
-  const state = { solved: [] as unknown[] };
+  const state = { solved: [] as unknown[], contentTemplate: [] };
   state.solved[5] = true;
   const matches = (decided?: Readonly<Record<number, boolean>>) =>
     matchesGate(state, instance, gate(0), decided && ((id) => decided[id]));
@@ -56,7 +56,7 @@ it('asks the conditions behind each answer once in one reading', () => {
   });
   for (let time = 0; time < 3; time++)
     expect(
-      matchesGate({ solved: [] }, instance, { occurrence: 0, negated: false }, read),
+      matchesGate({ solved: [], contentTemplate: [] }, instance, { occurrence: 0, negated: false }, read),
     ).toBe(true);
   expect(asked).toEqual([2]);
 });

@@ -2,11 +2,10 @@ import { expect, it } from 'vitest';
 
 import type { PlaceOrder } from '../../../../../../../../structures/graph/types/relation';
 import { placeStanding } from '../../../../../../../../structures/state/utils/selections/placeStanding';
-import type { RootWay } from '../../../../../../types/templatePlace';
-import { relateWays } from '../relateWays';
+import { relateSites } from '../relateSites';
 
 type Below = readonly [rank: number[], depths: number[]];
-/** Two ways below root declarations that stand apart, below one, and below a reference and its target. */
+/** Two declarations below root declarations that stand apart, below one, and below a reference and its target. */
 const ROOTS: Readonly<
   Record<string, readonly [PlaceOrder, readonly [number, number]]>
 > = {
@@ -29,26 +28,22 @@ const ROOTS: Readonly<
   ],
 };
 function stand(rank: number[], depths: number[]) {
-  return { rank, depths };
+  const standing = { rank, depths };
+  return { first: standing, last: standing, isSeveral: false };
 }
 const relate = (roots: string, one: Below, other: Below) => {
   const [order, [left, right]] = ROOTS[roots];
-  const way = (root: number, [rank, depths]: Below): RootWay => {
+  const place = (root: number, [rank, depths]: Below) => {
     const standing = { root, rank, depths, position: 0 };
-    return {
-      candidate: 0,
-      contributions: [],
-      conditions: [],
-      conditionNames: [],
-      standing,
-      placed: placeStanding(standing, order, () => undefined),
-      layoutPlace: 0,
-    };
+    const [first, last] = (['first', 'last'] as const).map((end) =>
+      placeStanding(standing, order, () => undefined, end),
+    );
+    return { placed: { first, last, isSeveral: false } };
   };
-  const [first, second] = [way(left, one), way(right, other)];
-  const signs = (from: RootWay, to: RootWay) => {
+  const [first, second] = [place(left, one), place(right, other)];
+  const signs = (from: typeof first, to: typeof first) => {
     const { authoredOrder, settingOrder, referenceOrder, besideOrder } =
-      relateWays(from, to);
+      relateSites(from, to);
     return [authoredOrder, settingOrder, referenceOrder, besideOrder];
   };
   expect(signs(second, first)).toEqual(
@@ -160,6 +155,6 @@ it.each<[string, string, Below, Below, number[]]>([
     ],
     [-1, 1, 0, 0],
   ],
-])('relates two ways %s', (_, roots, one, other, expected) => {
+])('relates two declarations %s', (_, roots, one, other, expected) => {
   expect(relate(roots, one, other)).toEqual(expected);
 });

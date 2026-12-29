@@ -32,10 +32,12 @@ export function matchesGate(
     read && state.contentTemplate[instance[0]]?.joinedGates?.get(occurrence);
   if (ways)
     // A question has a number from 0 on, so an occurrence of the instance itself gets one below.
-    return keepAnswer(instance, -1 - occurrence, read, isBoolean, () =>
-      ways.some((way) =>
-        way.every((behind) => matchesGate(state, instance, behind, read)),
-      ),
+    return (
+      keepAnswer(instance, -1 - occurrence, read, isBoolean, () =>
+        ways.some((way) =>
+          way.every((behind) => matchesGate(state, instance, behind, read)),
+        ),
+      ) === !negated
     );
   const gate = instance[occurrence];
   return (read ? read(gate) : state.solved[gate]) === !negated;

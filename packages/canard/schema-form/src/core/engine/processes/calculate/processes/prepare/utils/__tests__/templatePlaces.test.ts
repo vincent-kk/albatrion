@@ -122,8 +122,8 @@ const contested = {
 it('asks where a declaration stands only where conditions decide it', () => {
   const listAsked = (top: object) =>
     compileTemplates({ top }, contested).flatMap((graph) =>
-      [...(graph.selections?.values() ?? [])].flatMap(({ placeOrder }) => [
-        ...(placeOrder?.order.read.keys() ?? []),
+      [...(graph.selections?.values() ?? [])].flatMap(({ walk }) => [
+        ...(walk?.order.read.keys() ?? []),
       ]),
     );
   expect(listAsked(around('../a === 1', '../b === 1'))).not.toEqual([]);

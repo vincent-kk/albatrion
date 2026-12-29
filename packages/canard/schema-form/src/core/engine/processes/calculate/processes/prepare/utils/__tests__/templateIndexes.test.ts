@@ -24,7 +24,9 @@ it.each([
   ['none with the rank of a bare reference', [[-1]], [0], -1],
 ])('finds %s', (_, ranks, rank, root) => {
   const roots = ranks.map((each) => stand(each));
-  expect(findRoot(indexRanks(roots), roots, stand(rank))).toBe(root);
+  expect(
+    findRoot(indexRanks(roots), roots, stand(rank), () => true, roots.length),
+  ).toBe(root);
 });
 
 /** The first properties of a reference, of its target and of the target of that one have one rank. */
@@ -32,7 +34,13 @@ const tied = [[0, 0], [1, 0], [2, 0]].map((depths) => stand([0, 0], depths));
 
 it('tells root declarations of one rank apart by the references that lead to them', () => {
   const find = (depths: number[]) =>
-    findRoot(indexRanks(tied), tied, stand([0, 0, 0, 1], depths));
+    findRoot(
+      indexRanks(tied),
+      tied,
+      stand([0, 0, 0, 1], depths),
+      () => true,
+      tied.length,
+    );
   expect([[0, 0, 0], [1, 0, 0], [2, 0, 0]].map(find)).toEqual([0, 1, 2]);
   // The target of a reference that is the root itself stands in its run.
   expect(find([1, 1, 0])).toBe(1);

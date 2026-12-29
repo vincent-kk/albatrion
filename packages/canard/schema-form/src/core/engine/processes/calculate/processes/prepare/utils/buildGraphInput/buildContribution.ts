@@ -1,8 +1,6 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { DECLARATION_SCOPE_FRAGMENT } from '@/schema-form/core/engine/foundations/constants/declaration';
-import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import {
@@ -76,7 +74,6 @@ export function buildContribution(
     ...(declaration.isMovable && { isMovable: true as const }),
     ...(referencePriority && { referencePriority }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
-    ...(typeof schema === 'object' && schema.$ref !== undefined && statesOwnActive(declaration) && { hasActiveReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
@@ -105,12 +102,6 @@ export function buildContribution(
     }),
   });
 }
-
-/** Tell whether a declaration states an `active` of its own that is a condition. */
-const statesOwnActive = ({ gates, schemaPath }: PropertyDeclaration): boolean => {
-  const activePath = `${schemaPath}/${SCHEMA_GROUP.controls}/${CONTROL_KEY.active}`;
-  return gates.some((gate) => gate.schemaPath === activePath);
-};
 
 /** Tell a schema with a reference that says nothing else. */
 const isBareReference = (schema: Exclude<PropertyDeclaration['schema'], boolean>): boolean =>
