@@ -6,7 +6,7 @@
 
 ## 범위와 순서
 
-`compileGraph`는 `readAdmissionFeatures`로 폼 전체의 사실을 먼저 읽습니다. 조건에 재귀가 겹치면 `ref`를 반환하고, 나머지 폼은 그 사실로 한 번 컴파일합니다. 7번이 이 거부를 없앱니다.
+`compileGraph`는 `readAdmissionFeatures`로 선언을 한 번 훑고 모든 폼을 한 번 컴파일합니다. 조건, 주입, 참조와 재귀가 함께 있다는 이유로 거부하는 폼은 없습니다.
 
 **03까지 두 예외를 유지합니다.** 객체·배열 겸용 필드와 가상 그룹은 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열립니다. 조건이 있는 폼에서는 열지 않습니다. 컨테이너의 계산식은 재귀가 있는 폼을 포함해 모든 폼에서 `derivedContainer`로 거부합니다. 조건을 추가해 새로 열릴 조합은 `array`, `virtualGroup`, `derivedContainer` 등 해당 이유로 거부합니다. `union`, `options.terminal`과 `SelectionPlan.twins`의 종류 선택 개편도 03에 남깁니다.
 
@@ -124,18 +124,15 @@
 
 ### 폼 전체를 보는 표시와 읽는 곳
 
-‘생략’은 해당 선언이 없을 때 할 일이 없는 검사입니다. ‘결과’는 연결·허용·값·수명·보고 순서가 달라질 수 있어 같은 동작을 보존해야 하는 자리입니다. 선언 위치의 색인은 남길 수 있습니다.
+폼 전체의 모양으로 규칙을 바꾸는 물음은 `opensSourceRoutes` 하나입니다. 새 규칙이 폼에 무엇이 있는지 알아야 할 것 같으면 그 선언이나 그 틀에 묻습니다. 폼에 물으면 무관한 선언을 더한 것만으로 결과가 달라질 수 있습니다. 두 정답표의 모든 계열을 무관한 선언 13종 옆에서 견주는 `unrelatedDeclarations` 시험 둘이 이것을 확인합니다.
 
-| 표시 | 읽는 곳과 판단 |
+| 표시 | 누가 읽고 무엇을 정하는가 |
 | --- | --- |
-| `recursiveProperties` | `readAdmissionFeatures`가 순환 위에 있는 속성의 선언을 모두 넣습니다. `compileField`가 지금 묶는 속성이 재귀 경계인지 묻습니다. |
-| `opensSourceRoutes` | **폼 전체에 대한 물음은 이것 하나입니다.** `readAdmissionFeatures`는 조건이 없고 주입이나 참조가 있을 때 참으로 답합니다. `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. 03이 지웁니다. |
-| `injectionFacts` | `beginOperation`에서 주입이 없으면 기록 생성을 생략합니다. `installRequests`는 처리기가 없는 폼의 계산식을 제안으로 모으지 않고 바로 설치하며, 결과는 두 방법이 같아야 합니다. `readInjectionSite`와 `readSchemaSite`는 실제 스키마를 읽으므로 결과에 닿습니다. |
+| `Admission.opensSourceRoutes` | `compileVirtualField`와 `compileField` → `readKindBits`가 가상 그룹과 겸용 필드를 엽니다. 조건이 없고 주입이나 참조가 있을 때 참입니다. 03이 지웁니다. |
+| `hasHandlers`(`injectionFacts`) | 일만 줄입니다. 처리기가 없는 폼은 처리기가 읽을 것을 적지 않고(`beginOperation`), 계산식을 제안으로 모으지 않고 하나씩 설치하며(`installRequests`), 규칙이 읽지 않는 컨테이너의 사본을 따로 두지 않습니다(`rebuildOutputs`). 모든 폼에서 켜면 `load`가 64행에서 5,833번, 256행에서 24,333번, 잎 하나 쓰기가 354번 늘어 [기준](records/inputs/lifted-refusals/call-counts.tsv)을 넘습니다(셈). |
 
-`isRecursive`와 `isPropertyRegion`은 `resolveRead`의 `crossesRecursion`이 읽는 단위별 표시이며, `isPropertyRegion`은 `compilePropertyRegion`·`compileField`도 읽습니다. `inRecursiveRegion`도 단위별 표시이며, `bindSourceRoutes`가 재귀 영역 안의 겸용 필드를 거부할 때만 읽습니다.
+자신에 대한 답만 가진 표시는 폼 전체의 물음이 아닙니다. 순환 위의 속성인지(`recursiveProperties`에 이름으로 묻습니다), 틀이 되풀이되는지(`depthLimit`), 순위를 자리가 정하는지(`isRankedByPlace`), 둘레의 컨테이너가 기본값이나 처리기를 가졌는지(`hasDefaultAround`, `hasHandlerAround`), 목록의 빈 끝이 행의 처리기를 가릴 수 있는지(`hidingLists`)가 그렇습니다.
 
-`stateLayout.test.ts`는 `injectionFacts`로 기록 생성을 검증합니다. `listReaderDifferences`는 재귀일 때 외부 독자·셀·위치 구독 대조를 생략하므로 7에서 보강합니다.
-
-`src/core/engine/processes/compile/compile.ts`의 `blueprint`는 `hasChildTargets`로 대상 검사를, `hasExpressions`·`hasWatch`로 식 준비와 개발용 동결을 생략합니다. `collectSchemaCapabilities`는 `hasExpressions`로 중복 탐색을, `getFeatureNodeIndex`·`captureDetachedFieldNodeReads`는 `hasWatch`로 무관한 일을 건너뜁니다. `isBranchless`는 `collectDeclarations`·`resolveNodeTypes`·`resolveStaticTypes`에서 소유자 기록과 타입 필터링을 줄입니다. `hasRecursiveShapes`는 `blueprint`에서 지연 확장을 위한 접근자와 동결 여부를 정합니다. 이들은 계산 경로를 고르지 않습니다.
+청사진을 만드는 `processes/compile`의 `hasChildTargets`, `hasExpressions`, `hasWatch`와 `isBranchless`는 그래프를 만들기 전의 일만 줄입니다. 없애면 늘어나는 일의 크기는 재지 않았습니다.
 
 단계마다 바뀌는 `DETAIL.md`를 먼저 고치고 해당 시험, 모델 비교와 `yarn bench:growth`를 실행합니다. 마지막에 `tools/engine-tests/lists/failing-tests.tsv`의 02 행과 정답표·장면의 02 사유가 없어야 합니다. 단순 폼의 호출 수는 늘지 않아야 합니다. 거부 이름이 바뀌면 실제 폼과 새 원인을 기록합니다. `../00-floor/WAVE-ENGINE.md`의 ‘평가 기준’과 저장소 `TESTPOLICY.md`대로 전체 시험과 기대 실패를 양방향으로 대조하고 빌드, 린트, 타입 검사를 확인합니다. 보고 순서처럼 모델이 정하지 않은 차이는 실제 폼과 양쪽 결과를 제시하고 결정합니다.
