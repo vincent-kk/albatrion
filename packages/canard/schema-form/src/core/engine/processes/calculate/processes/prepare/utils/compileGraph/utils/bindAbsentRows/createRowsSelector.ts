@@ -33,7 +33,7 @@ export function createRowsSelector(
     const { template } = place;
     if (isInRow && comesBack(template, scope.returns)) return undefined;
     const row = createRowReader(unit, place, reader);
-    return selectOnce(template, row, scope, () =>
+    return selectOnce(template, row, scope.rows, () =>
       createSiteSelector(template, 0, row, scope),
     );
   });

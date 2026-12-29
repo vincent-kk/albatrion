@@ -6,9 +6,17 @@ import type {
 import { VIRTUAL } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { createPresenceReader } from './createPresenceReader';
-import type { AbsentRowReader } from './createRowReader';
+import { type AbsentRowReader, createRowReader } from './createRowReader';
 import { createSiteSelector } from './createSiteSelector';
-import type { AbsentScope } from './types/absentScope';
+import { selectOnce } from './selectOnce';
+import type { AbsentScope, Select } from './types/absentScope';
+
+/** The fields where a definition came back to itself. */
+const WRITTEN: AbsentFields = Object.freeze({
+  names: [],
+  sites: [],
+  isWritten: true,
+});
 
 /**
  * Create what tells the fields of an object in a row that is not there: those that every such row has.
@@ -16,17 +24,27 @@ import type { AbsentScope } from './types/absentScope';
  * @param object - The object.
  * @param reader - Reads in the row.
  * @param scope - What the lists of the form share.
- * @returns A function from what the reader reads to the facts, where equal facts are one object. Undefined for a property that
- *   recurs: its fields have no end, so it shows them as they are written.
+ * @returns A function from what the reader reads to the facts, where equal facts are one object. The fields of a property that
+ *   recurs have no end: they are followed once, and shown as they are written where it recurs in them.
  */
 export function createFieldsSelector(
   unit: CompileUnit,
   object: number,
   reader: AbsentRowReader,
   scope: AbsentScope,
-): ((facts: readonly unknown[]) => AbsentFields) | undefined {
+): Select<AbsentFields> {
   const { graph } = unit;
-  if (graph.propertyRegions?.has(object)) return undefined;
+  const region = unit.places?.find(
+    ({ id, position }) => id === object && position === undefined,
+  );
+  if (region) {
+    if (unit.isPropertyRegion) return () => WRITTEN;
+    const { template } = region;
+    const below = createRowReader(unit, region, reader);
+    return selectOnce(template, below, scope.regions, () =>
+      createFieldsSelector(template, 0, below, scope),
+    );
+  }
   const fields = [...(graph.childByKey[object] ?? [])]
     .filter(([, [id]]) => graph.kind[id] !== VIRTUAL)
     .map(([name, [id]]) => ({

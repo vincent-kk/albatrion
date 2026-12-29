@@ -137,6 +137,52 @@ describe('a list without rows shows what its next row will show', () => {
     );
     expect(items).toMatchObject({ title: 'L', items: { $ref: '#/$defs/L' } });
   });
+
+  describe('and at a definition that comes back all that every row has', () => {
+    const D = { $ref: '#/$defs/D' };
+    const object = (properties: Schema, more: Schema = {}) => ({ type: 'object', properties, ...more });
+    const readItems = (items: Schema, definition: Schema, value: Schema = {}) =>
+      readRows(open({ ...list({ items }), $defs: { D: definition } }, value)).items as Schema;
+
+    it('beside a closed piece that brings it', () => {
+      const items = {
+        ...object({ m: object({ a: number }) }),
+        allOf: [{ properties: { m: { properties: { b: number } } } }, when('/on === 1', D)],
+      };
+      const read = (on: number) => {
+        const { m } = readItems(items, object({ m: D }), { on }).properties as Record<string, Schema>;
+        return m.properties as Schema;
+      };
+      expect(read(0)).toEqual({ a: number, b: number });
+      expect(Object.keys(read(1)).sort()).toEqual(['a', 'b', 'm']);
+      expect(JSON.stringify(read(1).m)).toContain('#/$defs/D');
+    });
+
+    it('in the fields of the row, and in those below as they are written', () => {
+      const { next } = readItems(
+        D,
+        object({ v: number, next: D }, { allOf: [{ properties: { u: string } }] }),
+      ).properties as Record<string, Schema>;
+      const below = next.properties as Record<string, Schema>;
+      expect(Object.keys(below).sort()).toEqual(['next', 'u', 'v']);
+      expect(below.next).toHaveProperty('$ref', D.$ref);
+      expect(Object.keys(below.next.properties as Schema).sort()).toEqual(['next', 'u', 'v']);
+    });
+
+    it('in the rows of a list below, with what several declarations write', () => {
+      const t = (more: Schema) => ({ t: { type: 'array', ...more } });
+      const readT = (definition: Schema) => (readItems(D, definition).properties as Record<string, Schema>).t;
+      expect(
+        readT(object(t({ items: D }), { allOf: [{ properties: t({ items: { title: 'x' } }) }] })).items,
+      ).toEqual({ ...D, title: 'x' });
+      expect(
+        readT(object(t({ items: { ...D, title: 'x' } }), { allOf: [{ properties: t({ items: { title: 'y' } }) }] })).items,
+      ).toEqual({ allOf: [{ ...D, title: 'x' }, { title: 'y' }] });
+      expect(
+        readT(object(t({ prefixItems: [number, D] }), { allOf: [{ properties: t({ prefixItems: [{ title: 'x' }] }) }] })).prefixItems,
+      ).toEqual([{ ...number, title: 'x' }, D]);
+    });
+  });
 });
 
 describe('a list leaves out what depends on the row', () => {

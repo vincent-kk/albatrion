@@ -27,18 +27,19 @@ export interface AbsentRowReader extends RowReader {
 }
 
 /**
- * Create what reads inside a row that is not there. What it asks of the outside goes to its list, and the row itself has nothing
- * to read. A condition is decided apart from those it waits for, because a declaration names every one of them.
- * @param unit - The unit of the list.
- * @param place - Where the list uses the template of the row.
- * @param around - Reads for the rows of the list.
+ * Create what reads inside a row that is not there, or inside a property of one that recurs. What it asks of the outside goes to
+ * the place that holds it, and the row itself has nothing to read. A condition is decided apart from those it waits for, because a declaration names every one of them.
+ * @param unit - The unit that uses the template.
+ * @param place - Where it does.
+ * @param around - Reads at that place.
  */
 export function createRowReader(
   unit: CompileUnit,
   { id, position, template: { graph, sites } }: TemplatePlace,
   around: RowReader,
 ): AbsentRowReader {
-  const listDepth = unit.graph.depth[id];
+  // The root of a row lies below its list. That of a property that recurs is the property itself.
+  const aroundDepth = unit.graph.depth[id] - (position === undefined ? 1 : 0);
   const needs = new Map<string, MetNeed>();
   const note = <Given>(need: OutsideNeed, given: Given): Given => {
     needs.set(JSON.stringify(need), { need, given });
@@ -47,19 +48,19 @@ export function createRowReader(
   const readQuestion = (question: number): Decision =>
     note(
       { question },
-      around.readAnswer(unit.graph.answersAt!.get(id)![position!][question]),
+      around.readAnswer(unit.graph.answersAt!.get(id)![position ?? 0][question]),
     );
   const readArgument: RowReader['readArgument'] = (argument, depth) => {
     if (!('climbSteps' in argument))
       return note(
         { argument, depth },
-        around.readArgument(argument, listDepth),
+        around.readArgument(argument, aroundDepth),
       );
     if (argument.climbSteps <= depth) return undefined;
     const climbSteps = argument.climbSteps - depth - 1;
     return note(
       { argument, depth },
-      around.readArgument({ ...argument, climbSteps }, listDepth),
+      around.readArgument({ ...argument, climbSteps }, aroundDepth),
     );
   };
   const decideCondition: AbsentRowReader['decideCondition'] = (

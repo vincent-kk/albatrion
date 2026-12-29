@@ -1,9 +1,15 @@
-import type { AbsentSite } from '../../../../../../../structures/contract/types/calculator';
+import type {
+  AbsentFields,
+  AbsentSite,
+} from '../../../../../../../structures/contract/types/calculator';
 import type { ReadInput } from '../../../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 
-/** Tells the facts of a field from what the reader of a list reads. */
-export type SelectSite = (facts: readonly unknown[]) => AbsentSite;
+/** Tells facts from what the reader of a list reads. */
+export type Select<Facts> = (facts: readonly unknown[]) => Facts;
+
+/** Tells the facts of a field. */
+export type SelectSite = Select<AbsentSite>;
 
 /** What a template asks its place: one of its questions, or an argument by its distance from the root of the template. */
 export type OutsideNeed =
@@ -16,18 +22,26 @@ export interface MetNeed {
   readonly given: unknown;
 }
 
-/** A row of a template at every place that gives it the same. */
-interface KnownRow {
+/** What a template shows at every place that gives it the same. */
+interface KnownContents<Facts> {
   readonly needs: readonly MetNeed[];
-  readonly select: SelectSite;
+  readonly select: Select<Facts>;
+}
+
+/** What the templates of one sort show. */
+export interface AbsentContents<Facts> {
+  /** Those bound below the list. */
+  readonly known: Map<CompileUnit, KnownContents<Facts>[]>;
+  /** Those that ask nothing of their place, for every list of the form. */
+  readonly constants: Map<CompileUnit, Select<Facts>>;
 }
 
 /** What the rows below one list share, so that many ways to one definition cost one selection of it. */
 export interface AbsentScope {
-  /** The rows bound below the list. */
-  readonly rows: Map<CompileUnit, KnownRow[]>;
-  /** The rows of templates that ask nothing of their place, for every list of the form. */
-  readonly constants: Map<CompileUnit, SelectSite>;
+  /** The rows of the lists. */
+  readonly rows: AbsentContents<AbsentSite>;
+  /** The fields of the properties that recur. */
+  readonly regions: AbsentContents<AbsentFields>;
   /** Whether each template can come back to itself, for those asked so far in the form. */
   readonly returns: Map<CompileUnit, boolean>;
 }

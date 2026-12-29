@@ -18,10 +18,14 @@ export function bindAbsentRows(
   units: readonly CompileUnit[],
   context: number,
 ): void {
-  const shared = { constants: new Map(), returns: new Map() };
+  const [rows, regions, returns] = [new Map(), new Map(), new Map()];
   for (const unit of units)
     for (const list of listLists(unit)) 
-      bindRows(unit, list, context, { ...shared, rows: new Map() });
+      bindRows(unit, list, context, {
+        rows: { known: new Map(), constants: rows },
+        regions: { known: new Map(), constants: regions },
+        returns,
+      });
 }
 
 const listLists = ({ places = [] }: CompileUnit): ReadonlySet<number> =>
