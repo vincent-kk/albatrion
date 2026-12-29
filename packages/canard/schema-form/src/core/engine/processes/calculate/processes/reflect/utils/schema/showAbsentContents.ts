@@ -1,3 +1,4 @@
+import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
@@ -15,8 +16,23 @@ import type {
 } from '../../../../structures/contract/types/calculator';
 import { readTupleKeyword } from './readTupleKeyword';
 
-/** What was shown already, by the facts below a field and its own settings, so that one selection shows one object. */
-const shown = new WeakMap<object, WeakMap<EffectiveSchema, EffectiveSchema>>();
+/** What was shown already for one fact, by the settings of the field itself. */
+type ShownByOwn = WeakMap<EffectiveSchema, EffectiveSchema>;
+
+/** What was shown already by the rows and the fields below a field, so that one selection shows one object. */
+const shown = new WeakMap<object, WeakMap<object, ShownByOwn>>();
+
+/** Find what was shown for both facts: a row that can be a list or an object has both, and either changes alone. */
+function readShown(
+  rows: object = EMPTY_OBJECT,
+  fields: object = EMPTY_OBJECT,
+): ShownByOwn {
+  const byFields = shown.get(rows) ?? new WeakMap();
+  shown.set(rows, byFields);
+  const byOwn: ShownByOwn = byFields.get(fields) ?? new WeakMap();
+  byFields.set(fields, byOwn);
+  return byOwn;
+}
 
 /** Settings of one field by keyword. */
 type Settings = Readonly<Record<string, unknown>>;
@@ -34,10 +50,8 @@ export function showAbsentContents(
   read: (site: AbsentSite) => EffectiveSchema,
 ): EffectiveSchema {
   const { schema } = own;
-  const contents = absentRows ?? absentFields;
-  if (typeof schema !== 'object' || !contents) return own;
-  const byOwn = shown.get(contents) ?? new WeakMap();
-  shown.set(contents, byOwn);
+  if (typeof schema !== 'object' || !(absentRows || absentFields)) return own;
+  const byOwn = readShown(absentRows, absentFields);
   const held = byOwn.get(own);
   if (held) return held;
   const effective: EffectiveSchema = Object.freeze({

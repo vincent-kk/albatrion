@@ -234,6 +234,36 @@ describe('a change of what the next row shows', () => {
     expect(readRows(root)).toBe(before);
   });
 
+  it('is read from both, the rows and the fields, of a row that can be a list or an object', () => {
+    const title = { ...number, title: 'i', allOf: [when('/on === 1', { title: 'one' })] };
+    const rows = { items: { ...number, title: 'r', allOf: [when('/on === 2', { title: 'two' })] } };
+    const schema: Schema = {
+      properties: { on: number, mode: number, p: { type: 'array' } },
+      allOf: [
+        when('./mode === 1', piece({ items: { type: 'object', properties: { a: title } } })),
+        when('./mode === 2', piece({ items: { type: 'array', ...rows } })),
+      ],
+    };
+    for (const [mode, path] of [
+      [1, 'items.properties.a.title'],
+      [2, 'items.items.title'],
+    ] as const) {
+      const root = open(schema, { mode, on: 0 });
+      let events = 0;
+      findList(root).subscribe(({ type }) => {
+        if (type & FieldNodeEventType.UpdateJsonSchema) events++;
+      });
+      for (const on of [mode, 0, mode]) {
+        root.find('/on')!.setValue(on as never);
+        const shown = readRows(root);
+        expect(shown).toEqual(readRows(open(schema, { mode, on })));
+        expect(shown).toHaveProperty(path, on ? ['one', 'two'][mode - 1] : ['i', 'r'][mode - 1]);
+        expect(readRows(root).items).toBe(shown.items);
+      }
+      expect(events).toBe(3);
+    }
+  });
+
   it('is undone with an input that fails', () => {
     const endless = {
       controls: { active: '/on === 1' },
