@@ -23,6 +23,9 @@ structure Schema (N D : Type) where
   terminal : List D → Bool := fun _ => false
   properties : D → List (String × D)
   items : D → Nat → List D
+  -- Annotate competing edges at their destination before expanding each
+  -- declaration. References and fragments inside an edge do not add edges.
+  sharedEdge : D → D := id
   expand : Raw N → Addr → D → List D
   -- A field is enabled jointly by its applicable declaration edges.
   enabled : Raw N → Addr → D → Bool := fun _ _ _ => true
@@ -70,9 +73,22 @@ def names (ds : List D) := (g.childrenAt (g.outgoing ds)).map Prod.fst
 
 -- Preserve owner collection order here. At the destination, child
 -- controls use the owner's rank and the child's own sites use its rank.
-def targets (ds : List D) : Step → List D
+def edgesAt (ds : List D) : Step → List D
   | .key k => ((g.outgoing ds).flatMap g.properties).filterMap (fun e => if e.1 == k then some e.2 else none)
   | .index i => (g.outgoing ds).flatMap fun d => g.items d i
+
+def targets (ds : List D) (k : Step) :=
+  match g.edgesAt ds k with
+  | a :: b :: rest => (a :: b :: rest).map g.sharedEdge
+  | xs => xs
+
+theorem targetCount (ds : List D) (k : Step) :
+    (g.targets ds k).length = (g.edgesAt ds k).length := by
+  unfold targets
+  generalize g.edgesAt ds k = xs
+  split <;> simp
+
+#print axioms targetCount
 
 -- Take one child edge, then resolve the declarations at its destination.
 -- Following a recursive child always consumes a step of the data path.
@@ -86,7 +102,7 @@ theorem terminalEdges (ds : List D) (k : Step) (closed : g.terminal ds = true) :
     have h := (g.children_perm []).length_eq
     simp only [List.flatMap_nil,List.length_nil] at h
     simp [names,empty,List.eq_nil_of_length_eq_zero h]
-  have noTargets : g.targets ds k = [] := by cases k <;> simp [targets,empty]
+  have noTargets : g.targets ds k = [] := by cases k <;> simp [targets,edgesAt,empty]
   exact ⟨noNames,noTargets,by simp [fixedTargets,noTargets]⟩
 
 #print axioms terminalEdges
@@ -178,6 +194,8 @@ theorem represented (p : Addr) (n : String) (absent : n ∉ g.names (g.sites roo
     g.sites root (p ++ [.key n]) = [] := by
   rw [extend]
   have no : g.targets (g.sites root p) (.key n) = [] := by
+    apply List.eq_nil_of_length_eq_zero
+    rw [targetCount, List.length_eq_zero_iff]
     apply List.eq_nil_iff_forall_not_mem.mpr
     intro d mem
     obtain ⟨e,member,hit⟩ := List.mem_filterMap.mp mem

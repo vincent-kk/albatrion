@@ -28,10 +28,10 @@ def exampleRun := render (run plugged 2 4 doc script)
   (contract_json% r#"{"initial":{"s":"a"},"watch":["s"],"steps":[]}"#)) == some [["\"a\""]]
 
 def layout (keep : Bool) : Layout Site :=
-  let base : Site := ⟨[],[]⟩
-  let child : Site := ⟨[.key "properties",.key "s"],[0,0]⟩
-  let alt : Site := ⟨[.key "else"],[2,1]⟩
-  let overrideSite : Site := ⟨[.key "else",.key "properties",.key "s"],[2,1,0,0]⟩
+  let base := Site.direct [] []
+  let child := Site.direct [.key "properties",.key "s"] [0,0]
+  let alt := Site.direct [.key "else"] [2,1]
+  let overrideSite := Site.direct [.key "else",.key "properties",.key "s"] [2,1,0,0]
   if keep then some [([],[base,alt]),([.key "s"],[child,overrideSite])]
   else some [([],[base]),([.key "s"],[child])]
 
