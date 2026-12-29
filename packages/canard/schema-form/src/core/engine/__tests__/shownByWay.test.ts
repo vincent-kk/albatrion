@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+
+import { listShown, openForm } from './fixtures/listShown';
+
+describe('what a field shows of a definition that several ways bring', () => {
+  it.each([
+    { setting: { default: 3 }, target: { default: 2 }, key: 'default' },
+    { setting: { title: 'use' }, target: { title: 'target' }, key: 'title' },
+  ])('is the $key beside the reference until a later way opens', ({ setting, target, key }) => {
+    const item = (more: object) => ({
+      m: { type: 'array', items: { type: 'number', ...more } },
+    });
+    const nullable = { type: ['object', 'null'] };
+    const root = openForm(
+      {
+        type: 'object',
+        properties: {
+          a: { type: 'number' },
+          p: {
+            $ref: '#/$defs/D',
+            properties: item(setting),
+            allOf: [{ controls: { active: '../a === 1' }, $ref: '#/$defs/D' }],
+          },
+        },
+        $defs: { D: { ...nullable, properties: item(target) } },
+      },
+      { a: 0, p: { m: [7] } },
+    );
+    const read = () => (root.find('/p/m/0')!.jsonSchema as Record<string, unknown>)[key];
+    const shown = [read()];
+    for (const a of [1, 0]) {
+      root.find('/a')!.setValue(a as never);
+      shown.push(read());
+    }
+    const [own] = Object.values(setting);
+    const [other] = Object.values(target);
+    expect(shown).toEqual([own, other, own]);
+  });
+
+  it('is the `properties` beside a reference, one reference or several', () => {
+    const D = { type: 'object', properties: { x: { type: 'number' } } };
+    const use = { $ref: '#/$defs/D', properties: { q: { type: 'number' } } };
+    const show = (p: object, value: object) =>
+      listShown(openForm({ type: 'object', properties: { p }, $defs: { D } }, { p: value }));
+    expect(show(use, {})[0]).toBe('/p [["properties",["q"]]]');
+    expect(show({ type: 'array', items: use }, [{}] as never)[1]).toBe('/p/0 [["properties",["q"]]]');
+    expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["q"]]]');
+  });
+});

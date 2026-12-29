@@ -29,6 +29,8 @@ import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
  * @param options - Error collection and atomic group-merge policy.
  * @param hasStaticTypeAnchor - Whether the node's analyzed types are the field's starting restriction.
  * @param schemas - Earlier results for this node and policy that can share presentation hints.
+ * @param settings - The declarations in the order in which their settings replace each other. Without it the references beside
+ *   which they stand tell it.
  * @returns Owned result envelope, frozen in development; a contributing false schema forbids values.
  */
 export const mergeSchemaContributions = (
@@ -37,6 +39,7 @@ export const mergeSchemaContributions = (
   options: EffectiveSchemaOptions,
   hasStaticTypeAnchor = true,
   schemas?: ReadonlyMap<string, EffectiveSchema>,
+  settings?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const single = mergeSingleStaticContribution(node, declarations, options);
   if (single !== undefined) return single;
@@ -64,7 +67,12 @@ export const mergeSchemaContributions = (
     applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
   }
   if (declarations.length > 1) {
-    const ordered = orderReferenceSettings(declarations, declaration => declaration[REFERENCE_SETTING_PRIORITY]);
+    const ordered =
+      settings ??
+      orderReferenceSettings(
+        declarations,
+        (declaration) => declaration[REFERENCE_SETTING_PRIORITY],
+      );
     if (state.hasMultiplePresentations)
       state.schema.presentation = mergePresentation(ordered, schemas);
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);

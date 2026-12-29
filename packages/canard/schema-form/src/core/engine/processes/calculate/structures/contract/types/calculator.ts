@@ -44,6 +44,11 @@ export interface SchemaSite {
   readonly typedEdge?: EdgeInput;
   /** Every selected contribution, in total order (objects of `GraphInput`). The same selection gives the same array. */
   readonly selections: readonly ContributionInput[];
+  /**
+   * The same contributions in the order in which their settings replace each other, where the place of a template tells it.
+   * Without it the references beside which they stand do.
+   */
+  readonly settings?: readonly ContributionInput[];
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */
