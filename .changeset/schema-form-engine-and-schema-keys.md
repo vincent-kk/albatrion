@@ -105,6 +105,24 @@ An unconditional `allOf` inside a recursive object definition contributes fields
 
 When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
 
+Breaking change: a definition that comes back to the same field through fragments and references alone is refused with `FormErrorCode.CircularFragment`, also when a condition stands between. `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }` opened and dropped the second `A`. Move what the two share into a third definition:
+
+```typescript
+// Before
+$defs: {
+  A: { properties: { a: { type: 'string' } }, allOf: [{ $ref: '#/$defs/B' }] },
+  B: { properties: { b: { type: 'string' } }, allOf: [{ $ref: '#/$defs/A' }] },
+}
+// After
+$defs: {
+  Shared: { properties: { a: { type: 'string' }, b: { type: 'string' } } },
+  A: { $ref: '#/$defs/Shared' },
+  B: { $ref: '#/$defs/Shared' },
+}
+```
+
+Recursion through a property or the `items` of a list stays as it is.
+
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 
 A field's own `oneOf` and `anyOf` now narrow its `type`, where 0.x ignored them for the value. A value has to suit the `type` and one unconditional branch of each keyword, as in validation. A keyword with a branch that a condition or a tag chooses restricts only by the branches chosen at the moment, so a bare `{ type: 'null' }` beside them can stay. `null` in `{ type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] }` therefore reads as `undefined`, and so does any value where the `type` and the branches have nothing in common, which also reports `SHARED_NODE_CONFLICT`. Add the missing type to the branches:

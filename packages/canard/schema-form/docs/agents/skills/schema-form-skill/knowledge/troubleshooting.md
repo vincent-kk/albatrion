@@ -59,6 +59,8 @@ Errors exist (`getErrors()` shows them) but the UI is silent:
 
 **`SHARED_NODE_KIND_CONFLICT`** — an ungated branch (no `controls.active`, not selected by `controls.discriminator`) redeclares a parent property with a `type` outside the parent's, or ungated branches disagree on a property's kind. Narrow the branch `type` to the parent's, drop it, or gate the branch.
 
+**`CIRCULAR_FRAGMENT`** — a definition comes back to the same field through `$ref`, `allOf`, `oneOf`, `anyOf`, `then` or `else`, whatever conditions stand between, so it would consist of itself: `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }`. `details.circle` lists the definitions in the order they bring each other. Move what they share into a definition that refers to none of them. Recursion through a property or through the `items` of a list is allowed.
+
 **`DISCRIMINATOR_MISMATCH`** — an existing object union has no tagged branch (`missing`), branch tags require different kinds without a host-declared tag type (`kind`), or tags overlap within one `oneOf` (`overlap`). `anyOf` overlap and different keys on separate declarations are allowed. A host-declared tag union can cover multiple kinds.
 
 **`DISCRIMINATOR_IGNORED_FOR_FORM` / `DISCRIMINATOR_BRANCH_UNREACHABLE`** — ignored keys have reason `union` (no union on that object declaration) or `host` (known non-object host). Unreachable tags have reason `kind` (outside host tag type) or `empty` (empty const/enum intersection) and are not lifted. These warnings and mismatch errors have details `{ propertyName, reason }`, without values. Terminal objects omit unreachable warnings. Ordinary static enum intersection errors still use `EMPTY_ENUM_INTERSECTION`; see `expressions.md` for C1–C13.
