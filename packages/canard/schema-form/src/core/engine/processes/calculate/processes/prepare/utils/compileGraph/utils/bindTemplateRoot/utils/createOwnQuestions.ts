@@ -43,21 +43,23 @@ export function createOwnQuestions(
     );
 }
 
-/** Add under the name of each own condition the conditions with which it stands: those around, and the own ones before it. */
+/**
+ * Add under the name of each own condition the conditions with which it stands: those around, and the own ones before it.
+ * Two ways to it differ when any of these do.
+ */
 function collectOwnConditions(
   gates: readonly GateInput[],
   lists: Map<string, Map<string, readonly GateInput[]>>,
 ): void {
   const around = gates.filter(isOutside);
   const own = gates.filter((gate) => !isOutside(gate));
-  const outside = around.map(describeCondition).join();
   own.forEach((gate, index) => {
     const name = nameCondition(gate);
     const known = lists.get(name) ?? new Map<string, readonly GateInput[]>();
     lists.set(name, known);
-    const text = outside + ' / ' + describeCondition(gate);
-    if (!known.has(text))
-      known.set(text, [...around, ...own.slice(0, index + 1)]);
+    const list = [...around, ...own.slice(0, index + 1)];
+    const text = list.map(describeCondition).join();
+    if (!known.has(text)) known.set(text, list);
   });
 }
 
