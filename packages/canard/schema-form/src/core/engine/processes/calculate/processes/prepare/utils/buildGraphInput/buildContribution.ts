@@ -53,7 +53,12 @@ export function buildContribution(
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
     ? {}
     : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
-  const { parentId } = scope.blueprint.fragments[declaration.fragmentId];
+  const { fragments } = scope.blueprint;
+  const { parentId, order } = fragments[declaration.fragmentId];
+  // A target takes the rank of its reference, and a piece lies deeper.
+  const isTarget =
+    parentId !== undefined &&
+    fragments[parentId].order.length === order.length;
   const gatedBranch = readGatedBranch(declaration);
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
@@ -63,6 +68,7 @@ export function buildContribution(
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
     ...(parentId !== undefined && { parentId }),
+    ...(isTarget && { isTarget: true as const }),
     ...(referencePriority && { referencePriority }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,

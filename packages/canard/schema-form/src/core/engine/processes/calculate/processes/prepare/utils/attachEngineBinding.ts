@@ -3,6 +3,7 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { throwBlueprintError } from '../../../../compile';
 import type { FieldNodeRecord } from '../../../../../structures/record';
+import { readDeclarationIds } from '../../reflect';
 import { buildGraphInput } from './buildGraphInput';
 import { buildGuard } from './buildGuard';
 import { createCalculator } from './createCalculator';
@@ -41,6 +42,8 @@ export function attachEngineBinding<Self extends FieldNodeRecord<Self>>(
     engine.refuseCallbackWrite(path);
   runtime.readPlacedDeclarationIds = (node) => {
     const ref = state.binding.refs.get(node);
-    return ref === undefined ? undefined : engine.readPlacedDeclarationIds(ref);
+    const placed =
+      ref === undefined ? undefined : engine.readPlacedContributions(ref);
+    return placed && readDeclarationIds(placed);
   };
 }

@@ -9,4 +9,5 @@ export { readFieldNodeInactiveValues } from './utils/readings/readFieldNodeInact
 export { readFieldNodeIsMisfit } from './utils/readings/readFieldNodeIsMisfit';
 export { readFieldNodeMisfits } from './utils/readings/readFieldNodeMisfits';
 export { readFieldNodeWatchValues } from './utils/readings/readFieldNodeWatchValues';
+export { readDeclarationIds } from './utils/schema/readDeclarationIds';
 export { readEffectiveSchema } from './utils/schema/readEffectiveSchema';
