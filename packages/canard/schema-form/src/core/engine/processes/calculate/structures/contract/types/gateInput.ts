@@ -25,6 +25,8 @@ export interface GateInput {
    * condition; any other one belongs to a fragment, which takes no part before it is chosen.
    */
   readonly isOfField: boolean;
+  /** It only asks that a piece is not chosen, so it counts as passed while no condition is decided. */
+  readonly isAssumed?: true;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */

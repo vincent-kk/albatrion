@@ -48,6 +48,8 @@ interface BlueprintGateBase {
   };
   /** Present on the `active` of a fragment: it decides whether the fragment applies, not whether a field shows. */
   readonly isFragmentActive?: true;
+  /** It counts as passed while no condition is decided: it only asks that a piece is not chosen. */
+  readonly isAssumed?: true;
 }
 
 /** Validated tag metadata produced from explicit discriminator branches. */
@@ -107,6 +109,8 @@ export interface PropertyDeclaration {
   readonly alternatives?: readonly AlternativeGroup[];
   /** The open alternative around a piece that a condition chooses. Its type narrows this alternative, not the field. */
   readonly within?: OpenAlternative;
+  /** The innermost open alternative that the declaration states or belongs to. It gives children of the types it allows only. */
+  readonly branch?: OpenAlternative;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
