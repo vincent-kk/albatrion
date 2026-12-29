@@ -338,6 +338,14 @@ export interface Calculator {
    */
   readStored(ref: OccurrenceRef, emptyItem: unknown): unknown;
   /**
+   * Read which declarations apply at a lifetime whose template several ways lead to or several places share, as this place
+   * brings them. `Reading.selections` names one way for all of them there.
+   * @param ref - A lifetime
+   * @returns The authored identities by every way that is open; undefined where `Reading.selections` tells them or the
+   * lifetime is not live
+   */
+  readPlacedDeclarationIds(ref: OccurrenceRef): readonly number[] | undefined;
+  /**
    * Store an interaction patch.
    * @param ref - A lifetime
    * @param patch - The members to set; absent reads the pair

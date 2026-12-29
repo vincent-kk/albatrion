@@ -1,6 +1,6 @@
 import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
-import { isAlternative } from '../isAlternative';
+import { isAlternative } from '../../../../../../structures/contract/utils/declarations/isAlternative';
 import { readScanKey } from './readScanKey';
 import { mayHoldChildren } from './mayHoldChildren';
 import { mergeWays } from './mergeWays';

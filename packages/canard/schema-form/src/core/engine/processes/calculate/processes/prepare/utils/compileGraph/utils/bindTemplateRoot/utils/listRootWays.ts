@@ -1,16 +1,13 @@
 import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
 import { listBareReferences } from '../../../../../../../structures/contract/utils/declarations/listBareReferences';
-import {
-  isHead,
-  splitRuns,
-} from '../../../../../../../structures/contract/utils/declarations/splitRuns';
+import { readRootAddress } from '../../../../../../../structures/contract/utils/declarations/readRootAddress';
+import { splitRuns } from '../../../../../../../structures/contract/utils/declarations/splitRuns';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type {
   RootWay,
   TemplateRequest,
 } from '../../../../../types/templatePlace';
 import { findStanding } from '../../findStanding';
-import { isAlternative } from '../../isAlternative';
 import { isOutside } from './isOutside';
 import { nameCondition } from './nameCondition';
 
@@ -42,15 +39,8 @@ export function listRootWays(
     const [head] = run;
     const conditions = head.gates.filter(isOutside);
     const place = { parent, edge: candidates[candidate], position };
-    const kind = head.admissionOnly
-      ? 'tag'
-      : head.host.climbSteps > 0
-        ? 'control'
-        : isHead(head)
-          ? ''
-          : 'target';
     return [
-      JSON.stringify([candidate, head.schemaPath, kind, isAlternative(head)]),
+      readRootAddress(candidate, head),
       {
         candidate,
         contributions: run,
