@@ -73,8 +73,8 @@ export function compileField(
           ),
       )
     : undefined;
-  const select = () =>
-    compileSelectionField(
+  if (needsSelection(unit, parent, candidates))
+    return compileSelectionField(
       unit,
       candidates,
       parent,
@@ -83,7 +83,6 @@ export function compileField(
       compileField,
       shells,
     );
-  if (needsSelection(unit, parent, candidates)) return select();
   const { graph, drafts } = unit;
   if (edge.kind === NODE_TYPE_VIRTUAL) return compileVirtualField(unit, edge, parent);
   const isPropertyShell = shells?.includes(edge) === true;
@@ -98,7 +97,16 @@ export function compileField(
     ? solveSelectedKinds(edge.contributions, facets, edge.shape.kinds)
     : { ...solveKinds(facets, edge.shape.kinds), sources: facets };
   // A field whose own types have nothing in common stands without a value, which a selection can say.
-  if (solved.conflict) return select();
+  if (solved.conflict)
+    return compileSelectionField(
+      unit,
+      candidates,
+      parent,
+      required,
+      pending,
+      compileField,
+      shells,
+    );
   const bits = readKindBits(solved.kinds, opensSourceRoutes);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;

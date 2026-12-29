@@ -36,6 +36,12 @@ export function bindInjectionDeclarations(
   let scope: CompiledRankScope | undefined;
   for (const [graph, fields] of facts)
     for (let local = 0; local < fields.length; local++) {
+      // Only saves work: a field without a handler among its declarations has none to list.
+      let isStated = false;
+      const selected = graph.selections?.get(local)?.contributions;
+      if (selected) for (const { input: stated } of selected) isStated ||= stated.inject !== undefined;
+      else for (const { inject } of fields[local].selections) isStated ||= inject !== undefined;
+      if (!isStated) continue;
       const handlers = listHandlers(graph, local, fields);
       if (!handlers.length) continue;
       if (graph.kind[local] !== LEAF) observing.add(graph);
@@ -96,13 +102,8 @@ function listHandlers(
   if (regionEdges) return handlers;
   const selected = graph.selections?.get(local)?.contributions;
   if (!selected) {
-    // Only saves work: without a handler among the declarations there is none to pick.
-    for (const { inject: stated } of selections) {
-      if (!stated) continue;
-      const { inject } = pickSuppliers(selectFacets(selections));
-      if (inject) handlers.push({ edge, input: inject });
-      break;
-    }
+    const { inject } = pickSuppliers(selectFacets(selections));
+    if (inject) handlers.push({ edge, input: inject });
     return handlers;
   }
   for (const contribution of selected) if (contribution.input.inject) handlers.push(contribution);
