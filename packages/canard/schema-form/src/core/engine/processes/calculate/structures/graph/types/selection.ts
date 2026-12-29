@@ -1,8 +1,7 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
 import type { SchemaSite } from '../../contract/types/calculator';
-import type { PlaceOrder } from './graphAdmission';
-import type { RootStanding } from './relation';
+import type { PlaceOrder, RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';
 
 /** An attached condition and the polarity required by a contribution or a dependent condition. */
@@ -81,8 +80,10 @@ export interface SelectionPlan {
    * Present where contributions come from several declarations at the root of a template, and their order there is not that of
    * the list or one of them comes by a reference with a setting beside it: where each one stands.
    */
-  readonly placeOrder?: PlaceOrder & {
+  readonly placeOrder?: {
     readonly standings: readonly RootStanding[];
+    /** How the root declarations stand to each other. */
+    readonly order: PlaceOrder;
   };
   /** Whether every declaration belongs to a branch a discriminator chooses. */
   readonly isBranchOnly: boolean;

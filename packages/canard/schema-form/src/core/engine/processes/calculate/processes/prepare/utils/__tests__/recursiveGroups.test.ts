@@ -89,6 +89,31 @@ it('links a selected pair of recursive owners back to the same named region', ()
   expect(second.propertyRegions!.get(second.key.indexOf('next', 1))).toBe(second);
 });
 
+it.each([
+  ['as they are', link('A')],
+  ['in a piece of its own', { allOf: [link('A')] }],
+])('opens a recursion that finds its declarations in another order one level below, the last one %s', (_, last) => {
+  // The last way ranks `A` on the second level, so `B` stands first there and gives the property its name.
+  const shown = { controls: { active: '../go === 1' } };
+  const object = (properties: object) => ({ type: 'object', properties: { go: number, ...properties } });
+  const settings = (value: number) => ({ ...number, default: value });
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { p: link('A') },
+      $defs: {
+        A: object({ v: settings(1), next: { type: 'object', ...shown, allOf: [link('A'), link('B'), last] } }),
+        B: object({ v: settings(2), w: settings(3), next: { ...link('B'), ...shown } }),
+      },
+    } as AuthoredSchema,
+    defaultValue: { p: { go: 1, next: { go: 1, next: { go: 0 } } } } as never,
+  });
+  // The values are those of the model.
+  expect(root.outputValue).toEqual({
+    p: { go: 1, v: 1, next: { go: 1, v: 1, w: 3, next: { go: 0, v: 1, w: 3 } } },
+  });
+});
+
 it('retains the new child supplied only after two expansions of the same reference', () => {
   const ref = link('N');
   const piece = { properties: { w: { ...number, default: 7 } } };

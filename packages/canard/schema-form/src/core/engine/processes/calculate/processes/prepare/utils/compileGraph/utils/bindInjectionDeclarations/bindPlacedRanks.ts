@@ -32,7 +32,7 @@ export function bindPlacedRanks(scope: CompiledRankScope): void {
 function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
   const { graph, local, position, place } = use;
   const { candidates, chosenWays, sites, template } = place;
-  const { conditions, pairs } = chosenWays!;
+  const { conditions, order } = chosenWays!;
   const ways = sites.map((site, index) =>
     site.ways.map((way, at) => ({
       standing: way.standing,
@@ -50,6 +50,6 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
   storeAtPlace((graph.placedRanks ??= new Map()), local, position, {
     template: template.rootStandings!.map(({ rank }) => rank),
     ways,
-    pairs,
+    order,
   });
 }

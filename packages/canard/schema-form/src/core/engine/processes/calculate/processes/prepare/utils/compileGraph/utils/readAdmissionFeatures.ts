@@ -1,3 +1,4 @@
+import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { EDGE_KIND_PROPERTY } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
@@ -27,13 +28,25 @@ export function readAdmissionFeatures(root: EdgeInput): Admission {
     if (cycle.length === 1 && !cycle[0].children.includes(cycle[0])) continue;
     for (const { edge } of cycle)
       if (edge.kind === EDGE_KIND_PROPERTY)
-        recursiveProperties.add(readBindingDeclaration(edge));
+        for (const address of listNames(edge)) recursiveProperties.add(address);
   }
   return {
     opensSourceRoutes: !found.hasGate && (found.hasInjection || found.hasReference),
     recursiveProperties,
     alternativeBearers,
   };
+}
+
+/**
+ * List the addresses that tell a property wherever it comes back. The first reference below it names it, and a template can put
+ * its declarations in another order, so one that a piece names goes by the addresses that declare it as well.
+ */
+function listNames(edge: EdgeInput): readonly string[] {
+  const name = readBindingDeclaration(edge);
+  const declared = edge.contributions
+    .filter(({ role }) => role === DECLARATION_ROLE_DECLARATION)
+    .map(({ schemaPath }) => schemaPath);
+  return declared.includes(name) ? [name] : [name, ...declared];
 }
 
 /** Tell whether a binding or one right below it bears an alternative. */

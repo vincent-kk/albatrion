@@ -1,5 +1,4 @@
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { listOrderGates } from '../bindTemplateRoot/listOrderGates';
 
 /**
  * Resolve each external placeholder after its owning graph has its final count.
@@ -20,10 +19,10 @@ export function finalizeBindings(units: readonly CompileUnit[]): void {
       if (id === plan.occurrence)
         graph.reads[id] = [
           ...new Set(
-            [
-              ...plan.contributions.flatMap(({ guards }) => guards),
-              ...listOrderGates(plan.placeOrder?.pairs ?? []),
-            ].map(({ occurrence }) => occurrence),
+            plan.contributions
+              .flatMap(({ guards }) => guards)
+              .map(({ occurrence }) => occurrence)
+              .concat([...(plan.placeOrder?.order.read.values() ?? [])]),
           ),
         ];
   }

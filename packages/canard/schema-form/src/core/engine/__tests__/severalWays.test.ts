@@ -208,6 +208,59 @@ it('gives a field the type of the first declaration that applies, though the sam
   expect(root.find('/p/0/n')?.type).toBe('object');
 });
 
+describe('the shown schema of a row that several references bring', () => {
+  const rowsOf = (items: object, ...pieces: object[]) => ({
+    properties: { m: number, x: { type: 'array', items, ...Object.assign({}, ...pieces) } },
+  });
+
+  it('has a reference before its target where the first of two ways alone is left out', () => {
+    // `a` refers to `d`. The first way to `d` is by the first `a`, so the lists begin with what `a` states.
+    const $defs = {
+      d: { type: 'object', allOf: [{ title: 'd' }], required: ['d'] },
+      a: { ...refer('d'), allOf: [{ title: 'a' }], required: ['a'] },
+      A: { type: 'array', items: refer('a') },
+    };
+    const inner = { type: 'array', items: refer('d') };
+    const root = open(
+      {
+        ...rowsOf(
+          refer('A'),
+          { oneOf: [{ controls: { active: false }, items: refer('A') }, when('/m === 0', { items: inner })] },
+          { anyOf: [{ items: refer('A') }] },
+        ),
+        $defs,
+      },
+      { m: 0, x: [[{}]] },
+    );
+    expect(root.find('/x/0/0')?.jsonSchema).toMatchObject({
+      required: ['a', 'd'],
+      allOf: [{ title: 'a' }, { title: 'd' }, { title: 'd' }],
+    });
+  });
+
+  it('shows the reference of the last definition and not the one that leads to it', () => {
+    const $defs = {
+      D: { type: 'object', properties: { q: number } },
+      A: { type: 'object', ...refer('D'), properties: { p: number } },
+      B: { type: 'object', ...refer('D') },
+    };
+    const lists = (name: string, active?: string) => ({
+      properties: { x: { type: 'array', items: refer(name) } },
+      ...(active && { controls: { active } }),
+    });
+    const root = open(
+      {
+        ...rowsOf(refer('B')),
+        oneOf: [lists('B'), { allOf: [lists('A')], controls: { active: './m === 0' } }],
+        anyOf: [lists('B', './m === 1'), lists('A', './m === 0')],
+        $defs,
+      },
+      { m: 0, x: [{}] },
+    );
+    expect(root.find('/x/0')?.jsonSchema).toMatchObject(refer('D'));
+  });
+});
+
 it('tells whether a row can be null as the field with the same declarations does', () => {
   const nullable = { type: ['object', 'null'], properties: { x: number } };
   const strict = { type: 'object', properties: { x: number } };
@@ -225,6 +278,26 @@ it('tells whether a row can be null as the field with the same declarations does
     );
     expect(root.find('/p/0')?.isNullable).toBe(root.find('/f')?.isNullable);
   }
+});
+
+it('narrows the type of a row by an alternative beside it, as it does for a field', () => {
+  const $defs = {
+    D: { type: ['object', 'null'], properties: { x: number } },
+    E: { type: 'object', properties: { y: number } },
+  };
+  const { D, E } = $defs;
+  const readTypes = (one: object, other: object) => {
+    const state = (schema: object) => ({ p: schema, l: { type: 'array', items: schema } });
+    const root = open(
+      { properties: state(one), anyOf: [{ properties: state(other) }], $defs },
+      { p: { x: 5 }, l: [{ x: 5 }] },
+    );
+    return ['/p', '/l/0'].map((path) => root.find(path)?.jsonSchema.type);
+  };
+  for (const [one, other] of [[refer('D'), refer('E')], [refer('D'), E], [D, refer('E')], [D, E], [refer('E'), refer('D')]])
+    expect(readTypes(one, other)).toEqual(['object', 'object']);
+  const [field, row] = readTypes(refer('D'), refer('D'));
+  expect(row).toEqual(field);
 });
 
 it.each<[string, object, readonly [unknown, unknown]]>([

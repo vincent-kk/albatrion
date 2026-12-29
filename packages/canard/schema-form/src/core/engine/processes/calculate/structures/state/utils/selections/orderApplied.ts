@@ -1,12 +1,21 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
+import type { WalkGraph } from '../../../../../../foundations/utils/walks/types/walkGraph';
+import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
+import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
 import type {
   AppliedContributions,
-  GateCoordinate,
   SelectionPlan,
 } from '../../../graph/types/selection';
-import { compareWays } from './compareWays';
-import { readRelation } from './readRelation';
+import { type StandingReader, placeStanding } from './placeStanding';
+
+/** Every way to a contribution is written out, so none is reached from another one. */
+const WRITTEN_OUT: WalkGraph<number> = {
+  readTarget: () => undefined,
+  readPieces: () => EMPTY_ARRAY,
+};
 
 /** Joins the two orders in a key. */
 const ORDER_SEPARATOR = ' ';
@@ -16,33 +25,24 @@ const ORDER_SEPARATOR = ' ';
  * settings replace each other.
  * @param plan - The contributions of the address, and where each one stands.
  * @param applied - The positions of those that apply, increasing.
- * @param holds - Tells whether a condition of the place holds.
+ * @param read - Reads where a root declaration of the template stands at the place.
  */
 export function orderApplied(
   { contributions }: Pick<SelectionPlan, 'contributions'>,
-  { standings, pairs }: NonNullable<SelectionPlan['placeOrder']>,
+  { standings, order }: NonNullable<SelectionPlan['placeOrder']>,
   applied: readonly number[],
-  holds: (gate: GateCoordinate) => boolean,
+  read: StandingReader,
 ): AppliedContributions {
-  const authored = applied
-    .slice()
-    .sort((left, right) => {
-      const [one, other] = [standings[left], standings[right]];
-      const { authoredOrder, besideOrder, referenceOrder } = readRelation(
-        one,
-        other,
-        pairs,
-        holds,
-      );
-      // A target comes after its reference. Below one root declaration the list has them as they were collected.
-      const isTargetLater = one.root === other.root ? 0 : 0 - referenceOrder;
-      return authoredOrder || besideOrder || isTargetLater || left - right;
-    });
-  const settings = applied
-    .slice()
-    .sort((left, right) =>
-      compareWays(standings[left], standings[right], pairs, holds),
-    );
+  const arrivals = applied.map((node) => {
+    const { rank, depths } = placeStanding(standings[node], order, read);
+    return { node, rank, hops: depths };
+  });
+  const written = walkAuthored(arrivals, WRITTEN_OUT, false);
+  const authored = [...written.keys()];
+  // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
+  const settings = [
+    ...walkSettings([...written.values()].reverse(), WRITTEN_OUT).keys(),
+  ];
   return {
     key:
       authored.join(KEY_JOIN_SEPARATOR) +
