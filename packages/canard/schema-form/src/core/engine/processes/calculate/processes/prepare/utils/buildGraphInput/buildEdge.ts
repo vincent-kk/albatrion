@@ -67,16 +67,18 @@ export function buildEdge(
     },
     rebind: (kept: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
       const byDeclaration = new Map(
-        [...kept].map(([{ authored }, bound]) => [authored.declaration, bound]),
+        [...kept].map(([contribution, bound]) => [
+          contribution.authored.declaration,
+          { gates: bindGates(contribution, bound), layoutPlace: bound.layoutPlace },
+        ]),
       );
       /** The declarations of the edge and those of its template are two copies of one list. */
       const bind = (declarations: readonly PropertyDeclaration[]) =>
         declarations.flatMap((declaration, index) => {
           const bound = byDeclaration.get(own[index]);
           if (!bound) return declaration.isValidationOnly ? [declaration] : [];
-          const gates = bindGates(own[index].gates, bound);
           const { id, layoutId = id } = bound.layoutPlace.authored.declaration;
-          const copy = { ...declaration, gates, layoutId };
+          const copy = { ...declaration, gates: bound.gates, layoutId };
           copyDeclarationEvidence(declaration, copy);
           return [copy];
         });
@@ -92,7 +94,7 @@ export function buildEdge(
               ...contribution,
               gates: buildGates(
                 scope,
-                bindGates(contribution.authored.declaration.gates, kept.get(contribution)!),
+                byDeclaration.get(contribution.authored.declaration)!.gates,
                 emptyReadonlySet,
               ),
             }),

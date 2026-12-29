@@ -7,6 +7,7 @@ import type { GateInput } from '../../../../structures/contract/types/graphInput
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
 import { isFieldActive } from './isFieldActive';
+import { isUnconditional } from './isUnconditional';
 import { readHost } from './readHost';
 
 /**
@@ -48,13 +49,4 @@ export function buildGates(
     return built;
   };
   return gates.filter((gate) => !isUnconditional(gate)).map(bind);
-}
-
-/**
- * Tell a literal that adds no condition.
- * @param gate - A blueprint gate
- * @returns Whether the gate is `active: true`, not negated, with no owner conditions
- */
-function isUnconditional(gate: BlueprintGate): boolean {
-  return gate.kind === CONTROL_KEY.active && gate.condition === true && gate.isNegated !== true && gate.appliesWhen === undefined;
 }
