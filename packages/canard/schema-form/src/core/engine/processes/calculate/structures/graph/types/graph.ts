@@ -107,6 +107,8 @@ export interface Graph extends GraphAdmission<Graph> {
   ) => unknown)[];
   /** Local order in which conditions and selections are decided; -1 for every other occurrence. */
   rank: number[];
+  /** The flags with an expression of each field no selection chooses for, by field; absent where the template has none. */
+  fixedFlags?: Map<number, readonly number[]>;
   /** Visible flag of each field (-1 when none). */
   flagOf: number[];
   /** Owner field of each visible flag (-1 otherwise). */

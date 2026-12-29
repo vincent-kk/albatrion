@@ -130,7 +130,7 @@ const totalWithBothWatches = {
 };
 ```
 
-A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change.
+A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change. While its field is inactive the expression does not run: `readOnly: '(../user).role === "guest"'` on a field that `active` hides no longer fails the form when `user` is missing. It runs, and an error is reported, when the field appears.
 
 An expression may change a list or an object it reads, as `(../items).sort()` does. It works on a copy of its own, so the form, other expressions and `controls.inject` handlers keep what they had. The `context` object, a `Date` and a class instance are passed as they are.
 

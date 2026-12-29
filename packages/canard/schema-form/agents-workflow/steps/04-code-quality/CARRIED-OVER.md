@@ -35,4 +35,5 @@
 - `compareStep.ts`의 `runSettled`는 첫 실패만 확인하고 돌아갑니다. 03에서 참조 구현과 함께 지우지 않으면, 같은 입력의 다른 실패와 타입 충돌도 확인하게 합니다.
 - 지워도 달라지는 시험이 없던 조건의 목록이 [판정의 검토](records/inputs/step-01-reviews/review-soundness-gate.md) 3절에 있습니다. 컴파일에 관한 것은 `bindDirectGate`의 `ancestors.push(at)`만 남아 있고, 그 함수를 고치는 [02의 설계](../02-gates-with-injection-and-recursion/DESIGN.md) 7절에서 봅니다. 여기서는 `observeFormula.ts`의 입력 재사용과 `!isRetry`, `collectInactiveChanges.ts`의 첫 루트 분기를 봅니다.
 - 되돌리기 검사의 `keepDefinitions.ts`, `captureNotes.ts`와 `stopInputs.ts`는 함수를 둘이나 셋씩 내보내고, 안의 보조 함수가 여덟 줄을 넘습니다. 하는 일마다 파일을 나눕니다.
+- `keepDefinitions.ts`는 두 입력 사이에 청사진의 표에 늘어난 노드를 모두 받아들입니다. 어느 자식 목록에도 없는 노드가 표에 더해지면 마지막 호출 뒤에만 알려 주고, 그 전에는 알리지 않습니다. 자식 목록이 닿는 노드만 받아들이게 합니다. 시험의 비교에만 쓰는 코드이므로 소비자에게 보이는 영향은 없습니다.
 - 호출 수 검사(`tools/benchmarks/call-counts/counts.mts`)는 계측한 함수가 하나도 없을 때만 실패합니다. 계측 폴더를 `calculate/structures/`로 좁히면 `leaf-write`가 1,634 대신 693을 적고도 통과하므로, 재는 구간마다 대표 함수가 세어졌는지 확인하고 따로 출력하는 첫 마운트에도 같은 검사를 둡니다.

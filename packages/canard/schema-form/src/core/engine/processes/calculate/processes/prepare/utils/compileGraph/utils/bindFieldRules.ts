@@ -85,6 +85,11 @@ export function bindFieldRules(
     if (flagRefusal) return flagRefusal;
     (cells ??= { visible: -1, readOnly: -1, disabled: -1 })[name] = flag;
   }
+  if (cells)
+    (graph.fixedFlags ??= new Map()).set(
+      id,
+      Object.values(cells).filter((flag) => flag >= 0),
+    );
   const { edge, selections, kinds, strategy, segments, isRequired, flags } =
     draft;
   return Object.freeze({
