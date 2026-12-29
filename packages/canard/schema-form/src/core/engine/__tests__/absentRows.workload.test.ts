@@ -8,10 +8,11 @@ import {
   type FieldNode,
   buildFieldNodeTree,
   mountFieldNode,
-  readFieldNodeOwnSchema,
 } from '@/schema-form/core/surface';
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { readEffectiveSchema } from '../processes/calculate/processes/reflect/utils/schema/readEffectiveSchema';
+import { readBoundEngine } from '../processes/calculate/structures/binding/utils/readBoundEngine';
 import { applyAnswerStep } from './fixtures/applyAnswerStep';
 import { divideForms } from './fixtures/divideForms';
 import {
@@ -88,10 +89,11 @@ const listLists = (
   ),
 ];
 const readPlace = (list: FieldNode, position: number): unknown => {
-  // Where a row is there, `jsonSchema` shows it, and not what the list says of a new one.
-  const { prefixItems, items, additionalItems } = readFieldNodeOwnSchema(
-    list,
-  ) as Schema;
+  // Where a row is there, the node shows it, so what the list says of a new one is read from the facts of the engine.
+  const { binding } = readBoundEngine(list as never)!;
+  const facts = binding.readings.get(binding.refs.get(list)!)!;
+  const { prefixItems, items, additionalItems } = readEffectiveSchema(facts)
+    .schema as Schema;
   const [tuple, rest] = Array.isArray(items)
     ? [items, additionalItems]
     : [(prefixItems ?? []) as unknown[], items];
