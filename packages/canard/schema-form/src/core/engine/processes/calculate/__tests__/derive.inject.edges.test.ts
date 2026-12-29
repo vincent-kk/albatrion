@@ -53,7 +53,7 @@ describe('inject edge boundaries', () => {
     expect(inject).toHaveBeenCalledTimes(3);
   });
 
-  it('CONTROLS-079 a target below a terminal is written inside its value', () => {
+  it('CONTROLS-079 a target below a text is dropped and leaves the text', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -67,15 +67,15 @@ describe('inject edge boundaries', () => {
       },
     });
     loadFieldNodeAtMount(root, { source: 'A' });
-    writeFieldNode(
-      root.__childrenByName__!['source'],
-      'B',
-      FieldNodeWriteKind.Input,
-      WriteOption.Overwrite,
-    );
-    expect(root.__childrenByName__?.source?.source).toEqual({ child: 'X' });
-    expect(root.__outputValue__).toEqual({});
-    expect(root.runtime.diagnostics.cause).not.toBe('injectTarget');
+    expect(() =>
+      writeFieldNode(
+        root.__childrenByName__!['source'],
+        'B',
+        FieldNodeWriteKind.Input,
+        WriteOption.Overwrite,
+      ),
+    ).toThrow(/target missing/);
+    expect(root.__outputValue__).toEqual({ source: 'B' });
   });
 
   it('CONTROLS-079 rejects the context token as a target', () => {

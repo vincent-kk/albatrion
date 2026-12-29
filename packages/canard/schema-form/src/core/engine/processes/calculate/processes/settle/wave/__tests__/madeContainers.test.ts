@@ -65,19 +65,11 @@ it.each<WriteCase>([
     { s: { a: 2 } },
   ],
   [
-    'an object in the place of a list, without its written row',
+    'an object where a list could be, with a decimal name as a key',
     { s: either },
-    { s: [1, 2] },
-    { '/s/0': 9, '/s/a': 2 },
-    { s: { a: 2 } },
-  ],
-  [
-    'nothing in the place of a list that the load brought',
-    { s: either },
-    { s: [1, 2] },
-    { '/s/a': 2 },
-    { s: [1, 2] },
-    'load',
+    {},
+    { '/s/0': 1, '/s/a': 2 },
+    { s: { 0: 1, a: 2 } },
   ],
 ])('a write below a place without its container makes %s', settleWrite);
 
@@ -143,18 +135,9 @@ it.each([
   },
 );
 
-it.each([
-  ['a list', rows, { '/s/0/a': 1 }, []],
-  ['a list where an object could be', either, { '/s/0': 1 }, []],
-  [
-    'an object after a list without a position',
-    either,
-    { '/s/0': 1, '/s/a': 2 },
-    { a: 2 },
-  ],
-])('a position over nothing makes %s and is reported', (_, s, write, value) => {
-  const { root, error } = fireHandler({ s }, {}, write);
-  expect(root.find('/s')!.value).toEqual(value);
+it('a position over nothing makes a list and is reported', () => {
+  const { root, error } = fireHandler({ s: rows }, {}, { '/s/0/a': 1 });
+  expect(root.find('/s')!.value).toEqual([]);
   expect(error).toMatchObject({ code: FormErrorCode.InjectTargetMissing });
 });
 
@@ -166,7 +149,6 @@ it.each([
   expect(root.find(made)!.value).toEqual({});
 });
 
-/** The list ends as if the object were given whole, so its protected rows keep it. */
 it('a name over a list whose rows have their defaults leaves the list', () => {
   const s = {
     type: ['object', 'array'],

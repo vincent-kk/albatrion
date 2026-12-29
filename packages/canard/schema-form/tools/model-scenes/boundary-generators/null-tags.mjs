@@ -3,7 +3,7 @@
  * `node tools/model-scenes/boundary-generators/null-tags.mjs`. Nothing is drawn.
  *
  * A host states the types of its tag, and a branch takes null, alone or beside a value. The branch opens for null where the host
- * takes null, and stays closed where it does not. The names list the keyword of the branches, the type of the tag, how the host
+ * takes null or states no type, and stays closed where it does not. The names list the keyword of the branches, the type of the tag, how the host
  * says that it takes null, and the tags of the branch. The model reads neither `nullable` nor `integer`, so it gets a list of types
  * and `number` for them, and the engine the authored spelling (`engineSchema`).
  */
@@ -16,6 +16,7 @@ const HOSTS = {
   'null first': (type) => [{ type: ['null', type] }],
   nullable: (type) => [{ type, nullable: true }, { type: [type, 'null'] }],
   'no null': (type) => [{ type }],
+  'no type': () => [undefined],
 };
 const TAGS = {
   'const null': () => ({ const: null }),
@@ -35,7 +36,7 @@ for (const keyword of ['oneOf', 'anyOf'])
             p: {
               type: 'object',
               controls: { discriminator: 'kind' },
-              properties: { kind },
+              properties: kind ? { kind } : {},
               [keyword]: [
                 { type: 'object', properties: { kind: take(value), x: { ...NUMBER, default: 9 } } },
                 { type: 'object', properties: { kind: { const: other }, z: { ...NUMBER, default: 6 } } },

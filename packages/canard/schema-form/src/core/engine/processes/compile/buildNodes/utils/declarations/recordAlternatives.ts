@@ -17,10 +17,11 @@ export function recordAlternatives(
 ): void {
   const pieces: Pieces = new Map();
   for (const declaration of inner) {
-    const holder = fragments[declaration.fragmentId].parentId!;
-    const siblings = pieces.get(holder);
-    if (siblings) siblings.push(declaration);
-    else pieces.set(holder, [declaration]);
+    for (const { holderId } of fragments[declaration.fragmentId].ways) {
+      const siblings = pieces.get(holderId);
+      if (siblings) siblings.push(declaration);
+      else pieces.set(holderId, [declaration]);
+    }
   }
   recordPlace(shape, pieces, undefined);
 }

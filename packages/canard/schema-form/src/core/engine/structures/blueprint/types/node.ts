@@ -58,9 +58,7 @@ type DiscriminatorCondition = {
   readonly values: readonly unknown[];
   /** The host states the property itself, so it has no empty field of that name (`PropertyDeclaration.isUnstatedTag`). */
   readonly isTagStated?: true;
-  /** An impossible tag contributes no child declaration or lifted input. */
-  readonly canLift?: false;
-  /** Host-declared tag kinds make every value of this branch unreachable. */
+  /** The types the host states for the tag take no value of this branch, so its tag declares no child and is not lifted. */
   readonly isKindUnreachable?: true;
 };
 
@@ -140,6 +138,14 @@ export interface PropertyDeclaration {
   readonly [REFERENCE_SETTING_PRIORITY]?: ReferenceSettingPriority;
 }
 
+/** One way a fragment comes to its field. */
+export interface FragmentWay {
+  /** The fragment that holds it as a piece, declares its field, or refers to it. */
+  readonly holderId: number;
+  /** The `$ref` of that fragment leads here, so both have one rank. */
+  readonly isTarget?: true;
+}
+
 /** A finite authored fragment with its declaration and overlay ownership. */
 export interface SchemaFragment {
   /** Root-local fragment identity. */
@@ -158,8 +164,8 @@ export interface SchemaFragment {
   readonly declares: readonly number[];
   /** Constraint-only declaration IDs contributed by this fragment. */
   readonly overlays: readonly number[];
-  /** The fragment this one is nested in; absent at the root. A copy that is made after publication names it as well. */
-  readonly parentId?: number;
+  /** The ways it comes to its field; none for the root. A copy that is made after publication names them as well. */
+  readonly ways: readonly FragmentWay[];
   /** Nested fragments made before publication, by ID; references never recursively copy the target graph. */
   readonly children: readonly number[];
 }

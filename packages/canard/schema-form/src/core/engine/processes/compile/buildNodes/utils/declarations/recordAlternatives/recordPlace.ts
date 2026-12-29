@@ -11,7 +11,6 @@ import type {
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
 import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
-import { refersBack } from './refersBack';
 import { statesType } from './statesType';
 
 /** An alternative while its pieces are read. */
@@ -45,8 +44,7 @@ export function recordPlace(
       // The target of a reference has the rank of its place.
       const rank = piece.order[part.order.length];
       if (ALTERNATIVE_RANKS.includes(rank) && piece.context === DECLARATION_CONTEXT_DECLARATION) {
-        if (!refersBack(piece, pieces))
-          (open[rank] ??= []).push(recordPlace(piece, pieces, 'alternative'));
+        (open[rank] ??= []).push(recordPlace(piece, pieces, 'alternative'));
       } else if (piece.gates.length > part.gates.length) {
         choices.add(rank);
         recordPlace(piece, pieces, within);

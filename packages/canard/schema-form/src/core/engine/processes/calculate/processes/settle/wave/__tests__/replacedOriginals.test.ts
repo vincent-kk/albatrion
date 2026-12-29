@@ -154,14 +154,14 @@ it.each<JointCase>([
     ],
   ],
   [
-    'keeps it below a list whose place a number has',
+    'ends it in a list that it gives to the place of a number',
     {},
     { on: 1, c: [[3]] },
-    { s: { '/c/0/0': 8 } },
+    { s: { '/c/0': [8] } },
     [
       [{ on: 0 }, { on: 0, c: [undefined] }],
       [{ s: 1 }, { on: 0, c: [undefined] }],
-      [{ on: 1 }, { on: 1, c: [[3]] }],
+      [{ on: 1 }, { on: 1, c: [[undefined]] }],
     ],
     {
       allOf: [
@@ -171,14 +171,14 @@ it.each<JointCase>([
     },
   ],
   [
-    'keeps it below a list whose place a number is about to have',
+    'ends it in a list that it gives to a place a number is about to have',
     { k: number, l: { type: 'array', ...active('/k !== 5') } },
     { on: 1, k: 0, l: [[3]] },
-    { s: { '/l/0/0': 8 } },
+    { s: { '/l/0': [8] } },
     [
       [{ on: 0, k: 5 }, { on: 0, k: 5 }],
       [{ k: 0, s: 1 }, { on: 0, k: 0, l: [undefined] }],
-      [{ on: 1 }, { on: 1, k: 0, l: [[3]] }],
+      [{ on: 1 }, { on: 1, k: 0, l: [[undefined]] }],
     ],
     {
       allOf: [

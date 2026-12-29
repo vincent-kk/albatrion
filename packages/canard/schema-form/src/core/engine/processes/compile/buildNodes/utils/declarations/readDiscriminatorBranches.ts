@@ -27,10 +27,11 @@ import type {
   BlueprintSchema,
 } from '../../../../../structures/blueprint';
 import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
+import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { collectTagSchemas } from '../references/collectTagSchemas';
+import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { hasSharedTag } from './utils/hasSharedTag';
 import { isTagOfTypes } from './utils/isTagOfTypes';
 import { readHostTypes } from './readDiscriminatorBranches/readHostTypes';
@@ -77,7 +78,7 @@ export const readDiscriminatorBranches = (
     );
   const { hostTypes, hostTagTypes } = readHostTypes(
     context,
-    collectTagSchemas(context, schema, schemaPath),
+    collectStaticSchemas(context, schema, schemaPath),
     propertyName,
   );
   if (
@@ -98,7 +99,7 @@ export const readDiscriminatorBranches = (
         appendSegment(schemaPath, keyword),
         index,
       );
-      const parts = collectTagSchemas(context, branch, branchPath);
+      const parts = collectStaticSchemas(context, branch, branchPath);
       let branchTypes: ReturnType<typeof readAllowedTypes>;
       for (const part of parts)
         branchTypes = intersectAllowedTypes(
@@ -109,8 +110,18 @@ export const readDiscriminatorBranches = (
       const tag = readBranchTag(context, parts, propertyName);
       if (tag === undefined) continue;
       const { values, tagTypes } = tag;
+      if (!values.length)
+        return throwBlueprintError(
+          FormErrorCode.DiscriminatorMismatch,
+          branchPath,
+          { propertyName, reason: 'empty' },
+          context.options,
+        );
+      // Null goes with any kind: the child takes the kind of the other branches and null.
       const mask =
-        tagTypes === undefined ? undefined : foldAllowedTypes(tagTypes);
+        tagTypes === undefined || isNullOnlyType(tagTypes)
+          ? undefined
+          : foldAllowedTypes(tagTypes);
       if (
         hostTagTypes === undefined &&
         mask !== undefined &&
@@ -123,7 +134,7 @@ export const readDiscriminatorBranches = (
           { propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
           context.options,
         );
-      if (keyword === SCHEMA_KEYWORD_ONE_OF && hasSharedTag(previousValues, values)) {
+      if (hasSharedTag(previousValues, values)) {
         return throwBlueprintError(
           FormErrorCode.DiscriminatorMismatch,
           branchPath,
@@ -139,13 +150,11 @@ export const readDiscriminatorBranches = (
           propertyName,
           values: Object.freeze([...values]),
           ...(isTagStated && { isTagStated }),
-          ...(!values.length
-            ? { canLift: false }
-            : hostTagTypes !== undefined &&
-                (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
-                  !values.some((value) => isTagOfTypes(value, hostTagTypes)))
-              ? { canLift: false, isKindUnreachable: true }
-              : {}),
+          ...(hostTagTypes !== undefined &&
+            (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
+              !values.some((value) => isTagOfTypes(value, hostTagTypes))) && {
+              isKindUnreachable: true,
+            }),
         }),
       );
     }

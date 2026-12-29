@@ -46,7 +46,7 @@ describe('object inference around a discriminator', () => {
     const ref = createRef<FormHandle>();
     const records: Parameters<NonNullable<FormProps['onError']>>[0][] = [];
     const runtime: JSONSchema = JSON.parse(
-      '{"controls":{"discriminator":"kind"},"oneOf":[{"type":"object","properties":{"kind":{"type":"string","const":"a"},"first":{"type":"string","default":"first"}}}]}',
+      '{"controls":{"discriminator":"kind"},"oneOf":[{"properties":{"kind":{"type":"string","const":"a"},"first":{"type":"string","default":"first"}}}]}',
     );
     const view = render(
       <Form

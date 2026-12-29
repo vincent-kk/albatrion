@@ -3,6 +3,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 import { append } from './append';
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { canonicalValue } from './canonicalValue';
+import { everyKind } from './everyKind';
 import { orderReferenceSettings } from './compileSchema/collectSchemaDeclarations';
 import { applyReferenceMetadata, conjoinSelectedConstraints } from './conjoinSelectedConstraints';
 import { hasUnionLayoutChildren } from './hasUnionLayoutChildren';
@@ -15,6 +16,7 @@ import { readInput } from './readInput';
 import { readNodeType } from './readNodeType';
 import { readStaticAddressKinds } from './readStaticAddressKinds';
 import { selectedContainer } from './selectedContainer';
+import { statesAlternatives } from './statesAlternatives';
 import type { OpeningSource } from './settleInput/openingSource';
 import { readSuppliedSource } from './settleInput/solveOccurrenceLayout/readSuppliedSource';
 import type {
@@ -165,8 +167,13 @@ export function project(
         shapeCounts.set(instance, (shapeCounts.get(instance) ?? 0) + 1);
       if (facets.referencePriority) (referenceTargets ??= new Set()).add(instance);
     }
+  /** Fields to which a declared type applies, also of a declaration that gives no setting. */
+  const restricted = new Set<number>();
+  /** The types that always apply to a field. */
+  const fixedTypes = new Map<number, Kind[]>();
   for (const field of fields) {
     const { base: authoredBase, baseOrder, schemaPath } = field.template;
+    if (field.template.fixedTypes) fixedTypes.set(field.slot.id, field.template.fixedTypes);
     const hasBaseFacets = suppliesFacets(
       authoredBase.scope,
       shapeCounts.get(field.slot.id) ?? 0,
@@ -179,6 +186,7 @@ export function project(
         hasBaseFacets && { schema: field.template.schema }),
       ...base,
     });
+    if (authoredBase.types && hasOwnProperty(field.template.schema, 'type')) restricted.add(field.slot.id);
     if (hasBaseFacets && referenceTargets?.has(field.slot.id)) settingContributions.set(field.slot.id, [[baseOrder ?? -1, authoredBase]]);
     if (base.strategyStatement === 'terminal')
       terminalStatements.add(field.slot.id);
@@ -209,6 +217,7 @@ export function project(
     } of contributions) {
       if (isLive !== undefined) lives.set(instance, isLive);
       if (admission) admissions.set(instance, admission);
+      if (facets.types && hasOwnProperty(facets.schema ?? {}, 'type')) restricted.add(instance);
       if (!suppliesFacets(facets.scope, shapeCounts.get(instance) ?? 0))
         continue;
       const target = selected.get(instance);
@@ -327,11 +336,18 @@ export function project(
     const target = selected.get(instance);
     if (!target) continue;
     contributions.sort((left, right) => left.order - right.order);
-    const [first, ...later] = contributions;
-    layouts.set(instance, first);
+    const declared = contributions.filter(({ hasDeclaredType }) => hasDeclaredType);
+    // Kinds that literals or a structure imply give the field its node and narrow nothing. Only a type that always applies and
+    // has none of them gives another node.
+    const [implied] = contributions;
+    const [first = implied, ...later] = declared;
+    const fixed = fixedTypes.get(instance);
+    const isExcluded =
+      fixed !== undefined &&
+      !intersectTypes(implied.types, fixed).some((type) => type !== 'null');
+    layouts.set(instance, isExcluded ? first : implied);
     target.types = first.types;
-    for (const { types, schemaPath, hasDeclaredType } of later) {
-      if (!hasDeclaredType) continue;
+    for (const { types, schemaPath } of later) {
       target.types = intersectTypes(target.types, types);
       if (target.types.length === 0) {
         typeConflicts.set(instance, schemaPath);
@@ -414,6 +430,11 @@ export function project(
           layout?.types ?? types,
           layout?.schemaPath,
         ));
+    // A field without children shows any value as it came until a declared type applies. Unconditional alternatives are declared types.
+    const accepts =
+      restricted.has(id) || canBranch || hasTypeConflict || statesAlternatives(field.template)
+        ? types
+        : everyKind;
     const isLive = admitted && (lives.get(id) ?? false);
     const keptStrategy =
       field.slot.lastStrategy ??
@@ -480,7 +501,7 @@ export function project(
       (hasObject ||
         types.every((type) => type === 'object' || type === 'null'));
     const acceptsArray = types.includes('array') && hasArray;
-    const accepted = readInput(input, types);
+    const accepted = readInput(input, accepts);
     let value = accepted;
     const object = isRecord(value) ? value : undefined;
     const array = Array.isArray(value) ? value : undefined;
@@ -515,6 +536,7 @@ export function project(
         ? { strategy: isTerminal ? 'terminal' : 'branch' }
         : keptStrategy && { keptStrategy }),
       types,
+      accepts,
       ...(hasTypeConflict
         ? { hasTypeConflict, typeConflictSchemaPath: typeConflicts.get(id) }
         : {}),
@@ -635,7 +657,7 @@ export function project(
       const source = isClosing ? canonicalValue(payload) : input;
       projection.terminalSources.set(id, source);
       reading.keptSource = source;
-      value = output = readInput(source, types);
+      value = output = readInput(source, accepts);
       payload = value;
     }
     if (opening && !isLive)
@@ -650,8 +672,8 @@ export function project(
       !field.template.virtualMembers &&
       isMisfitSource(
         misfitSource,
-        misfitSource === input ? accepted : readInput(misfitSource, types),
-        types,
+        misfitSource === input ? accepted : readInput(misfitSource, accepts),
+        accepts,
         field.itemIndex !== undefined,
       )
     )

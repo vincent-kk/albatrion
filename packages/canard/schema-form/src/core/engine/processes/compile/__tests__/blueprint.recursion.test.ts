@@ -62,14 +62,14 @@ describe('blueprint finite reference and shape graph', () => {
     expect(result.nodes).toHaveLength(1);
     expect(result.root.childEntries).toHaveLength(0);
   });
-  it('cuts fragment reference cycles without treating them as shape', () => {
-    const result = blueprint({
-      type: 'object',
-      allOf: [{ $ref: '#' }],
-      properties: { name: { type: 'string' } },
-    });
-    expect(result.nodes).toHaveLength(2);
-    expect(result.fragments.length).toBeLessThan(5);
+  it('refuses a resource that is a fragment of itself', () => {
+    expect(() =>
+      blueprint({
+        type: 'object',
+        allOf: [{ $ref: '#' }],
+        properties: { name: { type: 'string' } },
+      }),
+    ).toThrow('CIRCULAR_FRAGMENT at #/allOf/0; # > # are fragments');
   });
 
   it('preserves conditional fields rule application separately from its active condition', () => {

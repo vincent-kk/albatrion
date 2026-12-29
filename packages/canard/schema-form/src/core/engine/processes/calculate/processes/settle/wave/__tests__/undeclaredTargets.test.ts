@@ -142,7 +142,6 @@ describe('a handler that writes where no declaration gives a field', () => {
 });
 
 describe('a decimal name', () => {
-  // The model tool cannot spell such a key, so these follow the decision that the value standing there tells.
   it.each<WriteCase>([
     [
       'is a key where an object stands',
@@ -177,6 +176,20 @@ describe('a decimal name', () => {
       {},
       { '/box/1': 5 },
       { box: { 1: 5 } },
+    ],
+    ['is a key where nothing stands', {}, {}, { '/x/0': 5 }, { x: { 0: 5 } }],
+    [
+      'is a key where a field that also takes a list has no value',
+      {
+        u: {
+          type: ['object', 'array', 'null'],
+          properties: { a: number },
+          items: number,
+        },
+      },
+      { u: null },
+      { '/u/0': 5 },
+      { u: { 0: 5 } },
     ],
     [
       'is a position where a list stands',

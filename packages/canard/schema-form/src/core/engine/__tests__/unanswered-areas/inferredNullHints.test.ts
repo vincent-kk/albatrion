@@ -26,7 +26,7 @@ it.each([
   expect(hints[1]).toBe(hints[0]);
 });
 
-it.each([false, true])('excludes null on the first row of a literal conflict (overlay %s)', (overlay) => {
+it.each([false, true])('takes the node and the null of a field from the stated type beside a literal of another kind (overlay %s)', (overlay) => {
   const result = playForm({
     name: 'literal conflict',
     schema: {
@@ -43,7 +43,8 @@ it.each([false, true])('excludes null on the first row of a literal conflict (ov
     const x = root.find('/x')!;
     expect(x.isNullable).toBe(false);
     expect(x.jsonSchema).not.toHaveProperty('nullable');
-    expect(x.jsonSchema).toHaveProperty('type', 'string');
+    expect(x.type).toBe('number');
+    expect(x.jsonSchema).toHaveProperty('type', 'number');
     expect(x.value).toBeUndefined();
   });
   if (typeof result === 'string') throw new Error(result);

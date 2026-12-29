@@ -1,3 +1,4 @@
+import type { RuleMemory } from './ruleMemory';
 import type { SelectedFacts } from '../../graph/types/selection';
 import type { ParkedValue } from './parkedValue';
 import type { WorkHeap, WorkList, WorkMap } from './workList';
@@ -20,8 +21,6 @@ export interface SettlementWork {
   readonly ruleQueue: WorkList;
   /** Fields whose handler may observe another value at the next wave. */
   readonly handlerQueue: WorkList;
-  /** Formulas to run in this operation even if they observe what they did, because they threw. */
-  readonly retries: Set<number>;
   /**
    * How far the conditions of the open layout step could read below each container the step asked about, as the first
    * position out of reach (`readReach`). A list admits the rows before it. A named field has the position -1, so an object
@@ -71,8 +70,11 @@ export interface SettlementWork {
   readonly selected: WorkMap<SelectedFacts>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
   readonly entering: WorkList;
-  /** Address slots of a row that moved into another template: its fields continue there. */
-  readonly carried: Set<number>;
+  /**
+   * The fields of a row that moved into another template, by their occurrence in the new row, with what their rules observed.
+   * Those that the first layout step shows continue there; the others leave the list with that step.
+   */
+  readonly carried: Map<number, RuleMemory>;
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parked: Map<number, ParkedValue>;
   /**

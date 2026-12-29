@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { FormErrorCode } from '@/schema-form/errors';
 
+import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
 import { fireHandler } from './fixtures/fireHandler';
 import { type WriteCase, settleWrite } from './fixtures/settleWrite';
 
@@ -9,27 +11,8 @@ const number = { type: 'number' };
 
 /** Every output is the answer of the Lean model. */
 describe('a handler that writes inside the value of a field', () => {
-  describe('a path below a field that holds no fields', () => {
+  describe('a path inside a list that holds no fields', () => {
     it.each<WriteCase>([
-      [
-        'gives a number an object, which it does not read',
-        { a: number },
-        { a: 1 },
-        { '/a/t': 5 },
-        {},
-      ],
-      [
-        'gives a list an object, which it does not read',
-        {
-          rows: {
-            type: 'array',
-            items: { type: 'object', properties: { a: number } },
-          },
-        },
-        { rows: [{ a: 1 }] },
-        { '/rows/t': 5 },
-        {},
-      ],
       [
         'changes a row of a list without items',
         { rows: { type: 'array' } },
@@ -51,6 +34,16 @@ describe('a handler that writes inside the value of a field', () => {
         { '/rows/1/t': 5 },
         { rows: [1, { t: 5 }] },
       ],
+    ])('%s', settleWrite);
+  });
+
+  describe('a value that a field without a type shows whole', () => {
+    const x = { enum: [1, 2] };
+    it.each<WriteCase>([
+      ['adds a key', { x }, { x: { u: 1 } }, { '/x/t': 5 }, { x: { u: 1, t: 5 } }],
+      ['goes on inside a key', { x }, { x: { u: { v: 1 } } }, { '/x/u/t': 5 }, { x: { u: { v: 1, t: 5 } } }],
+      ['changes a position', { x }, { x: [1, 2] }, { '/x/1': 5 }, { x: [1, 5] }],
+      ['makes an object where a text stands', { x }, { x: 'a' }, { '/x/t': 5 }, { x: { t: 5 } }],
     ])('%s', settleWrite);
   });
 
@@ -166,32 +159,32 @@ describe('a handler that writes inside the value of a field', () => {
   });
 
   describe('a field that takes an object and a list', () => {
+    const u = {
+      type: ['object', 'array'],
+      properties: { a: number },
+      items: number,
+    };
     it.each<WriteCase>([
       [
-        'turns to the kind that declares the name',
-        {
-          u: {
-            type: ['object', 'array'],
-            properties: { a: number },
-            items: number,
-          },
-        },
-        { u: [1, 2] },
-        { '/u/a': 5 },
-        { u: { a: 5 } },
+        'takes a position of a list an earlier entry gave',
+        { u },
+        { u: { a: 1 } },
+        { '/u': [7, 8], '/u/0': 5 },
+        { u: [5, 8] },
       ],
       [
-        'turns to an object for a name neither declares',
-        {
-          u: {
-            type: ['object', 'array'],
-            properties: { a: number },
-            items: number,
-          },
-        },
-        { u: [1, 2] },
-        { '/u/t': 5 },
-        { u: { t: 5 } },
+        'takes the same name as a key of an object an earlier entry gave',
+        { u },
+        { u: [7, 8] },
+        { '/u': { a: 3 }, '/u/0': 5 },
+        { u: { 0: 5, a: 3 } },
+      ],
+      [
+        'takes it as a key after it was cleared',
+        { u },
+        { u: [7, 8] },
+        { '/u': undefined, '/u/0': 5 },
+        { u: { 0: 5 } },
       ],
     ])('%s', settleWrite);
   });
@@ -216,17 +209,35 @@ it('reports a path below a virtual group, which holds no value, and writes the g
   expect(output).toEqual({ box: { from: 3, to: 4 } });
 });
 
-/** The field shows no such value, but it stands: the other rows and names of it stay. */
+/** The types of the field, and not the value it cannot read, say what a name is. */
 it.each([
-  ['an object in a number', number, { u: 1 }, '/x/t', { u: 1, t: 5 }],
+  ['keeps an object in a number', number, { u: 1 }, '/x/t', { u: 1 }],
   [
-    'a list in an object',
+    'gives an object in the place of a list it does not take',
     { type: 'object', properties: { a: number } },
     [1, 2],
     '/x/0',
-    [5, 2],
+    { 0: 5 },
   ],
-])('changes %s and keeps the rest of it', (_, x, held, address, source) => {
+])('%s', (_, x, held, address, source) => {
   const { root } = fireHandler({ x }, { x: held }, { [address]: 5 });
   expect(root.find('/x')!.source).toEqual(source);
+});
+
+/** An input that brings an object protects the names it brought, and not the others. */
+it.each([
+  ['adds a key', '/x/t', { u: 1, t: 5 }],
+  ['keeps the key it brought', '/x/u', { u: 1 }],
+])('%s to an object that a field without a type gets with the load', (_, address, output) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        go: { ...number, controls: { inject: () => ({ [address]: 5 }) } },
+        x: { enum: [1, 2] },
+      },
+    } as AuthoredSchema,
+    defaultValue: { go: 1, x: { u: 1 } } as never,
+  });
+  expect(root.find('/x')!.value).toEqual(output);
 });

@@ -7,7 +7,7 @@ import { findLiveTwin } from '../selections/findLiveTwin';
 import { excludesContainer } from './excludesContainer';
 import { isExtraKey } from './isExtraKey';
 import { isHiddenField } from './isHiddenField';
-import { readMember } from './readUnownedValue/readMember';
+import { readMember } from '../values/readMember';
 import { readStep } from './readUnownedValue/readStep';
 
 /**

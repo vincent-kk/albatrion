@@ -7,7 +7,7 @@ import type { AnalysisContext } from '../../../../types/analysis';
 import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
-import { collectTagSchemas } from '../../references/collectTagSchemas';
+import { collectStaticSchemas } from '../../references/collectStaticSchemas';
 
 /**
  * Read which kinds a discriminated object and its tag property admit, over the parts that always apply.
@@ -18,7 +18,7 @@ import { collectTagSchemas } from '../../references/collectTagSchemas';
  */
 export const readHostTypes = (
   context: AnalysisContext,
-  hostParts: ReturnType<typeof collectTagSchemas>,
+  hostParts: ReturnType<typeof collectStaticSchemas>,
   propertyName: string,
 ): {
   hostTypes: ReturnType<typeof readAllowedTypes>;
@@ -37,7 +37,7 @@ export const readHostTypes = (
       appendSegment(part.schemaPath, SCHEMA_KEYWORD_PROPERTIES),
       propertyName,
     );
-    for (const tag of collectTagSchemas(context, property, propertyPath))
+    for (const tag of collectStaticSchemas(context, property, propertyPath))
       hostTagTypes = intersectAllowedTypes(
         hostTagTypes,
         readAllowedTypes(tag.schema, tag.schemaPath, context.options),

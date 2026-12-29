@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { FormErrorCode } from '../../../../../errors';
+import type { BlueprintSchema } from '../../../structures/blueprint';
 import { blueprint } from '../compile';
 
 // filid:contract type-inference-round19
@@ -41,20 +42,15 @@ describe('round 19 untyped host inference', () => {
     expect(result.root.item?.kind).toBe('string');
   });
 
-  it('does not use an active-gated branch to infer the host', () => {
-    expect(() =>
-      blueprint({
-        oneOf: [{ type: 'object', controls: { active: './enabled' } }],
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+  it('takes the kind of the host from a branch with a condition when nothing else gives one', () => {
+    const { root } = blueprint({
+      oneOf: [{ type: 'object', controls: { active: './enabled' } }],
+    });
+    expect(root.schemaType).toBe('object');
   });
 
-  it('does not use a branch converted into a discriminator gate', () => {
-    expect(() =>
+  it('takes the kind of the host from the branches a tag chooses when nothing else gives one', () => {
+    expect(
       blueprint({
         controls: { discriminator: 'kind' },
         oneOf: [
@@ -67,12 +63,8 @@ describe('round 19 untyped host inference', () => {
             properties: { kind: { type: 'string', const: 'dog' } },
           },
         ],
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+      }).root.schemaType,
+    ).toBe('object');
   });
 
   it('rejects an object and array union even without a primitive branch', () => {
@@ -99,27 +91,18 @@ describe('round 19 untyped host inference', () => {
     );
   });
 
-  it('cuts a recursive reference contribution while retaining a later branch', () => {
-    expect(
-      blueprint({ anyOf: [{ $ref: '#' }, { type: 'object' }] }).root,
-    ).toMatchObject({ kind: 'object', schemaType: 'object' });
-  });
-
-  it('cuts a branch whose typed reference target re-enters itself', () => {
-    expect(
-      blueprint({
+  it('refuses a branch that is the schema itself before its types are inferred, whatever stands beside it', () => {
+    for (const schema of [
+      { anyOf: [{ $ref: '#' }, { type: 'object' }] },
+      {
         $defs: { loop: { type: 'array', $ref: '#/$defs/loop' } },
         anyOf: [{ $ref: '#/$defs/loop' }, { type: 'object' }],
-      }).root,
-    ).toMatchObject({ kind: 'object', schemaType: 'object' });
-  });
-
-  it('reports an empty union after cutting its only recursive branch', () => {
-    expect(() => blueprint({ anyOf: [{ $ref: '#' }] })).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+      },
+      { anyOf: [{ $ref: '#' }] },
+    ])
+      expect(() => blueprint(schema as BlueprintSchema)).toThrow(
+        expect.objectContaining({ code: FormErrorCode.CircularFragment }),
+      );
   });
 
   it.each([

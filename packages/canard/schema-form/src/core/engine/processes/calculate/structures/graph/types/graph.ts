@@ -1,11 +1,10 @@
-import type { ExpressionInput } from '../../contract/types/graphInput';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';
 import type { Writer } from '../../state/types/writer';
 import type { GraphAdmission } from './graphAdmission';
 import type { PositionAddress } from './positionAddress';
-import type { BoundGate, SelectionPlan } from './selection';
+import type { BoundFormula, BoundGate, SelectionPlan } from './selection';
 
 /** Static graph of one authored schema: one occurrence per field, flag, gate and read context key (root = 0). */
 export interface Graph extends GraphAdmission<Graph> {
@@ -84,8 +83,8 @@ export interface Graph extends GraphAdmission<Graph> {
   defaults: unknown[];
   /** Derivation of each derived occurrence, from the values of its `reads` in their order to its result (null when not derived). */
   formula: (((facts: readonly unknown[]) => unknown) | null)[];
-  /** The authored expression behind each formula of a field, one object for every template that declares it. It leads the facts the formula reads. */
-  formulaSites: (ExpressionInput | undefined)[];
+  /** The formula of each field whose declarations apply in one order, and the paths it watches. */
+  formulaSites: (BoundFormula | undefined)[];
   /** Local indices each occurrence reads; an index at or above `count` stands for an external. */
   reads: number[][];
   /** Occurrences that read each occurrence. */

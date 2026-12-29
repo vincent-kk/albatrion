@@ -49,12 +49,6 @@ export interface Blueprint {
   readonly expressions: readonly BlueprintExpression[];
 }
 
-/** Static watch bounds for one blueprint. */
-export interface BlueprintFeatureNodeIndex {
-  /** Templates whose node or referring-edge declarations can supply watch hints. */
-  readonly watchNodes: ReadonlySet<number>;
-}
-
 /** Primitive literal whose strict comparison can be indexed without execution. */
 export type EqualityLiteral = Nullable<string | number | boolean>;
 

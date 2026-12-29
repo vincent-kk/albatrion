@@ -44,7 +44,7 @@ it('resolves repeated field paths once, keeps issue order and clears retired rec
   const walked = parse.mock.calls.map(([path]) => path);
   parse.mockRestore();
 
-  expect(walked).toEqual(['/a', '/b', '/missing', '', '/missing', '']);
+  expect(walked).toEqual(['/a', '/b', '/missing', '']);
   expect(root.errors).toBe(errors);
   expect(root.unboundErrors).toEqual([errors[3]]);
   expect(a.errors).toEqual([errors[0], errors[2]]);

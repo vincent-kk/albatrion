@@ -67,7 +67,7 @@ export const FieldInputStringEnum = ({
       for (let index = 0, count = enumOptions.length; index < count; index++) {
         const option = enumOptions[index];
 
-        if (option.value === EMPTY_STRING + defaultValue) {
+        if (option.rawValue === defaultValue) {
           hasMatchingOption = true;
           break;
         }
