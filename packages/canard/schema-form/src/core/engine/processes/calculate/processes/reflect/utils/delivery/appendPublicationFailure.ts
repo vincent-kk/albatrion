@@ -14,6 +14,7 @@ import type {
  * @param failure - Error created at its occurrence site
  * @param cause - Diagnostic category, used only for the first failure
  * @param identity - Occurrence key; target-addressed errors must include their source
+ * @param isThrown - Whether the caller of the operation receives it; one that is not thrown is only reported
  * @returns Nothing; only recomputation of the same occurrence identity is deduplicated
  */
 export const appendPublicationFailure = <Self extends FieldNodeRecord<Self>>(
@@ -26,6 +27,7 @@ export const appendPublicationFailure = <Self extends FieldNodeRecord<Self>>(
     String(failure.details.schemaPath),
     failure.message,
   ].join('\u0000'),
+  isThrown = true,
 ): void => {
   const keys = (context.failureKeys ??= new Set());
   if (keys.has(identity)) return;
@@ -35,7 +37,7 @@ export const appendPublicationFailure = <Self extends FieldNodeRecord<Self>>(
   context.cause ??= cause;
   const runtime = context.root.runtime;
   if (!runtime.entryDepth) return;
-  runtime.chainErrors?.push(failure);
+  if (isThrown) runtime.chainErrors?.push(failure);
   if (runtime.errorReporter?.hasConsumer())
     runtime.chainOccurrences?.push({ kind: CHAIN_OCCURRENCE_ERROR, error: failure });
 };
