@@ -324,6 +324,7 @@ it('a handler that writes past a list at the mount is reported once, and the for
           type: 'number',
           controls: { inject: () => ({ '/t/0': 9, '/k': 6 }) },
         },
+        t: { type: 'array', items: { type: 'number' } },
       },
     },
     { defaultValue: { go: 1 } },
@@ -333,5 +334,6 @@ it('a handler that writes past a list at the mount is reported once, and the for
   expect(form.errorRecords().filter(isMissing)).toHaveLength(1);
   expect(form.sinkErrors().filter(isMissing)).toHaveLength(1);
   expect(form.field('/go')).not.toBeNull();
-  expect(form.handle.getValue()).toEqual({ go: 1, t: [], k: 6 });
+  // The Lean model's answer: the list stays empty, and the output leaves an empty one out.
+  expect(form.handle.getValue()).toEqual({ go: 1, k: 6 });
 });
