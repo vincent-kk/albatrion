@@ -35,7 +35,7 @@ function writeOut(all: ReadonlyMap<string, Written>, start: string): Copy[] {
         ...priority,
         depths: [...priority.depths.slice(0, -1), priority.depths.at(-1)! + 1],
       });
-    for (const piece of pieces.toSorted((one, other) => compare(one.place, other.place)))
+    for (const piece of pieces.slice().sort((one, other) => compare(one.place, other.place)))
       visit(piece.name, `${way}/${piece.place.join()}`, [...order, ...piece.place], priority && {
         ...priority,
         rank: [...priority.rank, ...piece.place],
@@ -54,7 +54,7 @@ function orderSettings(authored: readonly Copy[]): Copy[] {
     if (priority) groups.set(priority.holder, [...(groups.get(priority.holder) ?? []), at]);
   });
   for (const places of groups.values()) {
-    const sorted = places.toSorted((one, other) => {
+    const sorted = places.slice().sort((one, other) => {
       const [left, right] = [authored[one].priority!, authored[other].priority!];
       return compare(left.rank, right.rank) || compare(right.depths, left.depths);
     });
