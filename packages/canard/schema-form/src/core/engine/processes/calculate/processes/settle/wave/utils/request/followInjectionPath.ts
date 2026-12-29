@@ -6,8 +6,8 @@ import {
 import type { ReactionPath } from '../../../../../structures/state/types/reactionPath';
 import type { State } from '../../../../../structures/state/types/state';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
-import { readInjectionStep } from './followInjectionPath/readInjectionStep';
-import type { InputField } from './readInjectionInput/readInjectionInputKeys';
+import type { InputField } from '../../types/inputField';
+import { readInjectionStep } from '../address/readInjectionStep';
 
 /** A validated address: the part that fields take, and the names below its last field, which lie in that field's value. */
 export type InjectionTarget = {

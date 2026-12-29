@@ -3,7 +3,7 @@ import { DESCRIPTOR_VALUE_KEY } from '@/schema-form/core/engine/processes/calcul
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import { isContainer } from '../../../../../structures/state/utils/values/isContainer';
 import { readInjectionInputKeys } from './readInjectionInput/readInjectionInputKeys';
-import type { InputField } from './readInjectionInput/readInjectionInputKeys';
+import type { InputField } from '../../types/inputField';
 
 /** A container awaiting its next own key in the depth-first copy. */
 interface InputFrame {

@@ -1,8 +1,5 @@
-import type { Graph } from '../../../../../../structures/graph/types/graph';
 import { readInputObjectKeys } from '../../../../../../structures/state/utils/values/readInputObjectKeys';
-
-/** A field's declaration, independent of whether an occurrence already exists. */
-export type InputField = readonly [graph: Graph, local: number];
+import type { InputField } from '../../../types/inputField';
 
 /**
  * Enumerate one container's recognized own keys and their field declarations. The first declaration of a name is enough:

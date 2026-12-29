@@ -11,7 +11,7 @@ import { holdRow } from './holdRow';
 import { placePortion } from './placePortion';
 import { storeHidden } from './storeHidden';
 import { readPortion } from './shiftTemplates/readPortion';
-import { takeRow } from './shiftTemplates/takePortion';
+import { takeRow } from './shiftTemplates/takeRow';
 
 /**
  * After a list edit at `from`, give each position i >= from whose instance was made from another template than

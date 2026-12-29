@@ -19,7 +19,7 @@ import { buildGates } from './buildGates';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
-export interface ContributionBinding {
+interface ContributionBinding {
   /** The template of the carrying edge; its behavior rows answer for the declaration's kinds. */
   readonly node: BlueprintNode;
   /** Where the contribution's rules evaluate. */

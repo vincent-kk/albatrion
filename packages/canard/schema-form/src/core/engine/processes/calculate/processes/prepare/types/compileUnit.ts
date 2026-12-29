@@ -31,7 +31,7 @@ export interface Admission {
 }
 
 /** The ways a condition is needed: each time a declaration needs it below other conditions. */
-export interface GateWays {
+interface GateWays {
   /** The condition as the first declaration states it. */
   readonly input: GateInput;
   /** The field it reads. */

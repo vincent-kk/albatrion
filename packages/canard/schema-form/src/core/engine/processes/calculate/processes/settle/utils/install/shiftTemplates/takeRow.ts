@@ -13,12 +13,19 @@ import { findSourceLayout } from '../../../../../structures/state/utils/selectio
 import { readOwnKeys } from '../readOwnKeys';
 
 /**
- * Take what a row holds by address, hidden fields and values without a field included.
+ * Take what the place of a row holds: the value of the array and the original of the field apart.
  * @param state - The state; the records of the objects' own keys join `ownRecords`.
- * @param item - The row, or an address in it.
- * @returns The portion.
+ * @param row - The row.
+ * @returns Both; either can be empty.
  */
-export function takePortion(state: State, item: number): Portion {
+export function takeRow(state: State, row: number): PortionRow {
+  return {
+    own: state.ownRows[state.slot[row]],
+    field: takePortion(state, row),
+  };
+}
+/** Take what the row, or an address in it, holds by address, hidden fields and values without a field included. */
+function takePortion(state: State, item: number): Portion {
   const slot = state.slot[item];
   const id = findSourceLayout(state, item);
   const source = state.stored[slot];
@@ -42,17 +49,4 @@ export function takePortion(state: State, item: number): Portion {
   const record = own && readOwnKeys(state, id, own);
   if (record) state.ownRecords.add(record);
   return { kind: 'object', own: record, fields };
-}
-
-/**
- * Take what the place of a row holds: the value of the array and the original of the field apart.
- * @param state - The state, as `takePortion` leaves it.
- * @param row - The row.
- * @returns Both; either can be empty.
- */
-export function takeRow(state: State, row: number): PortionRow {
-  return {
-    own: state.ownRows[state.slot[row]],
-    field: takePortion(state, row),
-  };
 }

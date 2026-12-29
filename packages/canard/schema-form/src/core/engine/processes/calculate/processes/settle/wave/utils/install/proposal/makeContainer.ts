@@ -6,7 +6,7 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import type { ProposalNode } from '../../../types/proposal';
-import { readInjectionStep } from '../../request/followInjectionPath/readInjectionStep';
+import { readInjectionStep } from '../../address/readInjectionStep';
 
 /**
  * Let a node hold the container a write needs on its way where none can take the name. A decimal name asks for a list,
