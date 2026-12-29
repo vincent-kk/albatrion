@@ -22,10 +22,18 @@ export function bindStandings(
   const isReferred = contributions.some(({ input }) => input.referencePriority);
   if (!unit.rootStandings || contributions.length < 2) return undefined;
   if (!isReferred && !unit.orderQuestions?.length) return undefined;
-  const standings = contributions.map(({ edge, input }, position) => ({
-    ...findStanding(unit, { parent, edge }, input),
-    position,
-  }));
+  const standings = contributions.map(({ edge, input }, position) => {
+    const referred =
+      parent < 0 && input.isBareReference
+        ? unit.referredRoots?.get(input.schemaPath)
+        : undefined;
+    return {
+      ...(referred === undefined
+        ? findStanding(unit, { parent, edge }, input)
+        : { root: referred, rank: [], depths: [] }),
+      position,
+    };
+  });
   const roots = standings.map(({ root }) => root);
   const { pairs } = bindPlaceOrder(unit, roots);
   const isMixed = isReferred && roots.some((root) => root !== roots[0]);

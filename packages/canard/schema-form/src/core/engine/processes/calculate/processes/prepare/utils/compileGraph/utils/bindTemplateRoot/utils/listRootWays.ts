@@ -20,9 +20,10 @@ export function listRootWays(
   { id, position, candidates }: TemplateRequest,
 ): readonly (readonly [address: string, way: RootWay])[] {
   const runs = candidates.flatMap((edge, candidate) =>
-    splitRuns(edge).map((run) => ({
+    splitRuns(edge).map((run, at, all) => ({
       candidate,
       run,
+      target: all.at(at + 1)?.[0],
     })),
   );
   if (candidates.length > 1)
@@ -30,7 +31,7 @@ export function listRootWays(
       unit.compareContributions(left.run[0], right.run[0]),
     );
   const parent = position === undefined ? unit.graph.parent[id] : id;
-  return runs.map(({ candidate, run }, index) => {
+  return runs.map(({ candidate, run, target }, index) => {
     const [head] = run;
     const conditions = head.gates.filter(isOutside);
     const place = { parent, edge: candidates[candidate], position };
@@ -43,7 +44,10 @@ export function listRootWays(
         conditionNames: conditions.map(nameCondition),
         standing: { ...findStanding(unit, place, head), position: index },
         layoutPlace: candidates[candidate].readLayoutPlace(head),
-        ...(head.isBareReference && { isBare: true }),
+        ...(head.isBareReference && {
+          isBare: true,
+          ...(target && { target: readRootAddress(candidate, target) }),
+        }),
       },
     ];
   });

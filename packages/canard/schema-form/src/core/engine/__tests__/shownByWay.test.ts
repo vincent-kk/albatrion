@@ -46,4 +46,21 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(show({ type: 'array', items: use }, [{}] as never)[1]).toBe('/p/0 [["properties",["q"]]]');
     expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["q"]]]');
   });
+
+  it('is the `$ref` to the definition whose settings a row shows, where another piece brings that one again', () => {
+    const rows = (name: string) => ({ properties: { next: { type: 'array', items: { $ref: `#/$defs/${name}` } } } });
+    const nullable = (title: string, more: object) => ({ type: ['object', 'null'], title, ...more });
+    const root = openForm(
+      {
+        type: 'object',
+        properties: { a: { type: 'number' }, p: { $ref: '#/$defs/A', title: 'use' } },
+        $defs: {
+          A: nullable('A', { ...rows('A'), allOf: [rows('B'), { controls: { active: '/a === 1' }, ...rows('B') }] }),
+          B: nullable('B', { properties: { h: { type: 'number' } } }),
+        },
+      },
+      { a: 0, p: { next: [{}] } },
+    );
+    expect(root.find('/p/next/0')!.jsonSchema).toMatchObject({ $ref: '#/$defs/B', title: 'B' });
+  });
 });
