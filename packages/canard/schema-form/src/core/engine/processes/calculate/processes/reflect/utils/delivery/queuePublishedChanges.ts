@@ -30,6 +30,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
   const previousTransitions = runtime.revisionTransitions;
   try {
     const watchIndex = runtime.deliveryWatchIndex;
+    const { hasWatch } = runtime.blueprint.capabilities;
     const candidates = collectPublicationCandidates(
       context,
       emittingInputs?.keys(),
@@ -90,7 +91,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         watchIndex?.remove(node);
         continue;
       }
-      queueNodeChanges(node, context, emittingInputs?.get(node));
+      queueNodeChanges(node, context, hasWatch, emittingInputs?.get(node));
     }
     globalState.finish();
     if (runtime.heldInputEmissions?.size === 0)
