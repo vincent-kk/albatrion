@@ -25,6 +25,7 @@ import type {
   AnalysisContext,
   MutableNode,
   SchemaInput,
+  ConstructionPath,
 } from '../types/analysis';
 import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
@@ -40,6 +41,7 @@ import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
 import { getTemplateKey } from './utils/references/getTemplateKey';
 import { isRecurring } from './utils/references/isRecurring';
+import { layOutTemplates } from './utils/layOutTemplates';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
 
@@ -51,19 +53,23 @@ const NO_ACTIVE_DECLARATION_IDS: readonly number[] = [];
  * @param context - Invocation-owned finite graph under construction
  * @param inputs - Contributions to this named slot in total order
  * @param path - First host occurrence used as a relative-template origin
+ * @param way - The templates that hold this slot; absent for the root
  * @returns One static template, or distinct dynamic-only kind templates
  */
 export const buildNodes = (
   context: AnalysisContext,
   inputs: readonly SchemaInput[],
   path: string,
-  constructing = context.constructing,
+  way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
   const { key, shape, variant } = identity;
   const cached = context.templates.get(key);
-  if (cached) return cached;
-  const recurring = isRecurring(context, identity, constructing);
+  if (cached) {
+    context.built?.push(cached);
+    return cached;
+  }
+  const recurring = isRecurring(context, identity, way);
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
     const firstId = context.declarationId;
@@ -149,13 +155,13 @@ export const buildNodes = (
     nodes,
     inputs.map(({ order }) => order),
   );
-  const ancestry = recurring ? new Map(constructing) : constructing;
-  ancestry.set(shape, variant);
+  context.built?.push(nodes);
+  const here: ConstructionPath = { shape, variant, above: way };
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
-        buildNodes(owner, entries, location, ancestry),
+        buildNodes(owner, entries, location, here),
       );
     };
     Object.defineProperty(node, NODE_PROPERTY_READ_LAYOUT_PLACES, {
@@ -166,8 +172,8 @@ export const buildNodes = (
         rebindNode(context, node, own, populate),
     });
     if (recurring) deferNodeChildren(context, node, populate);
-    else populate(node);
+    else context.layouts.set(node, { variant, populate, siblings: nodes, built: [] });
   }
-  if (!recurring) ancestry.delete(shape);
+  if (!way) layOutTemplates(context, nodes);
   return nodes;
 };

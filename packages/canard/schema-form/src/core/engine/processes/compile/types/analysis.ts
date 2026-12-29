@@ -64,6 +64,20 @@ export interface TemplateIdentity {
   /** The shape with the inputs that have no gate told apart, because only those can contradict each other in the analysis. */
   readonly variant: string;
 }
+/** The way from the root to a template under construction, from the inside out. */
+export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'variant'> {
+  /** The template that holds it; absent for the root. */
+  readonly above?: ConstructionPath;
+}
+/** The layout of a template, which has its turn after every template met before it. */
+export interface WaitingLayout extends Pick<TemplateIdentity, 'variant'> {
+  /** Fill the child lists of a draft of the template. */
+  readonly populate: (draft: MutableNode) => void;
+  /** The templates of one slot, which share their variant and differ in kind. */
+  readonly siblings: readonly MutableNode[];
+  /** The templates its layout asked for, new ones and known ones, in the order of the calls. */
+  readonly built: (readonly MutableNode[])[];
+}
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<
   AnalysisContext,
@@ -98,10 +112,10 @@ export interface AnalysisContext {
     readonly MutableNode[],
     readonly (readonly number[])[]
   >;
-  /** Shapes on the path under construction, outermost first, each with its variant (`TemplateIdentity`). */
-  constructing: Map<string, string>;
-  /** Variants of the shapes on a cycle of definitions, each of which was laid out once. */
-  recurrentVariants?: Set<string>;
+  /** Templates whose layout waits for its turn, in the order they were met. Empty once the graph is published. */
+  layouts: Map<MutableNode, WaitingLayout>;
+  /** What the layout under construction has built so far (`WaitingLayout.built`). */
+  built?: (readonly MutableNode[])[];
   /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
