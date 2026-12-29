@@ -107,6 +107,8 @@ When several `allOf` entries bring the rows of a list, or a level of a recursive
 
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 
+A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true.
+
 Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
 
 ```ts

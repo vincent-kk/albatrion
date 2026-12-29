@@ -50,6 +50,7 @@
 ## 여러 타입을 받는 컨테이너를 열 때
 
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
+- **타입이 적용되지 않은 객체와 배열은 다른 값을 통째로 보이지 못합니다.** 적용된 선언에 타입이 하나도 없으면 필드는 받은 값을 바꾸지 않고 보입니다([결정](../../behavior/DECISIONS.md)의 "맞는 갈래가 없는 판별 키"). `properties`에는 `title`만 있고 꺼진 조각이 `p`를 배열로 선언하는 폼을 `{"p":"t"}`로 열면 모델은 `"t"`를 보이고, 엔진은 값이 없다고 합니다. 객체나 배열이 다른 값과 한 자리를 쓰게 되면 `readSelectedFacts.ts`의 `readShownKinds`에서 컨테이너를 따로 두는 줄을 지웁니다. 모델이 답한 폼 90개는 [여기](records/inputs/untyped-containers/forms.answers.jsonl)에 있습니다.
 - **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
 
 ## `options.propertyOrder`를 열 때

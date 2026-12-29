@@ -224,3 +224,39 @@ it.each([
   root.find('/a')!.setValue(1 as never);
   expect(root.find('/p')).toMatchObject({ value: String(other), type: 'string' });
 });
+
+describe('a field to which no declaration with a type applies', () => {
+  const untyped = { title: 'untyped' };
+  /** What brings the field without a type, beside a piece that a condition chooses and that states a number. */
+  const HOLDERS: Record<string, Json> = {
+    'its `properties` entry': { properties: { a: number, p: untyped } },
+    'an alternative': { properties: { a: number }, oneOf: [open(untyped)] },
+    'an alternative, by a reference': { properties: { a: number }, oneOf: [open({ $ref: '#/$defs/plain' })] },
+  };
+  it.each(Object.entries(HOLDERS))('shows the value as it came: %s', (_, holder) => {
+    for (const given of ['t', '5', 4, null, true]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', ...holder, allOf: [chosen(number)], $defs: { plain: untyped } } as AuthoredSchema,
+        defaultValue: { a: 2, p: given } as never,
+      }) as FieldNode;
+      const field = () => root.find('/p')!;
+      expect(field().value).toBe(given);
+      expect(field().isMisfit).toBe(false);
+      expect(field().type).toBe('number');
+      root.find('/a')!.setValue(1 as never);
+      expect(field().value).toBe(given === '5' ? 5 : given === true ? 1 : given === 4 ? 4 : undefined);
+      root.find('/a')!.setValue(2 as never);
+      expect(field().value).toBe(given);
+    }
+  });
+
+  it('keeps a literal, an own alternative and a type that applies as restrictions', () => {
+    for (const p of [{ enum: ['x', 'y'] }, { anyOf: [text] }, { allOf: [text] }]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, p }, allOf: [chosen({ title: 'more' })] } as AuthoredSchema,
+        defaultValue: { a: 2, p: { x: 1 } } as never,
+      }) as FieldNode;
+      expect(root.find('/p')!.value).toBeUndefined();
+    }
+  });
+});
