@@ -173,7 +173,11 @@ const cases = [
   [
     'branch-cycle-with-exit',
     { anyOf: [{ $ref: '#' }, { type: 'object' }] },
-    { status: 'constructs' },
+    {
+      status: 'refuses',
+      code: FormErrorCode.CircularFragment,
+      schemaPath: '#/anyOf/0',
+    },
   ],
   [
     'branch-cyclic-target-with-exit',
@@ -181,15 +185,19 @@ const cases = [
       $defs: { loop: { type: 'array', $ref: '#/$defs/loop' } },
       anyOf: [{ $ref: '#/$defs/loop' }, { type: 'object' }],
     },
-    { status: 'constructs' },
+    {
+      status: 'refuses',
+      code: FormErrorCode.CircularFragment,
+      schemaPath: '#/$defs/loop',
+    },
   ],
   [
     'branch-only-cycle',
     { anyOf: [{ $ref: '#' }] },
     {
       status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#',
+      code: FormErrorCode.CircularFragment,
+      schemaPath: '#/anyOf/0',
     },
   ],
   ['literal-null', { const: null }, { status: 'constructs' }],

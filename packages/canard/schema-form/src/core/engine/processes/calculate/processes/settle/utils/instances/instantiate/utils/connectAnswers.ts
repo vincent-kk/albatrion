@@ -3,7 +3,7 @@ import type { PlaceAnswer } from '../../../../../../structures/graph/types/graph
 import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../structures/state/types/state';
 import { toggleReader } from '../../../readers/toggleReader';
-import { followAnswer } from './followAnswer';
+import { followAnswer } from '../../followAnswer';
 
 /**
  * Hand an instance the answers of its place: each occurrence that holds one follows the decision of the place.

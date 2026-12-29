@@ -1,5 +1,12 @@
 import { isSameValueZero } from '@winglet/common-utils/lib';
 
+import {
+  FACT_EXPRESSION,
+  FACT_THREW_AT,
+  FACT_VALUES,
+  FACT_WATCH,
+  NEVER_THREW,
+} from '../../../../../structures/graph/constants/formulaFacts';
 import type { State } from '../../../../../structures/state/types/state';
 import { hasActiveFormula } from '../../../../../structures/state/utils/selections/hasActiveFormula';
 import { THREW } from '../../../constants/threw';
@@ -9,6 +16,7 @@ import { forgetFormula } from '../../../utils/queue/forgetFormula';
 import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
 import { hasOwnReading } from './hasOwnReading';
+import { alignWatched } from './observeFormula/alignWatched';
 
 /** What the formulas of a wave found so far. */
 export interface FormulaWave {
@@ -19,8 +27,9 @@ export interface FormulaWave {
 }
 
 /**
- * Compare the facts a formula reads now with those it read last and run it when they differ. The first observation of a
- * field that has a value only remembers the facts: the value came with the field and stays until a fact changes.
+ * Compare the facts a formula reads now with those it read last and run it when they differ, or when it threw in an earlier
+ * operation. The first observation of a field that has a value only remembers the facts: the value came with the field and
+ * stays until a fact changes.
  * @param state - The state at the start of a wave; stores the observation, journaled.
  * @param id - The field of a reached formula; one that is not live observes nothing.
  * @param wave - Gains the field and the value it asks for, and notes a changed observation.
@@ -30,7 +39,6 @@ export function observeFormula(
   id: number,
   wave: FormulaWave,
 ): void {
-  const isRetry = state.work.retries.delete(id);
   if (!state.live[id]) return;
   const graph = state.template[id];
   const local = state.local[id];
@@ -41,22 +49,33 @@ export function observeFormula(
   }
   const facts = graph.readConsumed![local](state, id, graph, local);
   const last = state.key[slot];
-  if (
-    !isRetry &&
-    last &&
-    last[0] === facts[0] &&
-    tuplesAgree(state.work, facts, last, isSameValueZero, 1)
-  )
-    return;
+  const threwAt = last?.[FACT_THREW_AT];
+  // Another expression runs whatever it reads, and so does one that threw in an earlier operation.
+  let known =
+    last?.[FACT_EXPRESSION] === facts[FACT_EXPRESSION] &&
+    (threwAt === NEVER_THREW || threwAt === state.operation)
+      ? last
+      : undefined;
+  if (known && known[FACT_WATCH] !== facts[FACT_WATCH])
+    known = alignWatched(state, id, known, facts);
+  const isKnown =
+    known &&
+    tuplesAgree(state.work, facts, known, isSameValueZero, FACT_VALUES);
+  if (isKnown && known === last) return;
   journalWrite(state, 'key', slot);
   state.key[slot] = facts;
+  if (isKnown) {
+    facts[FACT_THREW_AT] = threwAt;
+    return;
+  }
   state.work.restless.push(id);
   wave.hasChanged = true;
-  if (!isRetry && !last && hasOwnReading(state, id)) return;
+  if (!last && hasOwnReading(state, id)) return;
   const result = keepPending(
     state,
     id,
     graph.evaluate![local](state, id, facts, graph, local),
   );
-  if (result !== THREW && isRequest(result)) wave.derived.push([id, result]);
+  if (result === THREW) facts[FACT_THREW_AT] = state.operation;
+  else if (isRequest(result)) wave.derived.push([id, result]);
 }

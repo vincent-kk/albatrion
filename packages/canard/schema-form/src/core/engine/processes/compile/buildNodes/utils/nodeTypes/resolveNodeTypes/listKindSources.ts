@@ -17,8 +17,9 @@ interface KindSource {
 
 /**
  * List what gives a slot its kinds: each declaration of the slot, and in place of one without kinds every piece of it with
- * a condition of its own that has some, at any depth. The pieces of a declaration with kinds only narrow them.
- * @param context - The fragments, which tell what holds a piece.
+ * a condition of its own that has some, at any depth. The pieces of a declaration with kinds only narrow them, and a piece that
+ * comes by several ways does so only where every holder has kinds.
+ * @param context - The fragments, which tell what holds a piece (`SchemaFragment.ways`).
  * @param declarations - Every contribution to the slot, each holder before its pieces.
  * @param readKinds - Kinds one declaration states or implies without its conditional pieces.
  * @returns The sources in the order of the declarations.
@@ -32,9 +33,14 @@ export function listKindSources(
   return declarations.flatMap((declaration) => {
     const { fragmentId, gates, role } = declaration;
     if (role !== DECLARATION_ROLE_DECLARATION) {
-      const holder = fragments[fragments[fragmentId].parentId!];
-      if (settled.has(holder.id)) settled.add(fragmentId);
-      if (settled.has(holder.id) || gates.length === holder.gates.length) return [];
+      const open = fragments[fragmentId].ways.filter(
+        ({ holderId }) => !settled.has(holderId),
+      );
+      if (open.length === 0) settled.add(fragmentId);
+      const isChosen = open.some(
+        ({ holderId }) => fragments[holderId].gates.length !== gates.length,
+      );
+      if (!isChosen) return [];
     }
     const allowed = readKinds(declaration);
     if (allowed?.length) settled.add(fragmentId);

@@ -1,6 +1,6 @@
 import type { FormReading } from '../../types/formReading';
 import type { ReadDecision } from '../../types/readDecision';
-import { appliesFromAbove } from './isReservedName/appliesFromAbove';
+import { appliesFromAbove } from './appliesFromAbove';
 
 /**
  * Tell whether a declared name belongs to its field even while a condition hides the field: some declaration that
@@ -19,6 +19,6 @@ export function isReservedName(
   const plan = state.selectionAt[child];
   if (!plan || plan.initial.selections.length > 0) return true;
   return plan.contributions.some((contribution) =>
-    appliesFromAbove(state, child, contribution, read),
+    appliesFromAbove(state, state.instanceMap[child], contribution, read),
   );
 }

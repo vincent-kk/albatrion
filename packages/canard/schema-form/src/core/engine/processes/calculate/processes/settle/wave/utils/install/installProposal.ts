@@ -28,7 +28,6 @@ export function installProposal(
   const isMade = edit.form === 'made';
   if (isMade && !installMade(state, id, edit.container)) return;
   const keys: [string, unknown][] = [];
-  let owner = id;
   for (const below of node.edits.values()) {
     if (below.ownerKind === 'field') {
       // Nothing stood here, so a hidden field keeps what the write gives it.
@@ -46,11 +45,9 @@ export function installProposal(
       isMade,
     );
     if (!settled) continue;
-    // The container can be that of another type of the address, which the types share.
-    owner = below.id;
-    if (state.kind[owner] === ARRAY)
-      holdRow(state, state.items[owner]![Number(below.name)], settled.value);
+    if (state.kind[id] === ARRAY)
+      holdRow(state, state.items[id]![Number(below.name)], settled.value);
     else keys.push([below.name, settled.value]);
   }
-  if (keys.length > 0) writeOwnKeys(state, owner, keys);
+  if (keys.length > 0) writeOwnKeys(state, id, keys);
 }

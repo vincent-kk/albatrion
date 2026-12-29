@@ -107,7 +107,8 @@ export interface AnalysisContext {
   nodes: MutableNode[];
   fragments: MutableFragment[];
   declarationId: number;
-  declarationOwners: Optional<Map<number, number>>;
+  /** The declarations of the field that lead to a declaration, by id; itself where it is one. Absent while nothing branches. */
+  declarationOwners: Optional<Map<number, readonly number[]>>;
   /** Last declaration of the target that a declaration with a `$ref` refers to, by id; absent without a reference. */
   targetEnds?: Map<number, number>;
   /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */

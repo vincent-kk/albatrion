@@ -50,7 +50,7 @@ export function bindTemplateRoot(
 ): BoundTemplate {
   const { candidates, name } = request;
   const { compilation } = unit;
-  const { sites, readRelations } = listRootSites(unit, request);
+  const { sites, pairs } = listRootSites(unit, request);
   const asked = createQuestions(listImpliedConditions(unit, request));
   const { questions, ask } = asked;
   const askOwn = isRegion ? createOwnQuestions(sites, asked) : undefined;
@@ -97,7 +97,7 @@ export function bindTemplateRoot(
       ];
     });
   });
-  const orderQuestions = listOrderQuestions(sites, readRelations, questions);
+  const orderQuestions = listOrderQuestions(sites, pairs, questions);
   const layout = sites
     .map((_, index) => index)
     .sort((left, right) => {

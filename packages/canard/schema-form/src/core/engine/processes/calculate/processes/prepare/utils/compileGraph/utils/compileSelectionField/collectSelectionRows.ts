@@ -1,12 +1,7 @@
 import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
-import {
-  DECLARATION_CONTEXT_CONJUNCTION,
-  DECLARATION_ROLE_DECLARATION,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
-
 import type { CompileUnit } from '../../../../types/compileUnit';
-import type { ContributionInput, EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
+import type { EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 import {
   REFUSAL_NO_TYPE,
@@ -16,6 +11,7 @@ import { assertExpandable } from '../assertExpandable';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
+import { needsStaticKinds } from './collectSelectionRows/needsStaticKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
 import { solveSelectedKinds } from '../solveSelectedKinds';
@@ -63,12 +59,3 @@ export function collectSelectionRows(
   }
   return coordinates.size ? undefined : REFUSAL_NO_TYPE;
 }
-
-/** Static kinds can win when a declaration supplies no typed conjunction along its own gate path. */
-function needsStaticKinds(contributions: readonly ContributionInput[]): boolean {
-  return contributions.some((choice) => choice.role === DECLARATION_ROLE_DECLARATION &&
-    !contributions.some((facet) => facet.kinds !== undefined && !facet.within && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
-      !facet.admissionOnly && facet.gates.every((gate) => choice.gates.some((other) =>
-        other.schemaPath === gate.schemaPath && other.negated === gate.negated))));
-}
-

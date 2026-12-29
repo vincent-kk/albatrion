@@ -1,6 +1,7 @@
 -- Compiled driver for the Lean model: reads one form per line and prints what
 -- the model answers after every input. `model-worker.mjs` builds and runs it for generation and shrinking.
 -- This adapter binds JSON, conversions, expressions, member access, handlers and context. Settlement belongs to models/.
+import Checks.Blueprint.AddressSplit
 import Checks.Blueprint.Contract.Scenario
 import Checks.Blueprint.Contract.Services
 
@@ -62,18 +63,24 @@ end
 
 /-! ## Host bindings for paths, arithmetic and conditions. -/
 
-/-- Split `../a/0` into the steps up from the use site and the address below them; none for a path from the root. -/
-def locate (s : String) : Option Nat × Addr :=
-  let step := fun (x : String) => match x.toNat? with | some i => Step.index i | none => Step.key x
+/-- Split `../a/0` into the steps up from the use site and the names below them; no steps for a path from the root. -/
+def split (s : String) : Option Nat × List String :=
   let parts := (s.splitOn "/").filter (· ≠ "")
-  let down := (parts.filter fun x => x ≠ "." && x ≠ "..").map step
+  let down := parts.filter fun x => x ≠ "." && x ≠ ".."
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
-/-- A relative reference above the root has no value. -/
+/-- The address a reading names. A relative reference above the root has no value. -/
 def resolve (s : String) (p : Addr) : Option Addr :=
-  match locate s with
-  | (none,q) => some q
-  | (some n,q) => Reference.relative n q p
+  let step := fun (x : String) => match x.toNat? with | some i => Step.index i | none => Step.key x
+  match split s with
+  | (none,q) => some (q.map step)
+  | (some n,q) => Reference.relative n (q.map step) p
+
+/-- The names from the root that a handler's target spells. Only the write tells a key from a position. -/
+def targetNames (s : String) (p : Addr) : Option (List String) :=
+  match split s with
+  | (none,names) => some names
+  | (some n,names) => Checks.Blueprint.AddressSplit.absolute p n names
 
 def same : Raw Nat → Raw Nat → Bool
   | none,none | some .null,some .null => true
@@ -276,6 +283,13 @@ def formula (s : String) : Option Expression := do
     | _ => none
   return fun p => ⟨((resolve path p).map Address.key).toList,fun xs => xs.head?.join.map f⟩
 
+/-- A target as the handler returned it: its place in the return, which keeps two spellings of one address apart, and its
+names. -/
+def packTarget (i : Nat) (names : List String) : String := Address.key (.index i :: names.map .key)
+
+/-- The names of a packed target. -/
+def unpackTarget (k : String) : List String := (Address.addr k).drop 1 |>.map Route.spelling
+
 /-- A handler is a list of `{when, write}` rows; the first row whose `when` is the value, or that has none, applies.
 A written `{"add": n}` is the observed number plus `n`, `{"give": v}` is the object or array `v`, and any other object
 clears the target. -/
@@ -285,8 +299,8 @@ def handler (rows : List Data) : Handler := fun p v _ =>
     | some (.num n) => v == some n
     | some _ => v.isNone
   match hit.bind (·.get "write") with
-  | some (.obj ws) => ws.filterMap fun (target,d) => (resolve target p).map fun q =>
-      (Address.key q,match d with
+  | some (.obj ws) => ws.zipIdx.filterMap fun ((target,d),i) => (targetNames target p).map fun names =>
+      (packTarget i names,match d with
         | .obj [("add",.num k)] => v.map fun n => Value.number (n + k)
         | .obj [("give",d)] => some d.value
         | .obj _ => none
@@ -323,6 +337,59 @@ def bindings (d : Data) : Host :=
       | some (.arr rows) => some (handler rows)
       | _ => none
     permits := fun _ _ _ => true}
+
+/-! ## Targets of handlers. `Route.bindPath` resolves each name with the value just before that write. The wave itself
+reads only the values of its fields there, so the tool folds the writes over the whole data and hands the wave the
+addresses. -/
+
+/-- The kinds every declaration at an address accepts. An address of the wave has the declarations the wave selected, and
+one the wave does not hold has what its parent's declarations state there without a condition. An address nothing declares
+is data its owner keeps, so it accepts every kind. -/
+def acceptedKinds (g : Form.Schema Nat Site) (x : Layout Site) (p : Addr) : List Value.Kind :=
+  let descend := fun (reached : Addr × List Site) step =>
+    let next := reached.1 ++ [step]
+    (next,(Schema.atSite x next).getD (g.fixedTargets reached.2 step))
+  let ds := (p.foldl descend ([],(Schema.atSite x []).getD [])).2
+  if ds.isEmpty then Value.Kind.all else Value.Kind.all.filter fun k => ds.all fun d => g.allows d k
+
+/-- One declaration that stands for all of an address. -/
+def place (g : Form.Schema Nat Site) (x : Layout Site) (p : Addr) : Site :=
+  ⟨p,[],.regular,some ⟨acceptedKinds g x p,[]⟩⟩
+
+/-- The declarations of one wave along the names of a target. -/
+def alongNames (g : Form.Schema Nat Site) (x : Layout Site) (names : List String) : Form.Schema Nat Site where
+  roots := [place g x []]
+  properties d := (names[d.ptr.length]?).toList.map fun name => (name,place g x (d.ptr ++ [.key name]))
+  items d i := [place g x (d.ptr ++ [.index i])]
+  expand _ _ d := [d]
+
+/-- Bind every target of one wave. A target whose names lead nowhere leads to no declaration, so the wave drops it. -/
+def bindTargets (a : Model) (t : State) : Model :=
+  let m := a.attached t.2
+  let s := t.1.1
+  let entries := (m.sources s.shape).flatMap (Tree.issued m s)
+  if entries.isEmpty then a else
+  let g := a.graph
+  let names := Supply.reserved s.shape a
+  let put := fun (data : Raw Nat × Activity.Extras.Nested.Data Nat) w => Partition.put names data w
+  let start := ((Tree.formulas m s).foldl put (s.root,t.2),([] : List ((String × String) × Addr)))
+  let routes := (entries.foldl (fun (data,known) (source,j,v) =>
+    let target := unpackTarget j
+    let whole := Activity.Extras.Nested.view names data.2 [] data.1 (target.length + 1)
+    let along := alongNames g s.shape target
+    match Route.bindPath along a.allows along.roots whole target with
+    | some p => (put data (p,v),((source,j),p) :: known)
+    | none => (data,known)) start).2
+  {a with destination := fun _ source j => match routes.lookup (source,j) with
+    | some p => .field (Address.key p)
+    | none => .path {g with roots := []} []}
+
+/-- The bounded search of the model with the targets of every wave bound at its start. -/
+def traceBound (a : Model) (t : State) (past : List String) (limit : Nat) :=
+  let advance := fun (c : Cursor) => match c with
+    | some (s,_) => Scenario.advance (bindTargets a s) c
+    | none => none
+  Bounded.search (record advance) (fun c => Checked.stop a c.1) (some (Memo.saveFor a (Memo.materialize a t),past),[]) limit
 
 /-! ## Speed. The model keeps the keys no field declares as a function, and every wave wraps the previous one, so
 reading a form's output repeats the reads of all earlier inputs. Store them after each input. -/
@@ -364,7 +431,7 @@ def names : Nat → Data → List String
   | _+1,_ => []
 
 /-- Include object keys encoded inside handler targets. The ordinary traversal also visits
-objects and arrays inside each given value. Use the handler's path parser to exclude indices. -/
+objects and arrays inside each given value. A number names a key when the write finds an object. -/
 def handlerNames (line : Data) : List String := Id.run do
   let some (.obj handlers) := line.get "inject" | return []
   let mut keys := []
@@ -373,8 +440,7 @@ def handlerNames (line : Data) : List String := Id.run do
     for row in cases do
       let some (.obj writes) := row.get "write" | continue
       for (target,_) in writes do
-        for step in (locate target).2 do
-          if let .key name := step then keys := name :: keys
+        for name in (split target).2 do keys := name :: keys
   return keys.reverse
 
 def leaf : Raw Nat → String
@@ -406,7 +472,7 @@ inductive Ending where
 def finish (a : Model) (limit : Nat) (s : Option State) (past : List String) : Ending :=
   match s with
   | none => .structure
-  | some s => if s.1.1.shape.isNone then .structure else match trace a s past limit with
+  | some s => if s.1.1.shape.isNone then .structure else match traceBound a s past limit with
     | none => .waves
     | some (none,_) => .structure
     | some (some (t,_),_) => .settled t
