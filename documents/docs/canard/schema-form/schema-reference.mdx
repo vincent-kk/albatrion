@@ -147,13 +147,12 @@ Declare `controls.discriminator` as a nonempty string on an object or nullable-o
 | Known non-object host | Ignored without reading the tag, reason `host` |
 | No branch gives the key a `const`/`enum` tag | `DiscriminatorMismatch`, reason `missing` |
 | Only some branches have tags | Untagged branches keep their own active controls without a discriminator gate |
-| Overlapping `oneOf` tags | Mismatch, reason `overlap` |
-| Repeated `anyOf` tags | All matching branches participate |
+| Overlapping tags in one `oneOf` or `anyOf` | Mismatch, reason `overlap` |
 | No host tag type, incompatible branch tag kinds | Mismatch, reason `kind` |
 | Host tag type is a union admitting the tag kinds | Allowed |
 | No host tag type and no matching branch | The key shows the value it received without converting it; its node `type` covers the tag kinds of every branch |
 | Branch tag kind lies outside host type | Unreachable warning, reason `kind`; no tag promotion |
-| Empty `const`/`enum` tag intersection | Unreachable warning, reason `empty`; always-off gate |
+| The `const` and `enum` tags of a branch have no value in common | Mismatch, reason `empty` |
 
 Comparison uses `===` and combines with the branch's `controls.active` using AND. A reachable branch-only tag property is promoted to an always-mounted child. An empty tag intersection still counts as a tag, and unreachable declarations do not augment an existing host child.
 

@@ -147,13 +147,12 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 | 알려진 비객체 호스트 | 태그를 읽지 않고 reason `host`로 무시합니다 |
 | 어느 분기도 키에 `const`·`enum` 태그를 주지 않음 | reason `missing`의 `DiscriminatorMismatch`입니다 |
 | 일부 분기만 태그 있음 | 무태그 분기는 discriminator 게이트 없이 자기 active를 따릅니다 |
-| `oneOf` 태그 중복 | reason `overlap`의 불일치입니다 |
-| `anyOf` 태그 중복 | 일치하는 모든 분기가 참여합니다 |
+| 한 `oneOf`나 `anyOf`의 태그 중복 | reason `overlap`의 불일치입니다 |
 | 호스트 태그의 type이 없고 분기 태그 종류가 호환되지 않음 | reason `kind`의 불일치입니다 |
 | 호스트 태그의 type이 각 종류를 허용하는 유니온 | 허용합니다 |
 | 호스트 태그의 type이 없고 일치하는 분기도 없음 | 키는 받은 값을 변환하지 않고 그대로 보이며, 노드의 `type`은 모든 분기의 태그 종류를 포함합니다 |
 | 분기 태그가 호스트 type 밖임 | reason `kind`의 도달 불가 경고이며 태그를 끌어올리지 않습니다 |
-| `const`·`enum` 교차가 비어 있음 | reason `empty`의 도달 불가 경고이며 항상 꺼진 게이트입니다 |
+| 한 분기의 `const`·`enum` 태그에 공통인 값이 없음 | reason `empty`의 불일치입니다 |
 
 태그는 `===`로 비교하고 분기의 `controls.active`와 논리곱으로 결합합니다. 도달 가능한 태그 속성이 분기에만 있으면 항상 마운트되는 자식으로 끌어올립니다. 빈 태그 교차도 태그 존재로 세며 도달 불가 선언은 기존 호스트 자식을 보강하지 않습니다.
 

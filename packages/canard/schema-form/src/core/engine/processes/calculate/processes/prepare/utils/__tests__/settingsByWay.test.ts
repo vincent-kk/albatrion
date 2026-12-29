@@ -114,19 +114,21 @@ describe('a setting beside a reference, while another way brings the target agai
     expect(readDefault(root)).toBe(3);
   });
 
-  // The model answers no tag with a shared value; the forms `settings-by-way/…/shared` ask it the same by two conditions.
+  // The forms `settings-by-way/…/shared` ask the model the same.
   it.each([
     { kind: 1, expected: 3 },
     { kind: 2, expected: 2 },
     { kind: 3, expected: 2 },
   ])(
-    'loses to a later branch that shares the value $kind of the tag',
+    'loses to a later branch whose condition holds as well for the value $kind',
     ({ kind, expected }) => {
       const root = open(
         {
           properties: { kind: number },
-          controls: { discriminator: 'kind' },
-          anyOf: [branch([1, 2], use), branch([2, 3], target)],
+          anyOf: [
+            when('./kind !== 3', { properties: { p: use } }),
+            when('./kind !== 1', { properties: { p: target } }),
+          ],
         },
         { kind },
       );

@@ -51,7 +51,7 @@
 
 ### ERROR-203 — 판별 진단은 계약 위반과 무효 선언을 구별합니다
 
-`DiscriminatorMismatch`의 reason은 `missing`·`kind`·`overlap`이며 선언별 독립 키를 오류로 만드는 `key`는 없습니다. 무시되는 선언과 도달할 수 없는 분기는 각각 `DiscriminatorIgnoredForForm`과 `DiscriminatorBranchUnreachable`의 경고로 구별합니다. 이 세 진단의 상세는 propertyName과 reason으로 제한하고 태그 값 목록을 덧붙이지 않습니다. 형상 결정을 막지 않는 선언까지 오류로 승격하거나 공개 상세를 임의로 넓히지 않기 위한 경계입니다. 발생 조건은 [청사진 선언 계약](../core/engine/processes/compile/buildNodes/DETAIL.md)과 [경고 수집 계약](../core/engine/processes/compile/collectBlueprintWarnings/DETAIL.md)을 따릅니다.
+`DiscriminatorMismatch`의 reason은 `missing`·`kind`·`overlap`·`empty`이며 선언별 독립 키를 오류로 만드는 `key`는 없습니다. 무시되는 선언과 도달할 수 없는 분기는 각각 `DiscriminatorIgnoredForForm`과 `DiscriminatorBranchUnreachable`의 경고로 구별합니다. 이 세 진단의 상세는 propertyName과 reason으로 제한하고 태그 값 목록을 덧붙이지 않습니다. 형상 결정을 막지 않는 선언까지 오류로 승격하거나 공개 상세를 임의로 넓히지 않기 위한 경계입니다. 발생 조건은 [청사진 선언 계약](../core/engine/processes/compile/buildNodes/DETAIL.md)과 [경고 수집 계약](../core/engine/processes/compile/collectBlueprintWarnings/DETAIL.md)을 따릅니다.
 
 `IfOnNonObjectHost`의 상세는 kind만 가지며 reason을 만들지 않습니다. 경고를 추가했다는 이유로 기존 원인 합집합까지 넓히지 않습니다.
 

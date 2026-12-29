@@ -16,7 +16,7 @@ import {
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
-import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
+import type { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { inferAllowedTypes } from '../../nodeTypes/inferAllowedTypes';
 import { collectTagSchemas } from '../../references/collectTagSchemas';
@@ -70,23 +70,11 @@ export const readBranchTag = (
     }
   }
   if (values === undefined) return undefined;
-  for (const property of tagProperties) {
-    if (values.length) {
+  if (values.length)
+    for (const property of tagProperties)
       tagTypes = intersectAllowedTypes(
         tagTypes,
         inferAllowedTypes(context, property.schema, property.schemaPath),
       );
-    } else {
-      for (const tag of collectTagSchemas(
-        context,
-        property.schema,
-        property.schemaPath,
-      ))
-        tagTypes = intersectAllowedTypes(
-          tagTypes,
-          readAllowedTypes(tag.schema, tag.schemaPath, context.options),
-        );
-    }
-  }
   return { values, tagTypes };
 };

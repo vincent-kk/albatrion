@@ -109,6 +109,13 @@ export const readDiscriminatorBranches = (
       const tag = readBranchTag(context, parts, propertyName);
       if (tag === undefined) continue;
       const { values, tagTypes } = tag;
+      if (!values.length)
+        return throwBlueprintError(
+          FormErrorCode.DiscriminatorMismatch,
+          branchPath,
+          { propertyName, reason: 'empty' },
+          context.options,
+        );
       const mask =
         tagTypes === undefined ? undefined : foldAllowedTypes(tagTypes);
       if (
@@ -123,7 +130,7 @@ export const readDiscriminatorBranches = (
           { propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
           context.options,
         );
-      if (keyword === SCHEMA_KEYWORD_ONE_OF && hasSharedTag(previousValues, values)) {
+      if (hasSharedTag(previousValues, values)) {
         return throwBlueprintError(
           FormErrorCode.DiscriminatorMismatch,
           branchPath,
@@ -139,13 +146,11 @@ export const readDiscriminatorBranches = (
           propertyName,
           values: Object.freeze([...values]),
           ...(isTagStated && { isTagStated }),
-          ...(!values.length
-            ? { canLift: false }
-            : hostTagTypes !== undefined &&
-                (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
-                  !values.some((value) => isTagOfTypes(value, hostTagTypes)))
-              ? { canLift: false, isKindUnreachable: true }
-              : {}),
+          ...(hostTagTypes !== undefined &&
+            (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
+              !values.some((value) => isTagOfTypes(value, hostTagTypes))) && {
+              isKindUnreachable: true,
+            }),
         }),
       );
     }
