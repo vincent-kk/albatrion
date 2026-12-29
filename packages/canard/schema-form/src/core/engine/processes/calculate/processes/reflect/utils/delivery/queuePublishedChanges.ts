@@ -1,6 +1,5 @@
 import type { Optional } from '@aileron/declare';
 
-import { getFeatureNodeIndex } from '../../../../../../structures/blueprint';
 import {
   FieldNodeEventType,
   clearFieldNodeChanges,
@@ -31,7 +30,6 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
   const previousTransitions = runtime.revisionTransitions;
   try {
     const watchIndex = runtime.deliveryWatchIndex;
-    const watchNodes = getFeatureNodeIndex(runtime.blueprint).watchNodes;
     const candidates = collectPublicationCandidates(
       context,
       emittingInputs?.keys(),
@@ -92,12 +90,7 @@ export const queuePublishedChanges = <Self extends FieldNodeRecord<Self>>(
         watchIndex?.remove(node);
         continue;
       }
-      queueNodeChanges(
-        node,
-        context,
-        watchNodes.has(node.blueprintNode.id),
-        emittingInputs?.get(node),
-      );
+      queueNodeChanges(node, context, emittingInputs?.get(node));
     }
     globalState.finish();
     if (runtime.heldInputEmissions?.size === 0)
