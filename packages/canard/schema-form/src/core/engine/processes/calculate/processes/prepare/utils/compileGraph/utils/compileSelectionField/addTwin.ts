@@ -26,7 +26,7 @@ export function addTwin(
     unit.graph,
     kind,
     pointer,
-    parent < 0 && !unit.isPropertyRegion ? EMPTY_STRING : String(edge.name),
+    parent < 0 ? EMPTY_STRING : String(edge.name),
     parent,
     segments.length,
   );

@@ -102,8 +102,11 @@ export interface CompileUnit {
   readonly drafts: FieldDraft[];
   /** The enclosing unit; null for the form's graph. */
   readonly parent: CompileUnit | null;
-  /** The occurrence of the enclosing graph the root stands below: the array of an item template, the parent of a recursive property; -1 for the form. */
-  readonly array: number;
+  /**
+   * The occurrence of the enclosing graph above the root: the list of a row, and for the level below a recursive property the
+   * parent of that property, because the root stands for the property itself. -1 for the form.
+   */
+  readonly parentOccurrence: number;
   /** The rule of each bound formula, flag or gate, by local occurrence. */
   readonly sites: Map<number, ExpressionSite>;
   /** Read lists holding a placeholder `-(e + 2)` for the unit's own external `e`, rewritten to `count + e` once the unit's occurrences are all added. */

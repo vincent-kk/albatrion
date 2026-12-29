@@ -1,6 +1,7 @@
 import type { BlueprintGate } from '../../../../../structures/blueprint';
 import type { AuthoredEdge } from './authoredFacts';
 import type { ContributionInput } from './contributionInput';
+import type { GateInput } from './gateInput';
 import type { Kind } from './kindInput';
 
 /** Storage facts shared by every edge that binds one schema location. Two edges at one address with the same shape share one stored value. */
@@ -50,8 +51,8 @@ export interface EdgeInput {
 export interface BoundDeclaration {
   /** The answer of the place that stands for the conditions around the template; absent where none is around it. */
   readonly around?: BlueprintGate;
-  /** An answer for each condition the declaration states itself, in their order; absent where it keeps those. */
-  readonly own?: readonly NonNullable<BlueprintGate['answer']>[];
+  /** The answer for each condition of the contribution that the declaration states itself; absent where it keeps those. */
+  readonly own?: ReadonlyMap<GateInput, NonNullable<BlueprintGate['answer']>>;
   /** The contribution at whose place it lays out its fields: the first of those it stands for. */
   readonly layoutPlace: ContributionInput;
 }

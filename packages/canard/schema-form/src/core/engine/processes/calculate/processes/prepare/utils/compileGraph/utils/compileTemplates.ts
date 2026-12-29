@@ -6,12 +6,13 @@ import { compileUndeclaredTail } from './compileUndeclaredTail';
 import { readItemCandidates } from '../../../../../structures/graph/utils/ranks/readItemCandidates';
 
 /**
- * Compile the item template and the tuple prefix templates of one array field: each is a unit of
- * its own, one nesting level below the array's graph, set on the array's `template` and `prefix` columns so that
- * `finalize` completes it with its enclosing graph. Each template receives every candidate at its position.
- * @param entry - The array field and the unit it was compiled in.
+ * Compile what one field keeps apart from its graph: the level below a recursive property, or the item template and the
+ * tuple prefix templates of an array. Each is a unit of its own, one nesting level below the graph of the field. Those of
+ * an array stand in its `template` and `prefix` columns, so that `finalize` completes them with the enclosing graph. Each
+ * template receives every candidate at its position.
+ * @param entry - The field and the unit it was compiled in.
  * @param units - Every unit, outermost first; gains the new templates.
- * @param pending - Collects the array fields of the new templates.
+ * @param pending - Collects the fields of the new templates that have some of their own.
  * @returns The short name of the first unsupported feature, or undefined.
  */
 export function compileTemplates(

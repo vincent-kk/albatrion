@@ -36,7 +36,7 @@ export function compileRoot(
     graph: createGraph(),
     drafts: [],
     parent: null,
-    array: -1,
+    parentOccurrence: -1,
     sites: new Map(),
     holders: [],
     compilation: {

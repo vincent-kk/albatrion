@@ -27,7 +27,7 @@ export function compileUndeclaredTail(
     graph,
     drafts: [],
     parent: unit,
-    array: id,
+    parentOccurrence: id,
     sites: new Map(),
     holders: [],
     compilation: unit.compilation,

@@ -14,7 +14,7 @@ import { isOutside } from './isOutside';
  * field unset where the other kinds leave it out.
  * @param sites - The declarations of the property.
  * @param asked - The questions of the template; gains one for each own condition.
- * @returns A function that gives an answer for each own condition of a contribution, in their order.
+ * @returns A function that gives the answer for each own condition of a contribution.
  */
 export function createOwnQuestions(
   sites: readonly RootSite[],
@@ -32,16 +32,15 @@ export function createOwnQuestions(
     return known;
   };
   return ({ gates }) =>
-    gates
-      .filter((gate) => !isOutside(gate))
-      .map((gate) => {
-        const index = askOnce(nameCondition(gate));
-        return {
-          index,
-          isImplied: all[index].isImplied === true,
-          authoredPaths: [gate.schemaPath],
-        };
-      });
+    new Map(
+      gates
+        .filter((gate) => !isOutside(gate))
+        .map((gate) => {
+          const index = askOnce(nameCondition(gate));
+          const isImplied = all[index].isImplied === true;
+          return [gate, { index, isImplied, authoredPaths: [gate.schemaPath] }];
+        }),
+    );
 }
 
 /** Add under the name of each own condition the conditions with which it stands: those around, and the own ones before it. */

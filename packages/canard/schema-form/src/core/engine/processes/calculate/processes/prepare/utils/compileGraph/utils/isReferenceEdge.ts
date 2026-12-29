@@ -18,7 +18,7 @@ export function isReferenceEdge(
   for (
     let index: CompileUnit | null = unit, parentOccurrence = parent;
     index !== null;
-    parentOccurrence = index.array, index = index.parent
+    parentOccurrence = index.parentOccurrence, index = index.parent
   )
     for (let innerIndex = parentOccurrence; innerIndex >= 0; innerIndex = index.graph.parent[innerIndex]) {
       const ancestor = index.drafts[innerIndex].edge;

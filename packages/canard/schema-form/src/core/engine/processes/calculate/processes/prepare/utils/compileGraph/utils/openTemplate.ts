@@ -48,7 +48,7 @@ export function openTemplate(
     compilation,
     graph: createGraph(),
     parent: unit,
-    array: region ? unit.graph.parent[id] : id,
+    parentOccurrence: region ? unit.graph.parent[id] : id,
     ...region,
     owners,
     rootRanks: sites.map((site) => {

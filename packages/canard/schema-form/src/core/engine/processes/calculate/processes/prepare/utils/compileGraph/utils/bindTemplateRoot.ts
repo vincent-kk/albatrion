@@ -83,10 +83,12 @@ export function bindTemplateRoot(
         [index, ...readRank(contribution).slice(depth)],
         readSettings(contribution),
         around,
-        own?.map(({ index: question }) => question) ??
-          contribution.gates
-            .filter((gate) => !isOutside(gate))
-            .map(({ schemaPath, negated }) => [schemaPath, negated === true]),
+        contribution.gates
+          .filter((gate) => !isOutside(gate))
+          .map(
+            (gate) =>
+              own?.get(gate)?.index ?? [gate.schemaPath, gate.negated === true],
+          ),
       ];
     });
   });
