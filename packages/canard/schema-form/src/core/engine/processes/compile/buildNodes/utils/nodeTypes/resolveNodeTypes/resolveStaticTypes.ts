@@ -23,6 +23,7 @@ import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedType
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
 import { listKindSources } from './listKindSources';
+import { orderUnconditional } from './orderUnconditional';
 
 /**
  * Resolve the kinds of a slot that always exists, and check the ungated declarations of union branches against them.
@@ -40,22 +41,25 @@ export const resolveStaticTypes = (
   { readKinds, rejectUndetermined }: KindReader,
 ): readonly SchemaTypeName[] => {
   let allowed: Optional<readonly SchemaTypeName[]>;
-  for (const declaration of fixed) {
-    allowed = intersectAllowedTypes(
-      allowed,
-      readAllowedTypes(
-        declaration.schema,
-        declaration.schemaPath,
-        context.options,
-      ),
+  /** Find the declaration that leaves no type; sets the types of those before it. */
+  const findExcluding = (
+    list: readonly PropertyDeclaration[],
+  ): Optional<PropertyDeclaration> => {
+    allowed = undefined;
+    return list.find(({ schema, schemaPath }) => {
+      const types = readAllowedTypes(schema, schemaPath, context.options);
+      allowed = intersectAllowedTypes(allowed, types);
+      return allowed?.length === 0;
+    });
+  };
+  if (findExcluding(fixed)) {
+    const written = orderUnconditional(context.fragments, fixed);
+    return throwBlueprintError(
+      FormErrorCode.AllOfTypeRedefinition,
+      findExcluding(written)!.schemaPath,
+      { declarations: mapArray(written, (item) => item.schemaPath) },
+      context.options,
     );
-    if (allowed?.length === 0)
-      return throwBlueprintError(
-        FormErrorCode.AllOfTypeRedefinition,
-        declaration.schemaPath,
-        { declarations: mapArray(fixed, (item) => item.schemaPath) },
-        context.options,
-      );
   }
   if (!allowed) {
     allowed =

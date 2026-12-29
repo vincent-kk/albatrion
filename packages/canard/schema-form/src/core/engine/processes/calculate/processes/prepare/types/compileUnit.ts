@@ -1,4 +1,5 @@
 import type {
+  ContributionInput,
   EdgeInput,
   GateInput,
   GraphInput,
@@ -133,6 +134,8 @@ export interface CompileUnit {
   readonly standingQuestions: ReadonlyMap<number, number>;
   /** What tells where each one stands that several ways bring, once its address is bound (`bindWalk`). */
   readonly walked: Map<number, WalkedAround>;
+  /** Where the declarations below each field are noted that several ways bring (`getMovableRoots`). */
+  readonly movableRoots: Map<number, Map<ContributionInput, number>>;
   /** The occurrences that hold where one of those stands, by its index. */
   readonly standingCells: Map<number, number>;
   /** The fields without a selection to whose declaration several ways lead. */

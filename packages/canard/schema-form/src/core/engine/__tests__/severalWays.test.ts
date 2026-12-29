@@ -469,3 +469,54 @@ it('reports a condition that throws where the open way of its definition stands'
     '#/$defs/A/allOf/0/controls/active',
   ]);
 });
+
+it('keeps a definition apart from the piece that says nothing but the reference to it', () => {
+  const deriving = (by: number) => ({
+    properties: { z: { ...number, controls: { derived: `../s + ${by}` } } },
+  });
+  const nested = { allOf: [{ allOf: [refer('F')] }] };
+  const root = open(
+    {
+      properties: {
+        a: number,
+        p: {
+          ...refer('A'),
+          allOf: [refer('B'), when('/a !== 1', { allOf: [refer('A')] })],
+        },
+      },
+      $defs: {
+        A: { properties: { k: { type: 'array', items: nested } } },
+        B: {
+          properties: {
+            k: { type: 'array', items: { ...refer('D'), allOf: [refer('F')] } },
+          },
+        },
+        D: deriving(0),
+        F: deriving(2),
+      },
+    },
+    { a: 1, p: { k: [{ s: 3 }] } },
+  );
+  // `F` comes last by the piece beside the reference to `D`; the piece below `A` that leads to it as well stays behind.
+  expect(root.value).toEqual({ a: 1, p: { k: [{ s: 3, z: 5 }] } });
+});
+
+it('refuses contradicting types at the declaration that comes later without a condition', () => {
+  const p = (first: string) => ({
+    allOf: [
+      when('../a === 1', refer(first)),
+      { type: 'string' },
+      refer('N'),
+    ],
+  });
+  const refuse = (first: string) => () =>
+    open({ properties: { a: number, p: p(first) }, $defs: { N: number, M: number } }, {});
+  // `N` comes first under a condition, and always only after the text.
+  for (const first of ['M', 'N'])
+    expect(refuse(first)).toThrow(
+      expect.objectContaining({
+        code: 'JSON_SCHEMA_ERROR.ALL_OF_TYPE_REDEFINITION',
+        details: expect.objectContaining({ schemaPath: '#/$defs/N' }),
+      }),
+    );
+});

@@ -4,6 +4,7 @@ import { readSurroundings } from '../../../../../../structures/state/utils/selec
 import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { climbToRoot } from '../findStanding';
+import { getMovableRoots } from './getMovableRoots';
 import { listMovable } from './listMovable';
 import { listWays } from './listWays';
 
@@ -49,7 +50,9 @@ export function noteMovable(
           : from < nodes.length && isFixed(from)),
     );
   };
-  const known = new Set<string>();
+  const known = new Map<string, number>();
+  const roots = getMovableRoots(unit, parent);
+  const start = standings.length;
   const added = listMovable(ways, nodes.length).flatMap((node) => {
     const { edge, input } = contributions[node];
     const at = climbToRoot(
@@ -58,10 +61,12 @@ export function noteMovable(
       input,
       readStanding(unit.compilation, input),
     );
-    // The edges of several types carry one declaration each.
-    const name = JSON.stringify(at);
+    // The edges of several types carry one declaration each. One that only refers stands where what it refers to does.
+    const name = JSON.stringify([input.id, at]);
+    const root = known.get(name) ?? start + known.size;
+    roots.set(input, root);
     if (known.has(name)) return [];
-    known.add(name);
+    known.set(name, root);
     return [{ at, compiled: walked.standings.get(node)!, isFixed: isFixed(node) }];
   });
   for (const { at, compiled, isFixed: fixed } of added) {

@@ -7,7 +7,7 @@ import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
 import { bindJoinedGate, isJoinedGate } from '../compileSelectionField/bindJoinedGate';
 import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
 import { makeGateCoordinate } from '../compileSelectionField/makeGateCoordinate';
-import { findStanding } from '../findStanding';
+import { getMovableRoots } from './getMovableRoots';
 import { isOrderedByWays } from './isOrderedByWays';
 import { listMovable } from './listMovable';
 import { listWays } from './listWays';
@@ -51,9 +51,10 @@ export function bindWalk(
     bare,
     order: bindPlaceOrder(unit, roots),
   };
+  const noted = getMovableRoots(unit, parent);
   for (const node of listMovable(ways, contributions.length)) {
-    const { edge, input } = contributions[node];
-    const { root } = findStanding(unit, { parent, edge }, input);
+    const root = noted.get(contributions[node].input);
+    if (root === undefined) continue;
     unit.walked.set(root, {
       field,
       walk,
