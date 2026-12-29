@@ -4,13 +4,14 @@ import { SHOWN_TYPE } from '../../constants/shownType';
 import { STRUCTURE_LIMIT } from '../../constants/structureLimit';
 import { failSettlement } from '../errors/failSettlement';
 import { journalWrite } from '../journal/journalWrite';
+import { exceedsDepth } from './exceedsDepth';
 
 /**
  * Set the liveness of a field and list its first change of the operation, from which its lifetime is settled
  * (`settleLifetimes`). The only place that changes liveness, so no field appears or ends unnoticed, nor does an address of
  * several types show another one without the position cells that pass it.
- * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped` and marks those cells for a
- *   rebind.
+ * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped`, marks those cells for a
+ *   rebind and notes a field past the depth limit that may show for this step (`SettlementWork.deep`).
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.
  * @throws BudgetError when the form shows more fields, or a recursion reaches deeper, than it may.
@@ -21,11 +22,10 @@ export function recordFlip(state: State, id: number, on: boolean): void {
   for (const cell of state.watch[state.slot[id]]?.get(SHOWN_TYPE) ?? [])
     state.rebinds.add(cell);
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
-  if (
-    state.liveCount > STRUCTURE_LIMIT ||
-    (on && state.depth[id] > state.template[id].depthLimit)
-  )
+  const isDeep = on && state.depth[id] > state.template[id].depthLimit;
+  if (state.liveCount > STRUCTURE_LIMIT || (isDeep && exceedsDepth(state, id)))
     failSettlement(state, 'structureLimit');
+  if (isDeep) state.work.deep.add(id);
   if (state.baseFlipAt[id] >= state.baselineOp) return;
   state.baseFlipAt[id] = state.operation;
   state.flipped.push(id);

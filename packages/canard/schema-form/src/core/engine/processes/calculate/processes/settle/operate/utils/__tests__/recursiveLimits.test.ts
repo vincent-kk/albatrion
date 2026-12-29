@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import {
   captureForm,
@@ -106,6 +106,124 @@ it.each([
   },
 );
 
+const settled = { kind: 'settled', reports: [] };
+/** A level shows the next one while its own `v` is 1 and the form says so. */
+const ownGate = { active: '../v === 1 && /on === 1' };
+const level = (properties: object, more: object = {}) => ({
+  type: ['object', 'null'],
+  properties: { v: NUMBER, ...properties },
+  ...more,
+});
+const single = { N: level({ next: { ...ref, controls: ownGate } }) };
+const box = { type: 'object', properties: { deep: { type: 'object', properties: { w: NUMBER } } } };
+/** `length` levels, the first of them at depth 1, and what stands below the last one. */
+const levels = (length: number, end: object | null = null) => {
+  let result = end;
+  for (let i = 0; i < length; i++) result = { v: 1, next: result };
+  return result;
+};
+/** Open levels at `top`. A handler of `go` gives other ones. */
+const openLevels = ($defs: object, on: number, top: unknown, given?: unknown) => {
+  const inject = (value: unknown) => (value === 1 ? { '../top': given } : undefined);
+  const engine = createEngineState(
+    compileForm({
+      type: 'object',
+      properties: { on: NUMBER, go: { ...NUMBER, controls: { inject } }, top: ref },
+      $defs,
+    } as Parameters<typeof compileForm>[0]),
+  );
+  const result = run(engine, { kind: 'load', scope: 'mount', value: { on, top } });
+  const show = () => ({ count: engine.state!.liveCount, output: engine.readings.get(0)!.output });
+  return { engine, result, show };
+};
+
+/**
+ * The fields below a null that appears show for one step, as everywhere, and do not count from the root. The most levels
+ * follow from the depth of the null, or of the last field below the object beside it.
+ */
+describe.each<[string, number, object]>([
+  ['its own condition', 511, single],
+  ['its own condition, beside objects that end deeper', 509, { N: level({ box, ...single.N.properties }) }],
+  [
+    'its own condition, with two definitions in turn',
+    511,
+    {
+      N: level({ next: { $ref: '#/$defs/M', controls: ownGate } }),
+      M: level({ next: { ...ref, controls: ownGate }, w: NUMBER }),
+    },
+  ],
+])('a recursion that ends in a null at the depth limit, closed by %s', (_, most, $defs) => {
+  it('opens again, and for the first time, as it is loaded open', () => {
+    const { engine, result, show } = openLevels($defs, 1, levels(most));
+    expect(result).toMatchObject(settled);
+    const loaded = show();
+    for (const on of [0, 1]) expect(write(engine, 'on', on)).toMatchObject(settled);
+    expect(show()).toEqual(loaded);
+    const closed = openLevels($defs, 0, levels(most));
+    expect(write(closed.engine, 'on', 1)).toMatchObject(settled);
+    expect(closed.show()).toEqual(loaded);
+  });
+
+  it('opens where a handler gives it', () => {
+    const { engine, show } = openLevels($defs, 1, null, levels(most));
+    expect(write(engine, 'go', 1)).toMatchObject(settled);
+    const { count, output } = openLevels($defs, 1, levels(most)).show();
+    expect(show()).toEqual({ count, output: { ...(output as object), go: 1 } });
+  });
+
+  it('does not open with one level more', () => {
+    const deep = levels(most + 1);
+    expect(openLevels($defs, 1, deep).result).toMatchObject(limit);
+    const { engine } = openLevels($defs, 0, deep);
+    const before = captureForm(engine);
+    expect(write(engine, 'on', 1)).toMatchObject(limit);
+    expect(listFormDifferences(engine, before, isDeepStrictEqual)).toEqual([]);
+    expect(write(openLevels($defs, 1, null, deep).engine, 'go', 1)).toMatchObject(limit);
+  });
+});
+
+it('opens a fragment again that ends in a null at the depth limit', () => {
+  const piece = { controls: { active: './v === 1 && /on === 1' }, properties: { next: ref } };
+  const { engine, show } = openLevels({ N: level({}, { allOf: [piece] }) }, 1, levels(511));
+  const loaded = show();
+  for (const on of [0, 1]) expect(write(engine, 'on', on)).toMatchObject(settled);
+  expect(show()).toEqual(loaded);
+});
+
+it.each([
+  [510, settled],
+  [511, limit],
+])('counts the level an input puts in the place of a closed null below %i levels', (length, result) => {
+  const { engine } = openLevels(single, 1, levels(length));
+  const writeTop = (path: string[], value: unknown) =>
+    run(engine, {
+      kind: 'write',
+      target: { segments: ['top', ...path] },
+      origin: 'call',
+      mode: 'replace',
+      value,
+    });
+  expect(writeTop(['v'], 0)).toMatchObject(settled);
+  const before = captureForm(engine);
+  expect(writeTop([], levels(length, { v: 3 }))).toMatchObject(result);
+  if (result === limit)
+    expect(listFormDifferences(engine, before, isDeepStrictEqual)).toEqual([]);
+});
+
+it.each([2, 511])(
+  'finds no end below a null that opens again after %i levels where the condition reads the form alone',
+  (length) => {
+    const { engine, result } = openLevels(
+      { N: level({ next: { ...ref, ...gate } }) },
+      1,
+      levels(length),
+    );
+    expect(result).toMatchObject(settled);
+    expect(write(engine, 'on', 0)).toMatchObject(settled);
+    expect(write(engine, 'on', 1)).toMatchObject(limit);
+  },
+);
+
 it('stops eager installation below the last permitted field without cutting the source', () => {
   const top = chain(700);
   const { engine, result } = open(nullable, top, 0, true);
@@ -176,8 +294,6 @@ const load = (properties: object, $defs: object, value: object) =>
 const rowsOf = (more: object = {}) => ({
   N: { type: 'object', properties: { ...more, rows: { type: 'array', items: ref } } },
 });
-
-const settled = { kind: 'settled', reports: [] };
 
 it('admits a field of any depth that does not repeat, also beside a recursion', () => {
   const { schema, value } = nest(600);

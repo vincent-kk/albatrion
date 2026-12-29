@@ -1,0 +1,27 @@
+import type { State } from '../../../../structures/state/types/state';
+import { closesFields } from '../../../../structures/state/utils/readings/closesFields';
+import { isOpaqueObject } from '../../../../structures/state/utils/values/isOpaqueObject';
+
+/**
+ * Tell whether a field lies deeper than its declaration may reach. The fields below a value read whole, such as a null,
+ * show for one step when the field with that value appears, and leave with the next one. They count from that field on: a
+ * form that loads opens again as well, and a recursion that finds no end in that step still stops.
+ * @param state - The mounted state.
+ * @param id - A live field or virtual group.
+ */
+export function exceedsDepth(state: State, id: number): boolean {
+  const { depthLimit } = state.template[id];
+  const depth = state.depth[id];
+  if (depth <= depthLimit) return false;
+  let up = state.parent[id];
+  while (up >= 0 && (state.depth[up] > depthLimit || !isReadWhole(state, up)))
+    up = state.parent[up];
+  return up < 0 || depth - state.depth[up] > depthLimit;
+}
+
+/** Tell whether a field reads its source whole, or may once the step has given it what was written to its address. */
+function isReadWhole(state: State, id: number): boolean {
+  if (closesFields(state, id)) return true;
+  const written = state.work.parked.get(state.slot[id])?.value;
+  return written === null || isOpaqueObject(written);
+}

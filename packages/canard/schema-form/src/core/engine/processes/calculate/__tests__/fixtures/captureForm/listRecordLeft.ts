@@ -21,6 +21,7 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   cellQueue: new Set(),
   newlyRead: new Set(),
   layoutQueue: new Set(),
+  deep: new Set(),
   selected: new Map(),
   entering: new Set(),
   carried: new Set(),
