@@ -78,7 +78,7 @@ export function listRootSites(
           isCounted:
             hasAlternative &&
             root >= 0 &&
-            (root >= headCount || order.isCounted[root]),
+            (root >= headCount ? !order.isFixed[root] : order.isCounted[root]),
         };
       });
     });

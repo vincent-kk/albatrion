@@ -2,12 +2,10 @@ import { storeAtPlace } from '../../../../../../structures/graph/utils/places/st
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import type { PlaceQuestion } from '../../../../types/templatePlace';
 import { bindGateWays } from '../compileSelectionField/bindGateWays';
 import { bindAnswer } from './bindPlaceAnswers/bindAnswer';
 import { createConditionBinder } from './bindPlaceAnswers/createConditionBinder';
-
-/** Conditions of one place by question and list; the number of an earlier question where a list names one. */
-type AskedConditions = readonly (readonly (readonly (GateCoordinate | number)[])[])[];
 
 /**
  * Bind what a unit answers to every template it uses, and what its own conditions wait for. The conditions of all places
@@ -17,29 +15,32 @@ type AskedConditions = readonly (readonly (readonly (GateCoordinate | number)[])
  */
 export function bindPlaceAnswers(unit: CompileUnit, context: number): void {
   const { graph, places = [] } = unit;
-  const bound = places.map((place): AskedConditions => {
+  const binders = places.map((place) => {
     const bind = createConditionBinder(unit, place, context);
-    return place.questions.map(({ conditionLists }) =>
-      conditionLists.map((list) =>
-        list.map((condition) =>
-          'question' in condition ? condition.question : bind(condition),
-        ),
-      ),
-    );
+    for (const { conditionLists } of [...place.shared, ...place.questions])
+      for (const condition of conditionLists.flat())
+        if (!('shared' in condition)) bind(condition);
+    return bind;
   });
   bindGateWays(unit);
-  places.forEach(({ id, position, questions, sites }, index) => {
-    const answers: PlaceAnswer[] = [];
-    questions.forEach((question, at) => {
-      const lists = bound[index][at].map((list) =>
-        list.map((condition): GateCoordinate =>
-          typeof condition === 'number'
-            ? { occurrence: answers[condition].occurrence, negated: false }
-            : condition,
+  places.forEach((place, index) => {
+    const { id, position, questions, sites } = place;
+    const shared: PlaceAnswer[] = [];
+    const answer = (question: PlaceQuestion): PlaceAnswer =>
+      bindAnswer(
+        unit,
+        id,
+        question.conditionLists.map((list) =>
+          list.map((condition): GateCoordinate =>
+            'shared' in condition
+              ? { occurrence: shared[condition.shared].occurrence, negated: false }
+              : binders[index](condition),
+          ),
         ),
+        question,
       );
-      answers.push(bindAnswer(unit, id, lists, question));
-    });
+    for (const condition of place.shared) shared.push(answer(condition));
+    const answers = questions.map(answer);
     if (answers.length)
       storeAtPlace((graph.answersAt ??= new Map()), id, position, answers);
     storeAtPlace((graph.placedHeads ??= new Map()), id, position, {

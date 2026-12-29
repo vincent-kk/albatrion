@@ -36,15 +36,22 @@ export interface RootSite {
   readonly isCounted: boolean;
 }
 
-/** A condition behind a question: one of the enclosing unit, or another question of the template. */
+/** A condition behind a question: one of the enclosing unit, or what the place decides once for several of them. */
 export type PlaceCondition =
   | GateInput
   | {
-      /** The index of the question. It is an earlier one. */
-      readonly question: number;
-      /** Whether the `active`s of fields alone can answer it with yes (`isDecidedByFields`). */
+      /** Its index in `TemplatePlace.shared`; an earlier one where that list names it. */
+      readonly shared: number;
+      /** Whether the `active`s of fields alone can decide it with yes (`isDecidedByFields`). */
       readonly isOfField: boolean;
     };
+
+/** A condition over others: it holds while every one of some list does. */
+export interface SharedCondition {
+  readonly conditionLists: readonly (readonly PlaceCondition[])[];
+  /** Whether it holds whenever the field that uses the template shows. */
+  readonly isImplied: boolean;
+}
 
 /** What a template asks the place that uses it, in the terms of the enclosing unit. */
 export interface PlaceQuestion {
@@ -84,6 +91,11 @@ export interface TemplatePlace
   readonly template: CompileUnit;
   /** What the place answers, by question of the template. */
   readonly questions: readonly PlaceQuestion[];
+  /**
+   * The conditions over others that the questions name. The template does not know them: how the conditions of a place nest tells
+   * two places apart and not two templates.
+   */
+  readonly shared: readonly SharedCondition[];
   /** The root declarations of the template as this place brings them. */
   readonly sites: readonly RootSite[];
 }

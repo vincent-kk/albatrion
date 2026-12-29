@@ -9,6 +9,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import type {
   PlaceQuestion,
   RootSite,
+  SharedCondition,
   TemplateOrder,
   TemplateRequest,
 } from '../../../types/templatePlace';
@@ -25,6 +26,8 @@ interface BoundTemplate {
   /** The edges of the root. The conditions around the template are answers of the place in them and in all below. */
   readonly owners: readonly EdgeInput[];
   readonly questions: readonly PlaceQuestion[];
+  /** What the place decides for the questions (`TemplatePlace.shared`). */
+  readonly shared: readonly SharedCondition[];
   readonly rootOrder: TemplateOrder;
   readonly sites: readonly RootSite[];
   /** Equal for two places exactly when they can share the template. */
@@ -48,7 +51,7 @@ export function bindTemplateRoot(
   const rootSites = listRootSites(unit, request, isRegion);
   const { sites, groups, fixedRelations } = rootSites;
   const asked = createQuestions(listImpliedConditions(unit, request));
-  const { questions } = asked;
+  const { questions, shared } = asked;
   const { gateWays } = candidates[0].authored.blueprint;
   const bind = createRootBinder(asked, gateWays, isRegion);
   const bindings = candidates.map(
@@ -65,6 +68,7 @@ export function bindTemplateRoot(
   return {
     owners: candidates.map((edge, index) => edge.rebind(bindings[index])),
     questions,
+    shared,
     rootOrder,
     sites,
     key: JSON.stringify([
@@ -103,7 +107,6 @@ function describeBindings(
   );
   return [...bindings].map(([contribution, { gates, ways }]) => [
     names.get(contribution.id),
-    contribution.isMovable === true,
     gates.map(describeGate),
     ways.map((way) => [
       way.standing ? undefined : names.get(way.holderId),

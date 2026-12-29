@@ -32,15 +32,14 @@ export function noteMovable(
     () => true,
     readSurroundings({ ...order, read: new Map() }, () => undefined),
   );
-  /** Tell whether every way to a declaration is always open and begins where nothing changes places. */
+  /** Tell whether every way to a declaration is always open and begins where nothing changes places. Several are open then. */
   const isFixed = (node: number): boolean => {
     const { input } = contributions[node];
     return ways[node].every(
       ({ from, standing }, way) =>
         (input.ways.length > 1 ? input.ways[way] : input)?.gates.length === 0 &&
         (from === undefined
-          ? standing!.root < 0 ||
-            (order.isFixed[standing!.root] && !order.isCounted[standing!.root])
+          ? standing!.root < 0 || order.isFixed[standing!.root]
           : from < nodes.length && isFixed(from)),
     );
   };

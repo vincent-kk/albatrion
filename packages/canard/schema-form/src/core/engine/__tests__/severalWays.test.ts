@@ -355,3 +355,31 @@ it('puts the declared names of an inserted row first, also where another list us
     expect(JSON.stringify(values.value)).toBe('[{"z":[{"c":2,"b":1}]}]');
   }
 });
+
+it('narrows by the type of a definition only the alternatives in which it is chosen now', () => {
+  const chosen = (key: string) => when(`/${key} === 1`, refer('T'));
+  const root = open(
+    {
+      properties: {
+        a: number,
+        b: number,
+        p: {
+          type: ['string', 'number', 'null'],
+          anyOf: [
+            { type: ['string', 'number'], allOf: [chosen('a')] },
+            { type: ['string', 'null'], allOf: [chosen('b')] },
+          ],
+        },
+      },
+      $defs: { T: number },
+    },
+    { a: 0, b: 0 },
+  );
+  const readTypes = (a: number, b: number) => {
+    root.setValue({ a, b } as never, SetValueOption.Merge);
+    return root.find('/p')?.jsonSchema.type;
+  };
+  expect(readTypes(0, 0)).toEqual(['string', 'number', 'null']);
+  expect(readTypes(1, 0)).toEqual(['string', 'number', 'null']);
+  expect(readTypes(0, 1)).toEqual(['string', 'number']);
+});

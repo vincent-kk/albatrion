@@ -3,6 +3,8 @@ import {
   DECLARATION_CONTEXT_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { EVIDENCE_KEY_OPENS } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
+
 import type { AnalysisContext } from '../../../types/analysis';
 import { belongsToShape, type PropertyDeclaration } from '../../../../../structures/blueprint';
 import { recordStrategyVote } from '../nodeTypes/recordStrategyVote';
@@ -41,6 +43,11 @@ export const ownDeclarations = (
             isValidationOnly: true,
           }
         : declaration;
+    // What it opens still tells which pieces lie in it, though nothing else of it takes part in the field.
+    if (owned !== declaration && declaration.opens)
+      Object.defineProperty(owned, EVIDENCE_KEY_OPENS, {
+        value: declaration.opens,
+      });
     if (process.env.NODE_ENV !== 'production') {
       Object.freeze(declaration);
       if (owned !== declaration) {

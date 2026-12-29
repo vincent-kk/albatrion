@@ -55,11 +55,11 @@ it('refuses definitions that meet in ever new combinations by name instead of ru
   );
 });
 
-it('opens a form just below the limit and refuses the next larger one', () => {
-  // The definition is one declaration for all references to it, so there are fewer templates than ways to combine those. What
-  // meets the limit is the analysis of the references, before any template is compiled.
+it('opens a ring of definitions and refuses one that is half again as long', () => {
+  // A definition is one declaration for all references to it, so there are fewer templates than ways to combine those. The
+  // compiler meets the limit at 18 definitions, and at 19 the analysis of the references does before any template is compiled.
   expect(open(ring(13))).toBe(235);
-  expect(() => blueprint(ring(14) as AuthoredSchema)).toThrow(
+  expect(() => blueprint(ring(19) as AuthoredSchema)).toThrow(
     'Schema budget exceeded',
   );
 });

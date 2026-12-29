@@ -1,12 +1,15 @@
 import type {
   PlaceCondition,
   PlaceQuestion,
+  SharedCondition,
 } from '../../../../../types/templatePlace';
 import { describeCondition } from './describeCondition';
 
-/** The questions of one template, and the way to add one. */
+/** The questions of one template at one place, and the ways to add to them. */
 export interface Questions {
   readonly questions: PlaceQuestion[];
+  /** What the questions name (`TemplatePlace.shared`). */
+  readonly shared: SharedCondition[];
   /**
    * Ask whether every condition of one list holds.
    * @returns The index of the question, shared by equal ones, or -1 where the answer is always yes.
@@ -14,6 +17,11 @@ export interface Questions {
   readonly ask: (
     conditionLists: readonly (readonly PlaceCondition[])[],
   ) => number;
+  /**
+   * Decide once whether every condition of one list holds, for the questions that name it.
+   * @returns Its index in `shared`, one for equal ones, or -1 where it always holds.
+   */
+  readonly share: Questions['ask'];
 }
 
 /**
@@ -22,38 +30,42 @@ export interface Questions {
  */
 export function createQuestions(implied: ReadonlySet<string>): Questions {
   const questions: PlaceQuestion[] = [];
-  const indices = new Map<string, number>();
+  const shared: SharedCondition[] = [];
   const describe = (list: readonly PlaceCondition[]) =>
     list
       .map((condition) =>
-        'question' in condition
-          ? '?' + condition.question
+        'shared' in condition
+          ? '?' + condition.shared
           : describeCondition(condition),
       )
       .join();
   const isImplied = (condition: PlaceCondition): boolean =>
-    'question' in condition
-      ? questions[condition.question].isImplied === true
+    'shared' in condition
+      ? shared[condition.shared].isImplied
       : implied.has(describeCondition(condition));
-  const ask: Questions['ask'] = (lists) => {
-    if (lists.some(({ length }) => length === 0)) return -1;
-    const conditionLists = [
-      ...new Map(lists.map((list) => [describe(list), list])).values(),
-    ];
-    const [[only]] = conditionLists;
-    // One question that is asked already is no new one.
-    if (conditionLists.length === 1 && conditionLists[0].length === 1 && 'question' in only)
-      return only.question;
-    const text = JSON.stringify(conditionLists.map(describe).sort());
-    const known = indices.get(text);
-    if (known !== undefined) return known;
-    indices.set(text, questions.length);
-    return (
-      questions.push({
-        conditionLists,
-        isImplied: conditionLists.some((list) => list.every(isImplied)),
-      }) - 1
-    );
+  /** Add to a list what it does not hold yet. */
+  const addTo = (target: PlaceQuestion[]): Questions['ask'] => {
+    const indices = new Map<string, number>();
+    return (lists) => {
+      if (lists.some(({ length }) => length === 0)) return -1;
+      const conditionLists = [
+        ...new Map(lists.map((list) => [describe(list), list])).values(),
+      ];
+      const text = JSON.stringify(conditionLists.map(describe).sort());
+      const index = indices.get(text) ?? target.length;
+      if (index === target.length)
+        target.push({
+          conditionLists,
+          isImplied: conditionLists.some((list) => list.every(isImplied)),
+        });
+      indices.set(text, index);
+      return index;
+    };
   };
-  return { questions, ask };
+  return {
+    questions,
+    shared,
+    ask: addTo(questions),
+    share: addTo(shared),
+  };
 }

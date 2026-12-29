@@ -11,6 +11,7 @@ const gate = ([name, negated = false]: Condition) => ({
     count.read++;
     return name;
   },
+  condition: { expression: {} },
   negated,
 });
 const contribute = (
@@ -35,7 +36,7 @@ it.each<[string, readonly ContributionInput[], boolean]>([
   ['a type under one condition more', [contribute([['a']], declares), contribute([['a'], ['b']], typed)], true],
   ['a type on the other side of the condition', [contribute([['a']], declares), contribute([['a', true]], typed)], true],
   ['one condition twice', [contribute([['a']], declares), contribute([['a'], ['a']], typed)], false],
-  ['a type inside an open alternative', [contribute([], declares), contribute([], { ...typed, within: {} })], true],
+  ['a type inside an open alternative', [contribute([], declares), contribute([], { ...typed, within: [{}] })], true],
   ['a type that only an only shape gives', [contribute([], { ...declares, ...typed, declarationContext: 'declaration' })], true],
   ['a type of a copy that only admits', [contribute([], { ...declares, ...typed, admissionOnly: true })], true],
 ])('tells whether static kinds can win: %s', (_, contributions, expected) => {

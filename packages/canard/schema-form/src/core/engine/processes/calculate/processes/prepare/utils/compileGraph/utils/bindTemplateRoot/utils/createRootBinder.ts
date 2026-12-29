@@ -22,7 +22,7 @@ type ConditionsByWays = Map<object, PlaceCondition | undefined>;
 /**
  * Create what writes the conditions of the declarations at the root of a template in its own terms. A condition around the
  * template gives way to an answer of the place, and so does one of the property itself below a recursive property, which stays
- * with its place. Several ways whose conditions all lie around the template are one question, which can name an earlier one.
+ * with its place. Several ways whose conditions all lie around the template are one condition of the place, which its questions name.
  * @param asked - What the template asks its place; gains the questions.
  * @param known - The joined conditions of the blueprint (`joinGates`).
  * @param isRegion - Whether the template begins below a recursive property.
@@ -32,10 +32,10 @@ export function createRootBinder(
   known: Map<string, GateWays>,
   isRegion: boolean,
 ): (contribution: ContributionInput) => BoundDeclaration {
-  const { questions, ask } = asked;
+  const { questions, shared, ask, share } = asked;
   const outside: ConditionsByWays = new Map();
   const answer = (index: number): BlueprintGate[] =>
-    index < 0 ? [] : [createAnswerGate(index, questions)];
+    index < 0 ? [] : [createAnswerGate(index, asked)];
   /** Read a condition as one the place decides alone, undefined when it reads the row. */
   const readOutside = (gate: GateInput): PlaceCondition | undefined => {
     if (isOutside(gate)) return gate;
@@ -44,11 +44,11 @@ export function createRootBinder(
     if (outside.has(lists)) return outside.get(lists);
     const read = lists.map(readOutsideList);
     const isAround = read.every((list) => list !== undefined);
-    const question = isAround ? ask(read) : -1;
+    const index = isAround ? share(read) : -1;
     const condition =
-      question < 0
+      index < 0
         ? undefined
-        : { question, isOfField: isDecidedByFields(questions[question]) };
+        : { shared: index, isOfField: isDecidedByFields(shared[index]) };
     outside.set(lists, condition);
     return condition;
   };

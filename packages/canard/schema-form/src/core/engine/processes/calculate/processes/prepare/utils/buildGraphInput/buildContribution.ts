@@ -71,7 +71,6 @@ export function buildContribution(
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
     ways: buildWays(scope, authoredWays),
-    ...(declaration.isMovable && { isMovable: true as const }),
     ...(referencePriority && { referencePriority }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,

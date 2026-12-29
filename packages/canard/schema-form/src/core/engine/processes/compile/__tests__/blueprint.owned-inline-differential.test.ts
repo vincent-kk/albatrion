@@ -10,6 +10,12 @@ import { expectRecursiveList } from './fixtures/expectRecursiveList';
 import type { BlueprintSchema } from '../../../structures/blueprint';
 import { captureOwnedInlineObservables } from './fixtures/captureOwnedInlineObservables';
 import { readExpectedBlueprint } from './fixtures/readExpectedBlueprint';
+import {
+  hasSharedTarget,
+  joinTargets,
+  separateTargets,
+} from './fixtures/separateTargets';
+import { blueprint } from '../compile';
 
 /** Pinned graphs and diagnostics, including the invalid child of a branch union. */
 const baseline: {
@@ -32,7 +38,10 @@ describe('owned-inline HEAD differential', () => {
     expect(baseline.cases).toHaveLength(59);
     for (const sample of baseline.cases) {
       for (let collect = 0; collect < 2; collect++) {
-        const schema = structuredClone(sample.schema);
+        const schema = separateTargets(
+          sample.label,
+          structuredClone(sample.schema),
+        );
         const before = structuredClone(schema);
         if (
           sample.label === '89C-03-edge-23' ||
@@ -42,7 +51,10 @@ describe('owned-inline HEAD differential', () => {
         } else if (sample.label === '89C-03-edge-25') {
           expectRecursiveList(schema, collect === 1);
         } else {
-          const actual = captureOwnedInlineObservables(schema, collect === 1);
+          const actual = joinTargets(
+            sample.label,
+            captureOwnedInlineObservables(schema, collect === 1),
+          );
           if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
           else if (sample.label === '89C-03-edge-13') expectLiteralConditionCapture(actual);
           else
@@ -53,5 +65,15 @@ describe('owned-inline HEAD differential', () => {
         expect(schema, sample.label).toEqual(before);
       }
     }
+  });
+
+  it('has one declaration for a definition that two branches of a field refer to', () => {
+    const shared = baseline.cases.filter(({ label }) => hasSharedTarget(label));
+    expect(shared).toHaveLength(2);
+    for (const { label, schema } of shared)
+      for (const { declarations } of blueprint(structuredClone(schema)).nodes) {
+        const paths = declarations.map(({ schemaPath }) => schemaPath);
+        expect(paths, label).toEqual([...new Set(paths)]);
+      }
   });
 });

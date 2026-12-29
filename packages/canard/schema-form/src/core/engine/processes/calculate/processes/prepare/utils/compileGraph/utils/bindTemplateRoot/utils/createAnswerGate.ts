@@ -1,20 +1,21 @@
 import type { BlueprintGate } from '../../../../../../../../../structures/blueprint';
 import { listGates } from '../../../../../../../structures/contract/utils/declarations/listGates';
 import { CONDITION_ANSWER_KEY } from '../../../../../constants/gateCondition';
-import type { PlaceQuestion } from '../../../../../types/templatePlace';
+import type { SharedCondition } from '../../../../../types/templatePlace';
+import type { Questions } from './createQuestions';
 import { isDecidedByFields } from './isDecidedByFields';
 
 /**
  * Create the one condition that stands for all of those around a template. Its host lies one step above the root, so every
  * declaration below inherits it like any condition around it.
  * @param index - The question it answers.
- * @param questions - The questions of the template.
+ * @param asked - The questions of the template.
  */
 export function createAnswerGate(
   index: number,
-  questions: readonly PlaceQuestion[],
+  asked: Questions,
 ): BlueprintGate {
-  const question = questions[index];
+  const question = asked.questions[index];
   return Object.freeze({
     kind: 'active',
     schemaPath: '#answer/' + index,
@@ -23,7 +24,7 @@ export function createAnswerGate(
     answer: Object.freeze({
       index,
       isImplied: question.isImplied === true,
-      authoredPaths: listAuthoredPaths(index, questions),
+      authoredPaths: listAuthoredPaths(index, asked),
     }),
     ...(!isDecidedByFields(question) && { isFragmentActive: true as const }),
   });
@@ -32,14 +33,14 @@ export function createAnswerGate(
 /** List the authored conditions behind a question, which tell whether a branch states its own. */
 function listAuthoredPaths(
   index: number,
-  questions: readonly PlaceQuestion[],
+  { questions, shared }: Questions,
 ): readonly string[] {
-  const reached = new Set([questions[index]]);
+  const reached = new Set<Pick<SharedCondition, 'conditionLists'>>([questions[index]]);
   const paths = new Set<string>();
-  // The set grows while it is read: a question leads to those it names.
+  // The set grows while it is read: a condition over others leads to these.
   for (const { conditionLists } of reached)
     for (const condition of conditionLists.flat())
-      if ('question' in condition) reached.add(questions[condition.question]);
+      if ('shared' in condition) reached.add(shared[condition.shared]);
       else
         for (const { condition: decided, schemaPath } of listGates([condition]))
           for (const path of CONDITION_ANSWER_KEY in decided

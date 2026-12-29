@@ -35,8 +35,6 @@ export interface ContributionInput {
   readonly id: number;
   /** What brought it, in the order it was met. None for the root and for what a parent addresses to the field. */
   readonly ways: readonly ContributionWay[];
-  /** Several ways bring it, or a declaration around it, so where it stands follows from the ones that are open. */
-  readonly isMovable?: true;
   /** The schema says nothing but `$ref`. */
   readonly isBareReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */

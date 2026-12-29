@@ -56,10 +56,6 @@ export const collectDeclarations = (
     throwCircularFragment(context, visiting, schemaPath);
   const schema = readSchemaObject(input.schema);
   const active = schema.controls?.active;
-  const activePath = appendSegment(
-    appendSegment(schemaPath, SCHEMA_GROUP.controls),
-    CONTROL_KEY.active,
-  );
   const isGated = from
     ? from.isGated || input.gates.length > 1
     : input.gates.length > 0;
@@ -69,7 +65,10 @@ export const collectDeclarations = (
     gates.push(
       createBlueprintGate({
         kind: CONTROL_KEY.active,
-        schemaPath: activePath,
+        schemaPath: appendSegment(
+          appendSegment(schemaPath, SCHEMA_GROUP.controls),
+          CONTROL_KEY.active,
+        ),
         condition: active,
         ...(input.isFragment && { isFragmentActive: true }),
       }),
@@ -145,6 +144,13 @@ export const collectDeclarations = (
     for (const branchPath of discriminators.keys())
       context.discriminatorBranches.add(branchPath);
   }
+  if (
+    schema.allOf === undefined &&
+    schema.if === undefined &&
+    schema.oneOf === undefined &&
+    schema.anyOf === undefined
+  )
+    return entry;
   for (
     let keywordIndex = 0;
     keywordIndex < FRAGMENT_KEYWORDS.length;
