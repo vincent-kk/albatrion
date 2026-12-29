@@ -115,4 +115,5 @@ yarn test:engine src/core/engine/<경로>
 
 - **폼:** 두 정답표에 있습니다. 묶음과 출처의 이름, 표에 없는 나머지를 받는 방법은 [설계 1절](DESIGN.md#1-판정할-폼과-기준값을-먼저-마련합니다)에 있습니다.
 - **호출 수의 기준:** [call-counts.tsv](records/inputs/lifted-refusals/call-counts.tsv)입니다.
+- **닫는 기록:** [CLOSING.md](records/CLOSING.md)에 연 것, 검토의 결과와 아직 실행하지 않은 것이 있습니다.
 - **옛 계산의 기록:** [지원 판정 연구](records/inputs/admission-one/REPORT.md)와 그 폴더의 표입니다. 네 경로가 갈라지는 자리를 옛 코드에서 조사한 것이라 파일과 줄은 지금과 다릅니다. 설계의 "폼 전체를 보는 표시와 읽는 곳"이 지금의 목록입니다.
