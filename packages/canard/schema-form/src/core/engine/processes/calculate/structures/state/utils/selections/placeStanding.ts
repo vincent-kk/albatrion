@@ -25,9 +25,12 @@ export function placeStanding(
   end: 'first' | 'last',
 ): Standing {
   if (standing.root < 0) return extendStanding(OUTERMOST, standing);
-  const around = readAround(standing.root, order, read)[end];
+  const { root } = standing;
+  const around = (
+    order.counted?.has(root) ? order.compiled[root] : readAround(root, order, read)
+  )[end];
   const placed = extendStanding(around, standing);
-  const group = order.groups[standing.root];
+  const group = order.groups[root];
   return group < 0
     ? placed
     : // A group is written like a piece, so that no comparison leaves its number out.

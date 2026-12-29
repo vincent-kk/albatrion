@@ -22,6 +22,7 @@ export function bindPlaceOrder(
   const held = known.get(name);
   if (held) return held;
   const read = new Map<number, number>();
+  const counted = new Set<number>();
   for (const root of asked) {
     if (root >= headCount) {
       if (!order.isFixed[root]) read.set(root, getStandingCell(unit, root));
@@ -34,10 +35,13 @@ export function bindPlaceOrder(
         other !== root &&
         (other >= headCount || order.groups[other] === order.groups[root]),
     );
-    if (question !== undefined && (isCompared || order.isCounted[root]))
-      read.set(root, getAnswerGate(unit, question));
+    if (question === undefined || !(isCompared || order.isCounted[root])) continue;
+    read.set(root, getAnswerGate(unit, question));
+    const group = order.groups[root];
+    if (order.groups.every((each, at) => each !== group || order.isFixed[at]))
+      counted.add(root);
   }
-  const bound = { groups: order.groups, compiled: order.compiled, read };
+  const bound = { groups: order.groups, compiled: order.compiled, read, counted };
   known.set(name, bound);
   return bound;
 }

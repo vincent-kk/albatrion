@@ -36,4 +36,9 @@ export interface RootOrder {
 export interface PlaceOrder extends RootOrder {
   /** The occurrences that hold where a declaration stands at the place, for those whose order can change. */
   readonly read: ReadonlyMap<number, number>;
+  /**
+   * Those of them that stand to the others as they were compiled at every place. Only whether several of their ways are open is
+   * read there: a rank that a place tells compares only with others that it tells.
+   */
+  readonly counted?: ReadonlySet<number>;
 }

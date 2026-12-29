@@ -39,7 +39,8 @@ export function noteMovable(
       ({ from, standing }, way) =>
         (input.ways.length > 1 ? input.ways[way] : input)?.gates.length === 0 &&
         (from === undefined
-          ? standing!.root < 0 || order.isFixed[standing!.root]
+          ? standing!.root < 0 ||
+            (order.isFixed[standing!.root] && !order.isCounted[standing!.root])
           : from < nodes.length && isFixed(from)),
     );
   };
