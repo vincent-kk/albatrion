@@ -8,13 +8,12 @@ import {
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
-  DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import { isTypelessDeclaration } from '../../../../../foundations/utils/nodeIdentity/isTypelessDeclaration';
-import type {
-  BlueprintNode,
-  StrategyCapability,
+import {
+  type BlueprintNode,
+  type StrategyCapability,
+  belongsToShape,
 } from '../../../../../structures/blueprint';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
 
@@ -43,8 +42,8 @@ export function readTemplateStrategyCapability(
     if (
       declaration.isValidationOnly ||
       declaration.ownTypes === undefined ||
-      isTypelessDeclaration(declaration) ||
-      (declaration.context === DECLARATION_CONTEXT_DECLARATION && declaration.role === DECLARATION_ROLE_OVERLAY)
+      declaration.isAdmissionOnly ||
+      (declaration.context === DECLARATION_CONTEXT_DECLARATION && !belongsToShape(declaration))
     )
       continue;
     const gates = readStrategyGates(declaration.gates);

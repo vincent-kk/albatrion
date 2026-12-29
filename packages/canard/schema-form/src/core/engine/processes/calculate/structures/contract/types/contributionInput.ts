@@ -23,6 +23,8 @@ export interface ContributionInput {
   readonly declarationContext: 'conjunction' | 'declaration';
   /** `node` is the field's declaration or the target of its reference; `fragment` is a fragment inside either. */
   readonly scope: 'node' | 'fragment';
+  /** A fragment that the shape states with `allOf`, at any depth, and that joins the facets whenever the shape does. */
+  readonly isShapePart?: true;
   /** Admits the field and supplies no facet. */
   readonly admissionOnly: boolean;
   /** Authored as or inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */

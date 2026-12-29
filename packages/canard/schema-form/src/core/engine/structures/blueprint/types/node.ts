@@ -108,6 +108,8 @@ export interface PropertyDeclaration {
   readonly role: 'declaration' | 'overlay';
   /** Whether the field itself or a fragment inside it states this; the controls of either govern the field. */
   readonly scope: 'node' | 'fragment';
+  /** A fragment that the shape states with `allOf`, at any depth, and that therefore gives settings whenever the shape does. */
+  readonly isShapePart?: true;
   /** Its property was declared directly by a fragment of the owning field. */
   readonly isDeclaredInFragment?: true;
   /** Primitive/union disjunctive constraints remain validator-only schema data. */

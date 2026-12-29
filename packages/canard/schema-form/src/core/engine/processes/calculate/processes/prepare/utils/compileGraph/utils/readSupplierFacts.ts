@@ -6,10 +6,12 @@ export const readSupplierFacts = ({
   role,
   declarationContext: context,
   scope,
+  isShapePart,
   admissionOnly: isAdmissionOnly,
 }: ContributionInput): SupplierFacts => ({
   role,
   context,
   scope,
+  isShapePart,
   isAdmissionOnly,
 });

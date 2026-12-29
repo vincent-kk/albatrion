@@ -4,6 +4,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
+  DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
   DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -120,6 +121,11 @@ export const collectDeclarations = (
       ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
       : undefined
   );
+  // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
+  const piece: SchemaInput =
+    input.isFragment && gates.length > input.gates.length
+      ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
+      : input;
   const referenceTarget = targets?.pop();
   const priority =
     input.referencePriority ??
@@ -128,7 +134,7 @@ export const collectDeclarations = (
       : undefined);
   const { declaration, fragment } = createDeclaration(
     context,
-    input,
+    piece,
     path,
     gates,
     priority,
@@ -163,7 +169,7 @@ export const collectDeclarations = (
     collectDeclarations(
       context,
       {
-        ...input,
+        ...piece,
         ...referenceTarget,
         gates,
         fragment,
@@ -205,7 +211,7 @@ export const collectDeclarations = (
       collectDeclarations(
         context,
         createFragmentInput(
-          input,
+          piece,
           { gates, priority, fragment, condition: schema.if },
           {
             schema: child,

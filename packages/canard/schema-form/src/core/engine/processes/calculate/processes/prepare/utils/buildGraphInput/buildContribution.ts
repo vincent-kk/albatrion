@@ -67,6 +67,7 @@ export function buildContribution(
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
+    ...(declaration.isShapePart && { isShapePart: true as const }),
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),

@@ -20,7 +20,6 @@
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
 - 켜진 채 터미널로 바뀌면 보이던 자식의 원본을 모아 통째 값으로 넘기고, 돌아오면 다시 나눕니다. 나누는 일(`divideRecord`)은 있지만 모아서 상태에 쓰는 단계가 없습니다.
 - 같은 노드가 가지에서 잎으로 바뀌면 자식 목록을 `null`로 바꾸는 곳이 없습니다. `linkOutcomeChildren`이 `childRefs`가 없는 읽기를 건너뛰기 때문입니다. `options.terminal`을 열 때 여기부터 고치고, 배치 하나에서 자식이 끝난 뒤 가지가 잎으로 바뀌는 폼의 알림을 시험으로 남깁니다. 코드를 읽어 안 것이며, 그런 폼은 지금 거부되어 돌려 보지 못했습니다.
-- **하나뿐인 갈래가 `$ref`일 때의 전략 판정.** 조건 없는 `oneOf`나 `anyOf`에서 갈래 하나만 자리를 선언하고 그 선언이 `$ref`이면, 설정은 대상의 것을 받지만 전략 판정은 대상의 `options.terminal`을 세지 않습니다. 풀어 쓴 스키마는 터미널로, 참조로 쓴 스키마는 가지로 요약합니다(`readStrategyCapability`, `readTemplateStrategyCapability`). 종류와 맞지 않는 `options.terminal`도 참조로 쓰면 오류를 내지 않습니다(`validateIntrinsicTerminalOptions`). 터미널을 거부하는 동안에는 값이 달라지지 않습니다. 열기 전에 설정과 같은 규칙(`selectFacetDeclarations`)으로 맞춥니다.
 - 계산식을 가진 컨테이너(`derivedContainer`)는 지금의 표로 판정할 수 없습니다. 모델 도구의 계산식이 숫자만 돌려주므로(`Answers.lean`의 `formula`), 객체를 돌려주는 식을 모델 도구가 받아야 합니다.
 
 원인별 수와 재지 않은 것은 [측정](records/inputs/kinds-bearing/report.md)에 있습니다. 풀 리퀘스트 767에 든 커밋 `79903ae11`의 엔진으로 잰 수이므로 시작할 때 다시 잽니다.

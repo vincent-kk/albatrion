@@ -7,6 +7,7 @@ import {
   DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import {
+  SCHEMA_KEYWORD_ALL_OF,
   SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_ELSE,
   SCHEMA_KEYWORD_IF,
@@ -16,7 +17,6 @@ import {
 
 import type { MutableFragment, SchemaInput } from '../../../../types/analysis';
 import type { BlueprintGate } from '../../../../../../structures/blueprint';
-import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { createBlueprintGate } from '../../gates/createBlueprintGate';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 
@@ -55,7 +55,8 @@ interface AuthoredFragment {
  * @param input - The owner's contribution
  * @param owner - What the owner passes on
  * @param authored - The fragment
- * @returns The contribution; a union branch without a condition of its own only declares
+ * @returns The contribution. A tag, `then` and `else` choose it, so it takes part in the field whatever stands around it;
+ *   its own `active` is the caller's to ask. Any other union branch only declares, and an `allOf` does as its owner.
  */
 export const createFragmentInput = (
   input: SchemaInput,
@@ -78,7 +79,8 @@ export const createFragmentInput = (
         condition: discriminator,
       }),
     );
-  if (keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE)
+  const isConditional = keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE;
+  if (isConditional)
     nestedGates.push(
       createBlueprintGate({
         kind: GATE_KIND_IF,
@@ -88,10 +90,9 @@ export const createFragmentInput = (
       }),
     );
   const branch = keyword === SCHEMA_KEYWORD_ONE_OF || keyword === SCHEMA_KEYWORD_ANY_OF;
-  const active = readSchemaObject(child).controls?.active;
+  const isChosen = isConditional || discriminator !== undefined;
   const declarationOnly =
-    input.context === DECLARATION_CONTEXT_DECLARATION ||
-    (branch && active === undefined && discriminator === undefined);
+    !isChosen && (branch || input.context === DECLARATION_CONTEXT_DECLARATION);
   return {
     schema: child,
     schemaPath: childPath,
@@ -108,5 +109,6 @@ export const createFragmentInput = (
     }),
     fragment,
     isFragment: true,
+    ...(keyword === SCHEMA_KEYWORD_ALL_OF && (!input.isFragment || input.isShapePart) && { isShapePart: true }),
   };
 };
