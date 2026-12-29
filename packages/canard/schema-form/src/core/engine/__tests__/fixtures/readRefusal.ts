@@ -11,15 +11,6 @@ const CONTRADICTIONS: readonly unknown[] = [
 ];
 
 /**
- * The codes of a schema that breaks a rule for authors which the model does not check: a field or an alternative without a type
- * that anything determines, and a `terminal` option on a type that has no choice.
- */
-const BROKEN_RULES: readonly unknown[] = [
-  FormErrorCode.UnknownJsonSchema,
-  FormErrorCode.TerminalOptionUnsupported,
-];
-
-/**
  * Name the reason why a form does not open, for a form the engine does not serve yet and for a schema that contradicts itself or
  * breaks a rule for authors.
  * `boundaryAnswers.workload.test.ts` counts the forms by these names.
@@ -32,6 +23,9 @@ export function readRefusal(error: unknown): string | undefined {
     code?: string;
     details?: { refusal?: string };
   };
-  const isNamed = CONTRADICTIONS.includes(code) || BROKEN_RULES.includes(code);
+  // A `terminal` option on a type without a choice breaks a rule for authors, which the model does not check.
+  const isNamed =
+    CONTRADICTIONS.includes(code) ||
+    code === FormErrorCode.TerminalOptionUnsupported;
   return details?.refusal ?? (isNamed ? specific : undefined);
 }
