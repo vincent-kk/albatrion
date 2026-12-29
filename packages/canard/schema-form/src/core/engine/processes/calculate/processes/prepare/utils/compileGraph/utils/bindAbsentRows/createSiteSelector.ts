@@ -13,6 +13,7 @@ import { createFieldsSelector } from './createFieldsSelector';
 import { createOwnSelector } from './createOwnSelector';
 import type { AbsentRowReader } from './createRowReader';
 import { createRowsSelector } from './createRowsSelector';
+import { reuseRecent } from './reuseRecent';
 import type { AbsentScope, SelectSite } from './types/absentScope';
 
 /** A field with what lies below it. */
@@ -52,24 +53,25 @@ export function createSiteSelector(
     object === undefined
       ? undefined
       : createFieldsSelector(unit, object, reader, scope);
-  const known: KnownSite[] = [];
+  const recent: KnownSite[] = [];
   return (facts) => {
     const own = selectOwn(facts);
     const absentRows = selectRows?.(facts);
     const absentFields = selectFields?.(facts);
-    const held = known.find(
-      (each) =>
-        each.own === own &&
-        each.absentRows === absentRows &&
-        each.absentFields === absentFields,
-    );
-    if (held) return held.site;
-    const site = Object.freeze({
-      ...own,
-      ...(absentRows && { absentRows }),
-      ...(absentFields && { absentFields }),
+    const create = (): KnownSite => ({
+      own,
+      absentRows,
+      absentFields,
+      site: Object.freeze({
+        ...own,
+        ...(absentRows && { absentRows }),
+        ...(absentFields && { absentFields }),
+      }),
     });
-    known.push({ own, absentRows, absentFields, site });
-    return site;
+    const isEqual = (each: KnownSite) =>
+      each.own === own &&
+      each.absentRows === absentRows &&
+      each.absentFields === absentFields;
+    return reuseRecent(recent, isEqual, create).site;
   };
 }

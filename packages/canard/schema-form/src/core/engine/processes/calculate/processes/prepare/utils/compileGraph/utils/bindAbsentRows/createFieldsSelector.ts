@@ -8,6 +8,7 @@ import type { CompileUnit } from '../../../../types/compileUnit';
 import { createPresenceReader } from './createPresenceReader';
 import { type AbsentRowReader, createRowReader } from './createRowReader';
 import { createSiteSelector } from './createSiteSelector';
+import { reuseRecent } from './reuseRecent';
 import { selectOnce } from './selectOnce';
 import type { AbsentScope, Select } from './types/absentScope';
 
@@ -52,7 +53,7 @@ export function createFieldsSelector(
       isPresent: createPresenceReader(unit, id, reader),
       select: createSiteSelector(unit, id, reader, scope),
     }));
-  const known: AbsentFields[] = [];
+  const recent: AbsentFields[] = [];
   return (facts) => {
     const names: string[] = [];
     const sites: AbsentSite[] = [];
@@ -62,12 +63,10 @@ export function createFieldsSelector(
       names.push(name);
       sites.push(site);
     }
-    const held = known.find(
+    return reuseRecent(
+      recent,
       (each) => sameList(each.sites, sites) && sameList(each.names, names),
+      () => Object.freeze({ names, sites }),
     );
-    if (held) return held;
-    const shown = Object.freeze({ names, sites });
-    known.push(shown);
-    return shown;
   };
 }

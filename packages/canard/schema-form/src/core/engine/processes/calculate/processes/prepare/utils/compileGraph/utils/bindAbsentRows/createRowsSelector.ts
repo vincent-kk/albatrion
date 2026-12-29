@@ -4,6 +4,7 @@ import type { CompileUnit } from '../../../../types/compileUnit';
 import { comesBack } from './comesBack';
 import { createRowReader } from './createRowReader';
 import { createSiteSelector } from './createSiteSelector';
+import { reuseRecent } from './reuseRecent';
 import { selectOnce } from './selectOnce';
 import type { AbsentScope } from './types/absentScope';
 import type { RowReader } from './types/rowReader';
@@ -37,13 +38,13 @@ export function createRowsSelector(
       createSiteSelector(template, 0, row, scope),
     );
   });
-  const known: AbsentRows[] = [];
+  const recent: AbsentRows[] = [];
   return (facts) => {
     const sites = selectors.map((select) => select?.(facts));
-    const held = known.find((rows) => sameList(rows.sites, sites));
-    if (held) return held;
-    const rows = Object.freeze({ sites: Object.freeze(sites), tupleLength });
-    known.push(rows);
-    return rows;
+    return reuseRecent(
+      recent,
+      (rows) => sameList(rows.sites, sites),
+      () => Object.freeze({ sites: Object.freeze(sites), tupleLength }),
+    );
   };
 }
