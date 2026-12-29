@@ -13,7 +13,7 @@ import type {
  */
 export function isRecurring(
   context: AnalysisContext,
-  { shape }: TemplateIdentity,
+  { shape }: Pick<TemplateIdentity, 'shape'>,
   way: ConstructionPath | undefined,
 ): boolean {
   if (context.isPublished) return true;

@@ -63,6 +63,8 @@ export interface TemplateIdentity {
   readonly shape: string;
   /** The shape with the inputs that have no gate told apart, because only those can contradict each other in the analysis. */
   readonly variant: string;
+  /** The variant in the order its inputs are collected in, with how they stand to each other. */
+  readonly arrangement: string;
 }
 /** The way from the root to a template under construction, from the inside out. */
 export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'variant'> {
@@ -70,7 +72,9 @@ export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'vari
   readonly above?: ConstructionPath;
 }
 /** The layout of a template, which has its turn after every template met before it. */
-export interface WaitingLayout extends Pick<TemplateIdentity, 'variant'> {
+export interface WaitingLayout extends Omit<TemplateIdentity, 'key'> {
+  /** Its shape is on the way it was met on already, so its turn comes only if it stands on another way in the authored order. */
+  readonly isRecurring: boolean;
   /** Fill the child lists of a draft of the template. */
   readonly populate: (draft: MutableNode) => void;
   /** The templates of one slot, which share their variant and differ in kind. */

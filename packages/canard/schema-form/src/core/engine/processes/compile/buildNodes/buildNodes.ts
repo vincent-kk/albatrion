@@ -64,7 +64,7 @@ export const buildNodes = (
   way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
-  const { key, shape, variant } = identity;
+  const { key, shape, variant, arrangement } = identity;
   const cached = context.templates.get(key);
   if (cached) {
     context.built?.push(cached);
@@ -176,8 +176,17 @@ export const buildNodes = (
       value: (own: readonly PropertyDeclaration[]) =>
         rebindNode(context, node, own, populate),
     });
-    if (recurring) deferNodeChildren(context, node, populate);
-    else context.layouts.set(node, { variant, populate, siblings: nodes, built: [] });
+    if (context.isPublished) deferNodeChildren(context, node, populate);
+    else
+      context.layouts.set(node, {
+        shape,
+        variant,
+        arrangement,
+        isRecurring: recurring,
+        populate,
+        siblings: nodes,
+        built: [],
+      });
   }
   if (!way) layOutTemplates(context, nodes);
   return nodes;
