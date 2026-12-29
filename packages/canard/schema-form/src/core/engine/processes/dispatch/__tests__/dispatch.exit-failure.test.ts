@@ -11,6 +11,7 @@ import { dispatchSetExternalErrors } from '../utils/entry/dispatchSetExternalErr
 import { dispatchSetValue } from '../utils/entry/dispatchSetValue';
 import { dispatchVisitSubtree } from '../utils/entry/dispatchVisitSubtree';
 import { subscribeFieldNode } from '../utils/read/subscribeFieldNode';
+import { createUnreadableIssues } from './fixtures/createUnreadableIssues';
 import { getDispatchChild } from './fixtures/getDispatchChild';
 
 /** Recovery includes public delivery and the next operation's failure, not only runtime counters. */
@@ -40,14 +41,14 @@ const expectRecovery = (root: DispatchTestNode) => {
 
 // filid:contract dispatch-report
 describe('chain exit failure recovery', () => {
-  it('closes the chain when an external error getter throws during root aggregation', () => {
+  it('closes the chain when the external error list throws during root aggregation', () => {
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: { a: { type: 'string' } },
     });
     dispatchMount(root, { a: 'old' });
     const child = getDispatchChild(root, 'a');
-    const failure = new Error('external dataPath');
+    const failure = new Error('external list');
     const order: string[] = [];
     runtime.errorReporter = {
       hasConsumer: () => true,
@@ -58,14 +59,11 @@ describe('chain exit failure recovery', () => {
     runtime.onChange = () => {
       order.push('onChange');
     };
-    dispatchSetExternalErrors(root, [
-      {
-        get dataPath(): string {
-          throw failure;
-        },
-        message: 'external',
-      },
-    ]);
+    const { issues, breakList } = createUnreadableIssues(() => {
+      throw failure;
+    });
+    dispatchSetExternalErrors(root, issues);
+    breakList();
     expect(() =>
       dispatchBatch(root, () => {
         dispatchSetValue(child, 'committed');
@@ -298,7 +296,7 @@ describe('chain exit failure recovery', () => {
 
   it('continues queued delivery, validation and onChange after a listener causes aggregation failure', () => {
     const order: string[] = [];
-    const failure = new Error('queued external path');
+    const failure = new Error('queued external list');
     const { root, runtime } = createDispatchTree({
       type: 'object',
       properties: { a: { type: 'string' } },
@@ -322,19 +320,16 @@ describe('chain exit failure recovery', () => {
     runtime.onChange = () => {
       order.push('onChange');
     };
+    const { issues, breakList } = createUnreadableIssues(() => {
+      throw failure;
+    });
     let first = true;
     subscribeFieldNode(root, () => {
       order.push('event');
       if (!first) return;
       first = false;
-      dispatchSetExternalErrors(root, [
-        {
-          get dataPath(): string {
-            throw failure;
-          },
-          message: 'external',
-        },
-      ]);
+      dispatchSetExternalErrors(root, issues);
+      breakList();
       dispatchSetExternalErrors(child, [{ dataPath: '/a', message: 'child' }]);
     });
     expect(() => dispatchSetValue(child, 'next')).toThrow(failure);
