@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 
 import { blueprint } from '../../compile';
 
@@ -235,4 +235,67 @@ it('ends for a list of the root itself', () => {
   for (let index = 0; index < nodes.length; index++)
     nodes[index].materializeChildren?.();
   expect(nodes).toHaveLength(3);
+});
+
+/** Definitions that bring one another under one name, each with the next one and, under a condition, the one after it. */
+const defineRing = (count: number) => {
+  const at = (index: number) => refer('D' + (index % count));
+  const definitions = countTo(count).map((index) => [
+    'D' + index,
+    declare({
+      x: NUMBER,
+      a: {
+        ...at(index),
+        allOf: [{ controls: { active: './x === 1' }, ...at(index + 1) }],
+      },
+      b: {
+        ...at(index + 1),
+        allOf: [{ controls: { active: '../x === 1' }, ...at(index + 2) }],
+      },
+    }),
+  ]);
+  return Object.fromEntries(definitions);
+};
+
+it('builds definitions that bring one another from two ways to each at most', () => {
+  const { nodes } = blueprint({
+    type: 'object',
+    $defs: defineRing(8),
+    properties: { r: refer('D0') },
+  });
+  // Each of the 8 definitions stands with its target and with the piece that holds it; every one of those can come twice for
+  // each input of a slot. The ways themselves double with every level.
+  expect(
+    Math.max(...nodes.map(({ declarations }) => declarations.length)),
+  ).toBeLessThan(200);
+  expect(nodes.length).toBeLessThan(2000);
+});
+
+it('tells the error that is written first, also where a later one stands nearer to the root', () => {
+  const mistake = (key: string) => ({ ...NUMBER, controls: { [key]: 1 } });
+  const build = (properties: object) => () =>
+    blueprint({
+      type: 'object',
+      $defs: { X: declare({ inner: declare({ deep: mistake('first') }) }) },
+      properties,
+    });
+  const deep = refer('X');
+  const near = mistake('second');
+  expect(build({ deep, near })).toThrow('controls/first');
+  expect(build({ near, deep })).toThrow('controls/second');
+});
+
+it('tells an error once, to the collector as well', () => {
+  const collect = vi.fn();
+  const wrong = { ...NUMBER, controls: { wrong: 1 } };
+  expect(() =>
+    blueprint(
+      {
+        type: 'object',
+        properties: { a: declare({ b: wrong }), c: wrong },
+      },
+      { collect },
+    ),
+  ).toThrow('#/properties/a/properties/b/controls/wrong');
+  expect(collect).toHaveBeenCalledOnce();
 });

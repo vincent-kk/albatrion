@@ -5,7 +5,6 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import { GATE } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
 import {
   CONDITION_ANSWER_KEY,
   CONDITION_PROPERTY_KEY,
@@ -36,15 +35,17 @@ export function bindGateOccurrence(
   field: number,
   definition: GateInput,
   context: number,
-): DecidedGate | string {
+): DecidedGate {
   if (CONDITION_ANSWER_KEY in definition.condition)
     return { occurrence: getAnswerGate(unit, definition.condition.answer) };
   const host = resolveGateHost(unit.graph, field, definition.host.climbSteps);
-  if (host < 0) return REFUSAL_DEPENDENCY;
+  if (host < 0)
+    throw new Error(
+      `internal: no host in the template for ${definition.schemaPath}`,
+    );
   const registry = getGateRegistry(unit, host);
   const name = nameGate(definition);
   const at = registry.get(name) ?? addGate(unit, host, definition, context);
-  if (typeof at === 'string') return at;
   registry.set(name, at);
   const ways = unit.gateWays?.get(at);
   if (!ways) return { occurrence: at };
@@ -53,16 +54,14 @@ export function bindGateOccurrence(
   const steps: WayStep[] = [];
   for (const required of definition.prerequisites) {
     const bound = bindGateOccurrence(unit, field, required, context);
-    if (typeof bound === 'string') return bound;
     const needed = makeGateCoordinate(bound.occurrence, required);
     steps.push({ needed, way: bound.way });
   }
   const path = JSON.stringify(steps);
-  let occurrence: number | string = at;
+  let occurrence = at;
   if (waitsFor(unit, steps, at)) {
     const apart = name + path;
     occurrence = registry.get(apart) ?? addGate(unit, host, definition, context);
-    if (typeof occurrence === 'string') return occurrence;
     registry.set(apart, occurrence);
   }
   const { lists, names } = unit.gateWays!.get(occurrence)!;
@@ -73,15 +72,14 @@ export function bindGateOccurrence(
   return decided;
 }
 
-/** Add the occurrence of a condition no declaration needed before, or refuse a read of it. */
+/** Add the occurrence of a condition no declaration needed before. */
 function addGate(
   unit: CompileUnit,
   host: number,
   definition: GateInput,
   context: number,
-): number | string {
+): number {
   const reads = bindConditionReads(unit, definition, host, context);
-  if (typeof reads === 'string') return reads;
   const { graph } = unit;
   const at = addOccurrence(graph, GATE, graph.pointer[host], $.Root, -1, 0);
   graph.owner[at] = host;

@@ -1,6 +1,5 @@
 import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { bindKeyRead } from './resolveArgument/bindKeyRead';
 import { resolveRead } from './resolveArgument/resolveRead';
 
@@ -11,16 +10,15 @@ import { resolveRead } from './resolveArgument/resolveRead';
  * @param read - The argument.
  * @param host - The occurrence the rule evaluates at.
  * @param contextSlot - The occurrence of the whole form context.
- * @returns The local index or placeholder, or a refusal name (`resolveRead`).
+ * @returns The local index or placeholder (`resolveRead`).
  */
 export function resolveArgument(
   unit: CompileUnit,
   read: ReadInput,
   host: number,
   contextSlot: number,
-): number | string {
-  const at = resolveRead(unit, read, host, contextSlot);
-  return at === REFUSAL_DEPENDENCY
-    ? bindKeyRead(unit, read, host)
-    : at;
+): number {
+  return (
+    resolveRead(unit, read, host, contextSlot) ?? bindKeyRead(unit, read, host)
+  );
 }

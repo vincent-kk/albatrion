@@ -28,8 +28,7 @@ export function bindUnitRules(
       });
       continue;
     }
-    const refusal = bindDirectGate(unit, draft, id, contextSlot);
-    if (refusal) return refusal;
+    bindDirectGate(unit, draft, id, contextSlot);
     const facts = bindFieldRules(unit, draft, id, contextSlot);
     if (typeof facts === 'string') return facts;
     fields.push(facts);
@@ -38,5 +37,6 @@ export function bindUnitRules(
     const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);
     if (refusal) return refusal;
   }
-  return bindPlaceAnswers(unit, contextSlot) ?? fields;
+  bindPlaceAnswers(unit, contextSlot);
+  return fields;
 }

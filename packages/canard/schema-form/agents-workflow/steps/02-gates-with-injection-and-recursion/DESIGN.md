@@ -2,7 +2,7 @@
 
 주소마다 선언으로 계산 방법을 정합니다. 무관한 조건을 더해도 값·수명·진단·주입 순서가 같아야 합니다. 고정 선언과 선택 선언을 구분해 단순한 쓰기에 선택 비용을 더하지 않습니다.
 
-기준은 `models/Wave/StepWave/Engine.lean`과 그 파일에서 불러오는 정의입니다. 모델이 다루지 않는 동작은 `agents-workflow/behavior/DECISIONS.md`의 결정에 따릅니다. 경로는 `packages/canard/schema-form` 기준입니다. `src/core/engine/processes/calculate` 아래에서 컴파일은 `processes/prepare/utils/compileGraph/utils`, 정착은 `processes/settle`, 읽기는 `structures/state/utils`에서 찾습니다. 별도 표기가 없으면 함수명으로 파일을 찾습니다.
+기준은 `models/Wave/StepWave/Engine.lean`과 그 파일에서 불러오는 정의입니다. 모델이 다루지 않는 동작은 `agents-workflow/behavior/DECISIONS.md`의 결정에 따릅니다. 경로는 `packages/canard/schema-form` 기준입니다. `src/core/engine/processes/calculate` 아래에서 컴파일은 `processes/prepare/utils/compileGraph/utils`, 정착은 `processes/settle`, 읽기는 `structures/state/utils`에서 찾습니다. 별도 표기가 없으면 함수명으로 파일을 찾습니다. 찾을 수 없는 이름은 이 단계에서 없앤 함수입니다.
 
 ## 범위와 순서
 

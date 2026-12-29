@@ -66,6 +66,7 @@ export const appendVirtualNode = (
     enumerable: false,
   });
   context.nodes.push(node);
+  context.built?.push([node]);
   host.childEntries.push(
     createChildEntry(node, name, node.path, node.schemaPath),
   );

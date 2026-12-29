@@ -2,8 +2,9 @@ import type {
   ContributionInput,
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
-import type { CompileUnit } from '../../../types/compileUnit';
+import type { CompileUnit, RankPrefix } from '../../../types/compileUnit';
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
+import { indexRanks } from './findRootSite/indexRanks';
 
 /** Where a declaration stands in a template. */
 interface DeclarationPlace {
@@ -28,7 +29,7 @@ export function findRootSite(
   { parent, edge, position = 0 }: DeclarationPlace,
   contribution: ContributionInput,
 ): number {
-  const { compilation, graph, orderQuestions, rootRanks } = unit;
+  const { compilation, graph, orderQuestions } = unit;
   if (!orderQuestions?.length) return -1;
   let rank = compilation.readRank(contribution);
   let held = edge;
@@ -41,11 +42,15 @@ export function findRootSite(
     isPlaced = false;
     at = 0;
   }
-  let found = -1;
-  rootRanks!.forEach((root, index) => {
-    if (found >= 0 && rootRanks![found].length >= root.length) return;
-    if (root.every((step, depth) => step === rank[depth])) found = index;
-  });
+  let prefix: RankPrefix | undefined = (unit.rootPrefixes ??= indexRanks(
+    unit.rootRanks!,
+  ));
+  let found = prefix.root ?? -1;
+  for (const step of rank) {
+    prefix = prefix.next.get(step);
+    if (!prefix) break;
+    found = prefix.root ?? found;
+  }
   return found;
 }
 

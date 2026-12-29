@@ -52,9 +52,7 @@ export function bindFieldRules(
   const isDerived = formula !== undefined && canWriteFormula(formula);
   const watch = isDerived ? suppliers.watch?.watch : undefined;
   const watched = watch ? bindWatchReads(unit, id, watch, contextSlot) : [];
-  if (typeof watched === 'string') return watched;
-  const refusal =
-    derived &&
+  if (derived)
     bindExpression(
       unit,
       id,
@@ -63,7 +61,6 @@ export function bindFieldRules(
       contextSlot,
       watched,
     );
-  if (refusal) return refusal;
   let cells: Record<keyof FlagCells, number> | undefined;
   for (const name of FLAG_NAMES) {
     const expression = readFlagExpression(draft.facets, name);
@@ -71,14 +68,13 @@ export function bindFieldRules(
     const flag = addOccurrence(graph, FLAG, graph.pointer[id], $.Root, -1, 0);
     graph.owner[flag] = id;
     if (name === CONTROL_KEY.visible) graph.flagOf[id] = flag;
-    const flagRefusal = bindExpression(
+    bindExpression(
       unit,
       flag,
       { field: id, subject: FAILURE_SUBJECT_FLAG, expression },
       name,
       contextSlot,
     );
-    if (flagRefusal) return flagRefusal;
     (cells ??= { visible: -1, readOnly: -1, disabled: -1 })[name] = flag;
   }
   if (cells)

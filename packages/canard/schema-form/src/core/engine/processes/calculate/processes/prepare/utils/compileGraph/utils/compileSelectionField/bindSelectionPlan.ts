@@ -35,7 +35,6 @@ export function bindSelectionPlan(
 ): string | undefined {
   const { graph } = unit;
   const contributions = bindContributions(unit, field, candidates, context);
-  if (typeof contributions === 'string') return contributions;
   const twins = [field, ...(graph.twinsAfter[field] ?? [])];
   const kinds = candidates[0].shape.kinds;
   const facts = new Map<string, SelectedFacts>();

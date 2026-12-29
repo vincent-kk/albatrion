@@ -1,20 +1,22 @@
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
+import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingKey } from './readBindingKey';
 
 /**
- * Tell whether an edge comes back below itself inside its own unit, where it cannot expand again. One that comes back in
- * another unit has a region or a row that takes over the expansion.
+ * Assert that an edge does not come back below itself inside its own unit, where it would expand without end. Every property
+ * on a cycle leaves its children to a region (`readAdmissionFeatures`), and an edge that comes back in another unit has a
+ * region or a row that takes over the expansion, so a failure here is a cycle the scan missed.
  * @param unit - The unit the field is compiled in.
  * @param parent - The field's parent occurrence in `unit`, -1 for the unit's root.
  * @param edge - The edge that binds the field.
- * @returns True when the compiler must refuse the edge as `ref`.
+ * @throws Error when it does (an internal error).
  */
-export function isReferenceEdge(
+export function assertExpandable(
   unit: CompileUnit,
   parent: number,
   edge: EdgeInput,
-): boolean {
+): void {
   for (
     let index: CompileUnit | null = unit, parentOccurrence = parent;
     index !== null;
@@ -27,8 +29,11 @@ export function isReferenceEdge(
         (edge.holder !== undefined &&
           ancestor.holder === edge.holder &&
           readBindingKey([ancestor]) === readBindingKey([edge]))
-      )
-        return index === unit;
+      ) {
+        if (index !== unit) return;
+        throw new Error(
+          `internal: ${readBindingDeclaration(edge)} comes back inside its own template`,
+        );
+      }
     }
-  return false;
 }

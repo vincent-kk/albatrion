@@ -14,12 +14,11 @@ import { bindPlaceOrder } from './bindPlaceOrder';
  * are bound before the first answer, so that a condition knows every way to it.
  * @param unit - The unit, after its own rules are bound; its graph gains the answers by place.
  * @param context - The occurrence of the context in the root unit.
- * @returns The first read a condition cannot make, or undefined.
  */
 export function bindPlaceAnswers(
   unit: CompileUnit,
   context: number,
-): string | undefined {
+): void {
   const { graph, places = [] } = unit;
   const bound: PlaceConditions[] = [];
   for (const place of places) {
@@ -29,7 +28,6 @@ export function bindPlaceAnswers(
       place.questions.map(({ conditionLists }) => conditionLists),
       context,
     );
-    if (typeof asked === 'string') return asked;
     const ways = bindEach(
       unit,
       place,
@@ -38,7 +36,6 @@ export function bindPlaceAnswers(
       ),
       context,
     );
-    if (typeof ways === 'string') return ways;
     bound.push({ asked, ways });
   }
   bindGateWays(unit);
@@ -60,7 +57,6 @@ export function bindPlaceAnswers(
         pairs,
       });
   });
-  return undefined;
 }
 
 /** The conditions of one place, bound in the unit that answers. */
@@ -71,20 +67,14 @@ interface PlaceConditions {
   readonly ways: readonly GateCoordinate[][][];
 }
 
-/** Bind several groups of condition lists of one place, or tell the first refusal. */
+/** Bind several groups of condition lists of one place. */
 function bindEach(
   unit: CompileUnit,
   place: TemplatePlace,
   groups: readonly (readonly (readonly GateInput[])[])[],
   context: number,
-): GateCoordinate[][][] | string {
-  const bound: GateCoordinate[][][] = [];
-  for (const lists of groups) {
-    const each = bindLists(unit, place, lists, context);
-    if (typeof each === 'string') return each;
-    bound.push(each);
-  }
-  return bound;
+): GateCoordinate[][][] {
+  return groups.map((lists) => bindLists(unit, place, lists, context));
 }
 
 /**
@@ -96,23 +86,17 @@ function bindLists(
   { id, position }: TemplatePlace,
   lists: readonly (readonly GateInput[])[],
   context: number,
-): GateCoordinate[][] | string {
-  const bound: GateCoordinate[][] = [];
-  for (const list of lists) {
-    const coordinates: GateCoordinate[] = [];
-    for (const gate of list) {
-      const coordinate = bindSelectionGate(
+): GateCoordinate[][] {
+  return lists.map((list) =>
+    list.map((gate) =>
+      bindSelectionGate(
         unit,
         id,
         position === undefined ? gate : raiseHost(gate),
         context,
-      );
-      if (typeof coordinate === 'string') return coordinate;
-      coordinates.push(coordinate);
-    }
-    bound.push(coordinates);
-  }
-  return bound;
+      ),
+    ),
+  );
 }
 
 /** Tell the distances of a condition from the list instead of the row. */

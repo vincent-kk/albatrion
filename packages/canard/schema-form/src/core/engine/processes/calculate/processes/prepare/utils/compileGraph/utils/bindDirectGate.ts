@@ -7,7 +7,6 @@ import {
 import { GATE } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { FieldDraft } from '../../../../../structures/graph/types/compiledGraph';
-import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import {
   CONDITION_ANSWER_KEY,
   CONDITION_EXPRESSION_KEY,
@@ -27,18 +26,17 @@ import { readDirectGate } from './readDirectGate';
  * @param draft - The field's sole declaration and shape.
  * @param id - The field occurrence.
  * @param contextSlot - The occurrence that holds the context.
- * @returns The first read refusal, if any.
  */
 export function bindDirectGate(
   unit: CompileUnit,
   draft: FieldDraft,
   id: number,
   contextSlot: number,
-): string | undefined {
+): void {
   const { graph } = unit;
   const contribution = draft.selections[0];
   const definition = readDirectGate(contribution);
-  if (!definition || !(CONDITION_EXPRESSION_KEY in definition.condition)) return undefined;
+  if (!definition || !(CONDITION_EXPRESSION_KEY in definition.condition)) return;
   const expression = definition.condition.expression;
   const gate = addOccurrence(graph, GATE, graph.pointer[id], $.Root, -1, 0);
   graph.owner[gate] = id;
@@ -55,11 +53,14 @@ export function bindDirectGate(
       continue;
     }
     const host = resolveGateHost(graph, id, required.host.climbSteps);
-    if (host < 0 || graph.ownGate[host] < 0) return REFUSAL_DEPENDENCY;
+    if (host < 0 || graph.ownGate[host] < 0)
+      throw new Error(
+        `internal: no condition in the template for ${required.schemaPath}`,
+      );
     ancestors.push(graph.ownGate[host]);
   }
   if (ancestors.length) graph.gatePrerequisites!.set(gate, ancestors);
-  return bindExpression(
+  bindExpression(
     unit,
     gate,
     { field: id, subject: FAILURE_SUBJECT_GATE, expression },

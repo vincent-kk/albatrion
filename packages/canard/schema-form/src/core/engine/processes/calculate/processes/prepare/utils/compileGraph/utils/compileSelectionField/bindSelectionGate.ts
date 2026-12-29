@@ -10,16 +10,14 @@ import { makeGateCoordinate } from './makeGateCoordinate';
  * @param field - Its representative occurrence.
  * @param definition - The condition and prerequisites bound by the blueprint.
  * @param context - The whole form's context coordinate.
- * @returns Its coordinate, or an unsupported read name.
+ * @returns Its coordinate.
  */
 export function bindSelectionGate(
   unit: CompileUnit,
   field: number,
   definition: GateInput,
   context: number,
-): GateCoordinate | string {
+): GateCoordinate {
   const bound = bindGateOccurrence(unit, field, definition, context);
-  return typeof bound === 'string'
-    ? bound
-    : makeGateCoordinate(bound.occurrence, definition);
+  return makeGateCoordinate(bound.occurrence, definition);
 }

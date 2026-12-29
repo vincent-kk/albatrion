@@ -43,6 +43,11 @@ export function openTemplate(
     (known.users ??= []).push(unit);
     return { template: known };
   }
+  compilation.countRepeat(
+    candidates.flatMap(({ contributions }) =>
+      contributions.map(({ schemaPath }) => schemaPath),
+    ),
+  );
   const template: CompileUnit = {
     compareContributions,
     compilation,

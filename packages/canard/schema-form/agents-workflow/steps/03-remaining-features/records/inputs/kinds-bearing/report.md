@@ -1,6 +1,6 @@
 # 자리의 종류에 관한 거부를 풀면 어디서 값이 달라지는가
 
-커밋 `79903ae11`(풀 리퀘스트 767에 들어 있습니다)에서 거부를 하나씩 풀고 모델의 답과 견주었습니다. [푸는 패치](switches.patch)는 그 커밋에 적용됩니다. 그 뒤로 엔진이 바뀌었으므로 03을 시작할 때 다시 잽니다. 조건과 주입, `$ref`, 재귀를 푼 결과는 [02의 측정](../../../../02-gates-with-injection-and-recursion/records/inputs/lifted-refusals/report.md)에 있습니다.
+01단계가 끝나기 전의 커밋 `79903ae11`(어느 브랜치에도 없습니다)에서 거부를 하나씩 풀고 모델의 답과 견주었습니다. [푸는 패치](switches.patch)는 그 커밋에 적용됩니다. 그 뒤로 엔진이 바뀌었으므로 03을 시작할 때 다시 잽니다. 조건과 주입, `$ref`, 재귀를 푼 결과는 [02의 측정](../../../../02-gates-with-injection-and-recursion/records/inputs/lifted-refusals/report.md)에 있습니다.
 
 ## 결론
 

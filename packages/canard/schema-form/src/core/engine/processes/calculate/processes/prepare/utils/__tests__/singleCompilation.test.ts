@@ -6,9 +6,10 @@ import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import type { EdgeInput } from '../../../../structures/contract/types/graphInput';
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
+import { compileRoot } from '../compileGraph/utils/compileRoot';
 import * as graphs from '../compileGraph/utils/createGraph';
 import { readAdmissionFeatures } from '../compileGraph/utils/readAdmissionFeatures';
-import * as keys from '../compileGraph/utils/readBindingKey';
+import * as keys from '../compileGraph/utils/readAdmissionFeatures/readScanKey';
 
 const number = { type: 'number' };
 const ref = { $ref: '#/$defs/T' };
@@ -114,13 +115,13 @@ const branching = (count: number) => {
 it.each([2, 4, 8, 16])(
   'expands a definition that %i pieces repeat once for each place that names it',
   (count) => {
-    const read = vi.spyOn(keys, 'readBindingKey');
+    const read = vi.spyOn(keys, 'readScanKey');
     const { recursiveProperties } = readAdmissionFeatures(
       branching(count).root,
     );
     expect(recursiveProperties.size).toBe(count);
-    // The root and `p`, then the `count` pieces below `p` and below each of the pieces.
-    expect(read).toHaveBeenCalledTimes(2 + (count + 1) * count);
+    // `p`, then the `count` pieces below `p` and below each of the pieces. No reference leads to the root, which needs no key.
+    expect(read).toHaveBeenCalledTimes(1 + (count + 1) * count);
   },
 );
 
@@ -176,3 +177,164 @@ it('ends below a condition that gives each row an edge of its own', () => {
     alternativeBearers: new Set(),
   });
 });
+
+/** An expression of `count` kinds, each with two expressions of its own; a tag chooses the kind, or nothing does. */
+const expressions = (count: number, tag?: object) => {
+  const kinds = Array.from({ length: count }, (_, at) => ({
+    properties: {
+      kind: { const: 'k' + at },
+      ['v' + at]: number,
+      left: named('expression'),
+      right: named('expression'),
+    },
+  }));
+  const properties = { kind: { type: 'string' } };
+  return object(
+    { root: named('expression') },
+    { expression: nullable(properties, { ...tag, oneOf: kinds }) },
+  );
+};
+
+it.each([
+  ['a tag chooses', { controls: { discriminator: 'kind' } }],
+  ['nothing chooses', undefined],
+])(
+  'reads the declarations of an expression whose kind %s from the shortest way to each',
+  (_, tag) => {
+    const read = (count: number) => {
+      let declarations = 0;
+      const watch = (edge: EdgeInput): EdgeInput => {
+        declarations += edge.contributions.length;
+        return {
+          ...edge,
+          layout: () => {
+            const { properties, ...rest } = edge.layout();
+            return { ...rest, properties: properties.map(watch) };
+          },
+        };
+      };
+      const { recursiveProperties } = readAdmissionFeatures(
+        watch(expressions(count, tag).root),
+      );
+      expect(recursiveProperties.size).toBeGreaterThan(0);
+      return declarations;
+    };
+    // The kinds of a level meet at one address, so twice the kinds read their declarations four times. Every level further
+    // down would multiply them by the kinds once more.
+    expect(read(20) / read(10)).toBeLessThan(5);
+  },
+);
+
+it('names the properties of a cycle whichever field of the root leads to it first', () => {
+  // `handled-regions/810067`. Below the condition of `p1`, the `next` of `A` parts into a list and an object, and the list leads
+  // back to itself. Below `p0`, where the list stands without a condition, the two are one field.
+  const A = nullable(
+    { v: number },
+    {
+      allOf: [
+        {
+          properties: {
+            next: {
+              type: 'array',
+              prefixItems: [named('A'), named('A')],
+              items: named('A'),
+            },
+            kids: { type: 'array', items: named('B') },
+          },
+        },
+        {
+          controls: { active: '/on === 1' },
+          properties: { next: { ...named('B'), properties: { z: number } } },
+        },
+      ],
+    },
+  );
+  const p0 = named('A');
+  const p1 = { ...named('B'), controls: { active: '../on === 1' } };
+  const read = (properties: object) =>
+    [
+      ...readAdmissionFeatures(
+        object(properties, { A, B: nullable({ next: named('A') }) }).root,
+      ).recursiveProperties,
+    ].sort();
+  const names = read({ on: number, p0, p1 });
+  expect(names).toEqual([
+    '#/$defs/A/allOf/0/properties/kids',
+    '#/$defs/A/allOf/0/properties/next',
+    '#/$defs/A/allOf/1/properties/next',
+    '#/$defs/B/properties/next',
+  ]);
+  expect(read({ on: number, p1, p0 })).toEqual(names);
+});
+
+it('finds a cycle below a list that a bare reference shares with its target', () => {
+  // `top` and `rows` share one template, where the reference and its target come to stand at one address.
+  const { root } = object(
+    { top: { $ref: '#/$defs/N/properties/rows' } },
+    {
+      N: nullable({
+        next: named('N'),
+        rows: { type: 'array', items: named('N') },
+      }),
+    },
+  );
+  expect([...readAdmissionFeatures(root).recursiveProperties].sort()).toEqual([
+    '#/$defs/N/properties/next',
+    '#/$defs/N/properties/rows',
+  ]);
+});
+
+it('expands every kind of two definitions that name each other', () => {
+  const kinds = (count: number, own: string, other: string) =>
+    nullable(
+      { kind: { type: 'string' } },
+      {
+        controls: { discriminator: 'kind' },
+        oneOf: Array.from({ length: count }, (_, at) => ({
+          properties: {
+            kind: { const: own + at },
+            first: named(own),
+            second: named(other),
+          },
+        })),
+      },
+    );
+  const { root } = object(
+    { top: named('statement') },
+    {
+      expression: kinds(20, 'expression', 'statement'),
+      statement: kinds(20, 'statement', 'expression'),
+    },
+  );
+  const { recursiveProperties } = readAdmissionFeatures(root);
+  expect([...recursiveProperties].sort()).toEqual([
+    '#/$defs/expression/oneOf/0/properties/first',
+    '#/$defs/expression/oneOf/0/properties/second',
+    '#/$defs/statement/oneOf/0/properties/first',
+    '#/$defs/statement/oneOf/0/properties/second',
+  ]);
+});
+
+it('stops with an internal error at a cycle that the scan did not name', () => {
+  // Without the name, the property would expand inside its own template without end.
+  const input = object({ top: named('N') }, { N: nullable({ next: named('N') }) });
+  const admission = readAdmissionFeatures(input.root);
+  expect(typeof compileRoot(input, admission)).toBe('object');
+  expect(() =>
+    compileRoot(input, { ...admission, recursiveProperties: new Set() }),
+  ).toThrow('internal: #/$defs/N/properties/next comes back inside its own');
+});
+
+it.each([
+  ['a tag chooses', { controls: { discriminator: 'kind' } }, 3],
+  ['nothing chooses', undefined, 5],
+])(
+  'compiles an expression whose kind %s into the same graphs however many kinds it has',
+  (_, tag, graphCount) => {
+    for (const count of [5, 20]) {
+      const compiled = compileGraph(expressions(count, tag));
+      if (typeof compiled === 'string') throw new Error(compiled);
+      expect(compiled.facts.size).toBe(graphCount);
+    }
+  },
+);
