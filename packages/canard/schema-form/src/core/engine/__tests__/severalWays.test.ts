@@ -1,0 +1,228 @@
+import { describe, expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { SetValueOption } from '@/schema-form/core/surface';
+
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+
+/** One definition reaches an address by several declarations, and each of them keeps what it says there. */
+const number = { type: 'number' };
+const refer = (name: string) => ({ $ref: '#/$defs/' + name });
+const when = (active: string, schema: object) => ({
+  ...schema,
+  controls: { active },
+});
+const listing = (items: object) => ({
+  properties: { p: { type: 'array', items } },
+});
+/** An object that holds itself again. */
+interface Level {
+  readonly n: Level;
+}
+const open = (schema: object, defaultValue: object) =>
+  nodeFromJSONSchema({
+    jsonSchema: { type: 'object', ...schema } as AuthoredSchema,
+    defaultValue: defaultValue as never,
+  });
+
+describe('a definition two alternatives bring', () => {
+  const D = {
+    type: 'object',
+    properties: { x: { ...number, default: 2 }, y: number },
+  };
+  const spellings: Record<string, readonly [object, object]> = {
+    'by the reference alone': [refer('D'), refer('D')],
+    'with a title beside it': [
+      { ...refer('D'), title: 'a' },
+      { ...refer('D'), title: 'b' },
+    ],
+    'by two equal definitions': [refer('D'), refer('E')],
+    'written in place': [D, D],
+  };
+  it.each(Object.entries(spellings))(
+    'gives no setting, as neither is the sole declaration: %s',
+    (_name, [left, right]) => {
+      for (const keyword of ['oneOf', 'anyOf']) {
+        const value = { a: 1, p: [{ y: 1 }] };
+        const properties = { a: number };
+        const $defs = { D, E: D };
+        const both = { [keyword]: [listing(left), listing(right)] };
+        expect(open({ properties, $defs, ...both }, value).value).toEqual(
+          value,
+        );
+        const sole = { [keyword]: [listing(left)] };
+        expect(open({ properties, $defs, ...sole }, value).value).toEqual({
+          a: 1,
+          p: [{ x: 2, y: 1 }],
+        });
+      }
+    },
+  );
+
+  it('keeps the settings of a conjunction beside an alternative', () => {
+    const root = open(
+      {
+        ...listing(refer('B')),
+        anyOf: [listing(refer('D')), listing(refer('D'))],
+        $defs: { D, B: refer('D') },
+      },
+      { p: [] },
+    );
+    root.setValue({ p: [{}] }, SetValueOption.Overwrite);
+    expect(root.value).toEqual({ p: [{ x: 2 }] });
+  });
+});
+
+it('takes the setting of the last declaration when a tag moves it, though every declaration of the field applies', () => {
+  const branch = (kind: number, more: object = {}) => ({
+    properties: { kind: { ...number, const: kind }, ...more },
+  });
+  const root = open(
+    {
+      properties: { kind: number },
+      controls: { discriminator: 'kind' },
+      allOf: [listing(refer('D')), listing(refer('E'))],
+      oneOf: [branch(0, listing(refer('D')).properties), branch(1)],
+      $defs: {
+        D: {
+          type: 'object',
+          properties: { x: { ...number, default: 2 }, y: number },
+        },
+        E: {
+          type: 'object',
+          properties: { x: { ...number, default: 3 }, y: number },
+        },
+      },
+    },
+    { kind: 0, p: [{ y: 1 }] },
+  );
+  expect(root.value).toEqual({ kind: 0, p: [{ x: 2, y: 1 }] });
+  root.setValue({ kind: 1, p: [{ y: 1 }] }, SetValueOption.Overwrite);
+  expect(root.value).toEqual({ kind: 1, p: [{ x: 3, y: 1 }] });
+});
+
+it('takes the setting of the last declaration on every level, with an alternative between two ways of another one', () => {
+  const definition = (name: string, value: number) => ({
+    type: 'object',
+    properties: {
+      g: number,
+      y: { ...number, default: value },
+      n: when('../g === 1', refer(name)),
+    },
+  });
+  const root = open(
+    {
+      properties: { b: number },
+      allOf: [
+        listing(refer('D')),
+        listing(refer('E')),
+        { anyOf: [listing(refer('D'))] },
+        when('./b === 1', listing(refer('D'))),
+      ],
+      $defs: { D: definition('D', 11), E: definition('E', 51) },
+    },
+    { b: 0 },
+  );
+  const p = [{ g: 1, n: { g: 1, n: { g: 0 } } }];
+  root.setValue({ p }, SetValueOption.Merge);
+  expect(root.value).toEqual({
+    b: 0,
+    p: [{ g: 1, y: 51, n: { g: 1, y: 51, n: { g: 0, y: 51 } } }],
+  });
+  root.setValue({ b: 1, p }, SetValueOption.Overwrite);
+  expect(root.value).toEqual({
+    b: 1,
+    p: [{ g: 1, y: 11, n: { g: 1, y: 11, n: { g: 0, y: 11 } } }],
+  });
+});
+
+it('lays out the keys by the first declaration below a recursion, though a later one gives the settings', () => {
+  const D = {
+    type: 'object',
+    properties: { y: number, x: number, n: refer('D') },
+  };
+  const E = {
+    type: 'object',
+    properties: { x: number, y: number, n: refer('E') },
+  };
+  const row = { x: 1, y: 2, n: { x: 1, y: 2, n: { x: 1, y: 2 } } };
+  const root = open(
+    {
+      allOf: [
+        listing(refer('D')),
+        listing(refer('E')),
+        listing({ ...refer('D'), title: 'again' }),
+        listing(refer('D')),
+      ],
+      $defs: {
+        D: {
+          ...D,
+          properties: { ...D.properties, n: when('../x === 1', refer('D')) },
+        },
+        E: {
+          ...E,
+          properties: { ...E.properties, n: when('../x === 1', refer('E')) },
+        },
+      },
+    },
+    { p: [row] },
+  );
+  const [first] = (root.value as { p: [Level] }).p;
+  expect(
+    [first, first.n, first.n.n].map((level) => Object.keys(level)),
+  ).toEqual([
+    ['y', 'x', 'n'],
+    ['y', 'x', 'n'],
+    ['y', 'x'],
+  ]);
+});
+
+it('gives a field the type of the first declaration that applies, though the same one applies again after another', () => {
+  // The types exclude each other, so the first one decides what the field is and the report names the other.
+  const D = {
+    type: 'object',
+    properties: { n: { type: 'array', items: number } },
+  };
+  const E = {
+    type: 'object',
+    properties: { n: { type: 'object', properties: { z: number } } },
+  };
+  const root = open(
+    {
+      properties: { a: number, b: number, c: number },
+      allOf: [
+        when('./a === 1', listing(refer('D'))),
+        when('./b === 1', listing(refer('E'))),
+        when('./c === 1', listing(refer('D'))),
+      ],
+      $defs: { D, E },
+    },
+    { a: 0, b: 0, c: 1, p: [{ n: [1] }] },
+  );
+  const write = (value: object) =>
+    root.setValue(value as never, SetValueOption.Merge);
+  // The input ends with an error, after the form shows what it chose.
+  expect(() => write({ a: 1, b: 1 })).toThrow('conflict at /p/0/n');
+  expect(root.find('/p/0/n')?.type).toBe('array');
+  expect(() => write({ a: 0 })).toThrow('conflict at /p/0/n');
+  expect(root.find('/p/0/n')?.type).toBe('object');
+});
+
+it('tells whether a row can be null as the field with the same declarations does', () => {
+  const nullable = { type: ['object', 'null'], properties: { x: number } };
+  const strict = { type: 'object', properties: { x: number } };
+  for (const pieces of [
+    [nullable, strict],
+    [strict, nullable],
+  ]) {
+    const root = open(
+      {
+        allOf: pieces.map((piece) => ({
+          properties: { f: piece, p: { type: 'array', items: piece } },
+        })),
+      },
+      { f: {}, p: [{}] },
+    );
+    expect(root.find('/p/0')?.isNullable).toBe(root.find('/f')?.isNullable);
+  }
+});

@@ -34,6 +34,9 @@ export function allocateState(
     template: [],
     local: [],
     instanceMap: [],
+    contentTemplate: [],
+    contentLocal: [],
+    contentMap: [],
     rank,
     selectionAt: new Array(graph.count),
     placeChild: graph.placeChild!.slice(),
@@ -109,7 +112,7 @@ export function allocateState(
   };
   const state: State = {
     ...form,
-    ...createInputRecord({ graph, rank }),
+    ...createInputRecord({ rank }),
     snapshot,
   };
   for (const [local, plan] of graph.selections ?? [])

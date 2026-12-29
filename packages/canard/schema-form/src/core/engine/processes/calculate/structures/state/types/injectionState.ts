@@ -25,10 +25,7 @@ export interface InjectionRule {
 /** One run of a handler, which a report about its entries names. */
 interface InjectionSource {
   readonly rule: InjectionRule;
-  /** The rank of the handler from the root of the form, which orders the reports before the address. */
-  readonly rank: readonly number[];
-  /** The field's address, which orders the reports. */
-  readonly path: ReactionPath;
+  /** The field that runs it, as its report names it. */
   readonly host: Extract<Report, { kind: 'injectTarget' }>['host'];
 }
 
@@ -52,13 +49,11 @@ export interface InjectionWrite {
 
 /** Per-operation state of the handlers and of what they and other automatic writes publish. */
 export interface InjectionState {
-  /** Property lifetimes that gained a region in this settlement. */
-  regions: Set<number> | undefined;
   /**
    * The containers in which something changed since the handlers last read them, each with the occurrences it has to be
-   * repaired for. One is noted only together with every container around it. Undefined in a form without handlers.
+   * repaired for. One is noted only together with every container around it.
    */
-  readonly unseen: Map<number, Set<number>> | undefined;
+  readonly unseen: Map<number, Set<number>>;
   /** The lists among them that can hide a handler behind the end they leave out. */
   readonly trimmedLists: WorkList;
   /**
@@ -66,8 +61,6 @@ export interface InjectionState {
    * leaving its end out; infinite for one that shows every row.
    */
   readonly ends: Map<number, number>;
-  /** Arrays whose membership an automatic write changed. */
-  readonly arrays: Set<number>;
   /** Effective handler writes in operation order. */
   readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
@@ -78,14 +71,10 @@ export interface InjectionState {
         string,
         {
           owner: number;
-          rule: InjectionRule;
           report: Extract<
             Report,
             { kind: 'failure' | 'injectTarget' | 'virtualValues' }
           >;
-          /** The rank of the handler from the root of the form. */
-          rank: readonly number[];
-          path: ReactionPath;
           /** The place of the failed entry in the return, before every entry for a handler that threw. */
           place: number;
         }

@@ -2,7 +2,9 @@ import {
   ARRAY,
   SELECTION,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../structures/state/types/state';
+import { readRegion } from '../../../../../../structures/state/utils/address/readRegion';
 import { readFormerLayout } from './readFormerLayout';
 
 /**
@@ -19,14 +21,24 @@ export function hasSameLayout(
   row: number,
   occupant: number,
 ): boolean {
-  if (state.live[row] !== readFormerLayout(state, occupant)) return false;
-  const map = state.instanceMap[row];
-  return state.template[row].layoutChoices!.every((local) => {
+  return (
+    state.live[row] === readFormerLayout(state, occupant) &&
+    hasSameChoices(state, state.instanceMap[row], state.instanceMap[occupant])
+  );
+}
+/** Compare what one instance shows with what another one of its template showed. */
+function hasSameChoices(
+  state: State,
+  map: InstanceMap,
+  others: InstanceMap,
+): boolean {
+  return state.contentTemplate[map[0]].layoutChoices!.every((local) => {
     const id = map[local];
-    const former = state.instanceMap[occupant][local];
-    if (state.template[id] !== state.template[former]) return false;
-    if (state.instanceMap[id] !== map)
-      return hasSameLayout(state, id, former);
+    const former = others[local];
+    const region = readRegion(state, id);
+    const formerRegion = readRegion(state, former);
+    if (!region !== !formerRegion) return false;
+    if (region && !hasSameChoices(state, region, formerRegion!)) return false;
     const shown =
       state.kind[id] === SELECTION ? state.solved[id] : state.live[id];
     if (shown !== readFormerLayout(state, former)) return false;

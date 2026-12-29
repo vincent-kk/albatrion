@@ -27,10 +27,8 @@ export function evaluateGuard(
     state.gateFailures?.delete(id);
     return decision;
   } catch (cause) {
-    if (state.graph.contractGates) {
-      (state.gateFailures ??= new Map()).set(id, cause);
-      markReportSource(state, OPERATION_REPORT_FAILURE);
-    }
+    (state.gateFailures ??= new Map()).set(id, cause);
+    markReportSource(state, OPERATION_REPORT_FAILURE);
     if (state.instrument) state.instrument.throws++;
     return THREW;
   }

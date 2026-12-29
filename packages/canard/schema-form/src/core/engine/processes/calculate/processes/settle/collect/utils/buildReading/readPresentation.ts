@@ -29,5 +29,5 @@ export function readPresentation(state: State, id: number, facts: FieldFacts, se
       isDisabled: flags.disabled || (cells.disabled >= 0 && state.solved[map[cells.disabled]] === true), isRequired,
     };
   }
-  return readSelectedFlags(state, map, flags, selected.flagCells, isRequired);
+  return readSelectedFlags(state, id, flags, selected.flagCells, isRequired);
 }

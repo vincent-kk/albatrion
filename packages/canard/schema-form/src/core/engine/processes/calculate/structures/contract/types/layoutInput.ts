@@ -1,5 +1,7 @@
+import type { BlueprintGate } from '../../../../../structures/blueprint';
 import type { AuthoredEdge } from './authoredFacts';
 import type { ContributionInput } from './contributionInput';
+import type { GateInput } from './gateInput';
 import type { Kind } from './kindInput';
 
 /** Storage facts shared by every edge that binds one schema location. Two edges at one address with the same shape share one stored value. */
@@ -16,6 +18,8 @@ export interface EdgeInput {
   readonly authored: AuthoredEdge;
   /** Property name, item position, or group name. */
   readonly name: string | number;
+  /** An array host can supply entries at this prefix index or from this rest index onward. */
+  readonly firstIndex?: number;
   /** How the edge joins host and child. */
   readonly kind: 'property' | 'item' | 'prefix' | 'virtual';
   /** Storage identity. */
@@ -31,6 +35,26 @@ export interface EdgeInput {
    * @returns The same object on every call
    */
   layout(): LayoutInput;
+  /**
+   * Read the place at which a contribution lays out the fields of the child among those of this edge. It is not its rank: the
+   * first declaration of a name places it, while the last one gives its settings.
+   */
+  readLayoutPlace(contribution: ContributionInput): number;
+  /**
+   * Bind the same child with some of its contributions, each under other conditions, which its children inherit.
+   * @param kept - Every contribution that stays, with how it is bound.
+   */
+  rebind(kept: ReadonlyMap<ContributionInput, BoundDeclaration>): EdgeInput;
+}
+
+/** How a contribution is bound again. */
+export interface BoundDeclaration {
+  /** The answer of the place that stands for the conditions around the template; absent where none is around it. */
+  readonly around?: BlueprintGate;
+  /** The answer for each condition of the contribution that the declaration states itself; absent where it keeps those. */
+  readonly own?: ReadonlyMap<GateInput, NonNullable<BlueprintGate['answer']>>;
+  /** The contribution at whose place it lays out its fields: the first of those it stands for. */
+  readonly layoutPlace: ContributionInput;
 }
 
 /** Children of one edge. */

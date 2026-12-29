@@ -1,3 +1,4 @@
+import type { AlternativeGroup, OpenAlternative } from '../../../../../structures/blueprint';
 import type { ReferenceSettingPriority } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 
 import type { AuthoredContribution } from './authoredFacts';
@@ -15,12 +16,16 @@ export interface ContributionInput {
   readonly schemaPath: string;
   /** Single-valued setting precedence when a reference chain authored this contribution. */
   readonly referencePriority?: ReferenceSettingPriority;
+  /** The schema says nothing but `$ref`. */
+  readonly isBareReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */
   readonly role: 'declaration' | 'overlay';
   /** `conjunction` always joins the facets; `declaration` joins only with the sole shape. */
   readonly declarationContext: 'conjunction' | 'declaration';
   /** `node` is the field's declaration or the target of its reference; `fragment` is a fragment inside either. */
   readonly scope: 'node' | 'fragment';
+  /** A fragment that the shape states with `allOf`, at any depth, and that joins the facets whenever the shape does. */
+  readonly isShapePart?: true;
   /** Admits the field and supplies no facet. */
   readonly admissionOnly: boolean;
   /** Authored as or inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */
@@ -38,6 +43,10 @@ export interface ContributionInput {
   };
   /** Kinds, when the contribution states any. */
   readonly kinds?: KindsInput;
+  /** The open alternatives that it states, on a shape and on a piece that a condition chooses. */
+  readonly alternatives?: readonly AlternativeGroup[];
+  /** The open alternative around a piece that a condition chooses. Its kinds narrow this alternative, not the field. */
+  readonly within?: OpenAlternative;
   /** The authored schema is `false`: a selected facet ends the type fold with no conflict and the static kinds. */
   readonly forbidding?: true;
   /** Strategy vote. */

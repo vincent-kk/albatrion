@@ -1,4 +1,3 @@
-import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { readFacts } from './readFacts';
@@ -17,7 +16,7 @@ export function readSegments(engineState: EngineState, state: State, id: number)
   const own = readFacts(engineState, state, id).segments;
   if (state.template[id] === state.graph) return own;
   const root = state.instanceMap[id][0];
-  const array = state.parent[root];
-  if (state.kind[array] !== ARRAY) return readTypedPath(state, id);
-  return [...readSegments(engineState, state, array), state.pos[root], ...own];
+  const position = state.pos[root];
+  if (position < 0) return readTypedPath(state, id);
+  return [...readSegments(engineState, state, state.parent[root]), position, ...own];
 }

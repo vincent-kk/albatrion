@@ -1,3 +1,4 @@
+import type { AlternativeGroup, OpenAlternative } from './alternatives';
 import type {
   BOUND_RANKS,
   BoundRanks,
@@ -36,6 +37,15 @@ interface BlueprintGateBase {
   readonly appliesWhen?: readonly BlueprintGate[];
   /** Present on the `active` of a `controls.fields` entry: it belongs to the targeted child, not to its owner. */
   readonly isFieldsEntry?: true;
+  /** Present on a condition the place of a template answers: it stands for the authored conditions around the template. */
+  readonly answer?: {
+    /** The index of the question among those the template asks. */
+    readonly index: number;
+    /** Whether the answer is yes whenever the field that uses the template shows. */
+    readonly isImplied: boolean;
+    /** The authored addresses of those conditions. */
+    readonly authoredPaths: readonly string[];
+  };
   /** Present on the `active` of a fragment: it decides whether the fragment applies, not whether a field shows. */
   readonly isFragmentActive?: true;
 }
@@ -79,6 +89,8 @@ export type BlueprintGate = BlueprintGateBase &
 export interface PropertyDeclaration {
   /** Root-local identity used for active declaration selection. */
   readonly id: number;
+  /** Id at whose place it lays out its fields, on a copy that stands for several (`rebind`); its own without one. */
+  readonly layoutId?: number;
   /** Direct child name, or the empty string for the root. */
   readonly name: string;
   /** Data path of this contribution's host property. */
@@ -89,6 +101,10 @@ export interface PropertyDeclaration {
   readonly schema: BlueprintSchema;
   /** Types supplied by this declaration alone, absent for settings-only contributions. */
   readonly ownTypes?: readonly SchemaTypeName[];
+  /** The open alternatives that a shape, or a piece that a condition chooses in one, states with its reference and `allOf`. */
+  readonly alternatives?: readonly AlternativeGroup[];
+  /** The open alternative around a piece that a condition chooses. Its type narrows this alternative, not the field. */
+  readonly within?: OpenAlternative;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
@@ -97,6 +113,8 @@ export interface PropertyDeclaration {
   readonly role: 'declaration' | 'overlay';
   /** Whether the field itself or a fragment inside it states this; the controls of either govern the field. */
   readonly scope: 'node' | 'fragment';
+  /** A fragment that the shape states with `allOf`, at any depth, and that therefore gives settings whenever the shape does. */
+  readonly isShapePart?: true;
   /** Its property was declared directly by a fragment of the owning field. */
   readonly isDeclaredInFragment?: true;
   /** Primitive/union disjunctive constraints remain validator-only schema data. */
@@ -133,7 +151,9 @@ export interface SchemaFragment {
   readonly declares: readonly number[];
   /** Constraint-only declaration IDs contributed by this fragment. */
   readonly overlays: readonly number[];
-  /** Nested fragment IDs; references never recursively copy the target graph. */
+  /** The fragment this one is nested in; absent at the root. A copy that is made after publication names it as well. */
+  readonly parentId?: number;
+  /** Nested fragments made before publication, by ID; references never recursively copy the target graph. */
   readonly children: readonly number[];
 }
 
@@ -170,6 +190,18 @@ export interface BlueprintNode {
   readonly childEntries: readonly BlueprintChildEntry[];
   /** Construct descendant templates when a recursive occurrence reaches this node. */
   readonly materializeChildren?: () => void;
+  /**
+   * Make this template again for its declarations with other gates or in another order, which its children inherit. The new template
+   * and what is built below it are ordinary members of the blueprint. Absent where the template has no child layout.
+   */
+  readonly rebind?: (
+    declarations: readonly PropertyDeclaration[],
+  ) => BlueprintNode;
+  /**
+   * Read the place at which each declaration lays out its fields, by id. Absent where the template has no child layout, and
+   * undefined where the declarations lay out in their own order.
+   */
+  readonly readLayoutPlaces?: () => ReadonlyMap<number, number> | undefined;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**

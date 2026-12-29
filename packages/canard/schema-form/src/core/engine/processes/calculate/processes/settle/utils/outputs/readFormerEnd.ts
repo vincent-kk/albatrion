@@ -1,6 +1,6 @@
 import { isArray } from '@winglet/common-utils/filter';
 
-import { isEmptyOutput } from '../../../../../../foundations/utils/projection/isEmptyOutput';
+import { isTrimmedItem } from '../../../../../../foundations/utils/projection/isTrimmedItem';
 import type { FormerOutput } from '../../../../structures/state/types/formerOutput';
 
 /**
@@ -19,7 +19,7 @@ function countFormerRows({ twin, places }: FormerOutput): number {
   let end = twin.length;
   while (end > 0) {
     const last = places?.has(end - 1) ? places.get(end - 1) : twin[end - 1];
-    if (last != null && !isEmptyOutput(last)) break;
+    if (!isTrimmedItem(last)) break;
     end--;
   }
   return end;

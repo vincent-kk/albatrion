@@ -5,19 +5,20 @@ import { THREW } from '../../../../constants/threw';
 import { markChanged } from '../../../../utils/cells/markChanged';
 import { journalWrite } from '../../../../utils/journal/journalWrite';
 import { renewDecision } from '../../decision/renewDecision';
-import { isSelectedRule } from '../isSelectedRule';
+import { isSelectedFlag } from '../isSelectedFlag';
 
 /**
  * Decide one presentation rule on the settled values.
  * @param state - The settled state; journals the decision.
- * @param id - A reached presentation rule; one that no selected declaration states keeps its decision.
+ * @param id - A reached presentation rule; one of a hidden field, or that no selected declaration states, does not run.
  */
 export function settleFlag(state: State, id: number): void {
-  if (
-    state.template[id].selectedRules?.has(state.local[id]) &&
-    !isSelectedRule(state, id)
-  )
-    return;
+  const { owner, selectedRules } = state.template[id];
+  const local = state.local[id];
+  const isAttached = selectedRules?.has(local)
+    ? isSelectedFlag(state, id)
+    : state.live[state.instanceMap[id][owner[local]]];
+  if (!isAttached) return;
   const result = renewDecision(state, id);
   if (result === undefined) return;
   const decision = result === THREW ? isVisibleFlag(state, id) : result === true;

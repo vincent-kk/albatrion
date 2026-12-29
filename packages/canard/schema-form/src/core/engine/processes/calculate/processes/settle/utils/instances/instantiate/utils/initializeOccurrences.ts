@@ -22,6 +22,8 @@ export function initializeOccurrences(
   depth0: number,
   reused: boolean,
 ): void {
+  // Every decision comes after those of a shallower instance. An occurrence that decides nothing has no rank.
+  const firstRank = depth0 * state.graph.stride;
   for (
     let index = first, occurrenceCount = graph.count;
     index < occurrenceCount;
@@ -35,7 +37,10 @@ export function initializeOccurrences(
     state.template[at] = graph;
     state.local[at] = index;
     state.instanceMap[at] = map;
-    state.rank[at] = graph.rank[index];
+    state.contentTemplate[at] = graph;
+    state.contentLocal[at] = state.local[at];
+    state.contentMap[at] = map;
+    state.rank[at] = graph.rank[index] < 0 ? -1 : firstRank + graph.rank[index];
     state.parent[at] =
       parentOccurrence >= 0
         ? map[parentOccurrence]

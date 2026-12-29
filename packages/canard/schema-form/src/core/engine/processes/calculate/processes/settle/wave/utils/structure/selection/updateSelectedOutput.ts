@@ -31,7 +31,5 @@ export function updateSelectedOutput(
   if (before.omitTrailingEmpty === after.omitTrailingEmpty) return;
   if (state.injections)
     updateSelectedEnd(state, next, before.omitTrailingEmpty === true);
-  if (state.readingCandidates)
-    for (const item of state.items[next] ?? [])
-      state.readingCandidates.add(item);
+  for (const item of state.items[next] ?? []) state.readingCandidates.add(item);
 }

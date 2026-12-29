@@ -11,6 +11,8 @@ import {
 } from '@/schema-form/core/engine/processes/compile/constants/effectiveSchemaMode';
 import {
   NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN,
+  NODE_PROPERTY_READ_LAYOUT_PLACES,
+  NODE_PROPERTY_REBIND,
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
@@ -23,11 +25,14 @@ import type {
   AnalysisContext,
   MutableNode,
   SchemaInput,
+  ConstructionPath,
 } from '../types/analysis';
 import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
+import { rebindNode } from './utils/children/rebindNode';
 import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
+import { readLayoutPlaces } from './utils/children/layout/readLayoutPlaces';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
@@ -36,7 +41,9 @@ import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
 import { getTemplateKey } from './utils/references/getTemplateKey';
 import { isRecurring } from './utils/references/isRecurring';
+import { layOutTemplates } from './utils/layOutTemplates';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
+import { recordAlternatives } from './utils/declarations/recordAlternatives';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
 
 /** Static construction has no active gated declaration IDs. */
@@ -47,22 +54,27 @@ const NO_ACTIVE_DECLARATION_IDS: readonly number[] = [];
  * @param context - Invocation-owned finite graph under construction
  * @param inputs - Contributions to this named slot in total order
  * @param path - First host occurrence used as a relative-template origin
+ * @param way - The templates that hold this slot; absent for the root
  * @returns One static template, or distinct dynamic-only kind templates
  */
 export const buildNodes = (
   context: AnalysisContext,
   inputs: readonly SchemaInput[],
   path: string,
-  constructing = context.constructing,
+  way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
-  const { key, shape, variant } = identity;
+  const { key, shape, variant, arrangement } = identity;
   const cached = context.templates.get(key);
-  if (cached) return cached;
-  const recurring = isRecurring(context, identity, constructing);
+  if (cached) {
+    context.built?.push(cached);
+    return cached;
+  }
+  const recurring = isRecurring(context, identity, way);
   const declarations: PropertyDeclaration[] = [];
   for (let index = 0; index < inputs.length; index++) {
     const firstId = context.declarationId;
+    const firstIndex = declarations.length;
     collectDeclarations(
       context,
       inputs[index],
@@ -71,6 +83,9 @@ export const buildNodes = (
       undefined,
       declarations,
     );
+    // A shape on its own has no alternatives.
+    if (declarations.length - firstIndex > 1)
+      recordAlternatives(context, declarations.slice(firstIndex));
     if (inputs.length > 1)
       noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
   }
@@ -145,20 +160,34 @@ export const buildNodes = (
     nodes,
     inputs.map(({ order }) => order),
   );
-  const ancestry = recurring ? new Map(constructing) : constructing;
-  ancestry.set(shape, variant);
+  context.built?.push(nodes);
+  const here: ConstructionPath = { shape, variant, above: way };
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     const populate = (draft: MutableNode) => {
       populateNodeChildren(context, draft, (owner, entries, location) =>
-        buildNodes(owner, entries, location, ancestry),
+        buildNodes(owner, entries, location, here),
       );
     };
-    if (recurring) {
-      deferNodeChildren(context, node, populate);
-      if (!context.isPublished) context.hasRecursiveShapes = true;
-    } else populate(node);
+    Object.defineProperty(node, NODE_PROPERTY_READ_LAYOUT_PLACES, {
+      value: () => readLayoutPlaces(context, node.declarations),
+    });
+    Object.defineProperty(node, NODE_PROPERTY_REBIND, {
+      value: (own: readonly PropertyDeclaration[]) =>
+        rebindNode(context, node, own, populate),
+    });
+    if (context.isPublished) deferNodeChildren(context, node, populate);
+    else
+      context.layouts.set(node, {
+        shape,
+        variant,
+        arrangement,
+        isRecurring: recurring,
+        populate,
+        siblings: nodes,
+        built: [],
+      });
   }
-  if (!recurring) ancestry.delete(shape);
+  if (!way) layOutTemplates(context, nodes);
   return nodes;
 };

@@ -4,6 +4,7 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { listDifference } from './listDifference';
+import { resolveAnswer } from './listReaderDifferences/resolveAnswer';
 import { resolveSupplier } from './listReaderDifferences/resolveSupplier';
 import type { InstanceTree } from './readInstanceTree';
 import { resolveCell } from './resolveCell';
@@ -13,7 +14,8 @@ const sort = (ids: Iterable<number>): number[] =>
 
 /**
  * Compare who reads an occurrence from another instance, and where each position cell leads, with the addresses the
- * rules were compiled with. Resolve a recursive argument from the tree independently of its saved external.
+ * rules were compiled with. Resolve a recursive argument and an answer of the place from the tree, independently of what
+ * the instance saved.
  * @param state - The settled form; read only.
  * @param tree - Its instances.
  * @returns One line per difference.
@@ -34,8 +36,26 @@ export function listReaderDifferences(
     column.set(target, (column.get(target) ?? new Set()).add(reader));
   };
   for (const map of maps) {
-    const graph = state.template[map[0]!]!;
+    const graph = state.contentTemplate[map[0]!]!;
+    for (const [local, question] of graph.answers ?? []) {
+      const supplier = resolveAnswer(state, map, question);
+      const id = map[local]!;
+      add(readers, supplier, id);
+      differences.push(
+        ...listDifference(
+          'place that answers ' + id,
+          map.forwarded?.get(local),
+          supplier,
+        ),
+        ...listDifference(
+          'answer of ' + id,
+          state.solved[id],
+          state.solved[supplier],
+        ),
+      );
+    }
     for (const [local, id] of map.slice(0, graph.count).entries()) {
+      // The property a region lies below is an occurrence of the instance around it.
       if (state.instanceMap[id] !== map) {
         for (const reader of graph.readers[local]!)
           add(readers, id, map[reader]!);
@@ -45,10 +65,13 @@ export function listReaderDifferences(
         for (const read of graph.reads[local]!)
           if (read >= graph.count) {
             const binding = graph.recursiveReads?.get(read - graph.count);
+            const question = graph.answerReads?.get(read - graph.count);
             const supplier = binding
               ? resolveSupplier(state, map, binding, differences)
-              : map[read]!;
-            if (binding)
+              : question !== undefined
+                ? resolveAnswer(state, map, question)
+                : map[read]!;
+            if (binding || question !== undefined)
               differences.push(
                 ...listDifference('supplier of ' + id, map[read], supplier),
               );

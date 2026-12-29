@@ -19,6 +19,81 @@ type Form = Pick<ModelAnswer, 'schema' | 'initial' | 'steps' | 'inject'>;
 
 /** Small forms, one per part of a form that is kept between inputs. */
 const FORMS: Record<string, Form> = {
+  'a condition in a row that comes into a hidden list with the object around it': {
+    schema: {
+      type: 'object',
+      properties: {
+        box: {
+          type: 'object',
+          properties: {
+            h: NUMBER,
+            rows: {
+              type: 'array',
+              controls: { active: '../h === 1' },
+              items: {
+                type: 'object',
+                properties: {
+                  h: NUMBER,
+                  x: { ...NUMBER, controls: { active: '../h === 1' } },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    initial: {},
+    steps: [
+      { merge: { box: { rows: [{ h: 1, x: 2 }] } } },
+      { set: [['box', 'h'], 1] },
+    ],
+  },
+  'flags of fields that hide and show, alone, in rows and below a recursion': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        h: NUMBER,
+        x: {
+          ...NUMBER,
+          controls: { active: '../on === 1', readOnly: '../h === 1' },
+        },
+        rows: {
+          type: 'array',
+          controls: { active: '../on === 1', visible: '../h !== 3' },
+          items: { $ref: '#/$defs/D' },
+        },
+      },
+      $defs: {
+        D: {
+          type: 'object',
+          properties: {
+            h: NUMBER,
+            x: {
+              ...NUMBER,
+              controls: { visible: '../h !== 1', disabled: '/h === 2' },
+            },
+            next: {
+              type: 'array',
+              controls: { active: '../h === 1' },
+              items: { $ref: '#/$defs/D' },
+            },
+          },
+        },
+      },
+    },
+    initial: { on: 0, h: 1, x: 1, rows: [{ h: 1, x: 2, next: [{ x: 3 }] }] },
+    steps: [
+      { set: [['h'], 2] },
+      { set: [['on'], 1] },
+      { set: [['rows', 0, 'h'], 0] },
+      { set: [['h'], 1] },
+      { set: [['rows', 0, 'h'], 1] },
+      { set: [['on'], 0] },
+      { set: [['h'], 2] },
+      { set: [['on'], 1] },
+    ],
+  },
   'a condition that reads rows declared twice': {
     schema: {
       type: 'object',
@@ -149,17 +224,9 @@ it.each(Object.entries(FORMS))(
   },
 );
 
-it('finds stray readers, cells and watches in a recursive form', () => {
-  const root = openAnswerForm({
-    name: 'recursive registrations',
-    schema: {
-      type: 'object',
-      properties: { rows: { type: 'array', items: { $ref: '#' } } },
-    },
-    initial: { rows: [{}] },
-    steps: [],
-    reads: [],
-  });
+/** Open a form and give the state its engine settled. */
+function mountAnswerForm(form: Form & Pick<ModelAnswer, 'name'>) {
+  const root = openAnswerForm({ reads: [], ...form });
   if (typeof root === 'string') throw new Error(root);
   let engineState: EngineState | undefined;
   const stop = observeEngineOperations((engine) => () => {
@@ -170,8 +237,20 @@ it('finds stray readers, cells and watches in a recursive form', () => {
   } finally {
     stop();
   }
-  const state = engineState!.state!;
-  expect(state.graph.hasRecursiveLayout).toBe(true);
+  return engineState!.state!;
+}
+
+it('finds stray readers, cells and watches in a recursive form', () => {
+  const state = mountAnswerForm({
+    name: 'recursive registrations',
+    schema: {
+      type: 'object',
+      properties: { rows: { type: 'array', items: { $ref: '#' } } },
+    },
+    initial: { rows: [{}] },
+    steps: [],
+  });
+  expect(state.template.some(({ depthLimit }) => depthLimit < Infinity)).toBe(true);
   const tree = readInstanceTree(state);
   expect(listReaderDifferences(state, tree)).toEqual([]);
   state.extReaders[0] = new Set([0]);
@@ -181,6 +260,44 @@ it('finds stray readers, cells and watches in a recursive form', () => {
     expect.stringMatching(/^readers of 0:/),
     expect.stringMatching(/^cells that read 0:/),
     expect.stringMatching(/^cells that pass 0:/),
+  ]);
+});
+
+it('finds an answer that an instance took from another occurrence than its place', () => {
+  const state = mountAnswerForm({
+    name: 'answers of places',
+    schema: {
+      type: 'object',
+      properties: { a: NUMBER, b: NUMBER },
+      allOf: ['./a === 1', './b === 1'].map((active) => ({
+        controls: { active },
+        properties: { top: { $ref: '#/$defs/N' } },
+      })),
+      $defs: {
+        N: {
+          type: ['object', 'null'],
+          properties: { v: NUMBER, next: { $ref: '#/$defs/N' } },
+        },
+      },
+    },
+    initial: { a: 1, b: 0, top: { v: 1, next: { v: 2, next: null } } },
+    steps: [],
+  });
+  const tree = readInstanceTree(state);
+  expect(listReaderDifferences(state, tree)).toEqual([]);
+  const holders = tree.maps.filter(({ forwarded }) => forwarded);
+  expect(holders.length).toBeGreaterThan(1);
+  const map = holders.at(-1)!;
+  const [[local, supplier]] = map.forwarded!;
+  const id = map[local]!;
+  map.forwarded!.set(local, id);
+  expect(listReaderDifferences(state, tree)).toEqual([
+    expect.stringMatching(new RegExp(`^place that answers ${id}:`)),
+  ]);
+  map.forwarded!.set(local, supplier);
+  state.solved[id] = undefined;
+  expect(listReaderDifferences(state, tree)).toEqual([
+    expect.stringMatching(new RegExp(`^answer of ${id}:`)),
   ]);
 });
 

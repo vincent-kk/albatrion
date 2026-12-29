@@ -2,7 +2,6 @@ import type { State } from '../../../../../structures/state/types/state';
 import { readOriginal } from '../../../../../structures/state/utils/readings/readOriginal';
 import { commit } from '../../../commit';
 import { createContainers } from '../../../utils/install/createContainers';
-import { refuseExcessDepth } from '../../../utils/install/refuseExcessDepth';
 import { installInitial } from '../../../utils/instances/installInitial';
 import { revealScope, settleWaves } from '../../../wave';
 import { beginOperation } from '../writes/beginOperation';
@@ -15,7 +14,7 @@ import { installContext } from './installContext';
  * @param state - The mounted state between two inputs; the record and the journal of the last one are empty (`closeInput`).
  * @param id - The occurrence whose subtree is reset; the root (0) resets the whole form.
  * @param context - The context supplied by a whole-form load, if present.
- * @throws BudgetError when the data reaches past the depth limit or the form does not settle.
+ * @throws BudgetError when the form does not settle or shows a field past the depth limit.
  */
 export function resetSubtree(
   state: State,
@@ -26,13 +25,6 @@ export function resetSubtree(
   beginOperation(state);
   if (context) installContext(state, context);
   const original = readOriginal(state, id);
-  refuseExcessDepth(
-    state,
-    state.template[id],
-    state.local[id],
-    state.depth[id],
-    original,
-  );
   createContainers(state, id);
   for (const layout of listLayouts(state, id))
     installInitial(state, layout, original, 'take');

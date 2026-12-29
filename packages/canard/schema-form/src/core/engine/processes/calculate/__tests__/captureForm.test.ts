@@ -85,7 +85,7 @@ const LEFTOVERS: Record<
     'state.journalAt',
   ],
   'a changed child place': [
-    ({ childLayouts }) => void childLayouts!.set(1, new Set([2])),
+    ({ childLayouts }) => void childLayouts.set(1, new Set([2])),
     'engineState.childLayouts',
   ],
 };
@@ -115,6 +115,43 @@ it('takes no fields for a selection plan, whatever their names', () => {
   expect(listFormDifferences(engineState, before, isDeepStrictEqual)).toEqual(
     [],
   );
+});
+
+it('keeps the nodes of a recursion that a value reached since the last copy, and names those of the current one', () => {
+  const node = { $ref: '#/$defs/node' };
+  const { compiled } = open(
+    compile({
+      type: 'object',
+      properties: { rows: { type: 'array', items: node } },
+      $defs: {
+        node: {
+          type: 'object',
+          properties: {
+            h: NUMBER,
+            next: {
+              type: 'array',
+              items: node,
+              controls: { active: '../h === 1' },
+            },
+          },
+        },
+      },
+    }),
+    {},
+  );
+  const [facts] = compiled.facts.values();
+  const { nodes } = facts!.find((fact) => fact?.edge)!.edge.authored.blueprint;
+  const late = nodes.find(
+    ({ materializeChildren, childEntries }) =>
+      materializeChildren && !childEntries.length,
+  )!;
+  keepDefinitions(compiled);
+  late.materializeChildren!();
+  expect(listDefinitionDifferences(compiled)).toContainEqual(
+    expect.stringMatching(/\.blueprint\.nodes$/),
+  );
+  keepDefinitions(compiled);
+  expect(listDefinitionDifferences(compiled)).toEqual([]);
 });
 
 it('lets a plan of the graph gain a selection that another form reaches', () => {

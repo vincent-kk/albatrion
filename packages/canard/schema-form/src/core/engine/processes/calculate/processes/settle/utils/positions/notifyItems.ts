@@ -1,5 +1,4 @@
 import type { State } from '../../../../structures/state/types/state';
-import { enqueue } from '../queue/enqueue';
 
 /**
  * Tell the position cells that an item list changed. Every statement that assigns one calls this once. A cell that
@@ -21,10 +20,6 @@ export function notifyItems(
   before?: readonly number[],
 ): void {
   state.itemsAt[array] = state.operation;
-  state.injections?.arrays.add(array);
-  if (state.graph.hasRecursiveLayout && state.extReaders[array])
-    for (const occurrence of state.extReaders[array])
-      enqueue(state, occurrence);
   const watch = state.watch[state.slot[array]];
   if (watch === undefined || to <= from) return;
   const keys =

@@ -19,7 +19,7 @@ const inputs = new WeakMap<Blueprint, GraphInput>();
 
 /**
  * Build the propagation engine's static input from a blueprint. The graph below the root is built on demand,
- * one edge per pair (child entry or item template, the parent's own declarations), so recursion stays finite.
+ * one edge per child entry or item position and parent declaration list, so recursion stays finite.
  * @param blueprint - The analysis of one authored root
  * @returns The frozen graph input, the same object for the same blueprint
  * @throws Error when an `active` gate that is not a literal has no compiled expression

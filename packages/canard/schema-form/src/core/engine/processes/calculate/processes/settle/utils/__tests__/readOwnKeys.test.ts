@@ -7,8 +7,8 @@ import { readOwnKeys } from '../install/readOwnKeys';
 const createForm = () =>
   ({
     ownRecords: new WeakSet(),
-    local: [0],
-    template: [{ childByKey: [new Map([['a', [1]]])] }],
+    contentLocal: [0],
+    contentTemplate: [{ childByKey: [new Map([['a', [1]]])] }],
   }) as unknown as State;
 
 it('leaves the portions of the fields out of a record that is not divided yet', () => {

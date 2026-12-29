@@ -48,8 +48,8 @@ export function collectSource(
   const base = state.stored[at];
   if (base !== undefined && !isPlainObject(base))
     return removeUndefined(base, COPY_REMOVE_UNDEFINED_OPTIONS);
-  const template = state.template[id];
-  const byKey = template.childByKey[state.local[id]]!;
+  const template = state.contentTemplate[id];
+  const byKey = template.childByKey[state.contentLocal[id]]!;
   const out: Record<string, unknown> = {};
   if (isPlainObject(base))
     for (const key of Object.keys(base))

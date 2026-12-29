@@ -6,4 +6,4 @@ import { closeInput } from '../../closeInput';
  * @param state - The state; its record and its journal are empty after the call.
  */
 export const startNextInput = (state: State): void =>
-  closeInput({ state, isSettling: false });
+  closeInput({ state, isSettling: false, childLayouts: new Map() });

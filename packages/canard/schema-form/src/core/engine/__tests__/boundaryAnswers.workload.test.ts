@@ -12,8 +12,18 @@ const TABLE = resolve(
 
 /** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
-  'closed-recursion': {
-    ref: 12,
+  'mixed-alternatives': {
+    union: 115,
+  },
+  'always-true': {
+    array: 6,
+    arrayProperties: 1,
+    union: 5,
+  },
+  'alternative-types': {
+    array: 49,
+    arrayProperties: 10,
+    union: 31,
   },
   'first-layout-audit': {
     'options.terminal': 40,
@@ -21,15 +31,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'gate-audit': {
     union: 1,
   },
-  'gated-shapes': {
-    ref: 240,
-  },
   'gate-review': {
     addressedControl: 18,
     union: 6,
   },
-  'handler-conditions': {
-    ref: 402,
+  'handled-regions': {
+    array: 14,
+    arrayProperties: 12,
   },
   'handler-originals': {
     array: 2,
@@ -37,16 +45,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'hidden-types': {
     arrayProperties: 10,
   },
-  'if-reading': {
-    ref: 120,
-  },
   'inferred-kind': {
     array: 160,
     arrayProperties: 60,
     union: 20,
   },
-  'lifted-refusals': {
-    ref: 5,
+  'mixed-kinds': {
+    array: 7,
   },
   'overlay-02': {
     array: 2,
@@ -54,7 +59,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
-    ref: 1,
     virtualGroup: 2,
   },
   'position-laws': {
@@ -74,29 +78,20 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'recursive-reads': {
     array: 2,
-    dependency: 41,
-  },
-  'ref-order': {
-    ref: 5,
-  },
-  'region-keys': {
-    ref: 1,
   },
   'review-shared-ref': {
-    array: 67,
-    dependency: 2,
+    array: 69,
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
-  'review-judge': {
-    ref: 30,
+  'several-ways': {
+    array: 27,
   },
   'shared-02': {
-    array: 29,
-    derivedContainer: 76,
+    array: 31,
+    derivedContainer: 78,
     derivedItemRoot: 288,
-    ref: 8,
-    virtualGroup: 29,
+    virtualGroup: 31,
   },
   'snapshot-review': {
     array: 17,
@@ -104,11 +99,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'structure-review': {
     array: 3,
     'options.terminal': 1,
-    ref: 1,
     union: 1,
-  },
-  tagged: {
-    ref: 4,
   },
   'tuple-kinds': {
     array: 21,
@@ -130,12 +121,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'reference-settings/kinds 1117': {
     'reference-settings/kinds 1117': 'input 5 /f/x',
-  },
-  'recursive-tuple-and-rest': {
-    'recursive-reads/tuple and rest are one definition, two rows at once':
-      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
-    'recursive-reads/tuple and rest are one definition, then another input':
-      'input 1 No parent record or child entry for an arriving lifetime at /n/0/n/1',
   },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
@@ -205,7 +190,21 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
     ['shared-ref/limits/group', 'input 0 /g'],
   ]),
 };
-const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
+/**
+ * Forms on which the engine keeps another answer than the model, with the first place where they differ, by cause.
+ * - A name written below a list: a handler writes to `../next/v` where `next` is a list. With the levels written out the
+ *   model leaves the list without a value, and with a `$ref` it shows an empty list. The engine gives both spellings the
+ *   first answer, because a reference and its levels written out are one form.
+ */
+const DECIDED: Record<string, Readonly<Record<string, string>>> = {
+  'a name written below a list': {
+    'list-name-write/recursive/a name/one row {}': 'input 1 /p0/next',
+    'list-name-write/recursive/a name/one row {v}': 'input 1 /p0/next',
+  },
+};
+const DIFFERENT_PLACES = [DEFERRED, DECIDED].flatMap((causes) =>
+  Object.values(causes).flatMap(Object.entries<string>),
+);
 
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];
@@ -216,7 +215,7 @@ const ORIGINS = [...new Set(ANSWERS.map(({ name }) => readOrigin(name)))];
 it('names only origins and forms the table holds', () => {
   const names = new Set(ANSWERS.map(({ name }) => String(name)));
   expect(names.size).toBe(ANSWERS.length);
-  expect(DEFERRED_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
+  expect(DIFFERENT_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
   expect(
     Object.keys(REFUSED).filter((origin) => !ORIGINS.includes(origin)),
   ).toEqual([]);
@@ -238,7 +237,7 @@ it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
   }
   expect({ different: Object.fromEntries(different), refused }).toEqual({
     different: Object.fromEntries(
-      DEFERRED_PLACES.filter(([name]) => readOrigin(name) === origin),
+      DIFFERENT_PLACES.filter(([name]) => readOrigin(name) === origin),
     ),
     refused: REFUSED[origin] ?? {},
   });

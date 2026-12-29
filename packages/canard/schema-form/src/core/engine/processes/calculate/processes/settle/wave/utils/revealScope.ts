@@ -1,3 +1,4 @@
+import { isClosedRegion } from '../../../../structures/state/utils/address/isClosedRegion';
 import { ARRAY, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
@@ -5,12 +6,13 @@ import { restartField } from '../../utils/instances/restartField';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
 import { measureReach } from './structure/measureReach';
-import { recordFlip } from './structure/relive/recordFlip';
+import { recordFlip } from '../../utils/lifetimes/recordFlip';
 
 /**
  * Show every field of a loaded subtree that no fragment has to be chosen for, so its conditions first read the loaded
  * data as it stands, before any default and whether or not a field will stay visible. Every field starts over: its rules have observed nothing. The
- * first layout step then hides what the conditions exclude.
+ * first layout step then hides what the conditions exclude. A field past the depth limit is left to that step, because its
+ * conditions may keep it closed.
  * @param state - The state after the data was stored; lists the fields as entering, and for the layout step where
  *   something but the data decides which of them stay.
  * @param id - The root of the subtree, at any of the occurrences of its address.
@@ -19,7 +21,12 @@ import { recordFlip } from './structure/relive/recordFlip';
 export function revealScope(state: State, id: number, shown?: number): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
   const field = shown ?? pickInitialTwin(state, id);
-  if (field === undefined) {
+  if (
+    field === undefined ||
+    state.depth[field] > state.template[field].depthLimit ||
+    (state.stored[state.slot[field]] === undefined &&
+      isClosedRegion(state, field))
+  ) {
     return void state.work.layoutQueue.add(id);
   }
   expandPropertyRegion(state, field);
@@ -28,8 +35,8 @@ export function revealScope(state: State, id: number, shown?: number): void {
   if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)
     for (const item of state.items[field]!) revealChild(state, field, item);
-  const map = state.instanceMap[field];
-  for (const child of state.template[field].children[state.local[field]])
+  const map = state.contentMap[field];
+  for (const child of state.contentTemplate[field].children[state.contentLocal[field]])
     if (state.slot[map[child]] === map[child])
       revealChild(state, field, map[child]);
 }

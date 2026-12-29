@@ -13,12 +13,15 @@ export function bindArgumentReaders(graph: Graph): void {
     graph.reads[local].some((read) => recursiveReads!.has(read - graph.count));
   const readPlain = readConsumed.bind(undefined, false);
   const readSelected = readConsumed.bind(undefined, true);
-  const readRecursive =
-    recursiveReads && readRecursiveConsumed.bind(undefined, recursiveReads);
+  const readMoving =
+    recursiveReads &&
+    [false, true].map((isSelected) =>
+      readRecursiveConsumed.bind(undefined, recursiveReads, isSelected),
+    );
   graph.readConsumed = graph.kind.map((kind, local) => {
     const isSelected = kind === LEAF && selections?.has(local) === true;
     if (isSelected) evaluate![local] = evaluateSelected;
-    if (readRecursive && isRecursive(local)) return readRecursive;
+    if (readMoving && isRecursive(local)) return readMoving[Number(isSelected)];
     return isSelected ? readSelected : readPlain;
   });
 }

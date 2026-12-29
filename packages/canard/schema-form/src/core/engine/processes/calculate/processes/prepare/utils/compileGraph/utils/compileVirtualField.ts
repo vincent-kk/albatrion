@@ -23,7 +23,7 @@ export function compileVirtualField(
   edge: EdgeInput,
   parent: number,
 ): string | undefined {
-  if (!unit.compilation.admission?.allowsSourceLayouts || parent < 0 || !edge.members)
+  if (!unit.compilation.admission.opensSourceRoutes || parent < 0 || !edge.members)
     return REFUSAL_VIRTUAL_GROUP;
   const feature = readBindingFeature(unit, edge, parent, false);
   if (feature) return feature;
@@ -54,6 +54,7 @@ export function compileVirtualField(
     edge,
     selections: facets,
     facets,
+    typeSources: facets,
     kinds: edge.shape.kinds,
     strategy: NODE_STRATEGY_BRANCH,
     segments,

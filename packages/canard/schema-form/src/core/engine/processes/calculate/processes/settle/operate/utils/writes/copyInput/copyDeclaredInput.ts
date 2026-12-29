@@ -30,7 +30,7 @@ export function copyDeclaredInput(graph: Graph, local: number, value: unknown, p
     const key = keys[keyIndex];
     const read = value[key];
     const item = read !== null && typeof read === 'object'
-      ? copyChild(graph, named.get(key)?.[0], read, path, merge)
+      ? copyChild(layout.graph, named.get(key)?.[0], read, path, merge)
       : read;
     if (item === CYCLIC) return CYCLIC;
     setDataProperty(copy, key, item);

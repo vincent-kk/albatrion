@@ -4,23 +4,35 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
 import { REFUSAL_DERIVED_CONTAINER } from '../../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { canWriteFormula } from '../canWriteFormula';
+import { mayWriteFormula } from '../mayWriteFormula';
 
-/** Link leaf rules and refuse a writing formula for a field that can be a container. */
+/**
+ * Link the formula of the leaf types of an address to what it waits for, and refuse one that can write where the address can
+ * be a container.
+ * @param unit - The graph being compiled.
+ * @param plan - The address. While every declaration always applies in one order, the formula and the watch list are those
+ *   of its first selection, and the inputs of the ones they replace wake nothing.
+ * @returns The refusal, or undefined.
+ */
 export function bindSelectionRules(
   unit: CompileUnit,
   plan: SelectionPlan,
 ): string | undefined {
   const { graph } = unit;
   if (!plan.contributions.some(({ derived }) => derived)) return undefined;
+  const isFixed = plan.occurrence < 0 && !plan.placeOrder;
+  const mayWrite = mayWriteFormula(
+    plan.contributions.map(({ input }) => input),
+    isFixed,
+  );
   const hasContainer = plan.twins.some((twin) => graph.kind[twin] !== LEAF);
-  if (hasContainer && plan.contributions.some(({ input }) => canWriteFormula(input)))
-    return REFUSAL_DERIVED_CONTAINER;
+  if (hasContainer && mayWrite) return REFUSAL_DERIVED_CONTAINER;
   const reads = new Set<number>();
-  for (const { derived, watch } of plan.contributions) {
-    if (derived) for (const read of derived.reads) reads.add(read);
-    if (watch) for (const read of watch) reads.add(read);
-  }
+  if (mayWrite)
+    for (const { derived, watch } of isFixed ? [plan.initial] : plan.contributions) {
+      if (derived) for (const read of derived.reads) reads.add(read);
+      if (watch) for (const read of watch) reads.add(read);
+    }
   for (const twin of plan.twins) {
     if (graph.kind[twin] !== LEAF) continue;
     graph.formula[twin] = () => undefined;

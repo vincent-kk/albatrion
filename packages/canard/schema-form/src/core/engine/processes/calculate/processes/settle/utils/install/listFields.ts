@@ -4,18 +4,15 @@ import type { State } from '../../../../structures/state/types/state';
 /**
  * List the first occurrence of every field an object layout declares. A virtual group is left out: it holds no value.
  * @param state - The state; read only.
- * @param id - An occurrence at the address of the object.
- * @param local - The layout, when another one shows at the address.
+ * @param id - The object layout, which need not be the one that shows at its address.
  * @returns The fields in declaration order, shown or hidden.
  */
-export function listFields(
-  state: State,
-  id: number,
-  local: number = state.local[id],
-): number[] {
-  const map = state.instanceMap[id];
+export function listFields(state: State, id: number): number[] {
+  const map = state.contentMap[id];
   const fields: number[] = [];
-  for (const [first] of state.template[id].childByKey[local]!.values())
+  for (const [first] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
+  ]!.values())
     if (state.kind[map[first]] !== VIRTUAL) fields.push(map[first]);
   return fields;
 }

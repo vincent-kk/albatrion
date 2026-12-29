@@ -26,6 +26,10 @@ export interface FlagCells {
 export interface FieldFacts {
   /** The edge that binds the field (the merge anchor and the only candidate). */
   readonly edge: EdgeInput;
+  /** For the coordinate that stands for a recursive property: every edge the fields below it were compiled from. */
+  readonly regionEdges?: readonly EdgeInput[];
+  /** For a list or a recursive property that several edges declare: those of its own type, which offer what lies below. */
+  readonly typeEdges?: readonly EdgeInput[];
   /** Every selected contribution, in the edge's total order. */
   readonly selections: readonly ContributionInput[];
   /** Kinds solved by the type equation. */
@@ -40,14 +44,16 @@ export interface FieldFacts {
   readonly flags: StaticFlags;
   /** Flag expression occurrences. */
   readonly flagCells: FlagCells;
-  /** Whether a formula is selected for the field. */
+  /** Whether a formula can write the field. Where a selection chooses the declarations, `SelectedFacts.isDerived` tells it. */
   readonly isDerived: boolean;
 }
 
-/** A field's facts before its rules are bound: everything but the flag occurrences, plus its facet contributions. */
+/** A field's facts before its rules are bound: everything but the flag occurrences, plus its facet and type contributions. */
 export interface FieldDraft extends Omit<FieldFacts, 'flagCells' | 'isDerived'> {
   /** The selections that supply facets, in total order. */
   readonly facets: readonly ContributionInput[];
+  /** What restricts its types; its facets where it states no alternatives. */
+  readonly typeSources: readonly ContributionInput[];
 }
 
 /** What one expression evaluation failure is attached to: the occurrence whose formula threw, and its rule. */
@@ -68,10 +74,8 @@ export interface CompiledGraph {
   readonly fields: readonly FieldFacts[];
   /** Facts of each field by its graph (the form's and every item or prefix template) and local occurrence; an item field's `segments` are relative to its item's root. */
   readonly facts: ReadonlyMap<Graph, readonly FieldFacts[]>;
-  /** Per graph and local field occurrence: whether its subtree, itself included, holds an array field. */
-  readonly arraysBelow: ReadonlyMap<Graph, readonly boolean[]>;
   /** The rule of each formula or flag, by its graph (the form's and every template) and local occurrence. */
   readonly sites: ReadonlyMap<Graph, ReadonlyMap<number, ExpressionSite>>;
-  /** The declarations' authored order, used for the delivery of rule failures. */
-  readonly compareContributions: GraphInput['compareContributions'];
+  /** Reads the authored rank of a declaration and expresses it at a place, for the order of the reports. */
+  readonly ranks: Pick<GraphInput, 'placeRank' | 'readRank'>;
 }

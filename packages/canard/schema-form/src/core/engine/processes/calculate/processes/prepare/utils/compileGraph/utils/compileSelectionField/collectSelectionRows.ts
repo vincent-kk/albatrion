@@ -10,34 +10,44 @@ import type { ContributionInput, EdgeInput, Kind } from '../../../../../../struc
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 import {
   REFUSAL_NO_TYPE,
-  REFUSAL_RECURSIVE_REFERENCE,
   REFUSAL_VIRTUAL_GROUP,
 } from '../../../../constants/compileRefusal';
-import { isReferenceEdge } from '../isReferenceEdge';
+import { assertExpandable } from '../assertExpandable';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
-import { solveKinds } from '../solveKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
+import { solveSelectedKinds } from '../solveSelectedKinds';
+import { readOfferedKinds } from '../readOfferedKinds';
 
-/** Collect each reachable node type with the first candidate supplying its structural layout. */
-export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInput[], parent: number, coordinates: Map<number, EdgeInput[]>): string | undefined {
+/** Group every reachable type's owners, allowing back edges only at reserved property shells. */
+export function collectSelectionRows(
+  unit: CompileUnit,
+  edges: readonly EdgeInput[],
+  parent: number,
+  coordinates: Map<number, EdgeInput[]>,
+  shells: readonly EdgeInput[] | undefined,
+): string | undefined {
   const fixed = isFixedConjunction(edges);
   // Only a declaration that admits and declares nothing asks for them.
   let addressKinds: readonly Kind[] | undefined;
   for (const edge of edges) {
     if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
-    if (isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
+    if (!shells?.includes(edge)) assertExpandable(unit, parent, edge);
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
-      const refusal = readContributionFeature(contribution, unit.directGates, unit.compilation.admission?.hasInjection);
+      const refusal = readContributionFeature(contribution);
       if (refusal) return refusal;
-      if (!fixed && contribution.kinds) kinds.push(contribution.kinds.names);
+      if (fixed) continue;
+      if (contribution.within) continue;
+      if (contribution.kinds) kinds.push(contribution.kinds.names);
+      const offered = contribution.alternatives && readOfferedKinds(contribution);
+      if (offered) kinds.push(offered);
     }
     if (fixed) {
       const facets = selectFacets(edge.contributions);
-      kinds.push(solveKinds(facets, edge.shape.kinds).kinds);
+      kinds.push(solveSelectedKinds(edge.contributions, facets, edge.shape.kinds).kinds);
     } else {
       if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
@@ -57,7 +67,7 @@ export function collectSelectionRows(unit: CompileUnit, edges: readonly EdgeInpu
 /** Static kinds can win when a declaration supplies no typed conjunction along its own gate path. */
 function needsStaticKinds(contributions: readonly ContributionInput[]): boolean {
   return contributions.some((choice) => choice.role === DECLARATION_ROLE_DECLARATION &&
-    !contributions.some((facet) => facet.kinds !== undefined && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
+    !contributions.some((facet) => facet.kinds !== undefined && !facet.within && facet.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
       !facet.admissionOnly && facet.gates.every((gate) => choice.gates.some((other) =>
         other.schemaPath === gate.schemaPath && other.negated === gate.negated))));
 }

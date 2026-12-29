@@ -1,10 +1,7 @@
-import { CELL } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { activate } from '../../../../utils/instances/activate';
 import { instantiateItem } from '../../../../utils/instances/instantiateItem';
-import { copyOccurrence } from '../../../../utils/snapshot/copyOccurrence';
-import { readCell } from '../../publish/readCell';
-import { renewSnapshot } from './renewSnapshot';
+import { extendSnapshot } from '../extendSnapshot';
 
 /**
  * Make a row without a value. Its conditions read the snapshot of this step, which gets the row as well, and what the row
@@ -16,15 +13,10 @@ import { renewSnapshot } from './renewSnapshot';
  * @returns The root of the row.
  */
 export function addRow(state: State, array: number, position: number): number {
-  const { newlyRead, layoutQueue } = state.work;
+  const { layoutQueue } = state.work;
   const map = instantiateItem(state, array, position);
-  if (newlyRead.size > 0) newlyRead.takeEach(state, renewSnapshot, undefined);
+  extendSnapshot(state, map, 0);
   const graph = state.template[map[0]];
-  for (let local = 0; local < graph.count; local++) {
-    copyOccurrence(state, map[local]);
-    if (graph.kind[local] === CELL)
-      state.snapshot.solved[map[local]] = readCell(state.snapshot, map[local]);
-  }
   activate(state, graph, map);
   layoutQueue.add(map[0]);
   return map[0];

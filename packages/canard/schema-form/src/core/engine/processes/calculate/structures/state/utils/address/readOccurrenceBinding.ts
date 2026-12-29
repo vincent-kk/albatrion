@@ -1,50 +1,23 @@
-import {
-  READ_INPUT_CLIMB_STEPS_KEY,
-  READ_INPUT_FROM_ROOT_KEY,
-} from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
-
 import type { RecursiveRead } from '../../../graph/types/recursiveRead';
 import type { FormReading } from '../../types/formReading';
 
 /**
- * Resolve an authored read against the occurring host and nearest existing supplier.
+ * Find what supplies an argument whose climb passes a recursion, from the occurrence that reads it.
  * @param state - The working layout.
  * @param map - The reader's instance map.
- * @param binding - Its authored argument.
- * @returns The addressed occurrence or absence, and the occurrence to watch for its arrival.
+ * @param read - The argument.
+ * @returns The occurrence that supplies it: the one without a value where the form has too few levels.
  */
 export function readOccurrenceBinding(
   state: FormReading,
   map: readonly number[],
-  { host, read, cellsByOrigin, absent }: RecursiveRead,
-): { target?: number; anchor: number } {
-  let at = READ_INPUT_FROM_ROOT_KEY in read ? 0 : map[host];
-  if (READ_INPUT_CLIMB_STEPS_KEY in read)
-    for (let left = read.climbSteps; left > 0; left--) {
-      at = state.parent[at];
-      if (at < 0) return { anchor: map[absent] };
-    }
-  const cell = cellsByOrigin?.get(state.template[at])?.get(state.local[at]);
-  if (cell !== undefined) {
-    const target = state.instanceMap[at][cell];
-    return { target, anchor: target };
+  { host, read, targetsByOrigin, absent }: RecursiveRead,
+): number {
+  let at = map[host];
+  for (let left = read.climbSteps; left > 0; left--) {
+    at = state.parent[at];
+    if (at < 0) return map[absent];
   }
-  for (const step of read.steps) {
-    const child = readBoundChild(state, at, step);
-    if (child === undefined) return { anchor: at };
-    at = child;
-  }
-  return { target: at, anchor: at };
-}
-
-/** Direct bindings follow declared names only. A descent through a list always has a cell. */
-function readBoundChild(
-  state: FormReading,
-  at: number,
-  step: string | number,
-): number | undefined {
-  const local = state.template[at].childByKey[state.local[at]]?.get(
-    String(step),
-  )?.[0];
-  return local === undefined ? undefined : state.instanceMap[at][local];
+  const targets = targetsByOrigin.get(state.contentTemplate[at])!;
+  return state.contentMap[at][targets.get(state.contentLocal[at])!];
 }

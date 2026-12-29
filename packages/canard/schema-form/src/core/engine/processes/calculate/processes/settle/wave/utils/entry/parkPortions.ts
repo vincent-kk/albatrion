@@ -24,9 +24,9 @@ export function parkPortions(
 ): void {
   if (written.isPartial) return;
   const record = isPlainObject(written.value) ? written.value : EMPTY;
-  const map = state.instanceMap[id];
-  for (const [name, [first]] of state.template[id].childByKey[
-    state.local[id]
+  const map = state.contentMap[id];
+  for (const [name, [first]] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!) {
     const child = map[first];
     if (

@@ -3,10 +3,18 @@ import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/con
 import type { FieldFacts } from '../../../../../structures/graph/types/compiledGraph';
 import type { State } from '../../../../../structures/state/types/state';
 
-/** Join selected flag results with their static values. */
-export function readSelectedFlags(state: State, map: number[], flags: FieldFacts['flags'], cells: readonly number[], isRequired: boolean) {
+/**
+ * Join selected flag results with their static values.
+ * @param state - The settled state.
+ * @param id - The field.
+ * @param flags - The static values of the selected declarations.
+ * @param cells - The flag rules of the selected declarations, in the template of the field.
+ * @param isRequired - The required mark, passed through.
+ */
+export function readSelectedFlags(state: State, id: number, flags: FieldFacts['flags'], cells: readonly number[], isRequired: boolean) {
   let { visible, readOnly, disabled } = flags;
-  const names = state.template[map[0]].flagNames;
+  const map = state.instanceMap[id];
+  const names = state.template[id].flagNames;
   for (const cell of cells) {
     const name = names?.get(cell);
     const decision = state.solved[map[cell]];

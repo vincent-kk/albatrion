@@ -38,9 +38,9 @@ export function installInitialContents(
   // A non-object at an object field is rejected and admits the same children as an absent source.
   const record = isPlainObject(value) ? value : undefined;
   if (record) expandPropertyRegion(state, id);
-  const template = state.template[id];
-  const local = state.local[id];
-  const instanceMap = state.instanceMap[id];
+  const template = state.contentTemplate[id];
+  const local = state.contentLocal[id];
+  const instanceMap = state.contentMap[id];
   let isConditional = false;
   for (const child of template.children[local]) {
     const portion = record && getOwnProperty(record, template.key[child]);

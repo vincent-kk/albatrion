@@ -34,6 +34,4 @@ export interface RouteIndex {
     object,
     ReadonlySet<object | null>
   >;
-  /** Parent fragment identities of each fragment, by fragment identity. */
-  readonly parents: ReadonlyMap<number, readonly number[]>;
 }

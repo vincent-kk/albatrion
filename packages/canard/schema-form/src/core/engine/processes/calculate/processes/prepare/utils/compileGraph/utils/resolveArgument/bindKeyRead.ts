@@ -5,9 +5,9 @@ import {
 
 import type { ReadInput } from '../../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { bindOuterRead } from '../resolveRead/utils/bindOuterRead';
-import { climbUnits } from '../resolveRead/utils/climbUnits';
-import { readLayoutStep } from '../resolveRead/utils/readLayoutStep';
+import { bindOuterRead } from './utils/bindOuterRead';
+import { climbUnits } from './utils/climbUnits';
+import { descendLayouts } from './utils/descendLayouts';
 import { findKey } from './bindKeyRead/findKey';
 
 /**
@@ -29,15 +29,10 @@ export function bindKeyRead(
     while (owner.parent) owner = owner.parent;
   else if (READ_INPUT_CLIMB_STEPS_KEY in read)
     [owner, holder] = climbUnits(unit, read.climbSteps, host);
-  let depth = 0;
   const steps = 'steps' in read ? read.steps : [];
-  for (; depth < steps.length; depth++) {
-    const [, child] = readLayoutStep(owner.graph, holder, steps[depth]);
-    if (child < 0) break;
-    holder = child;
-  }
-  const { graph } = owner;
-  const at = findKey(owner, graph.slot[holder], steps.slice(depth));
+  const end = descendLayouts(owner.graph, !owner.parent, holder, steps);
+  if (end.kind !== 'key') throw new Error('A declaration offers the address');
+  const at = findKey(owner, end.at, end.rest);
   return owner === unit
     ? at
     : bindOuterRead(unit, owner, at, READ_INPUT_FROM_ROOT_KEY in read);

@@ -48,6 +48,8 @@ export interface SchemaInput {
   role: PropertyDeclaration['role'];
   fragment?: MutableFragment;
   isFragment?: boolean;
+  /** The fragment belongs to the shape that holds it (`PropertyDeclaration.isShapePart`). */
+  isShapePart?: true;
   /** The owning declaration that supplies this property is a fragment. */
   isDeclaredInFragment?: true;
   /** A discriminator tag lift that admits its address without giving facets. */
@@ -61,6 +63,24 @@ export interface TemplateIdentity {
   readonly shape: string;
   /** The shape with the inputs that have no gate told apart, because only those can contradict each other in the analysis. */
   readonly variant: string;
+  /** The variant in the order its inputs are collected in, with how they stand to each other. */
+  readonly arrangement: string;
+}
+/** The way from the root to a template under construction, from the inside out. */
+export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'variant'> {
+  /** The template that holds it; absent for the root. */
+  readonly above?: ConstructionPath;
+}
+/** The layout of a template, which has its turn after every template met before it. */
+export interface WaitingLayout extends Omit<TemplateIdentity, 'key'> {
+  /** Its shape is on the way it was met on already, so its turn comes only if it stands on another way in the authored order. */
+  readonly isRecurring: boolean;
+  /** Fill the child lists of a draft of the template. */
+  readonly populate: (draft: MutableNode) => void;
+  /** The templates of one slot, which share their variant and differ in kind. */
+  readonly siblings: readonly MutableNode[];
+  /** The templates its layout asked for, new ones and known ones, in the order of the calls. */
+  readonly built: (readonly MutableNode[])[];
 }
 /** The part of an analysis that reference resolution reads: the authored root, its resource index and the diagnostic options. */
 export type ReferenceContext = Pick<
@@ -96,13 +116,11 @@ export interface AnalysisContext {
     readonly MutableNode[],
     readonly (readonly number[])[]
   >;
-  /** Shapes on the path under construction, outermost first, each with its variant (`TemplateIdentity`). */
-  constructing: Map<string, string>;
-  /** Variants of the shapes on a cycle of definitions, each of which was laid out once. */
-  recurrentVariants?: Set<string>;
-  /** Recursive children may append templates after publication. */
-  hasRecursiveShapes?: true;
-  /** True after the cold graph and its static diagnostics have been published. */
+  /** Templates whose layout waits for its turn, in the order they were met. Empty once the graph is published. */
+  layouts: Map<MutableNode, WaitingLayout>;
+  /** What the layout under construction has built so far (`WaitingLayout.built`). */
+  built?: (readonly MutableNode[])[];
+  /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
   discriminatorBranches?: Set<string>;

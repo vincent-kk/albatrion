@@ -10,10 +10,9 @@ import { journalWrite } from '../journal/journalWrite';
  */
 export function setMembers(state: State, array: number, count: number) {
   if (state.members[array] === count) return;
-  if (state.graph.contractGates) state.markSource(state, state.slot[array]);
   journalWrite(state, 'members', array);
   state.members[array] = count;
   state.itemsAt[array] = state.operation;
   // The rows a list holds show in its source, also where its output leaves them out.
-  state.readingCandidates?.add(array);
+  state.readingCandidates.add(array);
 }

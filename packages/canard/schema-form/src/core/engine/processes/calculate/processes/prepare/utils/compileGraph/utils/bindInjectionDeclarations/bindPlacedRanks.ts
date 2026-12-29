@@ -1,66 +1,54 @@
-import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
-import { readOwnDeclarations } from '../../../../../../structures/contract/utils/declarations/readOwnDeclarations';
-import { readItemCandidates } from '../compileTemplates/readItemCandidates';
-import { type RankScope, climbRank } from './climbRank';
-import type { TemplateUse } from './listTemplateUses';
-import { readCandidates } from './readCandidates';
+import type { Graph } from '../../../../../../structures/graph/types/graph';
+import type { GraphInput } from '../../../../../../structures/contract/types/graphInput';
+import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
+import { type RankScope, climbRank } from '../../../../../../structures/graph/utils/ranks/climbRank';
+import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
+import type { PlacedUse } from './listTemplateUses';
+
+/** What the ranks of a compiled form are followed with. */
+export interface CompiledRankScope extends RankScope<TemplateUse> {
+  /** The places of every template. */
+  readonly uses: ReadonlyMap<Graph, readonly PlacedUse[]>;
+  /** Reads a rank in the coordinates of its template. */
+  readonly readRank: GraphInput['readRank'];
+}
 
 /**
- * Say for every place of a template with several what the ranks at the root of the template become there. The recursive
- * levels of a form share one template, and the rank of a handler grows with the level.
+ * Say for every place of a template whose ranks depend on it what the ranks at the root of the template become there. The
+ * recursive levels of a form share one template, and the rank of a handler grows with the level; a declaration that
+ * several conditions bring has the rank of a way that applies.
  * @param scope - The compiled form; its graphs gain the ranks.
  */
-export function bindPlacedRanks(scope: RankScope): void {
+export function bindPlacedRanks(scope: CompiledRankScope): void {
   for (const [template, uses] of scope.uses) {
-    if (uses.length === 1 || template.isUndeclared) continue;
-    const roots = listContributions(
-      readCandidates(scope.facts, { graph: template, local: 0 }),
-    );
-    template.hasSeveralPlaces = true;
-    for (const use of uses) {
-      const bound = listContributions(readUseCandidates(scope, use));
-      const pairs = roots.flatMap((root) => {
-        const same =
-          bound.find(
-            ({ contribution }) => contribution === root.contribution,
-          ) ??
-          bound
-            .filter(
-              ({ contribution }) =>
-                contribution.schemaPath === root.contribution.schemaPath,
-            )
-            .at(-1);
-        return same ? [{ root, same }] : [];
-      });
-      const places = (use.graph.placedRanks ??= new Map()).get(use.local) ?? [];
-      use.graph.placedRanks.set(use.local, places);
-      places[use.position ?? 0] = {
-        template: pairs.map(({ root }) =>
-          scope.input.readRank(root.contribution),
-        ),
-        place: pairs.map(({ same: { edge, contribution } }) =>
-          climbRank(scope, use, edge, scope.input.readRank(contribution)),
-        ),
-      };
-    }
+    if (!template.isRankedByPlace) continue;
+    for (const use of uses) bindRanksAt(scope, use);
   }
 }
 
-/** List the field's own declarations with the edges that bring them. */
-const listContributions = (edges: readonly EdgeInput[]) =>
-  edges.flatMap((edge) =>
-    edge.contributions
-      .filter((contribution) => readOwnDeclarations([contribution]).length)
-      .map((contribution) => ({ edge, contribution })),
+/** Bind what the ranks become at one place. */
+function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
+  const { graph, local, position, place } = use;
+  const { candidates, chosenWays, sites, template } = place;
+  const { conditions, pairs } = chosenWays!;
+  const { readRank } = scope;
+  const ways = sites.map((site, index) =>
+    site.ways.map((way, at) => ({
+      root: way.root,
+      position: way.position,
+      ...(site.standsFirst && { standsFirst: true as const }),
+      conditions: conditions[index][at] ?? [],
+      rank: climbRank(
+        scope,
+        { graph, local, position },
+        candidates[way.candidate],
+        readRank(way.contributions[0]),
+      ),
+    })),
   );
-
-/** Read the edges a place binds to the root of the template it uses. */
-function readUseCandidates(
-  { facts }: RankScope,
-  use: TemplateUse,
-): readonly EdgeInput[] {
-  const owners = readCandidates(facts, use);
-  if (use.position === undefined) return owners;
-  const { prefix, items } = readItemCandidates(owners);
-  return prefix[use.position] ?? items ?? [];
+  storeAtPlace((graph.placedRanks ??= new Map()), local, position, {
+    template: template.rootRanks!,
+    ways,
+    pairs,
+  });
 }

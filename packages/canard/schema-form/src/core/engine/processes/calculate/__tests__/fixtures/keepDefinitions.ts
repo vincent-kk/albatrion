@@ -1,6 +1,10 @@
 import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
+import type {
+  Blueprint,
+  BlueprintNode,
+} from '../../../../structures/blueprint';
 import type { CompiledGraph } from '../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../structures/graph/types/graph';
 import type { SelectionPlan } from '../../structures/graph/types/selection';
@@ -47,10 +51,31 @@ const listSelectionPlans = (value: object): Iterable<SelectionPlan> => {
   return selections instanceof Map ? selections.values() : [];
 };
 
+/** List the tables a blueprint adds to when a value first reaches below a recursion. */
+const listLateTables = (value: object): readonly object[] => {
+  const { nodes, fragments }: Partial<Blueprint> = value;
+  return isArray(nodes) && isArray(fragments) && nodes[0]?.childEntries
+    ? [nodes, fragments]
+    : [];
+};
+
+/** Take over the children a node of a recursion lists since a value first reached it. */
+function keepLateChildren(
+  node: Partial<BlueprintNode>,
+  copy: { childEntries?: unknown },
+): object[] {
+  const { childEntries } = node;
+  if (!node.materializeChildren || copy.childEntries === childEntries)
+    return [];
+  copy.childEntries = childEntries;
+  return [childEntries!];
+}
+
 /**
  * Keep what a compiled form holds, the graph and its tables included, the first time each object is met. No input
- * changes any of it, whether it is frozen or not. Only the selections a plan keeps (`facts`, `keys`) grow: the calls
- * after the first keep what was added since.
+ * changes any of it, whether it is frozen or not. Only two things grow, and the calls after the first keep what was
+ * added since: the selections a plan keeps (`facts`, `keys`), and the nodes of a recursion, which the blueprint builds
+ * when a value first reaches them. A node built between two calls is no difference; one built after the last call is.
  * @param compiled - The compiled form.
  */
 export function keepDefinitions(compiled: CompiledGraph): void {
@@ -59,10 +84,18 @@ export function keepDefinitions(compiled: CompiledGraph): void {
   const open: [path: string, value: unknown][] = [];
   if (!kept.has(compiled)) open.push(['compiled', compiled]);
   for (const [path, table, copy] of objects) {
-    if (!(copy instanceof Map) || !growing.has(table)) continue;
+    for (const children of keepLateChildren(table, copy))
+      open.push([path + '.childEntries', children]);
+    if (!growing.has(table)) continue;
     for (const [name, member] of listMembers(table)) {
-      if (copy.has(name)) continue;
-      copy.set(name, member);
+      if (
+        copy instanceof Map
+          ? copy.has(name)
+          : hasOwnProperty(copy, name as number)
+      )
+        continue;
+      if (copy instanceof Map) copy.set(name, member);
+      else if (isArray(copy)) copy.push(member);
       open.push([path + '.' + String(name), member]);
     }
   }
@@ -74,6 +107,7 @@ export function keepDefinitions(compiled: CompiledGraph): void {
     known.add(value);
     for (const { facts, keys } of listSelectionPlans(value))
       growing.add(facts).add(keys);
+    for (const table of listLateTables(value)) growing.add(table);
     objects.push([path, value, copyMembers(value)]);
     for (const [name, member] of listMembers(value))
       open.push([
@@ -119,7 +153,8 @@ function holdsMembers(value: object, copy: object): boolean {
   return (
     Object.keys(value).length === names.length &&
     names.every(
-      (name) => hasOwnProperty(value, name) && Object.is(value[name], copy[name]),
+      (name) =>
+        hasOwnProperty(value, name) && Object.is(value[name], copy[name]),
     )
   );
 }

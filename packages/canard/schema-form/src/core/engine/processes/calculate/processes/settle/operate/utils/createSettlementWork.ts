@@ -23,6 +23,7 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     cellQueue: new OccurrenceList(),
     newlyRead: new OccurrenceList(),
     layoutQueue: new OccurrenceList(),
+    deep: new OccurrenceList(),
     selected: new OccurrenceMap(),
     entering: new OccurrenceList(),
     carried: new Set(),

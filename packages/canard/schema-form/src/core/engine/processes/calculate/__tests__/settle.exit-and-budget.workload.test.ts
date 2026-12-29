@@ -11,7 +11,7 @@ import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fix
 // filid:contract settle-budget
 describe('settle exits and budgets', () => {
 
-  it('TEST-067 recursive expansion exhausts the materialization budget', () => {
+  it('TEST-067 recursive expansion exceeds the structure limit', () => {
     const schema = {
       $defs: {
         Node: {
@@ -44,7 +44,7 @@ describe('settle exits and budgets', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'materialize',
+      exceededBudget: 'structure',
     });
   });
 });

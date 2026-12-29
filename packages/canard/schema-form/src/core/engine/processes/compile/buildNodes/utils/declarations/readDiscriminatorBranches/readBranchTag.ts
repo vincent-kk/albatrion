@@ -15,7 +15,7 @@ import {
 
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
-import { intersectAllowedTypes } from '../../../../utils/allowedTypes/intersectAllowedTypes';
+import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { inferAllowedTypes } from '../../nodeTypes/inferAllowedTypes';

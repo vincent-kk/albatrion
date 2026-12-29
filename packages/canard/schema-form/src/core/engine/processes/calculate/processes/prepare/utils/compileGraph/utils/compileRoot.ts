@@ -1,3 +1,4 @@
+import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { GraphInput } from '../../../../../structures/contract/types/graphInput';
@@ -7,7 +8,8 @@ import type {
   FieldFacts,
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
-import type { Admission, CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
+import { RECURSION_DEPTH_LIMIT } from '../../../../settle';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
@@ -18,26 +20,25 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
-import { markArraysBelow } from './markArraysBelow';
+import { isBelowRecursion } from './isBelowRecursion';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
  * @param input - The contract describing the static root.
  * @param admission - What the declarations of the whole form ask of the compiler.
  * @returns The compiled graph or the first unsupported feature.
+ * @throws When the definitions need too many templates (`createRepeatCounter`).
  */
 export function compileRoot(
   input: GraphInput,
   admission: Admission,
 ): CompiledGraph | string {
-  const directGates = admission.hasGate;
   const root: CompileUnit = {
-    directGates,
     compareContributions: input.compareContributions,
     graph: createGraph(),
     drafts: [],
     parent: null,
-    array: -1,
+    parentOccurrence: -1,
     sites: new Map(),
     holders: [],
     compilation: {
@@ -46,10 +47,14 @@ export function compileRoot(
         return root;
       },
       cellsByAddress: new Map(),
+      countRepeat: createRepeatCounter(),
+      placeRank: input.placeRank,
+      readRank: input.readRank,
+      templates: new Map(),
     },
   };
   const units = [root];
-  const pending: PendingArray[] = [];
+  const pending: PendingTemplate[] = [];
   let feature = compileField(root, input.root, -1, undefined, pending);
   for (
     let pendingIndex = 0;
@@ -58,6 +63,10 @@ export function compileRoot(
   )
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
+  const visited = new Map<CompileUnit, boolean>();
+  for (const unit of units)
+    if (isBelowRecursion(unit, visited))
+      unit.graph.depthLimit = RECURSION_DEPTH_LIMIT;
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,
@@ -68,32 +77,24 @@ export function compileRoot(
   );
   root.graph.contextSlots.push([$.Context, contextSlot]);
   const facts = new Map<Graph, readonly FieldFacts[]>();
-  const arraysBelow = new Map<Graph, readonly boolean[]>();
   for (const unit of units) {
     const bound = bindUnitRules(unit, contextSlot);
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
-    arraysBelow.set(unit.graph, markArraysBelow(unit.graph, bound.length));
   }
   finalizeBindings(units);
   for (const unit of units) {
-    if (unit.isRecursive || unit.isPropertyRegion || unit.parent?.inRecursiveRegion)
-      unit.inRecursiveRegion = true;
     const refusal = bindSourceRoutes(unit);
     if (refusal) return refusal;
   }
   finalize(root.graph);
-  root.graph.contractGates = directGates;
-  if (admission.hasInjection)
-    bindInjectionDeclarations(root.graph, facts, input);
-  bindCoordinates(root.graph, [...facts.keys()], directGates);
+  bindInjectionDeclarations(units, facts, input);
+  bindCoordinates([...facts.keys()]);
   return {
     graph: root.graph,
     fields: facts.get(root.graph)!,
     facts,
-    arraysBelow,
     sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
-    compareContributions: (left, right) =>
-      input.compareContributions(left, right),
+    ranks: input,
   };
 }

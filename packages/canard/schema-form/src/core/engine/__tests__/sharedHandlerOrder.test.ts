@@ -205,11 +205,72 @@ it('gives a row its rank again when it moves between the positions and the rest 
   // The rest stands at the rank of the first position, and the position in the list decides between the two.
   expect(calls).toEqual([1, 3, 2, 4]);
   calls.length = 0;
-  root
-    .find('/p')!
-    .setValue({
-      k: [{ s: 11 }, { s: 12 }, { s: 13 }, { s: 14 }],
-      s: 15,
-    } as never);
+  root.find('/p')!.setValue({
+    k: [{ s: 11 }, { s: 12 }, { s: 13 }, { s: 14 }],
+    s: 15,
+  } as never);
   expect(calls).toEqual([11, 13, 14, 12, 15]);
 });
+
+/** Two definitions that give one name a handler each, and may recur. */
+const defineRivals = (calls: string[], next?: (name: string) => object) =>
+  Object.fromEntries(
+    ['D', 'E'].map((name) => [
+      name,
+      declare({
+        g: { type: 'number' },
+        x: {
+          type: 'number',
+          controls: { inject: () => void calls.push(name) },
+        },
+        ...(next && { n: next(name) }),
+      }),
+    ]),
+  );
+const recur = (name: string) => ({
+  ...refer(name),
+  controls: { active: '../g === 1' },
+});
+const LEVEL = { g: 1, n: { g: 0 } };
+
+// One piece stands before the other and after it, under a condition each time: the last place that applies decides.
+it.each<
+  [string, (field: object) => object, typeof recur | undefined, object, number]
+>([
+  ['a recursive field', (field) => field, recur, LEVEL, 2],
+  ['recursive rows', list, recur, [LEVEL, LEVEL], 4],
+  ['rows', list, undefined, [{ g: 1 }], 1],
+])(
+  'runs the handler of the declaration that comes last at the place of %s',
+  (_, wrap, next, value, count) => {
+    const calls: string[] = [];
+    const bring = (name: string, active?: string) => ({
+      ...refer('Piece' + name),
+      ...(active && { controls: { active } }),
+    });
+    const hold = (name: string) => declare({ p: wrap(refer(name)) });
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        $defs: {
+          ...defineRivals(calls, next),
+          PieceD: hold('D'),
+          PieceE: hold('E'),
+        },
+        properties: { a: { type: 'number' }, b: { type: 'number' } },
+        allOf: [bring('D', './a === 1'), bring('E'), bring('D', './b === 1')],
+      } as AuthoredSchema,
+      defaultValue: { a: 1, b: 0, p: value } as never,
+    });
+    const all = (name: string) => Array.from({ length: count }, () => name);
+    expect(calls).toEqual(all('E'));
+    calls.length = 0;
+    root.find('/b')!.setValue(1 as never);
+    expect(calls).toEqual(all('D'));
+    calls.length = 0;
+    root.find('/a')!.setValue(0 as never);
+    expect(calls).toEqual([]);
+    root.find('/b')!.setValue(0 as never);
+    expect(calls).toEqual(all('E'));
+  },
+);

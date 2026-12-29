@@ -12,7 +12,7 @@
 
 ## 작업 순서
 
-조회와 계산은 [03에서 고칠 알고리즘](ALGORITHMS.md)을 따릅니다. 앞 단계가 넘긴 [03으로 넘어온 일](CARRIED-OVER.md)을 먼저 읽습니다.
+조회와 계산은 [03에서 고칠 알고리즘](ALGORITHMS.md)을 따릅니다. 앞 단계가 넘긴 [03으로 넘어온 일](CARRIED-OVER.md)을 먼저 읽습니다. 모델에 답을 묻고 엔진과 견주는 방법, 조각 하나를 하는 순서와 자주 쓰는 명령은 [02의 일하는 방법](../02-gates-with-injection-and-recursion/README.md#일하는-방법)을 그대로 따릅니다. 거기 적힌 `ask.mjs`는 02의 폴더에 있습니다.
 
 1. **객체와 배열을 함께 받는 필드(`array`, `union`, `arrayProperties`).** `type: ['object', 'array']`처럼 컨테이너와 다른 타입을 함께 적은 필드입니다. 조건이 있는 폼에서는 `array`와 `union`으로 거부합니다. **구현보다 먼저 자리의 종류를 고르는 설계를 정합니다**([넘어온 일](CARRIED-OVER.md#자리의-종류를-고르는-방법을-먼저-설계합니다)). 3번의 터미널도 같은 설계로 다룹니다. 타입이 바뀔 때의 원본은 [결정 목록](../../behavior/DECISIONS.md)과 모델을 따릅니다.
 2. **가상 그룹(`virtualGroup`).** Vincent가 확정한 축소 계약을 따릅니다. 튜플, 순서가 있는 구성원 쓰기, 지우기, 길이 오류 거부, 초기화, 노드 설정과 그룹 자체의 감시를 구현합니다. 그룹의 `default`, `derived`, `inject`와 `required`에 넣은 그룹 이름은 스키마 작성 오류로 처리합니다. 모델에는 가상 그룹의 세부 동작이 없으므로 결정 목록과 [가상 그룹 장면](records/inputs/vgroup-points/REPORT.md)으로 판정합니다.
@@ -44,6 +44,7 @@
 
 ## 입력 자료
 
+- [02를 닫는 기록](../02-gates-with-injection-and-recursion/records/CLOSING.md): 연 것, 검토의 결과와 평가하지 않은 것입니다.
 - [지원 판정 연구](records/inputs/admission-one/REPORT.md) 및 조합표와 규칙이 있는 [02단계](../02-gates-with-injection-and-recursion/README.md#inputs)
 - [가상 그룹 장면](records/inputs/vgroup-points/REPORT.md) · [가상 그룹 조사](records/inputs/vgroup-census/REPORT.md)
 - [작업 항목별 테스트 근거](../00-floor/records/WORK-ITEM-COVERAGE.md) · [결정 원본](../../archive/task/decisions.md) · [기록 폴더](records/)

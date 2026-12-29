@@ -4,25 +4,25 @@ import { isArray } from '@winglet/common-utils/filter';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
+  DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
   DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
-  SCHEMA_KEYWORD_ALL_OF,
-  SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_ELSE,
-  SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_THEN,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
+import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
 import type {
   BlueprintGate,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
+import { addsCondition } from '../gates/addsCondition';
 import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
@@ -40,15 +40,6 @@ import { createFragmentInput } from './collectDeclarations/createFragmentInput';
 
 /** Annotates the lazily created maps by declaration id; an argument-less `new Map()` would be `Map<any, any>`. */
 type DeclarationIds = Map<number, number>;
-
-/** Keyword ranks form the authored total order, independent of object insertion order. */
-const FRAGMENT_KEYWORDS = [
-  [SCHEMA_KEYWORD_ALL_OF, 1],
-  [SCHEMA_KEYWORD_THEN, 2],
-  [SCHEMA_KEYWORD_ELSE, 2],
-  [SCHEMA_KEYWORD_ONE_OF, 3],
-  [SCHEMA_KEYWORD_ANY_OF, 4],
-] as const;
 
 /**
  * Expand one slot's fragments in keyword order without expanding child nodes.
@@ -120,6 +111,11 @@ export const collectDeclarations = (
       ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
       : undefined
   );
+  // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
+  const piece: SchemaInput =
+    input.isFragment && addsCondition(gates, input.gates)
+      ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
+      : input;
   const referenceTarget = targets?.pop();
   const priority =
     input.referencePriority ??
@@ -128,7 +124,7 @@ export const collectDeclarations = (
       : undefined);
   const { declaration, fragment } = createDeclaration(
     context,
-    input,
+    piece,
     path,
     gates,
     priority,
@@ -163,7 +159,7 @@ export const collectDeclarations = (
     collectDeclarations(
       context,
       {
-        ...input,
+        ...piece,
         ...referenceTarget,
         gates,
         fragment,
@@ -205,7 +201,7 @@ export const collectDeclarations = (
       collectDeclarations(
         context,
         createFragmentInput(
-          input,
+          piece,
           { gates, priority, fragment, condition: schema.if },
           {
             schema: child,

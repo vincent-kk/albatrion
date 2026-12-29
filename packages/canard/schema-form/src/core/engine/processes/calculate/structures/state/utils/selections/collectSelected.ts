@@ -4,6 +4,7 @@ import {
 
 import type { FormReading } from '../../types/formReading';
 import type { GateCoordinate, SelectionContribution, SelectionPlan } from '../../../graph/types/selection';
+import { compareWays } from './compareWays';
 import { matchesGate } from './matchesGate';
 
 /**
@@ -22,14 +23,19 @@ export function collectSelected(
   holds = (guard: GateCoordinate) =>
     matchesGate(state, state.instanceMap[id], guard),
 ): [string, SelectionContribution[]] {
+  const { contributions, placeOrder } = plan;
   const indices: number[] = [];
-  const chosen: SelectionContribution[] = [];
-  for (let contributionIndex = 0; contributionIndex < plan.contributions.length; contributionIndex++) {
-    const contribution = plan.contributions[contributionIndex];
-    if (contribution.guards.every(holds)) {
-      chosen.push(contribution);
-      indices.push(contributionIndex);
-    }
+  for (let index = 0; index < contributions.length; index++)
+    if (contributions[index].guards.every(holds)) indices.push(index);
+  if (placeOrder) {
+    const { roots, pairs } = placeOrder;
+    const readWay = (position: number) => ({ root: roots[position], position });
+    indices.sort((left, right) =>
+      compareWays(readWay(left), readWay(right), pairs, holds),
+    );
   }
-  return [indices.join(KEY_JOIN_SEPARATOR), chosen];
+  return [
+    indices.join(KEY_JOIN_SEPARATOR),
+    indices.map((index) => contributions[index]),
+  ];
 }

@@ -31,10 +31,10 @@ export function installObjectValue(
   writer: Writer,
 ): void {
   const at = state.slot[id];
-  const declared = state.template[id].childByKey[state.local[id]]!;
+  const declared = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   const isRecord = isPlainObject(value);
   // A rule proposes to the form a wave already shows, and what its hidden fields keep stands until the step has granted
-  // the fields that appear (`settleSevered`).
+  // the fields that appear (`settleCuts`).
   const isRule = writer === 'rule';
   const isReceived =
     !isRule && isRecord && !isPlainObject(state.stored[at]);
@@ -47,7 +47,7 @@ export function installObjectValue(
   const isInput = isReceived && writer === 'input';
   if (isInput) state.work.arrivals.set(id, id);
   if (!isRecord && !isRule) clearHiddenChildren(state, id);
-  const map = state.instanceMap[id];
+  const map = state.contentMap[id];
   for (const [name, list] of declared) {
     const first = map[list[0]];
     if (state.kind[first] === VIRTUAL) continue;

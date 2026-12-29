@@ -4,7 +4,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { AnalysisContext } from '../../../../types/analysis';
-import { intersectAllowedTypes } from '../../../../utils/allowedTypes/intersectAllowedTypes';
+import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
 import { collectStaticSchemas } from '../../references/collectStaticSchemas';

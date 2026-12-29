@@ -7,11 +7,13 @@
 - 고친 결함은 행을 지웁니다.
 - 모델이 맞는지 묻고 있는 차이는 여기에 적지 않고 [열린 질문](../../behavior/OPEN-QUESTIONS.md)에 둡니다.
 
+`untyped-null/`로 시작하는 아래의 다섯 이름은 정답표에 없습니다. 표에는 맞는 폼만 있으므로, 행에 적은 폼을 만들어 모델의 답과 함께 더합니다.
+
 | 이름 | 입력과 모델의 결과 | 엔진의 결과 | 나온 비율 |
 | --- | --- | --- | --- |
 | `untyped-null/object-list/missing` | `f: {properties: {x: {type:'number'}}, items: {type:'number'}}`를 `{}`로 열면 `/f/x`는 값 없는 필드입니다. | 배열을 택해 `/f/x`가 없습니다. 구조가 둘인 자리의 종류를 정할 때 고칩니다. | 해당 모양 1건 |
 | `untyped-null/literal/null-only/` 아래 `none/own`, `strict/part`, `nullable/part`, `nullable/target` | `f: {const:null}`을 `{f:null}`로 열고 `f`에 1을 쓰면 1입니다. 조각에 숫자 타입이나 숫자와 null 타입을 적거나 참조 대상에 숫자와 null 타입을 적어도 같습니다. | `null`만 종류로 삼아 `/f`의 값이 없습니다. 리터럴에서 종류를 정할 때 고칩니다. | 해당 모양 4건 |
-| 추론한 종류가 다른 종류의 값을 막는 문제 | `f: {properties: {a: {type:'number'}}, allOf: [{type:'string', controls: {active:'/s === 1'}}]}`를 `{s:1}`로 열고 `f`에 `'x'`를 쓰면 `'x'`입니다. `f: {enum:[1,2]}`에 같은 조각이 켜지면 1은 `'1'`로 보입니다. 조각이 없어도 `f: {properties: {a: {type:'number'}}}`에 5를 쓰면 5입니다. | 추론한 종류의 노드가 남아 그 값을 읽지 못합니다. 구조와 리터럴에서 종류를 정하는 위의 두 일과 함께 고칩니다. | 추론한 종류에 타입을 적은 조각을 붙인 폼 1,160개 중 520개 |
+| 추론한 종류가 다른 종류의 값을 막는 문제 | `f: {properties: {a: {type:'number'}}, allOf: [{type:'string', controls: {active:'/s === 1'}}]}`를 `{s:1}`로 열고 `f`에 `'x'`를 쓰면 `'x'`입니다. `f: {enum:[1,2]}`에 같은 조각이 켜지면 1은 `'1'`로 보입니다. 조각이 없어도 `f: {properties: {a: {type:'number'}}}`에 5를 쓰면 5입니다. 배열의 행도 같습니다. 함께 적용되는 두 조각이 `d: {items: {properties: {w: {type:'number'}}}}`와 `d: {type:'array', items: {type:'string'}}`를 적을 때 `d`를 `['x']`로 열면 행은 `'x'`입니다. | 추론한 종류의 노드가 남아 그 값을 읽지 못합니다. 구조와 리터럴에서 종류를 정하는 위의 두 일과 함께 고칩니다. | 추론한 종류에 타입을 적은 조각을 붙인 폼 1,160개 중 520개 |
 | `terminals 53` (정답표의 무작위 폼) | 폼이 열립니다. | `union`으로 거부해야 할 폼에 타입을 적으라는 오류를 냅니다. 객체와 숫자를 함께 받는 `p` 아래에서 조각이 `s`에 `options.terminal`만 적은 모양입니다. | terminals 5,613개 중 21개 |
 | 가상 그룹의 `resetSubtree` (모델에 없습니다. 그룹을 여는 단계에서 시험을 더합니다) | 그룹의 구성원이 불러온 값으로 돌아갑니다. `{a:'x',k:2,z:1}`로 열고 그룹에 `['q',3]`을 쓴 뒤 되돌리면 `['x',2]`입니다. | `['q',3]`이 남고, 되돌렸다는 알림만 갑니다. 그룹의 `children`도 비어 있습니다. | 그룹은 조건이 없고 `inject`나 `$ref`가 있는 폼에서만 열립니다 |
 | `mixed-position-formula`([폼과 모델의 답](records/inputs/kinds-with-injection/kinds.answers.jsonl)) | 객체와 배열을 함께 받는 필드를 식이 읽습니다. 배열이 객체로 바뀌면 `/box/0`을 읽는 계산식은 앞의 값을 지킵니다. | 식은 값을 잃습니다. 이런 필드는 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열리므로, 이 단계가 여러 타입을 여는 일과 함께 고칩니다. | 묶음에 없는 모양입니다 |
@@ -22,4 +24,4 @@
 다음 가상 그룹은 공유 참조에 조건을 붙이기 전에도 같은 차이를 보입니다. [경계표 시험](../../../src/core/engine/__tests__/boundaryAnswers.workload.test.ts)은 각 폼의 전체 이름과 처음 다른 입력을 원인별로 고정합니다.
 
 - `shared-virtual-group` 58개에서 모델 도구의 개별 값 목록에는 가상 그룹 자체가 없습니다. 엔진은 그룹의 구성원을 모아 `/g` 또는 `/a/g`에 배열로 보여 줍니다. 답안표에서 `[2]`는 길이 2를 뜻하므로, 같은 시험이 그룹의 실제 배열을 선언된 구성원의 값과 따로 비교합니다.
-- 외부 비교 자료에서 배열을 객체로 바꿀 때 확인할 15개는 `step-01-last-ended/` 뒤에 `minimal|[[1],[],{"x":3}]`, `minimal|[{"x":1},[1],{}]`, `minimal|[{"x":1},[1],{"x":3}]`과 `mixed|{number,array}/{array,object}//{memo/0,p/0,p/1}`의 모든 조합을 붙인 이름입니다. 함께 받는 종류만 보고 이 폼을 닫으면 이미 일치하는 8개도 닫힙니다.
+- 배열을 객체로 바꿀 때 확인할 15개는 [폼과 모델의 답](records/inputs/kinds-with-injection/list-to-object.answers.jsonl)에 있습니다. 함께 받는 종류만 보고 이 폼을 닫으면 이미 일치하는 8개도 닫힙니다.

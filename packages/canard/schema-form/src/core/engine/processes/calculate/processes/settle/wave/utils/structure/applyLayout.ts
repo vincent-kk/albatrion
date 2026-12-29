@@ -27,7 +27,8 @@ export function applyLayout(
   for (;;) {
     layoutQueue.takeByDepth(state, relive, step);
     if (layoutQueue.size === 0) break;
-    // A list that shows can bring rows no condition has seen. They are decided by the same snapshot, in the same step.
+    // A list that shows can bring rows no condition has seen, and so can a recursive property that opens bring fields.
+    // They are decided by the same snapshot, in the same step.
     evaluateStructure(state);
     all.push(...storeSelections(state));
   }

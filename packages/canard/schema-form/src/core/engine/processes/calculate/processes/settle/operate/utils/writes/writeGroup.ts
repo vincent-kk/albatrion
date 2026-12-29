@@ -20,15 +20,15 @@ export function writeGroup(state: State, id: number, value: unknown) {
     return;
   }
   const up = state.parent[id];
-  const template = state.template[up];
-  const instanceMap = state.instanceMap[up];
+  const template = state.contentTemplate[up];
+  const instanceMap = state.contentMap[up];
   const writes: FieldWrite[] = [];
   for (let nameIndex = 0; nameIndex < names.length; nameIndex++) {
     let target = findLiveChild(state, up, names[nameIndex]);
     if (target < 0)
       target =
         instanceMap[
-          template.childByKey[state.local[up]]!.get(names[nameIndex])![0]
+          template.childByKey[state.contentLocal[up]]!.get(names[nameIndex])![0]
         ];
     const itemValue = value === undefined ? undefined : value[nameIndex];
     if (changesNothing(state, target, itemValue)) continue;

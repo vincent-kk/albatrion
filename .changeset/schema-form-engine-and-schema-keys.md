@@ -7,15 +7,15 @@ Breaking change: 1.0.0 replaces the 0.x form engine and regroups the library's s
 Fields and rows whose kind comes from `properties`, `items`, `prefixItems`, `enum`, or `const` without an applicable `type` keep `null`. Validation reports any `enum` or `const` violation. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
 These inferred fields have `isNullable: true`, so an input whose `FieldInputTestObject` requires `nullable: false` no longer matches them.
 
-Controls on a fragment previously applied to the children it declared. They now apply to the field containing the fragment. For example, `controls: { readOnly: true }` on an object fragment sets the object's own lock, and its children stay editable. To lock its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
+Controls on a fragment apply to the field that contains the fragment, in every kind of fragment. For example, `controls: { readOnly: true }` on an object fragment sets the object's own lock, and its children stay editable. In 0.x only an `allOf` entry did so: `readOnly` on a conditional `oneOf` branch had no effect, so check such branches when you migrate. To lock its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
 
 An expression reads a relative path from the field that has the control. Add one `../` when you move a control from a fragment to a child:
 
 ```js
-// 0.x, after the key moved to its group
+// Computes the object that contains the fragment
 { type: 'object', allOf: [{ properties: { x: { type: 'number' } }, controls: { derived: './source' } }] }
 
-// 1.0.0
+// Computes its child x
 { type: 'object', allOf: [{ properties: { x: { type: 'number', controls: { derived: '../source' } } } }] }
 ```
 
@@ -75,15 +75,59 @@ Properties beside a `$ref` add fields to its target. The target's fields come fi
 
 The form combines `presentation` one key at a time. A field with `presentation: { required: true }` beside a `$ref` keeps its target's `inputType`. For the same key, a setting beside the reference takes precedence over the target, an applied fragment takes precedence over the field, and later fragments win at the same rank. A key set to `undefined` inherits its value. When a fragment stops applying, its own keys disappear and earlier settings return. The form takes each `style`, `FieldInputProps` or `errorMessages` object as a whole. When overriding one of these objects, include every property you still need.
 
+A field that only a `oneOf` branch without a condition or a tag declares now shows, where 0.x left it out. It takes the settings of that branch while no other declaration brings it, whether the branch writes them in place, through a `$ref` or through an `allOf`; the same holds for `anyOf`. Once `properties` or a second such branch declares the field too, the settings of these branches do not count and their `controls.inject` handlers do not run. Their types still do: a value has to suit every declaration that applies. 0.x ran the handler of the first branch. A literal `active: true` counts as no condition, so a branch that `&if: true` switched on gives its settings only while nothing else declares the field. Move a setting that must always hold into `properties` or an `allOf` entry, or give each branch a condition:
+
+```ts
+// Before: the handler of the first branch ran
+const before = {
+  type: 'object',
+  oneOf: [
+    { properties: { price: { type: 'number', injectTo: writeTotal } } },
+    { properties: { price: { type: 'number' }, tax: { type: 'number' } } },
+  ],
+};
+
+// After
+const after = {
+  type: 'object',
+  properties: { price: { type: 'number', controls: { inject: writeTotal } } },
+  oneOf: [{ properties: { tax: { type: 'number' } } }],
+};
+```
+
 An array can reuse an ancestor schema with a bare reference such as `items: { $ref: "#" }`. Compilation ends even when the reference has no other settings.
 
 Relative paths that climb past the form root have no value. Formulas, conditions, flags and `controls.watch` use the actual depth of each field, including each occurrence in a recursive form. An injection handler skips a write above the root and keeps its other writes. Use an absolute path when the root is the intended starting point.
 
+Recursive arrays can use the same `$ref` for a tuple position and the remaining items. Loading or writing nested rows respects each array’s own prefix length.
+
+An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
+
+When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
+
+Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
+
+A field's own `oneOf` and `anyOf` now narrow its `type`, where 0.x ignored them for the value. A value has to suit the `type` and one unconditional branch of each keyword, as in validation. A keyword with a branch that a condition or a tag chooses restricts only by the branches chosen at the moment, so a bare `{ type: 'null' }` beside them can stay. `null` in `{ type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] }` therefore reads as `undefined`, and so does any value where the `type` and the branches have nothing in common, which also reports `SHARED_NODE_CONFLICT`. Add the missing type to the branches:
+
 ```ts
-// Before, a field directly under the root could reach a by climbing too far.
+// Before: the field kept null, and validation refused it
+const before = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] };
+
+// After
+const after = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }, { type: 'null' }] };
+```
+
+A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true.
+
+The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.3 seconds. A schema whose definitions refer to each other under so many conditions that they repeat more than 30,000 declarations is refused when the form opens, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Nine definitions in a ring meet the limit when each brings the next one and, under a condition, the one after it, under two property names; eight open. The length of a schema does not count: 2,000 lists that are written once each open.
+
+Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
+
+```ts
+// This path climbs past the root, so it has no value and the field stays hidden.
 const shown = { type: 'number', default: 7, controls: { active: '../../a === 1' } };
 
-// After, name a from the root to keep showing 7 when a is 1.
+// Name a from the root to show 7 when a is 1.
 const shownFromRoot = { type: 'number', default: 7, controls: { active: '/a === 1' } };
 ```
 
@@ -100,7 +144,9 @@ const totalWithBothWatches = {
 };
 ```
 
-A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change.
+A `controls.visible`, `controls.readOnly` or `controls.disabled` expression is called only when a value or context it reads changes, when the field that hosts it takes a new lifetime, or after it threw; keep it a pure function of what it reads, because a closure, a clock or a counter it reaches is not read again on an unrelated change. While its field is inactive the expression does not run: `readOnly: '(../user).role === "guest"'` on a field that `active` hides no longer fails the form when `user` is missing. It runs, and an error is reported, when the field appears.
+
+A `visible`, `readOnly` or `disabled` expression that throws while the form loads no longer stops the form. The form opens, the flag reads as if the field did not state it, and `onError` receives `EXPRESSION_THREW` with origin `load`. Without `onError`, a development build prints the error and a production build stays silent about it, so pass `onError` to hear of it. After the load, `setValue` applies the value and throws as before; the flag then no longer keeps the value it had before the failure. An `active` or `derived` expression that throws still fails the load.
 
 An expression may change a list or an object it reads, as `(../items).sort()` does. It works on a copy of its own, so the form, other expressions and `controls.inject` handlers keep what they had. The `context` object, a `Date` and a class instance are passed as they are.
 
@@ -126,4 +172,6 @@ controls: {
 
 A handler that writes to a name the schema does not declare now keeps the value as an extra key of the parent object, as the initial data does, where 0.x ignored it. Return only names you want in the submitted value.
 
-A `controls.inject` handler that opens a nullable object which refers to itself fails with `FormErrorCode.BudgetExceeded`, also when the value ends in `null`: `{ '/x': { v: 1, next: null } }`, where `next` is declared like `x`. The input is discarded. Refer to the object through a list, or write the value with `setValue`; both settle.
+A `controls.inject` handler that opens a nullable object which refers to itself fails with `FormErrorCode.BudgetExceeded`, also when the value ends in `null`: `{ '/x': { v: 1, next: null } }`, where `next` is declared like `x`. The input is discarded. Refer to the object through a list, write the value with `setValue`, or give the reference a condition on a field beside it, such as `active: '../v === 1'`; all three settle.
+
+`node.inactiveValues` lists what hidden fields keep in the order of the schema layout. Where conditions give one field an object type and an array type, it can keep the fields of the one and the rows of the other. The type that is declared first then comes first, so an object declared before an array lists `/shape/width` before `/shape/0`.

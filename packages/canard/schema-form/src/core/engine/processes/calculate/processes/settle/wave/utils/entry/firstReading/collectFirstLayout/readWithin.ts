@@ -2,7 +2,6 @@ import type { ReadDecision } from '../../../../../../../structures/state/types/r
 import type { State } from '../../../../../../../structures/state/types/state';
 import { readFormerLayout } from '../readFormerLayout';
 import type { Arrival } from '../types/arrival';
-import { findFormer } from './findFormer';
 import { hadField } from './hadField';
 
 /**
@@ -11,22 +10,23 @@ import { hadField } from './hadField';
  * @param state - The state; read only.
  * @param arrival - What the input brought.
  * @param decide - Reads the conditions around it.
- * @returns The reader for the root and what lies below it.
+ * @returns The reader for the instance.
  */
 export function readWithin(
   state: State,
   arrival: Arrival,
   decide: ReadDecision,
 ): ReadDecision {
-  const map = state.instanceMap[arrival.root];
-  const { boundGates } = state.template[arrival.root];
-  return (gate) => {
+  const { map } = arrival;
+  const { boundGates } = state.contentTemplate[map[0]];
+  const readHere = (gate: number): unknown => {
     if (state.instanceMap[gate] !== map) return decide(gate);
-    const former = findFormer(state, arrival, state.local[gate]);
+    const former = arrival.former?.[state.local[gate]];
     const host = boundGates?.get(state.local[gate])?.host;
     return former === undefined ||
       (host !== undefined && !hadField(state, arrival, host))
       ? undefined
       : readFormerLayout(state, former);
   };
+  return Object.assign(readHere, { answers: decide.answers });
 }

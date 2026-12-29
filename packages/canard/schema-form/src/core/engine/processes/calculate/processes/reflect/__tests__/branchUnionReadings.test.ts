@@ -379,3 +379,39 @@ it.each([
     expect(separate.outputValue).toEqual(batched.outputValue);
   },
 );
+
+it.each([
+  { shown: 'an object', m: { a: 1 } },
+  { shown: 'nothing', m: undefined },
+])(
+  'runs array verbs on a union of an object and a list that shows $shown',
+  ({ m }) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          // An address of two containers opens beside a handler.
+          go: { type: 'number', controls: { inject: () => undefined } },
+          m: {
+            type: ['object', 'array'],
+            properties: { a: { type: 'number' } },
+            items: { type: 'number' },
+          },
+        },
+      } as const,
+      defaultValue: { m },
+    });
+    const node = root.find('/m');
+    if (node?.type !== 'union' || node.strategy !== 'branch')
+      throw Error('Expected a branch union');
+    const before = root.outputValue;
+    expect(node.update(0, 5)).toBe(undefined);
+    expect(node.remove(0)).toBe(undefined);
+    expect(node.pop()).toBe(undefined);
+    node.clear();
+    expect(root.outputValue).toEqual(before);
+    expect(node.push(5)).toBe(1);
+    expect(node.insert(0, 4)).toBe(2);
+    expect(root.outputValue).toEqual({ m: [4, 5] });
+  },
+);

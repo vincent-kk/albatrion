@@ -10,7 +10,7 @@ import { createState } from './createState';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { OperationScope } from '../../../../structures/state/types/operationScope';
 import { ENTERING_KIND_ARRIVAL } from '../../constants/operationScope';
-import { appendOperationReports } from '../../collect';
+import { collectOperationReports } from '../../collect';
 import { admitSubtree } from '../../utils/lifetimes/admitSubtree';
 import { appendInjectionTouches } from '../../utils/touches/appendInjectionTouches';
 
@@ -43,15 +43,14 @@ export function mountState(
     },
   );
   const admitted = admitSubtree(engineState, state, 0, []);
-  const reports = appendOperationReports(engineState, state);
+  const reports = collectOperationReports(engineState, state);
   const touches: Touch[] = [];
-  appendInjectionTouches(state, -1, touches);
+  if (state.injections) appendInjectionTouches(state, -1, touches);
   return {
     candidates: admitted,
     entering: ENTERING_KIND_ARRIVAL,
     loadScope: 0,
     target: 0,
-    isWrite: false,
     commits: true,
     interactionResets: undefined,
     touches,

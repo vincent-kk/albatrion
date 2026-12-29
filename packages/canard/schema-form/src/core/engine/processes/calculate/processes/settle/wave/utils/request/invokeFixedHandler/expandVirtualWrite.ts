@@ -6,7 +6,7 @@ import type { InjectionWrite } from '../../../../../../structures/state/types/in
 import { formatPath } from '../../../../../../structures/state/utils/address/formatPath';
 import { EXPECTED_REACTION_WRITE_VALUE_MESSAGE } from '../../../constants/errorMessages';
 import { readInjectionInput } from '../readInjectionInput';
-import type { InputField } from '../readInjectionInput/readInjectionInputKeys';
+import type { InputField } from '../../../types/inputField';
 
 /**
  * Turn an entry for a virtual group into one entry per member, at its position in the return.

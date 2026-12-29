@@ -163,7 +163,7 @@ describe('single static contribution regression records', () => {
       type: 'object',
       oneOf: [
         {
-          controls: { active: true },
+          controls: { active: './c === 1' },
           title: 'first',
           properties: { a: { type: 'string' } },
         },

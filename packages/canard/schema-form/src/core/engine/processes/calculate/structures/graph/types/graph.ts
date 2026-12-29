@@ -26,6 +26,11 @@ export interface Graph extends GraphAdmission<Graph> {
   selectedRules?: Set<number>;
   /** Set on the template of array positions no declaration covers; such a position holds a value and is no field. */
   isUndeclared?: true;
+  /**
+   * Depth of the deepest field of the template that may show, from the root of the form. A template that comes back to
+   * itself, or lies below one that does, can grow without end and has a bound; the fields of any other are counted already.
+   */
+  depthLimit: number;
   /** Number of occurrences of the template, its own only (externals come after). */
   count: number;
   /** Schema pointer of each occurrence. */
@@ -47,6 +52,8 @@ export interface Graph extends GraphAdmission<Graph> {
   /** Named input routes and their ordered own-key snapshots by declaring coordinate. */
   copyObject?: (
     | {
+        /** The graph of the named children: the region of a recursive property, else this one. */
+        readonly graph: Graph;
         readonly named: ReadonlyMap<string, number[]>;
         readonly order: readonly string[];
       }
@@ -98,8 +105,10 @@ export interface Graph extends GraphAdmission<Graph> {
     graph: Graph,
     local: number,
   ) => unknown)[];
-  /** Order in which conditions and selections are decided; -1 for every other occurrence. */
+  /** Local order in which conditions and selections are decided; -1 for every other occurrence. */
   rank: number[];
+  /** The flags with an expression of each field no selection chooses for, by field; absent where the template has none. */
+  fixedFlags?: Map<number, readonly number[]>;
   /** Visible flag of each field (-1 when none). */
   flagOf: number[];
   /** Owner field of each visible flag (-1 otherwise). */
@@ -112,8 +121,8 @@ export interface Graph extends GraphAdmission<Graph> {
   gated: number[][];
   /** [context key, occurrence] pairs of the context keys some expression reads. */
   contextSlots: [string, number][];
-  /** Nesting level: 0 for the form, enclosing level + 1 for an item template. */
-  level: number;
+  /** On the form root, the gap between the decision ranks of consecutive instance depths. */
+  stride: number;
   /** Item template of each array occurrence (null otherwise). */
   template: (Graph | null)[];
   /** Enclosing-graph ids this template reads; local index count + e stands for externals[e]. */

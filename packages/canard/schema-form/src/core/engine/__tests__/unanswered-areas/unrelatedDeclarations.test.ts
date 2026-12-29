@@ -32,7 +32,15 @@ const CONDITIONS = [
   'a condition that does not hold',
   'a condition that reads nothing',
 ] as const;
-const RECURSIONS = ['rows that recur', 'a property that recurs'] as const;
+/** The declarations with a handler or a reference and no condition. */
+const OPENING = [
+  'an idle handler',
+  'an idle handler of an object',
+  'a reference',
+  'rows that recur',
+  'a property that recurs',
+  'a group',
+] as const;
 
 /** The smallest form of each kind, and the pairs of which one side does not open: `<alone> | <with the declaration>`. */
 const FORMS: [form: Form, refused: Pairs][] = [
@@ -78,12 +86,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: {},
       steps: [],
     },
-    beside(
-      'virtualGroup | opens',
-      'an idle handler',
-      'a reference',
-      ...RECURSIONS,
-    ),
+    beside('virtualGroup | opens', ...OPENING),
   ],
   [
     {
@@ -98,7 +101,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: { on: 1 },
       steps: [{ merge: { on: 0 } }, { merge: { on: 1 } }],
     },
-    beside('opens | ref', ...RECURSIONS),
+    beside('opens | virtualGroup', 'a group'),
   ],
   [
     {
@@ -132,7 +135,30 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: { rows: [{ x: 1, rows: [{ x: 2 }] }] },
       steps: [{ insert: ['rows', 0, { x: 3 }] }, { merge: { rows: [] } }],
     },
-    beside('opens | ref', ...CONDITIONS),
+    {},
+  ],
+  [
+    {
+      name: 'rows a condition that throws names once more',
+      schema: object(
+        {
+          on: NUMBER,
+          rows: {
+            type: 'array',
+            items: {
+              allOf: [
+                REFERENCE,
+                { ...REFERENCE, controls: { active: '(/on).a.b === 1' } },
+              ],
+            },
+          },
+        },
+        { $defs: { T: object({ x: NUMBER }) } },
+      ),
+      initial: { rows: [{ x: 1 }] },
+      steps: [{ merge: { on: 1 } }, { push: ['rows', { x: 3 }] }],
+    },
+    beside('opens | virtualGroup', 'a group'),
   ],
 ];
 

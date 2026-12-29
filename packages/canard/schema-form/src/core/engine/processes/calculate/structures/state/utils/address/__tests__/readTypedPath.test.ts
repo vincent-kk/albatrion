@@ -5,7 +5,7 @@ import {
   findOccurrence,
   openCapturedForm,
 } from '../../../../../__tests__/fixtures/openCapturedForm';
-import { readRecursiveLayoutKey } from '../readRecursiveLayoutKey';
+import { readLayoutKey } from '../readLayoutKey';
 import { readTypedPath } from '../readTypedPath';
 
 const rowsOf = (type: string, on: number) => ({
@@ -30,7 +30,7 @@ it.each([
     form,
     (id) => state.live[id] && state.solved[id] === shown[1],
   );
-  const [list] = readRecursiveLayoutKey(state, state.parent[row]);
+  const [list] = readLayoutKey(state, state.parent[row]);
   expect(readTypedPath(state, row)).toEqual(['l', 1]);
-  expect(readRecursiveLayoutKey(state, row)).toEqual([list, 1]);
+  expect(readLayoutKey(state, row)).toEqual([list, 1]);
 });

@@ -34,7 +34,7 @@ sidebar_position: 8
 | `options.omitTrailing`          | `options.omitTrailingEmpty`                      |
 | `virtual / type: 'virtual'`     | `options.virtual: { <name>: { fields: [...] } }` |
 
-라이브러리 설정과 확장 규칙은 [설정 그룹](./schema-reference#authoring-groups)을 따릅니다. 입력 설정은 presentation.FieldInputProps로 옮기고 oneOf가 폼 분기를 자동으로 하나만 고른다고 가정하지 말고 [분기 선택](./schema-reference#composition)을 확인하십시오.
+라이브러리 설정과 확장 규칙은 [설정 그룹](./schema-reference#authoring-groups)을 따릅니다. 입력 설정은 presentation.FieldInputProps로 옮기고 oneOf가 폼 분기를 자동으로 하나만 고른다고 가정하지 말고 [분기 선택](./schema-reference#composition)을 확인하십시오. `&if: true`로 켜 두던 갈래에는 이제 조건이 없습니다. 갈래의 설정은 다른 곳에서 그 필드를 선언하지 않을 때만 쓰입니다. 설정을 `allOf`로 옮기거나 갈래에 조건을 적으세요.
 
 참조로 재사용하는 필드와 조각의 [표시 설정](./schema-reference#authoring-groups)을 확인하십시오. `inputType`을 바꿔도 이전 `FieldInputProps`가 남을 수 있습니다. 지우려면 `FieldInputProps: {}`를 적고, 새 입력에 속성이 필요하면 해당 객체 전체를 지정하십시오. [watch 목록](./schema-reference#controls)에는 여전히 필요한 경로를 모두 적으십시오.
 

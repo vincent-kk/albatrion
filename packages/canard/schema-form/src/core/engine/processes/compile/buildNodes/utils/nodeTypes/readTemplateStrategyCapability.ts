@@ -8,13 +8,12 @@ import {
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
-  DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import { isTypelessDeclaration } from '../../../../../foundations/utils/nodeIdentity/isTypelessDeclaration';
-import type {
-  BlueprintNode,
-  StrategyCapability,
+import {
+  type BlueprintNode,
+  type StrategyCapability,
+  belongsToShape,
 } from '../../../../../structures/blueprint';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
 
@@ -34,14 +33,17 @@ export function readTemplateStrategyCapability(
   rows: ReadonlyMap<number, BlueprintNode>,
 ): StrategyCapability {
   const { declarations, strategyCapability } = node;
+  // Rows that all publish the same need no proof of which of them can apply.
+  if ([...rows.values()].every((row) => row.strategyCapability === strategyCapability))
+    return strategyCapability;
   const prior: ReadonlyMap<string, boolean>[] = [];
   let range: StrategyCapability | undefined;
   for (const declaration of declarations) {
     if (
       declaration.isValidationOnly ||
       declaration.ownTypes === undefined ||
-      isTypelessDeclaration(declaration) ||
-      (declaration.context === DECLARATION_CONTEXT_DECLARATION && declaration.role === DECLARATION_ROLE_OVERLAY)
+      declaration.isAdmissionOnly ||
+      (declaration.context === DECLARATION_CONTEXT_DECLARATION && !belongsToShape(declaration))
     )
       continue;
     const gates = readStrategyGates(declaration.gates);

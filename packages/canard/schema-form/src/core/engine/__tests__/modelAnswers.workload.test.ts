@@ -10,7 +10,6 @@ const REFUSED = {
   arrayProperties: 15,
   derivedContainer: 44,
   'options.terminal': 196,
-  ref: 200,
   union: 6,
 };
 

@@ -23,7 +23,7 @@ export interface BuildScope {
   /**
    * One layout per parent declaration list: a recursive reference reaches a declaration list whose children are
    * already built and gets that layout, so the graph stays finite and each edge is one per pair (child entry or
-   * item template, the parent's own declaration list).
+   * item template at one position, the parent's own declaration list).
    */
   readonly layouts: WeakMap<readonly PropertyDeclaration[], LayoutInput>;
 }
@@ -32,6 +32,8 @@ export interface BuildScope {
 export interface ChildBinding {
   /** Name or position of the child. */
   readonly name: string | number;
+  /** The prefix index or first rest index when binding an array position. */
+  readonly firstIndex?: number;
   /** How the child joins its parent. */
   readonly kind: EdgeInput['kind'];
   /** The child's template. */

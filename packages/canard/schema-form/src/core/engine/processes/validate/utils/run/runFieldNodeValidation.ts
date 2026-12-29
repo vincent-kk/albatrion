@@ -6,13 +6,14 @@ import type { ValidationIssue } from '../../types/issue';
 import { isValidator } from '../guard/isValidator';
 import { pinValidationRoot } from '../lifetime/pinValidationRoot';
 import { unpinValidationRoot } from '../lifetime/unpinValidationRoot';
+import { dropRepeatedIssues } from '../route/dropRepeatedIssues';
 import { normalizeValidationIssue } from '../route/normalizeValidationIssue';
 import { assertValidationRootReady } from './assertValidationRootReady';
 
 /**
  * Execute a fresh whole-schema verdict against the current emitted root reference.
  * @param node - Any occurrence in the tree being validated.
- * @returns Ordered issues, an empty valid verdict, or null without a validator.
+ * @returns Ordered issues without repetition, an empty valid verdict, or null without a validator.
  * @throws A structured compilation or execution failure.
  */
 export const runFieldNodeValidation = async <
@@ -35,7 +36,7 @@ export const runFieldNodeValidation = async <
         if (issue !== issues[index] && !normalized) normalized = issues.slice();
         if (normalized) normalized[index] = issue;
       }
-      return normalized ?? issues;
+      return dropRepeatedIssues(normalized ?? issues);
     } catch (error) {
       throw new SchemaFormError(
         FormErrorCode.ValidatorThrew,

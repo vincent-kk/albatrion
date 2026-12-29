@@ -53,7 +53,7 @@ describe('92C-01 원본 없는 재귀 사슬', () => {
 
 describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
 
-  it('이미 평가한 게이트의 사슬이 전이 상한을 넘으면 BUDGET_EXCEEDED로 끝난다', () => {
+  it('조건이 연 다음 행에 계속 기본값이 들어오면 구조 한도로 끝난다', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -94,7 +94,7 @@ describe('92C-03 첫 평가와 게이트 뒤집힘의 라운드', () => {
     expect(root.runtime.diagnostics).toMatchObject({
       status: 'degraded',
       cause: 'budget',
-      exceededBudget: 'default',
+      exceededBudget: 'structure',
     });
     expect(root.runtime.diagnostics).not.toHaveProperty('iterations');
   });

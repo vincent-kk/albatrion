@@ -54,13 +54,13 @@ export function buildOutput(
     !isPlainObject(stored)
   )
     return stored;
-  const template = state.template[id];
-  const instanceMap = state.instanceMap[id];
+  const template = state.contentTemplate[id];
+  const instanceMap = state.contentMap[id];
   const out: Record<string, unknown> = {};
   // Declared children lead in authored order. The object's own keys follow in stored order.
   if (readCachedExtras(state, id, at) === undefined) readExtras(state, id, at);
   const extras = state.extrasList[at];
-  const children = template.children[state.local[id]];
+  const children = template.children[state.contentLocal[id]];
   for (let childIndex = 0; childIndex < children.length; childIndex++) {
     const child = instanceMap[children[childIndex]];
     const value = placeChild[child](state, child, outputs);
@@ -101,7 +101,7 @@ function reserveOutputKey(
   output: Record<string, unknown>,
   key: string,
 ): void {
-  const positions = state.template[id].childByKey[state.local[id]]?.get(key);
+  const positions = state.contentTemplate[id].childByKey[state.contentLocal[id]]?.get(key);
   if (
     positions &&
     positions.length > 1 &&

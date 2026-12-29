@@ -97,8 +97,11 @@ function findNamed(
   source: Readonly<Record<string, unknown>>,
 ): ProposalNode {
   openClosedProperty(state, id);
-  const local = state.template[id].childByKey[state.local[id]]!.get(name)?.[0];
-  const first = local === undefined ? -1 : state.instanceMap[id][local];
+  const local =
+    state.contentTemplate[id].childByKey[state.contentLocal[id]]!.get(
+      name,
+    )?.[0];
+  const first = local === undefined ? -1 : state.contentMap[id][local];
   if (first < 0 || !wasFieldName(state, first))
     return createNode('container', id, name, getOwnProperty(source, name));
   const live = findLiveChild(state, id, name);

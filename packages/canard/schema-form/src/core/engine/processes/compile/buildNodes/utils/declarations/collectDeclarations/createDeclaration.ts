@@ -2,6 +2,7 @@ import { readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import {
   EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
+  EVIDENCE_KEY_IS_SHAPE_PART,
   EVIDENCE_KEY_OWN_TYPES,
 } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 import {
@@ -20,6 +21,7 @@ import type {
   BlueprintGate,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
+import { FRAGMENT_PROPERTY_PARENT_ID } from '../../../constants/nodeProperties';
 import { collectFieldActiveGates } from '../../gates/collectFieldActiveGates';
 import type { SchemaTypeName } from '../../../../../../structures/blueprint';
 
@@ -55,8 +57,12 @@ export const createDeclaration = (
     children: [],
   };
   context.fragments.push(fragment);
-  if (input.fragment && !context.isPublished)
-    input.fragment.children.push(fragment.id);
+  if (input.fragment) {
+    Object.defineProperty(fragment, FRAGMENT_PROPERTY_PARENT_ID, {
+      value: input.fragment.id,
+    });
+    if (!context.isPublished) input.fragment.children.push(fragment.id);
+  }
   const childActiveGates = collectFieldActiveGates({
     schema: input.schema,
     schemaPath: input.schemaPath,
@@ -85,6 +91,8 @@ export const createDeclaration = (
     });
   if (input.isDeclaredInFragment)
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
+  if (input.isShapePart)
+    Object.defineProperty(declaration, EVIDENCE_KEY_IS_SHAPE_PART, { value: true });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(fragment.order);
     Object.freeze(fragment.gates);

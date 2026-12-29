@@ -20,7 +20,7 @@ export function findSourceChild(
   alternatives: readonly number[],
   own: object,
 ): number {
-  const map = state.instanceMap[id];
+  const map = state.contentMap[id];
   let child = map[alternatives[0]];
   if (state.kind[child] === VIRTUAL) return -1;
   for (const local of alternatives)

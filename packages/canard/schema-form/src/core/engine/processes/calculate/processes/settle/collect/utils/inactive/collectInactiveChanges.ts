@@ -1,4 +1,5 @@
 import type { OccurrenceRef } from '../../../../../structures/contract/types/calculator';
+import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../structures/state/types/state';
 import type { OperationScope } from '../../../../../structures/state/types/operationScope';
@@ -17,10 +18,11 @@ import { updateOwnerEntries } from './updateOwnerEntries';
  * @param scope - Departures, relocations, and reading candidates for this operation.
  * @returns Continuing owners with changed list identity, in current layout order.
  */
-export function collectInactiveChanges(engineState: EngineState, state: State, scope: OperationScope): OccurrenceRef[] {
-  const inactive = engineState.inactive!;
+export function collectInactiveChanges(engineState: EngineState, state: State, scope: OperationScope): readonly OccurrenceRef[] {
+  const inactive = engineState.inactive;
   const work = readInactiveWork(engineState, state, scope);
-  for (const { ref } of scope.departures) inactive.owners.delete(ref);
+  if (inactive.owners.size)
+    for (const { ref } of scope.departures) inactive.owners.delete(ref);
   const changed = new Set<number>();
   const owners = [...work.keys()].sort((left, right) => state.depth[right] - state.depth[left]);
   for (const layout of owners) {
@@ -36,8 +38,8 @@ export function collectInactiveChanges(engineState: EngineState, state: State, s
   const rootRef = engineState.refOf[0];
   if (changed.has(0) || scope.entering === ENTERING_KIND_ARRIVAL ||
       scope.candidates[0] === 0 && !engineState.readings.get(rootRef)) {
-    const root = inactive.owners.get(rootRef);
-    inactive.entriesByPath = new Map(root?.entries.map((entry) => [entry.path, entry]));
+    inactive.entriesByPath = new Map();
+    for (const entry of inactive.owners.get(rootRef)?.entries ?? []) inactive.entriesByPath.set(entry.path, entry);
   }
-  return orderByLayout(state, [], changed).map((id) => engineState.refOf[id]);
+  return changed.size ? orderByLayout(state, [], changed).map((id) => engineState.refOf[id]) : EMPTY_LIST;
 }

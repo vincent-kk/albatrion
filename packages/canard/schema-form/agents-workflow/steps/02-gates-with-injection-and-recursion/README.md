@@ -1,5 +1,7 @@
 # 02. 조건부 주입과 재귀
 
+이 단계의 코드는 모두 들어갔습니다. 연 것과 아직 실행하지 않은 것은 [닫는 기록](records/CLOSING.md)에 있습니다. 아래에서 "지금"은 이 단계를 시작할 때의 코드입니다.
+
 ## 목표
 
 폼에 적힌 선언만 보고 계산 방법을 정합니다. 지금은 폼 전체의 모양에 따라 일반, 조건, 주입, 재귀의 네 컴파일 경로 가운데 하나를 고르고, 둘 이상이 필요한 폼을 거부합니다. 같은 선언이 폼의 다른 곳에 조건이 있는지에 따라 열리거나 거부되는 것도 이 때문입니다.
@@ -50,7 +52,7 @@
 - `ajv6`, `ajv7`, `ajv8` 플러그인의 `customKeywordBranchSelection.test.tsx`가 모두 통과합니다. 조건 없는 `oneOf` 폼을 `overlay`로 거부하여 각각 2개가 실패합니다. 플러그인의 시험은 기대 실패 목록에 들어가지 않습니다.
 - 컴파일이 한 번입니다. 폼 전체의 모양으로 규칙을 바꾸는 표시는 두 예외를 여는 물음 하나뿐이며, 03의 문서가 그것을 지울 일로 적고 있습니다. 무관한 선언을 더한 폼이 원래 폼과 같은지는 `unrelatedDeclarations` 시험 둘이 판정합니다. 거기에 남은 거부는 두 예외의 것뿐입니다.
 - [고칠 결함](KNOWN-DEFECTS.md)과 [넘어온 일](CARRIED-OVER.md)이 비어 있습니다.
-- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건도 주입도 없는 폼의 호출 수는 [기준](records/inputs/lifted-refusals/call-counts.tsv)보다 늘지 않습니다.
+- [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 통과합니다. 조건도 주입도 없는 폼과 조건이 둘러싼 목록의 호출 수는 [기준](records/inputs/lifted-refusals/call-counts.tsv)보다 늘지 않습니다.
 
 ## 일하는 방법
 
@@ -115,4 +117,5 @@ yarn test:engine src/core/engine/<경로>
 
 - **폼:** 두 정답표에 있습니다. 묶음과 출처의 이름, 표에 없는 나머지를 받는 방법은 [설계 1절](DESIGN.md#1-판정할-폼과-기준값을-먼저-마련합니다)에 있습니다.
 - **호출 수의 기준:** [call-counts.tsv](records/inputs/lifted-refusals/call-counts.tsv)입니다.
+- **닫는 기록:** [CLOSING.md](records/CLOSING.md)에 연 것, 검토의 결과와 아직 실행하지 않은 것이 있습니다.
 - **옛 계산의 기록:** [지원 판정 연구](records/inputs/admission-one/REPORT.md)와 그 폴더의 표입니다. 네 경로가 갈라지는 자리를 옛 코드에서 조사한 것이라 파일과 줄은 지금과 다릅니다. 설계의 "폼 전체를 보는 표시와 읽는 곳"이 지금의 목록입니다.

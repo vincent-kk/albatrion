@@ -26,7 +26,7 @@ export function grantEntries(state: State, isInput: boolean): void {
   let step: GrantedStep | undefined;
   // Most steps show no field, so what one needs is made for those that do.
   if (entering.size > 0) {
-    step = { isInput, claimed: [], proposed: [], closed: new Set() };
+    step = { isInput, claimed: [], proposed: [], closed: new Map() };
     entering.takeByDepth(state, grantEntry, step);
   }
   const read = readDecided(state);

@@ -119,8 +119,8 @@ const CHANGED: Readonly<Record<string, Fault>> = {
     'engineState.assembled',
   ],
   'a child place added to a set in place': [
-    ({ childLayouts }) => void childLayouts!.set(1, new Set()),
-    ({ childLayouts }) => void childLayouts!.get(1)!.add(2),
+    ({ childLayouts }) => void childLayouts.set(1, new Set()),
+    ({ childLayouts }) => void childLayouts.get(1)!.add(2),
     'engineState.childLayouts',
   ],
   'a published copy changed in place': [
@@ -178,7 +178,7 @@ const CHANGED: Readonly<Record<string, Fault>> = {
   ],
   'a member that is gone, although it was undefined': [
     NOTHING,
-    ({ state }) => void delete (state as Partial<State>).committedFlips,
+    ({ state }) => void delete (state as Partial<State>).ruleFailures,
     'state.a member',
   ],
 };

@@ -19,15 +19,13 @@ import { buildGates } from './buildGates';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
-export interface ContributionBinding {
+interface ContributionBinding {
   /** The template of the carrying edge; its behavior rows answer for the declaration's kinds. */
   readonly node: BlueprintNode;
   /** Where the contribution's rules evaluate. */
   readonly host: HostInput;
   /** Name of the group a `virtual-member` gate edge enters. */
   readonly group?: string;
-  /** The conditions authored for the target itself (`collectFieldActives`). */
-  readonly actives: ReadonlySet<string>;
   /** True for the field's own declarations; false for controls and group elements its host addresses to it. */
   readonly isOwn: boolean;
   /** The member's position in its group's tuple and the tuple's length, for a group element. */
@@ -49,7 +47,7 @@ export function buildContribution(
   declaration: PropertyDeclaration & { readonly [REFERENCE_SETTING_PRIORITY]?: ContributionInput['referencePriority'] },
   binding: ContributionBinding,
 ): ContributionInput {
-  const { schema, ownTypes, strategyVote } = declaration;
+  const { schema, ownTypes, alternatives, within, strategyVote } = declaration;
   const referencePriority = declaration[REFERENCE_SETTING_PRIORITY];
   // The copy of a tag that only admits its values holds none of its branch's conditions, so no setting may follow it.
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
@@ -63,13 +61,15 @@ export function buildContribution(
     authored: Object.freeze({ declaration, node: binding.node }),
     schemaPath: declaration.schemaPath,
     ...(referencePriority && { referencePriority }),
+    ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
+    ...(declaration.isShapePart && { isShapePart: true as const }),
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
-    gates: Object.freeze(buildGates(scope, declaration.gates, binding.actives, binding.group)),
+    gates: Object.freeze(buildGates(scope, declaration.gates, binding.group)),
     ...(gatedBranch && { gatedBranch }),
     ...(binding.isOwn && ownTypes !== undefined && {
       kinds: Object.freeze({
@@ -77,6 +77,8 @@ export function buildContribution(
         explicit: typeof schema === 'object' && schema.type !== undefined,
       }),
     }),
+    ...(binding.isOwn && alternatives !== undefined && { alternatives }),
+    ...(binding.isOwn && within !== undefined && { within }),
     ...(isFragment && controls?.unsetValue !== undefined && { unsetsHost: true }),
     ...(schema === false && { forbidding: true }),
     ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),
@@ -86,3 +88,7 @@ export function buildContribution(
     }),
   });
 }
+
+/** Tell a schema with a reference that says nothing else. */
+const isBareReference = (schema: Exclude<PropertyDeclaration['schema'], boolean>): boolean =>
+  Object.keys(schema).length === 1;

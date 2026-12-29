@@ -25,7 +25,7 @@ const createContext = (
   declarationOwners: undefined,
   templates: new Map(),
   templateRanks: new WeakMap(),
-  constructing: new Map(),
+  layouts: new Map(),
 });
 
 it('guards each resolved value once with the existing schema acceptance and diagnostics', () => {

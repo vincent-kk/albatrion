@@ -2,6 +2,7 @@ import type { CompileUnit } from '../../../../types/compileUnit';
 import type { FieldFacts } from '../../../../../../structures/graph/types/compiledGraph';
 import { bindDirectGate } from '../bindDirectGate';
 import { bindFieldRules } from '../bindFieldRules';
+import { bindPlaceAnswers } from '../bindTemplateRoot/bindPlaceAnswers';
 import { bindSelectionPlan } from '../compileSelectionField/bindSelectionPlan';
 
 /**
@@ -17,7 +18,9 @@ export function bindUnitRules(
   const fields: FieldFacts[] = [];
   for (let id = 0; id < unit.drafts.length; id++) {
     const draft = unit.drafts[id];
-    if (unit.selectionCandidates?.has(unit.graph.slot[id])) {
+    // The graph that holds a recursive property binds its rules.
+    const isHeldAbove = id === 0 && unit.isPropertyRegion;
+    if (isHeldAbove || unit.selectionCandidates?.has(unit.graph.slot[id])) {
       fields.push({
         ...draft,
         flagCells: { visible: -1, readOnly: -1, disabled: -1 },
@@ -25,10 +28,7 @@ export function bindUnitRules(
       });
       continue;
     }
-    const refusal = unit.directGates
-      ? bindDirectGate(unit, draft, id, contextSlot)
-      : undefined;
-    if (refusal) return refusal;
+    bindDirectGate(unit, draft, id, contextSlot);
     const facts = bindFieldRules(unit, draft, id, contextSlot);
     if (typeof facts === 'string') return facts;
     fields.push(facts);
@@ -37,5 +37,6 @@ export function bindUnitRules(
     const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);
     if (refusal) return refusal;
   }
+  bindPlaceAnswers(unit, contextSlot);
   return fields;
 }

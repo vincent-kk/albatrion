@@ -1,6 +1,5 @@
 import type { CompiledGraph } from '../../../structures/graph/types/compiledGraph';
 import type { GraphInput } from '../../../structures/contract/types/graphInput';
-import { REFUSAL_RECURSIVE_REFERENCE } from '../constants/compileRefusal';
 import { compileRoot } from './compileGraph/utils/compileRoot';
 import { readAdmissionFeatures } from './compileGraph/utils/readAdmissionFeatures';
 
@@ -10,8 +9,5 @@ import { readAdmissionFeatures } from './compileGraph/utils/readAdmissionFeature
  * @returns The compiled graph, or the first applicable refusal name.
  */
 export function compileGraph(input: GraphInput): CompiledGraph | string {
-  const admission = readAdmissionFeatures(input.root);
-  const { hasGate, recursiveProperties } = admission;
-  if (hasGate && recursiveProperties) return REFUSAL_RECURSIVE_REFERENCE;
-  return compileRoot(input, admission);
+  return compileRoot(input, readAdmissionFeatures(input.root));
 }

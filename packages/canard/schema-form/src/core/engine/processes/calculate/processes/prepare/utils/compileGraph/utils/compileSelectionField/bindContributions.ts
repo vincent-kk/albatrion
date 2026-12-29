@@ -10,14 +10,14 @@ import { bindSelectionContribution } from './bindSelectionContribution';
  * @param field - The address's first field occurrence.
  * @param candidates - Edges of the address in layout order.
  * @param context - The context coordinate.
- * @returns The contributions, or the first refusal.
+ * @returns The contributions.
  */
 export function bindContributions(
   unit: CompileUnit,
   field: number,
   candidates: readonly EdgeInput[],
   context: number,
-): SelectionContribution[] | string {
+): SelectionContribution[] {
   const contributions: SelectionContribution[] = [];
   const hasFormula = candidates.some((edge) =>
     edge.contributions.some((input) => input.derived),
@@ -31,10 +31,8 @@ export function bindContributions(
         input,
         context,
       );
-      if (typeof result === 'string') return result;
       if (hasFormula && input.watch) {
         const watch = bindWatchReads(unit, field, input.watch, context);
-        if (typeof watch === 'string') return watch;
         contributions.push({ ...result, watch });
       } else contributions.push(result);
     }

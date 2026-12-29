@@ -1,5 +1,5 @@
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import type { TemplateUse } from './listTemplateUses';
+import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
 
 /** A named child has no tuple position. */
 const NO_POSITION = 0;
@@ -9,7 +9,7 @@ const NO_POSITION = 0;
  * @param uses - The places of every template.
  * @param graph - The graph of the field.
  * @param local - The field.
- * @returns Undefined for the root of the form and of a template with several places.
+ * @returns Undefined for the root of the form and of a template whose ranks depend on the place.
  */
 export function readUse(
   uses: ReadonlyMap<Graph, readonly TemplateUse[]>,
@@ -18,6 +18,5 @@ export function readUse(
 ): TemplateUse | undefined {
   const parent = graph.parent[local];
   if (parent >= 0) return { graph, local: parent, position: NO_POSITION };
-  const places = uses.get(graph);
-  return places?.length === 1 ? places[0] : undefined;
+  return graph.isRankedByPlace ? undefined : uses.get(graph)?.[0];
 }

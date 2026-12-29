@@ -2,9 +2,28 @@ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/s
 
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { PlaceAnswer } from '../../graph/types/graphAdmission';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { Twin } from './formerOutput';
 import type { Portion } from './portion';
+
+/** The place an instance stands at. */
+export interface InstancePlace {
+  /** The instance that holds the list or the recursive property; the conditions are in its coordinates. */
+  readonly enclosing: InstanceMap;
+  /** What it answers, by question. */
+  readonly answers: readonly PlaceAnswer[];
+  /** The question whose answer each local occurrence holds (`GraphAdmission.answers`). */
+  readonly questions: ReadonlyMap<number, number>;
+}
+
+/** A template's coordinates, including the decisions supplied by its enclosing shell. */
+export type InstanceMap = number[] & {
+  /** The occurrence that decides each answer of the place, by the local occurrence that holds it. */
+  forwarded?: Map<number, number>;
+  /** What the place of the template answers, for a reading in which its conditions differ from those in effect. */
+  place?: InstancePlace;
+};
 
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
@@ -16,7 +35,18 @@ export interface OccurrenceTable {
   /** Local index of each occurrence in its template. Kind: instance structure. */
   readonly local: number[];
   /** Instance map of each occurrence: local index to occurrence id, externals after the template's own count. Kind: instance structure. */
-  readonly instanceMap: number[][];
+  readonly instanceMap: InstanceMap[];
+  /**
+   * Template of the fields below each occurrence. It is `template`, except at a recursive property that opened: what the
+   * address decides stays with the template that holds the property, and its fields come from a template of their own. The
+   * first occurrence of an instance names the template of the instance here. Journaled, as the next two. Kind: instance
+   * structure.
+   */
+  readonly contentTemplate: Graph[];
+  /** Coordinate of each occurrence in `contentTemplate`; 0 at a recursive property that opened. Kind: instance structure. */
+  readonly contentLocal: number[];
+  /** Instance map of the fields below, by the coordinates of `contentTemplate`. Kind: instance structure. */
+  readonly contentMap: InstanceMap[];
   /** Propagation rank of each occurrence, from its template. Kind: instance structure. */
   readonly rank: number[];
   /** Mounted coordinates holding a compiled selection plan. */
@@ -85,7 +115,8 @@ export interface OccurrenceTable {
   readonly cellReaders: (Set<number> | undefined)[];
   /**
    * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
-   * there; undefined when none. Journaled. Kind: instance structure.
+   * there, and -1 ↦ those that pass an address of several types (`SHOWN_TYPE`); undefined when none. Journaled. Kind:
+   * instance structure.
    */
   readonly watch: (Map<number, number[]> | undefined)[];
   /** Per position cell, the places its address passed when it was last bound, from the list to the last one that existed. Journaled. Kind: instance structure. */
@@ -116,8 +147,9 @@ export interface OccurrenceTable {
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
   readonly gen: number[];
   /**
-   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1. Kind:
-   * instance structure.
+   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1, and so
+   * does every named field. It tells what an occurrence is below its parent, whatever kind the parent has by then: an
+   * address that takes both an object and a list has one occurrence, whose kind follows its value. Kind: instance structure.
    */
   readonly pos: number[];
   /** Per address slot, the stored source and the declared keys against which its extras were read. Kind: de-duplication mark. */
@@ -170,6 +202,9 @@ export const OCCURRENCE_COLUMNS = [
   'template',
   'local',
   'instanceMap',
+  'contentTemplate',
+  'contentLocal',
+  'contentMap',
   'rank',
   'selectionAt',
   'placeChild',

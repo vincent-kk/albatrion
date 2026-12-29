@@ -1,0 +1,28 @@
+import { DECLARATION_CONTEXT_CONJUNCTION } from '@/schema-form/core/engine/foundations/constants/declaration';
+
+import type { SupplierFacts } from '../../types/supplierFacts';
+import { belongsToShape } from './belongsToShape';
+import { isShape } from './isShape';
+
+/**
+ * Select the declarations that supply settings at one address: every conjunction, and all that belongs to the shape
+ * (`belongsToShape`) when there is only one. What belongs to a shape is no shape of its own.
+ * @param declarations - The declarations that apply, in any form.
+ * @param readFacts - Reads the facts of one.
+ * @returns The suppliers, in the same order.
+ */
+export function selectSuppliers<Declaration>(
+  declarations: readonly Declaration[],
+  readFacts: (declaration: Declaration) => SupplierFacts,
+): readonly Declaration[] {
+  const facts = declarations.map(readFacts);
+  const isSole = facts.filter(isShape).length === 1;
+  return declarations.filter((_, index) => {
+    const { isAdmissionOnly, context } = facts[index];
+    if (isAdmissionOnly) return false;
+    return (
+      context === DECLARATION_CONTEXT_CONJUNCTION ||
+      (isSole && belongsToShape(facts[index]))
+    );
+  });
+}

@@ -1,5 +1,7 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { hasSeveralTypes } from '../../../../../../structures/state/utils/selections/hasSeveralTypes';
+import { SHOWN_TYPE } from '../../../../constants/shownType';
 import { requireOutputs } from '../../../outputs/requireOutputs';
 import { hasReaders } from '../../../queue/hasReaders';
 import { toggleReader } from '../../../readers/toggleReader';
@@ -17,7 +19,8 @@ export interface CellMove extends CellWalk {
 
 /**
  * Register a cell along its new way, or take it off its old one. Each list on a way tells the cell when another row stands
- * at the position. What shows is told by the last place alone, and by a list whose output can leave that row out: a change
+ * at the position, and each address of several types when another one shows there, because that one takes the next step.
+ * What shows is told by the last place alone, and by a list whose output can leave that row out: a change
  * above that reaches the value there reaches the place too. What both ways ask of a place at the same step is left as it is.
  * @param state - The state that records output readers and queues newly read outputs.
  * @param move - The cell and its two ways.
@@ -39,6 +42,8 @@ export function togglePlaces(
     const step = path[index];
     if (typeof step === 'number' && !isShared && hasList(state, places[index]))
       recordWatchChange(changes, at, step, cell, isOn);
+    if (step !== undefined && !isShared && hasSeveralTypes(state, places[index]))
+      recordWatchChange(changes, at, SHOWN_TYPE, cell, isOn);
     if (!readsOutputAt(index, places.length, address)) continue;
     if (isShared && readsOutputAt(index, others.length, address)) continue;
     if (isOn && hasReaders(state, cell)) requireOutputs(state, at);

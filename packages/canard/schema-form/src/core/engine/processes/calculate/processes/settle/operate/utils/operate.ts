@@ -25,6 +25,7 @@ import { dropForm } from './discardInput/dropForm';
 import { openForm } from './openForm';
 import { readAppliedInput } from './readAppliedInput';
 import { readTarget } from './readTarget';
+import { releaseEnded } from './releaseEnded';
 import { runOperation } from './runOperation';
 
 /**
@@ -77,7 +78,9 @@ export function operate(
     input = applied;
     engineState.isSettling = true;
     const scope = runOperation(engineState, applied, target);
-    outcome = collectOutcome(engineState, engineState.state!, scope);
+    const state = engineState.state!;
+    outcome = collectOutcome(engineState, state, scope);
+    if (state.work.ended.size) releaseEnded(state);
   } catch (error) {
     let segments: ReturnType<typeof readSegments>;
     let reports: ReturnType<typeof collectDiscardedReports>;

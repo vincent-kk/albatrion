@@ -20,7 +20,7 @@ export function registerExternalReaders(state: State, graph: Graph, map: number[
     if (!graph.formula[index] && graph.kind[index] !== SELECTION) continue;
     const reads = graph.reads[index];
     for (let readIndex = 0; readIndex < reads.length; readIndex++)
-      if (reads[readIndex] >= templateCount) for (const target of readExternalTargets(state, map[reads[readIndex]])) {
+      if (reads[readIndex] >= templateCount) for (const target of readExternalTargets(state, map, reads[readIndex])) {
         requireOutputs(state, target);
         toggleReader(state, target, map[index], true);
       }

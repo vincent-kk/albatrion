@@ -9,7 +9,9 @@ import type { State } from '../../../../structures/state/types/state';
 export function forgetParked(state: State, id: number): void {
   state.work.parked.delete(state.slot[id]);
   if (state.kind[id] !== OBJECT) return;
-  const map = state.instanceMap[id];
-  for (const child of state.template[id].children[state.local[id]])
+  const map = state.contentMap[id];
+  for (const child of state.contentTemplate[id].children[
+    state.contentLocal[id]
+  ])
     forgetParked(state, map[child]);
 }

@@ -12,7 +12,7 @@ export function closeInput(
   engineState: Pick<EngineState, 'isSettling' | 'childLayouts' | 'state'>,
 ): void {
   engineState.isSettling = false;
-  engineState.childLayouts?.clear();
+  engineState.childLayouts.clear();
   const { state } = engineState;
   if (!state) return;
   Object.assign(state, createInputRecord(state));

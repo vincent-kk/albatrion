@@ -58,6 +58,6 @@ export const isReadingOff = <Self extends FieldNodeRecord<Self>>(
   return (
     host !== null &&
     !isOpenPointer(index.openRoots, base.pointer) &&
-    isBaseOff(base.pointer, host, index, fragments, isActive)
+    isBaseOff(base.pointer, host, fragments, isActive)
   );
 };

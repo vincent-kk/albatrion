@@ -4,12 +4,11 @@ import type { BoundGate } from '../../../../../structures/graph/types/selection'
 import type { State } from '../../../../../structures/state/types/state';
 import { matchesGate } from '../../../../../structures/state/utils/selections/matchesGate';
 import { THREW } from '../../../constants/threw';
-import { journalWrite } from '../../../utils/journal/journalWrite';
-import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
+import { keepFacts } from '../decision/keepFacts';
 import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
+import { publishDecision } from './publishDecision';
 import { evaluateGuard } from './selection/evaluateGuard';
-import { setDecision } from './setDecision';
 
 /**
  * Decide a condition that applies contributions, once the conditions around it hold. Without them it has no decision.
@@ -29,7 +28,7 @@ export function decideBoundGate(
     )
   ) {
     keepFacts(state, id, undefined);
-    return publishDecision(state, id, undefined);
+    return publishOwn(state, id, undefined);
   }
   const graph = state.template[id];
   const local = state.local[id];
@@ -44,26 +43,14 @@ export function decideBoundGate(
       : graph.evaluate![local](state, id, facts, graph, local),
   );
   keepFacts(state, id, result === THREW ? undefined : facts);
-  publishDecision(state, id, typeof result === 'boolean' ? result : undefined);
+  publishOwn(state, id, typeof result === 'boolean' ? result : undefined);
 }
-/** Store the facts of the decision, or none when it cannot be reused. */
-function keepFacts(
-  state: State,
-  id: number,
-  facts: unknown[] | undefined,
-): void {
-  if (state.key[id] === facts) return;
-  journalWrite(state, 'key', id);
-  state.key[id] = facts;
-}
-/** Journal and send the decision only when it changed. */
-function publishDecision(
+/** Publish the decision of a condition and note a change for the report of a cycle. */
+function publishOwn(
   state: State,
   id: number,
   decision: boolean | undefined,
 ): void {
-  if (state.solved[id] === decision) return;
-  setDecision(state, id, decision);
-  state.work.restless.push(id);
-  enqueueReaders(state, id);
+  if (state.solved[id] !== decision) state.work.restless.push(id);
+  publishDecision(state, id, decision);
 }

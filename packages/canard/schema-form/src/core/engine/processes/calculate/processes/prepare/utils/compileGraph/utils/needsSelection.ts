@@ -5,8 +5,9 @@ import {
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
+import { CONDITION_ANSWER_KEY, CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { inheritsSelectedGate } from './inheritsSelectedGate';
+import { isImpliedAnswer } from './isImpliedAnswer';
 import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
 /**
@@ -26,7 +27,8 @@ export function needsSelection(
   if (holder !== undefined) {
     let flags = 0;
     for (const contribution of contributions) {
-      if (contribution.gates.length || contribution.inFragment) return true;
+      if (contribution.inFragment || !contribution.gates.every(isImpliedAnswer))
+        return true;
       if (contribution.flags) flags++;
     }
     return flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null);
@@ -44,7 +46,7 @@ export function needsSelection(
   if (contribution.gates.length === 0) return false;
   return (
     contribution.gates.some(
-      ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition),
+      ({ condition }) => !(CONDITION_EXPRESSION_KEY in condition || CONDITION_ANSWER_KEY in condition),
     ) || inheritsSelectedGate(unit, parent, contribution)
   );
 }

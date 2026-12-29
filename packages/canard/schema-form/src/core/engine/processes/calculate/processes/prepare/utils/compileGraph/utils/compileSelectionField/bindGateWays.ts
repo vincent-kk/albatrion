@@ -1,0 +1,60 @@
+import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
+import type { CompileUnit, WayStep } from '../../../../types/compileUnit';
+import { bindAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer';
+
+/**
+ * Bind what each condition of a unit waits for: it is asked while the conditions of any way to it hold.
+ * @param unit - The unit, after every declaration and every place in it named the conditions it needs; its graph gains the
+ *   prerequisites and `gateWays` is emptied.
+ */
+export function bindGateWays(unit: CompileUnit): void {
+  const { gateWays, graph } = unit;
+  if (!gateWays) return;
+  const bound = new Set<number>();
+  const bind = (occurrence: number): void => {
+    const ways = gateWays.get(occurrence);
+    if (!ways || bound.has(occurrence)) return;
+    bound.add(occurrence);
+    const { input, host, consumed, lists } = ways;
+    for (const { needed } of lists.flat()) bind(needed.occurrence);
+    const prerequisites = joinWays(unit, host, lists);
+    (graph.boundGates ??= new Map()).set(occurrence, {
+      input,
+      host,
+      prerequisites,
+    });
+    for (const needed of prerequisites)
+      if (!consumed.includes(needed.occurrence))
+        consumed.push(needed.occurrence);
+  };
+  for (const occurrence of gateWays.keys()) bind(occurrence);
+  gateWays.clear();
+}
+
+/** Tell the conditions that hold exactly while those of one way do. */
+function joinWays(
+  unit: CompileUnit,
+  host: number,
+  lists: readonly (readonly WayStep[])[],
+): readonly GateCoordinate[] {
+  const ways = lists.map((list) => listConditions(unit, list));
+  if (ways.length === 1) return ways[0];
+  if (ways.some((way) => way.length === 0)) return [];
+  const { occurrence } = bindAnswer(unit, host, ways);
+  return [{ occurrence, negated: false }];
+}
+
+/**
+ * List what a way needs. A condition with one way holds only while that way is open. One with several can hold by another way,
+ * so the conditions of the way that was taken stand beside it.
+ */
+const listConditions = (
+  unit: CompileUnit,
+  steps: readonly WayStep[],
+): readonly GateCoordinate[] =>
+  steps.flatMap(({ needed, way }) => {
+    const lists = unit.gateWays!.get(needed.occurrence)?.lists ?? [];
+    return lists.length > 1
+      ? [...listConditions(unit, lists[way!]), needed]
+      : [needed];
+  });

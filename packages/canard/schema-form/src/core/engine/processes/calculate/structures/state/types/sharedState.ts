@@ -1,4 +1,5 @@
 import type { BoundRanks } from '../../../../../foundations/utils/ranks/boundRanks';
+import type { PlacedWay } from '../../graph/types/graphAdmission';
 import type { Snapshot } from './snapshot';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
@@ -56,12 +57,12 @@ export interface SharedState {
   operation: number;
   /** Free occurrence ranges by template, reused by later instances. Kind: instance structure. */
   readonly freeRanges: Map<Graph, number[]>;
-  /** What the ranks of an installed template that stands at several places are there, by its instance map. Kind: memo. */
+  /** What the ranks of an installed template that its place completes are there, by its instance map. Kind: memo. */
   readonly installedRanks: WeakMap<
     readonly number[],
     {
-      /** What the compiled place gives. */
-      readonly placed: BoundRanks;
+      /** The way each root declaration applies at the place. */
+      readonly ways: readonly PlacedWay[];
       /** The ranks of the next such template outwards. */
       readonly around: BoundRanks | undefined;
       /** The ranks from the root of the form. */

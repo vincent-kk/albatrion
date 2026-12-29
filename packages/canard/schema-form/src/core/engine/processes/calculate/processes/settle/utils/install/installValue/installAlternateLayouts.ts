@@ -7,6 +7,7 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
+import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { clearContents } from '../clearContents';
 import { holdOwnRow } from '../holdOwnRow';
 import { parkValue } from '../parkValue';
@@ -16,7 +17,7 @@ import { installRows } from './installRows';
 /**
  * Hand the portions of a value to the other object and array layouts of its address. The rows of an array layout keep
  * theirs. The fields of an object layout are hidden, so they keep their originals and take a portion only if the same
- * input shows them; a value that is no object clears them, that of a rule only after the step (`settleSevered`). A rule
+ * input shows them; a value that is no object clears them, that of a rule only after the step (`settleCuts`). A rule
  * wrote to the form it saw: a name and a row that only declarations without effect offer there belong to the value, also
  * when the same wave turns the address to their type.
  * @param state - The state and operation journal; the source of the address itself stays for the live layout to replace.
@@ -43,12 +44,15 @@ export function installAlternateLayouts(
       if (!isRule) clearContents(state, twin);
       continue;
     }
-    const layout = state.template[twin];
-    for (const child of layout.children[local])
-      if (!isRule || takesProposal(state, map[child]))
+    // A recursive property that has not opened has no field yet that could keep its portion.
+    expandPropertyRegion(state, twin);
+    const layout = state.contentTemplate[twin];
+    const below = state.contentMap[twin];
+    for (const child of layout.children[state.contentLocal[twin]])
+      if (!isRule || takesProposal(state, below[child]))
         parkValue(
           state,
-          map[child],
+          below[child],
           getOwnProperty(value, layout.key[child]),
           writer,
         );
