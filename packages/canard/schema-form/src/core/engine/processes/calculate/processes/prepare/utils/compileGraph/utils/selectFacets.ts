@@ -1,6 +1,6 @@
 import { selectSuppliers } from '../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
-import { readSupplierFacts } from './readSupplierFacts';
+import { readSupplierFacts } from '../../../../../structures/contract/utils/declarations/readSupplierFacts';
 
 /**
  * Select the contributions that supply facets to the field they are selected for (`selectSuppliers`): those hosted at the

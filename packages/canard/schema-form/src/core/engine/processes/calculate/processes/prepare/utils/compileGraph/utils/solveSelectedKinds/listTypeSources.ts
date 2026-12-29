@@ -1,6 +1,6 @@
 import { belongsToShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
-import { readSupplierFacts } from '../readSupplierFacts';
+import { readSupplierFacts } from '../../../../../../structures/contract/utils/declarations/readSupplierFacts';
 import { isOnlyWithin } from './isOnlyWithin';
 import type { OpenPlaces } from './readWithin';
 

@@ -12,7 +12,7 @@ import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
-import { readSupplierFacts } from '../readSupplierFacts';
+import { readSupplierFacts } from '../../../../../../structures/contract/utils/declarations/readSupplierFacts';
 import { selectFacets } from '../selectFacets';
 import { readActiveBranches } from '../../../../../../structures/state/utils/selections/readActiveBranches';
 import { readSelectedRules } from '../../../../../../structures/state/utils/selections/readSelectedRules';
