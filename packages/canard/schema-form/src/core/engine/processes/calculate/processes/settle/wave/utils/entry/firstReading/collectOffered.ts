@@ -25,7 +25,7 @@ export function collectOffered(
   const instance = state.instanceMap[id];
   const holds = (guard: GateCoordinate): boolean =>
     matchesGate(state, instance, guard, decide);
-  const applied = collectSelected(state, id, plan, holds);
+  const applied = collectSelected(state, id, plan, decide);
   const isStated = applied.contributions.some(({ conditions }) =>
     conditions.some(({ appliesWhen }) => appliesWhen.every(holds)),
   );

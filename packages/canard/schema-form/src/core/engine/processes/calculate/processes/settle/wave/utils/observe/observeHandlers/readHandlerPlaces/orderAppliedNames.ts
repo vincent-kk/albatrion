@@ -1,12 +1,9 @@
 import type { HandlerOrder } from '../../../../../../../structures/contract/types/handlerOrder';
-import type {
-  GateCoordinate,
-  SelectionPlan,
-} from '../../../../../../../structures/graph/types/selection';
+import type { SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../../structures/state/types/state';
-import { matchesGate } from '../../../../../../../structures/state/utils/selections/matchesGate';
-import { readRelation } from '../../../../../../../structures/state/utils/selections/readRelation';
 import { readSelection } from '../../../../../../../structures/state/utils/selections/readSelection';
+import { readStandingAt } from '../../../../../../../structures/state/utils/selections/readStandingAt';
+import { relateStandings } from '../../../../../../../structures/state/utils/selections/relateStandings';
 
 /**
  * Number the child names of an object where its declarations stand to each other as its place says: by the order they are
@@ -23,10 +20,10 @@ export function orderAppliedNames(
   order: HandlerOrder,
   { contributions, placeOrder }: SelectionPlan,
 ): ReadonlyMap<string, number> {
-  const { standings, pairs } = placeOrder!;
+  const { standings, order: rootOrder } = placeOrder!;
   const applied = readSelection(state, object)?.selections ?? [];
-  const holds = (gate: GateCoordinate) =>
-    matchesGate(state, state.instanceMap[object], gate);
+  const read = (occurrence: number) =>
+    readStandingAt(state, state.instanceMap[object], occurrence);
   const names = [...order].flatMap(([name, places]) =>
     places
       .filter(({ owner }) => applied.includes(owner))
@@ -36,11 +33,11 @@ export function orderAppliedNames(
       }),
   );
   names.sort((left, right) => {
-    const { authoredOrder, referenceOrder } = readRelation(
+    const { authoredOrder, referenceOrder } = relateStandings(
       left.standing,
       right.standing,
-      pairs,
-      holds,
+      rootOrder,
+      read,
     );
     return authoredOrder || left.index - right.index || referenceOrder;
   });

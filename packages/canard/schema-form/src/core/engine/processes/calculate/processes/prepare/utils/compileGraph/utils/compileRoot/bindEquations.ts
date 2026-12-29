@@ -18,7 +18,8 @@ export function bindEquations(graph: Graph): void {
   for (let local = 0; local < graph.count; local++) {
     if (!graph.formula[local]) continue;
     const kind = graph.kind[local];
-    if (kind === LEAF) continue;
+    // Where a declaration stands is no yes or no.
+    if (kind === LEAF || graph.standings?.has(local)) continue;
     graph.evaluate[local] =
       kind === GATE ? evaluateContractGate : evaluateDecision;
   }

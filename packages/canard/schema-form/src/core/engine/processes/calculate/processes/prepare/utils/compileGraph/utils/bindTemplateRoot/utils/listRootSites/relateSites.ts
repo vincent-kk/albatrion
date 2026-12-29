@@ -1,24 +1,30 @@
 import type { Relation } from '../../../../../../../../structures/graph/types/relation';
-import type { RootSite } from '../../../../../../types/templatePlace';
-import type { SiteComparer } from '../createSiteComparer';
+import type {
+  RootSite,
+  RootWay,
+  TemplateOrder,
+} from '../../../../../../types/templatePlace';
+import { readRankedWay } from '../readRankedWay';
+import { relateWays } from '../relateWays';
 
-/** Two declarations of which the first does not come before the second one at every place. */
+/** Two fixed declarations of which the first one does not come before the second one in both orders. */
 export interface RelatedSites {
   readonly left: RootSite;
   readonly right: RootSite;
-  /** How the first one can stand to the second one. */
-  readonly relations: readonly Relation[];
+  readonly relation: Relation;
 }
 
 /**
- * Find the root declarations whose order something has to tell. Each one is compared with those before it, the nearest first,
- * up to one that comes before it and behind all others, so declarations in one fixed order cost one comparison each.
- * @param sites - The declarations, by the ways that rank them.
- * @param comparer - Compares two of them.
+ * Relate root declarations of a group at one way each. Each one is compared with those before it, the nearest first, up to one that
+ * comes before it and behind all others, so declarations in one order cost one comparison each.
+ * @param sites - The declarations, by rank.
+ * @param above - The order of the root declarations of the enclosing template.
+ * @param readWay - Reads the way at which one stands.
  */
 export function relateSites(
   sites: readonly RootSite[],
-  { isBefore, listRelations }: SiteComparer,
+  above: TemplateOrder | undefined,
+  readWay: (site: RootSite) => RootWay = readRankedWay,
 ): readonly RelatedSites[] {
   const related: RelatedSites[] = [];
   const isBehindAll: boolean[] = [];
@@ -26,13 +32,13 @@ export function relateSites(
     isBehindAll[index] = true;
     for (let at = index - 1; at >= 0; at--) {
       const left = sites[at];
-      if (isBefore(left, right)) {
+      const relation = relateWays(readWay(left), readWay(right), above);
+      if (relation.authoredOrder < 0 && relation.settingOrder < 0) {
         if (isBehindAll[at]) break;
         continue;
       }
       isBehindAll[index] = false;
-      const relations = listRelations(left, right);
-      if (relations.length) related.push({ left, right, relations });
+      related.push({ left, right, relation });
     }
   });
   return related;

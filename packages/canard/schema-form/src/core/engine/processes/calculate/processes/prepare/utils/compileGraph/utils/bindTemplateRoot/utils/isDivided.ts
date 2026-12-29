@@ -1,10 +1,10 @@
 import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
 import type {
-  OrderQuestion,
   RootSite,
   RootWay,
+  TemplateOrder,
 } from '../../../../../types/templatePlace';
-import { listRelations } from '../../../../../../../structures/graph/utils/relations/listRelations';
+import { listUnsettledRoots } from './listRootSites/listUnsettledRoots';
 
 /**
  * Tell whether another declaration can stand between two ways of one, and both say something about a type, there or in a
@@ -15,20 +15,22 @@ import { listRelations } from '../../../../../../../structures/graph/utils/relat
  * @param above - How the root declarations of the enclosing template stand to each other.
  */
 export function isDivided(
-  { ways }: RootSite,
-  sites: readonly RootSite[],
-  above: readonly OrderQuestion[],
+  { ways }: Pick<RootSite, 'ways'>,
+  sites: readonly Pick<RootSite, 'ways'>[],
+  above: TemplateOrder | undefined,
 ): boolean {
   const own = ways[0].contributions;
   if (!own.some(restrictsType)) return false;
   const [first, last] = [ways[0], ways.at(-1)!].map(
     ({ standing }) => standing.position,
   );
-  const isBetween = ({ standing: { position, root } }: RootWay) =>
-    (first < position && position < last) ||
-    ways.some(
-      ({ standing }) => listRelations(above, standing.root, root).length > 1,
+  const isBetween = (way: RootWay) => {
+    const { position } = way.standing;
+    return (
+      (first < position && position < last) ||
+      listUnsettledRoots([way, ...ways], above).has(way.standing.root)
     );
+  };
   const known = own.map(({ schemaPath }) => schemaPath);
   return sites.some(
     (other) =>

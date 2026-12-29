@@ -6,10 +6,10 @@ import type {
 import { readStandingBelow } from '../../../../../../../foundations/utils/ranks/readStandingBelow';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type {
-  OrderQuestion,
   PlaceQuestion,
   RootSite,
   RootWay,
+  TemplateOrder,
   TemplateRequest,
 } from '../../../types/templatePlace';
 import { createAnswerGate } from './bindTemplateRoot/utils/createAnswerGate';
@@ -18,8 +18,8 @@ import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
 import { isOutside } from './bindTemplateRoot/utils/isOutside';
 import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
-import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
+import { orderRoots } from './bindTemplateRoot/utils/orderRoots';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
@@ -29,7 +29,7 @@ interface BoundTemplate {
   /** The edges of the root. The conditions around the template are answers of the place in them and in all below. */
   readonly owners: readonly EdgeInput[];
   readonly questions: readonly PlaceQuestion[];
-  readonly orderQuestions: readonly OrderQuestion[];
+  readonly rootOrder: TemplateOrder;
   readonly sites: readonly RootSite[];
   /** Equal for two places exactly when they can share the template. */
   readonly key: string;
@@ -37,7 +37,7 @@ interface BoundTemplate {
 
 /**
  * Write the root of a template in its own terms. It asks its place which of its declarations apply, whether a condition the
- * property itself states holds, and how two declarations stand to each other where conditions decide that. It never learns
+ * property itself states holds, and where a declaration stands whose order conditions can change. It never learns
  * which condition gave the answer, so places under any conditions share it.
  * @param unit - The unit that uses the template.
  * @param request - What it uses the template for.
@@ -50,7 +50,8 @@ export function bindTemplateRoot(
 ): BoundTemplate {
   const { candidates, name } = request;
   const { compilation } = unit;
-  const { sites, pairs } = listRootSites(unit, request);
+  const rootSites = listRootSites(unit, request);
+  const { sites, groups, fixedRelations } = rootSites;
   const asked = createQuestions(listImpliedConditions(unit, request));
   const { questions, ask } = asked;
   const askOwn = isRegion ? createOwnQuestions(sites, asked) : undefined;
@@ -97,7 +98,7 @@ export function bindTemplateRoot(
       ];
     });
   });
-  const orderQuestions = listOrderQuestions(sites, pairs, questions);
+  const rootOrder = orderRoots(rootSites, asked, unit.rootOrder);
   const layout = sites
     .map((_, index) => index)
     .sort((left, right) => {
@@ -112,7 +113,7 @@ export function bindTemplateRoot(
       edge.rebind(boundByCandidate[index]),
     ),
     questions,
-    orderQuestions,
+    rootOrder,
     sites,
     key: JSON.stringify([
       name,
@@ -125,12 +126,13 @@ export function bindTemplateRoot(
       layout,
       questions.map(
         (question) =>
-          !question.order && [
+          !question.standing && [
             isDecidedByFields(question),
             question.isImplied === true,
           ],
       ),
-      orderQuestions,
+      groups.map(({ start, changing, end }) => [start, changing, end]),
+      fixedRelations,
     ]),
   };
 }

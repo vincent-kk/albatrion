@@ -40,13 +40,13 @@ export function bindPlaceAnswers(
     const roots = sites.flatMap(({ ways }) =>
       ways.map(({ standing }) => standing.root),
     );
-    const { pairs } = bindPlaceOrder(unit, roots);
-    place.chosenWays = { conditions, pairs };
+    const order = bindPlaceOrder(unit, roots);
+    place.chosenWays = { conditions, order };
     const several = listSeveralWays(sites, conditions);
     if (several.length)
       storeAtPlace((graph.severalWays ??= new Map()), id, position, {
         ways: several,
-        pairs,
+        order,
       });
   });
 }

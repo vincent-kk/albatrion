@@ -1,24 +1,22 @@
-import type {
-  OrderPair,
-  OrderedWay,
-} from '../../../graph/types/graphAdmission';
-import type { GateCoordinate } from '../../../graph/types/selection';
+import type { OrderedWay } from '../../../graph/types/graphAdmission';
+import type { PlaceOrder } from '../../../graph/types/relation';
 import { compareWays } from './compareWays';
+import type { StandingReader } from './relateStandings';
 
 /**
  * Pick the way at which a declaration stands: the last one, or the first one where the declaration says so.
  * @param ways - Ways of one declaration that apply.
- * @param pairs - The root declarations of the enclosing template that do not simply stand in their order.
- * @param holds - Tells whether a condition holds.
+ * @param order - How the root declarations of the enclosing template stand to each other.
+ * @param read - Reads where one of those stands at the place.
  * @returns Undefined when no way applies.
  */
-export const pickWay = <Way extends Omit<OrderedWay, 'isLeft'>>(
+export const pickWay = <Way extends OrderedWay>(
   ways: readonly Way[],
-  pairs: readonly OrderPair[],
-  holds: (gate: GateCoordinate) => boolean,
+  order: PlaceOrder,
+  read: StandingReader,
 ): Way | undefined =>
   ways.reduce<Way | undefined>((one, other) => {
     if (!one) return other;
-    const order = compareWays(one.standing, other.standing, pairs, holds);
-    return (one.standsFirst ? order < 0 : order > 0) ? one : other;
+    const compared = compareWays(one.standing, other.standing, order, read);
+    return (one.standsFirst ? compared < 0 : compared > 0) ? one : other;
   }, undefined);

@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 
+import type { Relation } from '../../../types/relation';
 import { compareSettings } from '../compareSettings';
-import { listRelations } from '../listRelations';
 import { relateBelow } from '../relateBelow';
-import { reverseRelation } from '../reverseRelation';
 
 /** Where a declaration stands below the one it extends, by rank and by the references followed at each level. */
 const stand = (rank: number[], depths: number[], position = 0) => ({
@@ -17,6 +16,14 @@ const relation = (
   referenceOrder = 0,
   besideOrder = 0,
 ) => ({ authoredOrder, settingOrder, referenceOrder, besideOrder });
+/** How the second of two declarations stands to the first one. */
+const reverseRelation = (one: Relation): Relation =>
+  relation(
+    0 - one.authoredOrder,
+    0 - one.settingOrder,
+    0 - one.referenceOrder,
+    0 - one.besideOrder,
+  );
 const before = relation(-1, -1);
 const beside = relation(0, 0);
 /** A reference and its target: the reference gives the settings. */
@@ -90,16 +97,4 @@ it('gives a setting to the later one, then to the one with fewer references, the
   expect(compareSettings(relation(1, -1))).toBe(-1);
   expect(compareSettings(relation(-1, 0, 1))).toBe(1);
   expect(compareSettings(relation(-1, 0))).toBe(-1);
-});
-
-it('puts two root declarations that no pair names in their order, and turns a pair that is asked the other way round', () => {
-  const pairs = [
-    { left: 0, right: 2, relations: [{ relation: before }, { relation: nearer }] },
-  ];
-  const list = (one: number, other: number) =>
-    listRelations(pairs, one, other).map((each) => each.relation);
-  expect(list(0, 1)).toEqual([before]);
-  expect(list(2, 1)).toEqual([reverseRelation(before)]);
-  expect(list(1, 1)).toEqual([beside]);
-  expect(list(2, 0)).toEqual([before, nearer].map(reverseRelation));
 });

@@ -1,8 +1,7 @@
 import { orderReferenceSettings } from '../../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
-import type { OrderPair } from '../../../../../../structures/graph/types/graphAdmission';
 import { compareWays } from '../../../../../../structures/state/utils/selections/compareWays';
-import { readRelation } from '../../../../../../structures/state/utils/selections/readRelation';
+import { relateStandings } from '../../../../../../structures/state/utils/selections/relateStandings';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { listStandings } from '../listStandings';
 
@@ -27,19 +26,20 @@ export function isReorderedByPlace(
     parent,
     contributions.map((input) => ({ edge, input })),
   );
-  const roots = standings.map(({ root }) => root);
-  if (roots.every((root) => root === roots[0])) return false;
-  const pairs = (unit.orderQuestions ?? []).filter(
-    ({ left, right }) => roots.includes(left) && roots.includes(right),
-  );
-  if (pairs.some(({ relations }) => relations.length > 1)) return true;
-  const fixed = pairs.map(
-    ({ left, right, relations }): OrderPair => ({
-      left,
-      right,
-      relations: relations.map(({ relation }) => ({ relation })),
-    }),
-  );
+  const roots = [...new Set(standings.map(({ root }) => root))];
+  if (roots.length < 2) return false;
+  const { rootOrder } = unit;
+  const { groups, isFixed } = rootOrder!;
+  if (
+    roots.some(
+      (root) =>
+        root >= 0 &&
+        !isFixed[root] &&
+        roots.some((other) => other !== root && groups[other] === groups[root]),
+    )
+  )
+    return true;
+  const fixed = { ...rootOrder!, read: new Map<number, number>() };
   const listed = orderReferenceSettings(
     standings,
     ({ position }) => contributions[position].referencePriority,
@@ -48,16 +48,15 @@ export function isReorderedByPlace(
     standings.some(
       (standing, index) =>
         index > 0 &&
-        readRelation(standings[index - 1], standing, fixed, isUndecided)
+        relateStandings(standings[index - 1], standing, fixed, isUnread)
           .authoredOrder > 0,
     ) ||
     listed.some(
       (standing, index) =>
-        index > 0 &&
-        compareWays(listed[index - 1], standing, fixed, isUndecided) > 0,
+        index > 0 && compareWays(listed[index - 1], standing, fixed, isUnread) > 0,
     )
   );
 }
 
 /** Never asked: every two declarations stand to each other in one way here. */
-const isUndecided = (): boolean => false;
+const isUnread = (): undefined => undefined;
