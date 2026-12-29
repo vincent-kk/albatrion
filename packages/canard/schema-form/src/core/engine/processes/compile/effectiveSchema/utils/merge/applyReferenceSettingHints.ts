@@ -14,30 +14,22 @@ import {
 } from '@/schema-form/core/engine/processes/compile/effectiveSchema/constants/schemaKeywords';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
-  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
   SCHEMA_KEYWORD_ALL_OF,
-  SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_CONST,
-  SCHEMA_KEYWORD_ELSE,
   SCHEMA_KEYWORD_ENUM,
   SCHEMA_KEYWORD_EXCLUSIVE_MAXIMUM,
   SCHEMA_KEYWORD_EXCLUSIVE_MINIMUM,
   SCHEMA_KEYWORD_ID,
-  SCHEMA_KEYWORD_IF,
-  SCHEMA_KEYWORD_ITEMS,
   SCHEMA_KEYWORD_LEGACY_ID,
   SCHEMA_KEYWORD_MAX_LENGTH,
   SCHEMA_KEYWORD_MAXIMUM,
   SCHEMA_KEYWORD_MIN_LENGTH,
   SCHEMA_KEYWORD_MINIMUM,
   SCHEMA_KEYWORD_MULTIPLE_OF,
-  SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_PATTERN,
-  SCHEMA_KEYWORD_PREFIX_ITEMS,
   SCHEMA_KEYWORD_READ_ONLY,
   SCHEMA_KEYWORD_REFERENCE,
   SCHEMA_KEYWORD_REQUIRED,
-  SCHEMA_KEYWORD_THEN,
   SCHEMA_KEYWORD_TYPE,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
@@ -48,7 +40,7 @@ import type { EffectiveSchemaFields } from '../../types/state';
 /** Record of authored hints with arbitrary consumer-owned values. */
 type Schema = Record<string, unknown>;
 
-/** Schema attributes governed by structure, conjunction, or a separate rule. */
+/** Schema attributes that name or place a schema, or that a rule of their own joins from every declaration. */
 const structural = new Set([
   SCHEMA_GROUP.presentation,
   SCHEMA_KEYWORD_REFERENCE,
@@ -59,15 +51,7 @@ const structural = new Set([
   SCHEMA_KEYWORD_LEGACY_ID,
   SCHEMA_KEYWORD_TYPE,
   SCHEMA_KEYWORD_NULLABLE,
-  SCHEMA_KEYWORD_ITEMS,
-  SCHEMA_KEYWORD_PREFIX_ITEMS,
-  SCHEMA_KEYWORD_ADDITIONAL_ITEMS,
   SCHEMA_KEYWORD_ALL_OF,
-  SCHEMA_KEYWORD_ANY_OF,
-  SCHEMA_KEYWORD_ONE_OF,
-  SCHEMA_KEYWORD_IF,
-  SCHEMA_KEYWORD_THEN,
-  SCHEMA_KEYWORD_ELSE,
   SCHEMA_KEYWORD_REQUIRED,
   SCHEMA_KEYWORD_READ_ONLY,
   SCHEMA_KEYWORD_PATTERN,

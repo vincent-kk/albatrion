@@ -47,6 +47,41 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["q"]]]');
   });
 
+  it.each<[string, string, unknown, unknown]>([
+    ['items', 'array', { type: 'number', title: 'use' }, { type: 'number', title: 'target' }],
+    ['prefixItems', 'array', [{ type: 'number', title: 'use' }], [{ type: 'number', title: 'target' }]],
+    ['additionalItems', 'array', true, false],
+    ['oneOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
+    ['anyOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
+    ['then', 'object', { title: 'use' }, { title: 'target' }],
+  ])(
+    'is the `%s` of the reference until a later way opens, stated beside it or in a piece',
+    (key, type, use, target) => {
+      const field = (value: unknown) => ({
+        properties: { f: { type, ...(key === 'then' && { if: {} }), [key]: value } },
+      });
+      const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
+      const D = { $ref: '#/$defs/D' };
+      const show = (put: (each: object) => object) => {
+        const root = openForm(
+          {
+            type: 'object',
+            properties: { a: { type: 'number' }, ...list({ ...D, ...put(field(use)) }).properties },
+            allOf: [{ controls: { active: '/a === 1' }, ...list(D) }],
+            $defs: { D: { type: 'object', ...put(field(target)) } },
+          },
+          { a: 0, p: [{ f: type === 'array' ? [] : {} }] },
+        );
+        return [0, 1, 0].map((a) => {
+          root.find('/a')!.setValue(a as never);
+          return (root.find('/p/0/f')!.jsonSchema as Record<string, unknown>)[key];
+        });
+      };
+      expect(show((each) => each)).toEqual([use, target, use]);
+      expect(show((each) => ({ allOf: [each] }))).toEqual([use, target, use]);
+    },
+  );
+
   it('is the `$ref` to the definition whose settings a row shows, where another piece brings that one again', () => {
     const rows = (name: string) => ({ properties: { next: { type: 'array', items: { $ref: `#/$defs/${name}` } } } });
     const nullable = (title: string, more: object) => ({ type: ['object', 'null'], title, ...more });
