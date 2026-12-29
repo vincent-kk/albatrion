@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 
 import { blueprint } from '@/schema-form/core/engine/processes/compile';
 
+import type { Graph } from '../../../../structures/graph/types/graph';
 import type { InstanceMap } from '../../../../structures/state/types/occurrenceTable';
 import { matchesGate } from '../../../../structures/state/utils/selections/matchesGate';
 import { buildGraphInput } from '../../../prepare/utils/buildGraphInput';
@@ -29,7 +30,7 @@ it('reads the conditions behind an answer where they are read otherwise than the
       { occurrence: 9, conditionLists: [[gate(0), gate(1)], [gate(2, true)]] },
     ],
   };
-  const state = { solved: [] as unknown[] };
+  const state = { solved: [] as unknown[], contentTemplate: [] };
   state.solved[5] = true;
   const matches = (decided?: Readonly<Record<number, boolean>>) =>
     matchesGate(state, instance, gate(0), decided && ((id) => decided[id]));
@@ -56,9 +57,41 @@ it('asks the conditions behind each answer once in one reading', () => {
   });
   for (let time = 0; time < 3; time++)
     expect(
-      matchesGate({ solved: [] }, instance, { occurrence: 0, negated: false }, read),
+      matchesGate(
+        { solved: [], contentTemplate: [] },
+        instance,
+        { occurrence: 0, negated: false },
+        read,
+      ),
     ).toBe(true);
   expect(asked).toEqual([2]);
+});
+
+it('asks the conditions behind a joined one once in a reading of its own', () => {
+  const asked: number[] = [];
+  const instance: InstanceMap = [0, 1, 2, 3];
+  const joined = { occurrence: 3, negated: false };
+  const graph: Pick<Graph, 'joinedGates'> = {
+    joinedGates: new Map([
+      [3, [[{ occurrence: 1, negated: true }], [{ occurrence: 2, negated: false }]]],
+    ]),
+  };
+  const state = {
+    // In effect the joined condition does not hold.
+    solved: [undefined, true, false, false],
+    contentTemplate: [graph as Graph],
+  };
+  const read = (decided: Readonly<Record<number, boolean>>) =>
+    Object.assign((id: number) => (asked.push(id), decided[id]), {
+      answers: new Map(),
+    });
+  expect(matchesGate(state, instance, joined)).toBe(false);
+  expect(matchesGate(state, instance, joined, read({ 1: true, 2: false }))).toBe(false);
+  const earlier = read({ 1: true, 2: true });
+  asked.length = 0;
+  for (let time = 0; time < 3; time++)
+    expect(matchesGate(state, instance, joined, earlier)).toBe(true);
+  expect(asked).toEqual([1, 2]);
 });
 
 it('forwards an undecided condition of a recursive property to the fields below it without satisfying either polarity', () => {

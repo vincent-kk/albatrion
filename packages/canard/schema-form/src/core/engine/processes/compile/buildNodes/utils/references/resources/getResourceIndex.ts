@@ -4,6 +4,7 @@ import { stableEquals } from '@winglet/common-utils/object';
 import {
   JSONPointer as $,
   appendSegment,
+  isReservedPercentName,
 } from '@/schema-form/helpers/jsonPointer';
 import {
   SCHEMA_KEYWORD_SCHEMA,
@@ -46,6 +47,8 @@ interface DocumentEntry {
   isMap?: boolean;
   /** Whether the object lies inside instance data. */
   isData?: boolean;
+  /** The first name on the way that a schema address cannot hold. */
+  reservedName?: string;
   /** Whether this frame ends the object's traversal for cycle detection. */
   isExit?: true;
 }
@@ -125,6 +128,7 @@ export const getResourceIndex = (
             schemaPath,
             context,
           ),
+          reservedName: entry.reservedName,
         };
         const previous = resources.get(candidate.uri);
         if (previous?.schemaPath === $.Fragment) {
@@ -158,6 +162,8 @@ export const getResourceIndex = (
         pending.push({
           value: child,
           schemaPath: appendSegment(schemaPath, key),
+          reservedName:
+            entry.reservedName ?? (isReservedPercentName(key) ? key : undefined),
           resource,
           dialect,
           isMap,

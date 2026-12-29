@@ -6,12 +6,12 @@ import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 
-import type {
-  BlueprintGate,
-  PropertyDeclaration,
+import {
+  type BlueprintGate,
+  type PropertyDeclaration,
+  createBlueprintGate,
 } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { createBlueprintGate } from './createBlueprintGate';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 
 /**

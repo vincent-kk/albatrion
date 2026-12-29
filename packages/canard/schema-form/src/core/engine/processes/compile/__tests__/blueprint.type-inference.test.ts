@@ -107,10 +107,13 @@ describe('blueprint untyped primitive branches', () => {
     } as never);
     const { declarations } = root.childEntries[0].node;
     const [shape] = declarations;
-    const leaf = (types: string[], hasPieces = false) => ({ types, groups: [], hasPieces });
+    const leaf = (types: string[], pieces: unknown[] = []) => ({ types, groups: [], pieces });
     // The keyword of the reference stands on its own, its `oneOf` takes any value, and the `oneOf` of the field is a choice.
-    expect(shape.alternatives).toEqual([[leaf(['null']), leaf(['number'], true)], [leaf(['string']), leaf(['number'])]]);
     const at = (path: string) => declarations.find(({ schemaPath }) => schemaPath === path)!;
+    const { branch, gates } = at('#/properties/p/anyOf/1/allOf/2');
+    expect(branch).toMatchObject({ gates, types: ['number'], groups: [], pieces: [] });
+    const narrowed = leaf(['number'], [branch]);
+    expect(shape.alternatives).toEqual([[leaf(['null']), narrowed], [leaf(['string']), leaf(['number'])]]);
     expect(at('#/properties/p/anyOf/1/allOf/2').within).toBe(shape.alternatives![0][1]);
     const chosen = at('#/properties/p/oneOf/0');
     expect(chosen.within).toBeUndefined();

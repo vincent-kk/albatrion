@@ -202,10 +202,6 @@ exports[`child selection through public writes > writes {}, null and undefined o
       "JSON_SCHEMA_ERROR.VIRTUAL_FIELDS_NOT_VALID",
     ],
     [
-      "89C-03-edge-36",
-      "JSON_SCHEMA_ERROR.UNKNOWN_GROUP_KEY",
-    ],
-    [
       "89C-03-edge-37",
       "JSON_SCHEMA_ERROR.OBSERVED_VALUES",
     ],

@@ -42,8 +42,8 @@ export const prepareDeclarationEvidence = (
   for (const declaration of declarations.values()) {
     const bindings: DeclarationEvidence[] = [];
     for (const gate of declaration.gates) {
-      // The place of a template holds the evidence for the conditions around it.
-      if (gate.answer) continue;
+      // The place of a template holds the evidence for the conditions around it, and a joined one chooses no branch.
+      if (gate.answer || gate.kind === 'ways') continue;
       bindings.push({
         distance: gate.hostEdges.length,
         schemaPath:

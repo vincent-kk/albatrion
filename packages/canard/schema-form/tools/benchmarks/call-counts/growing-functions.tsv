@@ -313,7 +313,11 @@ row-at-a-place-a-condition-awaits	buildOutput	src/core/engine/processes/calculat
 row-at-a-place-a-condition-awaits	placeChild	src/core/engine/processes/calculate/structures/state/utils/readings/placeChild.ts	2
 row-at-a-place-a-condition-awaits	get name	src/core/surface/runtime/FieldNode.ts	2
 add-row-below-recurring-pieces	matchesGate	src/core/engine/processes/calculate/structures/state/utils/selections/matchesGate.ts	6.25
-add-row-below-recurring-pieces	readPlaceAnswer	src/core/engine/processes/calculate/structures/state/utils/selections/readPlaceAnswer.ts	3.06
+add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/structures/state/utils/selections/readPlaceAnswer.ts	3.13
+add-row-below-recurring-pieces	keepAnswer	src/core/engine/processes/calculate/structures/state/utils/selections/keepAnswer.ts	3.06
+add-row-below-recurring-pieces	isBoolean	winglet/common-utils/dist/utils/filter/isBoolean/isBoolean.mjs	3.06
 add-row-below-recurring-pieces	collectApplied	src/core/engine/processes/calculate/structures/state/utils/selections/collectApplied.ts	3.06
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/collectOffered.ts	6
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/collectFirstLayout/readWithin.ts	3
+load-branch-with-choices	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	1380
+load-branch-with-choices	readAddressedDeclarations	src/core/engine/processes/compile/utils/children/readAddressedDeclarations.ts	1298

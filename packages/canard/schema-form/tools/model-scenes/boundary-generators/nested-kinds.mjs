@@ -17,6 +17,11 @@ const kinds = {
     ],
     values: [{ m: 3 }, { n: 4 }],
   },
+  // Refused: one address with an object and a list.
+  'object and list': {
+    types: [{ type: 'object', properties: { m: { ...number, default: 1 } } }, { type: 'array', items: number }],
+    values: [{}, [2]],
+  },
   literal: { types: [{ enum: [5, 6], default: 6 }], values: [5, 6] },
   union: { types: [{ anyOf: [number, { type: 'null' }], default: 7 }], values: [5, null] },
   properties: { types: [{ properties: { m: { ...number, default: 1 } } }], values: [{}, { m: 4 }] },

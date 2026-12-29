@@ -1,6 +1,9 @@
 import type { BlueprintGate } from '../../../../../../../../../structures/blueprint';
 import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
-import { CONDITION_ANSWER_KEY } from '../../../../../constants/gateCondition';
+import {
+  CONDITION_ANSWER_KEY,
+  CONDITION_WAYS_KEY,
+} from '../../../../../constants/gateCondition';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { isDecidedByFields } from './isDecidedByFields';
 
@@ -29,9 +32,13 @@ export function createAnswerGate(
   });
 }
 
-/** List the authored conditions behind one, which tell whether a branch states its own. */
+/** List the authored conditions behind one, which tell whether a branch states its own. A joined one chooses no branch. */
 const listAuthoredPaths = ({
   condition,
   schemaPath,
 }: GateInput): readonly string[] =>
-  CONDITION_ANSWER_KEY in condition ? condition.authoredPaths : [schemaPath];
+  CONDITION_ANSWER_KEY in condition
+    ? condition.authoredPaths
+    : CONDITION_WAYS_KEY in condition
+      ? []
+      : [schemaPath];

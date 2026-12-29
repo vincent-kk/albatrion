@@ -9,6 +9,10 @@ const NUMBER = { type: 'number' };
 /** The fields; each takes the path to `a` from itself. */
 const FIELDS = {
   numbers: () => ({ enum: [1, 2] }),
+  object: () => ({ properties: { x: NUMBER } }),
+  list: () => ({ items: NUMBER }),
+  tuple: () => ({ prefixItems: [NUMBER] }),
+  'typed under a condition': (a) => ({ items: NUMBER, allOf: [{ type: 'array', controls: { active: `${a} === 1` } }] }),
 };
 /** What the field holds before the patches. */
 const HELD = { object: { x: 3 }, nested: { x: { q: 0 } }, list: [4], text: 'abc', null: null };

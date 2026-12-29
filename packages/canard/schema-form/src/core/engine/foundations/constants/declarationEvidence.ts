@@ -10,6 +10,9 @@ export const EVIDENCE_KEY_ALTERNATIVES = 'alternatives';
 /** Non-enumerable declaration property storing the open alternative around a piece that a condition chooses. */
 export const EVIDENCE_KEY_WITHIN = 'within';
 
+/** Non-enumerable declaration property storing the innermost open alternative around a declaration, which it can state itself. */
+export const EVIDENCE_KEY_BRANCH = 'branch';
+
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
 

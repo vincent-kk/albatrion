@@ -51,6 +51,20 @@ const recurringPieces = (n: number) => ({
   properties: { ...keyed(pieces(n), () => num, 'c'), top: recurring },
   $defs: { piece: { type: ['object', 'null'], properties: { v: num }, allOf: Array.from({ length: pieces(n) }, (_, i) => ({ ...active(`/c${i} === 1`), properties: { next: recurring, rows: { type: 'array', items: recurring } } })) } },
 });
+/** An object whose open branch has n pieces, each under two conditions of its own, behind which it turns to null, and with a name. */
+const branchWithChoices = (n: number) => ({
+  type: 'object',
+  properties: {
+    ...keyed(2 * n, () => num),
+    p: {
+      type: ['object', 'null'],
+      anyOf: [
+        { type: 'object', properties: { x: num } },
+        { properties: { z: num }, allOf: Array.from({ length: n }, (_, i) => ({ ...active(`/f${2 * i} === 1`), properties: { [`y${i}`]: num }, allOf: [{ ...active(`/f${2 * i + 1} === 1`), type: 'null' }] })) },
+      ],
+    },
+  },
+});
 const formula = (derived: string) => ({ ...num, controls: { derived } });
 /** Formulas d1 to dn over the source d0; the i-th reads the fields before it. */
 const formulas = (n: number, derived: (i: number) => string) => ({ type: 'object', properties: { d0: num, ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`d${i + 1}`, formula(derived(i + 1))])) } });
@@ -318,6 +332,7 @@ export const growthScenarios: Record<string, GrowthScenario> = {
     value: () => ({ c0: 1, top: { v: 1, next: null, rows: [{ v: 1, next: null }] } }),
     input: (root) => (i) => (i % 2 ? root.find('/top/rows').pop() : root.find('/top/rows').push({ v: 2, next: null })),
   },
+  'load-branch-with-choices': { touches: 'n', schema: branchWithChoices, value: () => ({ p: { z: 1 } }) },
   'load-recursive-rows': { touches: 'n', schema: () => ({ ...recursiveRow, $defs: { branch: recursiveRow } }), value: recursiveRows },
   'load-key-readers': { touches: 'n', schema: keyReaders, value: (n) => keyed(n, (i) => i, 'm') },
   'load-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, (i) => i) },

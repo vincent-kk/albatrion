@@ -17,14 +17,14 @@ import {
 
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
-import type {
-  BlueprintGate,
-  PropertyDeclaration,
+import {
+  type BlueprintGate,
+  type PropertyDeclaration,
+  createBlueprintGate,
 } from '../../../../../structures/blueprint';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
-import { createBlueprintGate } from '../gates/createBlueprintGate';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
 import type { ReferenceTarget } from '../references/resolveReference';
@@ -75,12 +75,7 @@ export const collectDeclarations = (
     (typeof schema.$id === 'string' || typeof schema.id === 'string')
   )
     getResourceIndex(context);
-  validateControlGroups(
-    context,
-    input.schema,
-    input.schemaPath,
-    input.isFragment ?? false,
-  );
+  validateControlGroups(context, input.schema, input.schemaPath);
   validateSchemaOptions(context, schema.options, input.schemaPath);
   validatePresentation(context, schema.presentation, input.schemaPath);
   const { schemaPath } = input;

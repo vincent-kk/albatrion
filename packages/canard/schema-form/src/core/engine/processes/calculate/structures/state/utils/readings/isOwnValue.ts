@@ -1,7 +1,7 @@
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { isDeepSame } from '../values/isDeepSame';
-import { hasNullContainerSource } from './hasNullContainerSource';
+import { readWhole } from './readWhole';
 import { isOwnList } from './isOwnValue/isOwnList';
 import { isOwnRecord } from './isOwnValue/isOwnRecord';
 
@@ -30,7 +30,10 @@ export function isOwnValue(
       isDeepSame(value, state.solved[id]) &&
       isDeepSame(value, state.stored[state.slot[id]])
     );
-  if (hasNullContainerSource(state, id)) return value === null;
+  const source = state.stored[state.slot[id]];
+  const whole = readWhole(state, id, source);
+  if (whole !== undefined)
+    return isDeepSame(value, whole) && isDeepSame(value, source);
   return kind === ARRAY
     ? isOwnList(state, id, value, isOwnValue)
     : isOwnRecord(state, id, value, isOwnValue);

@@ -167,3 +167,44 @@ it('gives a field its default in an object that no longer accepts the null writt
   ]);
   expect(outputs[1]).toEqual({ on: 1, o: { b: 3 } });
 });
+
+/** A piece keeps the null of `p` from showing while `mode` is 0, and `y` shows below it already. */
+const narrowed = (levels: number, x: object, more: object = {}) => {
+  let below: AuthoredSchema = object({ x, ...more });
+  for (let level = 0; level < levels; level++) below = object({ y: below });
+  return object({
+    mode: number,
+    p: {
+      ...below,
+      type: ['object', 'null'],
+      allOf: [{ type: 'object', controls: { active: '/mode === 0' } }],
+    },
+  });
+};
+const shown = { controls: { active: '/mode === 1' } };
+const rows = (schema: AuthoredSchema) => {
+  const { mode, p } = (schema as { properties: Record<string, object> })
+    .properties;
+  return object({ mode, l: { type: 'array', items: object({ p }) } });
+};
+
+/** The outputs after the load are answers of the model. */
+it.each([0, 1, 2, 3])(
+  'a null that a piece kept from showing stays when a field %i objects below it appears',
+  (levels) => {
+    const back: Input[] = [{ set: ['/mode', 1] }, { set: ['/mode', 0] }];
+    const schema = narrowed(levels, { ...number, default: 7, ...shown });
+    expect(
+      replayInputs(schema, { mode: 0, p: null }, [...back, back[0]]).outputs,
+    ).toEqual([
+      { mode: 0 },
+      { mode: 1, p: null },
+      { mode: 0 },
+      { mode: 1, p: null },
+    ]);
+    expect(
+      replayInputs(rows(schema), { mode: 0, l: [{ p: null }] }, back)
+        .outputs[1],
+    ).toEqual({ mode: 1, l: [{ p: null }] });
+  },
+);
