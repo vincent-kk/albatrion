@@ -54,7 +54,20 @@
 
 ## `options.propertyOrder`를 열 때
 
-`$ref`의 대상을 먼저 놓는 [결정](../../behavior/DECISIONS.md)보다 `options.propertyOrder`에 적은 순서가 우선합니다. 소비자 문서는 이 설정이 출력의 키만 정렬하고 화면의 필드는 옮기지 않는다고 적습니다. 화면까지 옮길지는 열기 전에 확인합니다.
+`$ref`의 대상을 먼저 놓는 [결정](../../behavior/DECISIONS.md)보다 `options.propertyOrder`에 적은 순서가 우선합니다. 화면에 보이는 필드의 순서를 먼저 만듭니다. Vincent가 화면은 반드시 바꾸고 값의 키는 되도록 함께 바꾸기로 정했습니다. 같은 목록의 "`options.propertyOrder`가 바꾸는 순서"에 예가 있습니다. 배치 순서 하나로 화면과 값의 키를 함께 정할 수 있는지, 비용이 얼마인지 재고 값의 키를 바꿀지 정합니다. 정한 것은 그 결정에 적습니다.
+
+소비자 문서는 지금 결정과 반대로, 이 설정이 출력의 키만 정렬하고 화면의 필드는 옮기지 않는다고 적습니다. 설정을 여는 커밋에서 다음을 함께 고칩니다.
+
+- 사이트의 [schema-reference.mdx](../../../../../../documents/docs/canard/schema-form/schema-reference.mdx)와 [한국어 번역](../../../../../../documents/i18n/ko/docusaurus-plugin-content-docs/current/canard/schema-form/schema-reference.mdx)
+- [`jsonSchema.ts`](../../../src/core/engine/foundations/types/jsonSchema.ts)에 있는 `propertyOrder`의 문서 주석
+- 변경 기록 [schema-form-engine-and-schema-keys.md](../../../../../../.changeset/schema-form-engine-and-schema-keys.md). 0.x의 `propertyKeys`와 달리 화면의 순서를 바꾸지 않는다고 적은 문장이 있습니다. 그전에 배포되어 이 파일이 없으면 변경 기록을 새로 더합니다.
+
+열기 전에 정할 것은 다음과 같습니다.
+
+- **목록에 없는 이름의 자리.** 화면의 어디에 둘지 정하지 않았습니다. 소비자 문서는 출력의 키를 지정한 이름, 나머지 선언한 이름, 선언하지 않은 이름의 순서로 적습니다.
+- **목록이 여럿일 때.** `allOf`의 조각과 `$ref`의 양쪽이 저마다 목록을 적으면 무엇을 따르는지 정하지 않았습니다.
+- **조건이 목록을 가진 조각을 켜고 끌 때.** 이미 보이는 필드의 순서가 바뀌는지, 그때 노드가 자리를 옮기는지 정하지 않았습니다.
+- **배치 순서를 함께 쓰는 것.** 엔진은 이벤트, 보관한 자식과 `inactiveValues`의 순서도 배치 순서로 정합니다(`orderByLayout`). 이 순서들도 `propertyOrder`를 따르는지 정하지 않았습니다.
 
 ## 옛 엔진의 관찰을 기다리는 시험
 
