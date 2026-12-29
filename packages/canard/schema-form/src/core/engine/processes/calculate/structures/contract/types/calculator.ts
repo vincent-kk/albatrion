@@ -66,6 +66,20 @@ export interface SchemaSite {
   readonly absentRows?: AbsentRows;
 }
 
+/** The schema facts of a field as a handler reads them, with the children that the form of its wave has. */
+export interface ShownSite extends SchemaSite {
+  /** Absent on a field that has no fields and no rows. */
+  readonly children?: {
+    /** Whether they are rows, which a tuple shows at their places. */
+    readonly isList: boolean;
+    /**
+     * List them in the order in which a node lists its children, each with its name.
+     * @returns Undefined once the handler returned, because the form went on.
+     */
+    list(): readonly (readonly [name: string, site: ShownSite])[] | undefined;
+  };
+}
+
 /** The schema facts of a row that is not there yet, or of a field in one. */
 export interface AbsentSite extends SchemaSite {
   /** On an object, the fields that every such row has. The same facts give the same object. */
@@ -103,9 +117,9 @@ export interface CallbackSite {
   /** Authored address of the callback. */
   readonly schemaPath: string;
   /** Schema facts of the field. */
-  readonly self: SchemaSite;
+  readonly self: ShownSite;
   /** Schema facts of the parent; undefined at the root. */
-  readonly parent?: SchemaSite;
+  readonly parent?: ShownSite;
   /** Frozen input for the product's handler context. */
   readonly injectionView?: {
     /** Parent's published reading in the layer's solution, null at the root. */
@@ -113,7 +127,7 @@ export interface CallbackSite {
     /** Root's published reading in that same solution. */
     readonly rootValue: unknown;
     /** Root's effective schema facts in that same solution. */
-    readonly root: SchemaSite;
+    readonly root: ShownSite;
     /** Form context in that same solution. */
     readonly context: unknown;
   };

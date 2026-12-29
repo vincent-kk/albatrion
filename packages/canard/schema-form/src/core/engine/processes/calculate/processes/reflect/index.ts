@@ -12,3 +12,6 @@ export { readFieldNodeMisfits } from './utils/readings/readFieldNodeMisfits';
 export { readFieldNodeWatchValues } from './utils/readings/readFieldNodeWatchValues';
 export { readDeclarationIds } from './utils/schema/readDeclarationIds';
 export { readEffectiveSchema } from './utils/schema/readEffectiveSchema';
+export { omitProperties } from './utils/schema/omitProperties';
+export { readTupleKeyword } from './utils/schema/readTupleKeyword';
+export { showChildren } from './utils/schema/showChildren';
