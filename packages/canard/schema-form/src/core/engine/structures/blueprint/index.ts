@@ -12,7 +12,6 @@ export { selectSuppliers } from './utils/declarations/selectSuppliers';
 export type { AlternativeGroup, OpenAlternative } from './types/alternatives';
 export type { SupplierFacts } from './types/supplierFacts';
 export { writesNull } from './utils/declarations/writesNull';
-export { getFeatureNodeIndex } from './utils/features/getFeatureNodeIndex';
 export { collectIfGateReadNames } from './utils/gates/collectIfGateReadNames';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
 export type {

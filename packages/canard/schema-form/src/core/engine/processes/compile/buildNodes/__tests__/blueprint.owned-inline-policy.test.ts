@@ -10,7 +10,6 @@ import { type AuthoredSchema } from '@/schema-form/core/engine/foundations/types
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
 
 import type { BlueprintSchema } from '../../../../structures/blueprint';
-import { getFeatureNodeIndex } from '../../../../structures/blueprint';
 import { collectOwnedInlineRecords } from '../../__tests__/fixtures/collectOwnedInlineRecords';
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
 import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
@@ -317,8 +316,6 @@ describe('owned-inline ownership and protection', () => {
     expect(Object.isFrozen(appliesWhen)).toBe(false);
     const first = blueprint({ type: 'string' });
     const second = blueprint({ type: 'number' });
-    expect(getFeatureNodeIndex(first)).toBe(getFeatureNodeIndex(second));
-    expect(Object.isFrozen(getFeatureNodeIndex(first))).toBe(true);
     expect(first.expressions).not.toBe(second.expressions);
     expect(Object.isFrozen(first.expressions)).toBe(DEVELOPMENT);
   });

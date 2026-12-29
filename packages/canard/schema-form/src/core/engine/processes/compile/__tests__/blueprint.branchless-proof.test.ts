@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { getFeatureNodeIndex } from '../../../structures/blueprint';
 import { blueprint } from '../compile';
 
 // filid:contract branchless-proof branchless-features
@@ -103,7 +102,7 @@ describe('branchless declaration reach and independent capabilities', () => {
     expect(Reflect.get(ignored, 'capabilities').isBranchless).toBe(true);
   });
 
-  it('retains the watch index when no field has a gate', () => {
+  it('keeps the evidence of a watch when no field has a gate', () => {
     const result = blueprint({
       type: 'object',
       properties: {
@@ -116,20 +115,5 @@ describe('branchless declaration reach and independent capabilities', () => {
       isBranchless: true,
       hasWatch: true,
     });
-    const index = getFeatureNodeIndex(result);
-    expect(index.watchNodes.has(result.root.childEntries[0].node.id)).toBe(
-      true,
-    );
-    expect(getFeatureNodeIndex(result)).toBe(index);
-  });
-
-  it('shares immutable empty indexes only for feature-free blueprints', () => {
-    const first = blueprint({ type: 'string' });
-    const second = blueprint({ type: 'number' });
-    const index = getFeatureNodeIndex(first);
-    expect(getFeatureNodeIndex(second)).toBe(index);
-    expect(Reflect.get(index.watchNodes, 'add')).toBeUndefined();
-    expect(Object.isFrozen(index)).toBe(true);
-    expect(first.expressions).not.toBe(second.expressions);
   });
 });
