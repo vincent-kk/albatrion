@@ -45,7 +45,6 @@ export function composeDiscardedOutcome(
       candidates: EMPTY_LIST,
       loadScope: -1,
       target: -1,
-      isWrite,
       commits: false,
       touches: isWrite
         ? [

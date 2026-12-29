@@ -31,7 +31,6 @@ export function listInactiveDifferences(
       entering: 'arrival',
       loadScope: 0,
       target: 0,
-      isWrite: false,
       commits: true,
       touches: [],
       reports: undefined,

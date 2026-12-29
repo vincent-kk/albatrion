@@ -70,7 +70,6 @@ export function runOperation(
   let interactionResets: OperationScope['interactionResets'];
   let verb = NO_VERB;
   let loadScope = -1;
-  let isWrite = false;
   let commits = false;
   if (input.kind === OPERATION_KIND_LOAD) {
     savePreviousOriginals(state);
@@ -96,10 +95,8 @@ export function runOperation(
     resetSubtree(state, target);
     loadScope = target;
   } else if (input.kind === OPERATION_KIND_ARRAY) {
-    isWrite = true;
     verb = runArrayVerb(engineState, state, input, target, touches);
   } else {
-    isWrite = true;
     emission = writeTarget(engineState, state, input, target, touches);
   }
   // Nothing is live before the first operation, so every live field arrives. A first input that installed
@@ -139,7 +136,6 @@ export function runOperation(
         : undefined,
     loadScope,
     target: target < 0 ? 0 : target,
-    isWrite,
     commits,
     interactionResets,
     touches,
