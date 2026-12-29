@@ -30,7 +30,7 @@
 - [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 단계가 `03`인 행이 없습니다.
 - 스키마가 잘못된 폼 말고는 엔진이 거부하는 폼이 없습니다.
 - 02가 남긴 두 예외가 없어지고, 폼 전체의 모양으로 선언을 열거나 거부하는 표시가 없습니다.
-- `antd5`와 `antd6` 플러그인의 `roundFour.rangePanelBrowse.test.tsx`가 모두 통과합니다. 가상 그룹을 거부하여 각각 1개가 실패합니다.
+- `antd5`와 `antd6` 플러그인의 `roundFour.rangePanelBrowse.test.tsx`가 모두 통과합니다. 가상 그룹을 거부하여 각각 1개가 실패합니다. 통과하면 [시험 규칙](../../../../../../TESTPOLICY.md#reading-a-red-ci)에서 이 둘을 지웁니다.
 - 미룬 결함의 목록이 비어 있고, 모델의 동작을 구현한 코드는 엔진 하나입니다.
 - [파동 엔진의 평가 기준](../00-floor/WAVE-ENGINE.md#평가-기준)을 모두 통과합니다. 이 단계를 닫을 때 모든 시험 묶음을 한 번 실행합니다.
 
