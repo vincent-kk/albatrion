@@ -27,6 +27,7 @@ import type {
   BlueprintSchema,
 } from '../../../../../structures/blueprint';
 import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
+import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
@@ -116,8 +117,11 @@ export const readDiscriminatorBranches = (
           { propertyName, reason: 'empty' },
           context.options,
         );
+      // Null goes with any kind: the child takes the kind of the other branches and null.
       const mask =
-        tagTypes === undefined ? undefined : foldAllowedTypes(tagTypes);
+        tagTypes === undefined || isNullOnlyType(tagTypes)
+          ? undefined
+          : foldAllowedTypes(tagTypes);
       if (
         hostTagTypes === undefined &&
         mask !== undefined &&

@@ -12,6 +12,7 @@ import type {
   StrategyCapability,
 } from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
+import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readStrategyCapability } from './readStrategyCapability';
 import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';
@@ -33,7 +34,9 @@ export function installDeclarationRows(
   const capabilities = new Map<string, StrategyCapability>();
   for (const declaration of node.declarations) {
     const { id, ownTypes, isValidationOnly } = declaration;
-    if (isValidationOnly || ownTypes === undefined) continue;
+    // Null alone has no input. Where another declaration gives the slot a kind, the node keeps that one.
+    if (isValidationOnly || ownTypes === undefined || isNullOnlyType(ownTypes))
+      continue;
     const row = readNodeType(ownTypes);
     const hasUnionLayoutChildren =
       row.kind === NODE_TYPE_UNION

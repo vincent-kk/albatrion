@@ -5,6 +5,8 @@ import {
 
 import type { Optional } from '@aileron/declare';
 
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+
 import { FormErrorCode } from '../../../../../../../../errors';
 import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
@@ -13,6 +15,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
+import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
 import { listKindSources } from './listKindSources';
@@ -40,16 +43,19 @@ export const groupVariantTypes = (
   const typelessOwners: number[] = [];
   const owners = context.declarationOwners;
   let ungatedMask: Optional<number>;
-  for (const { declaration, allowed } of listKindSources(
-    context,
-    declarations,
-    readKinds,
-  )) {
+  const sources = listKindSources(context, declarations, readKinds);
+  const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
+    ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
+    : undefined;
+  for (const { declaration, allowed } of sources) {
     if (!allowed?.length) {
       typelessOwners.push(declaration.id);
       continue;
     }
-    const mask = foldAllowedTypes(allowed);
+    // A branch whose tag is null and one with another tag are one field, which takes null as well.
+    const mask = foldAllowedTypes(
+      isNullOnlyType(allowed) ? (lifted?.allowed ?? allowed) : allowed,
+    );
     if (!declaration.gates.length) {
       if (ungatedMask !== undefined && ungatedMask !== mask)
         throwBlueprintError(

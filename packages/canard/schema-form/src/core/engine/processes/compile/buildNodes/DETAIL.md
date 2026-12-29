@@ -40,6 +40,8 @@ $defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜�
 
 노드의 종류와 값을 읽는 타입은 정하는 곳이 다릅니다. 종류는 화면에 어떤 입력기를 둘지 정하므로, 생성할 때 적용될 수 있는 모든 선언에서 한 번 정합니다(`resolveNodeTypes`). 값을 읽는 타입은 지금 적용된 선언이 정하며 조건이 바뀔 때마다 다시 구합니다([prepare](../../calculate/processes/prepare/DETAIL.md)의 `readSelectedFacts`). 하나로 묶으면 둘 중 하나가 틀립니다. 조건이 있는 조각의 숫자 타입으로 값을 언제나 읽으면 조각이 꺼진 동안에도 `"5"`가 5로 바뀌고, 꺼진 조각을 종류에서도 빼면 입력기를 정하지 못해 생성이 실패합니다.
 
+`null`만 받는 선언은 다른 선언이 종류를 주는 자리의 종류를 바꾸지 않습니다(`installDeclarationRows`). `null`에는 입력기가 없어서, 태그가 `null`인 동안 노드도 `null`이 되면 사용자가 다른 값을 고를 수 없습니다.
+
 ### BLUEPRINT-044 — 형 표기와 종류 접기를 구별합니다
 
 필드나 행의 `properties`로 객체를, `items`·`prefixItems`로 배열을 추론할 때는 `null`도 허용합니다. 구조 키는 자식을 구성하는 근거이며 `null`을 거부할 근거가 아닙니다. 이를 빼면 사용자가 적은 `null`을 빈칸으로 읽고 자식의 기본값으로 덮습니다. 적용된 선언에 `type`이 있으면 적힌 타입끼리의 교집합으로 허용 여부를 정합니다.
@@ -70,7 +72,7 @@ $defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜�
 
 controls.discriminator만 태그를 읽으며 OpenAPI discriminator나 일반 분기의 const·enum을 자동 선택에 쓰지 않습니다. 분기 스키마를 고치지 않고 판별 descriptor와 게이트를 만들므로 검증 판정은 유지됩니다. 분기 자신의 active는 별도 게이트와 함께 모두 성립해야 합니다. 예약 판별을 검증기 전용 discriminator 옵션으로 구현하지 않습니다. 그러면 폼의 형상 언어가 특정 플러그인의 지원 범위에 종속되어 같은 생성기 스키마의 수용 여부가 달라지기 때문입니다.
 
-비문자열·빈 키는 INVALID_CONTROL_SHAPE로 먼저 거부합니다. 알려진 비객체 호스트 또는 union 없는 객체 선언의 키는 무시하고 경고합니다. 객체 variant의 태그 전체 누락, 같은 키워드에 적은 분기 사이의 값 중복, 호스트 태그 형이 없는데 분기 태그 종류가 다름, 한 분기의 const·enum에 공통인 값이 없음은 DISCRIMINATOR_MISMATCH의 missing·overlap·kind·empty 오류입니다. 중복은 oneOf와 anyOf에서 같습니다. 태그 하나는 분기 하나를 고르기 때문입니다. 막는 실패: 판별자가 고른 것처럼 보이는 폼에 두 분기의 필드가 함께 나타나거나, 켜질 수 없는 분기가 경고 하나만 남기고 사라지는 것. 일부 무태그 분기는 자기 active만 따르며 여러 종류를 포괄하는 호스트 태그·선언마다 다른 판별 키는 허용합니다. 키 하나가 다른 선언의 union까지 선택해서는 안 됩니다. details는 propertyName과 reason만 담습니다.
+비문자열·빈 키는 INVALID_CONTROL_SHAPE로 먼저 거부합니다. 알려진 비객체 호스트 또는 union 없는 객체 선언의 키는 무시하고 경고합니다. 객체 variant의 태그 전체 누락, 같은 키워드에 적은 분기 사이의 값 중복, 호스트 태그 형이 없는데 분기 태그 종류가 다름, 한 분기의 const·enum에 공통인 값이 없음은 DISCRIMINATOR_MISMATCH의 missing·overlap·kind·empty 오류입니다. 중복은 oneOf와 anyOf에서 같습니다. 태그 하나는 분기 하나를 고르기 때문입니다. 막는 실패: 판별자가 고른 것처럼 보이는 폼에 두 분기의 필드가 함께 나타나거나, 켜질 수 없는 분기가 경고 하나만 남기고 사라지는 것. `null`만 받는 태그는 어느 종류의 태그와도 함께 적을 수 있습니다. 호스트가 타입을 적지 않으면 그 필드는 다른 분기의 종류와 `null`을 받습니다. 일부 무태그 분기는 자기 active만 따르며 여러 종류를 포괄하는 호스트 태그·선언마다 다른 판별 키는 허용합니다. 키 하나가 다른 선언의 union까지 선택해서는 안 됩니다. details는 propertyName과 reason만 담습니다.
 
 ### FRAGMENT-048 — 태그 수집과 도달 불가능 분기
 
