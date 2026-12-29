@@ -28,7 +28,7 @@ export function decideBoundGate(
     )
   ) {
     keepFacts(state, id, undefined);
-    return publishDecision(state, id, undefined);
+    return publishOwn(state, id, undefined);
   }
   const graph = state.template[id];
   const local = state.local[id];
@@ -43,7 +43,16 @@ export function decideBoundGate(
       : graph.evaluate![local](state, id, facts, graph, local),
   );
   keepFacts(state, id, result === THREW ? undefined : facts);
-  publishDecision(state, id, typeof result === 'boolean' ? result : undefined);
+  publishOwn(state, id, typeof result === 'boolean' ? result : undefined);
+}
+/** Publish the decision of a condition and note a change for the report of a cycle. */
+function publishOwn(
+  state: State,
+  id: number,
+  decision: boolean | undefined,
+): void {
+  if (state.solved[id] !== decision) state.work.restless.push(id);
+  publishDecision(state, id, decision);
 }
 /** Store the facts of the decision, or none when it cannot be reused. */
 function keepFacts(
