@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
@@ -8,16 +8,18 @@ import { excludesContainer } from './excludesContainer';
 import { isExtraKey } from './isExtraKey';
 import { isHiddenField } from './isHiddenField';
 import { readMember } from '../values/readMember';
+import { readUndivided } from './readUndivided';
 import { readStep } from './readUnownedValue/readStep';
 
 /**
- * Read what the form shows at an address no live field owns: the value the nearest live object above it holds there, or
- * the array of a row no declaration offers, as it was written. Conditions read an address, not a field, so they see it.
+ * Read what the form shows at an address no live field owns: the value the nearest live object above it holds there, the
+ * part of a value that a field above it shows whole, or the array of a row no declaration offers, as it was written.
+ * Conditions read an address, not a field, so they see it.
  * The way up to that object asks nothing of the levels it passes, and the way down ends where nothing stands, so an
  * address deep below a closed object costs no more than one just below it.
  * @param state - The form; reads liveness and stored records.
  * @param id - An occurrence at the address, not live.
- * @returns The value, or undefined when no live object holds one there, also below a field that shows another type.
+ * @returns The value, or undefined when nothing that shows holds one there.
  */
 export function readUnownedValue(state: FormReading, id: number): unknown {
   const { live, parent, selectionAt } = state;
@@ -27,14 +29,17 @@ export function readUnownedValue(state: FormReading, id: number): unknown {
   while (up >= 0 && !live[up]) {
     // An address of one type has no other one that could show there.
     const plan = selectionAt[up];
-    if (plan && plan.twins.length > 1 && findLiveTwin(state, up) >= 0)
-      return undefined;
+    const twin = plan && plan.twins.length > 1 ? findLiveTwin(state, up) : -1;
+    if (twin >= 0)
+      return readBelow(state, readUndivided(state, twin), [...passed, at]);
     passed.push(at);
     at = up;
     up = parent[up];
   }
-  if (up < 0 || excludesContainer(state, up))
-    return undefined;
+  if (up < 0) return undefined;
+  const whole = readUndivided(state, up);
+  if (whole !== undefined) return readBelow(state, whole, [...passed, at]);
+  if (excludesContainer(state, up)) return undefined;
   // A row without a value of the array waits for its layout step, or its own `active` hides it.
   if (state.kind[up] === ARRAY)
     return readBelow(state, state.ownRows[state.slot[at]], passed);
@@ -54,8 +59,11 @@ function readBelow(
   passed: readonly number[],
 ): unknown {
   let index = passed.length;
-  while (index-- > 0 && value !== undefined)
-    value = readMember(value, readStep(state, state.parent[passed[index]], passed[index]));
+  while (index-- > 0 && value !== undefined) {
+    const step = readStep(state, state.parent[passed[index]], passed[index]);
+    // A field can be named like a position of the list that shows; a row is never a name of an object.
+    value = readMember(value, isArray(value) ? Number(step) : step);
+  }
   return value;
 }
 /** Tell whether a name of a stored record belongs to a field, which a divided record holds no portion of. */
