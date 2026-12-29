@@ -1,0 +1,127 @@
+size	form	what	ratio	lowest	highest	copy to tip
+8	plain	open first	1.117	1.071	1.365	1.004
+8	plain	open again	1.118	0.997	1.170	0.990
+8	plain	write a field	1.027	0.979	1.129	1.019
+8	plain	write the whole object	1.003	0.941	1.053	0.978
+8	defaults	open first	1.126	1.088	1.235	1.046
+8	defaults	open again	1.164	1.031	1.232	0.972
+8	defaults	write a field	1.007	0.954	1.072	1.030
+8	conditions	open first	1.012	0.979	1.129	0.985
+8	conditions	open again	1.061	1.006	1.154	0.980
+8	conditions	write a field	0.976	0.927	1.031	0.990
+8	conditions	flip the condition	1.033	0.981	1.142	1.004
+8	fragments	open first	1.111	1.039	1.279	1.022
+8	fragments	open again	1.123	1.065	1.208	0.975
+8	fragments	write a field	0.929	0.866	0.975	1.000
+8	fragments	flip the condition	1.012	0.969	1.094	0.948
+8	tags	open first	1.166	1.079	1.263	1.028
+8	tags	open again	1.162	1.118	1.250	1.012
+8	tags	write a field	0.945	0.899	0.988	0.998
+8	tags	change the tag	0.997	0.889	1.069	0.938
+8	formulas	open first	1.114	0.992	1.195	0.951
+8	formulas	open again	1.135	1.005	1.216	1.023
+8	formulas	write a source	1.049	0.928	1.199	1.010
+8	formulas	write a field	1.021	0.984	1.095	0.993
+8	handler	open first	1.116	1.068	1.213	0.998
+8	handler	open again	1.092	1.012	1.153	1.016
+8	handler	write the source	1.103	1.069	1.143	1.001
+8	handler	write a field	1.059	0.959	1.150	1.004
+8	references	open first	1.065	1.001	1.139	1.036
+8	references	open again	1.034	0.988	1.144	0.939
+8	references	write a field	1.057	0.961	1.186	1.046
+8	object references	open first	1.113	1.055	1.221	0.978
+8	object references	open again	1.126	1.011	1.307	1.006
+8	object references	write a field	1.049	0.997	1.110	1.010
+8	list	open first	1.224	1.054	1.292	0.939
+8	list	open again	1.223	1.165	1.295	0.993
+8	list	write a field	0.986	0.969	1.072	0.997
+8	list	add and take a row	1.043	0.953	1.130	0.934
+8	list with a condition	open first	1.124	1.051	1.181	0.980
+8	list with a condition	open again	1.115	1.082	1.168	1.017
+8	list with a condition	write a field	0.887	0.821	0.955	1.038
+8	list with a condition	flip the condition	0.922	0.838	0.997	1.102
+8	list with a condition	add and take a row	0.973	0.839	1.265	0.953
+64	plain	open first	1.130	1.111	1.224	0.990
+64	plain	open again	1.144	1.117	1.178	0.987
+64	plain	write a field	1.024	0.990	1.066	1.016
+64	plain	write the whole object	1.005	0.953	1.055	0.978
+64	defaults	open first	1.093	1.026	1.122	0.997
+64	defaults	open again	1.122	1.085	1.152	0.995
+64	defaults	write a field	1.025	0.975	1.056	0.987
+64	conditions	open first	1.013	0.995	1.044	0.995
+64	conditions	open again	1.060	0.985	1.096	0.994
+64	conditions	write a field	1.010	0.964	1.088	0.992
+64	conditions	flip the condition	1.009	0.882	1.151	1.012
+64	fragments	open first	1.089	1.026	1.132	1.001
+64	fragments	open again	1.080	0.947	1.117	0.986
+64	fragments	write a field	0.947	0.866	1.060	1.012
+64	fragments	flip the condition	1.025	0.888	1.108	1.026
+64	tags	open first	1.125	1.058	1.199	1.027
+64	tags	open again	1.058	0.979	1.119	0.993
+64	tags	write a field	0.988	0.941	1.062	0.973
+64	tags	change the tag	1.009	0.982	1.086	0.990
+64	formulas	open first	1.124	0.992	1.249	1.014
+64	formulas	open again	1.110	1.066	1.198	1.012
+64	formulas	write a source	0.990	0.921	1.096	0.974
+64	formulas	write a field	0.988	0.936	1.049	0.990
+64	handler	open first	1.049	0.864	1.169	0.925
+64	handler	open again	1.076	1.002	1.229	0.992
+64	handler	write the source	1.103	1.012	1.256	1.065
+64	handler	write a field	1.056	1.000	1.228	1.025
+64	references	open first	1.107	1.035	1.248	1.011
+64	references	open again	1.050	0.940	1.112	1.000
+64	references	write a field	1.048	0.989	1.116	1.010
+64	object references	open first	1.112	1.025	1.149	0.995
+64	object references	open again	1.080	0.928	1.130	1.003
+64	object references	write a field	1.008	0.915	1.070	1.002
+64	list	open first	1.073	1.030	1.127	0.974
+64	list	open again	1.074	1.033	1.116	0.999
+64	list	write a field	0.956	0.936	0.993	1.018
+64	list	add and take a row	1.003	0.955	1.178	1.049
+64	list with a condition	open first	1.001	0.957	1.024	1.004
+64	list with a condition	open again	1.019	0.964	1.190	0.988
+64	list with a condition	write a field	0.902	0.857	0.954	0.992
+64	list with a condition	flip the condition	0.897	0.871	0.970	0.994
+64	list with a condition	add and take a row	0.983	0.950	1.044	1.013
+256	plain	open first	1.124	1.096	1.177	1.003
+256	plain	open again	1.109	1.075	1.150	0.984
+256	plain	write a field	1.000	0.867	1.137	0.927
+256	plain	write the whole object	0.992	0.876	1.127	0.963
+256	defaults	open first	1.110	1.022	1.165	1.015
+256	defaults	open again	1.109	1.042	1.185	1.002
+256	defaults	write a field	1.017	0.840	1.188	1.085
+256	conditions	open first	1.033	1.002	1.067	1.011
+256	conditions	open again	1.025	0.996	1.050	1.006
+256	conditions	write a field	0.949	0.855	1.220	0.883
+256	conditions	flip the condition	1.017	0.998	1.055	0.995
+256	fragments	open first	1.061	1.036	1.143	0.991
+256	fragments	open again	1.053	0.982	1.141	0.967
+256	fragments	write a field	0.972	0.888	1.110	1.000
+256	fragments	flip the condition	1.075	0.962	1.333	1.068
+256	tags	open first	1.091	1.077	1.113	1.002
+256	tags	open again	1.094	1.036	1.140	1.003
+256	tags	write a field	0.974	0.920	1.056	1.046
+256	tags	change the tag	1.090	1.015	1.195	0.960
+256	formulas	open first	1.121	1.094	1.151	0.989
+256	formulas	open again	1.131	1.073	1.156	1.024
+256	formulas	write a source	1.030	0.886	1.166	0.990
+256	formulas	write a field	0.999	0.869	1.169	1.048
+256	handler	open first	1.018	0.964	1.085	1.013
+256	handler	open again	1.039	0.988	1.070	0.993
+256	handler	write the source	1.042	0.878	1.244	0.870
+256	handler	write a field	0.986	0.889	1.231	1.026
+256	references	open first	1.074	1.044	1.104	0.971
+256	references	open again	1.072	1.039	1.105	0.988
+256	references	write a field	1.024	0.912	1.167	0.966
+256	object references	open first	1.074	1.042	1.108	1.004
+256	object references	open again	1.078	1.028	1.138	0.993
+256	object references	write a field	0.960	0.916	1.011	1.039
+256	list	open first	1.058	0.978	1.118	1.038
+256	list	open again	1.079	0.998	1.123	0.967
+256	list	write a field	0.928	0.853	1.000	0.982
+256	list	add and take a row	1.022	0.898	1.136	0.973
+256	list with a condition	open first	0.945	0.876	1.049	0.982
+256	list with a condition	open again	0.986	0.946	1.029	1.023
+256	list with a condition	write a field	0.891	0.826	0.931	1.043
+256	list with a condition	flip the condition	0.927	0.875	1.036	0.996
+256	list with a condition	add and take a row	0.986	0.957	1.044	0.997
