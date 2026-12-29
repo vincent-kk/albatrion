@@ -1,12 +1,12 @@
 import type {
-  PlacedRanks,
-  PlacedWay,
-} from '../../../../../../../structures/graph/types/graphAdmission';
-import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
-import type { InstanceMap } from '../../../../../../../structures/state/types/occurrenceTable';
-import type { State } from '../../../../../../../structures/state/types/state';
-import { matchesGate } from '../../../../../../../structures/state/utils/selections/matchesGate';
-import { pickWay } from '../../../../../../../structures/state/utils/selections/pickWay';
+  ConditionalWay,
+  PlaceWays,
+} from '../../../graph/types/graphAdmission';
+import type { GateCoordinate } from '../../../graph/types/selection';
+import type { InstanceMap } from '../../types/occurrenceTable';
+import type { State } from '../../types/state';
+import { matchesGate } from './matchesGate';
+import { pickWay } from './pickWay';
 
 /**
  * List the way each root declaration of a template applies at a place: of those whose conditions hold, the one where it stands.
@@ -15,11 +15,11 @@ import { pickWay } from '../../../../../../../structures/state/utils/selections/
  * @param placed - What the compiled place knows.
  * @returns One way for each root declaration; the first one where none applies, whose handlers do not run.
  */
-export function listOpenWays(
+export function listOpenWays<Way extends ConditionalWay>(
   state: State,
   enclosing: InstanceMap,
-  { ways, pairs }: PlacedRanks,
-): readonly PlacedWay[] {
+  { ways, pairs }: PlaceWays<Way>,
+): readonly Way[] {
   const holds = (gate: GateCoordinate) => matchesGate(state, enclosing, gate);
   return ways.map((each) => {
     if (each.length === 1) return each[0];

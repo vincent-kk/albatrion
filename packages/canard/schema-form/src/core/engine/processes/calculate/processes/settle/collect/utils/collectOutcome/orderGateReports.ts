@@ -13,6 +13,7 @@ import type {
 } from '../../../../../structures/state/types/operationReports';
 import type { ReactionPath } from '../../../../../structures/state/types/reactionPath';
 import type { State } from '../../../../../structures/state/types/state';
+import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { readSegments } from '../../../utils/lifetimes/readSegments';
 import { compareReactionPaths } from '../compareReactionPaths';
 import { readAuthoredRank } from './orderGateReports/readAuthoredRank';
@@ -46,7 +47,7 @@ export function orderGateReports(
   if (placed.length < 2)
     return [...warnings, ...placed.map(({ report }) => report)];
   const ranked = placed.map(({ id, report }): RankedReport => {
-    const declaration = findDeclaration(engineState, report);
+    const declaration = findDeclaration(engineState, state, id, report);
     return {
       report,
       rank: readAuthoredRank(engineState, state, id, declaration),
@@ -57,15 +58,20 @@ export function orderGateReports(
   return [...warnings, ...ranked.map(({ report }) => report)];
 }
 
-/** Find the declaration that holds the clause a report is about, or the first one of the field. */
+/**
+ * Find the declaration that holds the clause a report is about, or the first one of the field. Conditions can bring one
+ * declaration to the field several times; the last one that applies counts.
+ */
 function findDeclaration(
   engineState: EngineState,
+  state: State,
+  id: number,
   report: DeclarationReport,
 ): ContributionInput {
   if (report.kind === OPERATION_REPORT_TYPE_CONFLICT)
     return engineState.readings.get(report.ref)!.conflict!;
   const { contributions } = report.host.edge;
-  return (
+  const declaration =
     contributions.find(
       (item) =>
         item.gates.some((gate) => gate.schemaPath === report.schemaPath) ||
@@ -76,7 +82,13 @@ function findDeclaration(
             (flag) =>
               typeof flag === 'object' && flag.schemaPath === report.schemaPath,
           )),
-    ) ?? contributions[0]
+    ) ?? contributions[0];
+  return (
+    readSelection(state, id)
+      ?.selections.filter(
+        ({ schemaPath }) => schemaPath === declaration.schemaPath,
+      )
+      .at(-1) ?? declaration
   );
 }
 

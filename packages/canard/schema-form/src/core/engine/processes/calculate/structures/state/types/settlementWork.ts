@@ -62,6 +62,11 @@ export interface SettlementWork {
   readonly newlyRead: WorkList;
   /** Fields whose activity the next layout step decides. */
   readonly layoutQueue: WorkList;
+  /**
+   * Fields past the depth limit that appeared below a value read whole, such as a null, and leave with the next step
+   * (`exceedsDepth`). The input ends when one of them is found to stay once the fields of a step have their values.
+   */
+  readonly deep: WorkList;
   /** Selections decided in the open layout step, applied after every condition of it. */
   readonly selected: WorkMap<SelectedFacts>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */

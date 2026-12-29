@@ -2,6 +2,7 @@ import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { GraphInput } from '../../../../../../structures/contract/types/graphInput';
 import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
 import { type RankScope, climbRank } from '../../../../../../structures/graph/utils/ranks/climbRank';
+import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
 import type { PlacedUse } from './listTemplateUses';
 
 /** What the ranks of a compiled form are followed with. */
@@ -45,11 +46,9 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
       ),
     })),
   );
-  const byPosition = (graph.placedRanks ??= new Map()).get(local) ?? [];
-  graph.placedRanks.set(local, byPosition);
-  byPosition[position ?? 0] = {
+  storeAtPlace((graph.placedRanks ??= new Map()), local, position, {
     template: template.rootRanks!,
     ways,
     pairs,
-  };
+  });
 }

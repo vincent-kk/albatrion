@@ -77,6 +77,10 @@ function listFailures(schema: Json, value: Json, name?: string): string[] {
   return outcome.reports.flatMap((report) => ('host' in report ? [report.host.path] : []));
 }
 
+/** Every address once, at its last place: where both pieces apply, a flag or a condition can be told for each of them. */
+const keepLast = (paths: string[]): string[] =>
+  paths.filter((path, index) => paths.lastIndexOf(path) === index);
+
 /** A level of a recursion: `s` before what opens the next one, `f` behind it. */
 const level = (s: Json, next: Json): Json => object({ more: { type: 'boolean' }, s, ...next, f: s });
 /** What opens a level: a list, or a property that shows while the level around it says so. */
@@ -174,5 +178,82 @@ describe.each(Object.entries(THROWING))('%s that throws', (_, controls) => {
       const { value, order } = openLevels(s, '', ['next'], levels);
       expect(listFailures(schema, { go: 1, ...value }, name), levels + ' levels').toEqual(order);
     }
+  });
+
+  /** The value a definition below is opened with, and the addresses of its fields in the written order. */
+  const shapes: Record<string, [z: Json, definitions: Json, value: unknown, order: string[]]> = {
+    'an object': [use('D'), { D: object({ s, t: s }) }, { s: 1, t: 1 }, ['/z/s', '/z/t']],
+    'a list': [list(use('D')), { D: object({ s, t: s }) }, [{ s: 1, t: 1 }, { s: 1, t: 1 }], ['/z/0/s', '/z/1/s', '/z/0/t', '/z/1/t']],
+    'a list in an object': [
+      use('O'),
+      { D: object({ s }), O: object({ s, rows: list(use('D')), f: s }) },
+      { s: 1, rows: [{ s: 1 }], f: 1 },
+      ['/z/s', '/z/rows/0/s', '/z/f'],
+    ],
+    'a recursion': [
+      use('N'),
+      { N: level(s, { next: below(use('N'), 'next') }) },
+      { more: true, s: 1, next: { more: true, s: 1, next: { more: false, s: 1, f: 1 }, f: 1 }, f: 1 },
+      ['/z/s', '/z/next/s', '/z/next/next/s', '/z/next/next/f', '/z/next/f', '/z/f'],
+    ],
+    'a recursion through lists': [
+      use('N'),
+      { N: level(s, { rows: list(use('N')) }) },
+      { s: 1, rows: [{ s: 1, rows: [{ s: 1, f: 1 }], f: 1 }], f: 1 },
+      ['/z/s', '/z/rows/0/s', '/z/rows/0/rows/0/s', '/z/rows/0/rows/0/f', '/z/rows/0/f', '/z/f'],
+    ],
+    'a tuple': [
+      { type: 'array', prefixItems: [use('D'), object({ t: s })] },
+      { D: object({ s }) },
+      [{ s: 1 }, { t: 1 }],
+      ['/z/0/s', '/z/1/t'],
+    ],
+    'the rows behind a tuple': [
+      { type: 'array', prefixItems: [object({ t: s })], items: use('D') },
+      { D: object({ s }) },
+      [{ t: 1 }, { s: 1 }, { s: 1 }],
+      ['/z/0/t', '/z/1/s', '/z/2/s'],
+    ],
+    'a list with a setting beside the reference': [
+      list({ ...use('D'), title: 'row' }),
+      { D: object({ s, t: s }) },
+      [{ s: 1, t: 1 }],
+      ['/z/0/s', '/z/0/t'],
+    ],
+    'a list by a chain of references': [
+      list(use('E')),
+      { D: object({ s, t: s }), E: use('D') },
+      [{ s: 1, t: 1 }],
+      ['/z/0/s', '/z/0/t'],
+    ],
+    'a list whose rows state a condition of their own': [
+      list({ allOf: [{ ...use('D'), controls: { active: './on === "yes"' } }], properties: { on: { type: 'string' }, t: s } }),
+      { D: object({ s }) },
+      [{ on: 'yes', s: 1, t: 1 }],
+      ['/z/0/t', '/z/0/s'],
+    ],
+  };
+  const places: Record<string, (order: string[]) => string[]> = {
+    first: (order) => [...order, '/m'],
+    last: (order) => ['/m', ...order],
+    both: (order) => ['/m', ...order],
+  };
+  it.each(
+    Object.entries(shapes).flatMap(([shape, rest]) =>
+      Object.entries(places).map(([k, place]) => [shape, k, place, ...rest] as const),
+    ),
+  )('is reported at the place that applies: %s where two conditions bring it, %s', (__, k, place, z, definitions, value, order) => {
+    const piece = (properties: Json, when?: string) => ({
+      properties,
+      ...(when && { controls: { active: '#/k === "' + when + '" || #/k === "both"' } }),
+    });
+    const schema = object(
+      { go: NUMBER, k: { type: 'string' } },
+      { allOf: [piece({ z }, 'first'), piece({ m: s }), piece({ z }, 'last')] },
+    );
+    const given = { go: 1, k, z: value, m: 1 };
+    const written = listFailures(writeOut(schema, definitions, 4) as Json, given, name);
+    expect(keepLast(written), 'written out').toEqual(place(order));
+    expect(keepLast(listFailures({ ...schema, $defs: definitions }, given, name))).toEqual(place(order));
   });
 });

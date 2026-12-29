@@ -5,6 +5,7 @@ import { STRUCTURE_LIMIT } from '../../constants/structureLimit';
 import { failSettlement } from '../errors/failSettlement';
 import { journalWrite } from '../journal/journalWrite';
 import { reliveSelectedFlags } from '../selections/reliveSelectedFlags';
+import { exceedsDepth } from './exceedsDepth';
 import { flipFlags } from './flipFlags';
 
 /**
@@ -12,8 +13,9 @@ import { flipFlags } from './flipFlags';
  * (`settleLifetimes`). The presentation rules of the field come and go with it. The only place that changes liveness, so no
  * field appears or ends unnoticed, nor does an address of several types show another one without the position cells that
  * pass it.
- * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped`, queues or rests the rules
- *   and marks those cells for a rebind.
+ * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped`, queues or rests the rules,
+ *   marks those cells for a rebind and notes a field past the depth limit that may show for this step
+ *   (`SettlementWork.deep`).
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.
  * @throws BudgetError when the form shows more fields, or a recursion reaches deeper, than it may.
@@ -28,11 +30,10 @@ export function recordFlip(state: State, id: number, on: boolean): void {
   const flags = fixedFlags?.get(state.local[id]);
   if (flags) flipFlags(state, state.instanceMap[id], flags, on);
   if (flagNames) reliveSelectedFlags(state, id, on);
-  if (
-    state.liveCount > STRUCTURE_LIMIT ||
-    (on && state.depth[id] > state.template[id].depthLimit)
-  )
+  const isDeep = on && state.depth[id] > state.template[id].depthLimit;
+  if (state.liveCount > STRUCTURE_LIMIT || (isDeep && exceedsDepth(state, id)))
     failSettlement(state, 'structureLimit');
+  if (isDeep) state.work.deep.add(id);
   if (state.baseFlipAt[id] >= state.baselineOp) return;
   state.baseFlipAt[id] = state.operation;
   state.flipped.push(id);

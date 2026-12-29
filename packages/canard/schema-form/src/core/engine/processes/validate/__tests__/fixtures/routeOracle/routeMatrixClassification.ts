@@ -178,7 +178,7 @@ export const routeMatrixClassification: Readonly<
     'ajv8-2020': [agrees, agrees, agrees, agrees],
     'ajv8-2020-separate': [agrees, agrees, agrees, agrees],
   },
-  // Kept: both branches reach the definition at the same location, the selected one included, so its copy from the unselected branch is not told apart.
+  // Kept: both branches reach the definition at the same location, the selected one included, so its copy from the unselected branch is not told apart. The form drops one of the two before it routes them (`dropRepeatedIssues`), which the oracle leaves out.
   'one definition in a selected and an unselected branch': {
     ajv6: [falseKeep, agrees, falseKeep, agrees],
     'ajv6-separate': [falseKeep, agrees, falseKeep, agrees],

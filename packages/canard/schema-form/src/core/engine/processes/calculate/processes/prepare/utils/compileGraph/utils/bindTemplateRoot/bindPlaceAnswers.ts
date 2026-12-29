@@ -2,9 +2,11 @@ import type { GateInput } from '../../../../../../structures/contract/types/grap
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
+import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
 import { bindGateWays } from '../compileSelectionField/bindGateWays';
 import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
 import { bindAnswer } from './bindPlaceAnswers/bindAnswer';
+import { listSeveralWays } from './bindPlaceAnswers/listSeveralWays';
 import { bindPlaceOrder } from './bindPlaceOrder';
 
 /**
@@ -46,15 +48,17 @@ export function bindPlaceAnswers(
     const answers = questions.map((question, at) =>
       bindAnswer(unit, id, asked[at], question),
     );
-    if (answers.length) {
-      const answersAt = (graph.answersAt ??= new Map());
-      const byPosition = answersAt.get(id) ?? [];
-      answersAt.set(id, byPosition);
-      byPosition[position ?? 0] = answers;
-    }
+    if (answers.length)
+      storeAtPlace((graph.answersAt ??= new Map()), id, position, answers);
     const roots = sites.flatMap(({ ways }) => ways.map(({ root }) => root));
     const pairs = bindPlaceOrder(unit, roots)?.pairs ?? [];
     place.chosenWays = { conditions, pairs };
+    const several = listSeveralWays(sites, conditions);
+    if (several.length)
+      storeAtPlace((graph.severalWays ??= new Map()), id, position, {
+        ways: several,
+        pairs,
+      });
   });
   return undefined;
 }
