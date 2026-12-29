@@ -1,6 +1,6 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import type { BlueprintGate } from '../../../../../structures/blueprint';
+import type { BlueprintGate } from '../../types/node';
 
 /** Construction fields retain each kind's condition contract at their authored host. */
 type BlueprintGateInput = {

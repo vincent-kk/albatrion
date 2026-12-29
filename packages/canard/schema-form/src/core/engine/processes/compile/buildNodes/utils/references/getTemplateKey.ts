@@ -4,9 +4,9 @@ import type {
   TemplateIdentity,
 } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { describeGate } from '../gates/describeGate';
 import { describeInputOrder } from './getTemplateKey/describeInputOrder';
 import { resolveReference } from './resolveReference';
+import { describeGate } from '../../../../../structures/blueprint';
 
 /** Marks the address of what a reference with nothing beside it leads to. No authored address begins so. */
 const REFERENCE_PREFIX = '$ref ';

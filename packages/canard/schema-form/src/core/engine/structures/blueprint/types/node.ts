@@ -1,4 +1,8 @@
-import type { AlternativeGroup, OpenAlternative } from './alternatives';
+import type {
+  AlternativeGroup,
+  ChosenPiece,
+  OpenAlternative,
+} from './alternatives';
 import type {
   BOUND_RANKS,
   BoundRanks,
@@ -48,7 +52,10 @@ interface BlueprintGateBase {
   };
   /** Present on the `active` of a fragment: it decides whether the fragment applies, not whether a field shows. */
   readonly isFragmentActive?: true;
-  /** It counts as passed while no condition is decided: it only asks that a piece is not chosen. */
+  /**
+   * It counts as passed while no condition is decided: it only asks what a piece allows that is not chosen then. Several in one
+   * list are asked side by side.
+   */
   readonly isAssumed?: true;
 }
 
@@ -63,6 +70,19 @@ type DiscriminatorCondition = {
   /** The types the host states for the tag take no value of this branch, so its tag declares no child and is not lifted. */
   readonly isKindUnreachable?: true;
 };
+
+/** Lists of conditions of which one has to hold. */
+export interface GateWays {
+  /** Equal for two that ask the same (`joinGates`). */
+  readonly id: number;
+  /** One list for each way, told from the host of the condition. A way is open while its whole list holds; none is empty. */
+  readonly lists: readonly (readonly BlueprintGate[])[];
+  /**
+   * What the lists are asked behind, when that is not what stands in front of the condition. The condition says nothing about
+   * those in front of it then, so what follows it waits for them as well.
+   */
+  readonly after?: readonly BlueprintGate[];
+}
 
 /** Declarative gate; analysis stores kind-specific conditions but never evaluates them. */
 export type BlueprintGate = BlueprintGateBase &
@@ -84,6 +104,12 @@ export type BlueprintGate = BlueprintGateBase &
         readonly kind: 'discriminator';
         /** Validated property name and authored branch tag values. */
         readonly condition: DiscriminatorCondition;
+      }
+    | {
+        /** It holds while all conditions of one list do. */
+        readonly kind: 'ways';
+        /** The lists. */
+        readonly condition: GateWays;
       }
   );
 
@@ -107,8 +133,11 @@ export interface PropertyDeclaration {
   readonly alternatives?: readonly AlternativeGroup[];
   /** The open alternative around a piece that a condition chooses. Its type narrows this alternative, not the field. */
   readonly within?: OpenAlternative;
-  /** The innermost open alternative that the declaration states or belongs to. It gives children of the types it allows only. */
-  readonly branch?: OpenAlternative;
+  /**
+   * The innermost open alternative, or piece that a condition chooses in one, that the declaration states or belongs to. It gives
+   * children of the types that all around it allow only.
+   */
+  readonly branch?: OpenAlternative | ChosenPiece;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */

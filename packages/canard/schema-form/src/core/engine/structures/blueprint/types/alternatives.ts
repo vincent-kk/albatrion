@@ -9,13 +9,13 @@ export interface OpenAlternative {
   readonly groups: readonly AlternativeGroup[];
   /** The pieces that a condition chooses inside it (`PropertyDeclaration.within`), which narrow it while they apply. */
   readonly pieces: readonly ChosenPiece[];
-  /** The open alternative that holds it, when one does. */
-  readonly around?: OpenAlternative;
+  /** The open alternative, or the piece in one, that holds it, when one does. */
+  readonly around?: OpenAlternative | ChosenPiece;
 }
 
-/** What a piece that a condition chooses says about the types of the open alternative around it. */
-export interface ChosenPiece extends Pick<OpenAlternative, 'types' | 'groups'> {
-  /** All conditions that must hold for the piece, with those of its owner. */
+/** A piece that a condition chooses inside an open alternative. It has no pieces: each is one of that alternative. */
+export interface ChosenPiece extends OpenAlternative {
+  /** The conditions that choose it, outermost first, without those that the alternative around it stands under itself. */
   readonly gates: readonly BlueprintGate[];
 }
 

@@ -317,3 +317,5 @@ add-row-below-recurring-pieces	readPlaceAnswer	src/core/engine/processes/calcula
 add-row-below-recurring-pieces	collectApplied	src/core/engine/processes/calculate/structures/state/utils/selections/collectApplied.ts	3.06
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/collectOffered.ts	6
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/collectFirstLayout/readWithin.ts	3
+load-branch-with-choices	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	1380
+load-branch-with-choices	readAddressedDeclarations	src/core/engine/processes/compile/utils/children/readAddressedDeclarations.ts	1298
