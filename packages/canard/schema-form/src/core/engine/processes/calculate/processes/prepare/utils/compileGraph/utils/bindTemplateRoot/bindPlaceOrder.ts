@@ -1,38 +1,43 @@
 import type { PlaceOrder } from '../../../../../../structures/graph/types/relation';
 import type { CompileUnit } from '../../../../types/compileUnit';
+import { getStandingCell } from '../standings/getStandingCell';
 import { getAnswerGate } from './getAnswerGate';
-import { NO_ORDER } from './noOrder';
 
 /**
- * Bind how the root declarations that some declarations in a template come from stand to each other. Where one stands is read
- * at the place only when another one of its group is among them and conditions can change the order of the two.
- * @param unit - The template.
- * @param roots - The root declaration each of them comes from.
+ * Bind how the declarations of a unit stand to each other that some others extend. Where one stands is read only when conditions
+ * can change it: for one at the root of a template, where another one of its group is among them or below them.
+ * @param unit - The unit.
+ * @param roots - The declaration each of them extends.
  */
 export function bindPlaceOrder(
   unit: CompileUnit,
   roots: readonly number[],
 ): PlaceOrder {
-  const { rootOrder } = unit;
-  if (!rootOrder) return NO_ORDER;
-  const { groups, compiled, isFixed, questions } = rootOrder;
+  const { order, headCount, standingQuestions } = unit;
   const asked = [...new Set(roots)]
     .filter((root) => root >= 0)
     .sort((left, right) => left - right);
   const name = asked.join();
   const known = (unit.placeOrders ??= new Map());
-  const order = known.get(name);
-  if (order) return order;
+  const held = known.get(name);
+  if (held) return held;
   const read = new Map<number, number>();
-  for (let start = 0, end = 0; start < asked.length; start = end) {
-    while (end < asked.length && groups[asked[end]] === groups[asked[start]])
-      end++;
-    const members = asked.slice(start, end);
-    if (members.length > 1 && members.some((root) => !isFixed[root]))
-      for (const root of members)
-        read.set(root, getAnswerGate(unit, questions.get(root)!));
+  for (const root of asked) {
+    if (root >= headCount) {
+      if (!order.isFixed[root]) read.set(root, getStandingCell(unit, root));
+      continue;
+    }
+    const question = standingQuestions.get(root);
+    // Beside a declaration below the root nothing tells which of the root it extends.
+    const isCompared = asked.some(
+      (other) =>
+        other !== root &&
+        (other >= headCount || order.groups[other] === order.groups[root]),
+    );
+    if (question !== undefined && (isCompared || order.isCounted[root]))
+      read.set(root, getAnswerGate(unit, question));
   }
-  const bound = { groups, compiled, read };
+  const bound = { groups: order.groups, compiled: order.compiled, read };
   known.set(name, bound);
   return bound;
 }

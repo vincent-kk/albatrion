@@ -9,11 +9,17 @@ import type {
 } from '../../../structures/graph/types/compiledGraph';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { WalkedAround } from '../../../structures/graph/types/graphAdmission';
 import type { PlaceOrder } from '../../../structures/graph/types/relation';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
-import type { TemplateOrder, TemplatePlace } from './templatePlace';
+import type { TemplatePlace, UnitOrder } from './templatePlace';
+
+/** The order of a unit while declarations are added to it. */
+type MutableOrder = {
+  readonly [Key in keyof UnitOrder]: UnitOrder[Key][number][];
+};
 
 /** What the compiler has to know of the declarations before it compiles the first. */
 export interface Admission {
@@ -112,17 +118,23 @@ export interface CompileUnit {
   gateWays?: Map<number, GateWays>;
   /** The edges of the root of the template, in the order of the edges every place offers for it. */
   readonly owners?: readonly EdgeInput[];
-  /** Where the declarations at the root of the template stand, by their index in what it asks its place. */
-  readonly rootStandings?: readonly Standing[];
   /**
-   * For each reference at the root that says nothing beside it, by its name there (`readRootAddress`), the index of the
-   * declaration it leads to. It stands where that one does, and only the `$ref` a field shows tells the two apart.
+   * Where the declarations stand that what lies below extends (`RootStanding.root`), in the ranks of the unit: those at the root of
+   * the template, then those that several ways bring, in the order they are compiled (`noteMovable`).
    */
-  readonly referredRoots?: ReadonlyMap<string, number>;
-  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findStanding`). */
+  readonly standings: Standing[];
+  /** How many of them stand at the root. */
+  readonly headCount: number;
+  /** The same ranks by their steps, once a declaration asks what it extends (`findStanding`). */
   rootPrefixes?: RankPrefix;
   /** How those declarations stand to each other. */
-  readonly rootOrder?: TemplateOrder;
+  readonly order: MutableOrder;
+  /** The question where a declaration at the root stands, for each one whose order can change. */
+  readonly standingQuestions: ReadonlyMap<number, number>;
+  /** What tells where each one stands that several ways bring, once its address is bound (`bindWalk`). */
+  readonly walked: Map<number, WalkedAround>;
+  /** The occurrences that hold where one of those stands, by its index. */
+  readonly standingCells: Map<number, number>;
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];
   /** The places in this unit that use a template. */

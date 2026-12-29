@@ -1,0 +1,73 @@
+import type {
+  EdgeInput,
+  GateInput,
+} from '../../../../../../structures/contract/types/graphInput';
+import type {
+  GateCoordinate,
+  SelectionContribution,
+  WalkWay,
+} from '../../../../../../structures/graph/types/selection';
+import type { CompileUnit } from '../../../../types/compileUnit';
+import { readStanding } from '../../../../../../structures/contract/utils/declarations/readStanding';
+import type { Standing } from '../../../../../../../../foundations/utils/ranks/standing';
+import { findStanding } from '../findStanding';
+
+/**
+ * List the ways to the contributions of an address, and behind them the ways to what leads from one to another
+ * (`EdgeInput.leads`).
+ * @param unit - The unit of the address.
+ * @param parent - The field that holds the address; -1 for the root.
+ * @param contributions - The contributions.
+ * @param bind - Binds the conditions of a way. Those of a declaration with one way are asked with the declaration itself.
+ * @returns The ways of each one; a way refers to another one by its position.
+ */
+export function listWays(
+  unit: CompileUnit,
+  parent: number,
+  contributions: readonly Pick<SelectionContribution, 'edge' | 'input'>[],
+  bind: (gates: readonly GateInput[]) => readonly GateCoordinate[],
+): readonly (readonly WalkWay[])[] {
+  const nodes = [
+    ...contributions,
+    ...[...new Set(contributions.map(({ edge }) => edge))].flatMap(listLeads),
+  ];
+  const positions = new Map<EdgeInput, Map<number, number>>();
+  nodes.forEach(({ edge, input: { id, host } }, node) => {
+    const byId = positions.get(edge) ?? new Map<number, number>();
+    positions.set(edge, byId);
+    // What a parent addresses to the field holds nothing there.
+    if (host.climbSteps === 0) byId.set(id, node);
+  });
+  return nodes.map(({ edge, input }, node): readonly WalkWay[] => {
+    const isLead = node >= contributions.length;
+    const external = (standing?: Standing): WalkWay => ({
+      standing: {
+        ...findStanding(
+          unit,
+          { parent, edge },
+          input,
+          standing ?? readStanding(unit.compilation, input),
+        ),
+        position: node,
+      },
+      guards: [],
+    });
+    if (input.ways.length === 0) return [external()];
+    return input.ways.map((way) => {
+      const guards = isLead || input.ways.length > 1 ? bind(way.gates) : [];
+      const from = way.standing
+        ? undefined
+        : positions.get(edge)!.get(way.parentId);
+      return from === undefined
+        ? { ...external(way.standing), guards }
+        : { from, ...(way.place && { place: way.place }), guards };
+    });
+  });
+}
+
+/** List what stands between the contributions of an edge. */
+const listLeads = (edge: EdgeInput) =>
+  (edge.leads ?? []).map((lead) => ({
+    edge,
+    input: { ...edge.contributions[0], referencePriority: undefined, ...lead },
+  }));

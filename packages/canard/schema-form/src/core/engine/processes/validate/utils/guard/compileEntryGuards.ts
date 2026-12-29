@@ -1,3 +1,4 @@
+import { listGates } from '../../../../structures/blueprint';
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 
 import { toStandardSchemaPointer } from '@/schema-form/helpers/jsonPointer';
@@ -23,10 +24,10 @@ export const compileEntryGuards = (
   const gates: BlueprintGate[] = [];
   for (const node of analysis.nodes) {
     for (const declaration of node.declarations)
-      gates.push(...declaration.gates);
+      gates.push(...listGates(declaration.gates));
     for (const child of node.childEntries)
       for (const declaration of child.declarations)
-        gates.push(...declaration.gates);
+        gates.push(...listGates(declaration.gates));
   }
   for (const gate of gates) {
     if (gate.kind !== GATE_KIND_IF) continue;

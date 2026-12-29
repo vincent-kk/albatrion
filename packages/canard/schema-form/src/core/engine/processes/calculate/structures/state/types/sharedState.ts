@@ -1,5 +1,3 @@
-import type { BoundRanks } from '../../../../../foundations/utils/ranks/boundRanks';
-import type { PlacedWay } from '../../graph/types/graphAdmission';
 import type { Snapshot } from './snapshot';
 import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
 
@@ -57,18 +55,6 @@ export interface SharedState {
   operation: number;
   /** Free occurrence ranges by template, reused by later instances. Kind: instance structure. */
   readonly freeRanges: Map<Graph, number[]>;
-  /** What the ranks of an installed template that its place completes are there, by its instance map. Kind: memo. */
-  readonly installedRanks: WeakMap<
-    readonly number[],
-    {
-      /** The way each root declaration applies at the place. */
-      readonly ways: readonly PlacedWay[];
-      /** The ranks of the next such template outwards. */
-      readonly around: BoundRanks | undefined;
-      /** The ranks from the root of the form. */
-      readonly ranks: BoundRanks;
-    }
-  >;
   /** The published copy of each stored array or object that an array holds at a position without a field, by the stored value (never mutated in place), so an unchanged value keeps its published object. */
   readonly publishedCopies: WeakMap<object, unknown>;
   /** The same for the outputs rules and handlers read, also of what an object holds at an undeclared key. Kind: memo. */

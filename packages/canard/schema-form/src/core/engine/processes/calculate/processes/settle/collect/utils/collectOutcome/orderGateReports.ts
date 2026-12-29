@@ -4,6 +4,8 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { compareNumberLists } from '../../../../../../../foundations/utils/compute/compareNumberLists';
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
 import type { Report } from '../../../../../structures/contract/types/operationOutcome';
+import { listGates } from '../../../../../structures/contract/utils/declarations/listGates';
+import { readCandidates } from '../../../../../structures/graph/utils/ranks/readCandidates';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
 import type {
@@ -15,8 +17,8 @@ import type { ReactionPath } from '../../../../../structures/state/types/reactio
 import type { State } from '../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { readSegments } from '../../../utils/lifetimes/readSegments';
+import { createRankReader } from '../../../utils/ranks/createRankReader';
 import { compareReactionPaths } from '../compareReactionPaths';
-import { readAuthoredRank } from './orderGateReports/readAuthoredRank';
 
 /** A report with what decides its turn. */
 interface RankedReport {
@@ -46,11 +48,19 @@ export function orderGateReports(
   const warnings = reports?.warnings ?? EMPTY_LIST;
   if (placed.length < 2)
     return [...warnings, ...placed.map(({ report }) => report)];
+  const readRank = createRankReader(state);
   const ranked = placed.map(({ id, report }): RankedReport => {
     const declaration = findDeclaration(engineState, state, id, report);
+    const edges = readCandidates(engineState.compiled.facts, {
+      graph: state.template[id],
+      local: state.local[id],
+    });
+    const edge = edges.find(({ contributions }) =>
+      contributions.includes(declaration),
+    );
     return {
       report,
-      rank: readAuthoredRank(engineState, state, id, declaration),
+      rank: readRank(id, edge ?? edges[0], declaration),
       path: readSegments(engineState, state, id),
     };
   });
@@ -59,8 +69,8 @@ export function orderGateReports(
 }
 
 /**
- * Find the declaration that holds the clause a report is about, or the first one of the field. Conditions can bring one
- * declaration to the field several times; the last one that applies counts.
+ * Find the declaration that holds the clause a report is about, or the first one of the field. A definition can
+ * have several declarations there, which stand in different ways; the last one that applies counts.
  */
 function findDeclaration(
   engineState: EngineState,
@@ -74,7 +84,7 @@ function findDeclaration(
   const declaration =
     contributions.find(
       (item) =>
-        item.gates.some((gate) => gate.schemaPath === report.schemaPath) ||
+        listGates(item.gates).some((gate) => gate.schemaPath === report.schemaPath) ||
         item.derived?.expression.schemaPath === report.schemaPath ||
         item.inject?.schemaPath === report.schemaPath ||
         (item.flags &&

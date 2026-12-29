@@ -6,6 +6,9 @@ import type { InstanceMap } from './occurrenceTable';
  */
 export interface ReadDecision {
   (id: number): unknown;
-  /** The answers read so far, by instance and answer. One reading asks the conditions behind each answer once. */
-  readonly answers?: Map<InstanceMap, unknown[]>;
+  /**
+   * The answers read so far, by instance and by a number for each: the question of the place, or -1 less the occurrence of the
+   * instance itself. One reading asks the conditions behind each answer once.
+   */
+  readonly answers?: Map<InstanceMap, Map<number, unknown>>;
 }

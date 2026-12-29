@@ -8,7 +8,7 @@ import type { CompileUnit, WayStep } from '../../../../../types/compileUnit';
  * @param sought - The occurrence of the condition the way leads to.
  */
 export function waitsFor(
-  { gateWays }: CompileUnit,
+  { gateWays, graph }: CompileUnit,
   steps: readonly WayStep[],
   sought: number,
 ): boolean {
@@ -18,6 +18,8 @@ export function waitsFor(
     if (occurrence === sought) return true;
     for (const needed of gateWays!.get(occurrence)?.needed ?? [])
       reached.add(needed);
+    for (const needed of graph.joinedGates?.get(occurrence)?.flat() ?? [])
+      reached.add(needed.occurrence);
   }
   return false;
 }

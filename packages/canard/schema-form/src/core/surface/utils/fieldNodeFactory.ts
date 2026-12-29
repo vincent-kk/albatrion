@@ -38,6 +38,7 @@ import {
   collectBlueprintWarnings,
   compileEntryGuards,
   createFormErrorRecord,
+  listGates,
   mergeEffectiveSchema,
   readValidationEntry,
   selectBehavior,
@@ -244,11 +245,11 @@ export function fieldNodeFactory(
     analysis.nodes.some(
       (node) =>
         node.declarations.some((declaration) =>
-          declaration.gates.some((gate) => gate.kind === GATE_KIND_IF),
+          listGates(declaration.gates).some((gate) => gate.kind === GATE_KIND_IF),
         ) ||
         node.childEntries.some((child) =>
           child.declarations.some((declaration) =>
-            declaration.gates.some((gate) => gate.kind === GATE_KIND_IF),
+            listGates(declaration.gates).some((gate) => gate.kind === GATE_KIND_IF),
           ),
         ),
     )

@@ -1,3 +1,4 @@
+import { listGates } from '../gates/listGates';
 import {
   appendSegment,
   isDescendantPath,
@@ -27,7 +28,7 @@ export function readGatedBranch(
     const schemaPath = joinPointerWithPrefixOf(declaration.schemaPath, segments.slice(0, index + 1));
     const branch = appendSegment(schemaPath, name);
     if (
-      declaration.gates.some(({ answer, schemaPath }) =>
+      listGates(declaration.gates).some(({ answer, schemaPath }) =>
         (answer?.authoredPaths ?? [schemaPath]).some((path) =>
           isDescendantPath(path, branch),
         ),

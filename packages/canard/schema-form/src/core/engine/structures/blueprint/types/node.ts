@@ -7,6 +7,7 @@ import type {
   REFERENCE_SETTING_PRIORITY,
   ReferenceSettingPriority,
 } from '../../../foundations/utils/selection/referenceSettingPriority';
+import type { Standing } from '../../../foundations/utils/ranks/standing';
 import type { Optional } from '@aileron/declare';
 
 import type { NodeStrategy } from '../../../foundations/types/strategy';
@@ -62,6 +63,14 @@ type DiscriminatorCondition = {
   readonly isKindUnreachable?: true;
 };
 
+/** The conditions of the ways that bring one declaration to its address. */
+export interface GateWays {
+  /** Equal for two that ask the same (`joinGates`). */
+  readonly id: number;
+  /** One list for each way, told from the host of the condition. A way is open while its whole list holds; none is empty. */
+  readonly lists: readonly (readonly BlueprintGate[])[];
+}
+
 /** Declarative gate; analysis stores kind-specific conditions but never evaluates them. */
 export type BlueprintGate = BlueprintGateBase &
   (
@@ -83,6 +92,12 @@ export type BlueprintGate = BlueprintGateBase &
         /** Validated property name and authored branch tag values. */
         readonly condition: DiscriminatorCondition;
       }
+    | {
+        /** Several ways bring the declaration, and it applies while the conditions of one of them hold. */
+        readonly kind: 'ways';
+        /** The conditions of each way. */
+        readonly condition: GateWays;
+      }
   );
 
 /** One authored contribution to a property's existence or effective schema. */
@@ -103,8 +118,11 @@ export interface PropertyDeclaration {
   readonly ownTypes?: readonly SchemaTypeName[];
   /** The open alternatives that a shape, or a piece that a condition chooses in one, states with its reference and `allOf`. */
   readonly alternatives?: readonly AlternativeGroup[];
-  /** The open alternative around a piece that a condition chooses. Its type narrows this alternative, not the field. */
-  readonly within?: OpenAlternative;
+  /**
+   * The open alternatives around a piece that a condition chooses, one for each way that differs in it; undefined for a way that no
+   * alternative holds. The type of the piece narrows the alternative that such a way lies in, and not the field.
+   */
+  readonly within?: readonly (OpenAlternative | undefined)[];
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
@@ -132,8 +150,12 @@ export interface PropertyDeclaration {
   readonly gates: readonly BlueprintGate[];
   /** Active controls addressed by fields-group index and relative to this owner. */
   readonly childActiveGates?: readonly (BlueprintGate | undefined)[];
-  /** Lexicographic keyword-rank/index path, independent of object key order. */
+  /** Lexicographic keyword-rank/index path of its first way, independent of object key order. */
   readonly order: readonly number[];
+  /** Several ways bring it, or a declaration around it, so where it stands follows from the ones that are open. */
+  readonly isMovable?: true;
+  /** Its ways in the terms of a template, on a copy made for one (`rebind`); those of its fragment without them. */
+  readonly ways?: readonly FragmentWay[];
   /** Precedence for a single-valued setting within a reference chain. */
   readonly [REFERENCE_SETTING_PRIORITY]?: ReferenceSettingPriority;
 }
@@ -144,6 +166,15 @@ export interface FragmentWay {
   readonly holderId: number;
   /** The `$ref` of that fragment leads here, so both have one rank. */
   readonly isTarget?: true;
+  /**
+   * Its place in that fragment: the rank of the keyword and the position under it. The keyword of a property or of a row is 0, and
+   * the fragment then belongs to the field around. Absent for a target.
+   */
+  readonly place?: readonly [keyword: number, index: number];
+  /** The conditions this way has beside those of that fragment; all of them for a property or a row. */
+  readonly gates: readonly BlueprintGate[];
+  /** Where a property or a row stands this way. */
+  readonly standing?: Standing;
 }
 
 /** A finite authored fragment with its declaration and overlay ownership. */

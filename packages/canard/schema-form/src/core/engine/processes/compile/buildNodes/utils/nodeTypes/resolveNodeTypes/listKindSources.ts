@@ -20,7 +20,7 @@ interface KindSource {
  * a condition of its own that has some, at any depth. The pieces of a declaration with kinds only narrow them, and a piece that
  * comes by several ways does so only where every holder has kinds.
  * @param context - The fragments, which tell what holds a piece (`SchemaFragment.ways`).
- * @param declarations - Every contribution to the slot, each holder before its pieces.
+ * @param declarations - Every contribution to the slot.
  * @param readKinds - Kinds one declaration states or implies without its conditional pieces.
  * @returns The sources in the order of the declarations.
  */
@@ -29,22 +29,36 @@ export function listKindSources(
   declarations: readonly PropertyDeclaration[],
   readKinds: KindReader['readKinds'],
 ): readonly KindSource[] {
-  const settled = new Set<number>();
+  const byFragment = new Map(
+    declarations.map((declaration) => [declaration.fragmentId, declaration]),
+  );
+  const settled = new Map<number, boolean>();
+  /** Tell whether every way to a declaration leads through one that has kinds, or it has some itself where it gives them. */
+  const isSettled = (fragmentId: number): boolean => {
+    const known = settled.get(fragmentId);
+    if (known !== undefined) return known;
+    const declaration = byFragment.get(fragmentId);
+    const isCovered =
+      declaration !== undefined &&
+      (isSource(declaration)
+        ? !!readKinds(declaration)?.length
+        : isHeld(declaration));
+    settled.set(fragmentId, isCovered);
+    return isCovered;
+  };
+  const isHeld = ({ fragmentId, role }: PropertyDeclaration): boolean =>
+    role !== DECLARATION_ROLE_DECLARATION &&
+    fragments[fragmentId].ways.every(({ holderId }) => isSettled(holderId));
+  const isSource = ({ fragmentId, role }: PropertyDeclaration): boolean =>
+    role === DECLARATION_ROLE_DECLARATION ||
+    fragments[fragmentId].ways.some(
+      ({ holderId, gates }) => gates.length > 0 && !isSettled(holderId),
+    );
   return declarations.flatMap((declaration) => {
-    const { fragmentId, gates, role } = declaration;
-    if (role !== DECLARATION_ROLE_DECLARATION) {
-      const open = fragments[fragmentId].ways.filter(
-        ({ holderId }) => !settled.has(holderId),
-      );
-      if (open.length === 0) settled.add(fragmentId);
-      const isChosen = open.some(
-        ({ holderId }) => fragments[holderId].gates.length !== gates.length,
-      );
-      if (!isChosen) return [];
-    }
+    if (!isSource(declaration)) return [];
     const allowed = readKinds(declaration);
-    if (allowed?.length) settled.add(fragmentId);
-    else if (role !== DECLARATION_ROLE_DECLARATION) return [];
-    return [{ declaration, allowed }];
+    return allowed?.length || declaration.role === DECLARATION_ROLE_DECLARATION
+      ? [{ declaration, allowed }]
+      : [];
   });
 }

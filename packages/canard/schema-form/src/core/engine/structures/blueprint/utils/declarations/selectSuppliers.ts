@@ -10,14 +10,17 @@ import { isShape } from './isShape';
  * for a tag it does not state is one that supplies nothing.
  * @param declarations - The declarations that apply, in any form.
  * @param readFacts - Reads the facts of one.
+ * @param hasSeveralShapes - Whether several open ways bring one of the shapes, so that it is not the only one.
  * @returns The suppliers, in the same order.
  */
 export function selectSuppliers<Declaration>(
   declarations: readonly Declaration[],
   readFacts: (declaration: Declaration) => SupplierFacts,
+  hasSeveralShapes = false,
 ): readonly Declaration[] {
   const facts = declarations.map(readFacts);
   const isSole =
+    !hasSeveralShapes &&
     facts.filter(isShape).length === 1 &&
     !facts.some(({ isUnstatedTag }) => isUnstatedTag);
   return declarations.filter((_, index) => {

@@ -1,6 +1,5 @@
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
-import { holdsEnough } from '../../../../../../../structures/state/utils/selections/holdsEnough';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { addAnswer } from './bindAnswer/addAnswer';
@@ -16,31 +15,18 @@ import { nameLists } from './nameLists';
  * @param unit - The unit that answers.
  * @param field - The list or the recursive property that uses the template.
  * @param conditionLists - The conditions behind the answer (`PlaceAnswer.conditionLists`).
- * @param question - What is asked beside the lists: where a declaration stands, or whether two lists hold.
+ * @param question - What is asked beside the lists: where a declaration stands.
  */
 export function bindAnswer(
   unit: CompileUnit,
   field: number,
   conditionLists: readonly (readonly GateCoordinate[])[],
-  {
-    standing: asked,
-    needsTwo,
-  }: Pick<PlaceQuestion, 'standing' | 'needsTwo'> = {},
+  { standing }: Pick<PlaceQuestion, 'standing'> = {},
 ): PlaceAnswer {
-  if (asked) return bindStanding(unit, field, conditionLists, asked);
+  if (standing) return bindStanding(unit, field, standing);
   const { graph } = unit;
   const known = (unit.answersByConditions ??= new Map());
   const needed = conditionLists.map((list) => dropImplied(graph, list));
-  if (needsTwo) {
-    const name = 'two of ' + nameLists(needed);
-    const occurrence =
-      known.get(name) ??
-      addAnswer(unit, field, readNeeds(needed.flat()), (holds) =>
-        holdsEnough({ conditionLists: needed, needsTwo }, holds),
-      );
-    known.set(name, occurrence);
-    return { occurrence, conditionLists, needsTwo };
-  }
   const lists = joinLists(graph, needed, known);
   const [[only]] = lists;
   if (lists.length === 1 && lists[0].length === 1 && !only.negated)
@@ -52,5 +38,7 @@ export function bindAnswer(
       lists.some((list) => list.every(holds)),
     );
   known.set(name, occurrence);
+  // A reading of its own asks behind an answer that another one names.
+  (graph.joinedGates ??= new Map()).set(occurrence, conditionLists);
   return { occurrence, conditionLists };
 }

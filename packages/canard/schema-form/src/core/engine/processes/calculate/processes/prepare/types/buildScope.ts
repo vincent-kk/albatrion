@@ -3,12 +3,14 @@ import type {
   BlueprintChildEntry,
   BlueprintExpression,
   BlueprintNode,
+  GateWays,
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
 import type { GroupMembership } from '../../../../compile';
 import type {
   EdgeInput,
   ExpressionInput,
+  GateInput,
   LayoutInput,
   ReadInput,
 } from '../../../structures/contract/types/graphInput';
@@ -29,6 +31,8 @@ export interface BuildScope {
    * item template at one position, the parent's own declaration list).
    */
   readonly layouts: WeakMap<readonly PropertyDeclaration[], LayoutInput>;
+  /** The bound conditions of the ways of a declaration, by the ways and by what is asked before them (`buildGates`). */
+  readonly wayLists: WeakMap<GateWays, Map<GateInput | undefined, readonly (readonly GateInput[])[]>>;
 }
 
 /** What binds one child under its parent: its template, its own declarations and how it joins the parent. */

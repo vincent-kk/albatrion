@@ -1,15 +1,9 @@
-import type { Standing } from '../../../../../../../foundations/utils/ranks/standing';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type { TemplateRequest } from '../../../types/templatePlace';
 import { bindTemplateRoot } from './bindTemplateRoot';
-import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { createGraph } from './createGraph';
-import { indexReferredRoots } from './openTemplate/indexReferredRoots';
-import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
-
-/** Begins no rank. Its target has the rank of a bare reference, and everything below comes from the target. */
-const NO_STANDING: Standing = { rank: [-1], depths: [] };
+import { createStandings } from './standings/createStandings';
 
 /** The unit of a template, with the edges its root has to be compiled from when no other place did so before. */
 interface OpenedTemplate {
@@ -46,8 +40,6 @@ export function openTemplate(
     (known.users ??= []).push(unit);
     return { template: known };
   }
-  // What the place brings by several ways is one declaration here, and that is what the fields below hold. Each way costs what
-  // it has to be compared with.
   compilation.countRepeat(
     owners.flatMap(({ contributions }) =>
       contributions.map(({ schemaPath }) => schemaPath),
@@ -62,12 +54,10 @@ export function openTemplate(
     parentOccurrence: region ? unit.graph.parent[id] : id,
     ...region,
     owners,
-    rootStandings: sites.map((site) => {
-      const { isBare, contributions } = readRankedWay(site);
-      return isBare ? NO_STANDING : readStanding(compilation, contributions[0]);
-    }),
-    referredRoots: indexReferredRoots(sites),
-    rootOrder,
+    ...createStandings(
+      sites.map(({ own }) => own),
+      rootOrder,
+    ),
     drafts: [],
     holders: [],
     sites: new Map(),

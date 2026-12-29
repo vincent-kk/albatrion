@@ -1,20 +1,20 @@
+import { isAlternative } from '../../../../../../../structures/contract/utils/declarations/isAlternative';
+import { nameContribution } from '../../../../../../../structures/contract/utils/declarations/nameContribution';
+import { readStanding } from '../../../../../../../structures/contract/utils/declarations/readStanding';
+import { placeStanding } from '../../../../../../../structures/state/utils/selections/placeStanding';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type {
   RootSite,
-  RootWay,
   TemplateRequest,
 } from '../../../../../types/templatePlace';
-import { isDivided } from './isDivided';
+import { findStanding } from '../../findStanding';
 import { groupSites } from './listRootSites/groupSites';
-import { relateSites } from './listRootSites/relateSites';
-import { listRootWays } from './listRootWays';
-import { listStands } from './listStands';
-import type { Relation } from './relateWays';
-import { repeatSite } from './repeatSite';
+import { relateFixed } from './listRootSites/relateFixed';
+import type { Relation } from './relateSites';
 
-/** The root declarations of a template, and how they can stand to each other. */
+/** The declarations a place brings to the root of a template, and how they can stand to each other. */
 export interface RootSites {
-  /** By group; in a group the fixed ones first. Those that only refer to another one stand behind all, in no group. */
+  /** By group; in a group the fixed ones first. */
   readonly sites: readonly RootSite[];
   readonly groups: readonly SiteRange[];
   /** The relations between fixed ones of one group that do not simply stand in this order, by left and right index. */
@@ -31,63 +31,72 @@ interface SiteRange {
   /** Where those begin whose order conditions can change. */
   readonly changing: number;
   readonly end: number;
-  /** The root declarations of the enclosing template that they extend. */
-  readonly roots: readonly number[];
 }
 
 /**
- * Group the ways to the root of a template by the declaration they lead to, and order the declarations.
+ * List the declarations a place brings to the root of a template, and order them.
  * @param unit - The unit that uses the template.
  * @param request - What it uses the template for.
+ * @param isRegion - Whether the template begins below a recursive property. The property stays with its place, and the template
+ *   finds every declaration of it there, also those that others lead to.
  */
 export function listRootSites(
   unit: CompileUnit,
-  request: TemplateRequest,
+  { id, position, candidates }: TemplateRequest,
+  isRegion: boolean,
 ): RootSites {
-  const waysByAddress = new Map<string, RootWay[]>();
-  for (const [address, way] of listRootWays(unit, request)) {
-    const ways = waysByAddress.get(address);
-    if (ways) ways.push(way);
-    else waysByAddress.set(address, [way]);
-  }
-  const { rootOrder: above } = unit;
-  const { alternativeBearers } = unit.compilation.admission;
-  // Only alternatives ask how many declarations an address has.
-  const isCounted = request.candidates.some(({ contributions }) =>
-    contributions.some(({ schemaPath }) => alternativeBearers.has(schemaPath)),
+  const { order, headCount } = unit;
+  const compiled = { ...order, read: new Map<number, number>() };
+  const parent = position === undefined ? unit.graph.parent[id] : id;
+  let count = 0;
+  const all = candidates.flatMap((edge, candidate) =>
+    edge.contributions.flatMap((contribution) => {
+      const { ways } = contribution;
+      const own =
+        isRegion || ways.length === 0
+          ? [undefined]
+          : ways.flatMap(({ standing }) => (standing ? [standing] : []));
+      return own.map((way, at): RootSite => {
+        const standing = {
+          ...findStanding(unit, { parent, edge, position }, contribution, way),
+          position: count++,
+        };
+        const { root } = standing;
+        return {
+          address: JSON.stringify([candidate, nameContribution(contribution), at]),
+          own: way ?? readStanding(unit.compilation, contribution),
+          standing,
+          placed: {
+            first: placeStanding(standing, compiled, isUnread, 'first'),
+            last: placeStanding(standing, compiled, isUnread, 'last'),
+            isSeveral: order.compiled[root]?.isSeveral === true,
+          },
+          isCounted:
+            isAlternative(contribution) &&
+            root >= 0 &&
+            (root >= headCount || order.isCounted[root]),
+        };
+      });
+    }),
   );
-  const all = [...waysByAddress]
-    .map(([address, ways]) => ({ address, ways }))
-    .flatMap((site, _, sites) =>
-      site.ways.length > 1 && (isCounted || isDivided(site, sites, above))
-        ? repeatSite(site)
-        : [site],
-    )
-    .map((site): RootSite => ({ ...site, stands: listStands(site, above) }));
-  const isBare = ({ ways }: RootSite) => ways[0].isBare === true;
   const sites: RootSite[] = [];
   const groups: SiteRange[] = [];
   const fixedRelations: [number, number, Relation][] = [];
-  for (const group of groupSites(
-    all.filter((site) => !isBare(site)),
-    above,
-  )) {
+  for (const { fixed, changing: moved } of groupSites(all, unit)) {
     const start = sites.length;
-    sites.push(...group.fixed);
+    sites.push(...fixed);
     const changing = sites.length;
-    sites.push(...group.changing);
-    groups.push({ start, changing, end: sites.length, roots: group.roots });
-    for (const { left, right, relation } of relateSites(group.fixed))
+    sites.push(...moved);
+    groups.push({ start, changing, end: sites.length });
+    for (const { left, right, relation } of relateFixed(fixed))
       fixedRelations.push([
         sites.indexOf(left, start),
         sites.indexOf(right, start),
         relation,
       ]);
   }
-  sites.push(
-    ...all
-      .filter(isBare)
-      .sort((left, right) => (left.address < right.address ? -1 : 1)),
-  );
   return { sites, groups, fixedRelations };
 }
+
+/** Reads nothing: the order where the unit was compiled. */
+const isUnread = (): undefined => undefined;

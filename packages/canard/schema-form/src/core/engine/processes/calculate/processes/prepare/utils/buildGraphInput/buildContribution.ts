@@ -18,6 +18,7 @@ import type {
 } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
+import { buildWays } from './buildWays';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
@@ -55,19 +56,24 @@ export function buildContribution(
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
     ? {}
     : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
-  const { fragments } = scope.blueprint;
-  // One way each: the blueprint writes a fragment out again for every other one.
-  const [way] = fragments[declaration.fragmentId].ways;
+  const authoredWays = binding.isOwn
+    ? (declaration.ways ??
+      scope.blueprint.fragments[declaration.fragmentId].ways)
+    : [];
   const gatedBranch = readGatedBranch(declaration);
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
     typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;
   return Object.freeze({
-    authored: Object.freeze({ declaration, node: binding.node }),
+    authored: Object.freeze({
+      declaration,
+      node: binding.node,
+      ways: authoredWays,
+    }),
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
-    ...(way && { parentId: way.holderId }),
-    ...(way?.isTarget && { isTarget: true as const }),
+    ways: buildWays(scope, authoredWays),
+    ...(declaration.isMovable && { isMovable: true as const }),
     ...(referencePriority && { referencePriority }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && statesOwnActive(declaration) && { hasActiveReference: true as const }),

@@ -24,9 +24,9 @@ export const applyTypeContribution = (
   options: EffectiveSchemaOptions,
   hasStaticTypeAnchor: boolean,
 ): void => {
-  const { schema, schemaPath, ownTypes, within } = declaration;
+  const { schema, schemaPath, ownTypes, within = [undefined] } = declaration;
   // Inside an open alternative a type narrows that one, which the calculation resolves.
-  if (typeof schema === 'boolean' || within) return;
+  if (typeof schema === 'boolean' || !within.includes(undefined)) return;
   if (
     !hasStaticTypeAnchor &&
     state.allowedTypes !== undefined &&

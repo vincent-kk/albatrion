@@ -19,7 +19,7 @@ import { readFallbackRow } from './readRow/readFallbackRow';
 export function readRow(site: SchemaSite): BlueprintNode {
   const anchor = site.edge.authored;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
-  const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections));
+  const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections), site.hasSeveralShapes);
   const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
   if (!source) return readFallbackRow(anchor.node, site.kinds);
   const row = source.node.declarationRows?.get(source.declaration.id) ?? source.node;
@@ -30,9 +30,9 @@ export function readRow(site: SchemaSite): BlueprintNode {
 }
 
 /** Find the declaration that decides the node: the first one with a type that gives settings, else that of another shape. */
-function findTyped(own: readonly PropertyDeclaration[]): PropertyDeclaration | undefined {
+function findTyped(own: readonly PropertyDeclaration[], hasSeveralShapes?: boolean): PropertyDeclaration | undefined {
   return (
-    selectFacetDeclarations(own).find(decidesKind) ??
+    selectFacetDeclarations(own, hasSeveralShapes).find(decidesKind) ??
     own.find((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration) && decidesKind(declaration))
   );
 }

@@ -1,0 +1,69 @@
+import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
+import { readStanding } from '../../../../../../structures/contract/utils/declarations/readStanding';
+import { readSurroundings } from '../../../../../../structures/state/utils/selections/readSurroundings';
+import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
+import type { CompileUnit } from '../../../../types/compileUnit';
+import { climbToRoot } from '../findStanding';
+import { listWays } from './listWays';
+
+/**
+ * Note which declarations of an address several ways bring, so that what lies below them finds where they stand. It is called
+ * once for each address, before its children are compiled.
+ * @param unit - The unit; gains the declarations.
+ * @param parent - The field that holds the address; -1 for the root.
+ * @param edges - The edges of the address.
+ */
+export function noteMovable(
+  unit: CompileUnit,
+  parent: number,
+  edges: readonly EdgeInput[],
+): void {
+  const contributions = edges.flatMap((edge) =>
+    edge.contributions.map((input) => ({ edge, input })),
+  );
+  const movable = contributions.filter(({ input }) => input.ways.length > 1);
+  if (movable.length === 0) return;
+  const { order, standings } = unit;
+  const ways = listWays(unit, parent, contributions, () => []);
+  const nodes = contributions.map((_, node) => node);
+  const walked = walkSlot(
+    { ways, count: nodes.length, order: { ...order, read: new Map() } },
+    nodes,
+    () => true,
+    readSurroundings({ ...order, read: new Map() }, () => undefined),
+  );
+  /** Tell whether every way to a declaration is always open and begins where nothing changes places. */
+  const isFixed = (node: number): boolean => {
+    const { input } = contributions[node];
+    return ways[node].every(
+      ({ from, standing }, way) =>
+        (input.ways.length > 1 ? input.ways[way] : input)?.gates.length === 0 &&
+        (from === undefined
+          ? standing!.root < 0 || order.isFixed[standing!.root]
+          : from < nodes.length && isFixed(from)),
+    );
+  };
+  const known = new Set<string>();
+  const added = movable.flatMap(({ edge, input }) => {
+    const at = climbToRoot(
+      unit,
+      { parent, edge },
+      input,
+      readStanding(unit.compilation, input),
+    );
+    // The edges of several types carry one declaration each.
+    const name = JSON.stringify(at);
+    if (known.has(name)) return [];
+    known.add(name);
+    const node = contributions.findIndex((each) => each.input === input);
+    return [{ at, compiled: walked.standings.get(node)!, isFixed: isFixed(node) }];
+  });
+  for (const { at, compiled, isFixed: fixed } of added) {
+    standings.push(at);
+    order.groups.push(-1);
+    order.compiled.push(compiled);
+    order.isFixed.push(fixed);
+    order.isCounted.push(false);
+  }
+  unit.rootPrefixes = undefined;
+}

@@ -1,3 +1,4 @@
+import { createBlueprintGate } from '../../../../../structures/blueprint';
 import { map } from '@winglet/common-utils/array';
 
 import type { Dictionary } from '@aileron/declare';
@@ -11,7 +12,6 @@ import type {
   PropertyDeclaration,
 } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { createBlueprintGate } from './createBlueprintGate';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 
 /**

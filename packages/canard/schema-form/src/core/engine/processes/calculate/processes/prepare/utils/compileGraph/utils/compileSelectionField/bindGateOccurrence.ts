@@ -13,6 +13,7 @@ import type { CompileUnit, DecidedGate, WayStep } from '../../../../types/compil
 import { addOccurrence } from '../addOccurrence';
 import { getAnswerGate } from '../bindTemplateRoot/getAnswerGate';
 import { bindConditionReads } from './bindConditionReads';
+import { bindJoinedGate, isJoinedGate } from './bindJoinedGate';
 import { evaluateCondition } from './evaluateCondition';
 import { getGateRegistry } from './getGateRegistry';
 import { makeGateCoordinate } from './makeGateCoordinate';
@@ -43,6 +44,9 @@ export function bindGateOccurrence(
     throw new Error(
       `internal: no host in the template for ${definition.schemaPath}`,
     );
+  // One that is always open takes no part in what waits for it (`joinGates`).
+  if (isJoinedGate(definition))
+    return { occurrence: bindJoinedGate(unit, host, definition, context)! };
   const registry = getGateRegistry(unit, host);
   const name = nameGate(definition);
   const at = registry.get(name) ?? addGate(unit, host, definition, context);

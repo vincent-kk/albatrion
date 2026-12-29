@@ -68,13 +68,14 @@ export const populateNodeChildren = (
       continue;
     const base: Pick<
       SchemaInput,
-      'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+      'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
     > = {
       context: declaration.context,
       gates: declaration.gates,
       fragment: context.fragments[declaration.fragmentId],
       role: DECLARATION_ROLE_DECLARATION,
       ...(places && { layoutPlace: places.get(declaration.id) }),
+      ...(declaration.isMovable && { isMovable: true }),
     };
 
     if (

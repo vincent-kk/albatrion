@@ -1,28 +1,24 @@
+import { describeGate } from '../../../../../../../structures/blueprint';
 import type {
   BoundDeclaration,
   ContributionInput,
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
-import { readStandingBelow } from '../../../../../../../foundations/utils/ranks/readStandingBelow';
+import { nameContribution } from '../../../../../structures/contract/utils/declarations/nameContribution';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type {
   PlaceQuestion,
   RootSite,
-  RootWay,
   TemplateOrder,
   TemplateRequest,
 } from '../../../types/templatePlace';
-import { createAnswerGate } from './bindTemplateRoot/utils/createAnswerGate';
-import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions';
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
+import { createRootBinder } from './bindTemplateRoot/utils/createRootBinder';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
-import { isOutside } from './bindTemplateRoot/utils/isOutside';
 import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { orderRoots } from './bindTemplateRoot/utils/orderRoots';
-import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { readBindingDeclaration } from './readBindingDeclaration';
-import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
 interface BoundTemplate {
@@ -49,81 +45,38 @@ export function bindTemplateRoot(
   isRegion: boolean,
 ): BoundTemplate {
   const { candidates, name } = request;
-  const { compilation } = unit;
-  const rootSites = listRootSites(unit, request);
+  const rootSites = listRootSites(unit, request, isRegion);
   const { sites, groups, fixedRelations } = rootSites;
   const asked = createQuestions(listImpliedConditions(unit, request));
-  const { questions, ask } = asked;
-  const askOwn = isRegion ? createOwnQuestions(sites, asked) : undefined;
-  const boundByCandidate = candidates.map(
-    () => new Map<ContributionInput, BoundDeclaration>(),
+  const { questions } = asked;
+  const { gateWays } = candidates[0].authored.blueprint;
+  const bind = createRootBinder(asked, gateWays, isRegion);
+  const bindings = candidates.map(
+    ({ contributions }) =>
+      new Map(
+        contributions
+          .map((contribution) => [nameContribution(contribution), contribution] as const)
+          // The order of the declarations at one place tells nothing about the others.
+          .sort(([left], [right]) => (left < right ? -1 : 1))
+          .map(([, contribution]) => [contribution, bind(contribution)] as const),
+      ),
   );
-  const shape = sites.map((site, index) => {
-    const around = ask(
-      site.ways.map(({ conditions }) => conditions),
-      site.standsFirst,
-    );
-    const { candidate, contributions } = readRankedWay(site);
-    const head = readStanding(compilation, contributions[0]);
-    const first = readFirstWay(site).contributions;
-    return contributions.map((contribution, at) => {
-      const own = askOwn?.(contribution);
-      const { rank, depths } = readStandingBelow(
-        head,
-        readStanding(compilation, contribution),
-      );
-      boundByCandidate[candidate].set(contribution, {
-        ...(around >= 0 && {
-          around: createAnswerGate(around, questions[around]),
-        }),
-        ...(own && { own }),
-        layoutPlace: first[at] ?? contribution,
-      });
-      return [
-        candidate,
-        contribution.schemaPath,
-        contribution.role,
-        contribution.admissionOnly,
-        contribution.isUnstatedTag === true,
-        contribution.declarationContext,
-        [index, ...rank],
-        depths,
-        around,
-        contribution.gates
-          .filter((gate) => !isOutside(gate))
-          .map(
-            (gate) =>
-              own?.get(gate)?.index ?? [gate.schemaPath, gate.negated === true],
-          ),
-      ];
-    });
-  });
   const rootOrder = orderRoots(rootSites, asked);
-  const layout = sites
-    .map((_, index) => index)
-    .sort((left, right) => {
-      const one = readFirstWay(sites[left]);
-      const other = readFirstWay(sites[right]);
-      return (
-        one.candidate - other.candidate || one.layoutPlace - other.layoutPlace
-      );
-    });
   return {
-    owners: candidates.map((edge, index) =>
-      edge.rebind(boundByCandidate[index]),
-    ),
+    owners: candidates.map((edge, index) => edge.rebind(bindings[index])),
     questions,
     rootOrder,
     sites,
     key: JSON.stringify([
       name,
-      candidates.map((edge) => [
+      candidates.map((edge, index) => [
         edge.kind,
         readBindingDeclaration(edge),
         edge.firstIndex,
+        describeBindings(bindings[index]),
+        listLayout(edge),
       ]),
-      shape,
-      layout,
+      sites.map(({ address }) => address),
       questions.map(
         (question) =>
           !question.standing && [
@@ -131,14 +84,39 @@ export function bindTemplateRoot(
             question.isImplied === true,
           ],
       ),
-      groups.map(({ start, changing, end }) => [start, changing, end]),
+      groups,
+      rootOrder.isCounted,
       fixedRelations,
     ]),
   };
 }
 
-/** Read the way at whose place a declaration lays out its fields. All of them come from one candidate. */
-const readFirstWay = ({ ways }: RootSite): RootWay =>
-  ways.reduce((first, way) =>
-    way.layoutPlace < first.layoutPlace ? way : first,
+/** Describe the declarations of an edge, their conditions and what leads from one to another. */
+function describeBindings(
+  bindings: ReadonlyMap<ContributionInput, BoundDeclaration>,
+): readonly unknown[] {
+  const names = new Map(
+    [...bindings.keys()].map((contribution) => [
+      contribution.id,
+      nameContribution(contribution),
+    ]),
   );
+  return [...bindings].map(([contribution, { gates, ways }]) => [
+    names.get(contribution.id),
+    contribution.isMovable === true,
+    gates.map(describeGate),
+    ways.map((way) => [
+      way.standing ? undefined : names.get(way.holderId),
+      way.isTarget === true,
+      way.standing ? undefined : way.place,
+      way.gates.map(describeGate),
+    ]),
+  ]);
+}
+
+/** List the declarations of an edge in the order in which they lay out the fields. */
+const listLayout = (edge: EdgeInput): readonly string[] =>
+  edge.contributions
+    .slice()
+    .sort((left, right) => edge.readLayoutPlace(left) - edge.readLayoutPlace(right))
+    .map(nameContribution);

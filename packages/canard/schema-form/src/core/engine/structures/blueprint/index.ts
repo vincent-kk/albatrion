@@ -13,6 +13,10 @@ export type { AlternativeGroup, OpenAlternative } from './types/alternatives';
 export type { SupplierFacts } from './types/supplierFacts';
 export { writesNull } from './utils/declarations/writesNull';
 export { collectIfGateReadNames } from './utils/gates/collectIfGateReadNames';
+export { createBlueprintGate } from './utils/gates/createBlueprintGate';
+export { describeGate } from './utils/gates/describeGate';
+export { joinGates } from './utils/gates/joinGates';
+export { listGates } from './utils/gates/listGates';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
 export type {
   Blueprint,
@@ -28,6 +32,7 @@ export type {
   BlueprintGateEdge,
   BlueprintNode,
   FragmentWay,
+  GateWays,
   PropertyDeclaration,
   SchemaFragment,
   StrategyCapability,

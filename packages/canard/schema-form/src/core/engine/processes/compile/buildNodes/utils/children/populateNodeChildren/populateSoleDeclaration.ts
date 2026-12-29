@@ -72,6 +72,7 @@ export const populateSoleDeclaration = (
           ...(declaration.scope === DECLARATION_SCOPE_FRAGMENT && {
             isDeclaredInFragment: true,
           }),
+          ...(declaration.isMovable && { isMovable: true }),
           schema: child,
           schemaPath: rebasePointer(path, node.path, propertiesPath),
           order: [...declaration.order, 0, index],

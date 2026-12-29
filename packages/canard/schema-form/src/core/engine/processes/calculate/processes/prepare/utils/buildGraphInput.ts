@@ -33,6 +33,7 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
     expressionInputs: new Map(),
     watchLists: new WeakMap(),
     layouts: new WeakMap(),
+    wayLists: new WeakMap(),
   };
   const root: ChildBinding = { name: EMPTY_STRING, kind: EDGE_KIND_PROPERTY, node: blueprint.root, own: blueprint.root.declarations };
   const input: GraphInput = Object.freeze({

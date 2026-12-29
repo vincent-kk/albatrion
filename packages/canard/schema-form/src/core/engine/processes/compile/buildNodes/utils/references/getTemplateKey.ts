@@ -1,10 +1,10 @@
+import { describeGate } from '../../../../../structures/blueprint';
 import type {
   AnalysisContext,
   SchemaInput,
   TemplateIdentity,
 } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { describeGate } from '../gates/describeGate';
 import { describeInputOrder } from './getTemplateKey/describeInputOrder';
 import { resolveReference } from './resolveReference';
 
@@ -36,10 +36,15 @@ export function getTemplateKey(
       : [location, input.context];
   });
   const authored = JSON.stringify(
-    inputs.map(({ gates, isDeclaredInFragment }, index) => {
+    inputs.map(({ gates, isDeclaredInFragment, isMovable }, index) => {
       const described = gates.map(describeGate);
-      return isDeclaredInFragment
-        ? [locations[index], described, true]
+      return isDeclaredInFragment || isMovable
+        ? [
+            locations[index],
+            described,
+            isDeclaredInFragment === true,
+            isMovable === true,
+          ]
         : [locations[index], described];
     }),
   );

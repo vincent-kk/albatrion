@@ -10,6 +10,8 @@ import type {
   BlueprintNode,
   BlueprintOptions,
   BlueprintSchema,
+  FragmentWay,
+  GateWays,
   PropertyDeclaration,
   SchemaFragment,
   SchemaResourceIndex,
@@ -25,11 +27,13 @@ export type MutableNode = {
 /** Writable fragment ownership lists during one analysis. */
 export type MutableFragment = Omit<
   SchemaFragment,
-  'declares' | 'overlays' | 'children'
+  'declares' | 'overlays' | 'children' | 'gates' | 'ways'
 > & {
   declares: number[];
   overlays: number[];
   children: number[];
+  gates: readonly BlueprintGate[];
+  ways: readonly FragmentWay[];
 };
 /** One authored schema contribution before fragment expansion. */
 export interface SchemaInput {
@@ -56,6 +60,8 @@ export interface SchemaInput {
   isAdmissionOnly?: true;
   /** The host of the lifted tag does not state it (`PropertyDeclaration.isUnstatedTag`). */
   isUnstatedTag?: true;
+  /** What supplies this property can stand at several places (`PropertyDeclaration.isMovable`). */
+  isMovable?: true;
 }
 /** What a template is known by while the graph is built. */
 export interface TemplateIdentity {
@@ -109,10 +115,10 @@ export interface AnalysisContext {
   declarationId: number;
   /** The declarations of the field that lead to a declaration, by id; itself where it is one. Absent while nothing branches. */
   declarationOwners: Optional<Map<number, readonly number[]>>;
-  /** Last declaration of the target that a declaration with a `$ref` refers to, by id; absent without a reference. */
-  targetEnds?: Map<number, number>;
-  /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */
+  /** The place at which a declaration lays out its fields among those of its address, by id. Absent while none changes places. */
   layoutPlaces?: Map<number, number>;
+  /** The conditions of declarations with several ways, by what they ask (`joinGates`). */
+  readonly gateWays: Map<string, GateWays>;
   templates: Map<string, MutableNode[]>;
   /** The inputs each list of templates was built from, for their ranks; a place with others shares the templates. */
   templateInputs: WeakMap<readonly MutableNode[], readonly SchemaInput[]>;
@@ -120,8 +126,6 @@ export interface AnalysisContext {
   layouts: Map<MutableNode, WaitingLayout>;
   /** What the layout under construction has built so far (`WaitingLayout.built`). */
   built?: (readonly MutableNode[])[];
-  /** Counts the declarations a field writes out again (`createPieceCounter`); made for the first fragment or reference. */
-  countPiece?: (owner: number, address: string) => void;
   /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */

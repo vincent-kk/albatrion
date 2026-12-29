@@ -1,5 +1,5 @@
 import type { BlueprintGate } from '../../../../../../../../../structures/blueprint';
-import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
+import { listGates } from '../../../../../../../structures/contract/utils/declarations/listGates';
 import { CONDITION_ANSWER_KEY } from '../../../../../constants/gateCondition';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { isDecidedByFields } from './isDecidedByFields';
@@ -8,13 +8,13 @@ import { isDecidedByFields } from './isDecidedByFields';
  * Create the one condition that stands for all of those around a template. Its host lies one step above the root, so every
  * declaration below inherits it like any condition around it.
  * @param index - The question it answers.
- * @param question - The question.
+ * @param questions - The questions of the template.
  */
 export function createAnswerGate(
   index: number,
-  question: PlaceQuestion,
+  questions: readonly PlaceQuestion[],
 ): BlueprintGate {
-  const conditions = question.conditionLists.flat();
+  const question = questions[index];
   return Object.freeze({
     kind: 'active',
     schemaPath: '#answer/' + index,
@@ -23,15 +23,28 @@ export function createAnswerGate(
     answer: Object.freeze({
       index,
       isImplied: question.isImplied === true,
-      authoredPaths: [...new Set(conditions.flatMap(listAuthoredPaths))],
+      authoredPaths: listAuthoredPaths(index, questions),
     }),
     ...(!isDecidedByFields(question) && { isFragmentActive: true as const }),
   });
 }
 
-/** List the authored conditions behind one, which tell whether a branch states its own. */
-const listAuthoredPaths = ({
-  condition,
-  schemaPath,
-}: GateInput): readonly string[] =>
-  CONDITION_ANSWER_KEY in condition ? condition.authoredPaths : [schemaPath];
+/** List the authored conditions behind a question, which tell whether a branch states its own. */
+function listAuthoredPaths(
+  index: number,
+  questions: readonly PlaceQuestion[],
+): readonly string[] {
+  const reached = new Set([questions[index]]);
+  const paths = new Set<string>();
+  // The set grows while it is read: a question leads to those it names.
+  for (const { conditionLists } of reached)
+    for (const condition of conditionLists.flat())
+      if ('question' in condition) reached.add(questions[condition.question]);
+      else
+        for (const { condition: decided, schemaPath } of listGates([condition]))
+          for (const path of CONDITION_ANSWER_KEY in decided
+            ? decided.authoredPaths
+            : [schemaPath])
+            paths.add(path);
+  return [...paths];
+}

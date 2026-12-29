@@ -65,4 +65,10 @@ export type GateConditionInput =
       readonly isImplied: boolean;
       /** The authored addresses of those conditions. */
       readonly authoredPaths: readonly string[];
+    }
+  | {
+      /** Several ways bring the declaration, and it applies while one is open. Equal for conditions that ask the same ways. */
+      readonly ways: number;
+      /** The conditions of each way, told from the host of this one. A way is open while its whole list holds. */
+      readonly lists: readonly (readonly GateInput[])[];
     };

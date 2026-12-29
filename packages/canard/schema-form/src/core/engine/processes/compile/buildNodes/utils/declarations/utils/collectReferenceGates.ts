@@ -1,3 +1,4 @@
+import { createBlueprintGate } from '../../../../../../structures/blueprint';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
@@ -8,7 +9,6 @@ import type {
   SchemaInput,
 } from '../../../../types/analysis';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
-import { createBlueprintGate } from '../../gates/createBlueprintGate';
 import { statesCondition } from '../../../../utils/analyze/statesCondition';
 import { type ReferenceTarget, resolveReference } from '../../references/resolveReference';
 

@@ -4,37 +4,45 @@ import type {
   PlacedStanding,
   RootStanding,
 } from '../../../graph/types/relation';
+import { extendStanding } from './extendStanding';
 
 /** Reads where a declaration stands at a place, by the occurrence that holds it; undefined while nothing decided it. */
 export type StandingReader = (occurrence: number) => PlacedStanding | undefined;
 
 /**
- * Express where a declaration of a template stands at its place: the group of the root declaration it extends, where that one
- * stands in the group, and where the declaration stands below it. Standings of one template compare as one rank and one list of
- * references then, whatever they extend.
+ * Express where a declaration of a template stands at its place: where the declaration around it stands there, and where it
+ * stands below that one. Standings of one template compare as one rank and one list of references then, whatever they extend.
  * @param standing - Where the declaration stands in the template.
- * @param order - How the root declarations stand to each other.
- * @param read - Reads where a root declaration stands at the place.
+ * @param order - How the declarations around stand to each other.
+ * @param read - Reads where one of them stands at the place.
+ * @param end - Which open way of the declaration around counts: the first one for what is read as it is written, the last one for
+ *   settings.
  */
 export function placeStanding(
-  { root, rank, depths }: RootStanding,
-  { groups, compiled, read: occurrences }: PlaceOrder,
+  standing: RootStanding,
+  order: PlaceOrder,
   read: StandingReader,
+  end: 'first' | 'last',
 ): Standing {
-  if (root < 0) return { rank: [0, 0, ...rank], depths: [0, ...depths] };
+  if (standing.root < 0) return extendStanding(OUTERMOST, standing);
+  const around = readAround(standing.root, order, read)[end];
+  const placed = extendStanding(around, standing);
+  const group = order.groups[standing.root];
+  return group < 0
+    ? placed
+    : // A group is written like a piece, so that no comparison leaves its number out.
+      { rank: [group + 1, 0, ...placed.rank], depths: [0, ...placed.depths] };
+}
+
+/** Where what extends no declaration begins: before every group. */
+const OUTERMOST: Standing = { rank: [0, 0], depths: [0, 0] };
+
+/** Read where a declaration around stands: at the place where conditions can change it, else where the template was compiled. */
+export function readAround(
+  root: number,
+  { compiled, read: occurrences }: PlaceOrder,
+  read: StandingReader,
+): PlacedStanding {
   const occurrence = occurrences.get(root);
-  const around =
-    (occurrence !== undefined && read(occurrence)) || compiled[root];
-  const last = around.depths.length - 1;
-  return {
-    // A group is written like a piece, so that no comparison leaves its number out.
-    rank: [groups[root] + 1, 0, ...around.rank, ...rank],
-    // The first level below the root declaration is the last level of that one.
-    depths: [
-      0,
-      ...around.depths.slice(0, last),
-      around.depths[last] + (depths[0] ?? 0),
-      ...depths.slice(1),
-    ],
-  };
+  return (occurrence !== undefined && read(occurrence)) || compiled[root];
 }

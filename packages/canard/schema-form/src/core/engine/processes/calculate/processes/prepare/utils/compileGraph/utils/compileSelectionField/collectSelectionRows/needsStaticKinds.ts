@@ -5,6 +5,7 @@ import {
 
 import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
 import { createNameSets } from '../../createNameSets';
+import { isOnlyWithin } from '../../solveSelectedKinds/isOnlyWithin';
 
 /**
  * Tell whether the static kinds of an edge can win: a declaration can apply while no conjunction that states kinds does. One
@@ -29,7 +30,7 @@ export function needsStaticKinds(
 /** Tell whether a contribution gives its kinds to the field whenever it applies. */
 const suppliesKinds = (contribution: ContributionInput): boolean =>
   contribution.kinds !== undefined &&
-  !contribution.within &&
+  !isOnlyWithin(contribution) &&
   contribution.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
   !contribution.admissionOnly;
 

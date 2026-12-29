@@ -32,7 +32,7 @@ export function resolveSelection(
       ),
     );
   // Where the declarations stand is no yes or no, so it is asked for each time.
-  if (plan.placeOrder?.order.read.size) return resolve();
+  if (plan.walk?.order.read.size) return resolve();
   let key = EMPTY_STRING;
   for (const gate of graph.reads[state.local[id]]) {
     const decision = state.solved[map[gate]];

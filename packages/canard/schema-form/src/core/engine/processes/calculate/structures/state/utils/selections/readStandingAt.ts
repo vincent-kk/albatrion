@@ -7,7 +7,7 @@ import { keepAnswer } from './keepAnswer';
 import { matchesGate } from './matchesGate';
 
 /**
- * Read where a root declaration stands at the place of an instance.
+ * Read where a declaration that can stand at several places does in an instance.
  * @param state - The state with the current decisions.
  * @param instance - The instance of the template.
  * @param occurrence - The occurrence that holds it in the template.
@@ -15,25 +15,32 @@ import { matchesGate } from './matchesGate';
  * @returns Undefined while nothing decided it.
  */
 export function readStandingAt(
-  state: Pick<FormReading, 'solved'>,
+  state: Pick<FormReading, 'solved' | 'contentTemplate'>,
   instance: InstanceMap,
   occurrence: number,
   read?: ReadDecision,
 ): PlacedStanding | undefined {
   const { place } = instance;
   const question = read && place?.questions.get(occurrence);
-  if (question === undefined) {
-    const standing = state.solved[instance[occurrence]];
-    return isPlacedStanding(standing) ? standing : undefined;
+  if (question !== undefined) {
+    const { standing } = place!.answers[question];
+    return keepAnswer(instance, question, read!, isPlacedStanding, () =>
+      standing!((around) =>
+        readStandingAt(state, place!.enclosing, around, read),
+      ),
+    );
   }
-  const { conditionLists, standing } = place!.answers[question];
-  return keepAnswer(instance, question, read!, isPlacedStanding, () =>
-    standing!(
-      (way) =>
-        conditionLists[way].every((gate) =>
-          matchesGate(state, place!.enclosing, gate, read),
-        ),
-      (around) => readStandingAt(state, place!.enclosing, around, read),
-    ),
-  );
+  const walked =
+    read &&
+    state.contentTemplate[instance[0]]?.walkedStandings?.get(occurrence);
+  if (walked)
+    // A question has a number from 0 on, so an occurrence of the instance itself gets one below.
+    return keepAnswer(instance, -1 - occurrence, read, isPlacedStanding, () =>
+      walked(
+        (gate) => matchesGate(state, instance, gate, read),
+        (around) => readStandingAt(state, instance, around, read),
+      ),
+    );
+  const standing = state.solved[instance[occurrence]];
+  return isPlacedStanding(standing) ? standing : undefined;
 }

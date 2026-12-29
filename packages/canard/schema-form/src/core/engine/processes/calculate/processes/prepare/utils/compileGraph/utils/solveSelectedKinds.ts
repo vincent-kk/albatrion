@@ -4,6 +4,7 @@ import { readOfferedKinds } from './readOfferedKinds';
 import { solveKinds } from './solveKinds';
 import { listAlternativeTypes } from './solveSelectedKinds/listAlternativeTypes';
 import { listTypeSources } from './solveSelectedKinds/listTypeSources';
+import { isOnlyWithin } from './solveSelectedKinds/isOnlyWithin';
 
 /** The kinds of a field, and what decides its node. */
 interface SelectedKinds extends SolvedKinds {
@@ -33,7 +34,7 @@ export function solveSelectedKinds(
   const sources = [...written, ...listAlternativeTypes(selections)];
   const typed =
     written.find(({ kinds }) => kinds !== undefined) ??
-    selections.find((input) => !input.within && readOfferedKinds(input));
+    selections.find((input) => !isOnlyWithin(input) && readOfferedKinds(input));
   return {
     ...solveKinds(sources, staticKinds),
     sources,

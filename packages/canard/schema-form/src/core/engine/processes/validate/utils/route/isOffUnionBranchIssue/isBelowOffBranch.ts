@@ -9,7 +9,7 @@ import { isOffBranch } from './isOffBranch';
  * @param host - Live host of the copy.
  * @param fragments - The blueprint's fragment table, indexed by id.
  * @param isActive - Committed branch evidence at a live host.
- * @returns True when an ancestor proves the fragment belongs to an off branch.
+ * @returns True when every way to the fragment lies below an off branch.
  */
 export const isBelowOffBranch = <Self extends FieldNodeRecord<Self>>(
   fragment: SchemaFragment,
@@ -17,12 +17,23 @@ export const isBelowOffBranch = <Self extends FieldNodeRecord<Self>>(
   fragments: readonly SchemaFragment[],
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
 ): boolean => {
-  let [way] = fragment.ways;
-  while (way) {
-    const ancestor = fragments[way.holderId];
-    const owner = findFragmentHost(ancestor, fragment, host);
-    if (owner && isOffBranch(ancestor, owner, fragments, isActive)) return true;
-    [way] = ancestor.ways;
-  }
-  return false;
+  const known = new Map<number, boolean>();
+  const isBelow = (id: number, ways: SchemaFragment['ways']): boolean => {
+    const met = known.get(id);
+    if (met !== undefined) return met;
+    const isOff =
+      ways.length > 0 &&
+      ways.every(({ holderId }) => {
+        const ancestor = fragments[holderId];
+        const owner = findFragmentHost(ancestor, fragment, host);
+        return (
+          (owner !== null &&
+            isOffBranch(ancestor, owner, fragments, isActive)) ||
+          isBelow(holderId, ancestor.ways)
+        );
+      });
+    known.set(id, isOff);
+    return isOff;
+  };
+  return isBelow(fragment.id, fragment.ways);
 };

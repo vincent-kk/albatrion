@@ -3,7 +3,6 @@ import type { EdgeInput } from '../../../../../../structures/contract/types/grap
 import { isAlternative } from '../../../../../../structures/contract/utils/declarations/isAlternative';
 import { readScanKey } from './readScanKey';
 import { mayHoldChildren } from './mayHoldChildren';
-import { mergeWays } from './mergeWays';
 
 /** A binding that can hold children. */
 export interface Binding {
@@ -73,7 +72,7 @@ export function scanBindings(root: EdgeInput): BindingScan {
   }
   meet(root);
   for (const binding of bindings) {
-    const { properties, items, prefix } = mergeWays(binding.edge).layout();
+    const { properties, items, prefix } = binding.edge.layout();
     for (const child of [...properties, ...(items ?? []), ...prefix.flat()])
       meet(child, binding);
   }

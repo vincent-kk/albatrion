@@ -2,11 +2,15 @@ import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
-import type { BlueprintGate } from '../../../../../../structures/blueprint';
+import type {
+  BlueprintGate,
+  GateWays,
+} from '../../../../../../structures/blueprint';
 import type { GateInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
 import { isFieldActive } from './isFieldActive';
+import { lowerGate } from './lowerGate';
 import { readHost } from './readHost';
 
 /**
@@ -16,12 +20,14 @@ import { readHost } from './readHost';
  * @param scope - The build's caches
  * @param gates - The contribution's gates, outermost first, relative to its target
  * @param group - Name of the group a `virtual-member` host edge enters, for group element contributions
+ * @param before - What the first gate waits for, in the list of one way of a joined gate
  * @returns The gates, outermost first; the shared empty list when the contribution has no gate
  */
 export function buildGates(
   scope: BuildScope,
   gates: readonly BlueprintGate[],
   group?: string,
+  before?: GateInput,
 ): readonly GateInput[] {
   if (gates.length === 0) return EMPTY_ARRAY;
   const bound = new Map<BlueprintGate, GateInput>();
@@ -31,18 +37,44 @@ export function buildGates(
     let previous = gates.indexOf(gate) - 1;
     while (previous >= 0 && gates[previous].appliesWhen !== undefined) previous--;
     const owners = gate.appliesWhen ?? [];
-    const clauses = previous >= 0 ? [gates[previous], ...owners] : owners;
+    const earlier = previous >= 0 ? bind(gates[previous]) : before;
+    const prerequisites = [...(earlier ? [earlier] : []), ...owners.map(bind)];
+    const host = readHost(gate.hostEdges, group);
+    const lists =
+      gate.kind === 'ways'
+        ? buildLists(scope, gate.condition, earlier && lowerGate(earlier, host.climbSteps))
+        : undefined;
     const built: GateInput = Object.freeze({
       schemaPath: gate.schemaPath,
       negated: gate.isNegated === true,
-      host: Object.freeze(readHost(gate.hostEdges, group)),
-      isOfField: gate.kind === CONTROL_KEY.active && !gate.isFragmentActive,
+      host: Object.freeze(host),
+      isOfField: lists
+        ? lists.some((list) => list.every(({ isOfField }) => isOfField))
+        : gate.kind === CONTROL_KEY.active && !gate.isFragmentActive,
       ...(isFieldActive(gate) && { decidesField: Object.freeze({ appliesWhen: Object.freeze(owners.map(bind)) }) }),
-      prerequisites: Object.freeze(clauses.map(bind)),
-      condition: buildGateCondition(scope, gate),
+      prerequisites: Object.freeze(prerequisites),
+      condition:
+        gate.kind === 'ways'
+          ? Object.freeze({ ways: gate.condition.id, lists: lists! })
+          : buildGateCondition(scope, gate),
     });
     bound.set(gate, built);
     return built;
   };
   return gates.map(bind);
+}
+
+/** Bind the conditions of the ways of one declaration once for everything that is asked before them. */
+function buildLists(
+  scope: BuildScope,
+  ways: GateWays,
+  before: GateInput | undefined,
+): readonly (readonly GateInput[])[] {
+  const byBefore = scope.wayLists.get(ways) ?? new Map();
+  scope.wayLists.set(ways, byBefore);
+  const lists =
+    byBefore.get(before) ??
+    Object.freeze(ways.lists.map((list) => buildGates(scope, list, undefined, before)));
+  byBefore.set(before, lists);
+  return lists;
 }

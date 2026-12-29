@@ -1,7 +1,7 @@
+import { describeGate } from '../../../../structures/blueprint';
 import { expect, it } from 'vitest';
 
 import { blueprint } from '../../compile';
-import { describeGate } from '../utils/gates/describeGate';
 
 it('keeps recursive fields gate lists linear in the depth of the target', () => {
   const schema = {

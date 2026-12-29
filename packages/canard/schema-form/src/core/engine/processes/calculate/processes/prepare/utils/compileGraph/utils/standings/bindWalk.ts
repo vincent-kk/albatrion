@@ -1,0 +1,63 @@
+import type {
+  SelectionContribution,
+  SlotWalk,
+} from '../../../../../../structures/graph/types/selection';
+import type { CompileUnit } from '../../../../types/compileUnit';
+import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
+import { bindJoinedGate, isJoinedGate } from '../compileSelectionField/bindJoinedGate';
+import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
+import { makeGateCoordinate } from '../compileSelectionField/makeGateCoordinate';
+import { findStanding } from '../findStanding';
+import { isOrderedByWays } from './isOrderedByWays';
+import { listWays } from './listWays';
+
+/**
+ * Bind the ways to the contributions of an address, from which their order follows.
+ * @param unit - The unit; learns where the contributions stand that several ways bring.
+ * @param field - The first field occurrence of the address.
+ * @param contributions - The contributions.
+ * @param context - The occurrence of the context in the root unit.
+ * @returns Undefined where the contributions stand to each other as they were compiled, whatever is open.
+ */
+export function bindWalk(
+  unit: CompileUnit,
+  field: number,
+  contributions: readonly SelectionContribution[],
+  context: number,
+): SlotWalk | undefined {
+  const parent = unit.graph.parent[field];
+  // The references beside which settings stand tell the order of the place the template was compiled for.
+  const isReferred =
+    unit.headCount > 0 &&
+    contributions.length > 1 &&
+    contributions.some(({ input }) => input.referencePriority);
+  if (!isReferred && !isOrderedByWays(unit, parent, contributions))
+    return undefined;
+  const ways = listWays(unit, parent, contributions, (gates) =>
+    gates.flatMap((gate) => {
+      if (gate.decidesField) return [];
+      if (!isJoinedGate(gate) || gate.host.climbSteps > 0)
+        return [bindSelectionGate(unit, field, gate, context)];
+      const occurrence = bindJoinedGate(unit, field, gate, context, true);
+      return occurrence === undefined ? [] : [makeGateCoordinate(occurrence, gate)];
+    }),
+  );
+  const roots = ways.flat().flatMap(({ standing }) => (standing ? [standing.root] : []));
+  const walk: SlotWalk = {
+    ways,
+    count: contributions.length,
+    order: bindPlaceOrder(unit, roots),
+  };
+  contributions.forEach(({ edge, input }, node) => {
+    if (input.ways.length < 2) return;
+    const { root } = findStanding(unit, { parent, edge }, input);
+    const known = unit.walked.get(root);
+    unit.walked.set(root, {
+      field,
+      walk,
+      contributions,
+      nodes: [...(known?.nodes ?? []), node],
+    });
+  });
+  return walk;
+}

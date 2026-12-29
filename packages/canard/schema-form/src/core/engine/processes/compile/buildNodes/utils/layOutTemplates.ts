@@ -7,9 +7,7 @@ import type {
   MutableNode,
   WaitingLayout,
 } from '../../types/analysis';
-import { copyNode } from './children/copyNode';
 import { deferNodeChildren } from './children/deferNodeChildren';
-import { keepTwoWays } from './declarations/keepTwoWays';
 import { isRecurring } from './references/isRecurring';
 
 /** The first error of one layout, with what it told the collector. */
@@ -50,18 +48,11 @@ export function layOutTemplates(
       collect: (diagnostic) => diagnostics.push(diagnostic),
     };
 
-  /** Build the children of a template from two ways to each declaration at most, and keep the error that ends it. */
+  /** Build the children of a template, and keep the error that ends it. */
   function layOut(node: MutableNode, { populate, built }: WaitingLayout): void {
-    const declarations = keepTwoWays(node.declarations);
-    let draft = node;
-    if (declarations !== node.declarations) {
-      deferNodeChildren(context, node, populate);
-      draft = copyNode(context, node, declarations);
-      built.push([draft]);
-    }
     context.built = built;
     try {
-      populate(draft);
+      populate(node);
     } catch (error) {
       failures.set(node, { error, diagnostics });
       diagnostics = [];

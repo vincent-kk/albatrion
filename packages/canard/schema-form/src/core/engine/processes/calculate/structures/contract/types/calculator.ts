@@ -49,6 +49,8 @@ export interface SchemaSite {
    * Without it the references beside which they stand do.
    */
   readonly settings?: readonly ContributionInput[];
+  /** Present when more than one way to a shape among them is open, so that none is the only one. */
+  readonly hasSeveralShapes?: true;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */

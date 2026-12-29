@@ -21,11 +21,11 @@ export function collectApplied(
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { contributions, placeOrder } = plan;
+  const { contributions, walk } = plan;
   const indices: number[] = [];
   for (let index = 0; index < contributions.length; index++)
     if (contributions[index].guards.every(holds)) indices.push(index);
-  if (placeOrder) return orderApplied(plan, placeOrder, indices, read);
+  if (walk) return orderApplied(plan, walk, indices, holds, read);
   return {
     key: indices.join(KEY_JOIN_SEPARATOR),
     contributions: indices.map((index) => contributions[index]),

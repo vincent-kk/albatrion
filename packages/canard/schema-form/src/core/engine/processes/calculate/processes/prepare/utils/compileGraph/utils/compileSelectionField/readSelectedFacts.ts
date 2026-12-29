@@ -26,7 +26,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings }: AppliedContributions): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, hasSeveralShapes }: AppliedContributions): SelectedFacts {
   const cached = plan.facts.get(key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -37,7 +37,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     selected.every(({ input }, index) => input === only.contributions[index])
       ? only.contributions
       : Object.freeze(selected.map(({ input }) => input));
-  const facets = selectFacets(selections);
+  const facets = selectFacets(selections, hasSeveralShapes);
   const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
   const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   // A tag that branches alone declare, none of which applies.
@@ -52,7 +52,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const mask = kinds.reduce((bits, kind) => bits | KIND_BITS[kind], 0);
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
-    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? mask : readUnstatedKinds(graph.kind[field], mask),
     emptyStart: readEmptyStart(sources),

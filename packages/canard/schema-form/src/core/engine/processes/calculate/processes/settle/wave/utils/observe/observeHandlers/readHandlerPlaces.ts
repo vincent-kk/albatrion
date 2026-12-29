@@ -26,7 +26,7 @@ export function readHandlerPlaces(
     const name = state.template[at].key[state.local[at]];
     const named = order?.get(name);
     const plan = named && state.template[up].selections?.get(state.local[up]);
-    if (plan?.placeOrder) {
+    if (plan?.walk) {
       const numbers =
         numbered.get(up) ?? orderAppliedNames(state, up, order!, plan);
       numbered.set(up, numbers);

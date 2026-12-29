@@ -1,5 +1,6 @@
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { resolveGroup } from './resolveGroup';
+import { isOnlyWithin } from './isOnlyWithin';
 
 /**
  * List the types of the open alternatives that a field states: each `oneOf` and `anyOf` as one declaration that writes the
@@ -11,8 +12,8 @@ export const listAlternativeTypes = (
   selections: readonly ContributionInput[],
 ): readonly ContributionInput[] =>
   selections.flatMap((input) => {
-    const { alternatives, within, admissionOnly, host } = input;
-    if (!alternatives || within || admissionOnly || host.climbSteps > 0) return [];
+    const { alternatives, admissionOnly, host } = input;
+    if (!alternatives || isOnlyWithin(input) || admissionOnly || host.climbSteps > 0) return [];
     return alternatives.flatMap((group) => {
       const names = resolveGroup(group, selections);
       return names ? [{ ...input, kinds: { names, explicit: true } }] : [];

@@ -66,6 +66,31 @@ export interface SelectionContribution {
   readonly flags: readonly number[];
 }
 
+/** One way to a contribution of an address. */
+export interface WalkWay {
+  /** Position of the contribution that holds it as a piece or refers to it; absent for a declaration of the address itself. */
+  readonly from?: number;
+  /** Its place in that contribution; absent for the target of a reference. */
+  readonly place?: readonly [keyword: number, index: number];
+  /** Where a declaration of the address itself stands this way. */
+  readonly standing?: RootStanding;
+  /** The conditions this way has beside those of the contribution it comes from. */
+  readonly guards: readonly GateCoordinate[];
+}
+
+/** What tells the order of the contributions of an address. */
+export interface SlotWalk {
+  /** The ways to each contribution. */
+  readonly ways: readonly (readonly WalkWay[])[];
+  /**
+   * How many of them are contributions. What stands behind these supplies nothing and only leads to others: a branch that a leaf
+   * leaves to the validator.
+   */
+  readonly count: number;
+  /** How the declarations around stand to each other. */
+  readonly order: PlaceOrder;
+}
+
 /** Static description and canonical facts of one address. */
 export interface SelectionPlan {
   /** Graph occurrence for the address's group of selected facts. */
@@ -76,15 +101,8 @@ export interface SelectionPlan {
   readonly candidates: readonly EdgeInput[];
   /** All contributions to the address, ordered by author position. */
   readonly contributions: readonly SelectionContribution[];
-  /**
-   * Present where contributions come from several declarations at the root of a template, and their order there is not that of
-   * the list or one of them comes by a reference with a setting beside it: where each one stands.
-   */
-  readonly placeOrder?: {
-    readonly standings: readonly RootStanding[];
-    /** How the root declarations stand to each other. */
-    readonly order: PlaceOrder;
-  };
+  /** Present where the order of the contributions follows from the ways that are open to them (`walkSlot`). */
+  readonly walk?: SlotWalk;
   /** Whether every declaration belongs to a branch a discriminator chooses. */
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
@@ -107,8 +125,10 @@ export interface AppliedContributions {
   readonly key: string;
   /** In the order they are written at the place. */
   readonly contributions: readonly SelectionContribution[];
-  /** In the order in which their settings replace each other, where the place of a template tells it (`placeOrder`). */
+  /** In the order in which their settings replace each other, where the open ways tell it (`SelectionPlan.walk`). */
   readonly settings?: readonly ContributionInput[];
+  /** Present when more than one way to a shape among them is open, so that none is the only one. */
+  readonly hasSeveralShapes?: true;
 }
 
 /** Rule inputs computed from one canonical selection. */

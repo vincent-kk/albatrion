@@ -1,6 +1,7 @@
 import { belongsToShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { readSupplierFacts } from '../readSupplierFacts';
+import { isOnlyWithin } from './isOnlyWithin';
 
 /**
  * List the declarations whose types restrict a field: those that give its settings, and after them every other shape of the
@@ -22,5 +23,5 @@ export function listTypeSources(
       input.host.climbSteps === 0 &&
       belongsToShape(readSupplierFacts(input)),
   );
-  return [...facets, ...others].filter(({ within }) => within === undefined);
+  return [...facets, ...others].filter((input) => !isOnlyWithin(input));
 }

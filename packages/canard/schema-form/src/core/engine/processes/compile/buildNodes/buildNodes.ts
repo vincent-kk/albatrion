@@ -31,9 +31,11 @@ import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { rebindNode } from './utils/children/rebindNode';
-import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
+import { noteLayoutPlaces } from './utils/children/layout/noteLayoutPlaces';
 import { readLayoutPlaces } from './utils/children/layout/readLayoutPlaces';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
+import { createSlot } from './utils/declarations/createSlot';
+import { sealSlot } from './utils/declarations/sealSlot';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
@@ -71,24 +73,14 @@ export const buildNodes = (
     return cached;
   }
   const recurring = isRecurring(context, identity, way);
-  const declarations: PropertyDeclaration[] = [];
-  for (let index = 0; index < inputs.length; index++) {
-    const firstId = context.declarationId;
-    const firstIndex = declarations.length;
-    collectDeclarations(
-      context,
-      inputs[index],
-      path,
-      undefined,
-      undefined,
-      declarations,
-    );
-    // A shape on its own has no alternatives.
-    if (declarations.length - firstIndex > 1)
-      recordAlternatives(context, declarations.slice(firstIndex));
-    if (inputs.length > 1)
-      noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
-  }
+  const slot = createSlot(path);
+  const collected = inputs.map((input) => ({
+    entry: collectDeclarations(context, slot, input),
+    layoutPlace: input.layoutPlace,
+  }));
+  const declarations = sealSlot(context, slot);
+  noteLayoutPlaces(context, slot, collected);
+  recordAlternatives(context, declarations);
   const groups = resolveNodeTypes(context, declarations);
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {

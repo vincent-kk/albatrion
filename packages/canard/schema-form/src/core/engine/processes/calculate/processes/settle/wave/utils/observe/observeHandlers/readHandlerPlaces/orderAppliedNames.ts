@@ -2,7 +2,9 @@ import { compareNumberLists } from '../../../../../../../../../foundations/utils
 import type { HandlerOrder } from '../../../../../../../structures/contract/types/handlerOrder';
 import type { SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../../structures/state/types/state';
-import { placeStanding } from '../../../../../../../structures/state/utils/selections/placeStanding';
+import { matchesGate } from '../../../../../../../structures/state/utils/selections/matchesGate';
+import { readSurroundings } from '../../../../../../../structures/state/utils/selections/readSurroundings';
+import { walkSlot } from '../../../../../../../structures/state/utils/selections/walkSlot';
 import { readSelection } from '../../../../../../../structures/state/utils/selections/readSelection';
 import { readStandingAt } from '../../../../../../../structures/state/utils/selections/readStandingAt';
 
@@ -12,27 +14,33 @@ import { readStandingAt } from '../../../../../../../structures/state/utils/sele
  * @param state - The state at the start of the wave.
  * @param object - The object.
  * @param order - The names, with the declarations that give them.
- * @param plan - The declarations of the object, and where each one stands.
+ * @param plan - The declarations of the object, and the ways to them.
  * @returns A number for each name an applied declaration gives; its first place counts.
  */
 export function orderAppliedNames(
   state: State,
   object: number,
   order: HandlerOrder,
-  { contributions, placeOrder }: SelectionPlan,
+  { contributions, walk }: SelectionPlan,
 ): ReadonlyMap<string, number> {
-  const { standings, order: rootOrder } = placeOrder!;
+  const instance = state.instanceMap[object];
   const applied = readSelection(state, object)?.selections ?? [];
-  const read = (occurrence: number) =>
-    readStandingAt(state, state.instanceMap[object], occurrence);
+  const { standings } = walkSlot(
+    walk!,
+    contributions.flatMap(({ input }, node) =>
+      applied.includes(input) ? [node] : [],
+    ),
+    (gate) => matchesGate(state, instance, gate),
+    readSurroundings(walk!.order, (occurrence) =>
+      readStandingAt(state, instance, occurrence),
+    ),
+  );
   const names = [...order].flatMap(([name, places]) =>
-    places
-      .filter(({ owner }) => applied.includes(owner))
-      .map(({ owner, index }) => {
-        const at = contributions.findIndex(({ input }) => input === owner);
-        const { rank, depths } = placeStanding(standings[at], rootOrder, read);
-        return { name, index, rank, depths };
-      }),
+    places.flatMap(({ owner, index }) => {
+      const node = contributions.findIndex(({ input }) => input === owner);
+      const standing = standings.get(node);
+      return standing ? [{ name, index, ...standing.first }] : [];
+    }),
   );
   names.sort(
     (left, right) =>

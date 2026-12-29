@@ -25,23 +25,54 @@ interface DeclarationPlace {
 const NO_ROOT: Standing = { rank: [], depths: [] };
 
 /**
- * Find where a declaration stands in a template: the root declaration it comes from, and where it stands below that one. The
+ * Find where a declaration stands in a unit: which one around it it extends, and where it stands below that one. The
  * blueprint below the root can be shared with other places and then carries their ranks, so its standing is first expressed
- * at the root, step by step.
- * @param unit - The template.
+ * at the root.
+ * @param unit - The unit.
  * @param place - Where the declaration stands.
  * @param contribution - The declaration.
- * @returns Below no root declaration (-1) in the graph of the form.
+ * @param own - Where one of its ways to the address stands in the ranks of its template. Without it the declaration itself is
+ *   looked for, which can be one that several ways bring.
+ * @returns Below none (-1) where nothing around it is known to stand at several places.
  */
 export function findStanding(
   unit: CompileUnit,
+  place: DeclarationPlace,
+  contribution: ContributionInput,
+  own?: Standing,
+): Omit<RootStanding, 'position'> {
+  const { standings } = unit;
+  const standing = climbToRoot(
+    unit,
+    place,
+    contribution,
+    own ?? readStanding(unit.compilation, contribution),
+  );
+  if (standings.length === 0)
+    return { root: -1, ...readStandingBelow(NO_ROOT, standing) };
+  unit.rootPrefixes ??= indexRanks(standings);
+  // A way to the address begins with what lies around the address, and never with another declaration of it.
+  const accept = (root: number): boolean =>
+    own === undefined ||
+    (place.parent < 0
+      ? root < unit.headCount
+      : standings[root].rank.length < standing.rank.length - 1);
+  const root = findRoot(unit.rootPrefixes, standings, standing, accept);
+  return {
+    root,
+    ...readStandingBelow(standings[root] ?? NO_ROOT, standing),
+  };
+}
+
+/** Express a standing in the ranks of the unit, step by step. */
+export function climbToRoot(
+  unit: CompileUnit,
   { parent, edge, position = 0 }: DeclarationPlace,
   contribution: ContributionInput,
-): Omit<RootStanding, 'position'> {
-  const { compilation, graph, rootStandings } = unit;
-  let standing = readStanding(compilation, contribution);
-  if (!rootStandings)
-    return { root: -1, ...readStandingBelow(NO_ROOT, standing) };
+  own: Standing,
+): Standing {
+  const { compilation, graph } = unit;
+  let standing = own;
   let held = edge;
   let at = position;
   // What a parent addresses to a field has the rank of the parent already.
@@ -52,12 +83,7 @@ export function findStanding(
     isPlaced = false;
     at = 0;
   }
-  unit.rootPrefixes ??= indexRanks(rootStandings);
-  const root = findRoot(unit.rootPrefixes, rootStandings, standing);
-  return {
-    root,
-    ...readStandingBelow(rootStandings[root] ?? NO_ROOT, standing),
-  };
+  return standing;
 }
 
 /** Read every edge that brings declarations to a field. */

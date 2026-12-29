@@ -1,11 +1,13 @@
+import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
+import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
 import { bindGateWays } from '../compileSelectionField/bindGateWays';
 import { bindAnswer } from './bindPlaceAnswers/bindAnswer';
 import { createConditionBinder } from './bindPlaceAnswers/createConditionBinder';
-import { listSeveralWays } from './bindPlaceAnswers/listSeveralWays';
-import { bindPlaceOrder } from './bindPlaceOrder';
+
+/** Conditions of one place by question and list; the number of an earlier question where a list names one. */
+type AskedConditions = readonly (readonly (readonly (GateCoordinate | number)[])[])[];
 
 /**
  * Bind what a unit answers to every template it uses, and what its own conditions wait for. The conditions of all places
@@ -13,48 +15,35 @@ import { bindPlaceOrder } from './bindPlaceOrder';
  * @param unit - The unit, after its own rules are bound; its graph gains the answers by place.
  * @param context - The occurrence of the context in the root unit.
  */
-export function bindPlaceAnswers(
-  unit: CompileUnit,
-  context: number,
-): void {
+export function bindPlaceAnswers(unit: CompileUnit, context: number): void {
   const { graph, places = [] } = unit;
-  const bound: PlaceConditions[] = [];
-  for (const place of places) {
+  const bound = places.map((place): AskedConditions => {
     const bind = createConditionBinder(unit, place, context);
-    bound.push({
-      asked: place.questions.map(({ conditionLists }) => bind(conditionLists)),
-      ways: place.sites.map(({ ways: each }) =>
-        each.length > 1 ? bind(each.map(({ conditions }) => conditions)) : [],
+    return place.questions.map(({ conditionLists }) =>
+      conditionLists.map((list) =>
+        list.map((condition) =>
+          'question' in condition ? condition.question : bind(condition),
+        ),
       ),
-    });
-  }
-  bindGateWays(unit);
-  places.forEach((place, index) => {
-    const { id, position, questions, sites } = place;
-    const { asked, ways: conditions } = bound[index];
-    const answers = questions.map((question, at) =>
-      bindAnswer(unit, id, asked[at], question),
     );
+  });
+  bindGateWays(unit);
+  places.forEach(({ id, position, questions, sites }, index) => {
+    const answers: PlaceAnswer[] = [];
+    questions.forEach((question, at) => {
+      const lists = bound[index][at].map((list) =>
+        list.map((condition): GateCoordinate =>
+          typeof condition === 'number'
+            ? { occurrence: answers[condition].occurrence, negated: false }
+            : condition,
+        ),
+      );
+      answers.push(bindAnswer(unit, id, lists, question));
+    });
     if (answers.length)
       storeAtPlace((graph.answersAt ??= new Map()), id, position, answers);
-    const roots = sites.flatMap(({ ways }) =>
-      ways.map(({ standing }) => standing.root),
-    );
-    const order = bindPlaceOrder(unit, roots);
-    place.chosenWays = { conditions, order };
-    const several = listSeveralWays(sites, conditions);
-    if (several.length)
-      storeAtPlace((graph.severalWays ??= new Map()), id, position, {
-        ways: several,
-        order,
-      });
+    storeAtPlace((graph.placedHeads ??= new Map()), id, position, {
+      standings: sites.map(({ standing }) => standing),
+    });
   });
-}
-
-/** The conditions of one place, bound in the unit that answers. */
-interface PlaceConditions {
-  /** By question and list. */
-  readonly asked: readonly GateCoordinate[][][];
-  /** By root declaration and way; empty for a declaration with one way. */
-  readonly ways: readonly GateCoordinate[][][];
 }

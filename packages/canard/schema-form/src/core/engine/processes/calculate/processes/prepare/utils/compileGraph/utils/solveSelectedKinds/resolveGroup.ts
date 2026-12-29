@@ -23,7 +23,7 @@ function resolveAlternative(
   alternative: OpenAlternative,
   chosen: readonly ContributionInput[],
 ): readonly Kind[] | undefined {
-  const pieces = chosen.filter(({ within }) => within === alternative);
+  const pieces = chosen.filter(({ within }) => within?.includes(alternative));
   const groups = [alternative.groups, ...pieces.map(({ alternatives = EMPTY_ARRAY }) => alternatives)].flat();
   return [
     alternative.types,

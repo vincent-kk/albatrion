@@ -48,7 +48,7 @@ export function collectItemInputs(
   schema: ReturnType<typeof readSchemaObject>,
   base: Pick<
     SchemaInput,
-    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
   >,
   collected: ItemInputs,
 ): void {

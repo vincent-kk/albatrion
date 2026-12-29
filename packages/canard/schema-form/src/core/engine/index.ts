@@ -68,6 +68,7 @@ export { selectBehavior } from './structures/record';
 export { find, findNodes } from './structures/record';
 export { PathKeyedSet } from './foundations/utils/pathIndex/PathKeyedSet';
 export type { FieldNodeListener } from './processes/dispatch';
+export { listGates } from './structures/blueprint';
 export type {
   Blueprint,
   BlueprintChildEntry,

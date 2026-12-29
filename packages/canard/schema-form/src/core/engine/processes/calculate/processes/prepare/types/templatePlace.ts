@@ -1,16 +1,13 @@
 import type {
-  ContributionInput,
   EdgeInput,
   GateInput,
 } from '../../../structures/contract/types/graphInput';
-import type { OrderedWay } from '../../../structures/graph/types/graphAdmission';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type {
-  PlaceOrder,
+  PlacedStanding,
   RootOrder,
   RootStanding,
 } from '../../../structures/graph/types/relation';
-import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { CompileUnit } from './compileUnit';
 
 /** What a place uses a template for. */
@@ -25,77 +22,60 @@ export interface TemplateRequest {
   readonly name: unknown;
 }
 
-/** One way a declaration reaches the root of a template: under which conditions around the template, and from where. */
-export interface RootWay {
-  /** Index of the candidate edge that brings it. */
-  readonly candidate: number;
-  /** The declaration and everything it refers to, by rank. */
-  readonly contributions: readonly ContributionInput[];
-  /** The conditions around the template. The declaration applies this way while all of them hold. */
-  readonly conditions: readonly GateInput[];
-  /** Names of the same conditions, equal for one condition on two ways (`nameCondition`). */
-  readonly conditionNames: readonly string[];
-  /** Where it stands in the enclosing template, among all ways. The last way that applies gives the settings. */
+/** A declaration that a place brings to the root of a template. What it refers to and its pieces are the template's own. */
+export interface RootSite {
+  /** Tells it from the others at the root, at every place that uses the template. */
+  readonly address: string;
+  /** Where it stands in the ranks of the template that is opened for this place. */
+  readonly own: Standing;
+  /** Where it stands in the enclosing template. */
   readonly standing: RootStanding;
-  /** The place at which it lays out its fields, among the declarations of its candidate. The first way places them. */
-  readonly layoutPlace: number;
-  /** Where it stands where the enclosing template was compiled (`placeStanding`). */
-  readonly placed: Standing;
-  /** Present on a declaration that only refers to the one of the next way and says nothing itself. */
-  readonly isBare?: true;
-  /** The address of what a bare reference refers to, among the declarations at the root (`RootSite.address`). */
-  readonly target?: string;
+  /** Where it stands where the enclosing template was compiled. */
+  readonly placed: PlacedStanding;
+  /** Whether the field asks if it is the only shape: a branch that nothing chooses gives settings only then. */
+  readonly isCounted: boolean;
 }
 
-/** A declaration at the root of a template, however many ways lead there. */
-export interface RootSite {
-  /** Tells it from the other declarations at the root, at every place that uses the template. */
-  readonly address: string;
-  /** Its ways by rank. */
-  readonly ways: readonly RootWay[];
-  /** Those of them at which it can stand (`listStands`). */
-  readonly stands: readonly RootWay[];
-  /**
-   * Present on the second one of two that stand for one declaration (`repeatSite`). It applies while two of the ways do and
-   * has the place of the first one of them; every other declaration has that of the last one.
-   */
-  readonly standsFirst?: true;
-}
+/** A condition behind a question: one of the enclosing unit, or another question of the template. */
+export type PlaceCondition =
+  | GateInput
+  | {
+      /** The index of the question. It is an earlier one. */
+      readonly question: number;
+      /** Whether the `active`s of fields alone can answer it with yes (`isDecidedByFields`). */
+      readonly isOfField: boolean;
+    };
 
 /** What a template asks the place that uses it, in the terms of the enclosing unit. */
 export interface PlaceQuestion {
-  /** The answer is yes while every condition of one list holds. With `standing`, the conditions of each way instead. */
-  readonly conditionLists: readonly (readonly GateInput[])[];
+  /** The answer is yes while every condition of one list holds. None with `standing`. */
+  readonly conditionLists: readonly (readonly PlaceCondition[])[];
   /** Whether the answer is yes whenever the field that uses the template shows. */
   readonly isImplied?: boolean;
-  /** Present when the answer is yes only while two of the lists hold. */
-  readonly needsTwo?: true;
   /** Present on the question where a declaration stands. */
   readonly standing?: StandingQuestion;
 }
 
 /** Where a declaration stands among those whose order conditions can change. */
 export interface StandingQuestion {
-  /** Its ways, one for each list of conditions. */
-  readonly ways: readonly OrderedWay[];
-  /** The root declarations of the enclosing template that it and the ones it is compared with extend. */
+  /** Where it stands in the enclosing template. */
+  readonly standing: RootStanding;
+  /** The declarations of the enclosing template that it and the ones it is compared with extend. */
   readonly roots: readonly number[];
 }
 
-/** The order of the root declarations of a template, with what it asks its place for it. */
-export interface TemplateOrder extends RootOrder {
+/** How the declarations of a unit stand that what lies below extends: those at its root, then those that several ways bring. */
+export interface UnitOrder extends RootOrder {
   /** Whether a declaration stands the same to every other fixed one at all places that share the template. */
   readonly isFixed: readonly boolean[];
-  /** The question where a declaration stands, for each one of a group whose order can change. */
-  readonly questions: ReadonlyMap<number, number>;
+  /** Whether what lies below asks if more than one way to it is open (`RootSite.isCounted`). */
+  readonly isCounted: readonly boolean[];
 }
 
-/** What the enclosing unit decides about the ways of the root declarations. */
-interface ChosenWays {
-  /** The bound conditions of every way, by declaration and way; empty where it has only one. */
-  readonly conditions: readonly (readonly (readonly GateCoordinate[])[])[];
-  /** How the root declarations of the enclosing unit stand to each other. */
-  readonly order: PlaceOrder;
+/** The order of the root declarations of a template, with what it asks its place for it. */
+export interface TemplateOrder extends UnitOrder {
+  /** The question where a declaration stands, for each one of a group whose order can change. */
+  readonly questions: ReadonlyMap<number, number>;
 }
 
 /** One place that uses a template. */
@@ -106,6 +86,4 @@ export interface TemplatePlace
   readonly questions: readonly PlaceQuestion[];
   /** The root declarations of the template as this place brings them. */
   readonly sites: readonly RootSite[];
-  /** Which way each declaration has, for the rank of a handler below it. Present once the unit answered (`bindPlaceAnswers`). */
-  chosenWays?: ChosenWays;
 }

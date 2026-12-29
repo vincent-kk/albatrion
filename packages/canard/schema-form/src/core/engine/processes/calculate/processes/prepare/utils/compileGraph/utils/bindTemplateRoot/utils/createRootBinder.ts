@@ -1,0 +1,108 @@
+import {
+  type BlueprintGate,
+  type FragmentWay,
+  type GateWays,
+  joinGates,
+} from '../../../../../../../../../structures/blueprint';
+import type {
+  BoundDeclaration,
+  ContributionInput,
+  GateInput,
+} from '../../../../../../../structures/contract/types/graphInput';
+import type { PlaceCondition } from '../../../../../types/templatePlace';
+import { isJoinedGate } from '../../compileSelectionField/bindJoinedGate';
+import { createAnswerGate } from './createAnswerGate';
+import type { Questions } from './createQuestions';
+import { isDecidedByFields } from './isDecidedByFields';
+import { isOutside } from './isOutside';
+
+/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
+type ConditionsByWays = Map<object, PlaceCondition | undefined>;
+
+/**
+ * Create what writes the conditions of the declarations at the root of a template in its own terms. A condition around the
+ * template gives way to an answer of the place, and so does one of the property itself below a recursive property, which stays
+ * with its place. Several ways whose conditions all lie around the template are one question, which can name an earlier one.
+ * @param asked - What the template asks its place; gains the questions.
+ * @param known - The joined conditions of the blueprint (`joinGates`).
+ * @param isRegion - Whether the template begins below a recursive property.
+ */
+export function createRootBinder(
+  asked: Questions,
+  known: Map<string, GateWays>,
+  isRegion: boolean,
+): (contribution: ContributionInput) => BoundDeclaration {
+  const { questions, ask } = asked;
+  const outside: ConditionsByWays = new Map();
+  const answer = (index: number): BlueprintGate[] =>
+    index < 0 ? [] : [createAnswerGate(index, questions)];
+  /** Read a condition as one the place decides alone, undefined when it reads the row. */
+  const readOutside = (gate: GateInput): PlaceCondition | undefined => {
+    if (isOutside(gate)) return gate;
+    if (!isJoinedGate(gate)) return undefined;
+    const { lists } = gate.condition;
+    if (outside.has(lists)) return outside.get(lists);
+    const read = lists.map(readOutsideList);
+    const isAround = read.every((list) => list !== undefined);
+    const question = isAround ? ask(read) : -1;
+    const condition =
+      question < 0
+        ? undefined
+        : { question, isOfField: isDecidedByFields(questions[question]) };
+    outside.set(lists, condition);
+    return condition;
+  };
+  const readOutsideList = (
+    list: readonly GateInput[],
+  ): readonly PlaceCondition[] | undefined => {
+    const read = list.map(readOutside);
+    return read.every((each) => each !== undefined) ? read : undefined;
+  };
+  /** The two lists are one: the authored conditions and the same ones bound for the place. */
+  const bind = (
+    gates: readonly BlueprintGate[],
+    inputs: readonly GateInput[],
+  ): readonly BlueprintGate[] => {
+    const around: PlaceCondition[] = [];
+    const kept = gates.flatMap((gate, index): readonly BlueprintGate[] => {
+      const input = inputs[index];
+      const condition = readOutside(input);
+      if (condition) {
+        around.push(condition);
+        return [];
+      }
+      if (gate.kind === 'ways' && isJoinedGate(input))
+        return joinGates(
+          known,
+          gate.schemaPath,
+          gate.condition.lists.map((list, way) =>
+            bind(list, input.condition.lists[way]),
+          ),
+        );
+      if (!isRegion) return [gate];
+      const own = ask([[input]]);
+      const { isNegated, schemaPath, ...rest } = gate;
+      return [
+        {
+          ...rest,
+          schemaPath: schemaPath + (isNegated ? '!' : ''),
+          answer: {
+            index: own,
+            isImplied: questions[own].isImplied === true,
+            authoredPaths: [schemaPath],
+          },
+        },
+      ];
+    });
+    return around.length > 0 ? [...answer(ask([around])), ...kept] : kept;
+  };
+  return ({ authored: { declaration, ways: authored }, gates, ways }) => ({
+    gates: bind(declaration.gates, gates),
+    ways: ways.map(
+      (way, index): FragmentWay => ({
+        ...authored[index],
+        gates: bind(authored[index].gates, way.gates),
+      }),
+    ),
+  });
+}

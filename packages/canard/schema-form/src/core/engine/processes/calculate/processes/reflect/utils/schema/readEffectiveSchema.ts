@@ -13,7 +13,7 @@ import { readOwnDeclarations } from '../../../../structures/contract/utils/decla
 export function readEffectiveSchema(site: SchemaSite): EffectiveSchema {
   const { node, blueprint, schema } = site.edge.authored;
   const constant = site.selections === site.edge.contributions ? schema : undefined;
-  const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings));
+  const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes);
   const conflict = site.conflict?.authored.declaration.id;
   const effective = retypeSchema(selected, site.kinds);
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;

@@ -31,13 +31,12 @@ export function appliesFromAbove(
   );
 }
 
-/** What the answers met in one question offer, by instance and question. */
-type KnownOffers = Map<InstanceMap, (boolean | undefined)[]>;
+/** What the answers met in one question offer, by instance and number (`ReadDecision.answers`). */
+type KnownOffers = Map<InstanceMap, Map<number, boolean>>;
 
 /**
- * Tell whether one condition gives the names behind it away. An answer of the place joins `active`s of fields with
- * conditions of fragments, so the conditions behind it are asked one by one.
- * An answer that needs two of its lists is asked for one: the declaration that needs only one of them gives the same names.
+ * Tell whether one condition gives the names behind it away. An answer of the place and the
+ * condition of a declaration that several ways bring join `active`s of fields with conditions of fragments, so the conditions behind it are asked one by one.
  */
 function offersNames(
   state: FormReading,
@@ -52,14 +51,32 @@ function offersNames(
   if (question !== undefined) {
     if (!read && gate !== undefined && state.solved[gate] === true) return true;
     const { enclosing, answers } = instance.place!;
-    const offered = known.get(instance) ?? [];
+    const offered = known.get(instance) ?? new Map<number, boolean>();
     known.set(instance, offered);
-    return (offered[question] ??= answers[question].conditionLists.some(
-      (list) =>
+    const met =
+      offered.get(question) ??
+      answers[question].conditionLists.some((list) =>
         list.every((behind) =>
           offersNames(state, enclosing, behind, known, read),
         ),
-    ));
+      );
+    offered.set(question, met);
+    return met;
+  }
+  const ways = state.contentTemplate[instance[0]]?.joinedGates?.get(
+    guard.occurrence,
+  );
+  if (ways) {
+    if (!read && gate !== undefined && state.solved[gate] === true) return true;
+    const offered = known.get(instance) ?? new Map<number, boolean>();
+    known.set(instance, offered);
+    const met =
+      offered.get(-1 - guard.occurrence) ??
+      ways.some((way) =>
+        way.every((behind) => offersNames(state, instance, behind, known, read)),
+      );
+    offered.set(-1 - guard.occurrence, met);
+    return met;
   }
   // A condition inside what is not laid out has nothing to read yet.
   if (gate === undefined) return false;

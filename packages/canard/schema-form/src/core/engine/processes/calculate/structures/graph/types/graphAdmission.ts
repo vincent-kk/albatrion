@@ -1,86 +1,75 @@
-import type { BoundRanks } from '../../../../../foundations/utils/ranks/boundRanks';
 import type { SchemaSite } from '../../contract/types/calculator';
-import type { ContributionInput } from '../../contract/types/graphInput';
+import type {
+  ContributionInput,
+  EdgeInput,
+} from '../../contract/types/graphInput';
 import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
-import type { PlacedStanding, PlaceOrder, RootStanding } from './relation';
-import type { GateCoordinate } from './selection';
+import type { PlacedStanding, RootStanding } from './relation';
+import type {
+  GateCoordinate,
+  SelectionContribution,
+  SlotWalk,
+} from './selection';
 
 /** What a place tells a template it uses about one question. */
 export interface PlaceAnswer {
   /** The occurrence in the enclosing graph whose decision is true exactly while the answer is yes. */
   readonly occurrence: number;
-  /**
-   * The conditions behind it. The answer is yes while every condition of one list holds. With `order`, the conditions of
-   * each way instead.
-   */
+  /** The conditions behind it. The answer is yes while every condition of one list holds. None with `standing`. */
   readonly conditionLists: readonly (readonly GateCoordinate[])[];
-  /** Present when the answer is yes only while two of the lists hold. */
-  readonly needsTwo?: true;
   /** Present when the place is asked where a declaration stands. The answer is that and no yes or no (`PlacedStanding`). */
   readonly standing?: StandingSelector;
 }
 
 /**
- * Tells where a declaration stands at a place, by which of its ways apply (`PlaceAnswer.conditionLists`) and by what reads the
- * standings around. It gives one object for one way below one standing.
+ * Tells where a declaration at the root of a template stands at a place, by what reads the standings around it. It gives one object
+ * for one standing of the declaration around.
  */
 export type StandingSelector = (
-  isOpen: (way: number) => boolean,
   read: (occurrence: number) => PlacedStanding | undefined,
 ) => PlacedStanding;
 
-/** A way of a declaration at the root of a template. */
-export interface OrderedWay {
-  /** Where it stands in the enclosing template, among all ways. */
-  readonly standing: RootStanding;
-  /** Present on a way of a declaration that stands at its first way that applies, not at its last one (`RootSite`). */
-  readonly standsFirst?: true;
+/** Tells where a declaration stands by the ways to it that are open in a reading. */
+export type WalkedStanding = (
+  holds: (guard: GateCoordinate) => boolean,
+  read: (occurrence: number) => PlacedStanding | undefined,
+) => PlacedStanding;
+
+/** Where the declarations at the root of a template stand in the enclosing template at one place. */
+export interface PlacedHeads {
+  /** By declaration, in the order of the ranks at the root (`RootStanding.root`). */
+  readonly standings: readonly RootStanding[];
 }
 
-/** The ways of a declaration whose standing a place tells. */
-export interface PlacedWays {
-  /** One for each list of conditions. */
-  readonly ways: readonly OrderedWay[];
-  /** How the root declarations they extend stand to each other. */
-  readonly order: PlaceOrder;
-  /** Whether the declarations it is compared with extend several ones, so that its standing holds where its own one stands. */
-  readonly hasSeveralRoots: boolean;
+/** A declaration below the root of a template that several ways bring, with what tells where it stands. */
+export interface WalkedAround {
+  /** The first field occurrence of its address. */
+  readonly field: number;
+  readonly walk: SlotWalk;
+  /** The contributions of its address. */
+  readonly contributions: readonly SelectionContribution[];
+  /** Its positions among them, one for each candidate that carries it. */
+  readonly nodes: readonly number[];
 }
 
-/** A way to a place that is open under conditions. */
-export interface ConditionalWay extends OrderedWay {
-  /** Conditions of the enclosing template that all hold while the declaration applies this way. */
-  readonly conditions: readonly GateCoordinate[];
-}
-
-/** The ways that declarations at the root of a template have to one place. */
-export interface PlaceWays<Way extends ConditionalWay> {
-  /** By declaration. One of its ways that apply counts (`pickWay`). */
-  readonly ways: readonly (readonly Way[])[];
-  /** How the root declarations of the enclosing template stand to each other. */
-  readonly order: PlaceOrder;
-}
-
-/** What the ranks at the root of a template become at one place, for each root declaration and way. */
-export interface PlacedRanks extends PlaceWays<PlacedWay> {
-  /** The rank of each root declaration in the template. */
-  readonly template: BoundRanks['template'];
-}
-
-/** One way of a root declaration to a place, with the rank the declaration has that way. */
-export interface PlacedWay extends ConditionalWay {
-  readonly rank: readonly number[];
-  /** The root declaration it extends in the next template outwards whose ranks depend on the place, by index; -1 for none. */
-  readonly placedRoot: number;
-}
-
-/** One way of a root declaration to a place, with what it brings there. */
-export interface DeclaredWay extends ConditionalWay {
-  /** The declaration and everything it refers to. */
-  readonly contributions: readonly ContributionInput[];
+/** Tells where the declarations of a template stand, for what is ordered by rank across fields. */
+export interface GraphStandings {
+  /**
+   * Find where a contribution of a field stands in the template.
+   * @param local - The field.
+   * @param edge - The edge that carries the contribution.
+   * @param contribution - The contribution.
+   */
+  readonly find: (
+    local: number,
+    edge: EdgeInput,
+    contribution: ContributionInput,
+  ) => RootStanding;
+  /** The declarations below the root that several ways bring, by index (`RootStanding.root`). */
+  readonly walked: ReadonlyMap<number, WalkedAround>;
 }
 
 /** What admission binds for one compiled template. `injectionFacts` alone stands on the graph of the form. */
@@ -95,18 +84,20 @@ export interface GraphAdmission<T> {
   answerReads?: Map<number, number>;
   /** The occurrences that hold an answer of the place, each with the index of its question. */
   answers?: Map<number, number>;
+  /**
+   * The conditions of declarations that several ways bring, by occurrence, with those of each way. A reading that does not take the
+   * decisions in effect asks what is behind them.
+   */
+  joinedGates?: Map<number, readonly (readonly GateCoordinate[])[]>;
+  /** What decides the standings of declarations in this graph that several ways bring, by occurrence. */
+  walkedStandings?: Map<number, WalkedStanding>;
   /** The occurrences that decide where a declaration stands at a place of this graph (`PlacedStanding`). */
-  standings?: Set<number>;
+  standingCells?: Set<number>;
   /**
    * What this graph answers to the templates it uses: by the coordinate of the list or the recursive property, then by tuple
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
-  /**
-   * The declarations that reach the root of a template in several ways, by place as in `answersAt`. A report asks which way
-   * applies; a place without such a declaration has no entry.
-   */
-  severalWays?: Map<number, PlaceWays<DeclaredWay>[]>;
   /**
    * A handler of this graph, or of one around a place that uses it, observes a whole object or list. It only saves the way
    * up to such a handler.
@@ -132,15 +123,12 @@ export interface GraphAdmission<T> {
     readonly Pick<SchemaSite, 'edge' | 'selections' | 'kinds'>[]
   >;
   /**
-   * The template stands at several places or a declaration reaches its root in several ways, so the ranks of its handlers
-   * start at its own root and the place in effect completes them.
+   * Where the declarations at the root of each template that this graph uses stand here: by the coordinate of the list or of the
+   * recursive property, then by tuple position, with the repeated item after the last one.
    */
-  isRankedByPlace?: true;
-  /**
-   * What those ranks become at each place in this graph: by the coordinate of the array or of the property that opens a
-   * region, then by tuple position, with the repeated item after the last one.
-   */
-  placedRanks?: Map<number, PlacedRanks[]>;
+  placedHeads?: Map<number, PlacedHeads[]>;
+  /** Where its declarations stand. */
+  standings?: GraphStandings;
   /** Handler declarations by template-local occurrence: the one of the field, or those a selection chooses from. */
   injectionRules?: Map<number, InjectionRule[]>;
   /**

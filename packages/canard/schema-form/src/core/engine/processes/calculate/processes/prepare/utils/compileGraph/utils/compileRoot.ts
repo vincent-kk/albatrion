@@ -1,3 +1,5 @@
+import { publishStandings } from './standings/publishStandings';
+import { createStandings } from './standings/createStandings';
 import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
@@ -41,6 +43,7 @@ export function compileRoot(
     parentOccurrence: -1,
     sites: new Map(),
     holders: [],
+    ...createStandings(),
     compilation: {
       admission,
       get root() {
@@ -82,6 +85,7 @@ export function compileRoot(
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
   }
+  for (const unit of units) publishStandings(unit);
   finalizeBindings(units);
   for (const unit of units) {
     const refusal = bindSourceRoutes(unit);

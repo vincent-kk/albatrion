@@ -19,7 +19,7 @@ export function bindEquations(graph: Graph): void {
     if (!graph.formula[local]) continue;
     const kind = graph.kind[local];
     // Where a declaration stands is no yes or no.
-    if (kind === LEAF || graph.standings?.has(local)) continue;
+    if (kind === LEAF || graph.standingCells?.has(local)) continue;
     graph.evaluate[local] =
       kind === GATE ? evaluateContractGate : evaluateDecision;
   }

@@ -66,6 +66,7 @@ export const blueprint = (
     templates: new Map(),
     templateInputs: new WeakMap(),
     layouts: new Map(),
+    gateWays: new Map(),
   };
   const [root] = buildNodes(
     context,
@@ -109,7 +110,9 @@ export const blueprint = (
     nodes: context.nodes,
     fragments: context.fragments,
     expressions,
+    gateWays: context.gateWays,
   };
+  Object.defineProperty(result, 'gateWays', { enumerable: false });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,
