@@ -3,6 +3,7 @@ import { climbRank } from '../../../../../../structures/graph/utils/ranks/climbR
 import { readCandidates } from '../../../../../../structures/graph/utils/ranks/readCandidates';
 import type { EngineState } from '../../../../../../structures/state/types/engineState';
 import type { State } from '../../../../../../structures/state/types/state';
+import { listAppliedLast } from './listAppliedLast';
 import { moveRank } from './moveRank';
 import { readHolder } from './readHolder';
 
@@ -36,7 +37,14 @@ export function readAuthoredRank(
     {
       facts,
       placeRank: ranks.placeRank,
-      moveRank: (...move) => moveRank(ranks.readRank, ...move),
+      moveRank: (rank, compiled, here, isPlaced, use) =>
+        moveRank(
+          ranks.readRank,
+          rank,
+          compiled,
+          listAppliedLast(state, use, here),
+          isPlaced,
+        ),
       readUse: (use) => readHolder(state, facts, use),
     },
     readHolder(state, facts, field),

@@ -13,14 +13,15 @@ export interface RankScope<Use extends TemplateUse> {
   readonly placeRank: GraphInput['placeRank'];
   /**
    * Expresses a rank below an edge a template was compiled with below the edge that has its place somewhere else, or the
-   * rank of a declaration a holder states for that edge (`isPlaced`). Absent where every template passed is met at the place
-   * it was compiled for.
+   * rank of a declaration a holder states for that edge (`isPlaced`); `use` is that place. Absent where every template
+   * passed is met at the place it was compiled for.
    */
   readonly moveRank?: (
     rank: readonly number[],
     compiled: EdgeInput,
     here: EdgeInput,
     isPlaced: boolean,
+    use: Use,
   ) => readonly number[];
   /** Reads what holds a place in turn; undefined at the root of the form, and where the climb ends before it. */
   readonly readUse: (use: Use) => Use | undefined;
@@ -51,7 +52,8 @@ export function climbRank<Use extends TemplateUse>(
     if (use.place) {
       const { candidates, template } = use.place;
       const here = candidates[template.owners!.indexOf(held)];
-      climbed = scope.moveRank?.(climbed, held, here, isKnown) ?? climbed;
+      climbed =
+        scope.moveRank?.(climbed, held, here, isKnown, use) ?? climbed;
       held = here;
     }
     // A region has the edge of the property that opens it, so nothing lies between the two.

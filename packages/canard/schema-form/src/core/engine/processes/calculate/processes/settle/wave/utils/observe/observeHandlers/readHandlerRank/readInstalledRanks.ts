@@ -3,9 +3,9 @@ import { rebaseRank } from '../../../../../../../../../foundations/utils/ranks/r
 import type { PlacedRanks } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { InstanceMap } from '../../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../../structures/state/types/state';
+import { listOpenWays } from '../../../../../../../structures/state/utils/selections/listOpenWays';
 import { readInstanceHolder } from '../../../../../utils/instances/readInstanceHolder';
 import { findPlacedInstance } from './findPlacedInstance';
-import { listOpenWays } from './listOpenWays';
 
 /**
  * Read what the ranks at the root of an installed template are from the root of the form.

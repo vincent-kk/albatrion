@@ -1,5 +1,6 @@
 import type { BoundRanks } from '../../../../../foundations/utils/ranks/boundRanks';
 import type { SchemaSite } from '../../contract/types/calculator';
+import type { ContributionInput } from '../../contract/types/graphInput';
 import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
@@ -48,21 +49,35 @@ export interface OrderPair {
   readonly gate: GateCoordinate;
 }
 
-/** What the ranks at the root of a template become at one place. */
-export interface PlacedRanks {
-  /** The rank of each root declaration in the template. */
-  readonly template: BoundRanks['template'];
-  /** The ways each of them has to the place, with the rank it has that way. One that applies counts (`pickWay`). */
-  readonly ways: readonly (readonly PlacedWay[])[];
+/** A way to a place that is open under conditions. */
+export interface ConditionalWay extends Omit<OrderedWay, 'isLeft'> {
+  /** Conditions of the enclosing template that all hold while the declaration applies this way. */
+  readonly conditions: readonly GateCoordinate[];
+}
+
+/** The ways that declarations at the root of a template have to one place. */
+export interface PlaceWays<Way extends ConditionalWay> {
+  /** By declaration. One of its ways that apply counts (`pickWay`). */
+  readonly ways: readonly (readonly Way[])[];
   /** The order of two ways where the place of the enclosing template decides it. */
   readonly pairs: readonly OrderPair[];
 }
 
-/** One way of a root declaration to a place. */
-export interface PlacedWay extends Omit<OrderedWay, 'isLeft'> {
+/** What the ranks at the root of a template become at one place, for each root declaration and way. */
+export interface PlacedRanks extends PlaceWays<PlacedWay> {
+  /** The rank of each root declaration in the template. */
+  readonly template: BoundRanks['template'];
+}
+
+/** One way of a root declaration to a place, with the rank the declaration has that way. */
+export interface PlacedWay extends ConditionalWay {
   readonly rank: readonly number[];
-  /** Conditions of the enclosing template that all hold while the declaration applies this way. */
-  readonly conditions: readonly GateCoordinate[];
+}
+
+/** One way of a root declaration to a place, with what it brings there. */
+export interface DeclaredWay extends ConditionalWay {
+  /** The declaration and everything it refers to. */
+  readonly contributions: readonly ContributionInput[];
 }
 
 /** What admission binds for one compiled template. `injectionFacts` alone stands on the graph of the form. */
@@ -82,6 +97,11 @@ export interface GraphAdmission<T> {
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
+  /**
+   * The declarations that reach the root of a template in several ways, by place as in `answersAt`. A report asks which way
+   * applies; a place without such a declaration has no entry.
+   */
+  severalWays?: Map<number, PlaceWays<DeclaredWay>[]>;
   /**
    * A handler of this graph, or of one around a place that uses it, observes a whole object or list. It only saves the way
    * up to such a handler.
