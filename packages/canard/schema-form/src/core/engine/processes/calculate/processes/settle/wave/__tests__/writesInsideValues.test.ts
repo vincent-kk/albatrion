@@ -35,6 +35,16 @@ describe('a handler that writes inside the value of a field', () => {
     ])('%s', settleWrite);
   });
 
+  describe('a value that a field without a type shows whole', () => {
+    const x = { enum: [1, 2] };
+    it.each<WriteCase>([
+      ['adds a key', { x }, { x: { u: 1 } }, { '/x/t': 5 }, { x: { u: 1, t: 5 } }],
+      ['goes on inside a key', { x }, { x: { u: { v: 1 } } }, { '/x/u/t': 5 }, { x: { u: { v: 1, t: 5 } } }],
+      ['changes a position', { x }, { x: [1, 2] }, { '/x/1': 5 }, { x: [1, 5] }],
+      ['makes an object where a text stands', { x }, { x: 'a' }, { '/x/t': 5 }, { x: { t: 5 } }],
+    ])('%s', settleWrite);
+  });
+
   describe('a value an earlier entry of the return gave', () => {
     it.each<WriteCase>([
       [
