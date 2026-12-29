@@ -34,6 +34,7 @@ const DEFAULT_MERGE_OPTIONS: EffectiveSchemaOptions = {};
  * @param memo - Optional caller-owned memo; omission uses the blueprint node's cache.
  * @param selectedDeclarations - Ordered facet suppliers from the solved field, if available.
  * @param settings - The same ones in the order in which their settings replace each other, where the field tells it.
+ * @param written - The same declarations as they are written, each at its last open way.
  * @returns Shared result record for this active set; runtime const/enum conflicts remain schema
  * data and a type conflict is exposed as `hasTypeConflict`.
  * @throws Static intersection failures with their contributing authored location.
@@ -45,6 +46,7 @@ export const mergeEffectiveSchema = (
   memo?: EffectiveSchemaMemo,
   selectedDeclarations?: readonly PropertyDeclaration[],
   settings?: readonly PropertyDeclaration[],
+  written?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const defaultNoActive =
     activeDeclarationIds.length === 0 &&
@@ -75,6 +77,10 @@ export const mergeEffectiveSchema = (
         (settings
           ? ' settings:' +
             mapArray(settings, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
+          : '') +
+        (written
+          ? ' written:' +
+            mapArray(written, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
           : '');
   const cached = schemas.get(key);
   if (cached !== undefined) return cached;
@@ -103,6 +109,7 @@ export const mergeEffectiveSchema = (
     selectedDeclarations === undefined,
     schemas,
     settings,
+    written,
   );
   if (selectedDeclarations !== undefined)
     for (const existing of schemas.values())

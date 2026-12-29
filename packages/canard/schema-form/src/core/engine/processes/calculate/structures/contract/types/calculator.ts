@@ -49,6 +49,11 @@ export interface SchemaSite {
    * Without it the references beside which they stand do.
    */
   readonly settings?: readonly ContributionInput[];
+  /**
+   * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
+   * `$ref` or `items`, is that of the last one.
+   */
+  readonly written?: readonly ContributionInput[];
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
   readonly hasSeveralShapes?: true;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */

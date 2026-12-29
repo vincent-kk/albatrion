@@ -127,6 +127,11 @@ export interface AppliedContributions {
   readonly contributions: readonly SelectionContribution[];
   /** In the order in which their settings replace each other, where the open ways tell it (`SelectionPlan.walk`). */
   readonly settings?: readonly ContributionInput[];
+  /**
+   * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
+   * `$ref` or `items`, is that of the last one.
+   */
+  readonly written?: readonly ContributionInput[];
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
   readonly hasSeveralShapes?: true;
 }

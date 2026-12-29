@@ -36,6 +36,7 @@ export function isOrderedByWays(
       ({ input }, at) =>
         isAlternative(input) &&
         (isMovable(placed[at].root) ||
+          order.isCounted[placed[at].root] ||
           order.compiled[placed[at].root]?.isSeveral === true),
     )
   )

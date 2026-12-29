@@ -26,7 +26,8 @@ export function findRoot(
   }
   let fallback: number | undefined;
   for (const { roots = [] } of levels.reverse()) {
-    const tied = roots.filter(accept);
+    // A reference that says nothing holds no field, so what it leads to counts, which is noted later.
+    const tied = roots.filter(accept).reverse();
     if (tied.length === 0) continue;
     const found = pickExtended(tied, (root) => standings[root].depths, depths);
     if (isFollowed(standings[found].depths, depths)) return found;

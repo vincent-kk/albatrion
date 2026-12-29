@@ -17,6 +17,7 @@ import type { EffectiveSchemaState } from '../../types/state';
 import { applySchemaContribution } from '../apply/applySchemaContribution';
 import { finalizeEffectiveSchema } from '../finalize/finalizeEffectiveSchema';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';
+import { applyLastWritten } from './applyLastWritten';
 import { applyReferenceSettingHints } from './applyReferenceSettingHints';
 import { dropOutrankedDefault } from './dropOutrankedDefault';
 import { mergePresentation } from './mergePresentation';
@@ -31,6 +32,7 @@ import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
  * @param schemas - Earlier results for this node and policy that can share presentation hints.
  * @param settings - The declarations in the order in which their settings replace each other. Without it the references beside
  *   which they stand tell it.
+ * @param written - The same declarations as they are written, each at its last open way.
  * @returns Owned result envelope, frozen in development; a contributing false schema forbids values.
  */
 export const mergeSchemaContributions = (
@@ -40,6 +42,7 @@ export const mergeSchemaContributions = (
   hasStaticTypeAnchor = true,
   schemas?: ReadonlyMap<string, EffectiveSchema>,
   settings?: readonly PropertyDeclaration[],
+  written?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const single = mergeSingleStaticContribution(node, declarations, options);
   if (single !== undefined) return single;
@@ -75,6 +78,7 @@ export const mergeSchemaContributions = (
       );
     if (state.hasMultiplePresentations)
       state.schema.presentation = mergePresentation(ordered, schemas);
+    if (written) applyLastWritten(state.schema, declarations, written);
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
     dropOutrankedDefault(state.schema, ordered);
   }

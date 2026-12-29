@@ -26,7 +26,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, hasSeveralShapes }: AppliedContributions): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes }: AppliedContributions): SelectedFacts {
   const cached = plan.facts.get(key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -52,7 +52,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const mask = kinds.reduce((bits, kind) => bits | KIND_BITS[kind], 0);
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
-    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? mask : readUnstatedKinds(graph.kind[field], mask),
     emptyStart: readEmptyStart(sources),

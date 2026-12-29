@@ -1,4 +1,3 @@
-import { isAlternative } from '../../../../../../../structures/contract/utils/declarations/isAlternative';
 import { nameContribution } from '../../../../../../../structures/contract/utils/declarations/nameContribution';
 import { readStanding } from '../../../../../../../structures/contract/utils/declarations/readStanding';
 import { placeStanding } from '../../../../../../../structures/state/utils/selections/placeStanding';
@@ -49,8 +48,13 @@ export function listRootSites(
   const compiled = { ...order, read: new Map<number, number>() };
   const parent = position === undefined ? unit.graph.parent[id] : id;
   let count = 0;
-  const all = candidates.flatMap((edge, candidate) =>
-    edge.contributions.flatMap((contribution) => {
+  const { alternativeBearers } = unit.compilation.admission;
+  const all = candidates.flatMap((edge, candidate) => {
+    // Only an alternative asks how many shapes there are, here or in a field below.
+    const hasAlternative = edge.contributions.some(({ schemaPath }) =>
+      alternativeBearers.has(schemaPath),
+    );
+    return edge.contributions.flatMap((contribution) => {
       const { ways } = contribution;
       const own =
         isRegion || ways.length === 0
@@ -72,13 +76,13 @@ export function listRootSites(
             isSeveral: order.compiled[root]?.isSeveral === true,
           },
           isCounted:
-            isAlternative(contribution) &&
+            hasAlternative &&
             root >= 0 &&
             (root >= headCount || order.isCounted[root]),
         };
       });
-    }),
-  );
+    });
+  });
   const sites: RootSite[] = [];
   const groups: SiteRange[] = [];
   const fixedRelations: [number, number, Relation][] = [];
