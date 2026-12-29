@@ -10,7 +10,10 @@ import { spellShown, writeOut } from './fixtures/writeOut';
 const number = { type: 'number' };
 const refer = (name: string) => ({ $ref: '#/$defs/' + name });
 const when = (active: string, schema: object) => ({ ...schema, controls: { active } });
-/** Four definitions that lead to each other, whose settings, lists and names differ. */
+/**
+ * Definitions that lead to each other, whose settings, lists and names differ. The pieces of `E` come last by the reference of `F`
+ * and not by its `allOf`, though `E` itself comes last by that one.
+ */
 const $defs = {
   D: {
     type: 'object',
@@ -32,8 +35,20 @@ const $defs = {
     properties: { q: { ...number, default: 6 } },
     allOf: [when('/m === 1', refer('A')), refer('D')],
   },
+  E: {
+    type: 'object',
+    anyOf: [
+      when('/m !== 1', refer('D')),
+      when('/m !== 2', { ...refer('D'), properties: { v: { ...number, default: 9 } } }),
+    ],
+  },
+  F: {
+    type: 'object',
+    ...refer('E'),
+    allOf: [{ ...refer('E'), properties: { v: { ...number, title: 'of F' } } }],
+  },
 };
-const names = Object.keys($defs);
+const names = ['A', 'B', 'C', 'D', 'F'];
 type Layout = (declared: object) => object;
 const layouts: Record<string, readonly [Layout, object]> = {
   'a field': [(declared) => ({ x: declared }), { x: {} }],
@@ -80,7 +95,7 @@ describe('a form whose references share their definitions', () => {
         const [shared, apart] = [form, writeOut(form)].map((schema) =>
           open(schema, { m: 0, ...initial }),
         );
-        for (const m of [0, 1, 0]) {
+        for (const m of [0, 1, 2, 0]) {
           for (const root of [shared, apart]) root.find('/m')!.setValue(m as never);
           expect(readForm(shared), `${first} ${second} ${last}, m ${m}`).toEqual(readForm(apart));
         }

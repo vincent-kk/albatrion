@@ -1,7 +1,4 @@
-import {
-  QUESTIONS_PER_DECLARATION,
-  REPEAT_LIMIT,
-} from '@/schema-form/core/engine/foundations/constants/repeatLimit';
+import { REPEAT_LIMIT } from '@/schema-form/core/engine/foundations/constants/repeatLimit';
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
@@ -28,8 +25,9 @@ export function createRepeatCounter(): (
     if (repeats.size > known) return;
     for (const address of new Set(addresses))
       repeats.set(address, repeats.get(address)! + 1);
-    count += addresses.length + questions / QUESTIONS_PER_DECLARATION;
-    if (count > REPEAT_LIMIT) throw createRepeatError(repeats, Math.ceil(count));
+    // Telling where a declaration stands costs as much time and memory as the declaration.
+    count += addresses.length + questions;
+    if (count > REPEAT_LIMIT) throw createRepeatError(repeats, count);
   };
 }
 
