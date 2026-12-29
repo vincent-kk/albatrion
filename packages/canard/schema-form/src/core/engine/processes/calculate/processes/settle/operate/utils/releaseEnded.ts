@@ -16,6 +16,7 @@ export function releaseEnded(state: State): void {
     state.original[id] = undefined;
     state.extrasSrc[id] = undefined;
     state.extrasList[id] = null;
+    state.unplaced[id] = undefined;
     state.items[id] = undefined;
     state.key[id] = state.injectKey[id] = undefined;
     state.twin[id] = state.solvedTwin[id] = null;
