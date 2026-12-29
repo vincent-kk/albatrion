@@ -84,10 +84,15 @@ theorem errors :
     diagnostic {host with validator := some (fun _ _ => none)} schemaDoc =
       "#/$defs/rule/if no validator binding" ∧
     diagnostic host (contract_json% r##"{"allOf":[{"$ref":"#"}]}"##) =
-      "#/allOf/0 cyclic in-place expansion outside contract" ∧
-    diagnostic host (contract_json% r#"{"anyOf":[{"properties":{"x":{}}}]}"#) =
-      "#/anyOf expected conditional wrappers or kind discriminator" := by
-  refine ⟨?_,?_,?_⟩ <;> decide +kernel
+      "#/allOf/0 cyclic in-place expansion outside contract" := by
+  constructor <;> decide +kernel
+
+theorem openBranch :
+    names host (contract_json% r#"{"anyOf":[{"properties":{"x":{}}}]}"#)
+      (contract_json% "{}") = some ["x"] := by
+  decide +kernel
+
+#print axioms openBranch
 
 -- Each fragment sees the same snapshot. Overlay order is observable
 -- only when more than one selected declaration offers the same keyword.

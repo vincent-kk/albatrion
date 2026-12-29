@@ -10,13 +10,33 @@ local instance : DecidableEq Step := Schema.eqStep
 -- Its predicate receives only the reading at the current occurrence.
 abbrev Validator := Data → Addr → Option (Raw Nat → Bool)
 
--- A shared source keeps its pointer. Each use supplies its own rank.
+-- Eligibility belongs to this occurrence, never to a shared reference target.
+inductive Scope where
+  | regular
+  | soleOpen
+  | sharedOpen
+  deriving DecidableEq
+
 structure Site where
   ptr : Addr
   rank : List Nat
+  scope : Scope
   deriving DecidableEq
 
-def Site.under (base : List Nat) (s : Site) : Site := ⟨s.ptr,base ++ s.rank⟩
+def Site.direct (ptr : Addr) (rank : List Nat) : Site := ⟨ptr,rank,.regular⟩
+
+def Site.offers (d : Site) := d.scope != .sharedOpen
+
+-- Each data edge starts a new comparison. Expanding the same edge through
+-- a reference or a fragment preserves its eligibility at this address.
+def Site.child (d : Site) (ptr : Addr) (i : Nat) : Site :=
+  ⟨ptr,d.rank ++ [0,i],if d.scope == .regular then .regular else .soleOpen⟩
+
+def Site.shared (d : Site) : Site :=
+  if d.scope == .soleOpen then {d with scope := .sharedOpen} else d
+
+def Site.under (base : List Nat) (scope : Scope) (s : Site) : Site :=
+  ⟨s.ptr,base ++ s.rank,if s.scope == .regular then scope else s.scope⟩
 
 -- Data edges contribute depth to precedence. Fragment edges retain their order.
 def Site.precedence (s : Site) := pairs s.rank
@@ -44,9 +64,8 @@ def condition (plugin : Option Validator) (doc : Data) (p : Addr) :
 def children (q : Addr) (xs : List Data) : List Addr :=
   (List.range xs.length).map fun i => q ++ [.index i]
 
--- Untagged alternatives must say how to select their contributions.
--- Each conditional wrapper owns its then and else. A successful whole
--- branch validation is never used to guess which fields to display.
+-- A conditional wrapper selects its own arms, independently of validation
+-- of the entire alternative. The arms keep their ordinary settings.
 def conditional (b : Blueprint) (p : Addr) : Bool :=
   match b.lookup p with
   | none => false
@@ -61,26 +80,26 @@ def conditional (b : Blueprint) (p : Addr) : Bool :=
 -- Prefix the cached local ranks once per fragment edge. A reference
 -- contributes its target block before the local block at the same rank.
 mutual
-  def under (r : List Nat) : Part → Part
-    | .site d => .site (d.under r)
-    | .cond g a b => .cond g (under r a) (under r b)
-    | .allOf ps => .allOf (blocks r ps)
-    | .oneOf bs => .oneOf (choices r bs)
-    | .anyOf bs => .anyOf (choices r bs)
-  def blocks (r : List Nat) : List Part → List Part
+  def under (f : Site → Site) : Part → Part
+    | .site d => .site (f d)
+    | .cond g a b => .cond g (under f a) (under f b)
+    | .allOf ps => .allOf (blocks f ps)
+    | .oneOf bs => .oneOf (choices f bs)
+    | .anyOf bs => .anyOf (choices f bs)
+  def blocks (f : Site → Site) : List Part → List Part
     | [] => []
-    | p :: ps => under r p :: blocks r ps
-  def choices (r : List Nat) : List (Gate × Part) → List (Gate × Part)
+    | p :: ps => under f p :: blocks f ps
+  def choices (f : Site → Site) : List (Gate × Part) → List (Gate × Part)
     | [] => []
-    | (g,p) :: ps => (g,under r p) :: choices r ps
+    | (g,p) :: ps => (g,under f p) :: choices f ps
 end
 
 def block (b : Blueprint) (plugin : Option Validator) (doc : Data)
-    (sub : List Nat → Addr → Build Planned) (p : Addr) : Build Planned := do
+    (sub : Bool → List Nat → Addr → Build Planned) (p : Addr) : Build Planned := do
   let some n := b.lookup p | throw (pointer p ++ " missing declaration")
   let .obj pairs := n.source | throw (pointer p ++ " expected object")
-  let mut parts : List Part := [.site ⟨p,[]⟩]
-  let mut fixed : List (List Site) := [[⟨p,[]⟩]]
+  let mut parts : List Part := [.site (.direct p [])]
+  let mut fixed : List (List Site) := [[.direct p []]]
   for (k,v) in pairs do
     let q := p ++ [.key k]
     match k,v with
@@ -88,22 +107,24 @@ def block (b : Blueprint) (plugin : Option Validator) (doc : Data)
       if (n.source.get "then").isSome || (n.source.get "else").isSome then
         let some g ← liftM (condition plugin doc p) | continue
         let arm := fun key => if (n.source.get key).isSome then
-          Prod.fst <$> sub [2,if key == "then" then 0 else 1] (p ++ [.key key])
+          Prod.fst <$> sub false [2,if key == "then" then 0 else 1] (p ++ [.key key])
           else pure (.allOf [])
         parts := .cond g (← arm "then") (← arm "else") :: parts
     | "allOf",.arr xs =>
-      let ps ← (children q xs).zipIdx.mapM fun (a,i) => sub [1,i] a
+      let ps ← (children q xs).zipIdx.mapM fun (a,i) => sub false [1,i] a
       parts := .allOf (ps.map Prod.fst) :: parts
       fixed := (ps.flatMap Prod.snd) :: fixed
     | "anyOf",.arr xs | "oneOf",.arr xs =>
       let ps := children q xs
-      let guards ← if (Tags.name n.source).isSome then liftM (Tags.group b q ps)
-        else do
-          unless ps.all (conditional b) do
-            throw (pointer q ++ " expected conditional wrappers or kind discriminator")
-          pure (ps.map fun a => ((fun _ _ => true : Gate),a))
-      let choices ← guards.zipIdx.mapM fun ((g,a),i) => do
-        return (g,(← sub [if k == "oneOf" then 3 else 4,i] a).1)
+      let tagged := (Tags.name n.source).isSome
+      let guards ← if tagged then liftM (Tags.group b q ps)
+        else pure (ps.map fun a => ((fun _ _ => true : Gate),a))
+      let branches ← guards.zipIdx.mapM fun ((g,a),i) => do
+        let bare := !tagged && !conditional b a
+        let (part,sites) ← sub bare [if k == "oneOf" then 3 else 4,i] a
+        return ((g,part),if bare then sites else [])
+      let choices := branches.map Prod.fst
+      fixed := (branches.flatMap Prod.snd) :: fixed
       parts := (if k == "oneOf" then .oneOf choices else .anyOf choices) :: parts
     | _,_ => pure ()
   return (.allOf parts.reverse,fixed.reverse.flatten)
@@ -123,12 +144,15 @@ def plan (b : Blueprint) (plugin : Option Validator) (doc : Data)
   | fuel+1,p => do
     if let some part := (← get).lookup p then return part
     let some n := b.lookup p | throw (pointer p ++ " missing declaration")
-    let sub := fun r q => do
+    let sub := fun bare r q => do
       let (localPart,sites) ← plan b plugin doc gate fuel q
-      let part := under r localPart
-      let fixed := sites.map (Site.under r)
-      match guards b gate q with
-      | [] => pure (part,fixed)
+      let gs := guards b gate q
+      -- At the current address an open alternative already shares its
+      -- owner's declaration. Its children will be counted independently.
+      let prefixSite := Site.under r (if bare && gs.isEmpty then .sharedOpen else .regular)
+      let part := under prefixSite localPart
+      match gs with
+      | [] => pure (part,sites.map prefixSite)
       | gs => pure (Fragments.Part.cond (guardAll gs) part (.allOf []),[])
     let chunks ← n.sites.mapM (block b plugin doc sub)
     let planned : Planned := (.allOf (chunks.map Prod.fst),chunks.flatMap Prod.snd)
@@ -163,16 +187,17 @@ theorem loweredAt (plans : Plans) :
 -- Repeated items share a declaration rank. Their data indices order firings.
 def graph (b : Blueprint) (plans : Plans) (check : Raw Nat → Addr → Site → Bool) :
     Schema Nat Site where
-  roots := [⟨[],[]⟩]
+  roots := [.direct [] []]
+  sharedEdge := Site.shared
   rank := some Site.precedence
   position := some Site.rank
   properties d := (((b.lookup d.ptr).map Node.properties).getD []).zipIdx.map fun ((k,p),i) =>
-    (k,⟨p,d.rank ++ [0,i]⟩)
+    (k,d.child p i)
   items d i := (b.lookup d.ptr).toList.flatMap fun n =>
-    (n.items i).map fun p => ⟨p,d.rank ++ [0,if i < n.initial.length then i else 0]⟩
+    (n.items i).map fun p => d.child p (if i < n.initial.length then i else 0)
   expand r p d :=
     (Fragments.compile (fun g => g r p) (check r p) (expression plans d.ptr)).sites.map
-      (Site.under d.rank)
+      (Site.under d.rank d.scope)
 
 def schema (b : Blueprint) (plans : Plans) := graph b (lowered plans) (fun _ _ _ => true)
 
