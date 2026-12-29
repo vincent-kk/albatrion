@@ -20,6 +20,8 @@ export interface ContributionInput {
   readonly id: number;
   /** The declaration that brought it: the one whose `$ref` leads to it or whose piece it is. It need not be on the edge. */
   readonly parentId?: number;
+  /** It is the target of the `$ref` of its parent, not a piece of it. */
+  readonly isTarget?: true;
   /** The schema says nothing but `$ref`. */
   readonly isBareReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */

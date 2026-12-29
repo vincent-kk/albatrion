@@ -25,7 +25,7 @@ import type { UnsupportedGraph } from '../types/unsupportedGraph';
 import {
   operate,
   readLifetimeOriginal,
-  readPlacedDeclarationIds,
+  readPlacedContributions,
   readStoredItem,
   refuseCallbackWrite,
   toOccurrenceRef,
@@ -92,8 +92,8 @@ export function createCalculator(
       engineState.readings.get(ref)
         ? readStoredItem(engineState.state!, engineState.idOf.get(ref)!, emptyItem)
         : undefined,
-    readPlacedDeclarationIds: (ref: OccurrenceRef) =>
-      readPlacedDeclarationIds(engineState, ref),
+    readPlacedContributions: (ref: OccurrenceRef) =>
+      readPlacedContributions(engineState, ref),
     setInteraction(
       ref: OccurrenceRef,
       patch?: Partial<InteractionPair>,

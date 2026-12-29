@@ -12,6 +12,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { createBlueprintGate } from './createBlueprintGate';
+import { statesCondition } from '../../../utils/analyze/statesCondition';
 
 /**
  * Compile the active clause of each child-addressed control at its owner's frame.
@@ -30,8 +31,9 @@ export function collectFieldActiveGates(
   return Object.freeze(
     map(
       groups,
-      ({ controls }: { controls?: Dictionary<unknown> }, index: number) =>
-        controls?.active === undefined
+      (group: { controls?: Dictionary<unknown> }, index: number) => {
+        const active = group.controls?.active;
+        return !statesCondition(active)
           ? undefined
           : createBlueprintGate({
               kind: CONTROL_KEY.active,
@@ -39,10 +41,11 @@ export function collectFieldActiveGates(
                 appendSegment(appendSegment(path, index), SCHEMA_GROUP.controls),
                 CONTROL_KEY.active,
               ),
-              condition: controls.active,
+              condition: active,
               isFieldsEntry: true,
               ...(owner.gates.length ? { appliesWhen: owner.gates } : {}),
-            }),
+            });
+      },
     ),
   );
 }

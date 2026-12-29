@@ -7,18 +7,16 @@ import type { GateInput } from '../../../../structures/contract/types/graphInput
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
 import { isFieldActive } from './isFieldActive';
-import { isUnconditional } from '../../../../../../structures/blueprint';
 import { readHost } from './readHost';
 
 /**
- * Bind a contribution's gates. A literal `active: true` that is not negated and has no owner conditions adds no
- * condition and is left out. Each gate's prerequisites are the nearest earlier gate of the list that is kept and
- * the kept conditions of its owners (`appliesWhen`), bound for the same contribution. A gate with owner conditions is no
+ * Bind a contribution's gates. Each gate's prerequisites are the nearest earlier gate of the list without owner conditions and
+ * the conditions of its owners (`appliesWhen`), bound for the same contribution. A gate with owner conditions is no
  * one's prerequisite, because it stays undecided while its owner does not apply.
  * @param scope - The build's caches
  * @param gates - The contribution's gates, outermost first, relative to its target
  * @param group - Name of the group a `virtual-member` host edge enters, for group element contributions
- * @returns The kept gates, outermost first; the shared empty list when the contribution has no gate
+ * @returns The gates, outermost first; the shared empty list when the contribution has no gate
  */
 export function buildGates(
   scope: BuildScope,
@@ -31,8 +29,8 @@ export function buildGates(
     const held = bound.get(gate);
     if (held) return held;
     let previous = gates.indexOf(gate) - 1;
-    while (previous >= 0 && (isUnconditional(gates[previous]) || gates[previous].appliesWhen !== undefined)) previous--;
-    const owners = (gate.appliesWhen ?? []).filter((owner) => !isUnconditional(owner));
+    while (previous >= 0 && gates[previous].appliesWhen !== undefined) previous--;
+    const owners = gate.appliesWhen ?? [];
     const clauses = previous >= 0 ? [gates[previous], ...owners] : owners;
     const built: GateInput = Object.freeze({
       schemaPath: gate.schemaPath,
@@ -46,5 +44,5 @@ export function buildGates(
     bound.set(gate, built);
     return built;
   };
-  return gates.filter((gate) => !isUnconditional(gate)).map(bind);
+  return gates.map(bind);
 }
