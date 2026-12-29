@@ -1,6 +1,8 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
+import { RECENT_LIMIT } from '../../../../../../../../foundations/constants/recentLimit';
+import { createRecentMap } from '../../../../../../../../foundations/utils/cache/recentMap';
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
 import { SELECTION } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type {
@@ -38,12 +40,15 @@ export function bindSelectionPlan(
   const contributions = bindContributions(unit, field, candidates, context);
   const twins = [field, ...(graph.twinsAfter[field] ?? [])];
   const kinds = candidates[0].shape.kinds;
-  const facts = new Map<string, SelectedFacts>();
+  const facts = createRecentMap<string, SelectedFacts>(RECENT_LIMIT);
   const isBranchOnly = contributions.every(({ input }) =>
     input.gates.some(({ condition }) => CONDITION_PROPERTY_KEY in condition),
   );
   const scope = { twins, candidates, kinds, facts, isBranchOnly };
+  // These two are compared with what a field has, however long ago it was selected.
+  const lasting: SelectedFacts[] = [];
   const resolve = (applied: AppliedContributions) =>
+    lasting.find(({ key }) => key === applied.key) ??
     readSelectedFacts(graph, scope, applied);
   const placeOrder = bindStandings(unit, graph.parent[field], contributions);
   const resolveWhere = (applies: (at: SelectionContribution) => boolean) => {
@@ -63,6 +68,7 @@ export function bindSelectionPlan(
   const fixed = contributions.filter(isFixed);
   const initial = resolveWhere(isFixed);
   const loading = readLoadingFacts(resolveWhere);
+  lasting.push(initial, loading);
   // Declarations that all apply always still change their last one where the place decides their order.
   const conditional =
     fixed.length !== contributions.length ||
@@ -85,7 +91,7 @@ export function bindSelectionPlan(
     resolve,
     occurrence,
     contributions,
-    keys: new Map(),
+    keys: createRecentMap(RECENT_LIMIT),
   };
   const selections = (graph.selections ??= new Map());
   if (occurrence >= 0) selections.set(occurrence, plan);
