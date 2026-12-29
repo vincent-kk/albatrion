@@ -538,6 +538,24 @@ it('names the branch that contradicts a field first without a condition', () => 
   );
 });
 
+it('reads loaded data with a definition that two ways bring below a field with a condition', () => {
+  const F = { type: 'object', properties: { x: { ...number, default: 7 } } };
+  const start = { properties: { t: { ...number, default: 1 } } };
+  const read = (other: string) => {
+    const p = {
+      type: 'object',
+      controls: { active: '../c !== 1' },
+      properties: { t: number },
+      allOf: [refer('F'), when('./x === undefined', start)],
+      oneOf: [when('./t === 1', refer(other))],
+    };
+    const form = { properties: { p }, $defs: { F, G: F } };
+    return open(form, { p: { x: null } }).value;
+  };
+  expect(read('G')).toEqual({ p: { t: 1, x: 7 } });
+  expect(read('F')).toEqual({ p: { t: 1, x: 7 } });
+});
+
 describe('a definition that an open branch without its container brings as well', () => {
   const S = { properties: { y: { ...number, default: 2 } } };
   /** Read the default at the load, with and without what narrows a branch. */
@@ -561,5 +579,23 @@ describe('a definition that an open branch without its container brings as well'
   it('gives them as the only shape while a condition keeps the other branch from taking an object', () => {
     expect(readDefaults(refer('S'), narrowed('T'))).toEqual([undefined, 2]);
     expect(readDefaults(refer('S'), narrowed('S'))).toEqual([undefined, 2]);
+  });
+
+  it('gives them as the only shape below a recursive property as well', () => {
+    const next = { ...refer('H'), controls: { active: '../more === 1' } };
+    const D = {
+      properties: { x: { ...number, default: 7 }, more: number, next },
+    };
+    const H = { type: ['object', 'null'], anyOf: [refer('D'), barred('D')] };
+    const more = { more: 1, next: { more: 1, next: { more: 0 } } };
+    const root = open(
+      { properties: { p: refer('H') }, $defs: { D, H } },
+      { p: more },
+    );
+    expect(
+      ['/p/x', '/p/next/x', '/p/next/next/x'].map(
+        (path) => root.find(path)?.value,
+      ),
+    ).toEqual([7, 7, 7]);
   });
 });

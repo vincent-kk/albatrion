@@ -1,5 +1,4 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
-import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
 import type {
   EdgeInput,
@@ -8,11 +7,12 @@ import type {
 import { SELECTION } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type {
   AppliedContributions,
+  GateCoordinate,
   SelectedFacts,
   SelectionContribution,
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
-import { orderApplied } from '../../../../../../structures/state/utils/selections/orderApplied';
+import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
 import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
@@ -50,28 +50,11 @@ export function bindSelectionPlan(
   const resolve = (applied: AppliedContributions) =>
     readSelectedFacts(graph, scope, applied);
   const walk = bindWalk(unit, field, contributions, context);
-  const resolveWhere = (applies: (at: SelectionContribution) => boolean) => {
-    const indices = contributions.flatMap((at, index) =>
-      applies(at) ? [index] : [],
-    );
-    return resolve(
-      walk
-        ? orderApplied(
-            { contributions, candidates },
-            walk,
-            indices,
-            () => false,
-            isUndecided,
-          )
-        : {
-            key: indices.join(KEY_JOIN_SEPARATOR),
-            contributions: indices.map((index) => contributions[index]),
-          },
-    );
-  };
+  const resolveWhere = (holds: (guard: GateCoordinate) => boolean) =>
+    resolve(collectApplied({ contributions, candidates, walk }, holds, isUndecided));
   const isFixed = ({ guards }: SelectionContribution) => guards.length === 0;
   const fixed = contributions.filter(isFixed);
-  const initial = resolveWhere(isFixed);
+  const initial = resolveWhere(() => false);
   const loading = readLoadingFacts(resolveWhere);
   // Declarations that all apply always still change their last one where the place decides their order.
   const conditional =
@@ -106,13 +89,18 @@ export function bindSelectionPlan(
   return bindSelectionRules(unit, plan);
 }
 
+/** The answers for the ways of joined conditions (`waitsForTag`), which several others can lead through. */
+const waiting = new WeakMap<object, boolean>();
+
 /** Tell whether a tag chooses a declaration on every way to it. */
 const waitsForTag = (gates: readonly GateInput[]): boolean =>
-  gates.some((gate) =>
-    isJoinedGate(gate)
-      ? gate.condition.lists.every(waitsForTag)
-      : CONDITION_PROPERTY_KEY in gate.condition,
-  );
+  gates.some((gate) => {
+    if (!isJoinedGate(gate)) return CONDITION_PROPERTY_KEY in gate.condition;
+    const { lists } = gate.condition;
+    const answer = waiting.get(lists) ?? lists.every(waitsForTag);
+    waiting.set(lists, answer);
+    return answer;
+  });
 
 /** Reads where a declaration stands at the place while nothing is decided. */
 const isUndecided = (): undefined => undefined;
