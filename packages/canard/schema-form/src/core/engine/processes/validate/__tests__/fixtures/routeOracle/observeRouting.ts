@@ -11,7 +11,7 @@ import { createValidatorCopy } from '../../../utils/copy/createValidatorCopy';
 import { readFieldNodeErrors } from '../../../utils/read/readFieldNodeErrors';
 import { normalizeValidationIssue } from '../../../utils/route/normalizeValidationIssue';
 import { routeValidationIssues } from '../../../utils/route/routeValidationIssues';
-import { runFieldNodeValidation } from '../../../utils/run/runFieldNodeValidation';
+import { assertValidationRootReady } from '../../../utils/run/assertValidationRootReady';
 import { createRoutingTree } from '../createRoutingTree';
 import {
   type IssuePlacement,
@@ -35,7 +35,7 @@ export type RoutingClass = 'agrees' | 'false keep' | 'false drop';
 export interface RoutingObservation {
   /** Issues of the value against the schema specialised to the form's selection, sorted. */
   readonly truth: readonly string[];
-  /** Issues on every node of the form after routing, sorted. */
+  /** Issues on every node of the form after routing all that the validator reports, repeated ones included, sorted. */
   readonly shown: readonly string[];
   /** Truth issues whose instance path names no node of the form, so no node can show them; sorted. */
   readonly unplaced: readonly string[];
@@ -107,7 +107,12 @@ export const observeRouting = async (
     defaultValue: value,
     validator,
   });
-  const issues = (await runFieldNodeValidation(root)) ?? [];
+  // All that the validator reports, before the form drops repetitions. The oracle writes a definition out at each of its
+  // places, so the issues that are equal here differ there, and both sides have to count them all.
+  const reported = await assertValidationRootReady(root)!(
+    root.__outputValue__,
+  );
+  const issues = (reported ?? []).map(normalizeValidationIssue);
   const referenceSteps = issues.filter((issue) =>
     issue.schemaPath?.split('/').slice(0, -1).includes('$ref'),
   ).length;

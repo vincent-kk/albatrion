@@ -14,7 +14,7 @@ const fixedIdentifierValidators = referenceScopeValidators.filter(
 
 it.each(fixedIdentifierValidators)(
   '$name shows the root constraint used by the selected mixed-dialect branch',
-  async ({ create }) => {
+  async ({ name, create }) => {
     const validator = create();
     const root = createRoutingTree({
       jsonSchema: {
@@ -63,7 +63,8 @@ it.each(fixedIdentifierValidators)(
       issues
         .filter(({ dataPath }) => dataPath === '/value')
         .map(({ keyword }) => keyword),
-    ).toEqual(['pattern', 'pattern']);
+      // Separate compilation gives both references the location of their target, so the two errors are one.
+    ).toEqual(name.endsWith('-separate') ? ['pattern'] : ['pattern', 'pattern']);
     routeValidationIssues([root], issues);
 
     expect(field && readFieldNodeErrors(field)).toEqual(
