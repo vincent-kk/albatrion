@@ -35,6 +35,7 @@ const REFUSED: Record<UnrelatedName, readonly string[]> = {
     'opens | virtualGroup',
     'union | virtualGroup',
   ],
+  'alternatives nothing chooses': [],
   'a list': [],
   'a list that leaves its empty end out': [],
   'a formula': [],
