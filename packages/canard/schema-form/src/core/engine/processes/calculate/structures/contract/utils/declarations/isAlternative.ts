@@ -1,6 +1,6 @@
 import { DECLARATION_CONTEXT_CONJUNCTION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
+import type { ContributionInput } from '../../types/graphInput';
 
 /**
  * Tell what a branch of an `oneOf` or `anyOf` brings when nothing chooses the branch. It gives settings only while it is the

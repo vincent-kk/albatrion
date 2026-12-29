@@ -7,7 +7,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { listAppliedHeads } from './listAppliedHeads';
 import { listRootHeads } from './listRootHeads';
 import { moveStanding } from './moveStanding';
-import { readHolder } from './readHolder';
+import { readHolder } from '../../../../utils/instances/readHolder';
 
 /**
  * Read where a declaration of a field stands among all of the form, as if every shared definition were written out at each

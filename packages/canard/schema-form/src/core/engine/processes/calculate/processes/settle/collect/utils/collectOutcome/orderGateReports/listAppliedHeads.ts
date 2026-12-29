@@ -1,7 +1,7 @@
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import type { State } from '../../../../../../structures/state/types/state';
 import { listOpenWays } from '../../../../../../structures/state/utils/selections/listOpenWays';
-import type { HeldPlace } from './readHolder';
+import type { HeldPlace } from '../../../../utils/instances/readHolder';
 
 /**
  * List the declarations that several conditions bring to a place of the open form, as they come by the way that applies.
