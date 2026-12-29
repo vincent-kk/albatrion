@@ -9,29 +9,24 @@ export interface RootStanding extends Standing {
 }
 
 /**
- * How one declaration stands to another. Each order is negative when it comes before the other one, positive when it comes
- * after, and 0 when the two stand beside each other, as a reference and its target do.
+ * Where a declaration at the root of a template stands at one place, in the terms of what brings those of its group there. Only
+ * standings of one group can be compared.
  */
-export interface Relation {
-  /** In the order the declarations are written, which decides the first type and, for handlers of one rank, whose names go first. */
-  readonly authoredOrder: number;
-  /** In the order in which settings replace each other: by rank, with the place of a property among its siblings left out. */
-  readonly settingOrder: number;
-  /** By the references followed, fewer last. It decides the settings of two beside each other; 0 for all others. */
-  readonly referenceOrder: number;
+export type PlacedStanding = Standing;
+
+/** How the root declarations of a template stand to each other. */
+export interface RootOrder {
   /**
-   * In the order the blueprint collects two of one rank, which no other order tells: what a declaration refers to comes after
-   * it, but its own pieces and their fields after those of what it refers to. 0 while only the pieces below can tell.
+   * The group of each one. Two of different groups stand in the order of the groups at every place. Those of one group stand
+   * beside each other, or conditions around the template can change their order.
    */
-  readonly besideOrder: number;
+  readonly groups: readonly number[];
+  /** Where each one stands where the template was compiled, as its place tells it (`PlacedStanding`). */
+  readonly compiled: readonly PlacedStanding[];
 }
 
-/** Two declarations at the root of a template, and how they can stand to each other. */
-export interface RelatedPair<Possible extends { readonly relation: Relation }> {
-  /** Index of the first one, which is the lower one. */
-  readonly left: number;
-  /** Index of the second one. */
-  readonly right: number;
-  /** How the first one can stand to the second one. The last relation holds while no other one does. */
-  readonly relations: readonly Possible[];
+/** The order of some root declarations, as one reader in the template finds it. */
+export interface PlaceOrder extends RootOrder {
+  /** The occurrences that hold where a declaration stands at the place, for those whose order can change. */
+  readonly read: ReadonlyMap<number, number>;
 }

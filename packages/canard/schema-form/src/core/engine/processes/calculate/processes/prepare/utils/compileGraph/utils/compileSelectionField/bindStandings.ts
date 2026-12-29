@@ -19,12 +19,19 @@ export function bindStandings(
   parent: number,
   contributions: readonly SelectionContribution[],
 ): SelectionPlan['placeOrder'] {
-  const isReferred = contributions.some(({ input }) => input.referencePriority);
   if (!unit.rootStandings || contributions.length < 2) return undefined;
-  if (!isReferred && !unit.orderQuestions?.length) return undefined;
   const standings = listStandings(unit, parent, contributions);
-  const roots = standings.map(({ root }) => root);
-  const { pairs } = bindPlaceOrder(unit, roots);
-  const isMixed = isReferred && roots.some((root) => root !== roots[0]);
-  return pairs.length || isMixed ? { pairs, standings } : undefined;
+  const roots = [...new Set(standings.map(({ root }) => root))];
+  if (roots.length < 2) return undefined;
+  const { groups } = unit.rootOrder!;
+  const isGrouped = roots.some(
+    (root, at) =>
+      root >= 0 &&
+      roots.some((other, index) => index < at && other >= 0 && groups[other] === groups[root]),
+  );
+  // The references beside which settings stand tell the order of the place the template was compiled for.
+  const isReferred = contributions.some(({ input }) => input.referencePriority);
+  return isGrouped || isReferred
+    ? { standings, order: bindPlaceOrder(unit, roots) }
+    : undefined;
 }

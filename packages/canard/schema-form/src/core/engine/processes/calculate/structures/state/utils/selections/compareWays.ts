@@ -1,22 +1,22 @@
-import type { OrderPair } from '../../../graph/types/graphAdmission';
-import type { RootStanding } from '../../../graph/types/relation';
-import type { GateCoordinate } from '../../../graph/types/selection';
-import { compareSettings } from '../../../graph/utils/relations/compareSettings';
-import { readRelation } from './readRelation';
+import type { PlaceOrder, RootStanding } from '../../../graph/types/relation';
+import { compareSettings } from '../../../graph/utils/ranks/compareSettings';
+import { type StandingReader, placeStanding } from './placeStanding';
 
 /**
  * Compare which of two declarations comes last where settings replace each other.
  * @param one - Where the first one stands.
  * @param other - Where the second one stands.
- * @param pairs - The root declarations that do not simply stand in their order.
- * @param holds - Tells whether a condition holds.
+ * @param order - How the root declarations they extend stand to each other.
+ * @param read - Reads where a root declaration stands at the place.
  * @returns A positive number when the first one comes last.
  */
 export const compareWays = (
   one: RootStanding,
   other: RootStanding,
-  pairs: readonly OrderPair[],
-  holds: (gate: GateCoordinate) => boolean,
+  order: PlaceOrder,
+  read: StandingReader,
 ): number =>
-  compareSettings(readRelation(one, other, pairs, holds)) ||
-  one.position - other.position;
+  compareSettings(
+    placeStanding(one, order, read),
+    placeStanding(other, order, read),
+  ) || one.position - other.position;

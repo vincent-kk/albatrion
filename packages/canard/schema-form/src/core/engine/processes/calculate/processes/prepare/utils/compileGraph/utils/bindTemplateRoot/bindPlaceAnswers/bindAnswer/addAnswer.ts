@@ -11,13 +11,16 @@ import { addOccurrence } from '../../../addOccurrence';
  * @param unit - The unit that answers; its graph gains the occurrence.
  * @param field - The list or the recursive property that uses the template.
  * @param needs - The decisions.
- * @param decide - Tells the answer, given what tells whether a decision holds.
+ * @param decide - Tells the answer, given what tells whether a decision holds and the values of the decisions as they are.
  */
 export function addAnswer(
   { graph, holders }: CompileUnit,
   field: number,
   { consumed, places }: AnswerNeeds,
-  decide: (holds: (gate: GateCoordinate) => boolean) => boolean,
+  decide: (
+    holds: (gate: GateCoordinate) => boolean,
+    facts: readonly unknown[],
+  ) => unknown,
 ): number {
   const occurrence = addOccurrence(
     graph,
@@ -31,7 +34,7 @@ export function addAnswer(
   const reads = consumed.slice();
   graph.owner[occurrence] = field;
   graph.formula[occurrence] = (facts) =>
-    decide((gate) => facts[places.get(gate)!] === !gate.negated);
+    decide((gate) => facts[places.get(gate)!] === !gate.negated, facts);
   graph.reads[occurrence] = reads;
   holders.push(reads);
   return occurrence;

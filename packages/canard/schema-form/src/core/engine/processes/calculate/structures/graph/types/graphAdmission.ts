@@ -5,7 +5,7 @@ import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
-import type { RelatedPair, Relation, RootStanding } from './relation';
+import type { PlacedStanding, PlaceOrder, RootStanding } from './relation';
 import type { GateCoordinate } from './selection';
 
 /** What a place tells a template it uses about one question. */
@@ -19,45 +19,39 @@ export interface PlaceAnswer {
   readonly conditionLists: readonly (readonly GateCoordinate[])[];
   /** Present when the answer is yes only while two of the lists hold. */
   readonly needsTwo?: true;
-  /** Present when the question is whether the first of two declarations stands to the second one in a relation. */
-  readonly order?: PlaceOrder & AskedOrder;
+  /** Present when the place is asked where a declaration stands. The answer is that and no yes or no (`PlacedStanding`). */
+  readonly standing?: StandingSelector;
 }
 
-/** The question how two declarations stand to each other. */
-export interface AskedOrder {
-  /** The ways of both, one per list of conditions. */
-  readonly ways: readonly OrderedWay[];
-  /** The relation the answer is yes for. */
-  readonly relation: Relation;
-}
+/**
+ * Tells where a declaration stands at a place, by which of its ways apply (`PlaceAnswer.conditionLists`) and by what reads the
+ * standings around. It gives one object for one way below one standing.
+ */
+export type StandingSelector = (
+  isOpen: (way: number) => boolean,
+  read: (occurrence: number) => PlacedStanding | undefined,
+) => PlacedStanding;
 
-/** A way of one of two declarations whose relation a place decides. */
+/** A way of a declaration at the root of a template. */
 export interface OrderedWay {
   /** Where it stands in the enclosing template, among all ways. */
   readonly standing: RootStanding;
-  /** Whether it is a way of the first of the two. */
-  readonly isLeft: boolean;
   /** Present on a way of a declaration that stands at its first way that applies, not at its last one (`RootSite`). */
   readonly standsFirst?: true;
 }
 
-/** How the declarations at the root of a template stand to each other. Two that no pair names stand in their order. */
-export interface PlaceOrder {
-  readonly pairs: readonly OrderPair[];
-}
-
-/** Two root declarations of a template that do not simply stand in their order. Its place decides between several relations. */
-export type OrderPair = RelatedPair<PossibleRelation>;
-
-/** A relation two root declarations can have. */
-export interface PossibleRelation {
-  readonly relation: Relation;
-  /** Holds while the two stand so. Absent on the last one. */
-  readonly gate?: GateCoordinate;
+/** The ways of a declaration whose standing a place tells. */
+export interface PlacedWays {
+  /** One for each list of conditions. */
+  readonly ways: readonly OrderedWay[];
+  /** How the root declarations they extend stand to each other. */
+  readonly order: PlaceOrder;
+  /** Whether the declarations it is compared with extend several ones, so that its standing holds where its own one stands. */
+  readonly hasSeveralRoots: boolean;
 }
 
 /** A way to a place that is open under conditions. */
-export interface ConditionalWay extends Omit<OrderedWay, 'isLeft'> {
+export interface ConditionalWay extends OrderedWay {
   /** Conditions of the enclosing template that all hold while the declaration applies this way. */
   readonly conditions: readonly GateCoordinate[];
 }
@@ -67,7 +61,7 @@ export interface PlaceWays<Way extends ConditionalWay> {
   /** By declaration. One of its ways that apply counts (`pickWay`). */
   readonly ways: readonly (readonly Way[])[];
   /** How the root declarations of the enclosing template stand to each other. */
-  readonly pairs: readonly OrderPair[];
+  readonly order: PlaceOrder;
 }
 
 /** What the ranks at the root of a template become at one place, for each root declaration and way. */
@@ -101,6 +95,8 @@ export interface GraphAdmission<T> {
   answerReads?: Map<number, number>;
   /** The occurrences that hold an answer of the place, each with the index of its question. */
   answers?: Map<number, number>;
+  /** The occurrences that decide where a declaration stands at a place of this graph (`PlacedStanding`). */
+  standings?: Set<number>;
   /**
    * What this graph answers to the templates it uses: by the coordinate of the list or the recursive property, then by tuple
    * position, with the repeated item after the last one.

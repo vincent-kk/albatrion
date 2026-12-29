@@ -113,6 +113,27 @@ describe('a declaration that several ways bring', () => {
   });
 });
 
+it('keeps arrivals that nothing tells apart as they are given, whatever arrives at other ranks', () => {
+  const graph: WalkGraph<number> = { readTarget: () => undefined, readPieces: () => [] };
+  // The ranks and references of a row that five references bring; 8, 13 and 14 differ in nothing.
+  const arrivals = (
+    [
+      [0, '1,0,0,1,0,0', '0,0,0,0'], [2, '1,0,0,1,0,0', '0,0,0,1'],
+      [3, '1,0,0,1,0,0,1,0', '0,0,0,1,0'], [4, '1,0,3,0,0,0,0,0', '0,0,0,0,0'],
+      [5, '1,0,3,0,0,0,0,0', '0,0,0,0,0'], [6, '1,0,3,0,0,0,0,0', '0,0,0,0,1'],
+      [7, '1,0,3,0,0,0,0,0,1,0', '0,0,0,0,1,0'], [8, '1,0,4,1,0,0,0,0', '0,0,0,0,0'],
+      [9, '1,0,3,1,1,0,0,0,0,0', '0,0,0,0,0,0'], [10, '1,0,3,1,1,0,0,0,0,0,1,0', '0,0,0,0,0,0,0'],
+      [12, '1,0,0,1,0,0', '0,0,0,0'], [13, '1,0,4,1,0,0,0,0', '0,0,0,0,0'],
+      [14, '1,0,4,1,0,0,0,0', '0,0,0,0,0'], [15, '1,0,4,1,0,0,0,0', '0,0,0,0,1'],
+      [16, '1,0,4,1,0,0,0,0,1,0', '0,0,0,0,1,0'], [17, '1,0,4,1,0,0,0,0,1,0', '0,0,0,0,0,0'],
+    ] as const
+  ).map(([node, rank, hops]) => ({ node, rank: rank.split(',').map(Number), hops: hops.split(',').map(Number) }));
+  const written = [...walkAuthored(arrivals, graph, false).keys()];
+  expect(written).toEqual([0, 12, 2, 3, 4, 5, 6, 7, 9, 10, 8, 13, 14, 15, 16, 17]);
+  const settings = [...walkSettings(arrivals, graph).keys()];
+  expect(settings.filter((node) => [8, 13, 14].includes(node))).toEqual([14, 13, 8]);
+});
+
 describe('the work of a walk follows the declarations and not the ways', () => {
   const chain = (levels: number, lead: (at: number, next: (by: number) => Drawn) => Drawn) =>
     Object.fromEntries(

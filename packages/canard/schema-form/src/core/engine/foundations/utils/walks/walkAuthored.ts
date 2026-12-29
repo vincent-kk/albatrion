@@ -31,13 +31,14 @@ export function walkAuthored<Node>(
     ways: readonly Arrival<Node>[],
     isBeforePieces: boolean,
   ): Arrival<Node>[] =>
-    ways
-      .slice()
-      .sort((left, right) =>
-        isTargetFirst
+    ways.slice().sort(
+      (left, right) =>
+        // References tell two ways of one rank apart and say nothing across ranks.
+        compareNumberLists(left.rank, right.rank) ||
+        (isTargetFirst
           ? compareNumberLists(right.hops, left.hops)
-          : compareMeetings(left, right, isBeforePieces),
-      );
+          : compareMeetings(left, right, isBeforePieces)),
+    );
   const enter = (members: readonly Arrival<Node>[]): void => {
     const group = members.filter(({ node }) => !complete.has(node));
     for (const arrival of sort(group, false))

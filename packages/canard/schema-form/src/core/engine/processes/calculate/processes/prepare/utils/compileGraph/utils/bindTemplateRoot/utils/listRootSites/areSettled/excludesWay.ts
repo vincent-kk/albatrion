@@ -1,8 +1,8 @@
-import type { GateInput } from '../../../../../../../../structures/contract/types/graphInput';
-import { isDeepSame } from '../../../../../../../../structures/state/utils/values/isDeepSame';
-import { CONDITION_PROPERTY_KEY } from '../../../../../../constants/gateCondition';
-import type { RootWay } from '../../../../../../types/templatePlace';
-import { negateName } from '../nameCondition';
+import type { GateInput } from '../../../../../../../../../structures/contract/types/graphInput';
+import { isDeepSame } from '../../../../../../../../../structures/state/utils/values/isDeepSame';
+import { CONDITION_PROPERTY_KEY } from '../../../../../../../constants/gateCondition';
+import type { RootWay } from '../../../../../../../types/templatePlace';
+import { negateName } from '../../nameCondition';
 
 /**
  * Tell whether two ways are never open together: they need one condition both ways round, or one tag at two values. Two lists
