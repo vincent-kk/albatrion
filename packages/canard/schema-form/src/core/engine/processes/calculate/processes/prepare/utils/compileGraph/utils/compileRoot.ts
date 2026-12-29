@@ -9,7 +9,6 @@ import type {
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
-import { RECURSION_DEPTH_LIMIT } from '../../../../settle';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
@@ -21,7 +20,7 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
-import { isBelowRecursion } from './isBelowRecursion';
+import { markRepeatingTemplates } from './markRepeatingTemplates';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
@@ -64,10 +63,7 @@ export function compileRoot(
   )
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
-  const visited = new Map<CompileUnit, boolean>();
-  for (const unit of units)
-    if (isBelowRecursion(unit, visited))
-      unit.graph.depthLimit = RECURSION_DEPTH_LIMIT;
+  markRepeatingTemplates(units);
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,

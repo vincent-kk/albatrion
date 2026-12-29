@@ -6,6 +6,7 @@ import { restartField } from '../../utils/instances/restartField';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
 import { measureReach } from './structure/measureReach';
+import { isPastDepthLimit } from '../../utils/lifetimes/isPastDepthLimit';
 import { recordFlip } from '../../utils/lifetimes/recordFlip';
 
 /**
@@ -23,7 +24,7 @@ export function revealScope(state: State, id: number, shown?: number): void {
   const field = shown ?? pickInitialTwin(state, id);
   if (
     field === undefined ||
-    state.depth[field] > state.template[field].depthLimit ||
+    isPastDepthLimit(state, field) ||
     (state.stored[state.slot[field]] === undefined &&
       isClosedRegion(state, field))
   ) {
