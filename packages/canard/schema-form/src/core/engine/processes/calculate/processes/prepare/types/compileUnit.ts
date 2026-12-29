@@ -8,6 +8,7 @@ import type {
   ExpressionSite,
   FieldDraft,
 } from '../../../structures/graph/types/compiledGraph';
+import type { ContainerKind } from '../../../../../structures/blueprint';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
 import type { WalkedAround } from '../../../structures/graph/types/graphAdmission';
@@ -69,6 +70,12 @@ export interface DecidedGate {
 export interface WayStep extends Pick<DecidedGate, 'way'> {
   /** The decision the way needs. */
   readonly needed: GateCoordinate;
+}
+
+/** Where a declaration is noted again for its children. */
+export interface GivingRoots extends Partial<Record<ContainerKind, number>> {
+  /** The depth of its field, which tells its children from itself. */
+  readonly depth: number;
 }
 
 /** What several ranks of root declarations begin with. */
@@ -136,6 +143,11 @@ export interface CompileUnit {
   readonly walked: Map<number, WalkedAround>;
   /** Where the declarations below each field are noted that several ways bring (`getMovableRoots`). */
   readonly movableRoots: Map<number, Map<ContributionInput, number>>;
+  /**
+   * Of a declaration that several ways bring, by index: where it is noted again for those who ask by which ways it gives children,
+   * by the container (`SlotWalk.giving`). Present where these are not all ways.
+   */
+  readonly givingRoots: Map<number, GivingRoots>;
   /** The occurrences that hold where one of those stands, by its index. */
   readonly standingCells: Map<number, number>;
   /** The fields without a selection to whose declaration several ways lead. */

@@ -79,8 +79,8 @@ export const buildNodes = (
     layoutPlace: input.layoutPlace,
   }));
   const declarations = sealSlot(context, slot);
-  noteLayoutPlaces(context, slot, collected);
   recordAlternatives(context, declarations);
+  noteLayoutPlaces(context, slot, collected);
   const groups = resolveNodeTypes(context, declarations);
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {

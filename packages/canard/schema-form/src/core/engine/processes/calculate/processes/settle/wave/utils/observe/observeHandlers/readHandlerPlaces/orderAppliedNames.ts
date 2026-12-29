@@ -23,7 +23,8 @@ export function orderAppliedNames(
   { readNames }: RankReader,
 ): ReadonlyMap<string, number> {
   const standings = readNames(state.instanceMap[object], {
-    walk: walk!,
+    // A name comes by the ways that give children, which need not be those that give settings.
+    walk: walk!.giving?.object ?? walk!,
     contributions,
   });
   const names = [...order].flatMap(([name, places]) =>

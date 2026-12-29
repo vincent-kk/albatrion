@@ -45,6 +45,7 @@ export function getSlotCell(
   const needs = readNeeds([
     ...contributions.flatMap(({ guards }) => guards),
     ...ways.flat().flatMap(({ guards }) => guards),
+    ...[...(walk.asked?.values() ?? [])].flatMap((asked) => asked ?? []),
     ...[...order.read.values()].map((occurrence) => ({
       occurrence,
       negated: false,

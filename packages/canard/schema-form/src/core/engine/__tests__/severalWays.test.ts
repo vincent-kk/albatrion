@@ -517,3 +517,29 @@ it('refuses contradicting types at the declaration that comes later without a co
       }),
     );
 });
+
+describe('a definition that an open branch without its container brings as well', () => {
+  const S = { properties: { y: { ...number, default: 2 } } };
+  /** Read the default at the load, with and without what narrows a branch. */
+  const readDefaults = (...branches: object[]) =>
+    [0, 1].map((a) => {
+      const p = { type: ['object', 'null'], anyOf: branches };
+      const form = { properties: { a: number, p }, $defs: { S, T: S } };
+      return open(form, { a, p: {} }).find('/p/y')?.value as unknown;
+    });
+  const barred = (name: string) => ({ ...refer(name), type: 'null' });
+  const narrowed = (name: string) => ({
+    ...refer(name),
+    allOf: [when('/a === 1', { type: 'null' })],
+  });
+
+  it('gives its fields as the only shape where the other branch takes no object', () => {
+    expect(readDefaults(refer('S'), barred('T'))).toEqual([2, 2]);
+    expect(readDefaults(refer('S'), barred('S'))).toEqual([2, 2]);
+  });
+
+  it('gives them as the only shape while a condition keeps the other branch from taking an object', () => {
+    expect(readDefaults(refer('S'), narrowed('T'))).toEqual([undefined, 2]);
+    expect(readDefaults(refer('S'), narrowed('S'))).toEqual([undefined, 2]);
+  });
+});

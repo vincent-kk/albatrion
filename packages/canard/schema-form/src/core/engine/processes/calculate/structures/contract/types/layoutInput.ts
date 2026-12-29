@@ -59,7 +59,7 @@ export interface BoundDeclaration {
 /** A declaration of the address that supplies nothing and leads to contributions: an open branch that a leaf leaves to the validator. */
 export type LeadInput = Pick<
   ContributionInput,
-  'id' | 'ways' | 'opens' | 'isBareReference'
+  'id' | 'ways' | 'opens' | 'isBareReference' | 'readGiving'
 >;
 
 /** Children of one edge. */

@@ -1,4 +1,5 @@
 import type {
+  ContributionInput,
   EdgeInput,
   GateInput,
 } from '../../../../../../structures/contract/types/graphInput';
@@ -13,6 +14,12 @@ import { readStanding } from '../../../../../../structures/contract/utils/declar
 import type { Standing } from '../../../../../../../../foundations/utils/ranks/standing';
 import { findStanding } from '../findStanding';
 
+/** The ways to the declarations of an address, with what each declaration says about them. */
+interface ListedWays extends Pick<SlotWalk, 'ways' | 'opens' | 'bare'> {
+  /** What reads what each asks before it lets anything in it give children. */
+  readonly readers: readonly ContributionInput['readGiving'][];
+}
+
 /**
  * List the ways to the contributions of an address, and behind them the ways to what leads from one to another
  * (`EdgeInput.leads`).
@@ -21,14 +28,14 @@ import { findStanding } from '../findStanding';
  * @param contributions - The contributions.
  * @param bind - Binds the conditions of a way. Those of a declaration with one way are asked with the declaration itself.
  * @returns The ways of each one, where a way refers to another one by its position, what each one says about types as an open
- *   alternative, and which say nothing but `$ref`.
+ *   alternative, and which say nothing but `$ref`, and what asks them for children.
  */
 export function listWays(
   unit: CompileUnit,
   parent: number,
   contributions: readonly Pick<SelectionContribution, 'edge' | 'input'>[],
   bind: (gates: readonly GateInput[]) => readonly GateCoordinate[],
-): Pick<SlotWalk, 'ways' | 'opens' | 'bare'> {
+): ListedWays {
   const nodes = [
     ...contributions,
     ...[...new Set(contributions.map(({ edge }) => edge))].flatMap(listLeads),
@@ -68,6 +75,7 @@ export function listWays(
   return {
     ways,
     opens: nodes.map(({ input }) => input.opens),
+    readers: nodes.map(({ input }) => input.readGiving),
     bare: new Set(
       nodes.flatMap(({ input }, node) => (input.isBareReference ? [node] : [])),
     ),
@@ -82,6 +90,7 @@ const listLeads = (edge: EdgeInput) =>
       ...edge.contributions[0],
       referencePriority: undefined,
       isBareReference: undefined,
+      readGiving: undefined,
       ...lead,
     },
   }));

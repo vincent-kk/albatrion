@@ -26,7 +26,7 @@ it.each([
 ])('finds %s', (_, ranks, rank, root) => {
   const roots = ranks.map((each) => stand(each));
   expect(
-    findRoot(indexRanks(roots), roots, stand(rank), () => true, roots.length),
+    findRoot(indexRanks(roots, new Set()), roots, stand(rank), () => true, roots.length),
   ).toBe(root);
 });
 
@@ -36,7 +36,7 @@ const tied = [[0, 0], [1, 0], [2, 0]].map((depths) => stand([0, 0], depths));
 it('tells root declarations of one rank apart by the references that lead to them', () => {
   const find = (depths: number[]) =>
     findRoot(
-      indexRanks(tied),
+      indexRanks(tied, new Set()),
       tied,
       stand([0, 0, 0, 1], depths),
       () => true,

@@ -1,7 +1,10 @@
+import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import type {
+  GateCoordinate,
   SelectionContribution,
   SlotWalk,
 } from '../../../../../../structures/graph/types/selection';
+import { CONTAINER_KINDS } from '../../../../constants/containerKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
 import { bindJoinedGate, isJoinedGate } from '../compileSelectionField/bindJoinedGate';
@@ -9,6 +12,7 @@ import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
 import { makeGateCoordinate } from '../compileSelectionField/makeGateCoordinate';
 import { getMovableRoots } from './getMovableRoots';
 import { isOrderedByWays } from './isOrderedByWays';
+import { listAsked } from './listAsked';
 import { listMovable } from './listMovable';
 import { listWays } from './listWays';
 
@@ -34,33 +38,49 @@ export function bindWalk(
     contributions.some(({ input }) => input.referencePriority);
   if (!isReferred && !isOrderedByWays(unit, parent, contributions))
     return undefined;
-  const { ways, opens, bare } = listWays(unit, parent, contributions, (gates) =>
+  const bind = (gates: readonly GateInput[]): readonly GateCoordinate[] =>
     gates.flatMap((gate) => {
       if (gate.decidesField) return [];
       if (!isJoinedGate(gate) || gate.host.climbSteps > 0)
         return [bindSelectionGate(unit, field, gate, context)];
       const occurrence = bindJoinedGate(unit, field, gate, context, true);
       return occurrence === undefined ? [] : [makeGateCoordinate(occurrence, gate)];
-    }),
+    });
+  const { ways, opens, bare, readers } = listWays(
+    unit,
+    parent,
+    contributions,
+    bind,
   );
   const roots = ways.flat().flatMap(({ standing }) => (standing ? [standing.root] : []));
-  const walk: SlotWalk = {
+  const all = {
     ways,
     count: contributions.length,
     opens,
     bare,
     order: bindPlaceOrder(unit, roots),
   };
+  const giving = CONTAINER_KINDS.flatMap((kind) => {
+    const asked = listAsked(readers, kind, bind);
+    return asked ? [[kind, { ...all, asked }] as const] : [];
+  });
+  const walk: SlotWalk = {
+    ...all,
+    ...(giving.length > 0 && { giving: Object.fromEntries(giving) }),
+  };
   const noted = getMovableRoots(unit, parent);
   for (const node of listMovable(ways, contributions.length)) {
     const root = noted.get(contributions[node].input);
     if (root === undefined) continue;
-    unit.walked.set(root, {
-      field,
-      walk,
-      contributions,
-      nodes: [...(unit.walked.get(root)?.nodes ?? []), node],
-    });
+    const note = (at: number, walked: SlotWalk): void => {
+      const nodes = [...(unit.walked.get(at)?.nodes ?? []), node];
+      unit.walked.set(at, { field, walk: walked, contributions, nodes });
+    };
+    note(root, walk);
+    for (const [kind, walked] of giving) {
+      const at = unit.givingRoots.get(root)?.[kind];
+      if (at !== undefined) note(at, walked);
+    }
   }
   return walk;
 }

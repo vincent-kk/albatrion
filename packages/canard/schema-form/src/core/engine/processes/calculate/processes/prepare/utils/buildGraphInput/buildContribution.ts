@@ -18,6 +18,7 @@ import type {
 import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
 import { buildWays } from './buildWays';
+import { createGivingReader } from './createGivingReader';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
@@ -60,6 +61,9 @@ export function buildContribution(
       scope.blueprint.fragments[declaration.fragmentId].ways)
     : [];
   const gatedBranch = readGatedBranch(declaration);
+  const readGiving = binding.isOwn
+    ? createGivingReader(scope, declaration)
+    : undefined;
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
     typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;
@@ -93,6 +97,7 @@ export function buildContribution(
     ...(binding.isOwn && alternatives !== undefined && { alternatives }),
     ...(binding.isOwn && within !== undefined && { within }),
     ...(binding.isOwn && opens !== undefined && { opens }),
+    ...(readGiving && { readGiving }),
     ...(isFragment && controls?.unsetValue !== undefined && { unsetsHost: true }),
     ...(schema === false && { forbidding: true }),
     ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),

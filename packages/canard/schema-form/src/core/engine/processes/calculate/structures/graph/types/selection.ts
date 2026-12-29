@@ -1,4 +1,7 @@
-import type { OpenAlternative } from '../../../../../structures/blueprint';
+import type {
+  ContainerKind,
+  OpenAlternative,
+} from '../../../../../structures/blueprint';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
 import type { SchemaSite } from '../../contract/types/calculator';
@@ -94,6 +97,16 @@ export interface SlotWalk {
   readonly opens: readonly (OpenAlternative | undefined)[];
   /** The positions of those that say nothing but `$ref` (`WalkGraph.isBareReference`). */
   readonly bare: ReadonlySet<number>;
+  /**
+   * What some of them ask before they let anything in them give children, by position; undefined for one that never does. Present
+   * on a walk of `giving` alone. One that does not let them takes no part in that walk, and neither does what comes by it only.
+   */
+  readonly asked?: ReadonlyMap<number, readonly GateCoordinate[] | undefined>;
+  /**
+   * The walks for those who ask which ways give children of a container, and not which give settings. Present where these are not
+   * the same ways.
+   */
+  readonly giving?: Readonly<Partial<Record<ContainerKind, SlotWalk>>>;
   /** How the declarations around stand to each other. */
   readonly order: PlaceOrder;
 }

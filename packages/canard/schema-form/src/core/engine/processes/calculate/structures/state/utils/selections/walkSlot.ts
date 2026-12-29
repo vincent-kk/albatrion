@@ -54,7 +54,7 @@ export interface WalkedSlot {
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
-  { ways, count, opens, bare }: SlotWalk,
+  { ways, count, opens, bare, asked }: SlotWalk,
   applied: readonly number[],
   holds: (guard: GateCoordinate) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
@@ -62,12 +62,15 @@ export function walkSlot(
   const passed: (boolean | undefined)[] = ways.map((_, node) =>
     node < count ? false : undefined,
   );
-  for (const node of applied) passed[node] = true;
+  const lets = (node: number): boolean =>
+    !asked?.has(node) || asked.get(node)?.every(holds) === true;
+  // Where some ways give no children, one that applies can still come by such ways alone.
+  for (const node of applied) passed[node] = asked ? undefined : true;
   // What a leaf leaves to the validator is no contribution, and leads to some all the same.
   const isPassed = (node: number): boolean =>
-    (passed[node] ??= ways[node].some(
-      (way) => isOpen(way) && way.guards.every(holds),
-    ));
+    (passed[node] ??=
+      lets(node) &&
+      ways[node].some((way) => isOpen(way) && way.guards.every(holds)));
   const isOpen = ({ from }: WalkWay): boolean =>
     from === undefined || isPassed(from);
   const open = ways.map((each, node) => {

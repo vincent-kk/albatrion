@@ -18,6 +18,7 @@ export const createStandings = (
   | 'standingQuestions'
   | 'walked'
   | 'movableRoots'
+  | 'givingRoots'
   | 'standingCells'
   | 'slotCells'
 > => ({
@@ -32,6 +33,7 @@ export const createStandings = (
   standingQuestions: rootOrder?.questions ?? new Map(),
   walked: new Map(),
   movableRoots: new Map(),
+  givingRoots: new Map(),
   standingCells: new Map(),
   slotCells: new Map(),
 });

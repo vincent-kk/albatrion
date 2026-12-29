@@ -9,10 +9,12 @@ import type { Standing } from '../../../../../../../foundations/utils/ranks/stan
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
 import { findRoot } from './findStanding/findRoot';
 import { indexRanks } from './findStanding/indexRanks';
+import { listGivingRoots } from './findStanding/listGivingRoots';
+import { readGivingRoot } from './findStanding/readGivingRoot';
 import { readStanding } from '../../../../../structures/contract/utils/declarations/readStanding';
 
 /** Where a declaration stands in a template. */
-interface DeclarationPlace {
+export interface DeclarationPlace {
   /** The field that holds the edge; -1 for the root of the template. */
   readonly parent: number;
   /** The edge that brings the declaration. */
@@ -50,7 +52,7 @@ export function findStanding(
   );
   if (standings.length === 0)
     return { root: -1, ...readStandingBelow(NO_ROOT, standing) };
-  unit.rootPrefixes ??= indexRanks(standings);
+  unit.rootPrefixes ??= indexRanks(standings, listGivingRoots(unit));
   // A way to the address begins with what lies around the address, and never with another declaration of it.
   const accept = (root: number): boolean =>
     own === undefined ||
@@ -65,7 +67,7 @@ export function findStanding(
     unit.headCount,
   );
   return {
-    root,
+    root: readGivingRoot(unit, place, root),
     ...readStandingBelow(standings[root] ?? NO_ROOT, standing),
   };
 }
