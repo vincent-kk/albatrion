@@ -139,6 +139,29 @@ describe('the groups of the root declarations of a template', () => {
     expect(divide(listSites({ f: field, p: [first, free] }))).toEqual(['|fp']);
   });
 
+  it('are fixed for two that stand in one order whenever both apply, though one alone can stand elsewhere', () => {
+    // Wherever `c` applies, the last way of `d` does as well.
+    const [t, u] = [['/t'], ['/t', '/u']];
+    expect(
+      divide(
+        listSites({
+          d: [at(0), at(2, { under: t })],
+          c: [at(1, { under: u })],
+        }),
+      ),
+    ).toEqual(['c', 'd']);
+    // `e` applies without that way too.
+    expect(
+      divide(
+        listSites({
+          d: [at(0), at(2, { under: t })],
+          c: [at(1, { under: u })],
+          e: [at(1, { depths: [1] })],
+        }),
+      ),
+    ).toEqual(['ce|d']);
+  });
+
   it('are fixed for a declaration and the second one that stands for it', () => {
     const [d] = listSites({ d: [at(0), at(1, { under: ['/a'] })] });
     const twice = {
@@ -149,6 +172,19 @@ describe('the groups of the root declarations of a template', () => {
     expect(
       divide([d, { ...twice, stands: listStands(twice, undefined) }]),
     ).toEqual(['d again', 'd']);
+  });
+
+  it('let the second one stand at every way that another one can follow, also one that never counts', () => {
+    // While only the second and the third way apply, the second one is the first of two.
+    const [d] = listSites({
+      d: [at(0, { under: ['/a'] }), at(1), at(2, { under: ['/b'] })],
+    });
+    const twice = listStands({ ways: d.ways, standsFirst: true }, undefined);
+    expect(twice.map((stand) => d.ways.indexOf(stand))).toEqual([0, 1]);
+    // The last one is never the first of two, and without conditions the first one always is.
+    const [free] = listSites({ d: [at(0), at(1, { under: ['/a'] }), at(2)] });
+    const first = listStands({ ways: free.ways, standsFirst: true }, undefined);
+    expect(first.map((stand) => free.ways.indexOf(stand))).toEqual([0]);
   });
 
   it('keep declarations together whose order the enclosing template leaves open', () => {

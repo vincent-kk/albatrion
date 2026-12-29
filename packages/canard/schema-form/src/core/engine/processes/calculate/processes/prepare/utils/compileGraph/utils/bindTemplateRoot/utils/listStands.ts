@@ -1,9 +1,9 @@
-import { compareSettings } from '../../../../../../../structures/graph/utils/ranks/compareSettings';
 import type {
   RootSite,
   RootWay,
   TemplateOrder,
 } from '../../../../../types/templatePlace';
+import { comesBehind, compareCompiled } from './comesBehind';
 
 /**
  * List the ways at which a declaration can stand. A way never counts while another one applies whenever it does and comes
@@ -14,7 +14,7 @@ import type {
  *   compared with those that still count, so ways under few conditions cost few comparisons each.
  */
 export function listStands(
-  { ways, standsFirst }: Omit<RootSite, 'stands'>,
+  { ways, standsFirst }: Pick<RootSite, 'ways' | 'standsFirst'>,
   above: TemplateOrder | undefined,
 ): readonly RootWay[] {
   const passes = (one: RootWay, other: RootWay) =>
@@ -28,28 +28,8 @@ export function listStands(
       stands = [...stands.filter((stand) => !passes(way, stand)), way];
   stands.sort(compareCompiled);
   if (!standsFirst || stands.length === 1) return stands;
-  // The one behind all others is never the first of two.
+  // The one behind all others is never the first of two. One that never counts can still be the second one.
   return stands.filter((way) =>
-    stands.some((other) => other !== way && !comesBehind(way, other, above)),
+    ways.some((other) => other !== way && !comesBehind(way, other, above)),
   );
 }
-
-/** Tell whether one way comes behind another one at every place of the enclosing template. */
-function comesBehind(
-  one: RootWay,
-  other: RootWay,
-  above: TemplateOrder | undefined,
-): boolean {
-  const [{ root }, { root: against }] = [one.standing, other.standing];
-  const isSettled =
-    !above ||
-    root === against ||
-    above.groups[root] !== above.groups[against] ||
-    (above.isFixed[root] && above.isFixed[against]);
-  return isSettled && compareCompiled(one, other) > 0;
-}
-
-/** Compare which of two ways comes last where the enclosing template was compiled. */
-const compareCompiled = (one: RootWay, other: RootWay): number =>
-  compareSettings(one.placed, other.placed) ||
-  one.standing.position - other.standing.position;
