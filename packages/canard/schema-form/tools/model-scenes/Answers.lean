@@ -69,9 +69,14 @@ def split (s : String) : Option Nat × List String :=
   let down := parts.filter fun x => x ≠ "." && x ≠ ".."
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
+/-- The step a name of a reading spells. `Route.coordinate` has the rule for writes too: a list takes canonical positions
+only, so `01` is a key, and a list has no value at a key. -/
+def stepOf (name : String) : Step :=
+  (Route.coordinate (N := Nat) (fun (_ : Unit) kind => kind == .array) [()] none name).getD (.key name)
+
 /-- The address a reading names. A relative reference above the root has no value. -/
 def resolve (s : String) (p : Addr) : Option Addr :=
-  let step := fun (x : String) => match x.toNat? with | some i => Step.index i | none => Step.key x
+  let step := stepOf
   match split s with
   | (none,q) => some (q.map step)
   | (some n,q) => Reference.relative n (q.map step) p
@@ -199,8 +204,7 @@ def operand : Parser String := do
   let first ← segment
   let rest ← many (pchar '/' *> segment)
   let parts := first :: rest.toList
-  if parts.any (fun name => inherited name || (name.toNat?.any fun n => toString n != name)) then
-    fail "unsupported path segment"
+  if parts.any inherited then fail "unsupported path segment"
   return origin ++ "/".intercalate parts
 
 def identifier : Parser String := do
@@ -275,13 +279,171 @@ def gate (line : Data) (site : Addr) (s : String) : Option Gate := (Parser.run (
   return fun root site => first root site && rest.all (fun test => test root site)) s).toOption
 end
 
-def formula (s : String) : Option Expression := do
+/-! ## Handlers and formulas read whole values. The contract of the model binds them to numbers, and through that channel an
+object, a list, a text and null all look like nothing. `Boundary.observes` holds for every channel, so the tool runs the
+compiled program on one whose input is a number that stands for a whole value. The functions of the program and the
+observations of a state keep their types, so both carry over as they are. -/
+
+/-- Containers inside each other that a value may have, more than the structure limit lets a form declare. -/
+def depthLimit := 100
+
+/-- More than every mark, count, name and character of a written value. -/
+def radix := 4294967296
+
+def digits (n : Nat) : List Nat :=
+  let rec go : Nat → Nat → List Nat
+    | 0,_ => []
+    | fuel+1,rest => if rest == 0 then [] else rest % radix :: go fuel (rest / radix)
+  go (n.log2 / 32 + 1) n
+
+def undigits (ds : List Nat) : Nat := ds.foldr (fun d n => n * radix + d) 0
+
+/-- Write a value as digits. A name is its place in `known`, which has every name that a value of the form can hold. The
+context stands in the data under `contextKey`, which `known` leaves out, so no handler and no formula reads it. -/
+def spell (known : List String) : Nat → Raw Nat → List Nat
+  | _,none => [0]
+  | _,some .null => [1]
+  | _,some (.boolean b) => [if b then 3 else 2]
+  | _,some (.number n) => 4 :: (digits n).length :: digits n
+  | _,some (.string s) => 5 :: s.toList.length :: s.toList.map Char.toNat
+  | 0,_ => [0]
+  | n+1,some (.array a) =>
+    let rows := (positions (some (.array a))).items
+    6 :: rows.length :: rows.flatMap (spell known n)
+  | n+1,some (.object o) =>
+    let held := known.zipIdx.filterMap fun (name,i) => (o.read name).map fun v => i :: spell known n (some v)
+    7 :: held.length :: held.flatten
+
+/-- Read the value at the front of the digits, and the digits behind it. -/
+def unspell (known : List String) : Nat → List Nat → Raw Nat × List Nat
+  | 0,rest => (none,rest)
+  | n+1,mark :: rest =>
+    match mark,rest with
+    | 1,_ => (some .null,rest)
+    | 2,_ => (some (.boolean false),rest)
+    | 3,_ => (some (.boolean true),rest)
+    | 4,count :: rest => (some (.number (undigits (rest.take count))),rest.drop count)
+    | 5,count :: rest => (some (.string (String.ofList ((rest.take count).map Char.ofNat))),rest.drop count)
+    | 6,count :: rest =>
+      let (rows,rest) := (List.range count).foldl (fun (rows,rest) _ =>
+        let (v,rest) := unspell known n rest
+        (v :: rows,rest)) ([],rest)
+      (some (.array (Wave.Algebra.Array.ofItems rows.reverse)),rest)
+    | 7,count :: rest =>
+      let (fields,rest) := (List.range count).foldl (fun (fields,rest) _ =>
+        let (v,behind) := unspell known n (rest.drop 1)
+        (((rest.head?.bind (known[·]?)).elim fields fun name => fields.write name v),behind)) (Object.empty,rest)
+      (some (.object fields),rest)
+    | _,_ => (none,rest)
+  | _,[] => (none,[])
+
+/-- The number that stands for a value. The last digit keeps the zeros before it. -/
+def encode (known : List String) (v : Value Nat) : Nat := undigits (spell known depthLimit (some v) ++ [1])
+
+def decode (known : List String) (n : Nat) : Raw Nat := (unspell known (depthLimit + 1) (digits n)).1
+
+/-- The channel of whole values. -/
+abbrev wholeValues (known : List String) : Engine.Channel Nat :=
+  ⟨Nat,Option.map (encode known),fun n => (decode known n).getD .null⟩
+
+abbrev WholeProgram (known : List String) := Program Nat Site Addr Addr (wholeValues known)
+abbrev WholeState (known : List String) := Engine.Frame Nat Site Addr Addr (wholeValues known)
+
+/-- The compiled program on whole values. A channel only types the input of `expr` and `body`, a number in both. -/
+def onWhole (known : List String) (a : Model) : WholeProgram known where
+  graph := a.graph
+  output := a.output
+  fuel := a.fuel
+  key := a.key
+  addr := a.addr
+  order := a.order
+  base := a.base
+  fallback := a.fallback
+  formula := a.formula
+  handler := a.handler
+  expr := a.expr
+  body := a.body
+  permits := a.permits
+  destination := a.destination
+  protect := a.protect
+
+/-- A state whose observations are numbers that stand for whole values. `Commands.submit` only moves observations, so an
+input is prepared on the state of the contract. -/
+def toWhole (known : List String) (t : State) : WholeState known :=
+  ((⟨t.1.1.root,t.1.1.shape,t.1.1.held,t.1.1.lastF,t.1.1.lastH⟩,t.1.2),t.2)
+
+def ofWhole {known : List String} (t : WholeState known) : State :=
+  ((⟨t.1.1.root,t.1.1.shape,t.1.1.held,t.1.1.lastF,t.1.1.lastH⟩,t.1.2),t.2)
+
+theorem ofWhole_toWhole (known : List String) (t : State) : ofWhole (toWhole known t) = t := rfl
+
+/-- The wave of the program, with each intermediate value stored once as `Memo.wave` does for numbers. -/
+def wave {known : List String} (a : WholeProgram known) (t : WholeState known) : WholeState known :=
+  let store := Option.map (Memo.deep (Supply.keyNames t.1.1.shape) (Schema.depthOf t.1.1.shape))
+  let m := a.attached t.2
+  let ws := a.requests t
+  let parts := a.tracked t ws
+  let keys := (m.frame t.1.1.shape).keys
+  let join := (keys.map (Tree.Protection.Joint.claim m t.1)).foldr
+    (fun v w => store (Value.Protection.fill v w)) none
+  let tree := store (Value.Protection.fill
+    (Value.Protection.Routes.adapt (Tree.Protection.Combined.lock m t.1 keys) join parts.1.1) parts.1.1)
+  let proposal := a.proposal t ws tree parts.1.2
+  a.advance t parts.2 proposal.1 proposal.2
+
+/-- Storing changes no wave. -/
+theorem wave_eq {known : List String} (a : WholeProgram known) (t : WholeState known) : wave a t = a.wave t := by
+  unfold wave
+  simp only [Memo.deep_eq,Option.map_id]
+  rfl
+
+/-- The text JavaScript makes of a value. Null and a gap are empty inside a list. -/
+def asText : Nat → Value Nat → String
+  | _,.string s => s
+  | _,.number n => toString n
+  | _,.boolean b => toString b
+  | _,.null => "null"
+  | _,.object _ => "[object Object]"
+  | 0,.array _ => ""
+  | n+1,.array a => ",".intercalate ((positions (some (.array a))).items.map fun v => match v with
+    | none | some .null => ""
+    | some v => asText n v)
+
+/-- `value + k`: a text, an object and a list are joined as texts. -/
+def plus (k : Nat) : Value Nat → Option (Value Nat)
+  | .number n => some (.number (n + k))
+  | .boolean b => some (.number (b.toNat + k))
+  | .null => some (.number k)
+  | v => some (.string (asText depthLimit v ++ toString k))
+
+/-- `value * k`. A value whose text is no number gives NaN, which is no result. -/
+def times (k : Nat) : Value Nat → Option (Value Nat)
+  | .number n => some (.number (n * k))
+  | .boolean b => some (.number (b.toNat * k))
+  | .null => some (.number 0)
+  | v =>
+    let text := (asText depthLimit v).trimAscii.toString
+    if text.isEmpty then some (.number 0)
+    else if text.all Char.isDigit then text.toNat?.map fun n => .number (n * k)
+    else none
+
+/-- Does JavaScript read a number in this text although it is no row of digits, as in "1.5"? `times` has no answer there. -/
+def oddNumeral (s : String) : Bool :=
+  let text := s.trimAscii.toString
+  let unsigned := (text.dropWhile fun c => c == '+' || c == '-').toString
+  !text.all Char.isDigit && (unsigned.startsWith "Infinity" ||
+    ((unsigned.dropWhile (· == '.')).toString.front.isDigit))
+
+/-- A formula reads one path. An empty text is no formula. -/
+def formula (known : List String) (s : String) : Option Expression := do
+  if s.isEmpty then return fun _ => ⟨[],fun _ => none⟩
   let (path,f) ← match s.splitOn " " with
-    | [p] => some (p,(id : Nat → Nat))
-    | [p,"+",n] => n.toNat?.map fun k => (p,(· + k))
-    | [p,"*",n] => n.toNat?.map fun k => (p,(· * k))
+    | [p] => some (p,(some : Value Nat → Option (Value Nat)))
+    | [p,"+",n] => n.toNat?.map fun k => (p,plus k)
+    | [p,"*",n] => n.toNat?.map fun k => (p,times k)
     | _ => none
-  return fun p => ⟨((resolve path p).map Address.key).toList,fun xs => xs.head?.join.map f⟩
+  return fun p => ⟨((resolve path p).map Address.key).toList,
+    fun xs => ((xs.head?.join.bind (decode known)).bind f).map (encode known)⟩
 
 /-- A target as the handler returned it: its place in the return, which keeps two spellings of one address apart, and its
 names. -/
@@ -290,19 +452,23 @@ def packTarget (i : Nat) (names : List String) : String := Address.key (.index i
 /-- The names of a packed target. -/
 def unpackTarget (k : String) : List String := (Address.addr k).drop 1 |>.map Route.spelling
 
-/-- A handler is a list of `{when, write}` rows; the first row whose `when` is the value, or that has none, applies.
-A written `{"add": n}` is the observed number plus `n`, `{"give": v}` is the object or array `v`, and any other object
-clears the target. -/
-def handler (rows : List Data) : Handler := fun p v _ =>
+/-- A handler is a list of `{when, write}` rows; the first row whose `when` is the value, or that has none, applies. The
+`when` "" stands for a value that is no number. A written `{"add": n}` is the observed number plus `n`, `{"give": v}` is the
+object or array `v`, `{"seen": 1}` is the observed value itself, and any other object clears the target. -/
+def handler (known : List String) (rows : List Data) : Handler := fun p input _ =>
+  let v := input.bind (decode known)
   let hit := rows.find? fun row => match row.get "when" with
     | none => true
-    | some (.num n) => v == some n
-    | some _ => v.isNone
+    | some (.str "") => !(v matches some (.number _))
+    | some d => same v (some d.value)
   match hit.bind (·.get "write") with
   | some (.obj ws) => ws.zipIdx.filterMap fun ((target,d),i) => (targetNames target p).map fun names =>
       (packTarget i names,match d with
-        | .obj [("add",.num k)] => v.map fun n => Value.number (n + k)
+        | .obj [("add",.num k)] => match v with
+          | some (.number n) => some (.number (n + k))
+          | _ => none
         | .obj [("give",d)] => some d.value
+        | .obj [("seen",_)] => v
         | .obj _ => none
         | d => some d.value)
   | _ => []
@@ -327,14 +493,14 @@ def product : Wave.Schema.Interpretation Nat where
       else s.toNat?.map .number
     | _ => none
 
-def bindings (d : Data) : Host :=
+def bindings (known : List String) (d : Data) : Host :=
   let handlers := match d.get "inject" with | some (.obj xs) => xs | _ => []
   {Services.host with
     base := fun _ => product
     active := gate d
-    derived := fun _ s => formula s
+    derived := fun _ s => formula known s
     inject := fun p => match handlers.lookup (pointer p) with
-      | some (.arr rows) => some (handler rows)
+      | some (.arr rows) => some (handler known rows)
       | _ => none
     permits := fun _ _ _ => true}
 
@@ -364,9 +530,9 @@ def alongNames (g : Form.Schema Nat Site) (x : Layout Site) (names : List String
   expand _ _ d := [d]
 
 /-- Bind every target of one wave. A target whose names lead nowhere leads to no declaration, so the wave drops it. -/
-def bindTargets (a : Model) (t : State) : Model :=
-  let m := a.attached t.2
-  let s := t.1.1
+def bindTargets (known : List String) (a : Model) (t : State) : Model :=
+  let m := (onWhole known a).attached t.2
+  let s := (toWhole known t).1.1
   let entries := (m.sources s.shape).flatMap (Tree.issued m s)
   if entries.isEmpty then a else
   let g := a.graph
@@ -384,12 +550,22 @@ def bindTargets (a : Model) (t : State) : Model :=
     | some p => .field (Address.key p)
     | none => .path {g with roots := []} []}
 
-/-- The bounded search of the model with the targets of every wave bound at its start. -/
-def traceBound (a : Model) (t : State) (past : List String) (limit : Nat) :=
-  let advance := fun (c : Cursor) => match c with
-    | some (s,_) => Scenario.advance (bindTargets a s) c
-    | none => none
-  Bounded.search (record advance) (fun c => Checked.stop a c.1) (some (Memo.saveFor a (Memo.materialize a t),past),[]) limit
+/-- Has the form settled? Every handler and formula has seen what it reads now. -/
+def isSettled (known : List String) (a : Model) : Cursor → Bool
+  | none => true
+  | some (t,past) => (onWhole known a).stable (toWhole known t) past
+
+/-- One wave with its targets bound at its start, as `Scenario.advance` runs one for numbers. The search asks `isSettled`
+before each. -/
+def advance (known : List String) (a : Model) : Cursor → Cursor
+  | none => none
+  | some (t,_) =>
+    let next := ofWhole (wave (onWhole known (bindTargets known a t)) (toWhole known t))
+    if next.1.1.shape.isSome then some (Memo.saveFor a (Memo.materialize a next),(a.frame t.1.1.shape).keys) else none
+
+/-- The bounded search of the model. -/
+def search (known : List String) (a : Model) (t : State) (past : List String) (limit : Nat) :=
+  Bounded.search (advance known a) (isSettled known a) (some (Memo.saveFor a (Memo.materialize a t),past)) limit
 
 /-! ## Speed. The model keeps the keys no field declares as a function, and every wave wraps the previous one, so
 reading a form's output repeats the reads of all earlier inputs. Store them after each input. -/
@@ -469,18 +645,19 @@ inductive Ending where
   | waves
   | structure
 
-def finish (a : Model) (limit : Nat) (s : Option State) (past : List String) : Ending :=
+def finish (known : List String) (a : Model) (limit : Nat) (s : Option State) (past : List String) : Ending :=
   match s with
   | none => .structure
-  | some s => if s.1.1.shape.isNone then .structure else match traceBound a s past limit with
+  | some s => if s.1.1.shape.isNone then .structure else match search known a s past limit with
     | none => .waves
-    | some (none,_) => .structure
-    | some (some (t,_),_) => .settled t
+    | some none => .structure
+    | some (some (t,_)) => .settled t
 
 /-- Settle an input or name the limit that ended it. A form that needs more fields or depth than the structure limit has no
 answer here, while an engine can settle it. `model-worker.mjs` tells a long chain from a cycle after the wave limit. -/
-def settle (a : Model) (limit : Nat) (s : Option State) (past : List String) (stage : String) : Except String State :=
-  match finish a limit s past with
+def settle (known : List String) (a : Model) (limit : Nat) (s : Option State) (past : List String) (stage : String) :
+    Except String State :=
+  match finish known a limit s past with
   | .settled t => .ok t
   | .waves => throw (stage ++ " does not settle")
   | .structure => throw (stage ++ " exceeds the structure limit")
@@ -507,10 +684,21 @@ def usesIf (doc : Data) : Bool :=
     | .key "if" :: _ => true
     | _ => false
 
+/-- Does a formula multiply, and does the form hold a text that `times` cannot read? -/
+def multipliesOddNumeral (line : Data) : Bool :=
+  let entries := line.index []
+  entries.any (fun (address,d) => match address.getLast?,d with
+    | some (.key "derived"),.str s => (s.splitOn " * ").length > 1
+    | _,_ => false) &&
+  entries.any fun (address,d) => match d with
+    | .str s => address.getLast? != some (.key "derived") && address.getLast? != some (.key "active") && oddNumeral s
+    | _ => false
+
 /-- Replay a form. An input the adapter refuses, such as a write to a hidden field, is left out of the answer. -/
 def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let some doc := line.get "schema" | throw "missing schema"
   if usesIf doc then throw "no validator judges an if"
+  if multipliesOddNumeral line then throw "a formula multiplies a text that is no row of digits"
   let some init := line.get "initial" | throw "missing initial"
   let some (.arr steps) := line.get "steps" | throw "missing steps"
   let keys := (names 40 line ++ handlerNames line).eraseDups
@@ -518,10 +706,10 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let mut context := line.get "context"
   let initial ← withContext context init
   let storage := if context.isSome || steps.any (·.get "context" |>.isSome) then contextKey :: keys else keys
-  let host := bindings line
+  let host := bindings keys line
   let compiled ← compileInput {host with extraKeys := host.extraKeys ++ storage} fuel doc
   let a := compiled.program
-  let start ← settle a limit (Commands.start a initial) [] "the first load"
+  let start ← settle keys a limit (Commands.start a initial) [] "the first load"
   let mut paths := [] :: Schema.pathsOf start.1.1.shape
   let mut current := store storage paths start
   checkContext keys a current context "load"
@@ -536,7 +724,7 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
     match Commands.submit compiled current doc initial command payload with
     | .error reason => if mode == "context" then throw reason
     | .ok (next,past) =>
-      let t ← settle a limit next past ("input " ++ toString i)
+      let t ← settle keys a limit next past ("input " ++ toString i)
       if mode == "context" then context := some d
       paths := (paths ++ Schema.pathsOf t.1.1.shape).eraseDups
       current := store storage paths t
