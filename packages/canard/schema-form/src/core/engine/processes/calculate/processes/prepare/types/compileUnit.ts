@@ -114,8 +114,8 @@ export interface CompileUnit {
   /** Where the declarations at the root of the template stand, by their index in what it asks its place. */
   readonly rootStandings?: readonly Standing[];
   /**
-   * For each reference at the root that says nothing beside it, by its authored address, the index of the declaration it leads
-   * to. It stands where that one does, and only the `$ref` a field shows tells the two apart.
+   * For each reference at the root that says nothing beside it, by its name there (`readRootAddress`), the index of the
+   * declaration it leads to. It stands where that one does, and only the `$ref` a field shows tells the two apart.
    */
   readonly referredRoots?: ReadonlyMap<string, number>;
   /** The same ranks by their steps, once a declaration inside the template asks for its root (`findStanding`). */

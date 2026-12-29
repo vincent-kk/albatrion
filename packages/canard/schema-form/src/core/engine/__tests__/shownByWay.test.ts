@@ -123,4 +123,35 @@ describe('what a field shows of a definition that several ways bring', () => {
     );
     expect(root.find('/p/next/0')!.jsonSchema).toMatchObject({ $ref: '#/$defs/B', title: 'B' });
   });
+
+  it.each<[string, object, string]>([
+    ['oneOf', { oneOf: [{}] }, 'E'],
+    ['anyOf', { anyOf: [{}] }, 'E'],
+    ['oneOf with a tag', { controls: { discriminator: 'kind' }, oneOf: [{ kind: { const: 1 } }] }, 'D'],
+  ])('is the `$ref` to the definition that gives a row its settings, where %s brings another one', (_, holder, expected) => {
+    const bring = (name: string, more = {}) => ({ properties: { p: { $ref: `#/$defs/${name}` }, ...more } });
+    const define = (title: string) => ({
+      type: 'object',
+      title,
+      properties: { g: { type: 'number' }, n: { type: 'array', items: { $ref: `#/$defs/${title}` } } },
+    });
+    const branches = Object.fromEntries(
+      Object.entries(holder).map(([key, value]) => [
+        key,
+        Array.isArray(value) ? value.map((tag) => bring('D', tag)) : value,
+      ]),
+    );
+    const root = openForm(
+      {
+        type: 'object',
+        properties: { b: { type: 'number' }, kind: { type: 'number' } },
+        ...branches,
+        allOf: [bring('D'), bring('E'), { controls: { active: '/b === 1' }, ...bring('D') }],
+        $defs: { D: define('D'), E: define('E') },
+      },
+      { b: 0, kind: 1, p: { n: [{ n: [{}] }] } },
+    );
+    for (const address of ['/p/n/0', '/p/n/0/n/0'])
+      expect(root.find(address)!.jsonSchema).toMatchObject({ $ref: `#/$defs/${expected}`, title: expected });
+  });
 });
