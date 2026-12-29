@@ -238,7 +238,7 @@ An expression may change a list or an object it reads, as `(../items).sort()` do
 
 Conditions, formulas and watches read paths in the published output. Use `undefined` checks for omitted paths and for array positions without a value; such a position still counts in the array's length. A condition deciding a field's type reads that live field's stored value when it references the field directly. The same reference reads the output when the condition is applied to another field.
 
-Segments exactly `*`, `..`, `.`, or `@` are operators first. Escape literal names as `%2A`, `%2E%2E`, `%2E`, `%40`. Other percent text remains literal; other segments decode only `~1` and `~0`. A leading `#` alone is the fragment prefix; internal `#` is an ordinary name. The literal property names `%2A`, `%2E`, `%2E%2E`, `%40` themselves cannot round-trip and are rejected with ReservedPropertyName.
+Segments exactly `*`, `..`, `.`, or `@` are operators first. Escape literal names as `%2A`, `%2E%2E`, `%2E`, `%40`. Other percent text remains literal; other segments decode only `~1` and `~0`. A leading `#` alone is the fragment prefix; internal `#` is an ordinary name. The literal property names `%2A`, `%2E`, `%2E%2E`, `%40` themselves cannot round-trip and are rejected with ReservedPropertyName, and so is a `$ref` that leads to a definition with one of these names.
 
 Canonical node, inactive-value, and error paths use those percent literal forms. Apply the attachment-key rule in the [file submission example](./examples/media-registration#files). Validator and `$ref` RFC6901 pointers have no form operators, and standard URI fragments percent-decode every segment. `JSONPointer` exports the library's constants; it is not a general JSON value reader.
 
