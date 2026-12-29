@@ -49,7 +49,7 @@ Proof, on 9,438 neighbour forms (`appearing.answers.jsonl`):
 | 1, 2, 3 | 89 |
 | 1 to 3, 5, 6 | 41 (measured with 4, which changes none of these forms) |
 
-- **Do not copy trials 3 and 4.** Trial 4 repairs 20 forms of my matrix and breaks four of `boundary-answers.jsonl`. Trial 3 is too wide inside a cut object, as `INBOX/fix-appearing-lists/rule.md` shows. That document has one rule for all six.
+- **Do not copy trials 3 and 4.** Trial 4 repairs 20 forms of my matrix and breaks four of `boundary-answers.jsonl`. Trial 3 is too wide inside a cut object, as [the rule](../repairs/appearing-lists.md) shows. That document has one rule for all six.
 - **The last 41.** In 35, a list that appears inside a row keeps its length but its own rows are cut. In 6, a handler writes one row alone over a held row with a default: the model gives `[[3,72]]`, the engine `[[71,72]]`.
 
 ### 2. A load alone loses a value
@@ -154,7 +154,3 @@ Forms played for each cell; bold is the number that differ. Every difference is 
 - Differences from decimal names were sorted by a rule in a script, not read one by one.
 - `update` with an object on rows with defaults, and a verb on a list without a value, have no answer of the model.
 - I ran no test group, no type check and no lint.
-
-## Files
-
-In `INBOX/review-operations/`: `findings.answers.jsonl` has the small forms of findings 1 to 4 and their variants. `appearing`, `matrix-1`, `matrix-2`, `random`, `random-2` and `repairs` (`.answers.jsonl`) hold the rest. Some of these forms have the inputs `load`, `reset` and `alias`, which `compare.mts` does not know; `tools/reviewOperations.test.ts.txt` plays them. `trials.patch` has every trial behind the variable `TRIAL`, and `tools/` the generators. Random seeds: `17df84e9782d6584141344c73d734f50` and `8296bb573a84267515de4481c8a57ba7` (`PLAIN=1`).
