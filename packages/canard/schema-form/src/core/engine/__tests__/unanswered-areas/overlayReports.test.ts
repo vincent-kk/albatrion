@@ -81,6 +81,12 @@ function failingExpressions(run: () => void) {
   return [];
 }
 
+/** Load the form and make every expression of `/source` throw. A flag that throws at the load itself does not stop the form. */
+function failAfterLoad(root: Exclude<ReturnType<typeof openAnswerForm>, string>) {
+  mountFieldNode(root as any);
+  return failingExpressions(() => root.find('/source')!.setValue('{'));
+}
+
 it('orders failures of the same declaration alike with no condition, a literal or an unrelated predicate', () => {
   const reports = [undefined, true, '../source !== undefined'].map((active) => {
     const expression = 'JSON.parse(/source).x';
@@ -105,12 +111,12 @@ it('orders failures of the same declaration alike with no condition, a literal o
           },
         },
       },
-      initial: { source: '{' },
+      initial: { source: '{"x":3}' },
       steps: [],
       reads: [],
     });
     if (typeof root === 'string') throw new Error(root);
-    return failingExpressions(() => mountFieldNode(root as any));
+    return failAfterLoad(root);
   });
   expect(reports[0]).toHaveLength(4);
   expect(reports[1]).toEqual(reports[0]);
@@ -135,12 +141,12 @@ it.each(['visible', 'readOnly', 'disabled'])(
           },
         ],
       },
-      initial: { source: '{' },
+      initial: { source: '{"x":3}' },
       steps: [],
       reads: [],
     });
     if (typeof root === 'string') throw new Error(root);
-    expect(failingExpressions(() => mountFieldNode(root as any))).toEqual([
+    expect(failAfterLoad(root)).toEqual([
       '#/allOf/0/properties/y/controls/derived',
       '#/allOf/0/properties/x/controls/' + flag,
     ]);

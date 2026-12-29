@@ -68,6 +68,7 @@ const cases: readonly LiteralKindWitness[] = [
       [['string'], 'string', '1'],
       [['string'], 'string', '1'],
     ],
+    engineValues: [1, '1', 1],
   },
   {
     name: 'H2: conflicting gated kinds retain the first selected row without a value',
@@ -95,7 +96,7 @@ const cases: readonly LiteralKindWitness[] = [
     ],
   },
   {
-    name: 'H3: a container literal never allows a container source',
+    name: 'H3: a container literal gives no kind to a container source',
     schema: field({ const: { a: 2 } }, when('on', string)),
     source: value({ a: 2 }),
     writes: [
@@ -107,6 +108,7 @@ const cases: readonly LiteralKindWitness[] = [
       [['string'], 'string', 'b'],
       [['string'], 'string', 'b'],
     ],
+    engineValues: [{ a: 2 }, 'b', 'b'],
   },
   {
     name: 'H3: a parent alternative keeps the fixed kind and accepts a scalar conversion',
@@ -123,6 +125,7 @@ const cases: readonly LiteralKindWitness[] = [
     schema: field(mixed, when('on', string), when('if', boolean)),
     source: value(1),
     expected: [[['string', 'boolean'], 'union', '1']],
+    engineValues: [1],
   },
   {
     name: 'H5: separate declarations preserve the valid const evidence',

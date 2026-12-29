@@ -33,6 +33,11 @@ export interface LiteralKindWitness {
   writes?: readonly { path: string; value: unknown }[];
   /** The accepted kinds, row and value after each operation. */
   expected: readonly Expected[];
+  /**
+   * The value after each operation in the engine, where no declaration with a type applies: it shows as it came, as in the
+   * model. The reference reads it by the types that other declarations would bring.
+   */
+  engineValues?: readonly unknown[];
   /** Inferred nullability does not add a nullable keyword to the published schema. */
   engineTypes?: readonly Kind[];
 }
@@ -49,6 +54,7 @@ export function compareLiteralKindHistory({
   keepsSource,
   writes,
   expected,
+  engineValues,
   engineTypes,
 }: LiteralKindWitness): void {
   const root = buildFieldNodeTree({ jsonSchema: schema });
@@ -90,11 +96,11 @@ export function compareLiteralKindHistory({
       reading.value,
       reading.isMisfit,
     ]).toEqual([types, row, local, isMisfit]);
-    expect([node.type, node.value, node.isMisfit]).toEqual([
-      row,
-      local,
-      isMisfit ?? false,
-    ]);
+    expect([node.type, node.value, node.isMisfit]).toEqual(
+      engineValues
+        ? [row, engineValues[index], false]
+        : [row, local, isMisfit ?? false],
+    );
     if (handle) expect(node !== handle).toBe(doesReplace ?? false);
     if (instance !== undefined)
       expect(reading.instance !== instance).toBe(doesReplace ?? false);
