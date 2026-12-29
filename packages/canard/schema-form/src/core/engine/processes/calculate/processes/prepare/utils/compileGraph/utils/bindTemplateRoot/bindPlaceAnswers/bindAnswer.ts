@@ -3,12 +3,13 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { GATE } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
-import { comesLast } from '../../../../../../../structures/state/utils/selections/comesLast';
 import { holdsEnough } from '../../../../../../../structures/state/utils/selections/holdsEnough';
+import { standsInRelation } from '../../../../../../../structures/state/utils/selections/standsInRelation';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { addOccurrence } from '../../addOccurrence';
 import { bindPlaceOrder } from '../bindPlaceOrder';
+import { listOrderGates } from '../listOrderGates';
 import { dropImplied } from './dropImplied';
 import { joinLists } from './joinLists';
 import { nameLists } from './nameLists';
@@ -19,26 +20,23 @@ import { nameLists } from './nameLists';
  * @param unit - The unit that answers.
  * @param field - The list or the recursive property that uses the template.
  * @param conditionLists - The conditions behind the answer (`PlaceAnswer.conditionLists`).
- * @param question - What is asked beside the lists: which of two declarations comes last, or whether two lists hold.
+ * @param question - What is asked beside the lists: how two declarations stand to each other, or whether two lists hold.
  */
 export function bindAnswer(
   unit: CompileUnit,
   field: number,
   conditionLists: readonly (readonly GateCoordinate[])[],
-  { order: ways, needsTwo }: Pick<PlaceQuestion, 'order' | 'needsTwo'> = {},
+  { order: asked, needsTwo }: Pick<PlaceQuestion, 'order' | 'needsTwo'> = {},
 ): PlaceAnswer {
-  if (ways) {
-    const above = bindPlaceOrder(
+  if (asked) {
+    const { pairs } = bindPlaceOrder(
       unit,
-      ways.map(({ root }) => root),
+      asked.ways.map(({ standing }) => standing.root),
     );
-    const order = { ways, pairs: above?.pairs ?? [] };
-    const needed = [
-      ...conditionLists.flat(),
-      ...order.pairs.map(({ gate }) => gate),
-    ];
+    const order = { ...asked, pairs };
+    const needed = [...conditionLists.flat(), ...listOrderGates(pairs)];
     const occurrence = addAnswer(unit, field, needed, (holds) =>
-      comesLast(conditionLists, order, holds),
+      standsInRelation(conditionLists, order, holds),
     );
     return { occurrence, conditionLists, order };
   }

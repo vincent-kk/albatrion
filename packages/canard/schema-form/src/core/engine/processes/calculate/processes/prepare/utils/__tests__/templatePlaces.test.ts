@@ -123,7 +123,10 @@ it('asks which declaration comes last only where conditions decide it', () => {
   const readPairs = (top: object) =>
     compileTemplates({ top }, contested).flatMap((graph) =>
       [...(graph.selections?.values() ?? [])].flatMap(
-        ({ placeOrder }) => placeOrder?.pairs ?? [],
+        ({ placeOrder }) =>
+          (placeOrder?.pairs ?? []).filter(
+            ({ relations }) => relations.length > 1,
+          ),
       ),
     );
   expect(readPairs(around('../a === 1', '../b === 1'))).not.toEqual([]);

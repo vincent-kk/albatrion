@@ -9,10 +9,11 @@ import type {
   RootWay,
   TemplateRequest,
 } from '../../../../../types/templatePlace';
-import { findRootSite } from '../../findRootSite';
+import { findStanding } from '../../findStanding';
 import { isAlternative } from '../../isAlternative';
 import { isOutside } from './isOutside';
 import { listBareReferences } from './listBareReferences';
+import { nameCondition } from './nameCondition';
 
 /**
  * List every way a declaration reaches the root of a template, by rank. A way begins with a declaration of the field, or
@@ -55,6 +56,8 @@ export function listRootWays(
   const parent = position === undefined ? unit.graph.parent[id] : id;
   return runs.map(({ candidate, run }, index) => {
     const [head] = run;
+    const conditions = head.gates.filter(isOutside);
+    const place = { parent, edge: candidates[candidate], position };
     const kind = head.admissionOnly
       ? 'tag'
       : head.host.climbSteps > 0
@@ -67,13 +70,9 @@ export function listRootWays(
       {
         candidate,
         contributions: run,
-        conditions: head.gates.filter(isOutside),
-        root: findRootSite(
-          unit,
-          { parent, edge: candidates[candidate], position },
-          head,
-        ),
-        position: index,
+        conditions,
+        conditionNames: conditions.map(nameCondition),
+        standing: { ...findStanding(unit, place, head), position: index },
         layoutPlace: candidates[candidate].readLayoutPlace(head),
         ...(isBare(head) && { isBare: true }),
       },

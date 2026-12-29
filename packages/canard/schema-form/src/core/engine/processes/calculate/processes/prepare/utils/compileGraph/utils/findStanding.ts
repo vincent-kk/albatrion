@@ -2,10 +2,13 @@ import type {
   ContributionInput,
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
+import type { RootStanding } from '../../../../../structures/graph/types/relation';
 import type { CompileUnit } from '../../../types/compileUnit';
+import { readStandingBelow } from '../../../../../../../foundations/utils/ranks/readStandingBelow';
+import type { Standing } from '../../../../../../../foundations/utils/ranks/standing';
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
-import { findRoot } from './findRootSite/findRoot';
-import { indexRanks } from './findRootSite/indexRanks';
+import { findRoot } from './findStanding/findRoot';
+import { indexRanks } from './findStanding/indexRanks';
 import { readStanding } from './readStanding';
 
 /** Where a declaration stands in a template. */
@@ -18,22 +21,27 @@ interface DeclarationPlace {
   readonly position?: number;
 }
 
+/** The root of a graph with no root declarations. */
+const NO_ROOT: Standing = { rank: [], depths: [] };
+
 /**
- * Find the root declaration of a template from which a declaration inside it comes. The blueprint below the root can be
- * shared with other places and then carries their ranks, so its standing is first expressed at the root, step by step.
+ * Find where a declaration stands in a template: the root declaration it comes from, and where it stands below that one. The
+ * blueprint below the root can be shared with other places and then carries their ranks, so its standing is first expressed
+ * at the root, step by step.
  * @param unit - The template.
  * @param place - Where the declaration stands.
  * @param contribution - The declaration.
- * @returns The index of the root declaration, or -1 where the place decides no order.
+ * @returns Below no root declaration (-1) in the graph of the form.
  */
-export function findRootSite(
+export function findStanding(
   unit: CompileUnit,
   { parent, edge, position = 0 }: DeclarationPlace,
   contribution: ContributionInput,
-): number {
-  const { compilation, graph, orderQuestions } = unit;
-  if (!orderQuestions?.length) return -1;
+): Omit<RootStanding, 'position'> {
+  const { compilation, graph, rootStandings } = unit;
   let standing = readStanding(compilation, contribution);
+  if (!rootStandings)
+    return { root: -1, ...readStandingBelow(NO_ROOT, standing) };
   let held = edge;
   let at = position;
   // What a parent addresses to a field has the rank of the parent already.
@@ -44,9 +52,12 @@ export function findRootSite(
     isPlaced = false;
     at = 0;
   }
-  const standings = unit.rootStandings!;
-  unit.rootPrefixes ??= indexRanks(standings);
-  return findRoot(unit.rootPrefixes, standings, standing);
+  unit.rootPrefixes ??= indexRanks(rootStandings);
+  const root = findRoot(unit.rootPrefixes, rootStandings, standing);
+  return {
+    root,
+    ...readStandingBelow(rootStandings[root] ?? NO_ROOT, standing),
+  };
 }
 
 /** Read every edge that brings declarations to a field. */

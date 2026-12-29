@@ -47,8 +47,10 @@ export function bindPlaceAnswers(
     );
     if (answers.length)
       storeAtPlace((graph.answersAt ??= new Map()), id, position, answers);
-    const roots = sites.flatMap(({ ways }) => ways.map(({ root }) => root));
-    const pairs = bindPlaceOrder(unit, roots)?.pairs ?? [];
+    const roots = sites.flatMap(({ ways }) =>
+      ways.map(({ standing }) => standing.root),
+    );
+    const { pairs } = bindPlaceOrder(unit, roots);
     place.chosenWays = { conditions, pairs };
     const several = listSeveralWays(sites, conditions);
     if (several.length)

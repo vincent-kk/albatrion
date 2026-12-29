@@ -4,18 +4,19 @@ import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/consta
 import type { EdgeInput } from '../../../../../../structures/contract/types/graphInput';
 import { SELECTION } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type {
+  AppliedContributions,
   SelectedFacts,
   SelectionContribution,
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
+import { orderApplied } from '../../../../../../structures/state/utils/selections/orderApplied';
 import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
-import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
-import { findRootSite } from '../findRootSite';
 import { bindConjunctionGate } from './bindConjunctionGate';
 import { bindContributions } from './bindContributions';
 import { bindSelectionRules } from './bindSelectionRules';
+import { bindStandings } from './bindStandings';
 import { readLoadingFacts } from './readLoadingFacts';
 import { readSelectedFacts } from './readSelectedFacts';
 
@@ -42,27 +43,30 @@ export function bindSelectionPlan(
     input.gates.some(({ condition }) => CONDITION_PROPERTY_KEY in condition),
   );
   const scope = { twins, candidates, kinds, facts, isBranchOnly };
-  const resolve = (key: string, chosen: readonly SelectionContribution[]) =>
-    readSelectedFacts(graph, scope, key, chosen);
-  const resolveWhere = (applies: (at: SelectionContribution) => boolean) =>
-    resolve(
-      contributions
-        .flatMap((at, index) => (applies(at) ? [index] : []))
-        .join(KEY_JOIN_SEPARATOR),
-      contributions.filter(applies),
+  const resolve = (applied: AppliedContributions) =>
+    readSelectedFacts(graph, scope, applied);
+  const placeOrder = bindStandings(unit, graph.parent[field], contributions);
+  const resolveWhere = (applies: (at: SelectionContribution) => boolean) => {
+    const indices = contributions.flatMap((at, index) =>
+      applies(at) ? [index] : [],
     );
+    return resolve(
+      placeOrder
+        ? orderApplied({ contributions }, placeOrder, indices, isUndecided)
+        : {
+            key: indices.join(KEY_JOIN_SEPARATOR),
+            contributions: indices.map((index) => contributions[index]),
+          },
+    );
+  };
   const isFixed = ({ guards }: SelectionContribution) => guards.length === 0;
   const fixed = contributions.filter(isFixed);
   const initial = resolveWhere(isFixed);
   const loading = readLoadingFacts(resolveWhere);
-  const parent = graph.parent[field];
-  const roots = contributions.map(({ edge, input }) =>
-    findRootSite(unit, { parent, edge }, input),
-  );
-  const placeOrder = bindPlaceOrder(unit, roots);
   // Declarations that all apply always still change their last one where the place decides their order.
   const conditional =
-    fixed.length !== contributions.length || placeOrder !== undefined;
+    fixed.length !== contributions.length ||
+    placeOrder?.pairs.some(({ relations }) => relations.length > 1);
   const occurrence = conditional
     ? addOccurrence(
         graph,
@@ -75,7 +79,7 @@ export function bindSelectionPlan(
     : -1;
   const plan: SelectionPlan = {
     ...scope,
-    ...(placeOrder && { placeOrder: { ...placeOrder, roots } }),
+    ...(placeOrder && { placeOrder }),
     initial,
     loading,
     resolve,
@@ -89,3 +93,6 @@ export function bindSelectionPlan(
   bindConjunctionGate(unit, plan);
   return bindSelectionRules(unit, plan);
 }
+
+/** Reads every condition of the place while none is decided. */
+const isUndecided = (): boolean => false;

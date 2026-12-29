@@ -5,6 +5,7 @@ import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
 import type { RecursiveRead } from './recursiveRead';
 import type { KeyAddress } from './keyAddress';
+import type { RelatedPair, Relation, RootStanding } from './relation';
 import type { GateCoordinate } from './selection';
 
 /** What a place tells a template it uses about one question. */
@@ -18,35 +19,41 @@ export interface PlaceAnswer {
   readonly conditionLists: readonly (readonly GateCoordinate[])[];
   /** Present when the answer is yes only while two of the lists hold. */
   readonly needsTwo?: true;
-  /** Present when the question is whether the first of two declarations comes last. */
-  readonly order?: PlaceOrder & { readonly ways: readonly OrderedWay[] };
+  /** Present when the question is whether the first of two declarations stands to the second one in a relation. */
+  readonly order?: PlaceOrder & AskedOrder;
 }
 
-/** A way of one of two declarations whose order a place decides. */
+/** The question how two declarations stand to each other. */
+export interface AskedOrder {
+  /** The ways of both, one per list of conditions. */
+  readonly ways: readonly OrderedWay[];
+  /** The relation the answer is yes for. */
+  readonly relation: Relation;
+}
+
+/** A way of one of two declarations whose relation a place decides. */
 export interface OrderedWay {
-  /** The root declaration of the enclosing template the way comes from; -1 where no place decides the order of those. */
-  readonly root: number;
-  /** Its position among all ways, by rank. */
-  readonly position: number;
+  /** Where it stands in the enclosing template, among all ways. */
+  readonly standing: RootStanding;
   /** Whether it is a way of the first of the two. */
   readonly isLeft: boolean;
   /** Present on a way of a declaration that stands at its first way that applies, not at its last one (`RootSite`). */
   readonly standsFirst?: true;
 }
 
-/** What the place of a template decides about the order of the declarations at its root. */
+/** How the declarations at the root of a template stand to each other. Two that no pair names stand in their order. */
 export interface PlaceOrder {
   readonly pairs: readonly OrderPair[];
 }
 
-/** Two root declarations of a template whose order its place decides. */
-export interface OrderPair {
-  /** Index of the first one. */
-  readonly left: number;
-  /** Index of the second one. */
-  readonly right: number;
-  /** Holds while the first one comes last. */
-  readonly gate: GateCoordinate;
+/** Two root declarations of a template that do not simply stand in their order. Its place decides between several relations. */
+export type OrderPair = RelatedPair<PossibleRelation>;
+
+/** A relation two root declarations can have. */
+export interface PossibleRelation {
+  readonly relation: Relation;
+  /** Holds while the two stand so. Absent on the last one. */
+  readonly gate?: GateCoordinate;
 }
 
 /** A way to a place that is open under conditions. */
@@ -59,7 +66,7 @@ export interface ConditionalWay extends Omit<OrderedWay, 'isLeft'> {
 export interface PlaceWays<Way extends ConditionalWay> {
   /** By declaration. One of its ways that apply counts (`pickWay`). */
   readonly ways: readonly (readonly Way[])[];
-  /** The order of two ways where the place of the enclosing template decides it. */
+  /** How the root declarations of the enclosing template stand to each other. */
   readonly pairs: readonly OrderPair[];
 }
 

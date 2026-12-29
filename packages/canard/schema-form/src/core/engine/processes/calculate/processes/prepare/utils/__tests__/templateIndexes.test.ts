@@ -7,8 +7,8 @@ import * as places from '@/schema-form/core/engine/processes/compile/buildNodes/
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
 import { rebaseStanding } from '../../../../../../foundations/utils/ranks/rebaseStanding';
-import { findRoot } from '../compileGraph/utils/findRootSite/findRoot';
-import { indexRanks } from '../compileGraph/utils/findRootSite/indexRanks';
+import { findRoot } from '../compileGraph/utils/findStanding/findRoot';
+import { indexRanks } from '../compileGraph/utils/findStanding/indexRanks';
 
 afterEach(() => vi.restoreAllMocks());
 

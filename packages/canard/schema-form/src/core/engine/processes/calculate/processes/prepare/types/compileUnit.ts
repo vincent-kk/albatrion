@@ -111,9 +111,9 @@ export interface CompileUnit {
   readonly owners?: readonly EdgeInput[];
   /** Where the declarations at the root of the template stand, by their index in what it asks its place. */
   readonly rootStandings?: readonly Standing[];
-  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findRootSite`). */
+  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findStanding`). */
   rootPrefixes?: RankPrefix;
-  /** The pairs of those declarations whose order the place decides. */
+  /** The pairs of those declarations that do not simply stand in their order. */
   readonly orderQuestions?: readonly OrderQuestion[];
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];

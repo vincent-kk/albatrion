@@ -3,6 +3,7 @@ import type {
   ContributionInput,
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
+import { readStandingBelow } from '../../../../../../../foundations/utils/ranks/readStandingBelow';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type {
   OrderQuestion,
@@ -14,7 +15,6 @@ import type {
 import { createAnswerGate } from './bindTemplateRoot/utils/createAnswerGate';
 import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions';
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
-import { describeSettings } from './bindTemplateRoot/utils/describeSettings';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
 import { isOutside } from './bindTemplateRoot/utils/isOutside';
 import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
@@ -22,6 +22,7 @@ import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions'
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
 import { readBindingDeclaration } from './readBindingDeclaration';
+import { readStanding } from './readStanding';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
 interface BoundTemplate {
@@ -36,7 +37,7 @@ interface BoundTemplate {
 
 /**
  * Write the root of a template in its own terms. It asks its place which of its declarations apply, whether a condition the
- * property itself states holds, and which of two declarations comes last where conditions decide that. It never learns
+ * property itself states holds, and how two declarations stand to each other where conditions decide that. It never learns
  * which condition gave the answer, so places under any conditions share it.
  * @param unit - The unit that uses the template.
  * @param request - What it uses the template for.
@@ -48,12 +49,11 @@ export function bindTemplateRoot(
   isRegion: boolean,
 ): BoundTemplate {
   const { candidates, name } = request;
-  const { readRank } = unit.compilation;
-  const { sites, isTied } = listRootSites(unit, request);
+  const { compilation } = unit;
+  const { sites, readRelations } = listRootSites(unit, request);
   const asked = createQuestions(listImpliedConditions(unit, request));
   const { questions, ask } = asked;
   const askOwn = isRegion ? createOwnQuestions(sites, asked) : undefined;
-  const readSettings = describeSettings(sites);
   const boundByCandidate = candidates.map(
     () => new Map<ContributionInput, BoundDeclaration>(),
   );
@@ -63,10 +63,14 @@ export function bindTemplateRoot(
       site.standsFirst,
     );
     const { candidate, contributions } = readRankedWay(site);
-    const depth = readRank(contributions[0]).length;
+    const head = readStanding(compilation, contributions[0]);
     const first = readFirstWay(site).contributions;
     return contributions.map((contribution, at) => {
       const own = askOwn?.(contribution);
+      const { rank, depths } = readStandingBelow(
+        head,
+        readStanding(compilation, contribution),
+      );
       boundByCandidate[candidate].set(contribution, {
         ...(around >= 0 && {
           around: createAnswerGate(around, questions[around]),
@@ -80,8 +84,8 @@ export function bindTemplateRoot(
         contribution.role,
         contribution.admissionOnly,
         contribution.declarationContext,
-        [index, ...readRank(contribution).slice(depth)],
-        readSettings(contribution),
+        [index, ...rank],
+        depths,
         around,
         contribution.gates
           .filter((gate) => !isOutside(gate))
@@ -92,7 +96,7 @@ export function bindTemplateRoot(
       ];
     });
   });
-  const orderQuestions = listOrderQuestions(sites, isTied, questions);
+  const orderQuestions = listOrderQuestions(sites, readRelations, questions);
   const layout = sites
     .map((_, index) => index)
     .sort((left, right) => {

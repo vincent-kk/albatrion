@@ -7,9 +7,14 @@ import type { SelectedFacts, SelectionContribution } from '../../../graph/types/
  * Read the rule settings of the selected facets, the handler among them.
  * @param selected - The canonical selected contributions with their bound controls, in the order they have at the place.
  * @param facets - The subset eligible to supply rules.
+ * @param settings - The selected declarations in the order in which settings replace each other, where the place tells it.
  * @returns The resulting controls, default and required names.
  */
-export function readSelectedRules(selected: readonly SelectionContribution[], facets: ReadonlySet<ContributionInput>):
+export function readSelectedRules(
+  selected: readonly SelectionContribution[],
+  facets: ReadonlySet<ContributionInput>,
+  settings?: readonly ContributionInput[],
+):
   Pick<SelectedFacts, 'flagCells' | 'derived' | 'isDerived' | 'handler' | 'watch' | 'default' | 'omitEmpty' | 'omitTrailingEmpty' | 'requiredNames'> {
   const required = new Set<string>();
   const flagCells: number[] = [];
@@ -19,7 +24,10 @@ export function readSelectedRules(selected: readonly SelectionContribution[], fa
     flagCells.push(...flags);
   }
   const inputs = suppliers.map(({ input }) => input);
-  const picked = pickSuppliers(inputs);
+  const picked = pickSuppliers(
+    inputs,
+    settings?.filter((input) => facets.has(input)),
+  );
   const readBound = (input: ContributionInput | undefined) =>
     input && suppliers[inputs.lastIndexOf(input)];
   return {

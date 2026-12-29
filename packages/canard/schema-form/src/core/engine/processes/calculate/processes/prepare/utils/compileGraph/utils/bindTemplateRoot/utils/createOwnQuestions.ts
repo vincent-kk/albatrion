@@ -7,6 +7,7 @@ import type { RootSite } from '../../../../../types/templatePlace';
 import type { Questions } from './createQuestions';
 import { describeCondition } from './describeCondition';
 import { isOutside } from './isOutside';
+import { nameCondition } from './nameCondition';
 
 /**
  * Ask whether the conditions a recursive property states itself hold. The property stays with its place, and so do they; the
@@ -62,7 +63,3 @@ function collectOwnConditions(
     if (!known.has(text)) known.set(text, list);
   });
 }
-
-/** Name an own condition by its address and polarity. */
-const nameCondition = ({ schemaPath, negated }: GateInput): string =>
-  (negated ? '!' : '@') + schemaPath;

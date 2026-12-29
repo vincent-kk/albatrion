@@ -29,6 +29,6 @@ export function showSelection(
   const former = arrival.former?.[plan.occurrence];
   if (stood && former !== undefined)
     return void layout.set(id, readFormerLayout(state, former));
-  const { key, applied } = collectOffered(state, id, plan, decide);
-  layout.set(id, plan.resolve(key, applied));
+  const { applied } = collectOffered(state, id, plan, decide);
+  layout.set(id, plan.resolve(applied));
 }

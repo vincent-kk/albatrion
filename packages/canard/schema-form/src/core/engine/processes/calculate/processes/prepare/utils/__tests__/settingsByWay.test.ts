@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
+import type { ArrayNode } from '@/schema-form/core/surface';
+
+const number = { type: 'number' };
+const nullable = { type: ['object', 'null'] };
+/** `D` gives the items of `m` the default 2. */
+const D = {
+  ...nullable,
+  properties: { m: { type: 'array', items: { ...number, default: 2 } } },
+};
+const target = { $ref: '#/$defs/D' };
+/** A reference to `D` with the default 3 beside it. */
+const use = {
+  ...target,
+  properties: { m: { type: 'array', items: { ...number, default: 3 } } },
+};
+const when = (active: string, piece: object) => ({
+  controls: { active },
+  ...piece,
+});
+const branch = (values: readonly number[], p: object) => ({
+  properties: { kind: { ...number, enum: values }, p },
+});
+
+/** Open a form in which two ways can bring `D` to `p`. */
+const open = (schema: object, load: object) =>
+  nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      $defs: { D },
+      ...schema,
+    } as AuthoredSchema,
+    defaultValue: { p: { m: [] }, ...load } as never,
+  });
+
+/** Add an item and read the default it takes. */
+const readDefault = (root: ReturnType<typeof open>): unknown => {
+  const list = root.find('/p/m') as ArrayNode;
+  list.push();
+  return list.value?.at(-1);
+};
+
+// The model gives these numbers: the table family `settings-by-way` holds the forms.
+describe('a setting beside a reference, while another way brings the target again', () => {
+  const pieces = {
+    'a piece of the reference': {
+      properties: { a: number, p: { ...use, allOf: [when('../a === 1', target)] } },
+    },
+    'a piece after the reference': {
+      properties: {
+        a: number,
+        p: { ...nullable, allOf: [use, when('../a === 1', target)] },
+      },
+    },
+    'a piece of the parent': {
+      properties: { a: number, p: use },
+      allOf: [when('./a === 1', { properties: { p: target } })],
+    },
+  };
+  it.each(Object.entries(pieces))(
+    'wins over the target until %s is open',
+    (_, schema) => {
+      const root = open(schema, { a: 0 });
+      expect(readDefault(root)).toBe(3);
+      root.find('/a')!.setValue(1 as never);
+      expect(readDefault(root)).toBe(2);
+      root.find('/a')!.setValue(0 as never);
+      expect(readDefault(root)).toBe(3);
+    },
+  );
+
+  it('wins over a target that another branch of the tag brings', () => {
+    const root = open(
+      {
+        properties: { kind: number },
+        controls: { discriminator: 'kind' },
+        oneOf: [branch([1], use), branch([2], target)],
+      },
+      { kind: 1 },
+    );
+    expect(readDefault(root)).toBe(3);
+  });
+
+  // The model answers no tag with a shared value; the forms `settings-by-way/…/shared` ask it the same by two conditions.
+  it.each([
+    { kind: 1, expected: 3 },
+    { kind: 2, expected: 2 },
+    { kind: 3, expected: 2 },
+  ])(
+    'loses to a later branch that shares the value $kind of the tag',
+    ({ kind, expected }) => {
+      const root = open(
+        {
+          properties: { kind: number },
+          controls: { discriminator: 'kind' },
+          anyOf: [branch([1, 2], use), branch([2, 3], target)],
+        },
+        { kind },
+      );
+      expect(readDefault(root)).toBe(expected);
+    },
+  );
+});

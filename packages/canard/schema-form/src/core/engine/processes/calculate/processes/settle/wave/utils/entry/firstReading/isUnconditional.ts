@@ -17,6 +17,6 @@ export function isUnconditional(
 ): boolean {
   const plan = state.selectionAt[id];
   if (!plan) return state.template[id].ownGate[state.local[id]] < 0;
-  const { key, applied, isStated } = collectOffered(state, id, plan, decide);
-  return !isStated && plan.resolve(key, applied).field === state.local[id];
+  const { applied, isStated } = collectOffered(state, id, plan, decide);
+  return !isStated && plan.resolve(applied).field === state.local[id];
 }
