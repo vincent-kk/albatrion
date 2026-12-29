@@ -1,4 +1,4 @@
-import { rebaseRank } from '../../../../../../../../foundations/utils/ranks/rebaseRank';
+import { rebaseRankAt } from '../../../../../../../../foundations/utils/ranks/rebaseRankAt';
 import type { InjectionRule } from '../../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findPlacedInstance } from './readHandlerRank/findPlacedInstance';
@@ -14,8 +14,10 @@ import { readInstalledRanks } from './readHandlerRank/readInstalledRanks';
 export function readHandlerRank(
   state: State,
   owner: number,
-  { rank }: InjectionRule,
+  { rank, placedRoot }: InjectionRule,
 ): readonly number[] {
   const placed = findPlacedInstance(state, owner);
-  return placed ? rebaseRank(rank, readInstalledRanks(state, placed)) : rank;
+  return placed
+    ? rebaseRankAt(rank, placedRoot, readInstalledRanks(state, placed))
+    : rank;
 }

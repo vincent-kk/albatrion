@@ -3,6 +3,7 @@ import type { GraphInput } from '../../../../../../structures/contract/types/gra
 import type { TemplateUse } from '../../../../../../structures/graph/types/templateUse';
 import { type RankScope, climbRank } from '../../../../../../structures/graph/utils/ranks/climbRank';
 import { storeAtPlace } from '../../../../../../structures/graph/utils/places/storeAtPlace';
+import { findPlacedRoot } from './findPlacedRoot';
 import type { PlacedUse } from './listTemplateUses';
 
 /** What the ranks of a compiled form are followed with. */
@@ -37,6 +38,7 @@ function bindRanksAt(scope: CompiledRankScope, use: PlacedUse): void {
       standing: way.standing,
       ...(site.standsFirst && { standsFirst: true as const }),
       conditions: conditions[index][at] ?? [],
+      placedRoot: findPlacedRoot(scope.uses, graph, way.standing.root),
       rank: climbRank(
         scope,
         { graph, local, position },
