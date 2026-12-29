@@ -199,16 +199,15 @@ it.each([
   expect(root.find('/p')!.value).toBe(given);
 });
 
-it('leaves a branch that refers back to its field out of the types it offers', () => {
-  const root = nodeFromJSONSchema({
-    jsonSchema: {
-      type: 'object',
-      properties: { a: number, p: { anyOf: [text, { $ref: '#/properties/p' }] } },
-      allOf: [chosen({ type: ['string', 'null'] })],
-    } as AuthoredSchema,
-    defaultValue: { a: 1, p: null } as never,
-  }) as FieldNode;
-  expect(root.find('/p')!.value).toBeUndefined();
+it('refuses a field with a branch that refers back to it, whose types would depend on themselves', () => {
+  const jsonSchema = {
+    type: 'object',
+    properties: { a: number, p: { anyOf: [text, { $ref: '#/properties/p' }] } },
+    allOf: [chosen({ type: ['string', 'null'] })],
+  } as AuthoredSchema;
+  expect(() => nodeFromJSONSchema({ jsonSchema })).toThrow(
+    expect.objectContaining({ code: FormErrorCode.CircularFragment }),
+  );
 });
 
 it.each([

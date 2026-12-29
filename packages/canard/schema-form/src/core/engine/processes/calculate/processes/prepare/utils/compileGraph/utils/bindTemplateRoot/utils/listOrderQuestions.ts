@@ -11,47 +11,42 @@ import type { RootSites } from './listRootSites';
  * Ask how every two root declarations stand to each other, where conditions can change it: one question for each relation but
  * the last. Two beside each other come last, because they stand so while the later ways are closed.
  * @param sites - The root declarations.
- * @param readRelations - Lists how two can stand to each other.
+ * @param sitePairs - How those can stand to each other that do not simply stand in this order.
  * @param questions - What the template asks its place; gains the questions.
  * @returns The pairs that do not simply stand in the order of the list.
  */
 export function listOrderQuestions(
   sites: readonly RootSite[],
-  readRelations: RootSites['readRelations'],
+  sitePairs: RootSites['pairs'],
   questions: PlaceQuestion[],
 ): OrderQuestion[] {
   const pairs: OrderQuestion[] = [];
   const readConditions = createConditionReader();
-  sites.forEach((left, index) =>
-    sites.slice(index + 1).forEach((right, offset) => {
-      const relations = readRelations(left, right)
-        .slice()
-        .sort(compareRelations);
-      if (!relations.length || (relations.length === 1 && isBefore(relations[0])))
-        return;
-      const conditionLists = readConditions(left.ways, right.ways);
-      const orderedWays = [left, right].flatMap((site) =>
-        site.ways.map(({ standing }) => ({
-          standing,
-          isLeft: site === left,
-          ...(site.standsFirst && { standsFirst: site.standsFirst }),
-        })),
-      );
-      const ask = (relation: Relation): number =>
-        questions.push({
-          conditionLists,
-          order: { ways: orderedWays, relation },
-        }) - 1;
-      pairs.push({
-        left: index,
-        right: index + 1 + offset,
-        relations: relations.map((relation, at) => ({
-          relation,
-          ...(at < relations.length - 1 && { question: ask(relation) }),
-        })),
-      });
-    }),
-  );
+  for (const { left, right, relations: possible } of sitePairs) {
+    const relations = possible.slice().sort(compareRelations);
+    if (relations.length === 1 && isBefore(relations[0])) continue;
+    const conditionLists = readConditions(sites[left].ways, sites[right].ways);
+    const orderedWays = [left, right].flatMap((index) =>
+      sites[index].ways.map(({ standing }) => ({
+        standing,
+        isLeft: index === left,
+        ...(sites[index].standsFirst && { standsFirst: true as const }),
+      })),
+    );
+    const ask = (relation: Relation): number =>
+      questions.push({
+        conditionLists,
+        order: { ways: orderedWays, relation },
+      }) - 1;
+    pairs.push({
+      left,
+      right,
+      relations: relations.map((relation, at) => ({
+        relation,
+        ...(at < relations.length - 1 && { question: ask(relation) }),
+      })),
+    });
+  }
   return pairs;
 }
 

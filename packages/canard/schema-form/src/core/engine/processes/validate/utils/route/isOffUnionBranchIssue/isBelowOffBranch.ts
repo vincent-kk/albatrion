@@ -17,12 +17,12 @@ export const isBelowOffBranch = <Self extends FieldNodeRecord<Self>>(
   fragments: readonly SchemaFragment[],
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
 ): boolean => {
-  let enclosing = fragment.parentId;
-  while (enclosing !== undefined) {
-    const ancestor = fragments[enclosing];
+  let [way] = fragment.ways;
+  while (way) {
+    const ancestor = fragments[way.holderId];
     const owner = findFragmentHost(ancestor, fragment, host);
     if (owner && isOffBranch(ancestor, owner, fragments, isActive)) return true;
-    enclosing = ancestor.parentId;
+    [way] = ancestor.ways;
   }
   return false;
 };

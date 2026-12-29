@@ -56,11 +56,8 @@ export function buildContribution(
     ? {}
     : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
   const { fragments } = scope.blueprint;
-  const { parentId, order } = fragments[declaration.fragmentId];
-  // A target takes the rank of its reference, and a piece lies deeper.
-  const isTarget =
-    parentId !== undefined &&
-    fragments[parentId].order.length === order.length;
+  // One way each: the blueprint writes a fragment out again for every other one.
+  const [way] = fragments[declaration.fragmentId].ways;
   const gatedBranch = readGatedBranch(declaration);
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
@@ -69,8 +66,8 @@ export function buildContribution(
     authored: Object.freeze({ declaration, node: binding.node }),
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
-    ...(parentId !== undefined && { parentId }),
-    ...(isTarget && { isTarget: true as const }),
+    ...(way && { parentId: way.holderId }),
+    ...(way?.isTarget && { isTarget: true as const }),
     ...(referencePriority && { referencePriority }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
     ...(typeof schema === 'object' && schema.$ref !== undefined && statesOwnActive(declaration) && { hasActiveReference: true as const }),

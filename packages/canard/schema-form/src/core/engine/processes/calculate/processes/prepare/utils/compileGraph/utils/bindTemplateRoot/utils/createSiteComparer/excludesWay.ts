@@ -1,4 +1,5 @@
 import type { GateInput } from '../../../../../../../../structures/contract/types/graphInput';
+import { isDeepSame } from '../../../../../../../../structures/state/utils/values/isDeepSame';
 import { CONDITION_PROPERTY_KEY } from '../../../../../../constants/gateCondition';
 import type { RootWay } from '../../../../../../types/templatePlace';
 import { negateName } from '../nameCondition';
@@ -17,7 +18,7 @@ export const excludesWay = (one: RootWay, other: RootWay): boolean =>
     other.conditions.some((against) => excludesTag(gate, against)),
   );
 
-/** Tell whether two conditions ask one property for values that have none in common. */
+/** Tell whether two conditions ask one property for values that have none in common, equal as the evaluation compares them. */
 function excludesTag(one: GateInput, other: GateInput): boolean {
   const { condition: left, host } = one;
   const { condition: right, host: around } = other;
@@ -27,5 +28,7 @@ function excludesTag(one: GateInput, other: GateInput): boolean {
     return false;
   if (host.climbSteps !== around.climbSteps || host.group !== around.group)
     return false;
-  return !left.values.some((value) => right.values.includes(value));
+  return !left.values.some((value) =>
+    right.values.some((against) => isDeepSame(value, against)),
+  );
 }

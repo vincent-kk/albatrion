@@ -21,4 +21,5 @@ export const JSONSchemaErrorSpecific = {
   TerminalOptionUnsupported: 'TERMINAL_OPTION_UNSUPPORTED',
   InvalidControlShape: 'INVALID_CONTROL_SHAPE',
   VirtualNameConflict: 'VIRTUAL_NAME_CONFLICT',
+  CircularFragment: 'CIRCULAR_FRAGMENT',
 } as const;

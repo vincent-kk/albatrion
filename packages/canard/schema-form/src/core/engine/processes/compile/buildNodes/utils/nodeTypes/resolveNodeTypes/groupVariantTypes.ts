@@ -69,14 +69,14 @@ export const groupVariantTypes = (
   }
 
   if (groups.size === 0) return rejectUndetermined();
-  return mapArray([...groups.values()], (group) => ({
-    ...group,
-    declarations: filterArray(declarations, (declaration) => {
-      const owner = owners?.get(declaration.id) ?? declaration.id;
-      return (
-        typelessOwners.includes(owner) ||
-        group.declarations.some((declaration) => declaration.id === owner)
-      );
-    }),
-  }));
+  return mapArray([...groups.values()], (group) => {
+    const members = new Set(typelessOwners);
+    for (const { id } of group.declarations) members.add(id);
+    return {
+      ...group,
+      declarations: filterArray(declarations, ({ id }) =>
+        (owners?.get(id) ?? [id]).some((owner) => members.has(owner)),
+      ),
+    };
+  });
 };

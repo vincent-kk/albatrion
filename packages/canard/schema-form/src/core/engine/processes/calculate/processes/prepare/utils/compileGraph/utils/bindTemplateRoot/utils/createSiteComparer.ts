@@ -28,18 +28,33 @@ interface NumberedRelation {
 /** Annotates the lazily created maps by way; an argument-less `new Map()` would be `Map<any, any>`. */
 type RelationsByWay = Map<RootWay, readonly NumberedRelation[]>;
 
+/** Compares the root declarations of a template. */
+export interface SiteComparer {
+  /**
+   * Tell whether the first of two declarations comes before the second one in both orders, whichever of their ways count. This
+   * passes on from one pair to the next: what comes before the first one comes before the second one as well.
+   */
+  readonly isBefore: (left: RootSite, right: RootSite) => boolean;
+  /**
+   * List how the first of two declarations can stand to the second one at a place where both apply: as each two of their ways
+   * do that can be open together, unless another way is open whenever they are and is the one that counts. Each relation comes
+   * once; none where the two never apply together, or where one only refers to another declaration and says nothing an order
+   * could change.
+   */
+  readonly listRelations: (
+    left: RootSite,
+    right: RootSite,
+  ) => readonly Relation[];
+}
+
 /**
- * Compare the root declarations of a template. What a way alone or two ways tell is found once: a declaration and the second
- * one that stands for it (`repeatSite`) have the same ways.
+ * Create what compares the root declarations of a template. What a way alone or two ways tell is found once: a declaration and
+ * the second one that stands for it (`repeatSite`) have the same ways.
  * @param above - How the root declarations of the enclosing template stand to each other.
- * @returns Lists how the first of two declarations can stand to the second one at a place where both apply: as each two of
- *   their ways do that can be open together, unless another way is open whenever they are and is the one that counts. Each
- *   relation comes once; none where the two never apply together, or where one only refers to another declaration and says
- *   nothing an order could change.
  */
 export function createSiteComparer(
   above: readonly OrderQuestion[],
-): (left: RootSite, right: RootSite) => readonly Relation[] {
+): SiteComparer {
   const standsBySite = new Map<RootSite, readonly Stand[]>();
   const listStands = (site: RootSite): readonly Stand[] => {
     const known = standsBySite.get(site);
@@ -55,20 +70,26 @@ export function createSiteComparer(
     standsBySite.set(site, stands);
     return stands;
   };
+  const relateWays = (one: RootWay, other: RootWay): readonly Relation[] =>
+    listRelations(above, one.standing.root, other.standing.root).map(
+      ({ relation }) => relateBelow(relation, one.standing, other.standing),
+    );
   const relationsByWays = new Map<RootWay, RelationsByWay>();
   const relate = (one: RootWay, other: RootWay) => {
     const byOther: RelationsByWay = relationsByWays.get(one) ?? new Map();
     relationsByWays.set(one, byOther);
     const relations =
-      byOther.get(other) ??
-      listRelations(above, one.standing.root, other.standing.root).map(
-        ({ relation }) =>
-          numberRelation(relateBelow(relation, one.standing, other.standing)),
-      );
+      byOther.get(other) ?? relateWays(one, other).map(numberRelation);
     byOther.set(other, relations);
     return relations;
   };
-  return (left, right) => {
+  const isBefore = (left: RootSite, right: RootSite) =>
+    listStands(left).every((one) =>
+      listStands(right).every((other) =>
+        relateWays(one.way, other.way).every(comesFirst),
+      ),
+    );
+  const listSiteRelations = (left: RootSite, right: RootSite) => {
     if (left.ways[0].isBare || right.ways[0].isBare) return EMPTY_ARRAY;
     const found = new Map<number, Relation>();
     for (const one of listStands(left))
@@ -91,7 +112,12 @@ export function createSiteComparer(
       }
     return [...found.values()];
   };
+  return { isBefore, listRelations: listSiteRelations };
 }
+
+/** Tell the relation of the first of two that stand apart in both orders. */
+const comesFirst = ({ authoredOrder, settingOrder }: Relation): boolean =>
+  authoredOrder < 0 && settingOrder < 0;
 
 const numberRelation = (relation: Relation): NumberedRelation => ({
   number:

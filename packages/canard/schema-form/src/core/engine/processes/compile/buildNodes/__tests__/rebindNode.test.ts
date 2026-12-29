@@ -88,7 +88,7 @@ it('adds the templates to the tables of the published blueprint, also in a form 
   for (const node of [free, inner, enter(inner, 'b')])
     expect(form.nodes[node.id]).toBe(node);
   const fragment = form.fragments[inner.declarations[0].fragmentId];
-  expect(form.fragments[fragment.parentId!].schemaPath).toBe(
+  expect(form.fragments[fragment.ways[0].holderId].schemaPath).toBe(
     '#/properties/box/allOf/1',
   );
 });

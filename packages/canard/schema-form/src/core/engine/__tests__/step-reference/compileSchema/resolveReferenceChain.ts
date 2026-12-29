@@ -1,6 +1,7 @@
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { OutsideReferenceError } from '../OutsideReferenceError';
+import { circularFragment } from './circularFragment';
 import type { ReferenceTarget, localReferences } from './localReferences';
 
 /**
@@ -8,7 +9,8 @@ import type { ReferenceTarget, localReferences } from './localReferences';
  * @param holder - Start of the chain with its original schema location
  * @param resolve - Resolver indexed by the authored document and resource scopes
  * @param visiting - Locations already expanded at this slot
- * @returns Referents from nearest to farthest, stopping at a back edge
+ * @returns Referents from nearest to farthest
+ * @throws When a reference leads back to a location that is being expanded
  */
 export function resolveReferenceChain(
   holder: ReferenceTarget,
@@ -25,7 +27,7 @@ export function resolveReferenceChain(
       visiting.includes(next.schemaPath) ||
       references.some((item) => item.schemaPath === next.schemaPath)
     )
-      break;
+      circularFragment(source.schemaPath);
     references.push(next);
     source = next;
   }

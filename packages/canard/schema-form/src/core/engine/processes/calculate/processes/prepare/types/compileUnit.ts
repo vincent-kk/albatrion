@@ -47,6 +47,8 @@ export interface GateWays {
   readonly lists: (readonly WayStep[])[];
   /** The position of each way in `lists`, by its conditions and the ways that lead to those. */
   readonly names: Map<string, number>;
+  /** The occurrences of the conditions on all the ways, each once. */
+  readonly needed: Set<number>;
 }
 
 /** A condition as one declaration states it, bound. */
