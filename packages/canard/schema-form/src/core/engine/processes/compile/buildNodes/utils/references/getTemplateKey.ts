@@ -13,7 +13,8 @@ import { resolveReference } from './resolveReference';
  * and how the inputs stand to each other. Two uses with one key come out the same.
  * @param context - Root reference resolver.
  * @param inputs - Ordered schema contributions, including all gate occurrences.
- * @returns The sharing key, and the shape and variant used only to defer recursive edges.
+ * @returns The sharing key, the shape and variant used only to defer recursive edges, and the arrangement that tells whether
+ *   two uses of a variant come to their children in one order.
  */
 export function getTemplateKey(
   context: AnalysisContext,
@@ -38,23 +39,33 @@ export function getTemplateKey(
     }),
   );
   const order = describeInputOrder(inputs);
-  const shape = describeSet(locations);
+  const places = listDistinct(locations);
+  const supplies = inputs.every(({ gates }) => !gates.length)
+    ? places
+    : listDistinct(
+        locations.map((location, index) => [
+          location,
+          inputs[index].gates.length > 0,
+        ]),
+      );
+  const shape = describeSet(places);
+  const variant = supplies === places ? shape : describeSet(supplies);
   return {
     key: order ? authored + JSON.stringify(order) : authored,
     shape,
-    variant: inputs.every(({ gates }) => !gates.length)
-      ? shape
-      : describeSet(
-          locations.map((location, index) => [
-            location,
-            inputs[index].gates.length > 0,
-          ]),
-        ),
+    variant,
+    arrangement:
+      supplies.length < 2 && !order
+        ? variant
+        : JSON.stringify([supplies, order]),
   };
 }
 
-/** Encode entries without their order and repetition. */
-const describeSet = (entries: readonly unknown[]) =>
-  JSON.stringify(
-    [...new Set(entries.map((entry) => JSON.stringify(entry)))].sort(),
-  );
+/** Encode entries without their repetition, in the order they come first. */
+const listDistinct = (entries: readonly unknown[]): readonly string[] => [
+  ...new Set(entries.map((entry) => JSON.stringify(entry))),
+];
+
+/** Encode distinct entries without their order. */
+const describeSet = (entries: readonly string[]) =>
+  JSON.stringify([...entries].sort());

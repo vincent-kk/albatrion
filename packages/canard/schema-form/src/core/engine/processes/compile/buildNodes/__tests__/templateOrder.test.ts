@@ -299,3 +299,142 @@ it('tells an error once, to the collector as well', () => {
   ).toThrow('#/properties/a/properties/b/controls/wrong');
   expect(collect).toHaveBeenCalledOnce();
 });
+
+/** An object whose field `o` combines definitions in an order of their own. */
+const combine = (...names: string[]) => ({
+  type: 'object',
+  allOf: names.map((name) => declare({ o: refer(name) })),
+});
+
+/** Which definition the recursive field of another one refers to, if there is one. */
+const RECURSIONS: [string, (name: string) => object][] = [
+  ['no definition', () => ({})],
+  ['each definition itself', (name) => ({ next: refer(name) })],
+  [
+    'each definition the other one',
+    (name) => ({ next: refer(name === 'X' ? 'Y' : 'X') }),
+  ],
+];
+
+/** Two definitions, combined as `X`, `Y` far from the root and as `Y`, `X` near it. */
+const cross = (
+  inX: object,
+  inY: object,
+  recur: (name: string) => object,
+  isFarFirst: boolean,
+) => {
+  const far = declare({ nested: combine('X', 'Y') });
+  const near = combine('Y', 'X');
+  return {
+    type: 'object',
+    $defs: {
+      X: { ...NULLABLE, properties: { x: inX, ...recur('X') } },
+      Y: { ...NULLABLE, properties: { y: inY, ...recur('Y') } },
+    },
+    properties: isFarFirst ? { far, near } : { near, far },
+  };
+};
+
+it.each(RECURSIONS)(
+  'tells the error of the combination that is written first, where %s recurs',
+  (_, recur) => {
+    const wrong = { ...NUMBER, controls: { wrong: 1 } };
+    const tell = (inX: object, inY: object, isFarFirst: boolean) => () =>
+      blueprint(cross(inX, inY, recur, isFarFirst));
+    const IN_X = '#/$defs/X/properties/x';
+    const IN_Y = '#/$defs/Y/properties/y';
+    expect(tell(wrong, wrong, true)).toThrow(`${IN_X}/controls/wrong`);
+    expect(tell(wrong, wrong, false)).toThrow(`${IN_Y}/controls/wrong`);
+    // The near combination ends at `y`, before it reaches what the far one tells first.
+    const inner = declare({ inner: wrong });
+    expect(tell(inner, wrong, true)).toThrow(
+      `${IN_X}/properties/inner/controls/wrong`,
+    );
+    expect(tell(inner, wrong, false)).toThrow(`${IN_Y}/controls/wrong`);
+    expect(tell(wrong, inner, false)).toThrow(
+      `${IN_Y}/properties/inner/controls/wrong`,
+    );
+  },
+);
+
+it.each(RECURSIONS)(
+  'tells warnings in the order of the combination that is written first, where %s recurs',
+  (_, recur) => {
+    const tell = (isFarFirst: boolean) => {
+      const collect = vi.fn();
+      const ignored = { ...NUMBER, dependencies: {} };
+      blueprint(cross(ignored, ignored, recur, isFarFirst), { collect });
+      return collect.mock.calls.map(([{ schemaPath }]) => schemaPath);
+    };
+    const inOrder = ['#/$defs/X/properties/x', '#/$defs/Y/properties/y'];
+    expect(tell(true)).toEqual(inOrder);
+    expect(tell(false)).toEqual([...inOrder].reverse());
+  },
+);
+
+it('lays a crossed combination out once more and not for every further use', () => {
+  const $defs = defineTwo();
+  const far = declare({ nested: combine('X', 'Y') });
+  const near = combine('Y', 'X');
+  const built = (properties: object) =>
+    blueprint({ type: 'object', $defs, properties }).nodes.length;
+  // The holder and `o` of the near combination, and the slot `s` both definitions declare; `x` and `y` are shared.
+  expect(built({ far, near }) - built({ far })).toBe(3);
+  // A further use adds the field that holds it.
+  expect(built({ far, near, again: near }) - built({ far, near })).toBe(1);
+});
+
+it('ranks a definition where it is written first, although it recurs on the shortest way to what holds it', () => {
+  const wrong = { ...NUMBER, controls: { wrong: 1 } };
+  const when = (value: number, properties: object) => ({
+    controls: { active: `/m === ${value}` },
+    properties,
+  });
+  const $defs = {
+    X: {
+      ...NULLABLE,
+      allOf: [when(1, { y: refer('Y') }), declare({ inX: wrong })],
+    },
+    Y: {
+      ...NULLABLE,
+      allOf: [when(2, { x: refer('X') }), declare({ inY: wrong })],
+    },
+  };
+  const tell = (properties: object) => () =>
+    blueprint({
+      type: 'object',
+      $defs,
+      properties: { m: NUMBER, ...properties },
+    });
+  // The levels meet a conditional `Y` below the near `X`, where `X` recurs; below the far `Y` it does not.
+  const far = declare({
+    middle: { type: 'object', allOf: [when(3, { nested: refer('Y') })] },
+  });
+  const near = refer('X');
+  expect(tell({ far, near })).toThrow('#/$defs/X/allOf/1/properties/inX');
+  expect(tell({ near, far })).toThrow('#/$defs/Y/allOf/1/properties/inY');
+});
+
+it('tells a missing target where the definition is written first, although another place lays it out', () => {
+  const wrong = declare(
+    {},
+    {
+      controls: {
+        fields: [{ targets: ['none'], controls: { visible: true } }],
+      },
+    },
+  );
+  const $defs = { X: declare({ inX: wrong }) };
+  const tell = (properties: object) => () =>
+    blueprint({ type: 'object', $defs, properties });
+  // The far place holds `X` as a fragment, so it has a template of its own that borrows the children of the near one.
+  const far = declare({
+    middle: declare({
+      nested: { type: 'object', allOf: [refer('X')] },
+      inY: wrong,
+    }),
+  });
+  const near = refer('X');
+  expect(tell({ far, near })).toThrow('#/$defs/X/properties/inX');
+  expect(tell({ near, far })).toThrow('#/$defs/X/properties/inX');
+});
