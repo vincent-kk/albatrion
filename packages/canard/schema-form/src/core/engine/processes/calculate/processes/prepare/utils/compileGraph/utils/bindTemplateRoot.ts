@@ -16,6 +16,7 @@ import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions'
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
 import { describeSettings } from './bindTemplateRoot/utils/describeSettings';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
+import { isOutside } from './bindTemplateRoot/utils/isOutside';
 import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
 import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
@@ -47,6 +48,7 @@ export function bindTemplateRoot(
   isRegion: boolean,
 ): BoundTemplate {
   const { candidates, name } = request;
+  const { readRank } = unit.compilation;
   const { sites, isTied } = listRootSites(unit, request);
   const asked = createQuestions(listImpliedConditions(unit, request));
   const { questions, ask } = asked;
@@ -61,19 +63,15 @@ export function bindTemplateRoot(
       site.standsFirst,
     );
     const { candidate, contributions } = readRankedWay(site);
-    const depth = contributions[0].authored.declaration.order.length;
+    const depth = readRank(contributions[0]).length;
     const first = readFirstWay(site).contributions;
     return contributions.map((contribution, at) => {
-      const { gates: authored, order } = contribution.authored.declaration;
-      const own = askOwn
-        ? askOwn(contribution)
-        : authored.filter(({ hostEdges }) => hostEdges.length === 0);
-      const gates =
-        around < 0
-          ? own
-          : [createAnswerGate(around, questions[around]), ...own];
+      const own = askOwn?.(contribution);
       boundByCandidate[candidate].set(contribution, {
-        gates,
+        ...(around >= 0 && {
+          around: createAnswerGate(around, questions[around]),
+        }),
+        ...(own && { own }),
         layoutPlace: first[at] ?? contribution,
       });
       return [
@@ -82,11 +80,13 @@ export function bindTemplateRoot(
         contribution.role,
         contribution.admissionOnly,
         contribution.declarationContext,
-        [index, ...order.slice(depth)],
+        [index, ...readRank(contribution).slice(depth)],
         readSettings(contribution),
-        gates.map(({ answer, schemaPath, isNegated }) =>
-          answer ? answer.index : [schemaPath, isNegated === true],
-        ),
+        around,
+        own?.map(({ index: question }) => question) ??
+          contribution.gates
+            .filter((gate) => !isOutside(gate))
+            .map(({ schemaPath, negated }) => [schemaPath, negated === true]),
       ];
     });
   });

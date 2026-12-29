@@ -1,7 +1,4 @@
-import type {
-  ContributionInput,
-  EdgeInput,
-} from '../../../../../../../structures/contract/types/graphInput';
+import type { EdgeInput } from '../../../../../../../structures/contract/types/graphInput';
 
 /**
  * List the declarations at the root of a template that only refer to another one. The target of such a reference is the same
@@ -17,19 +14,12 @@ export function listBareReferences(
   const bare = new Set<string>();
   const ranked = new Set<string>();
   for (const { contributions } of candidates)
-    for (const { schemaPath, referencePriority, authored } of contributions) {
-      if (!isBareReference(authored)) continue;
+    for (const contribution of contributions) {
+      const { schemaPath, referencePriority, isBareReference } = contribution;
+      if (!isBareReference) continue;
       bare.add(schemaPath);
       if (referencePriority) ranked.add(schemaPath);
     }
   for (const address of ranked) bare.delete(address);
   return bare;
 }
-
-/** Tell a schema that has nothing but a reference. */
-const isBareReference = ({
-  declaration: { schema },
-}: ContributionInput['authored']): boolean =>
-  typeof schema === 'object' &&
-  schema.$ref !== undefined &&
-  Object.keys(schema).length === 1;

@@ -48,8 +48,10 @@ export interface EdgeInput {
 
 /** How a contribution is bound again. */
 export interface BoundDeclaration {
-  /** Its conditions, in the terms of the blueprint. */
-  readonly gates: readonly BlueprintGate[];
+  /** The answer of the place that stands for the conditions around the template; absent where none is around it. */
+  readonly around?: BlueprintGate;
+  /** An answer for each condition the declaration states itself, in their order; absent where it keeps those. */
+  readonly own?: readonly NonNullable<BlueprintGate['answer']>[];
   /** The contribution at whose place it lays out its fields: the first of those it stands for. */
   readonly layoutPlace: ContributionInput;
 }

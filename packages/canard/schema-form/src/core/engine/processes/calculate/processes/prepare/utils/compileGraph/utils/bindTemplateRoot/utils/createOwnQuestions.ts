@@ -1,5 +1,5 @@
-import type { BlueprintGate } from '../../../../../../../../../structures/blueprint';
 import type {
+  BoundDeclaration,
   ContributionInput,
   GateInput,
 } from '../../../../../../../structures/contract/types/graphInput';
@@ -14,12 +14,12 @@ import { isOutside } from './isOutside';
  * field unset where the other kinds leave it out.
  * @param sites - The declarations of the property.
  * @param asked - The questions of the template; gains one for each own condition.
- * @returns A function that gives the own conditions of a contribution as answers.
+ * @returns A function that gives an answer for each own condition of a contribution, in their order.
  */
 export function createOwnQuestions(
   sites: readonly RootSite[],
   { questions: all, ask }: Questions,
-): (contribution: ContributionInput) => BlueprintGate[] {
+): (contribution: ContributionInput) => NonNullable<BoundDeclaration['own']> {
   const lists = new Map<string, Map<string, readonly GateInput[]>>();
   for (const { ways } of sites)
     for (const { contributions } of ways)
@@ -31,23 +31,17 @@ export function createOwnQuestions(
     questions.set(name, known);
     return known;
   };
-  return ({ gates, authored: { declaration } }) => {
-    const names = gates.filter((gate) => !isOutside(gate)).map(nameCondition);
-    return declaration.gates
-      .filter((gate) => gate.hostEdges.length === 0 && !isAlwaysOn(gate))
-      .map(({ isNegated, ...gate }, at) => {
-        const index = askOnce(names[at]);
+  return ({ gates }) =>
+    gates
+      .filter((gate) => !isOutside(gate))
+      .map((gate) => {
+        const index = askOnce(nameCondition(gate));
         return {
-          ...gate,
-          schemaPath: gate.schemaPath + (isNegated ? '!' : ''),
-          answer: {
-            index,
-            isImplied: all[index].isImplied === true,
-            authoredPaths: [gate.schemaPath],
-          },
+          index,
+          isImplied: all[index].isImplied === true,
+          authoredPaths: [gate.schemaPath],
         };
       });
-  };
 }
 
 /** Add under the name of each own condition the conditions with which it stands: those around, and the own ones before it. */
@@ -71,10 +65,3 @@ function collectOwnConditions(
 /** Name an own condition by its address and polarity. */
 const nameCondition = ({ schemaPath, negated }: GateInput): string =>
   (negated ? '!' : '@') + schemaPath;
-
-/** Tell an `active` written as `true`, which decides nothing. */
-const isAlwaysOn = (gate: BlueprintGate): boolean =>
-  gate.kind === 'active' &&
-  gate.condition === true &&
-  !gate.isNegated &&
-  !gate.appliesWhen;

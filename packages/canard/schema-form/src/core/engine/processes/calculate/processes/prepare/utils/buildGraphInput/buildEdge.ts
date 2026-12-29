@@ -1,13 +1,13 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
 import { mergeSelectedSchema } from '../../../../../compile';
-import { type PropertyDeclaration, readHolder } from '../../../../../../structures/blueprint';
+import { copyDeclarationEvidence, type PropertyDeclaration, readHolder } from '../../../../../../structures/blueprint';
 import type { BoundDeclaration, ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import { bindGates } from './bindGates';
 import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { buildContribution } from './buildContribution';
-import { copyDeclarationEvidence } from '../../../../../../structures/blueprint/utils/declarations/copyDeclarationEvidence';
 import { buildGates } from './buildGates';
 import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReadonlySet';
 import { buildShape } from './buildShape';
@@ -74,8 +74,8 @@ export function buildEdge(
         declarations.flatMap((declaration, index) => {
           const bound = byDeclaration.get(own[index]);
           if (!bound) return declaration.isValidationOnly ? [declaration] : [];
-          const { gates, layoutPlace } = bound;
-          const { id, layoutId = id } = layoutPlace.authored.declaration;
+          const gates = bindGates(own[index].gates, bound);
+          const { id, layoutId = id } = bound.layoutPlace.authored.declaration;
           const copy = { ...declaration, gates, layoutId };
           copyDeclarationEvidence(declaration, copy);
           return [copy];
@@ -90,7 +90,11 @@ export function buildEdge(
           (contribution): ContributionInput =>
             Object.freeze({
               ...contribution,
-              gates: buildGates(scope, kept.get(contribution)!.gates, emptyReadonlySet),
+              gates: buildGates(
+                scope,
+                bindGates(contribution.authored.declaration.gates, kept.get(contribution)!),
+                emptyReadonlySet,
+              ),
             }),
         );
       const bound = buildEdge(
