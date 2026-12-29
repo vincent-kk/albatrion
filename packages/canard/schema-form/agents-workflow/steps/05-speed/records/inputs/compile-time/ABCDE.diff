@@ -1,0 +1,189 @@
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/findRootSite.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/findRootSite.ts
+@@ -4,6 +4,28 @@
+ } from '../../../../../structures/contract/types/graphInput';
+ import type { CompileUnit } from '../../../types/compileUnit';
+ import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
++
++interface Prefix {
++  first?: number;
++  next?: Map<number, Prefix>;
++}
++
++const prefixes = new WeakMap<CompileUnit, Prefix>();
++
++function indexRanks(ranks: readonly (readonly number[])[]): Prefix {
++  const root: Prefix = {};
++  ranks.forEach((rank, index) => {
++    let node = root;
++    for (const step of rank) {
++      const next = (node.next ??= new Map());
++      let child = next.get(step);
++      if (!child) next.set(step, child = {});
++      node = child;
++    }
++    node.first ??= index;
++  });
++  return root;
++}
+ 
+ /** Where a declaration stands in a template. */
+ interface DeclarationPlace {
+@@ -41,11 +63,18 @@
+     isPlaced = false;
+     at = 0;
+   }
+-  let found = -1;
+-  rootRanks!.forEach((root, index) => {
+-    if (found >= 0 && rootRanks![found].length >= root.length) return;
+-    if (root.every((step, depth) => step === rank[depth])) found = index;
+-  });
++  let node = prefixes.get(unit);
++  if (!node) {
++    node = indexRanks(rootRanks!);
++    prefixes.set(unit, node);
++  }
++  let found = node.first ?? -1;
++  for (const step of rank) {
++    const next: Prefix | undefined = node.next?.get(step);
++    if (!next) break;
++    node = next;
++    found = node.first ?? found;
++  }
+   return found;
+ }
+ 
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput/buildEdge.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/buildGraphInput/buildEdge.ts
+@@ -39,6 +39,7 @@
+     .sort(compareAuthoredOrder);
+   const holder = readHolder(scope.blueprint.schema, own, node.schemaPath, child.entry !== undefined);
+   const isConstant = contributions.every(({ gates }) => gates.length === 0);
++  let places: Map<PropertyDeclaration, number> | undefined;
+   let layout: LayoutInput | undefined;
+   const edge: EdgeInput = Object.freeze({
+     authored: Object.freeze({
+@@ -57,10 +58,13 @@
+     ...(holder !== undefined && { holder }),
+     layout: () => (layout ??= readLayout(child)),
+     readLayoutPlace: (contribution: ContributionInput) => {
+-      const index = own.indexOf(contribution.authored.declaration);
+-      // What the parent addresses to the child names no field.
+-      if (index < 0) return contributions.indexOf(contribution);
+-      return node.readLayoutPlaces?.()?.get(node.declarations[index].id) ?? index;
++      if (!places) {
++        const order = node.readLayoutPlaces?.();
++        places = new Map();
++        for (let index = own.length - 1; index >= 0; index--)
++          places.set(own[index], order?.get(node.declarations[index].id) ?? index);
++      }
++      return places.get(contribution.authored.declaration) ?? contributions.indexOf(contribution);
+     },
+     rebind: (kept: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
+       const byDeclaration = new Map(
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindTemplateRoot/bindPlaceOrder.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindTemplateRoot/bindPlaceOrder.ts
+@@ -1,6 +1,8 @@
+ import type { PlaceOrder } from '../../../../../../structures/graph/types/graphAdmission';
+ import type { CompileUnit } from '../../../../types/compileUnit';
+ import { getAnswerGate } from './getAnswerGate';
++
++const orders = new WeakMap<CompileUnit, Map<string, PlaceOrder | null>>();
+ 
+ /**
+  * Bind what the place of a template decides about the order of some declarations in it.
+@@ -12,12 +14,21 @@
+   unit: CompileUnit,
+   roots: readonly number[],
+ ): PlaceOrder | undefined {
+-  const pairs = (unit.orderQuestions ?? [])
+-    .filter(({ left, right }) => roots.includes(left) && roots.includes(right))
++  if (!unit.orderQuestions?.length) return undefined;
++  let known = orders.get(unit);
++  if (!known) orders.set(unit, known = new Map());
++  const selected = new Set(roots);
++  const key = [...selected].sort((left, right) => left - right).join();
++  const held = known.get(key);
++  if (held !== undefined) return held ?? undefined;
++  const pairs = unit.orderQuestions
++    .filter(({ left, right }) => selected.has(left) && selected.has(right))
+     .map(({ left, right, question }) => ({
+       left,
+       right,
+       gate: { occurrence: getAnswerGate(unit, question), negated: false },
+     }));
+-  return pairs.length ? { pairs } : undefined;
++  const order = pairs.length ? { pairs } : null;
++  known.set(key, order);
++  return order ?? undefined;
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindTemplateRoot/bindPlaceAnswers/bindAnswer.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindTemplateRoot/bindPlaceAnswers/bindAnswer.ts
+@@ -84,13 +84,13 @@
+     -1,
+     0,
+   );
+-  const consumed = [...new Set(needed.map((gate) => gate.occurrence))];
+-  const places = new Map(
+-    needed.map((gate) => [gate, consumed.indexOf(gate.occurrence)]),
+-  );
++  const places = new Map<number, number>();
++  for (const { occurrence } of needed)
++    if (!places.has(occurrence)) places.set(occurrence, places.size);
++  const consumed = [...places.keys()];
+   graph.owner[occurrence] = field;
+   graph.formula[occurrence] = (facts) =>
+-    decide((gate) => facts[places.get(gate)!] === !gate.negated);
++    decide((gate) => facts[places.get(gate.occurrence)!] === !gate.negated);
+   graph.reads[occurrence] = consumed;
+   holders.push(consumed);
+   return occurrence;
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindTemplateRoot/bindPlaceAnswers.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindTemplateRoot/bindPlaceAnswers.ts
+@@ -20,6 +20,7 @@
+ ): string | undefined {
+   const { graph, places = [] } = unit;
+   const bound: PlaceConditions[] = [];
++
+   for (const place of places) {
+     const asked = bindEach(
+       unit,
+@@ -67,6 +68,8 @@
+   readonly ways: readonly GateCoordinate[][][];
+ }
+ 
++const listsByPlace = new WeakMap<TemplatePlace, Map<readonly GateInput[], GateCoordinate[]>>();
++
+ /** Bind several groups of condition lists of one place, or tell the first refusal. */
+ function bindEach(
+   unit: CompileUnit,
+@@ -89,12 +92,20 @@
+  */
+ function bindLists(
+   unit: CompileUnit,
+-  { id, position }: TemplatePlace,
++  place: TemplatePlace,
+   lists: readonly (readonly GateInput[])[],
+   context: number,
+ ): GateCoordinate[][] | string {
++  const { id, position } = place;
++  let seen = listsByPlace.get(place);
++  if (!seen) listsByPlace.set(place, seen = new Map());
+   const bound: GateCoordinate[][] = [];
+   for (const list of lists) {
++    const held = seen.get(list);
++    if (held) {
++      bound.push(held);
++      continue;
++    }
+     const coordinates: GateCoordinate[] = [];
+     for (const gate of list) {
+       const coordinate = bindSelectionGate(
+@@ -106,6 +117,7 @@
+       if (typeof coordinate === 'string') return coordinate;
+       coordinates.push(coordinate);
+     }
++    seen.set(list, coordinates);
+     bound.push(coordinates);
+   }
+   return bound;
