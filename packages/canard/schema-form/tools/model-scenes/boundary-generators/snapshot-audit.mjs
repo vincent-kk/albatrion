@@ -1,6 +1,6 @@
 /**
  * Print the forms drawn for the origin `snapshot-audit`, one JSON form per line, without the model's answers:
- * `node tools/model-scenes/boundary-generators/snapshot-audit.mjs`. `boundary-answers.jsonl` holds a part of them, with
+ * `node tools/model-scenes/boundary-generators/snapshot-audit.mjs`. `boundary-answers/` holds a part of them, with
  * the origin before each name.
  */
 {

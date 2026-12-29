@@ -1,11 +1,10 @@
-import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { createRandom } from '@/schema-form/core/engine/__tests__/fixtures/createRandom';
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import {
   type ModelAnswer,
-  readModelAnswers,
+  readBoundaryAnswers,
   readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
@@ -14,12 +13,6 @@ import { pickStops } from './fixtures/pickStops';
 import { recordInputs } from './fixtures/recordInputs';
 import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
-
-/** The answered forms at the edges of the rules. Only these have inputs that do not settle. */
-const BOUNDARY = resolve(
-  __dirname,
-  '../../../../../../../../../../tools/model-scenes/boundary-answers.jsonl',
-);
 
 /** How many forms a part has whose inputs are stopped at every call, or run up to a limit: far fewer than others take. */
 const NAMED_PART = 15;
@@ -139,7 +132,8 @@ describe('a random form', () => {
 
 describe('a form whose input exceeds a limit', () => {
   const { parts, names, judged } = divideForms(
-    readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded),
+    // Only the forms at the edges of the rules have inputs that do not settle.
+    readBoundaryAnswers().filter(({ discarded }) => discarded),
     ENDLESS_PART,
   );
   const total = { forms: 0 };

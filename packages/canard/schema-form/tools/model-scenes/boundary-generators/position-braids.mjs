@@ -1,7 +1,7 @@
 /**
  * Print the forms drawn for the origin `position-braids`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/position-braids.mjs`. The two forms of a pair, `left` and `right`, differ in the
- * one thing the rule in their name decides. `boundary-answers.jsonl` holds a part of them.
+ * one thing the rule in their name decides. `boundary-answers/` holds a part of them.
  */
 import { createDice } from '../dice.mjs';
 import {

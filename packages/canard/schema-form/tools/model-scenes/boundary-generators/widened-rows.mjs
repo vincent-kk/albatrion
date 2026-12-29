@@ -2,7 +2,7 @@
  * Print the forms for the origin `widened-rows`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/widened-rows.mjs`. A list only a condition declares is loaded while the condition
  * does not hold. One input makes it hold and gives a list inside another entry, so rows that already hold a value get more
- * of it in the step that divides them. `boundary-answers.jsonl` holds all of them.
+ * of it in the step that divides them. `boundary-answers/` holds all of them.
  */
 const number = { type: 'number' };
 const object = (properties) => ({ type: 'object', properties });

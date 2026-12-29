@@ -1,7 +1,7 @@
 /**
  * Print the forms drawn for the origin `rows-without-prefix`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/rows-without-prefix.mjs`. Rows move and arrive as in `moved-rows.mjs`, in lists
- * that declare all rows alike. `boundary-answers.jsonl` holds a part of them.
+ * that declare all rows alike. `boundary-answers/` holds a part of them.
  */
 import { createDice } from '../dice.mjs';
 

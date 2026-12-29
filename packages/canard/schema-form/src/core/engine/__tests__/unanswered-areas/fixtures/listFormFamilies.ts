@@ -1,15 +1,9 @@
-import { resolve } from 'node:path';
-
 import {
-  readModelAnswers,
+  readBoundaryAnswers,
   readOpeningAnswers,
 } from '../../fixtures/modelAnswers';
 import type { Form } from './playForm';
 
-const BOUNDARY_TABLE = resolve(
-  __dirname,
-  '../../../../../../tools/model-scenes/boundary-answers.jsonl',
-);
 /** The most forms of one family, and of all families of one origin. */
 const FAMILY_LIMIT = 2;
 const ORIGIN_LIMIT = 12;
@@ -23,7 +17,7 @@ export function listFormFamilies(): Form[] {
   const counts = new Map<string, number>();
   /** Take one more of a group unless it has enough. */
   const count = (group: string) => (counts.get(group) ?? 0) + 1;
-  return [...readOpeningAnswers(), ...readModelAnswers(BOUNDARY_TABLE)]
+  return [...readOpeningAnswers(), ...readBoundaryAnswers()]
     .filter(({ name, schema }) => {
       if (schema.type !== 'object' || !schema.properties) return false;
       const [origin = '', second = ''] = String(name)

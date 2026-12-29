@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { writeConditionsAsIf } from './model-answers/writeConditionsAsIf';
 
@@ -63,14 +64,49 @@ export interface ModelAnswer {
  */
 const IF_READING = 'if-reading/';
 
-/** Read every answered form, as the model was asked about it. */
+/** The folder of both answer tables. `compare.mts` loads this module as well, where `__dirname` is not defined. */
+const TABLES = fileURLToPath(
+  new URL('../../../../../tools/model-scenes', import.meta.url),
+);
+
+/**
+ * Read every answered form, as the model was asked about it.
+ * @param path - A file of answers, or a folder, whose files are read in the order of their names.
+ * @returns The forms, in the order of the lines.
+ */
 export const readModelAnswers = (
-  file = resolve(__dirname, '../../../../../tools/model-scenes/answers.jsonl'),
+  path = resolve(TABLES, 'answers.jsonl'),
 ): ModelAnswer[] =>
-  readFileSync(file, 'utf8')
-    .trimEnd()
-    .split('\n')
-    .map((line) => JSON.parse(line));
+  listAnswerFiles(path).flatMap((file) =>
+    readFileSync(file, 'utf8')
+      .trimEnd()
+      .split('\n')
+      .map((line) => JSON.parse(line)),
+  );
+
+/** List the files of answers a path stands for. */
+const listAnswerFiles = (path: string): string[] =>
+  statSync(path).isDirectory()
+    ? readdirSync(path)
+        .filter((name) => name.endsWith('.jsonl'))
+        .sort()
+        .map((name) => resolve(path, name))
+    : [path];
+
+/** The boundary table: the forms aimed at the edges of a rule, one file for each origin (`boundaryTable.test.ts`). */
+export const BOUNDARY_TABLE = resolve(TABLES, 'boundary-answers');
+
+/**
+ * Read the forms of the boundary table.
+ * @param origin - The first part of their names; left out, all origins are read.
+ * @throws When the table has no such origin.
+ */
+export const readBoundaryAnswers = (origin?: string): ModelAnswer[] =>
+  readModelAnswers(
+    origin === undefined
+      ? BOUNDARY_TABLE
+      : resolve(BOUNDARY_TABLE, `${origin}.jsonl`),
+  );
 
 /** The form whose opening fails with an error that is no refusal, a defect of KNOWN-DEFECTS.md (step 03). */
 export const FAILS_TO_OPEN = 'terminals 53';

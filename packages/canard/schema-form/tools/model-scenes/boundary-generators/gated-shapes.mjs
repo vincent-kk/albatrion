@@ -1,7 +1,7 @@
 /**
  * Print the forms for the origin `gated-shapes`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/gated-shapes.mjs [table|rest]`. Without an argument both parts are printed.
- * `boundary-answers.jsonl` holds the part `table`: every recursion without a handler, every handler beside a condition
+ * `boundary-answers/` holds the part `table`: every recursion without a handler, every handler beside a condition
  * that reads an undeclared key, and the `pair` inside a recursion beside such a condition. The part `rest` holds the same
  * two kinds of handlers beside a declared key and every other handler inside a recursion; it is compared outside the
  * repository.

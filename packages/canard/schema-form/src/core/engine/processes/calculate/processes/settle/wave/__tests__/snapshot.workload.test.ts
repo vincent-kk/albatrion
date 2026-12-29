@@ -1,10 +1,9 @@
-import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import { judgeModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/judgeModelAnswer';
 import {
-  readModelAnswers,
+  readBoundaryAnswers,
   readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
@@ -79,11 +78,6 @@ vi.mock('../utils/snapshot/restoreSnapshot', async (importOriginal) => {
   };
 });
 
-const BOUNDARY = resolve(
-  __dirname,
-  '../../../../../../../../../tools/model-scenes/boundary-answers.jsonl',
-);
-
 /** List the places where the snapshot still differs from the form it follows. */
 function listApart(state: State): string[] {
   return SNAPSHOT_COLUMNS.flatMap((name) =>
@@ -103,7 +97,7 @@ function listApart(state: State): string[] {
 /** The random forms, and those written for one boundary each. */
 const TABLES = [
   ['random', readOpeningAnswers()],
-  ['boundary', readModelAnswers(BOUNDARY)],
+  ['boundary', readBoundaryAnswers()],
 ] as const;
 
 describe.each(TABLES)('the %s forms', (_, answers) => {

@@ -2,7 +2,7 @@
  * Print the forms for the origin `first-reads`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/first-reads.mjs`. Rows of a list that a condition shows are the first to read an
  * object, a row or a list outside, which the same input or an earlier step of it has changed. `s` keeps what it computed from
- * `p`, so a row that saw a former value for a single step tells it. `boundary-answers.jsonl` holds all of them.
+ * `p`, so a row that saw a former value for a single step tells it. `boundary-answers/` holds all of them.
  */
 const number = { type: 'number' };
 const object = (properties) => ({ type: 'object', properties });

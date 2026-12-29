@@ -2,7 +2,7 @@
  * Print the forms for the origin `nested-lists`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/nested-lists.mjs`. They are every nesting of a list (`L`), a tuple (`T`) and an
  * object (`O`) up to three deep, with the condition `/on === 1` at each level in turn, and two courses of inputs. Nothing is
- * drawn and `boundary-answers.jsonl` holds all of them, so a shape that is missing here is missing there on purpose.
+ * drawn and `boundary-answers/` holds all of them, so a shape that is missing here is missing there on purpose.
  */
 const DEPTH = 3;
 const number = { type: 'number' };

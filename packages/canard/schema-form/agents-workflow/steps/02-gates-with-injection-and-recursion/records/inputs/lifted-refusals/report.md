@@ -9,7 +9,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | [inject.patch](inject.patch) · [shared-ref.patch](shared-ref.patch) · [overlay.patch](overlay.patch) · [recursive.patch](recursive.patch) | 거부를 하나씩 풉니다. `recursive.patch`는 깊이 60에서 예외로 멈춥니다. |
-| [경계 표](../../../../../../tools/model-scenes/boundary-answers.jsonl)의 `lifted-refusals/<이름>` | 원인마다 작은 폼과 모델의 답입니다. 아래 표의 이름으로 찾습니다. |
+| [경계 표](../../../../../../tools/model-scenes/boundary-answers/lifted-refusals.jsonl)의 `lifted-refusals/<이름>` | 원인마다 작은 폼과 모델의 답입니다. 아래 표의 이름으로 찾습니다. |
 | 경계 표의 `give-list/` | 처리기가 배열을 통째로 주는 폼 100개와 답입니다. |
 | 경계 표의 `undeclared-name/` | 처리기가 선언에 없는 이름이나 배열에 없는 자리에 쓰는, 조건이 없는 폼 14개와 답입니다. 이 커밋에서는 모두 `InjectTargetMissing`을 던지며, 이 진단을 허용하고 다시 비교하면 13개는 던진 뒤의 상태도 모델과 다릅니다. `row beyond the length`만 같습니다. `row of a list without a value`에서는 모델이 배열에 없는 자리의 쓰기를 받지 않으면서도 길이가 0인 배열을 만듭니다. 두 출력에는 배열이 없지만 `/rows`의 자기 값이 `[0] → ~`로 다르므로, 출력만이 아니라 자기 값까지 세면 12개가 아니라 13개입니다. |
 | `answers.mjs`의 묶음 [givenObjects](../../../../../../tools/model-scenes/given-object-forms.mjs) · [gatedRecursions](../../../../../../tools/model-scenes/gated-recursion-forms.mjs) | 처리기나 계산식이 객체를 통째로 주는 폼과 조건이 있는 재귀 폼을 시드마다 하나씩 만듭니다. |

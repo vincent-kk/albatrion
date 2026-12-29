@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
 import { expect, it } from 'vitest';
+
+import { readBoundaryAnswers } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import { compileForm } from '../../operate/utils/__tests__/fixtures/createEngineState';
@@ -20,13 +19,8 @@ interface Form {
   readonly steps: readonly { readonly overwrite?: Record<string, unknown> }[];
   readonly inject: Readonly<Record<string, unknown>>;
 }
-const TABLE = fileURLToPath(
-  new URL('../../../../../../../../../tools/model-scenes/boundary-answers.jsonl', import.meta.url),
-);
-const FORMS = readFileSync(TABLE, 'utf8')
-  .split('\n')
-  .filter((line) => /^\{"name":"(handlers-by-way|placed-handlers-review)\//.test(line))
-  .map((line): Form => JSON.parse(line))
+const FORMS = ['handlers-by-way', 'placed-handlers-review']
+  .flatMap((origin) => readBoundaryAnswers(origin) as unknown as Form[])
   .filter((form) => !('engineSchema' in form));
 
 /** Put a formula that throws while `go` is 1 where the form has a handler. */

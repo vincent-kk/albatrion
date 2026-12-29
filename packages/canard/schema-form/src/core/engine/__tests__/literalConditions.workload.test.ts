@@ -1,20 +1,17 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
 import { expect, it } from 'vitest';
 
 import { dropLiteralConditions } from './fixtures/dropLiteralConditions';
-import { type ModelAnswer, createAnswerSchema } from './fixtures/modelAnswers';
+import {
+  type ModelAnswer,
+  createAnswerSchema,
+  readBoundaryAnswers,
+} from './fixtures/modelAnswers';
 import { observeShown } from './fixtures/observeShown';
 
 /** The model tells the values of these forms and not what a field shows. */
-const TABLE = fileURLToPath(
-  new URL('../../../../tools/model-scenes/boundary-answers.jsonl', import.meta.url),
+const FORMS = readBoundaryAnswers().filter((form) =>
+  JSON.stringify(form).includes('"active":true'),
 );
-const FORMS = readFileSync(TABLE, 'utf8')
-  .split('\n')
-  .filter((line) => line.includes('"active":true'))
-  .map((line): ModelAnswer => JSON.parse(line));
 const readOrigin = ({ name }: ModelAnswer) => String(name).split('/')[0];
 
 it('finds the forms with a literal `active: true`', () => {

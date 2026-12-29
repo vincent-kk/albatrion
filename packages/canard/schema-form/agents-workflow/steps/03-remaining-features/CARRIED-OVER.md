@@ -107,7 +107,7 @@ allOf: [
 
 `$ref`로 쓰면 두 조각이 데려온 `E`가 선언 하나라서 달라진 것이 없고, 풀어 쓰면 선언이 둘이라서 읽기가 바뀝니다. 값은 두 폼이 같습니다. 보고에는 처음 생긴 충돌인지 적는 `isNew`가 있습니다. `collectOutcome.ts`가 계산하지만 읽는 곳이 없습니다. 충돌이 이어지는 동안 한 번만 알리기로 하면 이 값으로 정하고, 조각이 바뀔 때마다 알리기로 하면 이 값을 지우고 `$ref`로 쓴 폼도 알리게 합니다.
 
-정할 때 견줄 폼은 `boundary-answers.jsonl`의 `shared-targets-review/standing-conflict/`에 일곱 쌍이 있습니다. 한 쌍은 `$ref`로 쓴 폼과 `written/`이 붙은 풀어 쓴 폼이며, 충돌이 이어지는 동안 둘의 값은 같고 알리는 횟수만 다릅니다.
+정할 때 견줄 폼은 `boundary-answers/shared-targets-review.jsonl`의 `shared-targets-review/standing-conflict/`에 일곱 쌍이 있습니다. 한 쌍은 `$ref`로 쓴 폼과 `written/`이 붙은 풀어 쓴 폼이며, 충돌이 이어지는 동안 둘의 값은 같고 알리는 횟수만 다릅니다.
 
 ## 필드가 보여 주는 `properties`를 정합니다
 

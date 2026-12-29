@@ -2,7 +2,7 @@
  * Print the forms for the origin `leaving`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/leaving.mjs`. They are every small container read as a whole by a
  * condition that comes, goes or moves in the very input that writes the container. What the container holds passes through
- * another value first: a default for an empty place, or a formula. Nothing is drawn and `boundary-answers.jsonl` holds all
+ * another value first: a default for an empty place, or a formula. Nothing is drawn and `boundary-answers/` holds all
  * of them.
  */
 const number = { type: 'number' };
