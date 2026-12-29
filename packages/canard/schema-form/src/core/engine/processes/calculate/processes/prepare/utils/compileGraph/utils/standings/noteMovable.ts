@@ -4,10 +4,11 @@ import { readSurroundings } from '../../../../../../structures/state/utils/selec
 import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { climbToRoot } from '../findStanding';
+import { listMovable } from './listMovable';
 import { listWays } from './listWays';
 
 /**
- * Note which declarations of an address several ways bring, so that what lies below them finds where they stand. It is called
+ * Note which declarations of an address several ways bring, themselves or by what leads to them, so that what lies below them finds where they stand. It is called
  * once for each address, before its children are compiled.
  * @param unit - The unit; gains the declarations.
  * @param parent - The field that holds the address; -1 for the root.
@@ -21,8 +22,7 @@ export function noteMovable(
   const contributions = edges.flatMap((edge) =>
     edge.contributions.map((input) => ({ edge, input })),
   );
-  const movable = contributions.filter(({ input }) => input.ways.length > 1);
-  if (movable.length === 0) return;
+  if (contributions.every(({ input }) => input.ways.length < 2)) return;
   const { order, standings } = unit;
   const { ways, opens } = listWays(unit, parent, contributions, () => []);
   const nodes = contributions.map((_, node) => node);
@@ -44,7 +44,8 @@ export function noteMovable(
     );
   };
   const known = new Set<string>();
-  const added = movable.flatMap(({ edge, input }) => {
+  const added = listMovable(ways, nodes.length).flatMap((node) => {
+    const { edge, input } = contributions[node];
     const at = climbToRoot(
       unit,
       { parent, edge },
@@ -55,7 +56,6 @@ export function noteMovable(
     const name = JSON.stringify(at);
     if (known.has(name)) return [];
     known.add(name);
-    const node = contributions.findIndex((each) => each.input === input);
     return [{ at, compiled: walked.standings.get(node)!, isFixed: isFixed(node) }];
   });
   for (const { at, compiled, isFixed: fixed } of added) {

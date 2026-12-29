@@ -135,6 +135,8 @@ export interface CompileUnit {
   readonly walked: Map<number, WalkedAround>;
   /** The occurrences that hold where one of those stands, by its index. */
   readonly standingCells: Map<number, number>;
+  /** The fields without a selection to whose declaration several ways lead. */
+  movableFields?: number[];
   /** The occurrences that hold where the declarations of an address stand, by its ways (`getSlotCell`). */
   readonly slotCells: Map<SlotWalk, number>;
   /** Local occurrences that hold the answers of the place, by question. */

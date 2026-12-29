@@ -145,7 +145,12 @@ export function compileField(
     isRequired: required?.includes(String(edge.name)) === true,
     flags,
   });
-  noteMovable(unit, parent, candidates);
+  // Without a selection the order below a declaration still follows its open ways.
+  for (const { ways } of edge.contributions)
+    if (ways.length > 1 && !unit.movableFields?.includes(id)) {
+      noteMovable(unit, parent, candidates);
+      (unit.movableFields ??= []).push(id);
+    }
   return kind === LEAF
     ? undefined
     : compileFieldLayout(

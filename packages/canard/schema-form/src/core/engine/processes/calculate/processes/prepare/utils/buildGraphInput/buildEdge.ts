@@ -38,7 +38,7 @@ export function buildEdge(
     }))
     .concat(addressed)
     .sort(compareAuthoredOrder);
-  const leads = own
+  const leads = (contributions.length < own.length + addressed.length ? own : [])
     .filter(({ isValidationOnly }) => isValidationOnly)
     .map((declaration) => ({
       id: declaration.fragmentId,

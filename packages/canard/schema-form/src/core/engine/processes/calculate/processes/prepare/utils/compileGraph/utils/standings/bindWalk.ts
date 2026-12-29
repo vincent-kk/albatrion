@@ -9,6 +9,7 @@ import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
 import { makeGateCoordinate } from '../compileSelectionField/makeGateCoordinate';
 import { findStanding } from '../findStanding';
 import { isOrderedByWays } from './isOrderedByWays';
+import { listMovable } from './listMovable';
 import { listWays } from './listWays';
 
 /**
@@ -49,16 +50,15 @@ export function bindWalk(
     opens,
     order: bindPlaceOrder(unit, roots),
   };
-  contributions.forEach(({ edge, input }, node) => {
-    if (input.ways.length < 2) return;
+  for (const node of listMovable(ways, contributions.length)) {
+    const { edge, input } = contributions[node];
     const { root } = findStanding(unit, { parent, edge }, input);
-    const known = unit.walked.get(root);
     unit.walked.set(root, {
       field,
       walk,
       contributions,
-      nodes: [...(known?.nodes ?? []), node],
+      nodes: [...(unit.walked.get(root)?.nodes ?? []), node],
     });
-  });
+  }
   return walk;
 }

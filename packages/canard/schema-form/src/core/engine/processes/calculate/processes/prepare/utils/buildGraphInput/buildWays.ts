@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { FragmentWay } from '../../../../../../structures/blueprint';
 import type { ContributionWay } from '../../../../structures/contract/types/contributionInput';
 import type { BuildScope } from '../../types/buildScope';
@@ -12,15 +14,16 @@ export function buildWays(
   scope: BuildScope,
   ways: readonly FragmentWay[],
 ): readonly ContributionWay[] {
-  return Object.freeze(
-    ways.map(({ holderId, isTarget, place, gates, standing }) =>
+  const built: ContributionWay[] = [];
+  for (const { holderId, isTarget, place, gates, standing } of ways)
+    built.push(
       Object.freeze({
         parentId: holderId,
         ...(isTarget && { isTarget }),
         ...(place && { place }),
-        gates: Object.freeze(buildGates(scope, gates)),
+        gates: gates.length === 0 ? EMPTY_ARRAY : Object.freeze(buildGates(scope, gates)),
         ...(standing && { standing }),
       }),
-    ),
-  );
+    );
+  return Object.freeze(built);
 }

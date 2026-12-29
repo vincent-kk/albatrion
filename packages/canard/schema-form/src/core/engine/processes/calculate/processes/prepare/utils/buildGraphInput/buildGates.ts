@@ -1,7 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
-
 import type {
   BlueprintGate,
   GateWays,
@@ -10,8 +8,12 @@ import type { GateInput } from '../../../../structures/contract/types/graphInput
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
 import { isFieldActive } from './isFieldActive';
+import { isOfField } from './isOfField';
 import { lowerGate } from './lowerGate';
 import { readHost } from './readHost';
+
+/** The condition of a joined gate. */
+type WaysCondition = Extract<GateInput['condition'], { readonly ways: number }>;
 
 /**
  * Bind a contribution's gates. Each gate's prerequisites are the nearest earlier gate of the list without owner conditions and
@@ -40,28 +42,45 @@ export function buildGates(
     const earlier = previous >= 0 ? bind(gates[previous]) : before;
     const prerequisites = [...(earlier ? [earlier] : []), ...owners.map(bind)];
     const host = readHost(gate.hostEdges, group);
-    const lists =
-      gate.kind === 'ways'
-        ? buildLists(scope, gate.condition, earlier && lowerGate(earlier, host.climbSteps))
-        : undefined;
     const built: GateInput = Object.freeze({
       schemaPath: gate.schemaPath,
       negated: gate.isNegated === true,
       host: Object.freeze(host),
-      isOfField: lists
-        ? lists.some((list) => list.every(({ isOfField }) => isOfField))
-        : gate.kind === CONTROL_KEY.active && !gate.isFragmentActive,
+      isOfField: isOfField(gate),
       ...(isFieldActive(gate) && { decidesField: Object.freeze({ appliesWhen: Object.freeze(owners.map(bind)) }) }),
       prerequisites: Object.freeze(prerequisites),
       condition:
         gate.kind === 'ways'
-          ? Object.freeze({ ways: gate.condition.id, lists: lists! })
+          ? createWaysCondition(scope, gate.condition, earlier, host.climbSteps)
           : buildGateCondition(scope, gate),
     });
     bound.set(gate, built);
     return built;
   };
   return gates.map(bind);
+}
+
+/**
+ * Create the condition that holds while one of several ways is open. The conditions of the ways are bound when something asks for
+ * them, because the scan for recursions passes every declaration by all combinations of its ways and asks for none.
+ */
+function createWaysCondition(
+  scope: BuildScope,
+  ways: GateWays,
+  earlier: GateInput | undefined,
+  climbSteps: number,
+): WaysCondition {
+  let lists: WaysCondition['lists'] | undefined;
+  return Object.freeze({
+    ways: ways.id,
+    get lists() {
+      return (lists ??= buildLists(
+        scope,
+        ways,
+        earlier && lowerGate(earlier, climbSteps),
+      ));
+    },
+  });
 }
 
 /** Bind the conditions of the ways of one declaration once for everything that is asked before them. */

@@ -35,21 +35,24 @@ export function bindUnitRules(
     fields.push(facts);
   }
   // A field stands before those below it, whose order asks for the ways of its declarations.
-  for (let id = 0; id < fields.length; id++) {
+  const walked = [
+    ...(unit.selectionCandidates?.keys() ?? []),
+    ...(unit.movableFields ?? []),
+  ].sort((left, right) => left - right);
+  for (const id of walked) {
     const candidates = unit.selectionCandidates?.get(id);
     if (candidates) {
       const refusal = bindSelectionPlan(unit, id, candidates, contextSlot);
       if (refusal) return refusal;
-    } else if (!(id === 0 && unit.isPropertyRegion) && unit.graph.slot[id] === id) {
-      // Without a selection the order below a declaration still follows its open ways.
-      const { edge, selections } = unit.drafts[id];
-      bindWalk(
-        unit,
-        id,
-        selections.map((input) => ({ edge, input, guards: [] })),
-        contextSlot,
-      );
+      continue;
     }
+    const { edge, selections } = unit.drafts[id];
+    bindWalk(
+      unit,
+      id,
+      selections.map((input) => ({ edge, input, guards: [] })),
+      contextSlot,
+    );
   }
   bindPlaceAnswers(unit, contextSlot);
   return fields;
