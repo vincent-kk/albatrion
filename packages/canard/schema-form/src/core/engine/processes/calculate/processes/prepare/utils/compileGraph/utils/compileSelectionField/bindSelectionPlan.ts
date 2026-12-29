@@ -66,7 +66,7 @@ export function bindSelectionPlan(
   // Declarations that all apply always still change their last one where the place decides their order.
   const conditional =
     fixed.length !== contributions.length ||
-    placeOrder?.pairs.some(({ relations }) => relations.length > 1);
+    (placeOrder !== undefined && placeOrder.order.read.size > 0);
   const occurrence = conditional
     ? addOccurrence(
         graph,
@@ -94,5 +94,5 @@ export function bindSelectionPlan(
   return bindSelectionRules(unit, plan);
 }
 
-/** Reads every condition of the place while none is decided. */
-const isUndecided = (): boolean => false;
+/** Reads where a declaration stands at the place while nothing is decided. */
+const isUndecided = (): undefined => undefined;

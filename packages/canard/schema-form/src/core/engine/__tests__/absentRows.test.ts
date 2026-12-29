@@ -113,6 +113,32 @@ describe('a list without rows shows what its next row will show', () => {
     expect(legacy).not.toHaveProperty('prefixItems');
   });
 
+  it('in the order that a condition around the list gives the declarations, also in a list inside of the row', () => {
+    const inner = (title: string): Schema => ({
+      properties: { f: { type: 'array', items: { ...number, title } } },
+    });
+    const D = { $ref: '#/$defs/D' };
+    for (const wrap of [(each: Schema) => each, (each: Schema) => ({ allOf: [each] })]) {
+      const root = open({
+        ...list({ items: { ...D, ...wrap(inner('use')) } }),
+        allOf: [when('/on === 1', piece({ type: 'array', items: D }))],
+        $defs: { D: { type: 'object', ...wrap(inner('target')) } },
+      });
+      for (const [on, title] of [
+        [0, 'use'],
+        [1, 'target'],
+        [0, 'use'],
+      ] as const) {
+        root.find('/on')!.setValue(on as never);
+        const shown = readRows(root);
+        findList(root).push({ f: [5] } as never);
+        expect(root.find('/p/0/f/0')!.jsonSchema).toHaveProperty('title', title);
+        expect(shown).toHaveProperty('items.properties.f.items.title', title);
+        findList(root).clear();
+      }
+    }
+  });
+
   it('but no row that a closed piece alone declares', () => {
     const root = open(
       {

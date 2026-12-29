@@ -119,20 +119,43 @@ const contested = {
   }),
 };
 
-it('asks which declaration comes last only where conditions decide it', () => {
-  const readPairs = (top: object) =>
+it('asks where a declaration stands only where conditions decide it', () => {
+  const listAsked = (top: object) =>
     compileTemplates({ top }, contested).flatMap((graph) =>
-      [...(graph.selections?.values() ?? [])].flatMap(
-        ({ placeOrder }) =>
-          (placeOrder?.pairs ?? []).filter(
-            ({ relations }) => relations.length > 1,
-          ),
-      ),
+      [...(graph.selections?.values() ?? [])].flatMap(({ placeOrder }) => [
+        ...(placeOrder?.order.read.keys() ?? []),
+      ]),
     );
-  expect(readPairs(around('../a === 1', '../b === 1'))).not.toEqual([]);
+  expect(listAsked(around('../a === 1', '../b === 1'))).not.toEqual([]);
   expect(
-    readPairs({ type: ['object', 'null'], allOf: [link('D'), link('E')] }),
+    listAsked({ type: ['object', 'null'], allOf: [link('D'), link('E')] }),
   ).toEqual([]);
+});
+
+it('asks one question for each declaration whose order can change, however many it is compared with', () => {
+  const countAnswers = (count: number) => {
+    const names = Array.from({ length: count }, (_, index) => 'D' + index);
+    const $defs = Object.fromEntries(
+      names.map((name, index) => [
+        name,
+        nullable({ rows: list(nullable({ v: { ...number, default: index } })) }),
+      ]),
+    );
+    // Every definition comes once before all others and once behind them.
+    const pieces = [...names, ...names.slice().reverse()].map((name, index) =>
+      when(`/a === ${index}`, { allOf: [link(name)] }),
+    );
+    const templates = compileTemplates(
+      { top: { type: ['object', 'null'], allOf: pieces } },
+      $defs,
+    );
+    return templates.at(-1)!.answers!.size;
+  };
+  // Whether it applies and where it stands, for each and for the second one that stands for it (`repeatSite`). The last
+  // definition has none, because nothing comes between its two ways.
+  expect([3, 6, 12].map(countAnswers)).toEqual(
+    [3, 6, 12].map((count) => 2 * count + 2 * (count - 1)),
+  );
 });
 
 it.each([
@@ -232,30 +255,30 @@ it('lets no field of a row be chosen by a condition its list needs itself to sho
   ).toBe(1);
 });
 
-/** The depth limit of each template, by the address of its root; the graph of the form comes first. */
-const listLimits = (...form: Parameters<typeof compileTemplates>) =>
-  compileTemplates(...form).map(({ depthLimit }) => depthLimit);
+/** Whether each template repeats, by the address of its root; the graph of the form comes first. */
+const listRepeating = (...form: Parameters<typeof compileTemplates>) =>
+  compileTemplates(...form).map(({ repeats }) => repeats === true);
 
-it('bounds the depth only where a template comes back to itself, and below it', () => {
+it('marks only a template that comes back to itself', () => {
   const Row = nullable({ v: number });
   expect(
-    listLimits({ p: list(link('Row')), q: list(link('Row')) }, { Row }),
-  ).toEqual([Infinity, Infinity]);
+    listRepeating({ p: list(link('Row')), q: list(link('Row')) }, { Row }),
+  ).toEqual([false, false]);
   const N = nullable({ v: number, rows: list(link('N')), own: list(number) });
   // The rows of `N`, those of `own` below them, and those of `beside`, which no recursion holds.
   expect(
-    listLimits({ rows: list(link('N')), beside: list(link('Row')) }, { N, Row }),
-  ).toEqual([Infinity, 512, Infinity, 512]);
+    listRepeating({ rows: list(link('N')), beside: list(link('Row')) }, { N, Row }),
+  ).toEqual([false, true, false, false]);
 });
 
-it('bounds a recursion that closes through a template another place opened first', () => {
+it('marks a recursion that closes through a template another place opened first', () => {
   const $defs = {
     A: nullable({ v: number, bs: list(link('B')) }),
     B: nullable({ w: number, as: list(link('A')) }),
   };
   expect(
-    listLimits({ bs: list(link('B')), as: list(link('A')) }, $defs),
-  ).toEqual([Infinity, 512, 512]);
+    listRepeating({ bs: list(link('B')), as: list(link('A')) }, $defs),
+  ).toEqual([false, true, true]);
 });
 
 it('keeps the authored addresses below a reference that names a field of the form', () => {

@@ -16,6 +16,6 @@ export function readLoadingFacts(
   ) => SelectedFacts,
 ): SelectedFacts {
   return resolveWhere(({ input }) =>
-    input.gates.every((gate) => gate.isOfField),
+    input.gates.every((gate) => gate.isOfField || gate.isAssumed),
   );
 }

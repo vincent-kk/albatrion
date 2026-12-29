@@ -1,11 +1,13 @@
 import { readRootAddress } from '../../../../../../../structures/contract/utils/declarations/readRootAddress';
 import { splitRuns } from '../../../../../../../structures/contract/utils/declarations/splitRuns';
+import { placeStanding } from '../../../../../../../structures/state/utils/selections/placeStanding';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type {
   RootWay,
   TemplateRequest,
 } from '../../../../../types/templatePlace';
 import { findStanding } from '../../findStanding';
+import { NO_ORDER } from '../noOrder';
 import { isOutside } from './isOutside';
 import { nameCondition } from './nameCondition';
 
@@ -30,11 +32,15 @@ export function listRootWays(
     runs.sort((left, right) =>
       unit.compareContributions(left.run[0], right.run[0]),
     );
+  const order = unit.rootOrder
+    ? { ...unit.rootOrder, read: new Map<number, number>() }
+    : NO_ORDER;
   const parent = position === undefined ? unit.graph.parent[id] : id;
   return runs.map(({ candidate, run, target }, index) => {
     const [head] = run;
     const conditions = head.gates.filter(isOutside);
     const place = { parent, edge: candidates[candidate], position };
+    const standing = { ...findStanding(unit, place, head), position: index };
     return [
       readRootAddress(candidate, head),
       {
@@ -42,7 +48,8 @@ export function listRootWays(
         contributions: run,
         conditions,
         conditionNames: conditions.map(nameCondition),
-        standing: { ...findStanding(unit, place, head), position: index },
+        standing,
+        placed: placeStanding(standing, order, () => undefined),
         layoutPlace: candidates[candidate].readLayoutPlace(head),
         ...(head.isBareReference && {
           isBare: true,

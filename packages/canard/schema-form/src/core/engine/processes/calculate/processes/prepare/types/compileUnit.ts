@@ -9,12 +9,11 @@ import type {
 } from '../../../structures/graph/types/compiledGraph';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
-import type { PlaceOrder } from '../../../structures/graph/types/graphAdmission';
+import type { PlaceOrder } from '../../../structures/graph/types/relation';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate } from '../../../structures/graph/types/selection';
 import type { Place } from '../utils/listPlacesBelow';
-import type { OrderNeeds } from './answerNeeds';
-import type { OrderQuestion, TemplatePlace } from './templatePlace';
+import type { TemplateOrder, TemplatePlace } from './templatePlace';
 
 /** What the compiler has to know of the declarations before it compiles the first. */
 export interface Admission {
@@ -122,8 +121,8 @@ export interface CompileUnit {
   readonly referredRoots?: ReadonlyMap<string, number>;
   /** The same ranks by their steps, once a declaration inside the template asks for its root (`findStanding`). */
   rootPrefixes?: RankPrefix;
-  /** The pairs of those declarations that do not simply stand in their order. */
-  readonly orderQuestions?: readonly OrderQuestion[];
+  /** How those declarations stand to each other. */
+  readonly rootOrder?: TemplateOrder;
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];
   /** The places in this unit that use a template. */
@@ -132,8 +131,6 @@ export interface CompileUnit {
   answersByConditions?: Map<string, number>;
   /** How the root declarations stand to each other, by the ones asked for (`bindPlaceOrder`). */
   placeOrders?: Map<string, PlaceOrder>;
-  /** What questions about the same ways need, by the bound conditions of those ways. */
-  orderNeeds?: WeakMap<readonly (readonly GateCoordinate[])[], OrderNeeds>;
   /** The units that use the template beside its parent. */
   users?: CompileUnit[];
   /** True for the fields below a recursive property. Coordinate 0 stands for the property and binds no rule. */

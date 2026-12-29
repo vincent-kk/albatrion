@@ -11,9 +11,10 @@ export type Select<Facts> = (facts: readonly unknown[]) => Facts;
 /** Tells the facts of a field. */
 export type SelectSite = Select<AbsentSite>;
 
-/** What a template asks its place: one of its questions, or an argument by its distance from the root of the template. */
+/** What a template asks its place: the answer to one of its questions, or the standing it tells, or an argument by its distance from the root of the template. */
 export type OutsideNeed =
   | { readonly question: number }
+  | { readonly standing: number }
   | { readonly argument: ReadInput; readonly depth: number };
 
 /** What the place gave for one need: a reader, or undefined for something of a row that is not there. */

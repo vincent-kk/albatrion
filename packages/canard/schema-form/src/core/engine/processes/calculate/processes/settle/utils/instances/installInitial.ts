@@ -7,9 +7,11 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
+import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 import { clearUnplaced } from '../install/clearUnplaced';
 import { holdRow } from '../install/holdRow';
 import { journalWrite } from '../journal/journalWrite';
+import { standsInRecursion } from '../lifetimes/standsInRecursion';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
 import { prepareInitialRoute } from './prepareInitialRoute';
@@ -56,7 +58,7 @@ export function installInitial(
     return;
   }
   state.stored[at] = value;
-  if (state.depth[id] > template.depthLimit) return;
+  if (state.depth[id] > RECURSION_DEPTH_LIMIT && standsInRecursion(state, id)) return;
   // The named fields keep nothing below a list, as its rows end below an object (`prepareInitialRoute`).
   if (current === OBJECT && kind === ARRAY)
     installInitialContents(state, id, undefined, current, originals, installInitial);

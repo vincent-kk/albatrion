@@ -4,6 +4,7 @@ import { readSelection } from '../../../../../structures/state/utils/selections/
 import { resolveSelection } from '../../../../../structures/state/utils/selections/resolveSelection';
 import { decideBoundGate } from './decideBoundGate';
 import { decideGate } from './decideGate';
+import { decideStanding } from './decideStanding';
 import { publishDecision } from './publishDecision';
 
 /**
@@ -29,6 +30,7 @@ function decide(state: State, id: number): void {
     return publishDecision(state, id, state.solved[supplier]);
   const gate = state.template[id].boundGates?.get(local);
   if (gate) decideBoundGate(state, id, gate);
+  else if (state.template[id].standings?.has(local)) decideStanding(state, id);
   else decideGate(state, id);
 }
 /** Hold the facts an address will have once every condition is decided. */

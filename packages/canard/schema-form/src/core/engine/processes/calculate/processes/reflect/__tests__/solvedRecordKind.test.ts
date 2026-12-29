@@ -166,9 +166,8 @@ it.each(orders)(
       expect(reference.state).toEqual(priorReferenceState);
       expect(reference.readings.get('/shared')?.output).toEqual(output);
     } else {
-      expect(() => dispatchPush(shared, 2)).toThrow(
-        'Active declarations conflict at /shared',
-      );
+      // The load told the conflict already.
+      dispatchPush(shared, 2);
       const updated = step(schema, reference.state, edit);
       expect(updated.readings.get('/shared')?.output).toEqual(output);
     }

@@ -1,8 +1,6 @@
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import { holdsEnough } from '../../../../../../structures/state/utils/selections/holdsEnough';
-import { standsInRelation } from '../../../../../../structures/state/utils/selections/standsInRelation';
-import { listOrderGates } from '../bindTemplateRoot/listOrderGates';
 import type { Decision, Guard } from './types/rowReader';
 
 /**
@@ -14,16 +12,8 @@ export function bindAbsentAnswer(
   answer: PlaceAnswer,
   readGuard: (gate: GateCoordinate) => Guard,
 ): Decision {
-  const { conditionLists, order } = answer;
-  const gates = [
-    ...conditionLists.flat(),
-    ...listOrderGates(order?.pairs ?? []),
-  ];
+  const gates = answer.conditionLists.flat();
   const guards = new Map(gates.map((gate) => [gate, readGuard(gate)]));
-  return (facts) => {
-    const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
-    return order
-      ? standsInRelation(conditionLists, order, holds)
-      : holdsEnough(answer, holds);
-  };
+  return (facts) =>
+    holdsEnough(answer, (gate: GateCoordinate) => guards.get(gate)!(facts));
 }

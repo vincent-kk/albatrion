@@ -3,7 +3,7 @@ import { playwright } from '@vitest/browser-playwright';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'path';
-import { defineConfig } from 'vitest/config';
+import { type Plugin, defineConfig } from 'vitest/config';
 
 import { bundleTests, renderTests } from './vitest.projectFiles';
 import { selectTestGroup } from './vitest.testGroups';
@@ -25,10 +25,21 @@ const FIELD_COUNT_SETUP =
 /**
  * Test files that run at once. Vitest's own default is every core but one, which overloads a machine where several
  * sessions test this package side by side; there, nine workers finished no sooner than two.
- * VITEST_MAX_WORKERS in the environment sets another number, for a run that has the machine to itself. --maxWorkers does not:
- * every project reads this file again, and Vitest prefers the number of the project to that of the command line.
+ * --maxWorkers sets another number, for a run that has the machine to itself, and so does VITEST_MAX_WORKERS in the environment.
  */
 const MAX_WORKERS = 3;
+
+/**
+ * Give every project the number of the command line. Each project reads this file again, and Vitest prefers its number to
+ * the one of the flag, which reaches the root alone. The project that runs its files one after another keeps its own.
+ */
+const shareMaxWorkers: Plugin = {
+  name: 'share-max-workers',
+  configureVitest({ project, vitest }) {
+    if (project.config.maxWorkers === MAX_WORKERS)
+      project.config.maxWorkers = vitest.config.maxWorkers;
+  },
+};
 
 /** The test group the package.json test:<group> scripts select; unset runs every group. */
 const TEST_GROUP = process.env.SCHEMA_FORM_TEST_GROUP;
@@ -53,6 +64,7 @@ const react18Aliases = [
 }));
 
 export default defineConfig({
+  plugins: [shareMaxWorkers],
   resolve: {
     alias: {
       '@/schema-form': resolve(__dirname, './src'),

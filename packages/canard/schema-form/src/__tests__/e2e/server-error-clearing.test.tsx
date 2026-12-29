@@ -107,17 +107,14 @@ it.each([
   expect(form.listed()).toEqual([]);
 });
 
-it.each([
-  { spelled: '/rows/00', field: '/rows/0' },
-  { spelled: '/rows/9', field: '/rows/0' },
-  { spelled: '/p q', field: '/p%20q' },
-  { spelled: '/period/from', field: '/from' },
-  { spelled: '/missing', field: '/name' },
-])('typing keeps a server error at $spelled, which no field received', async ({ spelled, field }) => {
-  const form = show([{ dataPath: spelled, message: 'server' }]);
-  expect(form.held(field)).toBe(0);
-  await form.type(field);
-  expect(form.listed()).toEqual(['server']);
+it('typing keeps the server errors that no field received', async () => {
+  const spelled = ['/rows/00', '/rows/9', '/p q', '/period/from', '/missing'];
+  const form = show(spelled.map((dataPath) => ({ dataPath, message: dataPath })));
+  for (const field of ['/rows/0', '/p%20q', '/from', '/name']) {
+    expect(form.held(field)).toBe(0);
+    await form.type(field);
+  }
+  expect(form.listed()).toEqual(spelled);
 });
 
 it('typing clears the server error after another list, another schema and a moved row', async () => {

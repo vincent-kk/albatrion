@@ -2,7 +2,6 @@ import type { SchemaSite } from '../../../../../../structures/contract/types/cal
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { listOrderGates } from '../bindTemplateRoot/listOrderGates';
 import type { AbsentRowReader } from './createRowReader';
 
 /**
@@ -15,19 +14,22 @@ import type { AbsentRowReader } from './createRowReader';
 export function createOwnSelector(
   { graph, drafts }: CompileUnit,
   id: number,
-  { readGuard, decideCondition }: AbsentRowReader,
+  { readGuard, readRootStanding, decideCondition }: AbsentRowReader,
 ): (facts: readonly unknown[]) => SchemaSite {
   const plan = graph.selections?.get(id);
   if (plan) {
     // What a place consumes is known before the first selection.
-    const listed = [
-      ...plan.contributions.flatMap(({ guards }) => guards),
-      ...listOrderGates(plan.placeOrder?.pairs ?? []),
-    ];
+    const listed = plan.contributions.flatMap(({ guards }) => guards);
     const guards = new Map(listed.map((gate) => [gate, readGuard(gate)]));
+    const asked = plan.placeOrder?.order.read.values() ?? [];
+    const standings = new Map(
+      [...asked].map((at) => [at, readRootStanding(at)]),
+    );
     return (facts) => {
       const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
-      return plan.resolve(collectApplied(plan, holds));
+      return plan.resolve(
+        collectApplied(plan, holds, (at) => standings.get(at)?.(facts)),
+      );
     };
   }
   const { edge, selections, kinds } = drafts[id];

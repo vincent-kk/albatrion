@@ -87,11 +87,11 @@ export type ReservedShallowType = {
     : never;
 }[keyof typeof RESERVED_SCHEMA_KEYS];
 
-/** Fixed node-control traversal order, allocated once at module initialization. */
+/** Fixed traversal order of the keys a field and a fragment may state, allocated once at module initialization. */
 export const RESERVED_CONTROL_KEYS = getObjectKeys(
   RESERVED_SCHEMA_KEYS.controls,
 );
-/** Child/fragment controls share one scope flag in the canonical declaration. */
+/** The keys an entry of `controls.fields` may give its children. */
 export const CHILD_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(
   (key): key is RoleKeys<ControlRules, 'child'> =>
     RESERVED_SCHEMA_KEYS.controls[key].child,

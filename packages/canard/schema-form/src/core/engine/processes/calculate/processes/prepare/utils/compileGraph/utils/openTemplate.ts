@@ -33,7 +33,7 @@ export function openTemplate(
 ): OpenedTemplate {
   const { compilation, compareContributions } = unit;
   const { id, position, candidates } = request;
-  const { owners, questions, orderQuestions, sites, key } = bindTemplateRoot(
+  const { owners, questions, rootOrder, sites, key } = bindTemplateRoot(
     unit,
     request,
     region !== undefined,
@@ -52,7 +52,7 @@ export function openTemplate(
     owners.flatMap(({ contributions }) =>
       contributions.map(({ schemaPath }) => schemaPath),
     ),
-    questions.filter(({ order }) => order).length,
+    questions.filter(({ standing }) => standing).length,
   );
   const template: CompileUnit = {
     compareContributions,
@@ -67,7 +67,7 @@ export function openTemplate(
       return isBare ? NO_STANDING : readStanding(compilation, contributions[0]);
     }),
     referredRoots: indexReferredRoots(sites),
-    orderQuestions,
+    rootOrder,
     drafts: [],
     holders: [],
     sites: new Map(),

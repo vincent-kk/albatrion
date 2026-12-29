@@ -1,8 +1,10 @@
+import { isBoolean } from '@winglet/common-utils/filter';
+
 import type { GateCoordinate } from '../../../graph/types/selection';
 import type { InstanceMap } from '../../types/occurrenceTable';
 import type { ReadDecision } from '../../types/readDecision';
 import { holdsEnough } from './holdsEnough';
-import { standsInRelation } from './standsInRelation';
+import { keepAnswer } from './keepAnswer';
 
 /**
  * Read what the place of an instance answers when its conditions are read otherwise than they are in effect. The decision
@@ -13,22 +15,12 @@ import { standsInRelation } from './standsInRelation';
  * @param read - The reading; keeps its answers.
  * @param holds - Tells whether a condition of the enclosing instance holds in the reading.
  */
-export function readPlaceAnswer(
+export const readPlaceAnswer = (
   instance: InstanceMap,
   question: number,
-  { answers: readings }: ReadDecision,
+  read: ReadDecision,
   holds: (gate: GateCoordinate) => boolean,
-): boolean {
-  const known = readings?.get(instance)?.[question];
-  if (known !== undefined) return known;
-  const asked = instance.place!.answers[question];
-  const answer = asked.order
-    ? standsInRelation(asked.conditionLists, asked.order, holds)
-    : holdsEnough(asked, holds);
-  if (readings) {
-    const answered = readings.get(instance) ?? [];
-    answered[question] = answer;
-    readings.set(instance, answered);
-  }
-  return answer;
-}
+): boolean =>
+  keepAnswer(instance, question, read, isBoolean, () =>
+    holdsEnough(instance.place!.answers[question], holds),
+  );

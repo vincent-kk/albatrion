@@ -62,9 +62,9 @@ Knowledge base for `@canard/schema-form`. Answer questions, show usage examples,
 
 ### Controls
 
-Keys of the `controls` object (closed list, no aliases; an unknown key throws a schema error (recognized by `isJSONSchemaError`) with code `UNKNOWN_GROUP_KEY` when the blueprint is built): `active` | `visible` | `readOnly` | `disabled` | `default` | `derived` | `unsetValue` | `resetInteraction` | `fields` | `inject` | `discriminator` | `watch` (array of paths). Inside `controls.fields[].controls` and on fragment `controls` (`oneOf`/`anyOf`/`allOf` branches, `then`, `else`), only the first eight are allowed; the other four throw.
+Keys of the `controls` object (closed list, no aliases; an unknown key throws a schema error (recognized by `isJSONSchemaError`) with code `UNKNOWN_GROUP_KEY` when the blueprint is built): `active` | `visible` | `readOnly` | `disabled` | `default` | `derived` | `unsetValue` | `resetInteraction` | `fields` | `inject` | `discriminator` | `watch` (array of paths). A fragment (`oneOf`/`anyOf`/`allOf` branch, `then`, `else`) takes every key. Inside `controls.fields[].controls`, only the first eight are allowed; the other four throw.
 
-A fragment's `active` selects it. Its other controls govern the field containing the fragment even when it declares children. A lock on it leaves the children editable. Put child controls in `properties.x.controls` and row controls in the fragment's `items.controls`, with one more `../` in each relative path. Within a fragment, `controls.default` wins over `default`.
+A fragment's `active` selects it. Its other controls govern the field containing the fragment even when it declares children: the last applied fragment with `inject` or `watch` supplies the field's one handler or watch list, and `discriminator` selects among the branches written in the same fragment. A lock on it leaves the children editable. Put child controls in `properties.x.controls` and row controls in the fragment's `items.controls`, with one more `../` in each relative path. Within a fragment, `controls.default` wins over `default`.
 
 **active vs visible** — `active: false` removes the value from form data; `visible: false` hides UI but keeps the value. Full decision table: `knowledge/expressions.md`.
 

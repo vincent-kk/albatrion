@@ -3,12 +3,18 @@ import type {
   ReadInput,
 } from '../../../../../../../structures/contract/types/graphInput';
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
+import type { PlacedStanding } from '../../../../../../../structures/graph/types/relation';
 
 /** Tells a decision from what a selection reads; undefined while there is none, which neither polarity accepts. */
 export type Decision = (facts: readonly unknown[]) => boolean | undefined;
 
 /** Tells from what a selection reads whether a condition stands as a declaration needs it. */
 export type Guard = (facts: readonly unknown[]) => boolean;
+
+/** Tells from what a selection reads where a declaration stands at a place; undefined while nothing decided it. */
+export type ReadStanding = (
+  facts: readonly unknown[],
+) => PlacedStanding | undefined;
 
 /** Reads one argument from what a selection reads. The same occurrence has the same reader. */
 export type ReadFact = (facts: readonly unknown[]) => unknown;
@@ -23,6 +29,8 @@ export interface OutsideCondition {
 export interface RowReader {
   /** Read what the graph that holds the list answers to the template of its rows. */
   readonly readAnswer: (answer: PlaceAnswer) => Decision;
+  /** Read where the graph that holds the list puts a declaration of the template of its rows. */
+  readonly readStanding: (answer: PlaceAnswer) => ReadStanding;
   /**
    * Read an argument by its distance from a field of that graph.
    * @param depth - How far the field lies below the root of the graph.

@@ -1,5 +1,6 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
+import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type {
   FormerOutput,
   TwinColumn,
@@ -14,7 +15,7 @@ import { patchTwin } from './repairOutput/patchTwin';
  * Bring a container's twin to the output of the current state (`buildOutput`), the one way to make it. Only the places of
  * the children that changed are patched, each with the value a full build places there (`placeChild`). A twin that is null,
  * or that `needsFullBuild` rejects, is built again in full. A container that is not live, or whose output is no array or
- * plain object the engine makes (null, a stored object read whole, nothing at all), keeps none.
+ * plain object the engine makes from children (a value read whole, nothing at all), keeps none.
  * @param state - The state; reads the container's columns and its children's outputs in the same column. Sets the twin of the
  *   container, which it may edit in place, lists it in `repairedTwins` and, through `buildOutput`, refreshes the cached
  *   undeclared keys.
@@ -45,6 +46,8 @@ export function repairOutput(
   const output = state.live[id]
     ? buildOutput(state, id, true, state[OUTPUT_COLUMNS[column]])
     : undefined;
-  twins[id] = isArray(output) || isPlainObject(output) ? output : null;
+  const isList = state.kind[id] === ARRAY;
+  if (isList && isArray(output)) twins[id] = output;
+  else twins[id] = !isList && isPlainObject(output) ? output : null;
   return undefined;
 }

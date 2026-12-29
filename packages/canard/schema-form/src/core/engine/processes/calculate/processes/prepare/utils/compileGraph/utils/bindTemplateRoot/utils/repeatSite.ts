@@ -7,7 +7,9 @@ import type { RootSite } from '../../../../../types/templatePlace';
  * not grow with its depth.
  * @param site - A declaration at the root of a template, with every way to it.
  */
-export const repeatSite = (site: RootSite): readonly RootSite[] => [
+export const repeatSite = (
+  site: Omit<RootSite, 'stands'>,
+): readonly Omit<RootSite, 'stands'>[] => [
   site,
   { address: site.address + ' again', ways: site.ways, standsFirst: true },
 ];

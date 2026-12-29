@@ -51,7 +51,6 @@
 ## 기능을 열 때 검사가 보지 못하는 것
 
 - 필드에 직접 적은 `unsetValue`는 조용히 무시됩니다. `f: {type:'object', properties:{x:{type:'number'}}, controls:{unsetValue:true}}`를 `{f:{x:1}}`로 열면 `f`를 비워야 하지만 `{x:1}`이 남습니다. 구현할 때까지 `controls.unsetValue`로 거부할지 정합니다. 조각에 적은 `unsetValue`와 `resetInteraction`은 각각 `controls.unsetValue`와 `controls.resetInteraction`으로 거부합니다. 두 제어 모두 조각을 담은 필드에 적용합니다. 객체의 조각에서 `unsetValue`가 실행되면 기본 선언의 필드까지 객체 전체를 비웁니다.
-- 공개 타입은 조각에 `watch`·`inject`·`fields`·`discriminator`를 허용하지만 엔진은 `UNKNOWN_GROUP_KEY`로 거부합니다. 허용 범위를 맞춥니다.
 
 검사가 통과해도 다음은 틀린 채 지나갈 수 있습니다. 새 기능이 여기에 닿으면 검사를 먼저 넓힙니다.
 
@@ -66,7 +65,6 @@
 ## 여러 타입을 받는 컨테이너를 열 때
 
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
-- **타입이 적용되지 않은 객체와 배열은 다른 값을 통째로 보이지 못합니다.** 적용된 선언에 타입이 하나도 없으면 필드는 받은 값을 바꾸지 않고 보입니다([결정](../../behavior/DECISIONS.md)의 "맞는 갈래가 없는 판별 키"). `properties`에는 `title`만 있고 꺼진 조각이 `p`를 배열로 선언하는 폼을 `{"p":"t"}`로 열면 모델은 `"t"`를 보이고, 엔진은 값이 없다고 합니다. 객체나 배열이 다른 값과 한 자리를 쓰게 되면 `readSelectedFacts.ts`의 `readShownKinds`에서 컨테이너를 따로 두는 줄을 지웁니다. 모델이 답한 폼 90개는 [여기](records/inputs/untyped-containers/forms.answers.jsonl)에 있습니다.
 - **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
 
 ## `options.propertyOrder`를 열 때
@@ -84,30 +82,6 @@
 - **목록에 있지만 그런 필드가 없는 이름.** 화면에 아무것도 보이지 않는 것으로 합니다. 소비자 문서도 이 설정이 없는 값을 만들지 않는다고 적습니다.
 - **순서가 바뀔 때의 노드.** 노드는 그대로이고 자리만 옮겨야 합니다. 조건이 목록을 가진 조각을 켜고 끄는 폼으로 확인합니다.
 - **배치 순서를 함께 쓰는 것.** 엔진은 이벤트, 보관한 자식과 `inactiveValues`의 순서도 배치 순서로 정합니다(`orderByLayout`). 화면의 순서를 배치 순서로 만들면 이 순서들도 함께 바뀌므로, 그래도 되는지 확인합니다.
-
-## 타입 충돌을 언제 다시 알리는지 정합니다
-
-이미 알린 타입 충돌이 그대로인데, 충돌하는 선언을 데려오는 조각만 바뀌면 다시 알리는지를 어느 문서도 정하지 않았습니다. 소비자에게는 `setValue`가 같은 이유로 한 번 더 던지는지의 차이입니다. 지금은 같은 뜻의 스키마를 쓰는 방법에 따라 다릅니다.
-
-```js
-// D의 k는 배열이고 E의 k는 객체입니다. 조각 셋이 목록 p의 행을 데려옵니다.
-allOf: [
-  { controls: { active: './a === 1' }, properties: { p: { type: 'array', items: D } } },
-  { controls: { active: './b === 1' }, properties: { p: { type: 'array', items: E } } },
-  { controls: { active: './d === 1' }, properties: { p: { type: 'array', items: E } } },
-]
-// 처음 값: { a: 1, b: 0, d: 0, p: [{ k: [1] }] }
-```
-
-| 차례로 병합한 값 | `D`와 `E`를 `$ref`로 쓴 폼 | 그 자리에 풀어 쓴 폼 |
-| --- | --- | --- |
-| `d: 1` | `/p/0/k`의 충돌로 던짐 | 던짐 |
-| `b: 1` | 던지지 않음 | 다시 던짐 |
-| `d: 0` | 던지지 않음 | 다시 던짐 |
-
-`$ref`로 쓰면 두 조각이 데려온 `E`가 선언 하나라서 달라진 것이 없고, 풀어 쓰면 선언이 둘이라서 읽기가 바뀝니다. 값은 두 폼이 같습니다. 보고에는 처음 생긴 충돌인지 적는 `isNew`가 있습니다. `collectOutcome.ts`가 계산하지만 읽는 곳이 없습니다. 충돌이 이어지는 동안 한 번만 알리기로 하면 이 값으로 정하고, 조각이 바뀔 때마다 알리기로 하면 이 값을 지우고 `$ref`로 쓴 폼도 알리게 합니다.
-
-정할 때 견줄 폼은 `boundary-answers/shared-targets-review.jsonl`의 `shared-targets-review/standing-conflict/`에 일곱 쌍이 있습니다. 한 쌍은 `$ref`로 쓴 폼과 `written/`이 붙은 풀어 쓴 폼이며, 충돌이 이어지는 동안 둘의 값은 같고 알리는 횟수만 다릅니다.
 
 ## 필드가 보여 주는 `properties`를 정합니다
 
