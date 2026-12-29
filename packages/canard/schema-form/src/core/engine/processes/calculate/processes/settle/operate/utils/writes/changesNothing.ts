@@ -6,8 +6,8 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { isMisfit } from '../../../../../structures/state/utils/readings/isMisfit';
 import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
+import { keepsUnread } from '../../../../../structures/state/utils/readings/keepsUnread';
 
 /**
  * Tell whether giving a live field a value leaves the form as it is: the value is the field's own one, every field it
@@ -26,15 +26,6 @@ export function changesNothing(
     isOwnValue(state, id, value) &&
     !bringsRows(state, id, value) &&
     !keepsUnread(state, id)
-  );
-}
-/** Tell whether the field, or a live one below it, keeps a source it cannot read, which the write would end. */
-function keepsUnread(state: State, id: number): boolean {
-  if (isMisfit(state, id)) return true;
-  if (state.kind[id] !== OBJECT) return false;
-  const map = state.contentMap[id];
-  return state.contentTemplate[id].children[state.contentLocal[id]].some(
-    (child) => keepsUnread(state, map[child]),
   );
 }
 /** Tell whether a value has rows for the field or for an array below it. */

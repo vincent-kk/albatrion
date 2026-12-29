@@ -5,7 +5,7 @@ import { hasActiveFormula } from '../../../../../structures/state/utils/selectio
 import { THREW } from '../../../constants/threw';
 import { isRequest } from '../../../utils/equations/evaluate/isRequest';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { forgetObservation } from '../../../utils/queue/forgetObservation';
+import { forgetFormula } from '../../../utils/queue/forgetFormula';
 import { keepPending } from '../decision/keepPending';
 import { tuplesAgree } from '../decision/tuplesAgree';
 import { hasOwnReading } from './hasOwnReading';
@@ -36,7 +36,7 @@ export function observeFormula(
   const local = state.local[id];
   const slot = state.slot[id];
   if (graph.selectedRules?.has(local) && !hasActiveFormula(state, id)) {
-    if (forgetObservation(state, slot)) wave.hasChanged = true;
+    if (forgetFormula(state, slot)) wave.hasChanged = true;
     return;
   }
   const facts = graph.readConsumed![local](state, id, graph, local);

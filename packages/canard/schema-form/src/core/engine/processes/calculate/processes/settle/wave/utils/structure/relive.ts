@@ -80,7 +80,7 @@ export function relive(
   if (graph.flagNames) reliveSelectedFlags(state, id, on);
   reliveTwins();
   if (state.kind[id] === LEAF)
-    return on ? undefined : setLeaf(state, id, undefined);
+    return on ? undefined : setLeaf(state, id, undefined, true);
   if (!on && !isOutputRead(state, id)) {
     journalWrite(state, 'solved', id);
     state.solved[id] = undefined;

@@ -1,11 +1,17 @@
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { divideLoaded } from './divideLoaded';
 import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
 import { holdEntry } from './holdEntry';
 import { holdOwnRow } from '../../../utils/install/holdOwnRow';
+import { isBelowCutList } from './isBelowCutList';
 import { joinProposal } from './joinProposal';
 import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
+import { takePortions } from './takePortions';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
@@ -31,4 +37,21 @@ export function grantEntries(state: State, isInput: boolean): void {
   if (!step) return;
   for (const id of step.claimed) holdEntry(state, id);
   for (const [id, value] of step.proposed) joinProposal(state, id, value);
+  if (state.work.cutByList.size > 0) endBelowCutLists(state, step);
+}
+/**
+ * Let what does not show inside a container that appeared below a list given anew have what the rule gave it, or nothing:
+ * the container keeps the value it appeared with, but does not go on.
+ */
+function endBelowCutLists(
+  state: State,
+  { claimed, proposed }: GrantedStep,
+): void {
+  const given = new Map(proposed);
+  for (const id of claimed)
+    if (
+      (state.kind[id] === OBJECT || state.kind[id] === ARRAY) &&
+      isBelowCutList(state, id)
+    )
+      takePortions(state, id, given.get(id)?.value);
 }

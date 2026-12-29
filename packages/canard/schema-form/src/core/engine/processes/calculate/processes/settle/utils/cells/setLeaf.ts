@@ -8,17 +8,26 @@ import { markChanged } from './markChanged';
  * Set a live leaf field's solved value, journaled; a value `Object.is` as the current one changes nothing.
  * @param state - The state; writes `solved`, and may mark the rule field touched, list the leaf, queue its
  *   container and queue its readers.
- * @param id - A live leaf occurrence id.
+ * @param id - A leaf that is live or just left.
  * @param value - The new solved value, already copied on entry. When the value seen at the field's path in the
  *   output is unchanged, the write is quiet: it only reaches the commit and queues no reader.
+ * @param hasLeft - Whether the field just left. The setting that told whether its empty value shows left with it, so what
+ *   showed cannot be compared and the write is never quiet.
  */
-export function setLeaf(state: State, id: number, value: unknown) {
+export function setLeaf(
+  state: State,
+  id: number,
+  value: unknown,
+  hasLeft = false,
+): void {
   if (Object.is(state.solved[id], value)) return;
   // Readers consume the value at the path; a local change that leaves it equal reaches only the commit.
-  const quiet = Object.is(
-    readView(state, id, state.solved[id]),
-    readView(state, id, value),
-  );
+  const quiet =
+    !hasLeft &&
+    Object.is(
+      readView(state, id, state.solved[id]),
+      readView(state, id, value),
+    );
   journalWrite(state, 'solved', id);
   state.solved[id] = value;
   const template = state.template[id];

@@ -1,6 +1,9 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
-import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
@@ -17,6 +20,7 @@ import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
 import { isReservedInStep } from './isReservedInStep';
 import { keepPortion } from './keepPortion';
+import { proposeRows } from './proposeRows';
 import { readEntryDefault } from './readEntryDefault';
 import { reportCyclicDefault } from './reportCyclicDefault';
 import { storeEntry } from './storeEntry';
@@ -73,6 +77,8 @@ export function grantField(
     }
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
+  if (!isClaimed && state.kind[id] === ARRAY && isArray(value))
+    proposeRows(state, id, value);
   if (written && !isObject) keepWhole(state, id, isReceived);
   if (!isObject) return isClaimed;
   if (isInput && written && !written.isPartial && !isPlainObject(value))
@@ -84,5 +90,6 @@ export function grantField(
 /** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
 function keepHiddenPortions(state: State, id: number): void {
   for (const field of listFields(state, id))
-    if (findLiveTwin(state, field) < 0) keepPortion(state, field);
+    if (findLiveTwin(state, field) < 0)
+      keepPortion(state, field, state.work.parked.get(state.slot[field]));
 }
