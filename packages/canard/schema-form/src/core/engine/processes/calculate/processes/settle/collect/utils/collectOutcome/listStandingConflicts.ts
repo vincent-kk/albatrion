@@ -4,7 +4,7 @@ import type { State } from '../../../../../structures/state/types/state';
 
 /**
  * List the addresses whose field was in a type conflict before the operation and lost its lifetime in it. A field that comes back
- * there under another type of node is the same field, so its conflict stands.
+ * there under another type of node, or whose row moved into another template, is the same field, so its conflict stands.
  * @param engineState - The readings before the operation, which still hold the ended lifetimes.
  * @param state - The core state after the operation.
  * @param departures - The ended lifetimes.

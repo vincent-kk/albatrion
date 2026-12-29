@@ -11,7 +11,7 @@ import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 /**
  * Note which fields of a row that moves into another template continue there, with what their rules observed last. A field
  * continues when the first layout step shows it in the new row (`settleFlips`), and one that step hides does not.
- * @param state - The state before the old row ends; the live fields of the row join `carried`. A recursive property that was
+ * @param state - The state before the old row ends; the live fields of the row join `carried` and `formerSlots`. A recursive property that was
  *   open opens in the new row too, though it has no value, because its fields have to go on there.
  * @param previous - The old occurrence.
  * @param next - The occurrence at the same address in the new row.
@@ -30,6 +30,7 @@ export function carryFields(
     key: state.key[former],
     injectKey: state.injectKey[former],
   });
+  state.work.formerSlots.set(state.slot[next], former);
   if (readRegion(state, live)) expandPropertyRegion(state, entering);
   if (state.kind[live] === ARRAY && state.kind[entering] === ARRAY) {
     const items = state.items[entering]!;

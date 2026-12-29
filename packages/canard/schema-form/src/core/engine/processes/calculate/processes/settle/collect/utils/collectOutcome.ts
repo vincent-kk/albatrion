@@ -61,7 +61,7 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings.get(ref);
     const reading = buildReading(engineState, state, id, ref);
     engineState.readings.set(ref, reading);
-    if (reading.hasTypeConflict && !(previous?.hasTypeConflict ?? standing.has(state.slot[id])))
+    if (reading.hasTypeConflict && !(previous?.hasTypeConflict ?? standing.has(readFormerSlot(state, id))))
       (conflicts ??= []).push({ id, report: { kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath } });
     if (previous) {
       if (scope.entering) (entering ??= []).push(ref);
@@ -80,6 +80,11 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
   }
   return composeSettledOutcome(scope, entering, arrivals, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
     scope.reports || conflicts ? orderGateReports(engineState, state, scope.reports, conflicts) : EMPTY_LIST);
+}
+
+/** Read the address slot a field had before the input: another one where its row moved into another template. */
+function readFormerSlot({ slot, work }: State, id: number): number {
+  return work.formerSlots.get(slot[id]) ?? slot[id];
 }
 
 function attributeSource(engineState: EngineState, state: State, id: number, scope: OperationScope, ref: OccurrenceRef, segments: Reading['segments']): SourceChange {

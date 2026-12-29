@@ -264,6 +264,47 @@ describe('a type conflict is told', () => {
     ).toEqual([['/rows/0/s'], [], []]);
   });
 
+  const row = object(switches, { allOf: pieces });
+  const refer = { $ref: '#/$defs/row' };
+  const inList = (list: object) => ({
+    ...object({ rows: { type: 'array', ...list } }),
+    $defs: { row },
+  });
+  const quiet = { ...conflict, b: 0 };
+  it.each<[string, object]>([
+    ['written in both places', { prefixItems: [row], items: row }],
+    ['by one reference', { prefixItems: [refer], items: refer }],
+    ['between two places', { prefixItems: [refer, row], items: refer }],
+    [
+      'inside a list of the row',
+      {
+        prefixItems: [
+          object({ rows: { type: 'array', items: refer }, m: number }),
+        ],
+        items: object({ m: number, rows: { type: 'array', items: row } }),
+      },
+    ],
+  ])('once for a row that crosses the end of a tuple, %s', (name, list) => {
+    const isInner = name.startsWith('inside');
+    const wrap = (value: object) => (isInner ? { rows: [value] } : value);
+    const at = (position: number) =>
+      `/rows/${position}${isInner ? '/rows/0' : ''}/s`;
+    expect(
+      tell(
+        inList(list) as AuthoredSchema,
+        { rows: [quiet, conflict].map(wrap) },
+        [
+          change((rows) => rows.remove(0)),
+          change((rows) => rows.insert(0, wrap(quiet))),
+          // The row with the conflict stays behind the one that arrives with its own.
+          change((rows) => rows.insert(0, wrap(conflict))),
+          change((rows) => rows.remove(2)),
+          change((rows) => rows.push(wrap(conflict))),
+        ],
+      ),
+    ).toEqual([[at(1)], [], [], [at(0)], [], [at(2)]]);
+  });
+
   const forms = readBoundaryAnswers().filter(({ name }) =>
     String(name).startsWith('shared-targets-review/standing-conflict/'),
   );
