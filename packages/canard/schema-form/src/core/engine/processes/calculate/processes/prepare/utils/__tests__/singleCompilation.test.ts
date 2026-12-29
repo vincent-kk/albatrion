@@ -6,6 +6,7 @@ import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import type { EdgeInput } from '../../../../structures/contract/types/graphInput';
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
+import { compileRoot } from '../compileGraph/utils/compileRoot';
 import * as graphs from '../compileGraph/utils/createGraph';
 import { readAdmissionFeatures } from '../compileGraph/utils/readAdmissionFeatures';
 import * as keys from '../compileGraph/utils/readAdmissionFeatures/readScanKey';
@@ -313,3 +314,27 @@ it('expands every kind of two definitions that name each other', () => {
     '#/$defs/statement/oneOf/0/properties/second',
   ]);
 });
+
+it('stops with an internal error at a cycle that the scan did not name', () => {
+  // Without the name, the property would expand inside its own template without end.
+  const input = object({ top: named('N') }, { N: nullable({ next: named('N') }) });
+  const admission = readAdmissionFeatures(input.root);
+  expect(typeof compileRoot(input, admission)).toBe('object');
+  expect(() =>
+    compileRoot(input, { ...admission, recursiveProperties: new Set() }),
+  ).toThrow('internal: #/$defs/N/properties/next comes back inside its own');
+});
+
+it.each([
+  ['a tag chooses', { controls: { discriminator: 'kind' } }, 3],
+  ['nothing chooses', undefined, 5],
+])(
+  'compiles an expression whose kind %s into the same graphs however many kinds it has',
+  (_, tag, graphCount) => {
+    for (const count of [5, 20]) {
+      const compiled = compileGraph(expressions(count, tag));
+      if (typeof compiled === 'string') throw new Error(compiled);
+      expect(compiled.facts.size).toBe(graphCount);
+    }
+  },
+);

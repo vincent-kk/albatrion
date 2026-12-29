@@ -8,20 +8,17 @@ import { resolveArgument } from './resolveArgument';
  * @param field - The field that watches.
  * @param watch - The paths supplied together by one declaration.
  * @param contextSlot - The occurrence of the whole form context.
- * @returns The watched coordinates, or the first refusal.
+ * @returns The watched coordinates.
  */
 export function bindWatchReads(
   unit: CompileUnit,
   field: number,
   watch: readonly ReadInput[],
   contextSlot: number,
-): number[] | string {
-  const reads: number[] = [];
-  for (const read of watch) {
-    const at = resolveArgument(unit, read, field, contextSlot);
-    if (typeof at === 'string') return at;
-    reads.push(at);
-  }
+): number[] {
+  const reads = watch.map((read) =>
+    resolveArgument(unit, read, field, contextSlot),
+  );
   unit.holders.push(reads);
   return reads;
 }

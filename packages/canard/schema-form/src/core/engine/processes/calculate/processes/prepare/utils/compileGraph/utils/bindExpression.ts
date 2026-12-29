@@ -16,7 +16,6 @@ import { resolveArgument } from './resolveArgument';
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
  * @param prerequisites - Coordinates the rule observes without passing them to the expression: decisions that must pass
  *   before the rule is attached, or watched paths.
- * @returns Undefined when bound; else the first argument's refusal name from `resolveArgument`.
  */
 export function bindExpression(
   unit: CompileUnit,
@@ -25,14 +24,11 @@ export function bindExpression(
   kind: string,
   contextSlot: number,
   prerequisites: number[] = [],
-): string | undefined {
+): void {
   const { graph } = unit;
-  const resolved = site.expression.reads.map((read) =>
+  const reads = site.expression.reads.map((read) =>
     resolveArgument(unit, read, site.field, contextSlot),
   );
-  const reads = resolved.filter((at): at is number => typeof at === 'number');
-  const refusal = resolved.find((at) => typeof at === 'string');
-  if (refusal !== undefined) return refusal;
   const { expression } = site;
   const consumed = [...new Set([...reads, ...prerequisites])];
   const isFormula = kind === CONTROL_KEY.derived;
@@ -51,5 +47,4 @@ export function bindExpression(
   unit.sites.set(occurrence, site);
   const declaration = { schemaPath: expression.schemaPath, kind };
   (graph.equationDeclarations ??= new Map()).set(occurrence, () => declaration);
-  return undefined;
 }

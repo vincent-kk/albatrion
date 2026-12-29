@@ -1,12 +1,6 @@
 /** Compilation refusal name indicating a virtual group declaration or usage is outside the admitted layout. */
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
-/** Compilation refusal name indicating recursive `$ref` edges are unsupported in the current compilation mode. */
-export const REFUSAL_RECURSIVE_REFERENCE = 'ref';
-
-/** Compilation refusal name indicating an expression or gate argument could not be resolved to a declared field. */
-export const REFUSAL_DEPENDENCY = 'dependency';
-
 /** Compilation refusal name indicating `options.terminal` is unsupported in the current compilation mode. */
 export const REFUSAL_OPTIONS_TERMINAL = 'options.terminal';
 

@@ -29,7 +29,7 @@ import { FLAG_NAMES } from '../readFlagExpression';
  * @param edge - Candidate carrying the contribution.
  * @param input - The authored contribution.
  * @param context - The context coordinate.
- * @returns The bound contribution, or the first refusal.
+ * @returns The bound contribution.
  */
 export function bindSelectionContribution(
   unit: CompileUnit,
@@ -37,29 +37,24 @@ export function bindSelectionContribution(
   edge: EdgeInput,
   input: ContributionInput,
   context: number,
-): SelectionContribution | string {
+): SelectionContribution {
   const { graph } = unit;
   const guards: GateCoordinate[] = [];
   const conditions: FieldCondition[] = [];
   for (const definition of input.gates) {
     const gate = bindSelectionGate(unit, field, definition, context);
-    if (typeof gate === 'string') return gate;
     if (!definition.decidesField) {
       guards.push(gate);
       continue;
     }
-    const appliesWhen: GateCoordinate[] = [];
-    for (const required of definition.decidesField.appliesWhen) {
-      const owner = bindSelectionGate(unit, field, required, context);
-      if (typeof owner === 'string') return owner;
-      appliesWhen.push(owner);
-    }
+    const appliesWhen = definition.decidesField.appliesWhen.map((required) =>
+      bindSelectionGate(unit, field, required, context),
+    );
     conditions.push({ gate, appliesWhen });
   }
   const derived =
     input.derived &&
     bindControl(unit, field, input.derived.expression, context);
-  if (typeof derived === 'string') return derived;
   const flags: number[] = [];
   for (const name of FLAG_NAMES) {
     const expression = input.flags?.[name];
@@ -75,14 +70,13 @@ export function bindSelectionContribution(
     graph.owner[flag] = field;
     (graph.flagNames ??= new Map()).set(flag, name);
     (graph.selectedRules ??= new Set()).add(flag);
-    const refusal = bindExpression(
+    bindExpression(
       unit,
       flag,
       { field, subject: FAILURE_SUBJECT_FLAG, expression },
       name,
       context,
     );
-    if (refusal) return refusal;
     flags.push(flag);
   }
   return { edge, input, guards, conditions, derived, flags };
@@ -94,14 +88,9 @@ function bindControl(
   field: number,
   expression: ExpressionInput,
   context: number,
-): BoundControl | string {
-  const resolved = expression.reads.map((read) =>
+): BoundControl {
+  const reads = expression.reads.map((read) =>
     resolveArgument(unit, read, field, context),
-  );
-  const refusal = resolved.find((read) => typeof read === 'string');
-  if (refusal !== undefined) return refusal;
-  const reads = resolved.filter(
-    (read): read is number => typeof read === 'number',
   );
   unit.holders.push(reads);
   return {

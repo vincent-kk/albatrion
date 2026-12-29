@@ -10,10 +10,9 @@ import type { ContributionInput, EdgeInput, Kind } from '../../../../../../struc
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 import {
   REFUSAL_NO_TYPE,
-  REFUSAL_RECURSIVE_REFERENCE,
   REFUSAL_VIRTUAL_GROUP,
 } from '../../../../constants/compileRefusal';
-import { isReferenceEdge } from '../isReferenceEdge';
+import { assertExpandable } from '../assertExpandable';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
@@ -34,7 +33,7 @@ export function collectSelectionRows(
   let addressKinds: readonly Kind[] | undefined;
   for (const edge of edges) {
     if (edge.kind === NODE_TYPE_VIRTUAL) return REFUSAL_VIRTUAL_GROUP;
-    if (!shells?.includes(edge) && isReferenceEdge(unit, parent, edge)) return REFUSAL_RECURSIVE_REFERENCE;
+    if (!shells?.includes(edge)) assertExpandable(unit, parent, edge);
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
       const refusal = readContributionFeature(contribution);

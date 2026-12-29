@@ -6,7 +6,6 @@ import {
 import type { ReadInput } from '../../../../../../structures/contract/types/graphInput';
 import { ABSENT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
 import { READ_INPUT_CONTEXT_KEY } from '../../../../constants/gateCondition';
 import { addOccurrence } from '../addOccurrence';
 import { bindOuterRead } from './utils/bindOuterRead';
@@ -30,15 +29,15 @@ import { resolvePosition } from './resolveRead/utils/resolvePosition';
  * @param read - The argument.
  * @param host - The occurrence the rule evaluates at.
  * @param contextSlot - The occurrence of the whole form context in the form's unit.
- * @returns The local index or placeholder (a position cell's for an open step), or a refusal name: `dependency` when no
- *   declaration offers the address.
+ * @returns The local index or placeholder (a position cell's for an open step), or undefined when no declaration offers the
+ *   address.
  */
 export function resolveRead(
   unit: CompileUnit,
   read: ReadInput,
   host: number,
   contextSlot: number,
-): number | string {
+): number | undefined {
   let at = host;
   let owner = unit;
   const isAbsolute = READ_INPUT_CONTEXT_KEY in read || READ_INPUT_FROM_ROOT_KEY in read;
@@ -61,7 +60,7 @@ export function resolveRead(
   }
   const { graph } = owner;
   const end = descendLayouts(graph, !owner.parent, at, read.steps);
-  if (end.kind === 'key') return REFUSAL_DEPENDENCY;
+  if (end.kind === 'key') return undefined;
   if (end.kind === 'context')
     return owner === unit
       ? contextSlot
