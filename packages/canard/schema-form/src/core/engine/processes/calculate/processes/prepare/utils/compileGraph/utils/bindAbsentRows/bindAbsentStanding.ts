@@ -1,5 +1,6 @@
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
+import { readOnce } from './readOnce';
 import type { Guard, ReadStanding } from './types/rowReader';
 
 /**
@@ -14,9 +15,10 @@ export function bindAbsentStanding(
   around: ReadonlyMap<number, ReadStanding>,
 ): ReadStanding {
   const ways = conditionLists.map((gates) => gates.map(readGuard));
-  return (facts) =>
+  return readOnce((facts) =>
     standing?.(
       (way) => ways[way].every((holds) => holds(facts)),
       (occurrence) => around.get(occurrence)?.(facts),
-    );
+    ),
+  );
 }

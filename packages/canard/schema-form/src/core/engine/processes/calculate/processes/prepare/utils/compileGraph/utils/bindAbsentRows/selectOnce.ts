@@ -1,5 +1,6 @@
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { AbsentRowReader } from './createRowReader';
+import { readOnce } from './readOnce';
 import type { AbsentContents, Select } from './types/absentScope';
 
 /**
@@ -26,7 +27,7 @@ export function selectOnce<Facts>(
   const select = create();
   const needs = [...reader.needs.values()];
   if (needs.length) {
-    const once = keepLast(select);
+    const once = readOnce(select);
     places.push({ needs, select: once });
     return once;
   }
@@ -34,13 +35,4 @@ export function selectOnce<Facts>(
   const selectConstant = () => shown;
   constants.set(template, selectConstant);
   return selectConstant;
-}
-
-/** Many ways lead to one template, and each asks for the same facts. */
-function keepLast<Facts>(select: Select<Facts>): Select<Facts> {
-  let last: { facts: unknown; shown: Facts } | undefined;
-  return (facts) => {
-    if (last?.facts !== facts) last = { facts, shown: select(facts) };
-    return last.shown;
-  };
 }

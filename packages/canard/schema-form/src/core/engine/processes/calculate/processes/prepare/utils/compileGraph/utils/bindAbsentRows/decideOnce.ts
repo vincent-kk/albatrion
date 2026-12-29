@@ -1,4 +1,5 @@
 import type { ExpressionInput } from '../../../../../../structures/contract/types/graphInput';
+import { readOnce } from './readOnce';
 import { NEXT_ROW } from './readUnlessNext';
 import type { Decision, ReadFact } from './types/rowReader';
 
@@ -12,8 +13,7 @@ export function decideOnce(
   expression: ExpressionInput,
   reads: readonly ReadFact[],
 ): Decision {
-  let last: { facts: readonly unknown[]; result: boolean | undefined } | undefined;
-  const evaluate = (facts: readonly unknown[]) => {
+  return readOnce((facts) => {
     try {
       const values = reads.map((read) => read(facts));
       return values.includes(NEXT_ROW)
@@ -22,9 +22,5 @@ export function decideOnce(
     } catch {
       return undefined;
     }
-  };
-  return (facts) => {
-    if (last?.facts !== facts) last = { facts, result: evaluate(facts) };
-    return last.result;
-  };
+  });
 }
