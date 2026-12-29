@@ -2,6 +2,7 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { isShape } from '../../../../../../../../structures/blueprint';
 import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
@@ -10,6 +11,7 @@ import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
+import { readSupplierFacts } from '../readSupplierFacts';
 import { selectFacets } from '../selectFacets';
 import { solveKinds } from '../solveKinds';
 import { readActiveBranches } from '../../../../../../structures/state/utils/selections/readActiveBranches';
@@ -38,7 +40,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
   const typed = facets.find((facet) => facet.kinds !== undefined);
   // Declared in branches of a discriminator alone, none of which applies: nothing restricts the value.
-  const declares = selected.some(({ input }) => input.role === DECLARATION_ROLE_DECLARATION && !input.admissionOnly);
+  const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   const isUnrestricted = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const staticKinds = isUnrestricted ? readAddressKinds(plan.candidates) : plan.kinds;
   const { kinds, conflict } = solveKinds(facets, staticKinds);
