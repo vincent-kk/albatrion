@@ -117,6 +117,8 @@ export interface AnalysisContext {
   layouts: Map<MutableNode, WaitingLayout>;
   /** What the layout under construction has built so far (`WaitingLayout.built`). */
   built?: (readonly MutableNode[])[];
+  /** Counts the declarations a field writes out again (`createPieceCounter`); made for the first fragment or reference. */
+  countPiece?: (owner: number, address: string) => void;
   /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */
   isPublished?: true;
   /** Authored branch locations converted into explicit discriminator gates. */
