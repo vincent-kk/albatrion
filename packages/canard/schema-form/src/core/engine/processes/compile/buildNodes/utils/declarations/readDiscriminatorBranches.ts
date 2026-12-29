@@ -31,7 +31,7 @@ import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIden
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
-import { collectStaticSchemas } from '../references/collectStaticSchemas';
+import { collectTagSchemas } from '../references/collectTagSchemas';
 import { hasSharedTag } from './utils/hasSharedTag';
 import { isTagOfTypes } from './utils/isTagOfTypes';
 import { readHostTypes } from './readDiscriminatorBranches/readHostTypes';
@@ -78,7 +78,7 @@ export const readDiscriminatorBranches = (
     );
   const { hostTypes, hostTagTypes } = readHostTypes(
     context,
-    collectStaticSchemas(context, schema, schemaPath),
+    collectTagSchemas(context, schema, schemaPath),
     propertyName,
   );
   if (
@@ -100,7 +100,7 @@ export const readDiscriminatorBranches = (
         appendSegment(schemaPath, keyword),
         index,
       );
-      const parts = collectStaticSchemas(context, branch, branchPath);
+      const parts = collectTagSchemas(context, branch, branchPath);
       let branchTypes: ReturnType<typeof readAllowedTypes>;
       for (const part of parts)
         branchTypes = intersectAllowedTypes(

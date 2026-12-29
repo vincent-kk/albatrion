@@ -8,8 +8,20 @@ import {
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { BlueprintSchema } from '../../../../../structures/blueprint';
+import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { resolveReference } from './resolveReference';
+
+/** Asks an `allOf` piece whether it applies only under a condition. */
+type PieceQuestion = (
+  context: AnalysisContext,
+  piece: BlueprintSchema,
+  schemaPath: string,
+) => boolean;
+
+/** Tell whether a piece states an `active` itself. */
+const statesOwnCondition: PieceQuestion = (_context, piece) =>
+  statesCondition(readSchemaObject(piece).controls?.active);
 
 /**
  * Collect a slot's static conjunction, cutting reference cycles within the slot.
@@ -18,6 +30,7 @@ import { resolveReference } from './resolveReference';
  * @param schemaPath - Authored location of the declaration
  * @param visiting - Locations on this fragment expansion path
  * @param cycle - Optional observer of a reference or allOf path re-entry
+ * @param isLeftOut - Tells which `allOf` pieces are conditional; by default those that state an `active` themselves
  * @returns Ordered schema locations: body, reference target, ungated allOf
  */
 export const collectStaticSchemas = (
@@ -26,6 +39,7 @@ export const collectStaticSchemas = (
   schemaPath: string,
   visiting: readonly string[] = EMPTY_ARRAY,
   cycle?: { isFound: boolean },
+  isLeftOut: PieceQuestion = statesOwnCondition,
 ): { schema: BlueprintSchema; schemaPath: string }[] => {
   if (visiting.includes(schemaPath)) {
     if (cycle) cycle.isFound = true;
@@ -43,6 +57,7 @@ export const collectStaticSchemas = (
         target.schemaPath,
         stack,
         cycle,
+        isLeftOut,
       ),
     );
   }
@@ -53,16 +68,19 @@ export const collectStaticSchemas = (
       if (!(index in allOfSchemas)) continue;
       const part = allOfSchemas[index];
 
-      const controls =
-        typeof part === 'object' && part !== null ? part.controls : undefined;
-      if (!statesCondition(controls?.active))
+      const partPath = appendSegment(
+        appendSegment(schemaPath, SCHEMA_KEYWORD_ALL_OF),
+        index,
+      );
+      if (!isLeftOut(context, part, partPath))
         result.push(
           ...collectStaticSchemas(
             context,
             part,
-            appendSegment(appendSegment(schemaPath, SCHEMA_KEYWORD_ALL_OF), index),
+            partPath,
             stack,
             cycle,
+            isLeftOut,
           ),
         );
     }
