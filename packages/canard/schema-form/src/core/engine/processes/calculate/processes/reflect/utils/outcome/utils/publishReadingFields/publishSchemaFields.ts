@@ -7,6 +7,7 @@ import type { FieldNodeRecord } from '../../../../../../../../structures/record'
 import type { Reading } from '../../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
 import { markJsonSchemaStale } from '../../../record/markJsonSchemaStale';
+import { keepShownSchema } from '../../../record/shownSchemas';
 import { omitProperties } from '../../../schema/omitProperties';
 import { holdSchema } from './publishSchemaFields/holdSchema';
 import { isSameEffectiveSchema } from '../../../record/isSameEffectiveSchema';
@@ -30,6 +31,7 @@ export function publishSchemaFields<Self extends FieldNodeRecord<Self>>(node: Se
   const schema = node.behavior.type === SCHEMA_TYPE_OBJECT && reading.strategy === NODE_STRATEGY_BRANCH ? omitProperties(effective) : effective;
   // What a new record starts with is no reading, and keeping it would let the order of the keys tell how the form got here.
   if (node.__schema__ === schema || (previous && isSameEffectiveSchema(node.__schema__, schema))) return;
+  keepShownSchema(node);
   node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
   markJsonSchemaStale(node);
 }

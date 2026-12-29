@@ -179,6 +179,24 @@ describe('what a parent shows is put together when somebody reads it', () => {
     expect(root.jsonSchema).toBe(before);
   });
 
+  it('as the object from before once the settings of the parent come back', () => {
+    const root = open(
+      {
+        properties: { on: number },
+        allOf: [when('./on === 1', { title: 'B' })],
+      },
+      { on: 0 },
+    );
+    const before = root.jsonSchema;
+    set(root, '/on', 1);
+    const between = root.jsonSchema;
+    expect(between).toHaveProperty('title', 'B');
+    set(root, '/on', 0);
+    expect(root.jsonSchema).toBe(before);
+    set(root, '/on', 1);
+    expect(root.jsonSchema).toBe(between);
+  });
+
   it('and a change of a child sends no event of its parents', () => {
     const root = open3();
     const told: string[] = [];
