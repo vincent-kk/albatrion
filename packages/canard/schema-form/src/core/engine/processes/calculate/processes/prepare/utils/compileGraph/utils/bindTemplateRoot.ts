@@ -16,6 +16,7 @@ import { createOwnQuestions } from './bindTemplateRoot/utils/createOwnQuestions'
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
 import { describeSettings } from './bindTemplateRoot/utils/describeSettings';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
+import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
 import { listOrderQuestions } from './bindTemplateRoot/utils/listOrderQuestions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { readRankedWay } from './bindTemplateRoot/utils/readRankedWay';
@@ -47,8 +48,9 @@ export function bindTemplateRoot(
 ): BoundTemplate {
   const { candidates, name } = request;
   const { sites, isTied } = listRootSites(unit, request);
-  const { questions, ask } = createQuestions();
-  const askOwn = isRegion ? createOwnQuestions(sites, ask) : undefined;
+  const asked = createQuestions(listImpliedConditions(unit, request));
+  const { questions, ask } = asked;
+  const askOwn = isRegion ? createOwnQuestions(sites, asked) : undefined;
   const readSettings = describeSettings(sites);
   const boundByCandidate = candidates.map(
     () => new Map<ContributionInput, BoundDeclaration>(),
@@ -115,7 +117,11 @@ export function bindTemplateRoot(
       shape,
       layout,
       questions.map(
-        (question) => !question.order && isDecidedByFields(question),
+        (question) =>
+          !question.order && [
+            isDecidedByFields(question),
+            question.isImplied === true,
+          ],
       ),
       orderQuestions,
     ]),

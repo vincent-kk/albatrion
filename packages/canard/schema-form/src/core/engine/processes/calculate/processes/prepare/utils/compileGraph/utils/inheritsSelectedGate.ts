@@ -16,10 +16,10 @@ export function inheritsSelectedGate(
   parent: number,
   contribution: ContributionInput,
 ): boolean {
-  return contribution.gates.some(
-    ({ host: { climbSteps }, condition }) =>
-      CONDITION_ANSWER_KEY in condition ||
-      (climbSteps > 0 && isSelectedAncestor(unit, parent, climbSteps)),
+  return contribution.gates.some(({ host: { climbSteps }, condition }) =>
+    CONDITION_ANSWER_KEY in condition
+      ? !condition.isImplied
+      : climbSteps > 0 && isSelectedAncestor(unit, parent, climbSteps),
   );
 }
 /** Tell whether a selection chooses the declarations of the ancestor some steps above a field. A condition further out than

@@ -115,6 +115,8 @@ node --import tsx tools/model-scenes/compare.mts <정답> --report <보고서>
 node --import tsx tools/benchmarks/call-counts/counts.mts leaf-write 64,256 <결과.json>
 ```
 
+조건이 둘러싼 목록을 보이는 `arr-show-m1-s0`과 `arr-show-m8-s0`은 조건과 재귀를 함께 열기 전의 커밋 `7e0b725d0`에 `330a2a3bd`의 수리만 더한 엔진에서 셌습니다.
+
 장면은 한 번에 하나만 셉니다. `leaf-write` 자리에 표의 첫 열에 있는 이름을 하나씩 넣어 실행합니다.
 
 이 수는 계산 경로와 컴파일된 수식의 호출 수입니다. 실행 시간, 전체 렌더링 비용, 거부를 둘 이상 함께 푼 폼, 되돌리기와 전체 테스트 묶음은 측정하지 않았습니다. 거부 해제 패치는 측정용이며 제품 수정안으로 검증하지 않았습니다.

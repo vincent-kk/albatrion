@@ -57,6 +57,8 @@ export interface RootSite {
 export interface PlaceQuestion {
   /** The answer is yes while every condition of one list holds. With `order`, the conditions of each way instead. */
   readonly conditionLists: readonly (readonly GateInput[])[];
+  /** Whether the answer is yes whenever the field that uses the template shows. */
+  readonly isImplied?: boolean;
   /** Present when the answer is yes only while two of the lists hold. */
   readonly needsTwo?: true;
   /** Present on the question whether the first of two declarations comes last: the ways of both, one per list. */

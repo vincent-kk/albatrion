@@ -61,6 +61,8 @@ export type GateConditionInput =
        * let a declaration of its root apply, or whether one that a recursive property states itself holds.
        */
       readonly answer: number;
+      /** Whether the answer is yes whenever the field that uses the template shows. */
+      readonly isImplied: boolean;
       /** The authored addresses of those conditions. */
       readonly authoredPaths: readonly string[];
     };

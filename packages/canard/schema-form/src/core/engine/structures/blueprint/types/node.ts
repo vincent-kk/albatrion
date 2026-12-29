@@ -40,6 +40,8 @@ interface BlueprintGateBase {
   readonly answer?: {
     /** The index of the question among those the template asks. */
     readonly index: number;
+    /** Whether the answer is yes whenever the field that uses the template shows. */
+    readonly isImplied: boolean;
     /** The authored addresses of those conditions. */
     readonly authoredPaths: readonly string[];
   };

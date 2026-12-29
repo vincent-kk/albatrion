@@ -22,6 +22,7 @@ export function createAnswerGate(
     hostEdges: Object.freeze(['property'] as const),
     answer: Object.freeze({
       index,
+      isImplied: question.isImplied === true,
       authoredPaths: [...new Set(conditions.flatMap(listAuthoredPaths))],
     }),
     ...(!isDecidedByFields(question) && { isFragmentActive: true as const }),

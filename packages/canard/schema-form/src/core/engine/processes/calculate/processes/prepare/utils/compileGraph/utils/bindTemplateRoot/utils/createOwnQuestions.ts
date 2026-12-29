@@ -13,18 +13,17 @@ import { isOutside } from './isOutside';
  * fields below still need each of them apart from the conditions around, because one that chooses a branch by a tag leaves a
  * field unset where the other kinds leave it out.
  * @param sites - The declarations of the property.
- * @param ask - Adds a question.
+ * @param asked - The questions of the template; gains one for each own condition.
  * @returns A function that gives the own conditions of a contribution as answers.
  */
 export function createOwnQuestions(
   sites: readonly RootSite[],
-  ask: Questions['ask'],
+  { questions: all, ask }: Questions,
 ): (contribution: ContributionInput) => BlueprintGate[] {
   const lists = new Map<string, Map<string, readonly GateInput[]>>();
   for (const { ways } of sites)
     for (const { contributions } of ways)
-      for (const { gates } of contributions)
-        collectOwnConditions(gates, lists);
+      for (const { gates } of contributions) collectOwnConditions(gates, lists);
   const questions = new Map<string, number>();
   /** One condition has one answer, whichever declaration brought it to the property. */
   const askOnce = (name: string): number => {
@@ -36,14 +35,18 @@ export function createOwnQuestions(
     const names = gates.filter((gate) => !isOutside(gate)).map(nameCondition);
     return declaration.gates
       .filter((gate) => gate.hostEdges.length === 0 && !isAlwaysOn(gate))
-      .map(({ isNegated, ...gate }, index) => ({
-        ...gate,
-        schemaPath: gate.schemaPath + (isNegated ? '!' : ''),
-        answer: {
-          index: askOnce(names[index]),
-          authoredPaths: [gate.schemaPath],
-        },
-      }));
+      .map(({ isNegated, ...gate }, at) => {
+        const index = askOnce(names[at]);
+        return {
+          ...gate,
+          schemaPath: gate.schemaPath + (isNegated ? '!' : ''),
+          answer: {
+            index,
+            isImplied: all[index].isImplied === true,
+            authoredPaths: [gate.schemaPath],
+          },
+        };
+      });
   };
 }
 

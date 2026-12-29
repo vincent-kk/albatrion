@@ -1,4 +1,5 @@
 import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
+import { holdsEnough } from '../../../../../../../structures/state/utils/selections/holdsEnough';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { describeCondition } from './describeCondition';
 
@@ -18,8 +19,9 @@ export interface Questions {
 
 /**
  * Collect what a template asks its place, each question once.
+ * @param implied - The conditions that hold whenever the field that uses the template shows (`listImpliedConditions`).
  */
-export function createQuestions(): Questions {
+export function createQuestions(implied: ReadonlySet<string>): Questions {
   const questions: PlaceQuestion[] = [];
   const indices = new Map<string, number>();
   const describe = (list: readonly GateInput[]) =>
@@ -43,7 +45,10 @@ export function createQuestions(): Questions {
     const known = indices.get(text);
     if (known !== undefined) return known;
     indices.set(text, questions.length);
-    return questions.push(asked) - 1;
+    const isImplied = holdsEnough(asked, (gate) =>
+      implied.has(describeCondition(gate)),
+    );
+    return questions.push({ ...asked, isImplied }) - 1;
   };
   return { questions, ask };
 }
