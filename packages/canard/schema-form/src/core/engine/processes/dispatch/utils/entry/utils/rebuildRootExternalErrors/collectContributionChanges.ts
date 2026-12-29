@@ -2,13 +2,11 @@ import type { FieldNodeRecord, IssueRuntime } from '../../../../../../structures
 import type { ValidationIssue } from '../../../../../validate';
 
 /** What the changed nodes put into and take out of the root's external list. */
-interface ContributionChanges<Self> {
+interface ContributionChanges {
   /** Issues the live changed nodes hold now. */
   readonly placed: ReadonlySet<ValidationIssue>;
   /** Issues any changed node contributed before. */
   readonly retired: ReadonlySet<ValidationIssue>;
-  /** Changed nodes that are still attached. */
-  readonly changedNodes: ReadonlySet<Self>;
 }
 
 /**
@@ -22,10 +20,9 @@ export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
   runtime: Pick<IssueRuntime<Self>, 'nodeErrors'>,
   nodes: readonly Self[],
   contributions: Map<unknown, readonly { dataPath: string }[]>,
-): ContributionChanges<Self> => {
+): ContributionChanges => {
   const placed = new Set<ValidationIssue>();
   const retired = new Set<ValidationIssue>();
-  const changedNodes = new Set<Self>();
   for (let index = 0; index < nodes.length; index++) {
     const node = nodes[index];
     const previous = contributions.get(node);
@@ -35,9 +32,8 @@ export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
       contributions.delete(node);
       continue;
     }
-    changedNodes.add(node);
     const list = runtime.nodeErrors?.get(node);
     if (list) for (let at = 0; at < list.length; at++) placed.add(list[at]);
   }
-  return { placed, retired, changedNodes };
+  return { placed, retired };
 };

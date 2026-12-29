@@ -6,7 +6,7 @@ import { enterNonSettleEntry } from '../chain/enterNonSettleEntry';
 import { propagateExternalErrorsToRoot } from './utils/propagateExternalErrorsToRoot';
 import { publishRootExternalErrors } from './utils/publishRootExternalErrors';
 
-/** Shared empty payload for a cleared node; the root list is rebuilt without this path. */
+/** Shared empty payload for a cleared node; the root list is rebuilt without what the node held. */
 const NO_ISSUES: readonly ValidationIssue[] = [];
 
 /**
