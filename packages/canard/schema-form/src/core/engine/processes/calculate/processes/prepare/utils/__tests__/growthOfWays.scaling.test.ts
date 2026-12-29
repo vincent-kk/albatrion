@@ -96,12 +96,12 @@ const ROWS: readonly (readonly [string, number, number, number, number])[] = [
   ['mixins', 4, 404, 48, 69_262],
   ['mixins', 5, 1_214, 60, 220_399],
   ['mixins', 6, 3_644, 72, 708_658],
-  ['pricing', 3, 176, 18, 21_649],
-  ['pricing', 4, 530, 22, 72_608],
-  ['pricing', 5, 2_122, 27, 340_433],
-  ['two conditions', 9, 2_046, 29, 470_156],
-  ['two conditions', 10, 4_094, 32, 1_101_575],
-  ['two conditions', 11, 8_190, 35, 2_560_474],
+  ['pricing', 3, 176, 18, 18_883],
+  ['pricing', 4, 530, 22, 57_546],
+  ['pricing', 5, 2_122, 27, 244_859],
+  ['two conditions', 9, 2_046, 29, 267_317],
+  ['two conditions', 10, 4_094, 32, 592_162],
+  ['two conditions', 11, 8_190, 35, 1_309_203],
 ];
 
 it.each(ROWS)(
