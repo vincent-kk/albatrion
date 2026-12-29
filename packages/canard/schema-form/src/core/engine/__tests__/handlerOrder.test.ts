@@ -108,6 +108,34 @@ it('orders the handlers below two objects by the places of the objects', () => {
   expect(calls).toEqual(['a', 'b']);
 });
 
+it.each([
+  ['a property', (below: object) => ({ ...below, controls: { active: '../go === 1' } }), (below: object) => below],
+  ['a list', (below: object) => ({ type: 'array', items: below }), (below: object) => [below]],
+])('orders the names below a recursion through %s the same at every depth', (_, hold, fill) => {
+  const number = { type: 'number' };
+  const calls = listCalls(
+    (handled) => ({
+      $defs: {
+        base: {
+          type: 'object',
+          properties: {
+            go: number,
+            a: { type: ['number', 'string'] },
+            b: handled,
+            next: hold({ ...REFERENCE, properties: { b: {}, go: number, a: handled } }),
+          },
+        },
+      },
+      field: REFERENCE,
+    }),
+    [4, 3, 2, 1].reduce<object>(
+      (below, depth) => ({ go: 1, a: `a${depth}`, b: `b${depth}`, next: fill(below) }),
+      { go: 0, a: 'a5', b: 'b5' },
+    ),
+  );
+  expect(calls).toEqual(['b1', 'b2', 'a2', 'b3', 'a3', 'b4', 'a4', 'b5', 'a5']);
+});
+
 it('lets the place write last when both sides write one address', () => {
   const number = { type: 'number' };
   const write = (value: number) => ({
