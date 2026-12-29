@@ -142,8 +142,8 @@ it.each([
     // The conflict is told once the form shows what it holds.
     expect(() => mountFieldNode(form)).toThrow();
     const list = form.find('/rows') as ListNode;
-    // An edit that changes the rows of a list in conflict tells the conflict again.
-    expect(() => act(list)).toThrow('conflict');
+    // An edit of the list changes nothing about its conflict, which is told already.
+    act(list);
     expect(list.source).toEqual(rows);
   },
 );

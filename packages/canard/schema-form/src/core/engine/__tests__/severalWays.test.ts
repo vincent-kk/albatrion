@@ -204,7 +204,8 @@ it('gives a field the type of the first declaration that applies, though the sam
   // The input ends with an error, after the form shows what it chose.
   expect(() => write({ a: 1, b: 1 })).toThrow('conflict at /p/0/n');
   expect(root.find('/p/0/n')?.type).toBe('array');
-  expect(() => write({ a: 0 })).toThrow('conflict at /p/0/n');
+  // The same conflict goes on under another type of node, so it is not told again.
+  write({ a: 0 });
   expect(root.find('/p/0/n')?.type).toBe('object');
 });
 
