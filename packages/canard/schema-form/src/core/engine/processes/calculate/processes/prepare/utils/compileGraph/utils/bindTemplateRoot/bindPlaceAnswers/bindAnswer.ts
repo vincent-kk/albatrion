@@ -1,11 +1,10 @@
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
 import { holdsEnough } from '../../../../../../../structures/state/utils/selections/holdsEnough';
-import { standsInRelation } from '../../../../../../../structures/state/utils/selections/standsInRelation';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { PlaceQuestion } from '../../../../../types/templatePlace';
 import { addAnswer } from './bindAnswer/addAnswer';
-import { bindOrderNeeds } from './bindAnswer/bindOrderNeeds';
+import { bindStanding } from './bindAnswer/bindStanding';
 import { readNeeds } from './bindAnswer/readNeeds';
 import { dropImplied } from './dropImplied';
 import { joinLists } from './joinLists';
@@ -17,25 +16,18 @@ import { nameLists } from './nameLists';
  * @param unit - The unit that answers.
  * @param field - The list or the recursive property that uses the template.
  * @param conditionLists - The conditions behind the answer (`PlaceAnswer.conditionLists`).
- * @param question - What is asked beside the lists: how two declarations stand to each other, or whether two lists hold.
+ * @param question - What is asked beside the lists: where a declaration stands, or whether two lists hold.
  */
 export function bindAnswer(
   unit: CompileUnit,
   field: number,
   conditionLists: readonly (readonly GateCoordinate[])[],
-  { order: asked, needsTwo }: Pick<PlaceQuestion, 'order' | 'needsTwo'> = {},
+  {
+    standing: asked,
+    needsTwo,
+  }: Pick<PlaceQuestion, 'standing' | 'needsTwo'> = {},
 ): PlaceAnswer {
-  if (asked) {
-    // Questions about the same ways need the same decisions.
-    const known = (unit.orderNeeds ??= new WeakMap());
-    const bound = known.get(conditionLists) ?? bindOrderNeeds(unit, conditionLists, asked);
-    known.set(conditionLists, bound);
-    const order = { ...asked, pairs: bound.pairs };
-    const occurrence = addAnswer(unit, field, bound.needs, (holds) =>
-      standsInRelation(conditionLists, order, holds),
-    );
-    return { occurrence, conditionLists, order };
-  }
+  if (asked) return bindStanding(unit, field, conditionLists, asked);
   const { graph } = unit;
   const known = (unit.answersByConditions ??= new Map());
   const needed = conditionLists.map((list) => dropImplied(graph, list));

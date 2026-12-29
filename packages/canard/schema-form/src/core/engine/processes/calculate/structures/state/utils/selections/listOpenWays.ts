@@ -7,6 +7,7 @@ import type { InstanceMap } from '../../types/occurrenceTable';
 import type { State } from '../../types/state';
 import { matchesGate } from './matchesGate';
 import { pickWay } from './pickWay';
+import { readStandingAt } from './readStandingAt';
 
 /**
  * List the way each root declaration of a template applies at a place: of those whose conditions hold, the one where it stands.
@@ -18,12 +19,14 @@ import { pickWay } from './pickWay';
 export function listOpenWays<Way extends ConditionalWay>(
   state: State,
   enclosing: InstanceMap,
-  { ways, pairs }: PlaceWays<Way>,
+  { ways, order }: PlaceWays<Way>,
 ): readonly Way[] {
   const holds = (gate: GateCoordinate) => matchesGate(state, enclosing, gate);
+  const read = (occurrence: number) =>
+    readStandingAt(state, enclosing, occurrence);
   return ways.map((each) => {
     if (each.length === 1) return each[0];
     const open = each.filter(({ conditions }) => conditions.every(holds));
-    return pickWay(open, pairs, holds) ?? each[0];
+    return pickWay(open, order, read) ?? each[0];
   });
 }

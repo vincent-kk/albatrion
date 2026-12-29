@@ -75,12 +75,7 @@ export const collectDeclarations = (
     (typeof schema.$id === 'string' || typeof schema.id === 'string')
   )
     getResourceIndex(context);
-  validateControlGroups(
-    context,
-    input.schema,
-    input.schemaPath,
-    input.isFragment ?? false,
-  );
+  validateControlGroups(context, input.schema, input.schemaPath);
   validateSchemaOptions(context, schema.options, input.schemaPath);
   validatePresentation(context, schema.presentation, input.schemaPath);
   const { schemaPath } = input;

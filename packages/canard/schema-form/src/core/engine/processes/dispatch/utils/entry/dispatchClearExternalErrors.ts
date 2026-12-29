@@ -6,7 +6,7 @@ import { enterNonSettleEntry } from '../chain/enterNonSettleEntry';
 import { propagateExternalErrorsToRoot } from './utils/propagateExternalErrorsToRoot';
 import { publishRootExternalErrors } from './utils/publishRootExternalErrors';
 
-/** Shared empty payload for a cleared node; the root list is rebuilt without this path. */
+/** Shared empty payload for a cleared node; the root list is rebuilt without what the node held. */
 const NO_ISSUES: readonly ValidationIssue[] = [];
 
 /**
@@ -19,9 +19,10 @@ export const dispatchClearExternalErrors = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   if (!enterNonSettleEntry(node)) return;
   const runtime = node.rootNode.runtime;
+  const previous = runtime.nodeErrors?.get(node);
   if (!runtime.nodeErrors?.delete(node)) return;
   if (node === node.rootNode) publishRootExternalErrors(node);
-  else propagateExternalErrorsToRoot(node);
+  else propagateExternalErrorsToRoot(node, previous);
   queueNonSettleEvent(node, FieldNodeEventType.UpdateError, NO_ISSUES);
   closeNonSettleEntry(node);
 };

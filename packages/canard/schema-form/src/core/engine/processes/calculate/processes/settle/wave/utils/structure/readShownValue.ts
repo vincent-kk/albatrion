@@ -1,7 +1,7 @@
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import { excludesContainer } from '../../../../../structures/state/utils/readings/excludesContainer';
-import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { readWhole } from '../../../../../structures/state/utils/readings/readWhole';
 import { matchesContainerKind } from '../../../../../structures/state/utils/readings/matchesContainerKind';
 import { readUnownedValue } from '../../../../../structures/state/utils/readings/readUnownedValue';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
@@ -18,7 +18,8 @@ export function readShownValue(form: FormReading, id: number): unknown {
   const source = form.stored[form.slot[id]];
   if (live >= 0) {
     if (form.kind[live] === LEAF) return form.solved[live];
-    if (hasNullContainerSource(form, live)) return null;
+    const whole = readWhole(form, live, source);
+    if (whole !== undefined) return whole;
     const isRead =
       matchesContainerKind(form.kind[live], source) &&
       !excludesContainer(form, live);

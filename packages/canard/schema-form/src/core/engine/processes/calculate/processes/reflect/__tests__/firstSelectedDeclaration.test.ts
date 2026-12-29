@@ -254,13 +254,13 @@ it('admits the child only when the first row is a branch', () => {
   });
 });
 
-it('uses a base enum as a number declaration and reports a string conflict', () => {
+it('uses a base enum as a number declaration and reads the value under a string that applies', () => {
   compareHistory({
     base: { enum: [3, 5] },
     declarations: [string],
     value: 5,
     kinds: ['number', 'number', 'number'],
-    values: [5, undefined, 5],
+    values: [5, '5', 5],
   });
 });
 

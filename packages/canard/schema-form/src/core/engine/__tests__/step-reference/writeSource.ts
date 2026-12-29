@@ -173,7 +173,7 @@ function replace(
   if (template.virtualMembers) return;
   if (
     context.defaultMode === 'fill' &&
-    acceptsSource(slot.raw, context.before.get(path)?.types) &&
+    acceptsSource(slot.raw, context.before.get(path)?.accepts) &&
     (!isRecord(slot.raw) || !isRecord(value))
   )
     return;
@@ -184,7 +184,7 @@ function replace(
     if (context.isMerge && isRecord(value)) {
       const reading = context.before.get(path);
       const base =
-        !reading?.isLive || acceptsSource(slot.raw, reading.types)
+        !reading?.isLive || acceptsSource(slot.raw, reading.accepts)
           ? slot.raw
           : undefined;
       replaceOwnSource(slot, mergeValue(base, value, template));
@@ -313,7 +313,7 @@ function replace(
   const own = isRecord(value)
     ? context.defaultMode === 'fill'
       ? fillMissing(
-          isRecord(previous) && acceptsSource(previous, reading?.types)
+          isRecord(previous) && acceptsSource(previous, reading?.accepts)
             ? previous
             : undefined,
           extras,

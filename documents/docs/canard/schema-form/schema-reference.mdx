@@ -62,7 +62,7 @@ An explicit `false` keeps a branch when another selected declaration votes `true
 
 ## Nullable, empty, and misfit values {#value-states}
 
-Use `nullable: true` or include `'null'` in `type` to let a field with a written `type` read `null`. A field reads `null` without either when no applied declaration writes a `type` and its kind comes from `properties`, `items`, `prefixItems`, `enum` or `const`; validation then reports a `null` that the `enum` or `const` does not list. Write a `type` to refuse `null`. `undefined` clears a field. `omitEmpty` can omit empty strings and empty containers during output, while an accepted `null` remains a value. `omitTrailingEmpty` can trim it from an array's tail.
+Use `nullable: true` or include `'null'` in `type` to let a field with a written `type` read `null`. A field reads `null` without either when no applied declaration writes a `type` and its kind comes from `properties`, `items`, `prefixItems`, `enum` or `const`; validation then reports a `null` that the `enum` or `const` does not list. Write a `type` to refuse `null`. An `enum` or `const` without a `type` converts no value either: beside `enum: [5, 6]`, `"5"` stays the string `"5"` until you state `type: 'number'`. A field with only `properties`, `items` or `prefixItems` likewise shows a string or a number whole, without its child fields, until you state `type: 'object'` or `type: 'array'`. `undefined` clears a field. `omitEmpty` can omit empty strings and empty containers during output, while an accepted `null` remains a value. `omitTrailingEmpty` can trim it from an array's tail.
 
 An object or array below the root that has no value, or a source it cannot read, reads `undefined` until a child supplies a value; its input component receives `{}` or `[]` only when the field holds one. Its declared children can appear, take defaults and supply the resulting value. A terminal field with an unread source reads `undefined`. An accepted `null` reads as `null` and admits no children. Handle `undefined`, and `null` where it is accepted, in a custom branch input before using `value.map(…)` or `Object.keys(value)`. An effective write to a declared descendant can create the container and admit its children. A load protects an accepted `null`.
 
@@ -92,9 +92,9 @@ Persist `getValue()` when you need the form's output. It omits unread and inacti
 
 ## Controls and declaration layers {#controls}
 
-A node has the following 12 control keys. `controls.fields[].controls` and fragment controls accept only the first eight keys in the list below, ending with `resetInteraction`; they cannot nest `fields`, `inject`, `discriminator`, or `watch`.
+A node and a fragment have the following 12 control keys. `controls.fields[].controls` accepts only the first eight keys in the list below, ending with `resetInteraction`; it cannot nest `fields`, `inject`, `discriminator`, or `watch`.
 
-A fragment contributes to the schema of the field that contains it. Its `controls.active` determines when the fragment applies. Its other controls govern that field even when the fragment declares children. For example, `controls: { readOnly: true }` sets the object's own lock, and its children stay editable. To lock its child `x`, write the control in `properties.x.controls`. To lock each row, use `items: { type: 'number', controls: { readOnly: true } }` in the fragment. Within a fragment, `controls.default` wins over `default`. Use `derived: ''` to turn off the field's formula. An expression reads a relative path from the field that has the control, so a control moved from the fragment to a child needs one more `../`: `derived: './source'` on the fragment becomes `derived: '../source'` in `properties.x.controls` or `items.controls`, and `'../source'` becomes `'../../source'`.
+A fragment contributes to the schema of the field that contains it. Its `controls.active` determines when the fragment applies. Its other controls govern that field even when the fragment declares children. For example, `controls: { readOnly: true }` sets the object's own lock, and its children stay editable. A fragment's `inject` or `watch` becomes the field's while the fragment applies and no later one states its own, and its `discriminator` selects among the `oneOf` and `anyOf` branches written in the same fragment. To lock its child `x`, write the control in `properties.x.controls`. To lock each row, use `items: { type: 'number', controls: { readOnly: true } }` in the fragment. Within a fragment, `controls.default` wins over `default`. Use `derived: ''` to turn off the field's formula. An expression reads a relative path from the field that has the control, so a control moved from the fragment to a child needs one more `../`: `derived: './source'` on the fragment becomes `derived: '../source'` in `properties.x.controls` or `items.controls`, and `'../source'` becomes `'../../source'`.
 
 | Key | Meaning |
 | --- | --- |
@@ -147,17 +147,16 @@ Declare `controls.discriminator` as a nonempty string on an object or nullable-o
 | Known non-object host | Ignored without reading the tag, reason `host` |
 | No branch gives the key a `const`/`enum` tag | `DiscriminatorMismatch`, reason `missing` |
 | Only some branches have tags | Untagged branches keep their own active controls without a discriminator gate |
-| Overlapping `oneOf` tags | Mismatch, reason `overlap` |
-| Repeated `anyOf` tags | All matching branches participate |
+| Overlapping tags in one `oneOf` or `anyOf` | Mismatch, reason `overlap` |
 | No host tag type, incompatible branch tag kinds | Mismatch, reason `kind` |
 | Host tag type is a union admitting the tag kinds | Allowed |
 | No host tag type and no matching branch | The key shows the value it received without converting it; its node `type` covers the tag kinds of every branch |
 | Branch tag kind lies outside host type | Unreachable warning, reason `kind`; no tag promotion |
-| Empty `const`/`enum` tag intersection | Unreachable warning, reason `empty`; always-off gate |
+| The `const` and `enum` tags of a branch have no value in common | Mismatch, reason `empty` |
 
 Comparison uses `===` and combines with the branch's `controls.active` using AND. A reachable branch-only tag property is promoted to an always-mounted child. An empty tag intersection still counts as a tag, and unreachable declarations do not augment an existing host child.
 
-An untyped union host reads the tag but does not infer its own type from a gated branch. An ignored discriminator creates no gate, does not itself deactivate branchless paths, and performs no extra host-enum exclusion check.
+An untyped union host reads the tag and takes its own type from its branches, also from those that the tag or a condition chooses. An ignored discriminator creates no gate, does not itself deactivate branchless paths, and performs no extra host-enum exclusion check.
 
 Diagnostics include `propertyName` and `reason`, not tag values. Ignored warnings report once per declaration at `controls/discriminator`; unreachable warnings point to the branch schema location.
 

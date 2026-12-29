@@ -188,7 +188,7 @@ MVC로 나누는 방법은 택하지 않습니다. 화면이 엔진 밖에 있�
 
 | 내용 | 둔 곳 | 정한 근거 |
 | --- | --- | --- |
-| 청사진의 타입, `getItemEntries`, `getDeclaredChildNames`, `getFeatureNodeIndex`와 그 보조 | `structures/blueprint` | 읽은 결과를 캐시하는 것은 읽기입니다. 자리 항목을 만드는 `createChildEntry`는 분석과 읽기가 함께 씁니다. |
+| 청사진의 타입, `getItemEntries`, `getDeclaredChildNames`와 그 보조 | `structures/blueprint` | 읽은 결과를 캐시하는 것은 읽기입니다. 자리 항목을 만드는 `createChildEntry`는 분석과 읽기가 함께 씁니다. |
 | `mergeEffectiveSchema`, `mergeSelectedSchema`, `retypeSchema`, `createReferenceResolver`, `throwBlueprintError` | `processes/compile` | 분석의 일이며 다른 모듈은 `index.ts`로 사용합니다. |
 | `resolveStorageTargets` | `structures/record` | 가져오기는 없지만 노드의 모양을 읽습니다. |
 | `ValidationCadence` 타입 | `foundations/types` | 레코드와 검증이 함께 씁니다. |

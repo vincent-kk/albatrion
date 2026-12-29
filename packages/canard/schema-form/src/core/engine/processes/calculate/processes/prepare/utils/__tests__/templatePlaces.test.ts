@@ -119,20 +119,43 @@ const contested = {
   }),
 };
 
-it('asks which declaration comes last only where conditions decide it', () => {
-  const readPairs = (top: object) =>
+it('asks where a declaration stands only where conditions decide it', () => {
+  const listAsked = (top: object) =>
     compileTemplates({ top }, contested).flatMap((graph) =>
-      [...(graph.selections?.values() ?? [])].flatMap(
-        ({ placeOrder }) =>
-          (placeOrder?.pairs ?? []).filter(
-            ({ relations }) => relations.length > 1,
-          ),
-      ),
+      [...(graph.selections?.values() ?? [])].flatMap(({ placeOrder }) => [
+        ...(placeOrder?.order.read.keys() ?? []),
+      ]),
     );
-  expect(readPairs(around('../a === 1', '../b === 1'))).not.toEqual([]);
+  expect(listAsked(around('../a === 1', '../b === 1'))).not.toEqual([]);
   expect(
-    readPairs({ type: ['object', 'null'], allOf: [link('D'), link('E')] }),
+    listAsked({ type: ['object', 'null'], allOf: [link('D'), link('E')] }),
   ).toEqual([]);
+});
+
+it('asks one question for each declaration whose order can change, however many it is compared with', () => {
+  const countAnswers = (count: number) => {
+    const names = Array.from({ length: count }, (_, index) => 'D' + index);
+    const $defs = Object.fromEntries(
+      names.map((name, index) => [
+        name,
+        nullable({ rows: list(nullable({ v: { ...number, default: index } })) }),
+      ]),
+    );
+    // Every definition comes once before all others and once behind them.
+    const pieces = [...names, ...names.slice().reverse()].map((name, index) =>
+      when(`/a === ${index}`, { allOf: [link(name)] }),
+    );
+    const templates = compileTemplates(
+      { top: { type: ['object', 'null'], allOf: pieces } },
+      $defs,
+    );
+    return templates.at(-1)!.answers!.size;
+  };
+  // Whether it applies and where it stands, for each and for the second one that stands for it (`repeatSite`). The last
+  // definition has none, because nothing comes between its two ways.
+  expect([3, 6, 12].map(countAnswers)).toEqual(
+    [3, 6, 12].map((count) => 2 * count + 2 * (count - 1)),
+  );
 });
 
 it.each([

@@ -26,6 +26,8 @@ SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate --cache false --allow
 NODE_ENV=production SCHEMA_FORM_SCALE_RANGE=complete yarn test --run --isolate --configLoader runner --cache false --allowOnly=false --reporter ./tools/engine-tests/bin/project-json-reporter.mjs --project production --outputFile benchmarks/.results/boundary/production.json
 ```
 
+한 프로젝트를 여러 부분으로 나누어 실행해도 됩니다. 이때는 폴더 이름을 하나씩 적지 않고, 마지막 부분이 `--exclude`로 나머지를 모두 맡게 합니다. 폴더를 하나씩 적으면 거기 없는 폴더의 시험이 말없이 빠집니다. 끝나면 `python3 tools/engine-tests/bin/list-missing-files <보고서>...`로 세어 봅니다. 저장소의 시험 파일 가운데 어느 보고서에도 결과가 없는 파일을 적습니다. 모든 프로젝트를 실행했으면 0개이고, `production`을 빼면 그 프로젝트의 두 파일만 남습니다.
+
 중단되었거나 완료된 사례가 없는 프로젝트는 다시 실행합니다. 다섯 보고서의 `testResults`와 `unhandledErrors` 배열을 각각 합치고 `numFailedTests`를 합산한 보고서를 `benchmarks/.results/boundary/full.json`으로 저장합니다. `python3 tools/engine-tests/bin/check-failing-set benchmarks/.results/boundary/full.json`으로 미등록 실패와 더 이상 실패하지 않는 등록 사례를 양방향으로 확인합니다.
 
 <a id="call-counts"></a>

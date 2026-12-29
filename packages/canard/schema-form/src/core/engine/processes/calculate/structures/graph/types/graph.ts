@@ -27,7 +27,7 @@ export interface Graph extends GraphAdmission<Graph> {
   isUndeclared?: true;
   /**
    * Set on a template that comes back to itself through the places that use it. What stands in or below an instance of it can
-   * grow without end, so its depth is bounded (`isPastDepthLimit`); the fields of any other are counted already.
+   * grow without end, so its depth is bounded (`standsInRecursion`); the fields of any other are counted already.
    */
   repeats?: true;
   /** Number of occurrences of the template, its own only (externals come after). */

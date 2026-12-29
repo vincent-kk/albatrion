@@ -3,7 +3,11 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
+import type {
+  ContributionInput,
+  EdgeInput,
+} from '../../../../../structures/contract/types/graphInput';
+import { isAlternative } from '../../../../../structures/contract/utils/declarations/isAlternative';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_ANSWER_KEY, CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { inheritsSelectedGate } from './inheritsSelectedGate';
@@ -32,7 +36,12 @@ export function needsSelection(
         return true;
       if (contribution.flags) flags++;
     }
+    // An alternative nothing chooses narrows the types of what stands beside it, which only a selection reads.
+    const isNarrowed =
+      contributions.some(isAlternative) &&
+      contributions.filter(declaresField).length > 1;
     return (
+      isNarrowed ||
       (flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null)) ||
       isReorderedByPlace(unit, parent, candidates[0])
     );
@@ -54,3 +63,7 @@ export function needsSelection(
     ) || inheritsSelectedGate(unit, parent, contribution)
   );
 }
+
+/** Tell a declaration of the field from what one refers to and from the values of a tag. */
+const declaresField = ({ role, admissionOnly }: ContributionInput): boolean =>
+  role === DECLARATION_ROLE_DECLARATION && !admissionOnly;
