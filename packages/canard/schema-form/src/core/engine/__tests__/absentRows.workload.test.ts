@@ -8,10 +8,12 @@ import {
   type FieldNode,
   buildFieldNodeTree,
   mountFieldNode,
-  readFieldNodeOwnSchema,
 } from '@/schema-form/core/surface';
 import { FormErrorCode } from '@/schema-form/errors';
 
+import { readEffectiveSchema } from '../processes/calculate/processes/reflect/utils/schema/readEffectiveSchema';
+import { readBoundEngine } from '../processes/calculate/structures/binding/utils/readBoundEngine';
+import { openListsInRows } from './fixtures/absentRows.setup';
 import { applyAnswerStep } from './fixtures/applyAnswerStep';
 import { divideForms } from './fixtures/divideForms';
 import {
@@ -88,10 +90,11 @@ const listLists = (
   ),
 ];
 const readPlace = (list: FieldNode, position: number): unknown => {
-  // Where a row is there, `jsonSchema` shows it, and not what the list says of a new one.
-  const { prefixItems, items, additionalItems } = readFieldNodeOwnSchema(
-    list,
-  ) as Schema;
+  // Where a row is there, the node shows it, so what the list says of a new one is read from the facts of the engine.
+  const { binding } = readBoundEngine(list as never)!;
+  const facts = binding.readings.get(binding.refs.get(list)!)!;
+  const { prefixItems, items, additionalItems } = readEffectiveSchema(facts)
+    .schema as Schema;
   const [tuple, rest] = Array.isArray(items)
     ? [items, additionalItems]
     : [(prefixItems ?? []) as unknown[], items];
@@ -179,4 +182,13 @@ it('judged every form once, and rows with and without such pieces', () => {
   expect(counted.rows).toBeGreaterThan(10_000);
   expect(counted.fields).toBeGreaterThan(1_000);
   expect(counted.conditional).toBeGreaterThan(1_000);
+});
+
+it('gives each of 64 lists its old object when a condition of the outside returns', () => {
+  const { root, lists } = openListsInRows(64);
+  const before = lists.map(({ jsonSchema }) => jsonSchema);
+  expect(new Set(before.map((shown) => (shown as Schema).items)).size).toBe(64);
+  for (const on of [1, 0]) root.find('/on')!.setValue(on as never);
+  const renewed = lists.filter(({ jsonSchema }, at) => jsonSchema !== before[at]);
+  expect(renewed.map(({ path }) => path)).toEqual([]);
 });

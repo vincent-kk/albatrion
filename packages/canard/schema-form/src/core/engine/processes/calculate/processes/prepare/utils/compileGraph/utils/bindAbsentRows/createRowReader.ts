@@ -10,6 +10,7 @@ import type { TemplatePlace } from '../../../../types/templatePlace';
 import { bindAbsentAnswer } from './bindAbsentAnswer';
 import { bindAbsentStanding } from './bindAbsentStanding';
 import { bindOutsideCondition } from './bindOutsideCondition';
+import { bindTupleEnd } from './bindTupleEnd';
 import { joinDecisions } from './joinDecisions';
 import { readOwnPlace } from './readOwnPlace';
 import { readUnlessNext } from './readUnlessNext';
@@ -85,7 +86,13 @@ export function createRowReader(
       const readList = around.readArgument(OWN_LIST, aroundDepth);
       listReads.set(
         name,
-        readList && readUnlessNext(read, readList, place, firstRepeated),
+        readList &&
+          readUnlessNext(
+            read,
+            readList,
+            place,
+            bindTupleEnd(unit, id, around),
+          ),
       );
     }
     return listReads.get(name);
@@ -124,11 +131,11 @@ export function createRowReader(
     return decision;
   };
   const readHeld = (gate: GateCoordinate): Decision => {
-    const bound = graph.boundGates?.get(gate.occurrence);
     const field = sites.get(gate.occurrence)?.field;
-    // What is shown of a field that is there says nothing of whether it is there.
+    // What is shown of a field that is there says nothing of whether it is there. Another use of the same condition is one of a
+    // piece, so the use tells it and not the condition.
     if (
-      bound?.input.isOfField ||
+      gate.isOfField ||
       (field !== undefined && graph.ownGate[field] === gate.occurrence)
     )
       return () => true;

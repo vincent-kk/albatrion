@@ -1,4 +1,3 @@
-import { sameList } from '../../../../../../../../foundations/utils/compute/sameList';
 import type {
   AbsentFields,
   AbsentSite,
@@ -6,9 +5,9 @@ import type {
 import { VIRTUAL } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { createPresenceReader } from './createPresenceReader';
+import { createRecentAnswers } from './createRecentAnswers';
 import { type AbsentRowReader, createRowReader } from './createRowReader';
 import { createSiteSelector } from './createSiteSelector';
-import { reuseRecent } from './reuseRecent';
 import { selectOnce } from './selectOnce';
 import type { AbsentScope, Select } from './types/absentScope';
 
@@ -53,20 +52,23 @@ export function createFieldsSelector(
       isPresent: createPresenceReader(unit, id, reader),
       select: createSiteSelector(unit, id, reader, scope),
     }));
-  const recent: AbsentFields[] = [];
+  const findRecent = createRecentAnswers<AbsentFields>();
   return (facts) => {
-    const names: string[] = [];
-    const sites: AbsentSite[] = [];
-    for (const { name, isPresent, select } of fields) {
+    const present = fields.map(({ isPresent, select }) => {
       const site = select(facts);
-      if (!site.selections.length || !isPresent(facts, site)) continue;
-      names.push(name);
-      sites.push(site);
-    }
-    return reuseRecent(
-      recent,
-      (each) => sameList(each.sites, sites) && sameList(each.names, names),
-      () => Object.freeze({ names, sites }),
-    );
+      return site.selections.length && isPresent(facts, site)
+        ? site
+        : undefined;
+    });
+    return findRecent(present, () => {
+      const names: string[] = [];
+      const sites: AbsentSite[] = [];
+      present.forEach((site, at) => {
+        if (!site) return;
+        names.push(fields[at].name);
+        sites.push(site);
+      });
+      return Object.freeze({ names, sites });
+    });
   };
 }

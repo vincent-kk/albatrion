@@ -22,19 +22,21 @@ export function readShownSite(
   const { site, readRows } = readDeclaredSite(state, id);
   const isList = state.kind[id] === ARRAY;
   const hasChildren = state.kind[id] !== LEAF && state.kind[id] !== VIRTUAL;
+  // A row that is closed keeps its place, so the place is read before the closed ones are left out.
   const readName = (child: number, at: number) =>
     isList ? String(at) : state.template[child].key[state.local[child]];
   const list = () =>
     isRunning()
-      ? readChildren(state, id)
-          .filter((child) => state.live[child] && state.kind[child] !== VIRTUAL)
-          .map(
-            (child, at) =>
-              [
-                readName(child, at),
-                readShownSite(state, child, isRunning),
-              ] as const,
-          )
+      ? readChildren(state, id).flatMap((child, at) =>
+          state.live[child] && state.kind[child] !== VIRTUAL
+            ? [
+                [
+                  readName(child, at),
+                  readShownSite(state, child, isRunning),
+                ] as const,
+              ]
+            : [],
+        )
       : undefined;
   return {
     ...site,

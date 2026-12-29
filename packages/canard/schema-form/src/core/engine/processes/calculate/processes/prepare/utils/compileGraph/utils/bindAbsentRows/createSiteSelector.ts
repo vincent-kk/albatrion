@@ -1,9 +1,4 @@
-import type {
-  AbsentFields,
-  AbsentRows,
-  AbsentSite,
-  SchemaSite,
-} from '../../../../../../structures/contract/types/calculator';
+import type { AbsentSite } from '../../../../../../structures/contract/types/calculator';
 import {
   ARRAY,
   OBJECT,
@@ -11,18 +6,10 @@ import {
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { createFieldsSelector } from './createFieldsSelector';
 import { createOwnSelector } from './createOwnSelector';
+import { createRecentAnswers } from './createRecentAnswers';
 import type { AbsentRowReader } from './createRowReader';
 import { createRowsSelector } from './createRowsSelector';
-import { reuseRecent } from './reuseRecent';
 import type { AbsentScope, SelectSite } from './types/absentScope';
-
-/** A field with what lies below it. */
-interface KnownSite {
-  readonly own: SchemaSite;
-  readonly absentRows: AbsentRows | undefined;
-  readonly absentFields: AbsentFields | undefined;
-  readonly site: AbsentSite;
-}
 
 /**
  * Create what tells the facts of a row that is not there, or of a field in one: the plan of its address with the conditions read
@@ -53,25 +40,17 @@ export function createSiteSelector(
     object === undefined
       ? undefined
       : createFieldsSelector(unit, object, reader, scope);
-  const recent: KnownSite[] = [];
+  const findRecent = createRecentAnswers<AbsentSite>();
   return (facts) => {
     const own = selectOwn(facts);
     const absentRows = selectRows?.(facts);
     const absentFields = selectFields?.(facts);
-    const create = (): KnownSite => ({
-      own,
-      absentRows,
-      absentFields,
-      site: Object.freeze({
+    return findRecent([own, absentRows, absentFields], () =>
+      Object.freeze({
         ...own,
         ...(absentRows && { absentRows }),
         ...(absentFields && { absentFields }),
       }),
-    });
-    const isEqual = (each: KnownSite) =>
-      each.own === own &&
-      each.absentRows === absentRows &&
-      each.absentFields === absentFields;
-    return reuseRecent(recent, isEqual, create).site;
+    );
   };
 }
