@@ -43,6 +43,9 @@ export function installArray(
     placeItem(state, list[index], next[index], writer);
   appendItems(state, id, list, next, writer);
   notifyItems(state, id, 0, Math.max(before.length, list.length), before);
+  // Another type can show there after the step, whose value the list is then (`divideLoaded`).
+  if (writer === 'input' && state.selectionAt[id] && Array.isArray(value))
+    state.work.loaded.add(id);
   const isWhole = closesFields(state, id);
   if (wasWhole !== isWhole) touchChildren(state, id);
   const isReplaced = source !== value && (wasWhole || isWhole);

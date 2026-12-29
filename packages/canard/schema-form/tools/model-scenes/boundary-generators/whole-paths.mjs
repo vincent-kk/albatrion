@@ -52,8 +52,6 @@ const declareBySeveral = (types) => ({
   properties: { on: N },
   allOf: types.map((p, on) => ({ controls: { active: `./on === ${on}` }, properties: { p } })),
 });
-/** A list that a piece declares and that another type follows shows its closed rows, whatever is read: no turn asks it here. */
-const KEEPS_ITS_TYPE = new Set(['number or list', 'object or list']);
 const FORMS = {
   ...Object.fromEntries(Object.entries(FIELDS).map(([name, p]) => [name, { properties: { on: N, p } }])),
   ...Object.fromEntries(Object.entries(SEVERAL).map(([name, types]) => [name, declareBySeveral(types)])),
@@ -73,7 +71,6 @@ for (const [field, own] of Object.entries(FORMS))
       for (const [name, rule] of Object.entries(RULES))
         for (const [place, build] of Object.entries(PLACES)) {
           const [schema, more] = build(own, (address) => rule(address + path));
-          const isTurned = !KEEPS_ITS_TYPE.has(field);
           const give = (on, value) => ({ on, p: value, ...more });
           console.log(
             JSON.stringify({
@@ -83,9 +80,10 @@ for (const [field, own] of Object.entries(FORMS))
               steps: [
                 { overwrite: give(0, hold(2)) },
                 { overwrite: give(0, hold(1)) },
-                ...(isTurned ? [{ set: ['on', 1] }, { set: ['on', 0] }] : []),
+                { set: ['on', 1] },
+                { set: ['on', 0] },
                 { overwrite: give(0, 5) },
-                { overwrite: give(isTurned ? 1 : 0, hold(1)) },
+                { overwrite: give(1, hold(1)) },
                 { set: ['on', 0] },
               ],
             }),
