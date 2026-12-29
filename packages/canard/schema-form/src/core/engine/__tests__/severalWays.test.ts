@@ -232,6 +232,7 @@ it.each<[string, object, readonly [unknown, unknown]]>([
   ['a list', { type: 'array', items: number }, [[1], [2]]],
   ['an object', { type: 'object', properties: { id: number } }, [{ id: 1 }, { id: 2 }]],
 ])('lets the later of two branches with one tag give the setting where the tag is %s', (_, tag, [chosen, other]) => {
+  // Branches of two keywords can share a tag; those of one cannot.
   const row = (value: number) => ({ type: 'object', properties: { x: { ...number, default: value } } });
   for (const [first, last] of [
     [refer('D'), refer('D')],
@@ -245,7 +246,8 @@ it.each<[string, object, readonly [unknown, unknown]]>([
       {
         controls: { discriminator: 'k' },
         properties: { k: tag },
-        anyOf: [branch(chosen, first), branch(chosen, row(2)), branch(other, last)],
+        oneOf: [branch(chosen, first)],
+        anyOf: [branch(chosen, row(2)), branch(other, last)],
         $defs: { D: row(1), E: row(1) },
       },
       { k: chosen, r: [{}] },

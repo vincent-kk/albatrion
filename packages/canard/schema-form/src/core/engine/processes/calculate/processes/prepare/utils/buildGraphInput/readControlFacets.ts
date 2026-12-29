@@ -14,7 +14,7 @@ import { getControlPath } from './readControlFacets/getControlPath';
 import { readControl } from './readControlFacets/readControl';
 import { readInjectionContext } from './readControlFacets/readInjectionContext';
 import { readOutputOptions } from './readControlFacets/readOutputOptions';
-import { readExpressionReads } from './readExpressionReads';
+import { readWatchList } from './readControlFacets/readWatchList';
 
 /** The model-read members a contribution's own schema supplies. */
 type ControlFacets = Pick<
@@ -72,7 +72,7 @@ export function readControlFacets(
     ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
     ...(Array.isArray(schema.required) && { required: schema.required }),
     // A single string supplies no paths, just as in the effective schema's watchValues.
-    ...(Array.isArray(watch) ? { watch: readExpressionReads(watch.map(String)) }
+    ...(Array.isArray(watch) ? { watch: readWatchList(scope, watch) }
       : typeof watch === 'string' ? { watch: EMPTY_ARRAY } : {}),
     ...(authored && CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {

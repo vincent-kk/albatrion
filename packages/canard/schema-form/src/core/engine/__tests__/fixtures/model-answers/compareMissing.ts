@@ -3,7 +3,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 import type { ModelAnswer } from '../modelAnswers';
 import type { Difference } from './compareReading';
 
-/** Find the report of a missing position alone or among the errors of the same input. */
+/** Find the report of an entry without a place alone or among the errors of the same input. */
 function holdsMissing(error: unknown): boolean {
   const { code, details } = Object(error) as {
     code?: string;
@@ -16,7 +16,7 @@ function holdsMissing(error: unknown): boolean {
 }
 
 /**
- * Compare whether an input reports a handler's write to a position no list has.
+ * Compare whether an input reports a handler's entry without a place.
  * @param missing - The inputs that report one, or undefined when the form does not tell.
  * @param error - The diagnostic of the input.
  * @param index - The input, the load being 0.

@@ -122,8 +122,8 @@ export interface OccurrenceTable {
   /** Per position cell, the places its address passed when it was last bound, from the list to the last one that existed. Journaled. Kind: instance structure. */
   readonly chain: (readonly number[] | undefined)[];
   /**
-   * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,
-   * led by its expression, so that it moves with the field and tells there whether the formula is still the same. For
+   * What a rule last observed, by address slot, so the occurrences of one address share it: the facts of a formula, led by
+   * what their values belong to (`FACT_VALUES`), so that they move with the field and tell there what is still the same. For
    * a flag or a gate, which are their own slot, the facts of its last evaluation. Undefined before the first
    * observation and once the field leaves. Kind: rule state.
    */

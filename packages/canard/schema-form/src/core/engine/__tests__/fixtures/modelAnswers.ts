@@ -39,9 +39,9 @@ export interface ModelAnswer {
    */
   readonly discarded?: readonly number[];
   /**
-   * The inputs after which the form reports a handler's write to a position no list has, the load being 0. The model
-   * answers values only, so the generator of the form tells this by folding the entries over plain data; a form without
-   * the list is compared by its values alone.
+   * The inputs after which the form reports a handler's entry without a place, the load being 0: a name that leads nowhere or
+   * a position its list does not have. The model answers values only, so the generator of the form tells this by folding the
+   * entries over plain data (`tools/model-scenes/lacks-place.mjs`); a form without the list is compared by its values alone.
    */
   readonly missing?: readonly number[];
   /**

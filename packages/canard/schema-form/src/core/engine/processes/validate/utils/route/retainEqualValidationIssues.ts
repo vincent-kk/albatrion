@@ -24,14 +24,18 @@ export const retainEqualValidationIssues = <Self extends FieldNodeRecord<Self>>(
  * Compare two verdicts item by item and in order.
  * @param previous - Recorded verdict, or undefined when none is recorded.
  * @param next - New verdict.
- * @returns True when the lengths match and every item deep-equals.
+ * @returns True when the lengths match and every item deep-equals; false when an item cannot be read.
  */
 const isEqualVerdict = (
   previous: Optional<readonly unknown[]>,
   next: readonly ValidationIssue[],
 ): previous is readonly ValidationIssue[] => {
   if (previous === undefined || previous.length !== next.length) return false;
-  for (let index = 0; index < next.length; index++)
-    if (!equals(previous[index], next[index])) return false;
-  return true;
+  try {
+    for (let index = 0; index < next.length; index++)
+      if (!equals(previous[index], next[index])) return false;
+    return true;
+  } catch {
+    return false;
+  }
 };

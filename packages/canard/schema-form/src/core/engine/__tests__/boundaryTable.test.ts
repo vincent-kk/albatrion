@@ -20,7 +20,7 @@ it('holds in each file of the boundary table the forms of its own origin, each n
     }
   expect(misplaced).toEqual([]);
   expect(new Set(names).size).toBe(names.length);
-  expect(names.length).toBeGreaterThanOrEqual(63_292);
+  expect(names.length).toBeGreaterThanOrEqual(66_574);
 });
 
 it('keeps every file of the boundary table far below what the remote takes', () => {

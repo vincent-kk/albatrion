@@ -5,14 +5,16 @@
  * several, as a load, which protects what it brought, or as a write. Lists of lists, lists in rows and rows with a default
  * are among the fields. For these an entry also meets, one to three waves later, what an earlier one gave, and for the
  * others one wave later: their names end in `later`. The names with `recursion` give a value to a recursive field, then
- * change it in the next wave; the model settles fewer than half of them. `missing` lists the inputs that report a position
- * no list has, folded here over plain data, for one wave.
+ * change it in the next wave; the model settles fewer than half of them. `missing` lists the inputs that report an entry
+ * without a place, folded here over plain data, for one wave.
  * There are 185,827 forms, 113,477 of them in one wave. `boundary-answers/` holds the smallest form of each combination
  * of entries in one plain list or object that was once wrong, a few others by even steps, and for nested lists, later waves
  * and recursions the smallest forms that show each pair of: the field, what it holds, the first entry, the second entry,
  * how the entries are divided among handlers and waves, and the input.
- * Left out: a decimal name where an object stands. There it is a key, which `Answers.lean` cannot spell.
+ * Left out: a decimal name where an object stands. There it is a key.
  */
+import { lacksPlace } from '../lacks-place.mjs';
+
 const number = { type: 'number' };
 const object = (properties, type = 'object') => ({ type, properties });
 const give = (value) => ({ give: value });
@@ -97,27 +99,6 @@ const isSpelled = (held, entries) => {
 };
 const PLACES = { root: ['/s', (field) => (field ? { s: field } : {}), (value) => (value === undefined ? {} : { s: value })], box: ['/box/s', (field) => ({ box: object(field ? { a: number, s: field } : { a: number }) }), (value) => (value === undefined ? {} : { box: { a: 1, s: value } })] };
 
-/** Tell whether an entry names a position its list lacks, folding all entries over plain data; nothing is protected here. */
-const lacks = (data, writes) => {
-  let isLacking = false;
-  const put = (held, [name, ...rest], value) => {
-    if (name === undefined) return value;
-    if (/^\d+$/.test(name) && !(held !== null && typeof held === 'object' && !Array.isArray(held))) {
-      const list = Array.isArray(held) ? [...held] : [];
-      if (Number(name) >= list.length) { isLacking = true; return list; }
-      list[name] = put(list[name], rest, value);
-      return list;
-    }
-    const record = held !== null && typeof held === 'object' && !Array.isArray(held) ? held : {};
-    return { ...record, [name]: put(record[name], rest, value) };
-  };
-  for (const write of writes)
-    for (const [to, value] of Object.entries(write)) {
-      const given = typeof value === 'object' ? value.give : value;
-      data = put(data, to.replace(/^(\.\/\.\.|\.\.|\/?\.)*\//, '').split('/').filter((name) => name && !/^\.+$/.test(name)), given);
-    }
-  return isLacking;
-};
 const forms = [];
 const add = (name, place, field, held, entries, split) => {
   const [path, properties, load] = PLACES[place];
@@ -136,7 +117,7 @@ const add = (name, place, field, held, entries, split) => {
   const fired = Object.fromEntries(writes.map((_, index) => [handlers[index], 1]));
   const schema = object({ ...Object.fromEntries(Object.keys(fired).map((key) => [key, number])), ...properties(field) });
   const initial = load(held);
-  const isLacking = lacks({ ...initial, ...fired }, writes);
+  const isLacking = lacksPlace(schema, { ...initial, ...fired }, writes);
   const [atLoad, atStep] = isLacking ? [[0], [1]] : [[], []];
   if (held !== undefined) forms.push({ name: name + '/load', schema, initial: { ...fired, ...initial }, inject, steps: [], missing: atLoad });
   forms.push({ name: name + '/write', schema, initial, inject, steps: [{ merge: fired }], missing: atStep });

@@ -161,15 +161,15 @@ const CHANGED: Readonly<Record<string, Fault>> = {
     ({ state }) => void state.extReaders[1]!.add(4),
     'extReaders[1]',
   ],
-  'a rule of the last input that is to run again': [
+  'a list of the last input that is still too long': [
     NOTHING,
-    ({ state }) => void state.work.retries.add(987654),
-    'record work.retries',
+    ({ state }) => void state.work.overlong.add(987654),
+    'record work.overlong',
   ],
-  'no set for the rules that are to run again': [
+  'no set for the lists that are too long': [
     NOTHING,
-    ({ state }) => replace(state.work, { retries: undefined }),
-    'record work.retries',
+    ({ state }) => replace(state.work, { overlong: undefined }),
+    'record work.overlong',
   ],
   'a queue the record does not know': [
     NOTHING,

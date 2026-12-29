@@ -65,32 +65,38 @@ const read = (root: FieldNode) => [
   (root.outputValue as { c?: unknown }).c,
 ];
 
-it.each([
-  ['a number', number],
-  ['an object', { type: 'object', properties: { z: number } }],
-])('writes into the list that %s holds', (_, other) => {
+/** Every output is the answer of the Lean model. */
+it('leaves the list that a number holds, because no name leads into a number', () => {
   const initial = { on: FIELDS, c: [{ a: 1, k: 2 }] };
-  const root = open(list, other, initial, write({ '/c/0/m': 5 }));
+  const root = open(list, number, initial, write({ '/c/0/m': 5 }));
   root.find('/c/0/a')!.setValue(7);
   root.find('/on')!.setValue(OTHER);
   // The list has nothing itself at the row, so its source shows what the hidden field keeps.
   expect(read(root)).toEqual([[{ k: 2, a: 7 }], undefined]);
-  root.find('/go')!.setValue(1);
-  expect(read(root)).toEqual([[{ m: 5 }], undefined]);
+  expect(() => root.find('/go')!.setValue(1)).toThrow(/target missing/);
+  expect(read(root)).toEqual([[{ k: 2, a: 7 }], undefined]);
   root.find('/on')!.setValue(WHOLE);
-  expect(read(root)).toEqual([[{ m: 5 }], [{ m: 5 }]]);
+  expect(root.outputValue).toEqual({ on: WHOLE, go: 1, c: [undefined] });
   root.find('/on')!.setValue(FIELDS);
-  expect(read(root)).toEqual([[{ k: 2, a: 7 }], [{ a: 7, k: 2 }]]);
+  expect(root.outputValue).toEqual({ on: FIELDS, go: 1, c: [{ a: 7, k: 2 }] });
 });
 
-it('writes into the object that a number holds and leaves the hidden field its value', () => {
+it('gives an object in the place of the list that an object holds', () => {
+  const other = { type: 'object', properties: { z: number } };
+  const initial = { on: OTHER, c: [{ a: 1, k: 2 }] };
+  const root = open(list, other, initial, write({ '/c/0/m': 5 }));
+  root.find('/go')!.setValue(1);
+  expect(read(root)).toEqual([{ 0: { m: 5 } }, { 0: { m: 5 } }]);
+  root.find('/on')!.setValue(FIELDS);
+  expect(root.outputValue).toEqual({ on: FIELDS, go: 1 });
+});
+
+it('writes into the object that is read whole and leaves the hidden field its value', () => {
   const initial = { on: FIELDS, c: { a: 1, k: 2 } };
   const root = open(object, number, initial, write({ '/c/a': 5 }));
-  root.find('/on')!.setValue(OTHER);
-  expect(read(root)).toEqual([{ k: 2 }, undefined]);
-  root.find('/go')!.setValue(1);
-  expect(read(root)).toEqual([{ a: 5, k: 2 }, undefined]);
   root.find('/on')!.setValue(WHOLE);
+  expect(read(root)).toEqual([{ k: 2 }, { k: 2 }]);
+  root.find('/go')!.setValue(1);
   expect(read(root)).toEqual([
     { a: 5, k: 2 },
     { a: 5, k: 2 },
@@ -101,7 +107,7 @@ it('writes into the object that a number holds and leaves the hidden field its v
 
 it('keeps an object of a class that lies beside the write', () => {
   const date = new Date(0);
-  const initial = { on: OTHER, c: [{ date }, date] };
+  const initial = { on: WHOLE, c: [{ date }, date] };
   const root = open(list, number, initial, write({ '/c/0/k': 5 }));
   root.find('/go')!.setValue(1);
   const source = root.find('/c')!.source as [{ date: Date; k: number }, Date];
@@ -111,13 +117,11 @@ it('keeps an object of a class that lies beside the write', () => {
 });
 
 it('takes back what an input that never settles wrote inside', () => {
-  const initial = { on: OTHER, c: [{ a: 1 }] };
+  const initial = { on: WHOLE, c: [{ a: 1 }] };
   // Each write moves the field the handler hears, so the waves never end.
   const root = open(list, number, initial, (value) =>
     value ? { '/c/0/a': value, '/go': Number(value) + 1 } : undefined,
   );
   expect(() => root.find('/go')!.setValue(1)).toThrow();
-  expect(read(root)).toEqual([[{ a: 1 }], undefined]);
-  root.find('/on')!.setValue(WHOLE);
   expect(read(root)).toEqual([[{ a: 1 }], [{ a: 1 }]]);
 });

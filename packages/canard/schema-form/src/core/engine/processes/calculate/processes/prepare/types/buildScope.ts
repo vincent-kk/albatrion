@@ -10,6 +10,7 @@ import type {
   EdgeInput,
   ExpressionInput,
   LayoutInput,
+  ReadInput,
 } from '../../../structures/contract/types/graphInput';
 
 /** State of one `buildGraphInput` call: the blueprint and the caches that keep its input graph finite. */
@@ -20,6 +21,8 @@ export interface BuildScope {
   readonly expressionsByPath: ReadonlyMap<string, BlueprintExpression>;
   /** One expression input per compiled expression. */
   readonly expressionInputs: Map<BlueprintExpression, ExpressionInput>;
+  /** One list of reads per authored `watch`, so every template that declares it has the same one. */
+  readonly watchLists: WeakMap<readonly unknown[], readonly ReadInput[]>;
   /**
    * One layout per parent declaration list: a recursive reference reaches a declaration list whose children are
    * already built and gets that layout, so the graph stays finite and each edge is one per pair (child entry or

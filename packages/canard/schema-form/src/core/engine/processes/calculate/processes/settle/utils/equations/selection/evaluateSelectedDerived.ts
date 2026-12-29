@@ -1,3 +1,4 @@
+import { FACT_VALUES } from '../../../../../structures/graph/constants/formulaFacts';
 import type { BoundControl } from '../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../structures/state/types/state';
 import { THREW } from '../../../constants/threw';
@@ -8,7 +9,7 @@ import { setSelectedFailure } from './setSelectedFailure';
  * @param state - The state currently settling; gains or loses the failure of this declaration.
  * @param id - The owning field.
  * @param rule - Its selected derived rule.
- * @param consumed - Rule identity followed by its consumed facts.
+ * @param consumed - The facts of the rule (`readFormulaFacts`).
  * @returns The raw result or the thrown marker.
  */
 export function evaluateSelectedDerived(
@@ -18,7 +19,9 @@ export function evaluateSelectedDerived(
   consumed: readonly unknown[],
 ): unknown {
   try {
-    const value = rule.expression.evaluate(consumed.slice(1));
+    const value = rule.expression.evaluate(
+      consumed.slice(FACT_VALUES, FACT_VALUES + rule.reads.length),
+    );
     setSelectedFailure(state, id, rule.expression);
     return value;
   } catch (cause) {

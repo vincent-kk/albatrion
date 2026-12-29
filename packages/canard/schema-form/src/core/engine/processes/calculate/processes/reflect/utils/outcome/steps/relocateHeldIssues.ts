@@ -13,11 +13,12 @@ import { queueValidationIssueMoves } from '../../validation/queueValidationIssue
 import { rekeyHeldIssues } from '../utils/rekeyHeldIssues';
 
 /**
- * Step P3 of the table for `relocations` and `departures`, after both moved their records: after an array verb
- * other than `update` that relocated or retired a record, every routed validator
- * issue below the array takes its item's current address or is dropped with a departed item, whoever holds it, and the
- * changed lists are announced (`queueValidationIssueMoves.ts`). No work when no issue is routed or nothing moved.
- * @param scope - The outcome's publication scope, after the relocation and departure steps.
+ * Step P3 of the table for `relocations` and `departures`: after an array verb other than `update` that relocated or
+ * retired a record, every routed validator issue below the array takes its item's current address or is dropped with a
+ * departed item, whoever holds it, and the changed lists are announced (`queueValidationIssueMoves.ts`). An issue is
+ * found by its address before the verb, so the departed records must still hold theirs. No work when no issue is routed
+ * or nothing moved.
+ * @param scope - The outcome's publication scope, after the relocations step and before the departed records move.
  */
 export function relocateHeldIssues<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
   const { input, outcome, binding, retired, target } = scope;

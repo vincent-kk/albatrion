@@ -46,11 +46,11 @@ describe('an input stopped after it closed', { timeout: 30_000 }, () => {
     if (typeof recorded === 'string') throw new Error(recorded);
     give((engineState) => {
       closeInput(engineState);
-      engineState.state?.work.retries.add(987654);
+      engineState.state?.work.overlong.add(987654);
     });
     try {
       expect(stopClosedInputs(recorded).differences).toEqual([
-        expect.stringContaining('record work.retries'),
+        expect.stringContaining('record work.overlong'),
       ]);
     } finally {
       give(closeInput);

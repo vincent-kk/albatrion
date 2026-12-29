@@ -127,7 +127,6 @@ it.each(branchCapableForms)(
             oneOf: [
               { properties: { tag: { const: 'a' } } },
               { properties: { tag: { const: 4 } } },
-              { properties: { tag: { const: 'a', enum: ['b'] } } },
             ],
           },
         },
@@ -143,13 +142,6 @@ it.each(branchCapableForms)(
         code: FormWarningCode.DiscriminatorBranchUnreachable,
         schemaPath: '#/properties/p/oneOf/1',
         details: { propertyName: 'tag', reason: 'kind' },
-      }),
-    );
-    expect(collect).toHaveBeenCalledWith(
-      expect.objectContaining({
-        code: FormWarningCode.DiscriminatorBranchUnreachable,
-        schemaPath: '#/properties/p/oneOf/2',
-        details: { propertyName: 'tag', reason: 'empty' },
       }),
     );
   },

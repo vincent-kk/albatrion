@@ -26,6 +26,7 @@ import { readBindingFeature } from './readBindingFeature';
 import { readKindBits } from './readKindBits';
 import { readStaticFlags } from './readStaticFlags';
 import { readStorageKind } from './readStorageKind';
+import { readUnstatedKinds } from './readUnstatedKinds';
 import { selectFacets } from './selectFacets';
 import { solveKinds } from './solveKinds';
 import { solveSelectedKinds } from './solveSelectedKinds';
@@ -126,7 +127,7 @@ export function compileField(
     segments.length,
   );
   graph.ntype[id] = readSelectedType(solved.kinds);
-  graph.accept[id] = mask;
+  graph.accept[id] = solved.isStated ? mask : readUnstatedKinds(kind, mask);
   if (parent >= 0) {
     graph.children[parent].push(id);
     graph.childByKey[parent]!.set(String(edge.name), [id]);

@@ -1,9 +1,3 @@
-import {
-  SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_NULL,
-  SCHEMA_TYPE_OBJECT,
-} from '@/schema-form/constants/jsonSchemaTypes';
-
 import { intersectAllowedTypes } from '../../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import type {
   ContributionInput,
@@ -12,47 +6,35 @@ import type {
 import type { SolvedKinds } from '../../../types/fieldKinds';
 
 /**
- * Intersect authored kinds, retaining initial literal evidence. A structure supplies
- * fallback kinds only when no declaration states a type.
+ * Intersect the types that declarations state. What a structure or a literal implies restricts no value, so it narrows
+ * nothing: it only gives the field a kind where no type is stated.
  * @param facets - The contributions whose types count, the one that decides the node first.
- * @param staticKinds - The shape's kinds, used when none of them states kinds.
- * @returns The kinds and the conflicting contribution, if any.
+ * @param staticKinds - The shape's kinds, used when none of them has kinds.
+ * @returns The kinds, whether they restrict the value, and the conflicting contribution, if any.
  */
 export function solveKinds(
   facets: readonly ContributionInput[],
   staticKinds: readonly Kind[],
 ): SolvedKinds {
-  let inferred: readonly Kind[] | undefined;
+  let implied: readonly Kind[] | undefined;
   let first: readonly Kind[] | undefined;
-  let established: readonly Kind[] | undefined;
+  let stated: readonly Kind[] | undefined;
   for (const facet of facets) {
-    if (facet.forbidding) return { kinds: staticKinds };
+    if (facet.forbidding) return { kinds: staticKinds, isStated: true };
     const kinds = facet.kinds;
     if (kinds === undefined) continue;
     if (!kinds.explicit) {
-      if (established || inferred) continue;
-      inferred = kinds.names;
-      if (
-        inferred[0] === SCHEMA_TYPE_OBJECT ||
-        inferred[0] === SCHEMA_TYPE_ARRAY
-      )
-        continue;
-    }
-    if (kinds.names.length === 0)
-      return { kinds: first ?? staticKinds, conflict: facet };
-    if (!established) {
-      first = established = kinds.names;
+      implied ??= kinds.names;
       continue;
     }
-    const met = intersectAllowedTypes(established, kinds.names)!;
-    if (met.length === 0) {
-      // A written type excluded the inferred null. Reporting the first kind must not restore it.
-      const kinds = inferred && first === inferred && inferred.length > 1
-        ? inferred.filter((kind) => kind !== SCHEMA_TYPE_NULL)
-        : first!;
-      return { kinds, conflict: facet };
-    }
-    established = met;
+    const met = intersectAllowedTypes(stated, kinds.names)!;
+    if (met.length === 0)
+      return { kinds: first ?? staticKinds, isStated: true, conflict: facet };
+    first ??= met;
+    stated = met;
   }
-  return { kinds: established ?? inferred ?? staticKinds };
+  return {
+    kinds: stated ?? implied ?? staticKinds,
+    isStated: stated !== undefined,
+  };
 }
