@@ -34,6 +34,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     arrayProperties: 60,
     union: 20,
   },
+  'mixed-kinds': {
+    array: 7,
+  },
   'overlay-02': {
     array: 2,
     arrayProperties: 1,
