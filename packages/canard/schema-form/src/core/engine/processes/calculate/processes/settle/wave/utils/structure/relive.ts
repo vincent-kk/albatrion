@@ -11,7 +11,6 @@ import { expandPropertyRegion } from '../../../utils/instances/expandPropertyReg
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { recordFlip } from '../../../utils/lifetimes/recordFlip';
 import { isOutputRead } from '../../../utils/outputs/isOutputRead';
-import { reliveSelectedFlags } from '../../../utils/selections/reliveSelectedFlags';
 import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
 import { extendSnapshot } from './extendSnapshot';
@@ -77,7 +76,6 @@ export function relive(
     const written = on && state.work.parked.get(state.slot[id]);
     if (written) parkPortions(state, id, written, step.isInput);
   }
-  if (graph.flagNames) reliveSelectedFlags(state, id, on);
   reliveTwins();
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined, true);

@@ -48,6 +48,52 @@ const FORMS: Record<string, Form> = {
       { set: [['box', 'h'], 1] },
     ],
   },
+  'flags of fields that hide and show, alone, in rows and below a recursion': {
+    schema: {
+      type: 'object',
+      properties: {
+        on: NUMBER,
+        h: NUMBER,
+        x: {
+          ...NUMBER,
+          controls: { active: '../on === 1', readOnly: '../h === 1' },
+        },
+        rows: {
+          type: 'array',
+          controls: { active: '../on === 1', visible: '../h !== 3' },
+          items: { $ref: '#/$defs/D' },
+        },
+      },
+      $defs: {
+        D: {
+          type: 'object',
+          properties: {
+            h: NUMBER,
+            x: {
+              ...NUMBER,
+              controls: { visible: '../h !== 1', disabled: '/h === 2' },
+            },
+            next: {
+              type: 'array',
+              controls: { active: '../h === 1' },
+              items: { $ref: '#/$defs/D' },
+            },
+          },
+        },
+      },
+    },
+    initial: { on: 0, h: 1, x: 1, rows: [{ h: 1, x: 2, next: [{ x: 3 }] }] },
+    steps: [
+      { set: [['h'], 2] },
+      { set: [['on'], 1] },
+      { set: [['rows', 0, 'h'], 0] },
+      { set: [['h'], 1] },
+      { set: [['rows', 0, 'h'], 1] },
+      { set: [['on'], 0] },
+      { set: [['h'], 2] },
+      { set: [['on'], 1] },
+    ],
+  },
   'a condition that reads rows declared twice': {
     schema: {
       type: 'object',

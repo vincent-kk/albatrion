@@ -3,10 +3,13 @@ import type { State } from '../../../../structures/state/types/state';
 import { STRUCTURE_LIMIT } from '../../constants/structureLimit';
 import { failSettlement } from '../errors/failSettlement';
 import { journalWrite } from '../journal/journalWrite';
+import { reliveSelectedFlags } from '../selections/reliveSelectedFlags';
+import { flipFlags } from './flipFlags';
 
 /**
  * Set the liveness of a field and list its first change of the operation, from which its lifetime is settled
- * (`settleLifetimes`). The only place that changes liveness, so no field appears or ends unnoticed.
+ * (`settleLifetimes`). The presentation rules of the field come and go with it. The only place that changes liveness, so no
+ * field appears or ends unnoticed.
  * @param state - The mounted state. Journals `live`, counts live fields and appends to `flipped`.
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.
@@ -16,6 +19,10 @@ export function recordFlip(state: State, id: number, on: boolean): void {
   journalWrite(state, 'live', id);
   state.live[id] = on;
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
+  const { fixedFlags, flagNames } = state.template[id];
+  const flags = fixedFlags?.get(state.local[id]);
+  if (flags) flipFlags(state, state.instanceMap[id], flags, on);
+  if (flagNames) reliveSelectedFlags(state, id, on);
   if (
     state.liveCount > STRUCTURE_LIMIT ||
     (on && state.depth[id] > state.template[id].depthLimit)

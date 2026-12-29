@@ -57,6 +57,8 @@ The single most consequential choice in this file:
 
 Choosing wrong causes silent data loss (`active` where `visible` was intended) or phantom values in submits (the reverse).
 
+The `visible`, `readOnly` and `disabled` expressions of an inactive field do not run, whatever makes it inactive: its own `active`, an object or list around it, or a fragment that does not apply. They run when the field becomes active, and an expression that throws is reported then.
+
 ## watch and derived
 
 - `watch` declares extra dependencies as an array of paths: `controls: { watch: ['../items'] }`. Their values reach the input as `watchValues` and join the dependency set of the node's `derived` expression. Parenthesize a path before a property access, as [Path References Inside Expressions](#path-references-inside-expressions) explains: `(../items)?.length > 0`. Empty arrays with omitEmpty emit undefined, so optional chaining is required. While an expression throws, the form is degraded and rejects submission. The expression runs again with every later input, and the first input that ends without a failure makes the form stable again, so a write that supplies the missing value is enough and no reset or load is needed. `watchValues` compares each watched value with `Object.is`, so mutating a watched array or object in place is not detected; write a new reference.
