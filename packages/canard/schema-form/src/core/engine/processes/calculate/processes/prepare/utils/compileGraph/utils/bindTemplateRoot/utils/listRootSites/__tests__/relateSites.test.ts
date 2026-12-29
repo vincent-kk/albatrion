@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Relation } from '../../../../../../../../structures/graph/types/relation';
-import type { RootSite } from '../../../../../../types/templatePlace';
+import type { Relation } from '../../../../../../../../../structures/graph/types/relation';
+import type { RootSite } from '../../../../../../../types/templatePlace';
 import { arrangeSites } from '../arrangeSites';
 import { relateSites } from '../relateSites';
 
