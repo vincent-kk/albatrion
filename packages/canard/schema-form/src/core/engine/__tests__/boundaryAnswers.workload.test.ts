@@ -25,6 +25,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     arrayProperties: 10,
     union: 31,
   },
+  'branch-children': {
+    array: 36,
+    union: 288,
+  },
   'conditional-types': {
     union: 24,
   },

@@ -9,7 +9,11 @@ export { readHolder } from './utils/declarations/readHolder';
 export { selectFacetDeclarations } from './utils/declarations/selectFacetDeclarations';
 export { isShape } from './utils/declarations/isShape';
 export { selectSuppliers } from './utils/declarations/selectSuppliers';
-export type { AlternativeGroup, OpenAlternative } from './types/alternatives';
+export type {
+  AlternativeGroup,
+  ChosenPiece,
+  OpenAlternative,
+} from './types/alternatives';
 export type { SupplierFacts } from './types/supplierFacts';
 export { writesNull } from './utils/declarations/writesNull';
 export { collectIfGateReadNames } from './utils/gates/collectIfGateReadNames';

@@ -36,7 +36,8 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  * is a relocation); `sourceChanges` compares the source and extras with the last published ones by identity and
  * attributes a change to an automatic write at or above the address, else to the operation's target or the item it
  * writes, else to a selected formula; a misfit reading is noticed when it was not misfit before or lies in the load scope, its origin `write` when the caller wrote its address
- * (`isWrittenAddress`: a touch there or a whole touch above); a default a field could not read is noticed as well; the lists are then put in the outcome's shape. Cost follows
+ * (`isWrittenAddress`: a touch there or a whole touch above); a default a field could not read is noticed as well; a type conflict is
+ * reported when the field had none before; the lists are then put in the outcome's shape. Cost follows
  * the candidates, not the form. Stores the new readings in the state.
  * @param engineState - The engine state; its readings are replaced for the candidates and dropped for the departures.
  * @param state - The core state after the operation.
@@ -58,9 +59,8 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings.get(ref);
     const reading = buildReading(engineState, state, id, ref);
     engineState.readings.set(ref, reading);
-    if (reading.hasTypeConflict) (conflicts ??= []).push({
-      id, report: { kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath, isNew: !previous?.hasTypeConflict },
-    });
+    if (reading.hasTypeConflict && !previous?.hasTypeConflict)
+      (conflicts ??= []).push({ id, report: { kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath } });
     if (previous) {
       if (scope.entering) (entering ??= []).push(ref);
       // A distinct reading at the same address already failed the full identity check in buildReading.

@@ -23,5 +23,5 @@ export function recordAlternatives(
       else pieces.set(holderId, [declaration]);
     }
   }
-  recordPlace(shape, pieces, undefined);
+  recordPlace(shape, pieces);
 }
