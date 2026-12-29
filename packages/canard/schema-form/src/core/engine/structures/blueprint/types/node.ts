@@ -155,7 +155,7 @@ export interface PropertyDeclaration {
   readonly isDeclaredInFragment?: true;
   /** Primitive/union disjunctive constraints remain validator-only schema data. */
   readonly isValidationOnly: boolean;
-  /** A discriminator tag lift that admits its address without giving facets. */
+  /** A discriminator tag lift, or a piece of one, that admits its address without giving facets. */
   readonly isAdmissionOnly?: true;
   /**
    * A tag lift whose host does not state the property itself. The host then has an empty field of that name: a shape that gives

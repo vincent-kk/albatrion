@@ -38,9 +38,8 @@ it('delivers effective schema and child membership changes as field event bits',
   expect(deliveries).toEqual([
     [
       '',
-      FieldNodeEventType.UpdateValue |
-        FieldNodeEventType.UpdateChildren |
-        FieldNodeEventType.UpdateJsonSchema,
+      // A field that appears changes the children of the root and none of its own settings.
+      FieldNodeEventType.UpdateValue | FieldNodeEventType.UpdateChildren,
     ],
     ['/on', FieldNodeEventType.UpdateValue],
     ['/n', FieldNodeEventType.UpdateJsonSchema],

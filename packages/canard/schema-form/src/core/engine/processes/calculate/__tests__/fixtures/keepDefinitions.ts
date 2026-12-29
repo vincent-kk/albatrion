@@ -44,7 +44,8 @@ export const isDefinition = (value: object): boolean => known.has(value);
 
 /**
  * List the selection plans a graph holds; each keeps every selection an input reaches for all forms of the graph. The
- * place tells a plan, not its members: a schema can have fields of any name, but it holds no `Map`.
+ * place tells a plan, not its members: a schema can have fields of any name, but it holds no `Map`. The tables of the latest
+ * selections change places when one is full (`RecentMap`), which none of the forms compared here comes near.
  */
 const listSelectionPlans = (value: object): Iterable<SelectionPlan> => {
   const { selections }: Partial<Graph> = value;
@@ -74,7 +75,7 @@ function keepLateChildren(
 /**
  * Keep what a compiled form holds, the graph and its tables included, the first time each object is met. No input
  * changes any of it, whether it is frozen or not. Only two things grow, and the calls after the first keep what was
- * added since: the selections a plan keeps (`facts`, `keys`), and the nodes of a recursion, which the blueprint builds
+ * added since: the latest selections a plan keeps (`facts`, `keys`), and the nodes of a recursion, which the blueprint builds
  * when a value first reaches them. A node built between two calls is no difference; one built after the last call is.
  * @param compiled - The compiled form.
  */
@@ -106,7 +107,7 @@ export function keepDefinitions(compiled: CompiledGraph): void {
     met.add(value);
     known.add(value);
     for (const { facts, keys } of listSelectionPlans(value))
-      growing.add(facts).add(keys);
+      growing.add(facts.latest).add(keys.latest);
     for (const table of listLateTables(value)) growing.add(table);
     objects.push([path, value, copyMembers(value)]);
     for (const [name, member] of listMembers(value))

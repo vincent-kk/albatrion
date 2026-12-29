@@ -1,0 +1,417 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
+import type { ArrayNode, FieldNode } from '@/schema-form/core/surface';
+
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { FieldNodeEventType } from '../structures/record';
+
+type Schema = Record<string, unknown>;
+
+const number = { type: 'number' };
+const string = { type: 'string' };
+const when = (active: string, piece: Schema) => ({
+  ...piece,
+  controls: { active },
+});
+const open = (schema: Schema, defaultValue: unknown = {}) =>
+  nodeFromJSONSchema({
+    jsonSchema: { type: 'object', ...schema } as AuthoredSchema,
+    defaultValue: defaultValue as never,
+    validator: createTestValidator(),
+  }) as FieldNode;
+const findList = (root: FieldNode) => root.find('/p') as ArrayNode;
+/** A form with a list `p` that further pieces of the root can add to, and a number `on` for their conditions. */
+const list = (p: Schema, more: Schema = {}): Schema => ({
+  properties: { on: number, p: { type: 'array', ...p } },
+  ...more,
+});
+const piece = (p: Schema) => ({ properties: { p } });
+const readRows = (root: FieldNode) => findList(root).jsonSchema as Schema;
+
+describe('a list without rows shows what its next row will show', () => {
+  const D = { ...string, title: 'D', enum: ['a', 'b'] };
+  const outside = [
+    when('/on === 1', { title: 'on' }),
+    when('../../on === 2', { title: 'two' }),
+  ];
+  const FORMS: Readonly<Record<string, Schema>> = {
+    'brought by a reference': {
+      ...list({ items: { $ref: '#/$defs/D' } }),
+      $defs: { D },
+    },
+    'in two pieces': {
+      ...list({ items: { ...string, title: 'A' } }),
+      allOf: [piece({ items: { enum: ['a'] } })],
+    },
+    'beside a reference to the list': {
+      properties: {
+        on: number,
+        p: { $ref: '#/$defs/L', items: { title: 'use' } },
+      },
+      $defs: { L: { type: 'array', items: D } },
+    },
+    'with pieces that ask outside of the row': list({
+      items: { ...string, title: 'A', allOf: outside },
+    }),
+    'by a piece that a condition around the list opens': {
+      ...list({ items: string }),
+      allOf: [when('./on === 1', piece({ items: { title: 'on' } }))],
+    },
+    'by a definition that several pieces bring': {
+      ...list({ items: string }),
+      allOf: [
+        when('./on === 1', piece({ items: { $ref: '#/$defs/D' } })),
+        when('./on === 2', piece({ items: { $ref: '#/$defs/D' } })),
+      ],
+      $defs: { D: { title: 'D', allOf: outside } },
+    },
+    'that is a list itself': list({
+      items: {
+        type: 'array',
+        items: { ...string, allOf: outside.slice(0, 1) },
+      },
+    }),
+  };
+  it.each(Object.entries(FORMS))('%s', (_, schema) => {
+    for (const on of [0, 1, 2]) {
+      const root = open(schema, { on });
+      const { items } = readRows(root);
+      findList(root).push();
+      expect(items).toEqual(root.find('/p/0')!.jsonSchema);
+      expect(readRows(root).items).toBe(items);
+    }
+  });
+
+  it('at the places of a tuple and after them, in the keywords the list writes', () => {
+    const first = { ...string, title: 'first' };
+    const rest = { ...number, title: 'rest' };
+    const modern = readRows(
+      open({
+        ...list({ prefixItems: [first, number], items: rest }),
+        allOf: [piece({ prefixItems: [{ enum: ['a'] }], items: { minimum: 3 } })],
+      }),
+    );
+    expect(modern).toMatchObject({
+      prefixItems: [{ ...first, enum: ['a'] }, number],
+      items: { ...rest, minimum: 3 },
+    });
+    const legacy = readRows(
+      open({
+        ...list({
+          items: [first, number],
+          additionalItems: { $ref: '#/$defs/R' },
+        }),
+        $defs: { R: rest },
+      }),
+    );
+    expect(legacy).toMatchObject({
+      items: [first, number],
+      additionalItems: rest,
+    });
+    expect(legacy).not.toHaveProperty('prefixItems');
+  });
+
+  it('in the order that a condition around the list gives the declarations, also in a list inside of the row', () => {
+    const inner = (title: string): Schema => ({
+      properties: { f: { type: 'array', items: { ...number, title } } },
+    });
+    const D = { $ref: '#/$defs/D' };
+    for (const wrap of [(each: Schema) => each, (each: Schema) => ({ allOf: [each] })]) {
+      const root = open({
+        ...list({ items: { ...D, ...wrap(inner('use')) } }),
+        allOf: [when('/on === 1', piece({ type: 'array', items: D }))],
+        $defs: { D: { type: 'object', ...wrap(inner('target')) } },
+      });
+      for (const [on, title] of [
+        [0, 'use'],
+        [1, 'target'],
+        [0, 'use'],
+      ] as const) {
+        root.find('/on')!.setValue(on as never);
+        const shown = readRows(root);
+        findList(root).push({ f: [5] } as never);
+        expect(root.find('/p/0/f/0')!.jsonSchema).toHaveProperty('title', title);
+        expect(shown).toHaveProperty('items.properties.f.items.title', title);
+        findList(root).clear();
+      }
+    }
+  });
+
+  it('but no row that a closed piece alone declares', () => {
+    const root = open(
+      {
+        ...list({ prefixItems: [string] }),
+        allOf: [
+          when('./on === 1', piece({ prefixItems: [string, number], items: number })),
+        ],
+      },
+      { on: 0 },
+    );
+    expect(readRows(root).prefixItems).toHaveLength(1);
+    expect(readRows(root)).not.toHaveProperty('items');
+    root.find('/on')!.setValue(1 as never);
+    expect(readRows(root).prefixItems).toHaveLength(2);
+    expect(readRows(root)).toHaveProperty('items', number);
+  });
+
+  it('and a definition that comes back to itself as it is written', () => {
+    const L = { type: 'array', title: 'L', items: { $ref: '#/$defs/L' } };
+    const { items } = readRows(
+      open({ ...list({ items: { $ref: '#/$defs/L' } }), $defs: { L } }),
+    );
+    expect(items).toMatchObject({ title: 'L', items: { $ref: '#/$defs/L' } });
+  });
+
+  describe('and at a definition that comes back all that every row has', () => {
+    const D = { $ref: '#/$defs/D' };
+    const object = (properties: Schema, more: Schema = {}) => ({ type: 'object', properties, ...more });
+    const readItems = (items: Schema, definition: Schema, value: Schema = {}) =>
+      readRows(open({ ...list({ items }), $defs: { D: definition } }, value)).items as Schema;
+
+    it('beside a closed piece that brings it', () => {
+      const items = {
+        ...object({ m: object({ a: number }) }),
+        allOf: [{ properties: { m: { properties: { b: number } } } }, when('/on === 1', D)],
+      };
+      const read = (on: number) => {
+        const { m } = readItems(items, object({ m: D }), { on }).properties as Record<string, Schema>;
+        return m.properties as Schema;
+      };
+      expect(read(0)).toEqual({ a: number, b: number });
+      expect(Object.keys(read(1)).sort()).toEqual(['a', 'b', 'm']);
+      expect(JSON.stringify(read(1).m)).toContain('#/$defs/D');
+    });
+
+    it('in the fields of the row, and in those below as they are written', () => {
+      const { next } = readItems(
+        D,
+        object({ v: number, next: D }, { allOf: [{ properties: { u: string } }] }),
+      ).properties as Record<string, Schema>;
+      const below = next.properties as Record<string, Schema>;
+      expect(Object.keys(below).sort()).toEqual(['next', 'u', 'v']);
+      expect(below.next).toHaveProperty('$ref', D.$ref);
+      expect(Object.keys(below.next.properties as Schema).sort()).toEqual(['next', 'u', 'v']);
+    });
+
+    it('in the rows of a list below, with what several declarations write', () => {
+      const t = (more: Schema) => ({ t: { type: 'array', ...more } });
+      const readT = (definition: Schema) => (readItems(D, definition).properties as Record<string, Schema>).t;
+      expect(
+        readT(object(t({ items: D }), { allOf: [{ properties: t({ items: { title: 'x' } }) }] })).items,
+      ).toEqual({ ...D, title: 'x' });
+      expect(
+        readT(object(t({ items: { ...D, title: 'x' } }), { allOf: [{ properties: t({ items: { title: 'y' } }) }] })).items,
+      ).toEqual({ allOf: [{ ...D, title: 'x' }, { title: 'y' }] });
+      expect(
+        readT(object(t({ prefixItems: [number, D] }), { allOf: [{ properties: t({ prefixItems: [{ title: 'x' }] }) }] })).prefixItems,
+      ).toEqual([{ ...number, title: 'x' }, D]);
+    });
+  });
+});
+
+describe('a list leaves out what depends on the row', () => {
+  const row = {
+    type: 'object',
+    properties: { kind: { ...number, default: 1 } },
+    title: 'row',
+    default: { kind: 1 },
+  };
+  const inner = { title: 'inner', allOf: [{ description: 'deep' }] };
+  const other = { title: 'other' };
+  const tagged = (kind: number, more: Schema) => ({
+    properties: { kind: { const: kind } },
+    ...more,
+  });
+  it.each<[string, Schema]>([
+    ['a condition on its content', { allOf: [when('./kind === 1', inner)] }],
+    [
+      'a condition on its content and on the outside',
+      { allOf: [when('./kind === 1 && /on === 1', inner)] },
+    ],
+    [
+      'both sides of an `if`',
+      { if: tagged(1, { required: ['kind'] }), then: inner, else: other },
+    ],
+    [
+      'the branches chosen by a tag',
+      {
+        controls: { discriminator: 'kind' },
+        oneOf: [tagged(1, inner), tagged(2, other)],
+      },
+    ],
+    [
+      'a condition outside, inside of such a piece',
+      {
+        allOf: [
+          when('./kind === 1', { allOf: [when('/on === 1', inner)] }),
+        ],
+      },
+    ],
+  ])('%s', (_, chosen) => {
+    const root = open(list({ items: { ...row, ...chosen } }), { on: 1 });
+    const { items } = readRows(root) as { items: Schema };
+    expect(items).toMatchObject({ title: 'row', default: { kind: 1 } });
+    expect(items).not.toHaveProperty('description');
+    // The conditional declarations stay as they are written.
+    for (const key of ['allOf', 'if', 'then', 'else', 'oneOf'] as const)
+      expect(items[key]).toEqual(chosen[key]);
+    findList(root).push();
+    expect(root.find('/p/0')!.jsonSchema).toHaveProperty('title', 'inner');
+    expect(readRows(root).items).toBe(items);
+  });
+
+  it.each([
+    ['asks the row', './x === 6'],
+    ['throws', '(/none).x === 1'],
+    ['is closed from outside', '/on === 1'],
+    ['is off', false],
+  ])('but no field of a row whose own `active` %s', (_, active) => {
+    const items = { type: 'object', title: 'row', properties: { x: number }, controls: { active } };
+    const shown = readRows(open(list({ items }), { on: 0 })).items as Schema;
+    expect(shown).toMatchObject({ title: 'row', properties: { x: number } });
+    const named = { ...list({ items: { $ref: '#/$defs/R' } }), $defs: { R: items } };
+    expect(readRows(open(named, { on: 0 })).items).toHaveProperty('properties.x', number);
+  });
+
+  it('and one that reads the place of the next row by any address', () => {
+    const row = (active: string): Schema => ({
+      type: 'object',
+      properties: { v: number },
+      allOf: [when(active, { title: 'T' })],
+    });
+    for (const address of ['./v', '../0/v', '/p/0/v']) {
+      const tuple = open(list({ prefixItems: [row(address + ' === undefined')] }));
+      expect((readRows(tuple).prefixItems as Schema[])[0]).not.toHaveProperty('title');
+      const root = open(list({ items: row(address + ' === undefined') }));
+      expect(readRows(root).items).not.toHaveProperty('title');
+    }
+    // Another place of the list is outside, and so is the first one as soon as a row stands there.
+    const other = open(list({ prefixItems: [row('/p/1/v === undefined'), row('../0/v === undefined')] }));
+    expect(readRows(other).prefixItems).toMatchObject([{ title: 'T' }, { title: 'T' }]);
+    const root = open(list({ items: row('/p/0/v === 1') }));
+    findList(root).push({ v: 1 } as never);
+    expect(readRows(root).items).toHaveProperty('title', 'T');
+    findList(root).clear();
+    expect(readRows(root).items).not.toHaveProperty('title');
+  });
+
+  it('and a condition that throws while no row is there, without a report', () => {
+    const throws = when('(/on).a.b === 1', { title: 'never' });
+    const root = open(
+      list({ items: { ...string, title: 'A', allOf: [throws] } }),
+    );
+    expect(readRows(root).items).toHaveProperty('title', 'A');
+    expect(root.diagnostics.status).toBe('stable');
+    expect(() => root.find('/on')!.setValue(1 as never)).not.toThrow();
+  });
+});
+
+describe('a change of what the next row shows', () => {
+  const tuple = [
+    { ...string, allOf: [when('/on === 1', { title: 'on' })] },
+    { $ref: '#/$defs/N' },
+  ];
+  const schema = { ...list({ prefixItems: tuple }), $defs: { N: number } };
+
+  it('sends one event of the list, and none where nothing changed', () => {
+    const root = open(schema, { on: 0 });
+    const told = vi.fn();
+    findList(root).subscribe(({ type }) => {
+      if (type & FieldNodeEventType.UpdateJsonSchema) told();
+    });
+    root.find('/on')!.setValue(2 as never);
+    expect(told).not.toHaveBeenCalled();
+    root.find('/on')!.setValue(1 as never);
+    expect(told).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the object of the list and of every place that did not change', () => {
+    const root = open(schema, { on: 0 });
+    const before = readRows(root);
+    expect(readRows(root)).toBe(before);
+    root.find('/on')!.setValue(2 as never);
+    expect(readRows(root)).toBe(before);
+    root.find('/on')!.setValue(1 as never);
+    const [first, second] = readRows(root).prefixItems as Schema[];
+    expect(first).toHaveProperty('title', 'on');
+    expect(second).toBe((before.prefixItems as Schema[])[1]);
+    root.find('/on')!.setValue(0 as never);
+    expect(readRows(root)).toBe(before);
+  });
+
+  it('is read from both, the rows and the fields, of a row that can be a list or an object', () => {
+    const title = { ...number, title: 'i', allOf: [when('/on === 1', { title: 'one' })] };
+    const rows = { items: { ...number, title: 'r', allOf: [when('/on === 2', { title: 'two' })] } };
+    const schema: Schema = {
+      properties: { on: number, mode: number, p: { type: 'array' } },
+      allOf: [
+        when('./mode === 1', piece({ items: { type: 'object', properties: { a: title } } })),
+        when('./mode === 2', piece({ items: { type: 'array', ...rows } })),
+      ],
+    };
+    for (const [mode, path] of [
+      [1, 'items.properties.a.title'],
+      [2, 'items.items.title'],
+    ] as const) {
+      const root = open(schema, { mode, on: 0 });
+      let events = 0;
+      findList(root).subscribe(({ type }) => {
+        if (type & FieldNodeEventType.UpdateJsonSchema) events++;
+      });
+      for (const on of [mode, 0, mode]) {
+        root.find('/on')!.setValue(on as never);
+        const shown = readRows(root);
+        expect(shown).toEqual(readRows(open(schema, { mode, on })));
+        expect(shown).toHaveProperty(path, on ? ['one', 'two'][mode - 1] : ['i', 'r'][mode - 1]);
+        expect(readRows(root).items).toBe(shown.items);
+      }
+      expect(events).toBe(3);
+    }
+  });
+
+  it('is undone with an input that fails', () => {
+    const endless = {
+      controls: { active: '/on === 1' },
+      type: 'object',
+      properties: { again: { $ref: '#/$defs/Endless' } },
+      default: {},
+    };
+    const root = open(
+      {
+        ...list({ prefixItems: tuple }),
+        properties: {
+          on: number,
+          p: { type: 'array', prefixItems: tuple },
+          endless: { $ref: '#/$defs/Endless' },
+        },
+        $defs: { N: number, Endless: endless },
+      },
+      { on: 0 },
+    );
+    const before = readRows(root);
+    expect(() => root.find('/on')!.setValue(1 as never)).toThrow('budget');
+    expect(root.diagnostics.status).toBe('degraded');
+    expect(readRows(root)).toBe(before);
+  });
+
+  it('reaches a handler of the list in the wave that made it', () => {
+    const seen: unknown[] = [];
+    const inject = (
+      _: unknown,
+      { jsonSchema }: { jsonSchema: { items: Schema } },
+    ) => {
+      seen.push(jsonSchema.items.title);
+    };
+    const items = {
+      ...string,
+      title: 'A',
+      allOf: [when('/on === 1', { title: 'on' })],
+    };
+    const root = open(list({ items, controls: { inject } }), { on: 0, p: [] });
+    seen.length = 0;
+    root.setValue({ on: 1, p: ['a'] } as never);
+    expect(seen).toEqual(['on']);
+  });
+});

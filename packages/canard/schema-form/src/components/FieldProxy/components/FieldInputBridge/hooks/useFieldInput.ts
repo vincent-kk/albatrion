@@ -4,7 +4,7 @@ import { isReactComponent } from '@winglet/react-utils/filter';
 
 import type { Nullable } from '@aileron/declare';
 
-import type { FieldNode } from '@/schema-form/core';
+import { type FieldNode, readFieldNodeOwnSchema } from '@/schema-form/core';
 import {
   type NormalizedFieldInputDefinition,
   withFieldInputErrorBoundary,
@@ -15,7 +15,7 @@ import type { FieldInputHint, JSONSchema } from '@/schema-form/types';
 
 /**
  * Select an input from the effective schema and ordered definition sources.
- * @param node - Field whose effective schema and hint drive the selection
+ * @param node - Field whose own settings and hint drive the selection; a child that changes chooses no other input for it
  * @param disabled - True when a preferred input replaces this selection
  * @returns The resolved component with its definition's `controlled` declaration, or null
  */
@@ -29,7 +29,7 @@ export const useFieldInput = (
     useFieldInputsContext();
   const { fromExternalFieldInputDefinitions, pluginManager } =
     useExternalInputContext();
-  const schema = node.jsonSchema as JSONSchema;
+  const schema = readFieldNodeOwnSchema(node) as JSONSchema;
   const path = node.path;
   const misfit = node.isMisfit;
   const required = node.isRequired;
@@ -51,7 +51,7 @@ export const useFieldInput = (
       path,
       required,
       nullable: node.isNullable,
-      jsonSchema: schema,
+      jsonSchema: node.jsonSchema as JSONSchema,
       format: typeof schema.format === 'string' ? schema.format : undefined,
       inputType: schema.presentation?.inputType,
     };

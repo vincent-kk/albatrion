@@ -30,3 +30,6 @@ export const KEY = 9;
 
 /** An immutable missing value for a relative read above the root. */
 export const ABSENT = 10;
+
+/** What a list shows of the rows that are not there yet: a presentation rule of the list whose result is no yes or no. */
+export const ABSENT_ROWS = 11;

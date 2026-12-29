@@ -58,7 +58,8 @@ interface AuthoredFragment {
  * @param owner - What the owner passes on
  * @param authored - The fragment
  * @returns The contribution. A tag, `then` and `else` choose it, so it takes part in the field whatever stands around it;
- *   its own `active` is the caller's to ask. Any other union branch only declares, and an `allOf` does as its owner.
+ *   its own `active` is the caller's to ask. Any other union branch only declares, and an `allOf` does as its owner. What the
+ *   copy of a tag holds only admits values as well.
  */
 export const createFragmentInput = (
   input: SchemaInput,
@@ -111,6 +112,7 @@ export const createFragmentInput = (
     }),
     fragment,
     isFragment: true,
+    ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
     ...(keyword === SCHEMA_KEYWORD_ALL_OF && (!input.isFragment || input.isShapePart) && { isShapePart: true }),
   };
 };

@@ -1,4 +1,6 @@
+import { ABSENT_ROWS } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { settleAbsentRows } from './settleFlags/settleAbsentRows';
 import { settleFlag } from './settleFlags/settleFlag';
 
 /**
@@ -8,5 +10,10 @@ import { settleFlag } from './settleFlags/settleFlag';
  */
 export function settleFlags(state: State): void {
   const { flagQueue } = state.work;
-  if (flagQueue.size > 0) flagQueue.takeEach(state, settleFlag, undefined);
+  if (flagQueue.size > 0) flagQueue.takeEach(state, settleRule, undefined);
 }
+
+const settleRule = (state: State, id: number): void =>
+  state.kind[id] === ABSENT_ROWS
+    ? settleAbsentRows(state, id)
+    : settleFlag(state, id);

@@ -69,7 +69,7 @@ Migrate schema configuration first, component and type imports next, and node st
 
 A failing `if` guard at Form mount throws an error with code `FormErrorCode.GuardFailed` in both development and production builds. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
 
-When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks. `node.jsonSchema` shows the setting that applies. Its `properties` follow the same rule: with `properties` beside the reference it lists those, not the ones of the target. If `D` declares `x`, a field `{ $ref: '#/$defs/D', properties: { q: { type: 'number' } } }` showed `x` there and shows `q` now. The field has the children of both, so read them from `node.children`.
+When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks. `node.jsonSchema` shows the setting that applies. With `properties` beside the reference it lists the fields of both: if `D` declares `x`, a field `{ $ref: '#/$defs/D', properties: { q: { type: 'number' } } }` shows `x` and `q`, where it showed `x` alone.
 
 Properties beside a `$ref` add fields to its target. The target's fields come first, in the target's own order, and the added fields follow, both on the screen and in the keys of the form value. With `a` and `b` in the target and `c` beside the reference, the form shows `a`, `b`, `c`. A field declared in both places stays where the target has it, and names that look like whole numbers, such as `1`, still come before all others, as in every JavaScript object.
 
@@ -102,6 +102,29 @@ Relative paths that climb past the form root have no value. Formulas, conditions
 Recursive arrays can use the same `$ref` for a tuple position and the remaining items. Loading or writing nested rows respects each array’s own prefix length.
 
 An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
+
+Breaking change: `node.jsonSchema.items` and `prefixItems` of a list hold the merged settings of a new row, where they held the last declaration as it was written. `items: { $ref: '#/$defs/Color' }` shows the `type` and `enum` of `Color`, so inputs that choose from `items.enum` take such a list, and two `allOf` pieces that each describe the rows both count. A piece under a condition outside the row, such as `active: '/mode === 1'`, appears and disappears with it, and the list receives `FieldNodeEventType.UpdateJsonSchema`. A piece that depends on the row's own value is left out until the row exists. Read it from the row, and a schema as you wrote it from the schema you passed to the form:
+
+```typescript
+// before: the reference as it is written
+const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color' }
+// after: what every new row shows
+const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color', type: 'string', enum: [...] }
+const first = listNode.find('./0')?.jsonSchema; // what this row shows
+```
+
+Breaking change: `node.jsonSchema.properties` of an object holds what each child shows, where it held the fields of one declaration as they were written. Each entry is the `jsonSchema` of the child itself, so a field that a `$ref`, another `allOf` piece or an open condition brings is there with its title and limits, and a field that a condition closed has no entry. A tuple shows its rows in `prefixItems` in the same way. `FieldNodeEventType.UpdateJsonSchema` tells that the settings of the node itself changed: a change of a child sends it at the child and not at the parents, and the payload of an object has no `properties`. The three schemas in the context of a `controls.inject` handler hold the children in the same way, as they are when the handler runs; read `properties` before the handler returns. Subscribe to the child where you draw its settings from the parent, and read the schema you passed to the form where you need every declared field:
+
+```typescript
+// before: every declared field as it is written, and an event of the parent
+Object.keys(objectNode.jsonSchema.properties);
+// after: the fields that are there
+Object.keys(objectNode.jsonSchema.properties);
+Object.keys(formSchema.properties); // every declared field, from your own schema
+const unsubscribe = objectNode.find('./price')?.subscribe(({ type }) => {
+  if (type & FieldNodeEventType.UpdateJsonSchema) redrawPrice();
+});
+```
 
 When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
 

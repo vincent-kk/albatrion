@@ -4,9 +4,11 @@ import {
   OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
+import type { FormReading } from '../../../../../../structures/state/types/formReading';
 import type { State } from '../../../../../../structures/state/types/state';
 import { excludesContainer } from '../../../../../../structures/state/utils/readings/excludesContainer';
 import { readOutput } from '../../../../../../structures/state/utils/readings/readOutput';
+import { readUndivided } from '../../../../../../structures/state/utils/readings/readUndivided';
 import { readUnownedValue } from '../../../../../../structures/state/utils/readings/readUnownedValue';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
 import { enqueue } from '../../../../utils/queue/enqueue';
@@ -83,10 +85,19 @@ function staysUnowned(state: State, slot: number): boolean {
     )
   );
 }
-/** Tell whether the same field shows as in the snapshot and can still read a value of its own kind, or still cannot. */
+/**
+ * Tell whether the same field shows as in the snapshot and can still read a value of its own kind, or still cannot. One that
+ * shows an object or a list whole, before or now, does not stay: what is read below it is a part of that value.
+ */
 function staysField(state: State, slot: number, live: number): boolean {
   const { snapshot } = state;
   if (live < 0 || live !== findLiveTwin(snapshot, slot)) return false;
+  if (holdsParts(state, live) || holdsParts(snapshot, live)) return false;
   if (state.kind[live] === LEAF) return true;
   return excludesContainer(state, live) === excludesContainer(snapshot, live);
+}
+/** Tell whether a field shows a value whole that a path can lead into. */
+function holdsParts(form: FormReading, live: number): boolean {
+  const value = readUndivided(form, live);
+  return typeof value === 'object' && value !== null;
 }

@@ -60,6 +60,12 @@ export interface NodeSurface<
   readonly type: Kind;
   readonly strategy: Strategy;
   readonly schemaType: SchemaType;
+  /**
+   * What the field shows: its settings merged from the declarations that apply, with the `jsonSchema` of each child that is
+   * there under `properties` and at the places of a tuple. A child that a condition closed has no entry. `items` holds what every
+   * new row will show; read a row that exists from the row. It is another object after a change of a child, of which this node
+   * sends no event: subscribe to the child to follow its settings.
+   */
   readonly jsonSchema: BlueprintSchema;
   /** Whether the effective declaration requires this occurrence. */
   readonly isRequired: boolean;
