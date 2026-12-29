@@ -39,7 +39,9 @@ export function collectSelectionRows(
     for (const contribution of edge.contributions) {
       const refusal = readContributionFeature(contribution);
       if (refusal) return refusal;
-      if (!fixed && contribution.kinds) kinds.push(contribution.kinds.names);
+      if (fixed) continue;
+      if (contribution.kinds) kinds.push(contribution.kinds.names);
+      if (contribution.alternatives) kinds.push(contribution.alternatives);
     }
     if (fixed) {
       const facets = selectFacets(edge.contributions);

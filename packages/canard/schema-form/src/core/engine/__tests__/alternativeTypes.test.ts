@@ -208,3 +208,19 @@ it('leaves a branch that refers back to its field out of the types it offers', (
   }) as FieldNode;
   expect(root.find('/p')!.value).toBeUndefined();
 });
+
+it.each([
+  ['by two pieces in turn', { allOf: [chosen({ oneOf: [text] }), { controls: { active: './a === 2' }, properties: { p: number } }] }, 't', 5],
+  ['by a list and a piece in turn', { allOf: [chosen({ anyOf: [text, none] }), { controls: { active: './a === 2' }, properties: { p: nullable } }] }, null, 5],
+])('shows a field without a type of its own that is given one %s', (_, fragments, given, other) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties: { a: number, p: { title: 'P' } }, ...fragments } as AuthoredSchema,
+    defaultValue: { a: 1, p: given } as never,
+  }) as FieldNode;
+  expect(root.find('/p')).toMatchObject({ value: given, type: 'string' });
+  root.find('/a')!.setValue(2 as never);
+  root.find('/p')!.setValue(other as never);
+  expect(root.find('/p')).toMatchObject({ value: other, type: 'number' });
+  root.find('/a')!.setValue(1 as never);
+  expect(root.find('/p')).toMatchObject({ value: String(other), type: 'string' });
+});
