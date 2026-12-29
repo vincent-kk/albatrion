@@ -9,7 +9,7 @@ const piece = { ...number, default: 6, controls: { default: 8 } };
 it.each([
   { allOf: [piece] },
   { if: {}, then: piece },
-  { oneOf: [{ ...piece, controls: { active: true, default: 8 } }] },
+  { oneOf: [{ ...piece, controls: { active: '../off === undefined', default: 8 } }] },
 ])('applies the control before the same fragment’s default in %j', (part) => {
   const readings = playForm({
     name: 'piece default',
@@ -31,6 +31,7 @@ it('uses only applied settings and skips an undefined control', () => {
       properties: {
         off: { ...field, allOf: [{ ...number, controls: { active: false, default: 8 } }] },
         optional: { ...field, oneOf: [piece] },
+        open: { ...field, oneOf: [{ ...piece, controls: { active: true, default: 8 } }] },
         fallback: { ...field, allOf: [{ ...piece, controls: { default: undefined } }] },
       },
     },
@@ -38,7 +39,7 @@ it('uses only applied settings and skips an undefined control', () => {
     steps: [],
   });
   if (typeof readings === 'string') throw new Error(readings);
-  expect(readings[0].output).toEqual({ off: 5, optional: 5, fallback: 6 });
+  expect(readings[0].output).toEqual({ off: 5, optional: 5, open: 5, fallback: 6 });
 });
 
 it('uses the place’s piece before the target’s piece in both array positions', () => {
