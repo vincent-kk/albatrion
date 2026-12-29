@@ -336,6 +336,23 @@ it('reports at the load a field whose type suits none of its branches, and opens
   expect(root.value).toEqual({ a: 2 });
 });
 
+it.each<[string, Json]>([
+  ['a piece', { allOf: [number, { title: 'on', controls: { active: '../a === 1' } }] }],
+  ['a piece beside a reference', { $ref: '#/$defs/D', allOf: [{ title: 'on', controls: { active: '../a === 1' } }] }],
+  ['the field', { allOf: [number], controls: { active: '../a !== 2' } }],
+])('gives a field the node of the type that always applies, whatever its structure implies, with a condition on %s', (_, own) => {
+  for (const implied of [{ items: number }, { properties: { x: number } }, { enum: ['x', 'y'] }]) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { a: number, p: { ...implied, ...own } }, $defs: { D: number } } as AuthoredSchema,
+      defaultValue: { a: 0, p: 1 } as never,
+    }) as FieldNode;
+    const read = () => [root.find('/p')!.type, root.find('/p')!.value];
+    expect(read()).toEqual(['number', 1]);
+    root.find('/a')!.setValue(1 as never);
+    expect(read()).toEqual(['number', 1]);
+  }
+});
+
 it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
   const merged = (patch: Json, path: string) => {
     const root = nodeFromJSONSchema({
