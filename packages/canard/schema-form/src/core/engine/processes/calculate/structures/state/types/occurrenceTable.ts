@@ -115,7 +115,8 @@ export interface OccurrenceTable {
   readonly cellReaders: (Set<number> | undefined)[];
   /**
    * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
-   * there; undefined when none. Journaled. Kind: instance structure.
+   * there, and -1 ↦ those that pass an address of several types (`SHOWN_TYPE`); undefined when none. Journaled. Kind:
+   * instance structure.
    */
   readonly watch: (Map<number, number[]> | undefined)[];
   /** Per position cell, the places its address passed when it was last bound, from the list to the last one that existed. Journaled. Kind: instance structure. */

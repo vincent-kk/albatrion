@@ -1,13 +1,16 @@
 import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
+import { SHOWN_TYPE } from '../../constants/shownType';
 import { STRUCTURE_LIMIT } from '../../constants/structureLimit';
 import { failSettlement } from '../errors/failSettlement';
 import { journalWrite } from '../journal/journalWrite';
 
 /**
  * Set the liveness of a field and list its first change of the operation, from which its lifetime is settled
- * (`settleLifetimes`). The only place that changes liveness, so no field appears or ends unnoticed.
- * @param state - The mounted state. Journals `live`, counts live fields and appends to `flipped`.
+ * (`settleLifetimes`). The only place that changes liveness, so no field appears or ends unnoticed, nor does an address of
+ * several types show another one without the position cells that pass it.
+ * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped` and marks those cells for a
+ *   rebind.
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.
  * @throws BudgetError when the form shows more fields, or a recursion reaches deeper, than it may.
@@ -15,6 +18,8 @@ import { journalWrite } from '../journal/journalWrite';
 export function recordFlip(state: State, id: number, on: boolean): void {
   journalWrite(state, 'live', id);
   state.live[id] = on;
+  for (const cell of state.watch[state.slot[id]]?.get(SHOWN_TYPE) ?? [])
+    state.rebinds.add(cell);
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
   if (
     state.liveCount > STRUCTURE_LIMIT ||

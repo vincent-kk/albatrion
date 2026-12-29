@@ -2,7 +2,7 @@ import type { ContributionInput } from '../../../../../structures/contract/types
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { REFUSAL_DERIVED_CONTAINER } from '../../../constants/compileRefusal';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { canWriteFormula } from './canWriteFormula';
+import { mayWriteFormula } from './mayWriteFormula';
 import { readLastFormula } from './readLastFormula';
 
 /**
@@ -27,8 +27,7 @@ export function bindValueRules(
   const formula = hasFormula ? readLastFormula(facets) : undefined;
   const defaultValue = fallback?.default?.value;
   if (defaultValue !== undefined) graph.defaults[id] = defaultValue;
-  if (formula && graph.kind[id] !== LEAF) {
-    return canWriteFormula(formula) ? REFUSAL_DERIVED_CONTAINER : undefined;
-  }
+  if (formula && graph.kind[id] !== LEAF)
+    return mayWriteFormula(facets, true) ? REFUSAL_DERIVED_CONTAINER : undefined;
   return formula;
 }

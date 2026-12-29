@@ -1,23 +1,24 @@
 import type { RecursiveRead } from '../../../../../../../structures/graph/types/recursiveRead';
 import type { CompileUnit } from '../../../../../types/compileUnit';
-import { resolveRelativeCells } from './resolveRelativeCells';
+import { resolveRelativeTargets } from './resolveRelativeTargets';
 
 /**
  * Reserve a runtime binding for a read through a recursive region.
  * @param unit - The reader's template and its enclosing units.
- * @param binding - The authored argument and its local host.
+ * @param argument - The authored argument and its local host.
+ * @param contextSlot - The occurrence of the whole form context in the graph of the form.
  * @returns The placeholder rewritten once the template count is final.
  */
 export function bindRecursiveRead(
   unit: CompileUnit,
-  binding: RecursiveRead,
+  argument: Omit<RecursiveRead, 'targetsByOrigin'>,
+  contextSlot: number,
 ): number {
   const { graph } = unit;
   const index = graph.externals.push(-1) - 1;
-  const cellsByOrigin = resolveRelativeCells(unit, binding);
-  (graph.recursiveReads ??= new Map()).set(
-    index,
-    cellsByOrigin ? { ...binding, cellsByOrigin } : binding,
-  );
+  (graph.recursiveReads ??= new Map()).set(index, {
+    ...argument,
+    targetsByOrigin: resolveRelativeTargets(unit, argument, contextSlot),
+  });
   return -index - 2;
 }

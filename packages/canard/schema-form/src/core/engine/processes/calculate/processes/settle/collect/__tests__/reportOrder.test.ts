@@ -77,6 +77,31 @@ function listFailures(schema: Json, value: Json, name?: string): string[] {
   return outcome.reports.flatMap((report) => ('host' in report ? [report.host.path] : []));
 }
 
+/** A level of a recursion: `s` before what opens the next one, `f` behind it. */
+const level = (s: Json, next: Json): Json => object({ more: { type: 'boolean' }, s, ...next, f: s });
+/** What opens a level: a list, or a property that shows while the level around it says so. */
+const below = (schema: Json, name: string): Json =>
+  name === 'rows' ? list(schema) : { ...schema, controls: { active: '../more === true' } };
+
+/**
+ * Open a recursion as deep as asked.
+ * @param path - The address of the outermost level.
+ * @param names - The name each level opens the next one by, in turn; `rows` is a list, of one row.
+ * @returns The levels written out, their value, and the addresses of their fields as they are written: down with `s`, back
+ *   up with `f`.
+ */
+function openLevels(s: Json, path: string, names: string[], levels: number): { schema: Json; value: Json; order: string[] } {
+  if (levels === 1) return { schema: level(s, {}), value: { s: 1, f: 1 }, order: [path + '/s', path + '/f'] };
+  const [name, ...others] = names;
+  const isList = name === 'rows';
+  const inner = openLevels(s, path + '/' + name + (isList ? '/0' : ''), [...others, name], levels - 1);
+  return {
+    schema: level(s, { [name]: below(inner.schema, name) }),
+    value: { more: !isList, s: 1, [name]: isList ? [inner.value] : inner.value, f: 1 },
+    order: [path + '/s', ...inner.order, path + '/f'],
+  };
+}
+
 describe.each(Object.entries(THROWING))('%s that throws', (_, controls) => {
   const s = { ...NUMBER, controls };
   const forms: Record<string, [properties: Json, definitions: Json, value: object, order: string[]]> = {
@@ -118,5 +143,36 @@ describe.each(Object.entries(THROWING))('%s that throws', (_, controls) => {
     const name = 'inject' in controls ? undefined : 'go';
     expect(listFailures(writeOut(schema, definitions) as Json, given, name)).toEqual(order);
     expect(listFailures({ ...schema, $defs: definitions }, given, name)).toEqual(order);
+  });
+
+  const both = { N: level(s, { next: below(use('N'), 'next'), rows: list(use('N')) }) };
+  /** Definitions that come back to themselves, with the names that open the next level, in turn. */
+  const recursions: Record<string, [definitions: Json, names: string[]]> = {
+    'a property': [{ N: level(s, { next: below(use('N'), 'next') }) }, ['next']],
+    'a list': [{ N: level(s, { rows: list(use('N')) }) }, ['rows']],
+    'a property and a list in turn': [both, ['next', 'rows']],
+    'a list and a property in turn': [both, ['rows', 'next']],
+    'two definitions in a ring': [
+      { N: level(s, { b: below(use('B'), 'b') }), B: level(s, { n: below(use('N'), 'n') }) },
+      ['b', 'n'],
+    ],
+  };
+  const name = 'inject' in controls ? undefined : 'go';
+  it.each(Object.entries(recursions))('is reported in the written order one to six levels deep: %s', (__, [definitions, names]) => {
+    for (const levels of [1, 2, 3, 4, 5, 6]) {
+      const { schema, value, order } = openLevels(s, '/z', names, levels);
+      const given = { go: 1, z: value, m: 1 };
+      const written = [...order, '/m'];
+      const failures = (z: Json) => listFailures(object({ go: NUMBER, z, m: s }, { $defs: definitions }), given, name);
+      expect(failures(schema), levels + ' levels written out').toEqual(written);
+      expect(failures(use('N')), levels + ' levels').toEqual(written);
+    }
+  });
+  it('is reported in the written order one to six levels deep: the form itself', () => {
+    const schema = level(s, { go: NUMBER, next: below({ $ref: '#' }, 'next') });
+    for (const levels of [1, 2, 3, 4, 5, 6]) {
+      const { value, order } = openLevels(s, '', ['next'], levels);
+      expect(listFailures(schema, { go: 1, ...value }, name), levels + ' levels').toEqual(order);
+    }
   });
 });
