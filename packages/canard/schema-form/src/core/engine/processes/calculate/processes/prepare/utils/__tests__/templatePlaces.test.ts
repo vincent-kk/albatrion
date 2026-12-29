@@ -156,6 +156,43 @@ it.each([
   },
 );
 
+it.each([
+  { name: 'alone after it', pieces: ['E', 'F'] },
+  { name: 'alone before it', pieces: ['F', 'E'] },
+])(
+  'opens a piece that comes below a closed one and $name on every level of a recursion',
+  ({ pieces }) => {
+    // The model gives x = 3 on both levels: F applies, and only E waits for c.
+    const uses = {
+      E: { ...link('E'), allOf: [link('F')] },
+      F: link('F'),
+    };
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { b: number, c: number, top: link('P') },
+        $defs: {
+          P: { allOf: pieces.map((name) => uses[name as keyof typeof uses]) },
+          E: when('../c === 1', nullable({ y: number })),
+          F: when(
+            '../b === 2',
+            nullable({
+              b: number,
+              c: number,
+              x: { ...number, default: 3 },
+              next: link('P'),
+            }),
+          ),
+        },
+      } as AuthoredSchema,
+      defaultValue: { b: 2, c: 0, top: { b: 2, next: { b: 0 } } } as never,
+    });
+    expect(root.find('/top/x')?.value).toBe(3);
+    expect(root.find('/top/next/x')?.value).toBe(3);
+    expect(root.find('/top/next')?.value).toEqual({ b: 0, x: 3 });
+  },
+);
+
 it('lets no field of a row be chosen by a condition its list needs itself to show', () => {
   const rows = list(link('Row'));
   const Row = {
