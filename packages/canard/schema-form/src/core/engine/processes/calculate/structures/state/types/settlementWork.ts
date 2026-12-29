@@ -71,8 +71,8 @@ export interface SettlementWork {
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
   readonly entering: WorkList;
   /**
-   * The fields of a row that moved into another template and have not shown there yet, by their occurrence in the new row, a
-   * field after its parent. Each continues with what its rules observed when it shows.
+   * The fields of a row that moved into another template, by their occurrence in the new row, with what their rules observed.
+   * Those that the first layout step shows continue there; the others leave the list with that step.
    */
   readonly carried: Map<number, RuleMemory>;
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */

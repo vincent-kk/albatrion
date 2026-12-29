@@ -17,5 +17,7 @@ export function followInput(state: State): void {
   showFirstLayout(state, layout);
   evaluateStructure(state);
   followLayout(state, true);
+  // A field of a moved row that this step does not show appears anew later, also to its rules.
+  state.work.carried.clear();
   completeWave(state, true);
 }
