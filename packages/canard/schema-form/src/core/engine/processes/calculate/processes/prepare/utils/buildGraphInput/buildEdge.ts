@@ -10,6 +10,7 @@ import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { buildContribution } from './buildContribution';
 import { buildGates } from './buildGates';
 import { buildShape } from './buildShape';
+import { indexLayoutPlaces } from './indexLayoutPlaces';
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
@@ -40,6 +41,7 @@ export function buildEdge(
   const holder = readHolder(scope.blueprint.schema, own, node.schemaPath, child.entry !== undefined);
   const isConstant = contributions.every(({ gates }) => gates.length === 0);
   let layout: LayoutInput | undefined;
+  let layoutPlaces: ReadonlyMap<PropertyDeclaration, number> | undefined;
   const edge: EdgeInput = Object.freeze({
     authored: Object.freeze({
       node,
@@ -57,10 +59,12 @@ export function buildEdge(
     ...(holder !== undefined && { holder }),
     layout: () => (layout ??= readLayout(child)),
     readLayoutPlace: (contribution: ContributionInput) => {
-      const index = own.indexOf(contribution.authored.declaration);
+      layoutPlaces ??= indexLayoutPlaces(child);
       // What the parent addresses to the child names no field.
-      if (index < 0) return contributions.indexOf(contribution);
-      return node.readLayoutPlaces?.()?.get(node.declarations[index].id) ?? index;
+      return (
+        layoutPlaces.get(contribution.authored.declaration) ??
+        contributions.indexOf(contribution)
+      );
     },
     rebind: (kept: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
       const byDeclaration = new Map(

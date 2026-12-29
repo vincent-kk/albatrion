@@ -60,6 +60,14 @@ export interface WayStep extends Pick<DecidedGate, 'way'> {
   readonly needed: GateCoordinate;
 }
 
+/** What several ranks of root declarations begin with. */
+export interface RankPrefix {
+  /** The root declaration whose rank ends here. */
+  root?: number;
+  /** The longer ones, by their next step. */
+  readonly next: Map<number, RankPrefix>;
+}
+
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
 export interface ReadCompilation {
   /** The facts of the whole form. */
@@ -100,6 +108,8 @@ export interface CompileUnit {
   readonly owners?: readonly EdgeInput[];
   /** The ranks of the declarations at the root of the template, by their index in what it asks its place. */
   readonly rootRanks?: readonly (readonly number[])[];
+  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findRootSite`). */
+  rootPrefixes?: RankPrefix;
   /** The pairs of those declarations whose order the place decides. */
   readonly orderQuestions?: readonly OrderQuestion[];
   /** Local occurrences that hold the answers of the place, by question. */
