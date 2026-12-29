@@ -196,3 +196,15 @@ it.each([
   root.find('/a')!.setValue(2 as never);
   expect(root.find('/p')!.value).toBe(given);
 });
+
+it('leaves a branch that refers back to its field out of the types it offers', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, p: { anyOf: [text, { $ref: '#/properties/p' }] } },
+      allOf: [chosen({ type: ['string', 'null'] })],
+    } as AuthoredSchema,
+    defaultValue: { a: 1, p: null } as never,
+  }) as FieldNode;
+  expect(root.find('/p')!.value).toBeUndefined();
+});

@@ -37,8 +37,8 @@ export function offerTypes(
     for (const piece of pieces.get(part.fragmentId) ?? []) {
       // The target of a reference has the rank of its place.
       const rank = piece.order[part.order.length];
-      if (ALTERNATIVE_RANKS.includes(rank)) (alternatives[rank] ??= []).push(piece);
-      else parts.push(piece);
+      if (!ALTERNATIVE_RANKS.includes(rank)) parts.push(piece);
+      else if (!refersBack(piece, pieces)) (alternatives[rank] ??= []).push(piece);
     }
   }
   if (stated) return { names: stated, isOffered: false };
@@ -53,3 +53,12 @@ export function offerTypes(
   }
   return offered && { names: offered, isOffered: true };
 }
+
+/** Tell whether the reference of an alternative leads to what holds it, so that it adds nothing: its target is not collected. */
+const refersBack = (
+  { schema, fragmentId, order }: PropertyDeclaration,
+  pieces: ReadonlyMap<number, readonly PropertyDeclaration[]>,
+): boolean =>
+  typeof schema === 'object' &&
+  schema.$ref !== undefined &&
+  !pieces.get(fragmentId)?.some((piece) => piece.order.length === order.length);
