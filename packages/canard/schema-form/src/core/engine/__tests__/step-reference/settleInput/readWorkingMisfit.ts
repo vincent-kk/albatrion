@@ -19,12 +19,12 @@ export function readWorkingMisfit(
   if (!reading?.isLive || reading.nodeType === 'virtual') return false;
   const field = fieldAtPath(fields, path, reading);
   if (!field) return false;
-  const { types } = reading;
+  const { accepts } = reading;
   const raw = keptSource(field.slot);
   return isMisfitSource(
     raw,
-    readInput(raw, types),
-    types,
+    readInput(raw, accepts),
+    accepts,
     field.itemIndex !== undefined,
   );
 }

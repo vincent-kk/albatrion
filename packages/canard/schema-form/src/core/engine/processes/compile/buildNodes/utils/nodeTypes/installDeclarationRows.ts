@@ -6,6 +6,7 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
+import { foldAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { readNodeType } from '../../../../../foundations/utils/nodeIdentity/readNodeType';
 import type {
   BlueprintNode,
@@ -13,6 +14,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
+import { statesType } from '../declarations/recordAlternatives/statesType';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readStrategyCapability } from './readStrategyCapability';
 import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';
@@ -36,6 +38,9 @@ export function installDeclarationRows(
     const { id, ownTypes, isValidationOnly } = declaration;
     // Null alone has no input. Where another declaration gives the slot a kind, the node keeps that one.
     if (isValidationOnly || ownTypes === undefined || isNullOnlyType(ownTypes))
+      continue;
+    // Implied kinds that a type which always applies has none of give no input for any value.
+    if (!statesType(declaration) && !sharesKind(ownTypes, node.schemaType))
       continue;
     const row = readNodeType(ownTypes);
     const hasUnionLayoutChildren =
@@ -84,3 +89,9 @@ export function installDeclarationRows(
     node.strategyCapability = readTemplateStrategyCapability(node, rows);
   }
 }
+
+/** Tell whether two lists of types have a kind other than null in common, or hold null alone both. */
+const sharesKind = (
+  left: BlueprintNode['schemaType'],
+  right: BlueprintNode['schemaType'],
+): boolean => (foldAllowedTypes(left) & foldAllowedTypes(right)) !== 0;

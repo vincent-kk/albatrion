@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { type FieldNode, buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
+import { type FieldNode, SetValueOption, buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
 import { FormErrorCode } from '@/schema-form/errors';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
@@ -252,15 +252,31 @@ describe('a field to which no declaration with a type applies', () => {
     }
   });
 
-  it('keeps a literal, an own alternative and a type that applies as restrictions', () => {
-    for (const p of [{ enum: ['x', 'y'] }, { anyOf: [text] }, { allOf: [text] }]) {
+  it('keeps an own alternative and a type that applies as restrictions, and a literal as none', () => {
+    for (const [p, shown] of [[{ enum: ['x', 'y'] }, { x: 1 }], [{ anyOf: [text] }], [{ allOf: [text] }]] as const) {
       const root = nodeFromJSONSchema({
         jsonSchema: { type: 'object', properties: { a: number, p }, allOf: [chosen({ title: 'more' })] } as AuthoredSchema,
         defaultValue: { a: 2, p: { x: 1 } } as never,
       }) as FieldNode;
-      expect(root.find('/p')!.value).toBeUndefined();
+      expect(root.find('/p')!.value).toEqual(shown);
     }
   });
+});
+
+it('keeps the node that literals imply while a stated type of another kind reads the value', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, p: { enum: [3, 5], allOf: [{ ...text, controls: { active: '../a === 1' } }] } },
+    } as AuthoredSchema,
+    defaultValue: { a: 0, p: 5 } as never,
+  }) as FieldNode;
+  const read = () => [root.find('/p')!.type, root.find('/p')!.value];
+  expect(read()).toEqual(['number', 5]);
+  root.find('/a')!.setValue(1 as never);
+  expect(read()).toEqual(['number', '5']);
+  root.find('/a')!.setValue(0 as never);
+  expect(read()).toEqual(['number', 5]);
 });
 
 it('restricts nothing with the open branches of a keyword in which a condition or a tag chooses', () => {
@@ -319,6 +335,20 @@ it('reports at the load a field whose type suits none of its branches, and opens
   expect(root.find('/p')).toMatchObject({ value: undefined, isMisfit: true, type: 'number' });
   root.find('/a')!.setValue(2 as never);
   expect(root.value).toEqual({ a: 2 });
+});
+
+it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
+  const merged = (patch: Json, path: string) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { p: { enum: [1, 2] } } } as AuthoredSchema,
+      defaultValue: { p: { x: 3 } } as never,
+    }) as FieldNode;
+    root.find(path)!.setValue(patch as never, SetValueOption.Merge);
+    return root.value;
+  };
+  expect(merged({ p: { y: 1 } }, '')).toEqual({ p: { x: 3, y: 1 } });
+  expect(merged({ y: 1 }, '/p')).toEqual({ p: { x: 3, y: 1 } });
+  expect(merged({}, '/p')).toEqual({ p: { x: 3 } });
 });
 
 it('starts an empty row as the container that its alternatives leave', () => {

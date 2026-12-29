@@ -22,6 +22,7 @@ import { compileVirtualField } from './compileVirtualField';
 import { needsSelection } from './needsSelection';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { readBindingDeclaration } from './readBindingDeclaration';
+import { readAcceptedKinds } from './readAcceptedKinds';
 import { readBindingFeature } from './readBindingFeature';
 import { readKindBits } from './readKindBits';
 import { readStaticFlags } from './readStaticFlags';
@@ -109,7 +110,7 @@ export function compileField(
     );
   const bits = readKindBits(solved.kinds, opensSourceRoutes);
   if (typeof bits === 'string') return bits;
-  const { mask, rest } = bits;
+  const { rest } = bits;
   const kind =
     FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);
   const parentDraft = drafts[parent];
@@ -126,7 +127,7 @@ export function compileField(
     segments.length,
   );
   graph.ntype[id] = readSelectedType(solved.kinds);
-  graph.accept[id] = mask;
+  graph.accept[id] = readAcceptedKinds(kind, solved.kinds, solved.isStated);
   if (parent >= 0) {
     graph.children[parent].push(id);
     graph.childByKey[parent]!.set(String(edge.name), [id]);

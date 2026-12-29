@@ -98,21 +98,19 @@ export const staticAddressKindWitnesses: Witness[] = [
     name: 'T5: a conditional in-field alternative gives the address its kind where the declaration has none',
     schema: {
       type: 'object',
-      properties: { mode: string },
-      allOf: [
-        gated('./mode === "text"', { f: string }),
-        gated('./mode === "count"', {
-          f: {
-            oneOf: [
-              { type: 'number', controls: { active: '../mode === "both"' } },
-            ],
-          },
-        }),
-      ],
+      properties: {
+        mode: string,
+        f: {
+          oneOf: [
+            { type: 'number', controls: { active: '../mode === "both"' } },
+          ],
+        },
+      },
+      allOf: [gated('./mode === "text"', { f: string })],
     },
     path: '/f',
     load: { mode: 'count', f: 'hello' },
-    readings: [[['string', 'number'], 'union', 'hello']],
+    readings: [[['number', 'string'], 'union', 'hello']],
   },
   {
     name: 'a fixed string row keeps its value throughout a kind conflict',

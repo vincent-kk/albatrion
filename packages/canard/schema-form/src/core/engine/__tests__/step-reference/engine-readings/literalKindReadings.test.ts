@@ -64,11 +64,10 @@ const cases: readonly LiteralKindWitness[] = [
       { path: '/mode', value: 'off' },
     ],
     expected: [
+      [['string'], 'string', 1],
       [['string'], 'string', '1'],
-      [['string'], 'string', '1'],
-      [['string'], 'string', '1'],
+      [['string'], 'string', 1],
     ],
-    engineValues: [1, '1', 1],
   },
   {
     name: 'H2: conflicting gated kinds retain the first selected row without a value',
@@ -104,11 +103,10 @@ const cases: readonly LiteralKindWitness[] = [
       { path: '/mode', value: 'on' },
     ],
     expected: [
-      [['string'], 'string', undefined, true],
+      [['string'], 'string', { a: 2 }],
       [['string'], 'string', 'b'],
       [['string'], 'string', 'b'],
     ],
-    engineValues: [{ a: 2 }, 'b', 'b'],
   },
   {
     name: 'H3: a parent alternative keeps the fixed kind and accepts a scalar conversion',
@@ -124,8 +122,7 @@ const cases: readonly LiteralKindWitness[] = [
     name: 'H4: unusable literals never add a kind to the authored union',
     schema: field(mixed, when('on', string), when('if', boolean)),
     source: value(1),
-    expected: [[['string', 'boolean'], 'union', '1']],
-    engineValues: [1],
+    expected: [[['string', 'boolean'], 'union', 1]],
   },
   {
     name: 'H5: separate declarations preserve the valid const evidence',
@@ -148,25 +145,23 @@ const cases: readonly LiteralKindWitness[] = [
     ],
   },
   {
-    name: 'an empty enum leaves the const as the first kind in a fixed conflict',
+    name: 'a stated type gives the kind beside a literal of another kind',
     schema: field({ const: 'a', enum: [] }, { properties: { x: number } }),
     source: value(1),
-    keepsSource: true,
-    expected: [[['string'], 'string', undefined, true]],
+    expected: [[['number'], 'number', 1]],
   },
   {
-    name: 'retains the first literal row when an empty enum leaves a usable const',
+    name: 'a stated type keeps giving the kind when a piece without a type applies',
     schema: field(
       { const: 'a', enum: [] },
       { properties: { x: number } },
       when('on', { title: 'Overlay' }),
     ),
     source: value(1),
-    keepsSource: true,
     writes: [{ path: '/mode', value: 'on' }],
     expected: [
-      [['string'], 'string', undefined, true],
-      [['string'], 'string', undefined, true],
+      [['number'], 'number', 1],
+      [['number'], 'number', 1],
     ],
   },
   {
