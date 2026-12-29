@@ -83,6 +83,10 @@ Recursive arrays can use the same `$ref` for a tuple position and the remaining 
 
 An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
 
+When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
+
+Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
+
 Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
 
 ```ts
@@ -132,6 +136,6 @@ controls: {
 
 A handler that writes to a name the schema does not declare now keeps the value as an extra key of the parent object, as the initial data does, where 0.x ignored it. Return only names you want in the submitted value.
 
-A `controls.inject` handler that opens a nullable object which refers to itself fails with `FormErrorCode.BudgetExceeded`, also when the value ends in `null`: `{ '/x': { v: 1, next: null } }`, where `next` is declared like `x`. The input is discarded. Refer to the object through a list, or write the value with `setValue`; both settle.
+A `controls.inject` handler that opens a nullable object which refers to itself fails with `FormErrorCode.BudgetExceeded`, also when the value ends in `null`: `{ '/x': { v: 1, next: null } }`, where `next` is declared like `x`. The input is discarded. Refer to the object through a list, write the value with `setValue`, or give the reference a condition on a field beside it, such as `active: '../v === 1'`; all three settle.
 
 `node.inactiveValues` lists what hidden fields keep in the order of the schema layout. Where conditions give one field an object type and an array type, it can keep the fields of the one and the rows of the other. The type that is declared first then comes first, so an object declared before an array lists `/shape/width` before `/shape/0`.

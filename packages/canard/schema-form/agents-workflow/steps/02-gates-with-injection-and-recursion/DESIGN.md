@@ -33,7 +33,7 @@
 
 - 6번과 7번이 더하는 칸은 `InputRecord`나 `SettlementWork`에 둡니다. 비우는 줄은 따로 더하지 않습니다. 다음 입력이 읽을 것이면 기록에 두지 않고, 실패했을 때 되돌리는 방법을 함께 정합니다.
 - 더하는 목록은 `WorkList`로 둡니다. 이미 관측한 주입의 요청에는 끝난 행인지 묻지 않습니다. 끝난 행에서 새로 실행할 작업과 다릅니다.
-- 재귀를 지나는 읽기는 스냅숏으로 읽다가도 독자 등록을 옮기고 저널에 적습니다(`readRecursiveConsumed`). 지금은 조건과 재귀를 함께 쓰는 폼을 거부하여 그런 읽기가 실행되지 않습니다. 7번에서 열 때, 버린 입력의 등록이 되돌아오는지 확인합니다.
+- 재귀를 지나는 읽기는 스냅숏으로 읽다가도 독자 등록을 옮기고 저널에 적습니다(`readRecursiveConsumed`). 버린 입력의 등록은 저널이 되돌립니다. `stoppedInputs`가 조건이 있는 재귀(`gatedRecursions`)도 멈추어 확인합니다.
 
 확인은 `stoppedInputs`, `stoppedCalls`, `captureForm.ts`와 `rebuiltForms`로 합니다. 최초 입력, 실패 전후의 성공과 행 재사용을 봅니다.
 
@@ -86,29 +86,31 @@
 
 `followInjectionPath`와 `readInjectionStep`은 첫 후보를, `stepInto`는 살아 있는 속성을 우선합니다. 요청과 적용 모두 보이는 종류를 따르고 숨었으면 선언 경로인지 확인해 보관합니다. ‘쓰기 순서’대로 계산식 뒤에 주입을 `orderFirings`의 선언 순위·행 위치·방문 순서와 반환 순서로 적용합니다. 마지막 쓰기만 남기면 먼저 지운 객체의 보관값이 되살아납니다. `isAdmitted`, `readTypedPath`, `readRecursiveLayoutKey` 안의 `readChildPosition`은 자기 좌표의 위치를 봅니다. 위치는 대표 좌표에만 있으므로 종류별 행을 두 순서로 검사합니다.
 
-`compileGraph`의 동시 거부와 `readContributionFeature`·`collectSelectionRows`의 처리기 차단을 없앱니다. `fixedInjections`와 무관하게 처리기를 연결하되 재귀와 조건의 조합은 7까지 `ref`로 막습니다. `injects`, `rowTypes`, `hidden-inject-then-open`, `frozen-inject`, `entry-default-over-inject`, `last-inject-only`, `inject-reads-wave-start`, `inject-beyond-length`, `object-deleted-and-written-in-one-wave`, `object-written-in-one-wave`를 확인합니다. `publicationRefreshDefinition.test.tsx`는 ‘같은 값 쓰기’대로 원본 `'2'`에 숫자 `2`를 쓰면 원본도 숫자가 되는지와 입력 갱신을 검증합니다.
+`compileGraph`의 동시 거부와 `readContributionFeature`·`collectSelectionRows`의 처리기 차단을 없앱니다. `fixedInjections`와 무관하게 처리기를 연결하되 재귀와 조건의 조합은 7번이 엽니다. `injects`, `rowTypes`, `hidden-inject-then-open`, `frozen-inject`, `entry-default-over-inject`, `last-inject-only`, `inject-reads-wave-start`, `inject-beyond-length`, `object-deleted-and-written-in-one-wave`, `object-written-in-one-wave`를 확인합니다. `publicationRefreshDefinition.test.tsx`는 ‘같은 값 쓰기’대로 원본 `'2'`에 숫자 `2`를 쓰면 원본도 숫자가 되는지와 입력 갱신을 검증합니다.
 
 ## 7. 선택 전에 재귀를 끊고 조건과 위치 읽기를 엽니다
 
-**먼저 컴파일이 끝나야 합니다.** `compileField`가 `isPropertyShell` 검사 전에 `compileSelectionField`로 가면 선택된 객체가 `compileChildren`을 바로 부릅니다. 거부만 풀면 구조 한도가 작동하기 전에 끝없이 컴파일할 수 있습니다. `recursiveProperties`로 선택 전에 재귀를 알아보고 선택된 객체도 `compileFieldLayout`처럼 전개를 미룹니다. `compilePropertyRegion`은 선언별 영역을 공유하고 `compileItemTemplate`은 조상 항목을 재사용합니다. 영역의 `...unit`이 부모의 선택·조건 표도 공유하는지와 영역 루트 이름을 확인합니다.
+**틀은 자기 자리에 묻습니다.** 재귀를 이루는 속성은 자리만 만들고 자식은 영역으로 미루므로, 선택된 객체에서도 컴파일이 끝납니다. 행의 틀과 영역은 바깥의 조건을 찾지 않고 자신을 쓰는 자리에 뿌리의 선언이 적용되는지만 묻습니다. 묻는 것과 틀을 함께 쓰는 기준은 [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#template-place--틀은-자기-자리에-묻습니다)에 있습니다.
 
-결정의 ‘조건 없이 자신을 참조하는 객체’대로 값이 없어도 자식은 나타납니다. 기본값 `null`은 자식이 나타난 뒤에 적용되므로 재귀를 끊지 못합니다. 수용한 `null`, 거짓 조건이나 배열 끝에서 멈춥니다. `relive`와 쓰기의 `installLayout`에서 펼치는 경우를 검사합니다. `exceedsDepth`가 각 이름의 첫 자식을 따라가면 미선택 조각의 원본도 셉니다. 첫 읽기의 고정 선언과 실제 깊이를 구분합니다. `structureLimit.ts`의 재귀 깊이 512와 생존 필드 1,000,000개 경계를 넘으면 입력 전체를 버립니다.
+다음 세 방법은 고르지 않았습니다.
 
-- `bindDirectGate`의 선행 조건은 `resolveRead`를 지나도 판정값이어야 합니다. 이 함수의 `ancestors.push(at)`는 지워도 실패하는 시험이 없으므로, 필요한 폼을 찾아 시험으로 남기거나 지웁니다. `bindRecursiveRead`의 `RecursiveRead`에는 지금 `host`와 `read`만 있습니다. `readGate`를 보존하지 않으면 `active`가 있는 배열 재귀 46개 중 29개에서 안쪽 필드가 사라집니다. 보존만 하면 9개가 더 깊은 곳에서 다시 틀리며, 아래의 순위가 원인인지는 확인하지 않았습니다. `resolveGateHost`, `climbUnits`의 정적 부모와 실제 조상을 구별합니다. `bindArgumentReaders`가 선택 식보다 재귀 읽기를 먼저 고르므로 선택된 식의 식별자와 인수가 보존되는지도 미결입니다.
-- `rankConditions`는 `level * LEVEL_SPAN`부터 순위를 매깁니다. `initializeOccurrences`와 `switchRegion`은 깊이를 더하지 않고 순위를 복사합니다. 같은 틀을 거듭 쓰면 같은 순위이므로 바깥 판정이 먼저 끝나도록 실제 깊이와 틀 안의 의존 순서를 함께 지킵니다. `enqueue`는 같은 `revision`에 두 번 넣지 않습니다. 새 영역도 `applyLayout`의 되풀이에서 같은 구조 단계에 결정되는지, `findFormer`가 전제한 같은 틀인지, `retryPending`의 `isAttached`가 재귀 속성에서 필요한지 검증합니다.
-- `resolveArgument`에서 참조 폼의 `KEY` 차단을 없앱니다. `bindKeyRead`가 영역 안의 선언과 그 뒤의 미선언 키를 구별하고 실제 인스턴스에서 읽게 합니다. `ungatedReferences`가 고르던 루트·상대 읽기는 재귀를 지나는 자리로 한정합니다. 통과하면 조건·재귀의 동시 거부와 참조 전용 재시도, `ungatedReferences`를 없앱니다.
+- **조건을 조상에서 찾아 올라가는 방법.** 여러 자리가 틀 하나를 함께 쓰면 조건까지의 거리가 자리마다 다릅니다. 조건을 찾지 못한 자리에서는 입력이 실패하거나 필드가 사라집니다.
+- **조건의 조합마다 틀을 따로 두는 방법.** 한 정의를 쓰는 자리마다 다른 틀이 생기고 그 아래에서 다시 갈라져, 틀의 수가 자리의 순열만큼 늘어납니다.
+- **한 정의로 오는 길마다 선언을 따로 두는 방법.** 재귀 아래에서 길이 다시 만나므로 단계마다 길이 곱해집니다. 조각 16개가 한 정의를 데려올 때 행 하나를 더하는 호출이 선언 하나로 묶을 때의 다섯 배를 넘습니다([센 수](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#blueprint-input-order--선언과-참조-순서)). 묶을 때 사라지는 첫 길과 길의 개수는 둘째 선언으로 지킵니다.
+
+결정의 ‘조건 없이 자신을 참조하는 객체’대로 값이 없어도 자식은 나타납니다. 기본값 `null`은 자식이 나타난 뒤에 적용되므로 재귀를 끊지 못합니다. 수용한 `null`, 거짓 조건이나 배열 끝에서 멈춥니다. 재귀 깊이 512와 생존 필드 1,000,000개는 켜진 필드로 세며, 넘으면 입력 전체를 버립니다.
 
 **두 결함과 위치 읽기를 함께 봅니다.** ‘끝자리 자르기’와 ‘항목을 따르는 동일성’대로 행은 이동해도 같은 행이며 식은 그 위치의 새 공개값을 봅니다.
 
 | 증거 | 고칠 경계와 판정값 |
 | --- | --- |
-| `recursive-property-read-whole` | 조건이 없는 폼에서는 고쳐져 있습니다. `expandPropertyRegion`이 껍질을 통째로 읽던 구독을 같은 출현의 외부 독자로 등록합니다. 조건과 함께 연 뒤에도 `wave/__tests__/recursion.test.ts`에서 `/top/next/x`를 2에서 8로 바꾸면 `seen`은 8이어야 합니다. 이 자바스크립트 식은 정답 도구 범위 밖입니다. |
+| `recursive-property-read-whole` | `expandPropertyRegion`이 껍질을 통째로 읽던 구독을 같은 출현의 외부 독자로 등록합니다. `wave/__tests__/recursion.test.ts`에서 `/top/next/x`를 2에서 8로 바꾸면 `seen`은 8이어야 합니다. 이 자바스크립트 식은 정답 도구 범위 밖입니다. |
 | `recursive/relative-position` | `resolveRead`가 상대 읽기를 재귀에 넘기기 전에 `resolvePosition`으로 보냅니다. 실제 출현에서 올라가 그 배열 인스턴스의 셀에 묶습니다. 바깥 행의 `d`는 2, 안쪽은 4입니다. |
 | `recursive/shell-then-position` | 처음 닫힌 영역을 펼치면 `flushRebinds`에서 경로와 구독을 함께 갱신합니다. `d`는 빈 값, 7, 10 순입니다. |
 | `recursive/trimmed-position` | `markTrimmedPositions`의 `listPlacesBelow`는 영역 안으로 내려가지 않습니다. 끝을 자른 배열의 공개값과 길이를 읽고, 끝에서 잘린 `null`을 읽는 `d`는 비어야 합니다. |
-| `recursive/row-inserted-before` | 조건이 없는 폼에서는 고쳐져 있습니다. 재귀 속성이나 배열을 지나는 경로는 셀에 묶고(`resolvePosition`), 셀이 지나온 위치마다 구독합니다. `/branch/next/r` 앞에 3을 끼우면 `d`는 2에서 4가 됩니다. |
+| `recursive/row-inserted-before` | 재귀 속성이나 배열을 지나는 경로는 셀에 묶고(`resolvePosition`), 셀이 지나온 위치마다 구독합니다. `/branch/next/r` 앞에 3을 끼우면 `d`는 2에서 4가 됩니다. |
 
-조건이 없는 폼에서는 재귀를 지나 위치를 읽는 식을 거부하지 않습니다. 조건과 함께 열 때는 경계 표의 출처 `recursive`와 `recursive-positions`의 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
+재귀를 지나 위치를 읽는 식은 조건이 있는 폼에서도 거부하지 않습니다. 이 식을 고칠 때는 경계 표의 출처 `recursive`와 `recursive-positions`의 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
 
 ## 8. 수명을 한 방법으로 기록하고 통째로 읽는 객체를 고칩니다
 
