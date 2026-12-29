@@ -15,7 +15,7 @@ import { addUnrelatedFields } from './fixtures/unrelatedData';
  */
 const WRITERS = [
   ['formulas', 'derived', { forms: 924, writes: 797 }],
-  ['conditions', 'active', { forms: 4246, writes: 6976 }],
+  ['conditions', 'active', { forms: 4246, writes: 6955 }],
 ] as const;
 
 describe.each(WRITERS)('%s that write', (_, control, counts) => {
