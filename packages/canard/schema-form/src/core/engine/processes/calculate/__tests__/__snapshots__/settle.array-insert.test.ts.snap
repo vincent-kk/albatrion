@@ -238,17 +238,6 @@ exports[`array insert > insert at the length is push > G8 takes the append path 
               ],
             },
             "schema": {
-              "properties": {
-                "n": {
-                  "type": "string",
-                },
-                "tags": {
-                  "items": {
-                    "type": "string",
-                  },
-                  "type": "array",
-                },
-              },
               "type": "object",
             },
             "source": {},

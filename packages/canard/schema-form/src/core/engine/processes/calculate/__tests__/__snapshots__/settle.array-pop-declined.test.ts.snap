@@ -4,7 +4,7 @@ exports[`pop admission declines and the general path settles > a detached array 
 {
   "digest": {
     "length": 8414,
-    "sha256": "a56cb22ff7097b95132e7c77c40c060476ea8d8550fc35bd4d605002d11bb696",
+    "sha256": "eb70ee85ee89e41f0e41eb67fa437b609f56e120b475512b77cbfe91f93c2def",
   },
   "probes": {
     "counts": {
@@ -41,8 +41,8 @@ exports[`pop admission declines and the general path settles > a pop from one pa
 exports[`pop admission declines and the general path settles > a selection-time proof failure continues in the general selection and full assembly within the same settlement 1`] = `
 {
   "digest": {
-    "length": 5286,
-    "sha256": "1c66b604b9ced4c9d560a1718d48f35977199d9a3f1732a1fb74c760a79c7e6f",
+    "length": 5175,
+    "sha256": "7925f9dda1a53bbded63a06a7e3b3f75b54345fa51e1d988270d2ecfb8e2d4f7",
   },
   "probes": {
     "counts": {
@@ -98,8 +98,8 @@ exports[`pop admission declines and the general path settles > an array inside a
 exports[`pop admission declines and the general path settles > an array inside a oneOf branch schema 1`] = `
 {
   "digest": {
-    "length": 6697,
-    "sha256": "db7b8342ff426bbda8f24e05d2bd31a82f833abaa718697aa96eb5d238666729",
+    "length": 6665,
+    "sha256": "3608de536bbf6a11864763cb44a4c5e9a494ae80e6762014dc7a4ef3827e7554",
   },
   "probes": {
     "counts": {
@@ -136,8 +136,8 @@ exports[`pop admission declines and the general path settles > an empty array, a
 exports[`pop admission declines and the general path settles > derive 1`] = `
 {
   "digest": {
-    "length": 4783,
-    "sha256": "271369e85a9361c6c6b8a39bd982ca7895d5471c19475307650c6a186fb45862",
+    "length": 4584,
+    "sha256": "94f96032759e477eebe01a9f8671318b3106e2d3252f89345eead54ee1b3f80c",
   },
   "probes": {
     "counts": {
@@ -155,8 +155,8 @@ exports[`pop admission declines and the general path settles > derive 1`] = `
 exports[`pop admission declines and the general path settles > expression 1`] = `
 {
   "digest": {
-    "length": 4644,
-    "sha256": "81017f575cacb21c00d69a329e678105b790116f28ee7e9b4b549e54864e2ead",
+    "length": 4451,
+    "sha256": "4b557be322901ce2d901f17854c12c90c78e646ce5c4c45fae0aabf9e648b05a",
   },
   "probes": {
     "counts": {
@@ -174,8 +174,8 @@ exports[`pop admission declines and the general path settles > expression 1`] = 
 exports[`pop admission declines and the general path settles > gate 1`] = `
 {
   "digest": {
-    "length": 4877,
-    "sha256": "979a3098b7c226ff01f99655719f4dc16284eb82bb012277c6191a646f09ef02",
+    "length": 4638,
+    "sha256": "9e887ea1671922a82bd255cbac29ecd49866f5ee8212fa5bcfc9015343968aaa",
   },
   "probes": {
     "counts": {
@@ -193,8 +193,8 @@ exports[`pop admission declines and the general path settles > gate 1`] = `
 exports[`pop admission declines and the general path settles > inject 1`] = `
 {
   "digest": {
-    "length": 4794,
-    "sha256": "7bc97da17e6155dc6740ee76797a7bc3769e21dfcbc0befce1e805ea5f9885f6",
+    "length": 4598,
+    "sha256": "a0d8b627176aa3458e605ca7a0a2ab3d564157ba9ebc53b5f56a83691998b860",
   },
   "probes": {
     "counts": {
@@ -549,8 +549,8 @@ exports[`pop admission declines and the general path settles > omitTrailingEmpty
 exports[`pop admission declines and the general path settles > state 1`] = `
 {
   "digest": {
-    "length": 4587,
-    "sha256": "75526edb5533b02f279ee0bb211fbb83f18e2335aa2f3f1a0ce4f44400ae7571",
+    "length": 4409,
+    "sha256": "802cc5bfe3f3bdfb71d45e1c41cfcf0e9abe2fd7a934c9daa762032f1f11fea9",
   },
   "probes": {
     "counts": {
@@ -1538,8 +1538,8 @@ exports[`pop admission declines and the general path settles > untemplated posit
 exports[`pop admission declines and the general path settles > watch 1`] = `
 {
   "digest": {
-    "length": 4607,
-    "sha256": "56cc124ee90f6d3a9589542c9e188b54e5ecd90a7bfe365737859525ec9ac057",
+    "length": 4484,
+    "sha256": "8cb06f71590f579fd1b920de07ec29ecf9ca218523945693001aaeae81706093",
   },
   "probes": {
     "counts": {
