@@ -24,7 +24,7 @@ import { collectItemInputs } from './utils/collectItemInputs';
 import type { ItemInputs } from './utils/collectItemInputs';
 import { collectPropertyInputs } from './utils/collectPropertyInputs';
 import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
-import { listAdmissions } from './populateNodeChildren/listAdmissions';
+import { listChildGates } from './populateNodeChildren/listChildGates';
 import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
 
 /** What every child of a declaration inherits from it. */
@@ -81,8 +81,9 @@ export const populateNodeChildren = (
       bindProperties &&
       schema.properties &&
       typeof schema.properties === 'object'
-    )
-      for (const gates of listAdmissions(declaration, SCHEMA_TYPE_OBJECT))
+    ) {
+      const gates = listChildGates(context, declaration, SCHEMA_TYPE_OBJECT);
+      if (gates)
         collectPropertyInputs(
           context,
           node.path,
@@ -92,8 +93,10 @@ export const populateNodeChildren = (
           fieldControls,
           properties,
         );
-    if (bindItems)
-      for (const gates of listAdmissions(declaration, SCHEMA_TYPE_ARRAY))
+    }
+    if (bindItems) {
+      const gates = listChildGates(context, declaration, SCHEMA_TYPE_ARRAY);
+      if (gates)
         collectItemInputs(
           context,
           declaration,
@@ -102,6 +105,7 @@ export const populateNodeChildren = (
           { ...base, gates, ...(!places && { layoutPlace: declaration.id }) },
           collected,
         );
+    }
   }
   for (const [index, inputs] of tuples)
     for (const { firstIndex, input } of tailInputs)

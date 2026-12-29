@@ -8,6 +8,8 @@ export interface SchemaResource {
   readonly schemaPath: string;
   /** Normalized absolute identifier used as the reference base. */
   readonly uri: string;
+  /** The first name on the way to the resource that a schema address cannot hold (`isReservedPercentName`). */
+  readonly reservedName?: string;
 }
 /** Two objects with different content registering one normalized resource address. */
 export interface AmbiguousResourceIdentifier {

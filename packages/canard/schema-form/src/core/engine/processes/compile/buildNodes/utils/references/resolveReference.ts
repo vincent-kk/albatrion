@@ -2,6 +2,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
   JSONPointer as $,
+  isReservedPercentName,
   joinPointerWithPrefixOf,
   parseStandardPointer,
   rebasePointer,
@@ -29,6 +30,7 @@ import { findUnregisteredIdentifier } from './resources/findUnregisteredIdentifi
 import { getResourceIndex } from './resources/getResourceIndex';
 import { readResourceScope } from './resources/readResourceScope';
 import { throwAmbiguousIdentifier } from './resources/throwAmbiguousIdentifier';
+import { throwReservedDefinition } from './throwReservedDefinition';
 
 /** A literal reference target in the authored document. */
 export interface ReferenceTarget {
@@ -46,6 +48,7 @@ export interface ReferenceTarget {
  * @param reference - URI reference relative to the enclosing resource.
  * @param schemaPath - Referring location used for scope and errors.
  * @returns Literal target schema and its canonical authored JSON Pointer.
+ * @throws A schema error when the reference leads nowhere, or through a name that its canonical pointer cannot hold.
  */
 export const resolveReference = (
   context: ReferenceContext,
@@ -56,6 +59,7 @@ export const resolveReference = (
   let schema: unknown = context.schema;
   let resourcePath: string | undefined;
   let hasIntermediateReference = false;
+  let reservedName: string | undefined;
   if (reference === EMPTY_STRING)
     return throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
@@ -100,6 +104,7 @@ export const resolveReference = (
     if (uriAmbiguity) return throwAmbiguousIdentifier(context, uriAmbiguity);
     schema = resource.schema;
     resourcePath = resource.schemaPath;
+    reservedName = resource.reservedName;
   } else if (scope.schemaPath !== $.Fragment) {
     schema = scope.schema;
     resourcePath = scope.schemaPath;
@@ -119,6 +124,7 @@ export const resolveReference = (
         break;
       }
       schema = Reflect.get(schema, name);
+      if (isReservedPercentName(name)) reservedName ??= name;
       if (
         step + 1 < names.length &&
         schema !== null &&
@@ -133,6 +139,8 @@ export const resolveReference = (
   } catch (cause) {
     return throwInvalidReference(context, reference, schemaPath, cause);
   }
+  if (reservedName !== undefined)
+    return throwReservedDefinition(context, reference, schemaPath, reservedName);
   if (index.ambiguousIdentifiers) {
     const targetAmbiguity = findAmbiguousIdentifier(
       index,

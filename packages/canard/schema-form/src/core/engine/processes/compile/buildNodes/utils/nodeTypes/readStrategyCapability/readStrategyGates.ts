@@ -1,7 +1,9 @@
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
-import type { BlueprintGate } from '../../../../../../structures/blueprint';
-import { describeGate } from '../../gates/describeGate';
+import {
+  type BlueprintGate,
+  describeGate,
+} from '../../../../../../structures/blueprint';
 
 /**
  * Read the fixed polarities required for one declaration, leaving opaque predicates abstract.

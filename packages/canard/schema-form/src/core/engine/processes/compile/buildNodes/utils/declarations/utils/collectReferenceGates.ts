@@ -2,13 +2,15 @@ import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/con
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
-import type { BlueprintGate } from '../../../../../../structures/blueprint';
+import {
+  type BlueprintGate,
+  createBlueprintGate,
+} from '../../../../../../structures/blueprint';
 import type {
   AnalysisContext,
   SchemaInput,
 } from '../../../../types/analysis';
 import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
-import { createBlueprintGate } from '../../gates/createBlueprintGate';
 import { statesCondition } from '../../../../utils/analyze/statesCondition';
 import { type ReferenceTarget, resolveReference } from '../../references/resolveReference';
 

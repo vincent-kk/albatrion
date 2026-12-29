@@ -15,18 +15,29 @@ import type {
 import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
 import { statesType } from './statesType';
 
-/** An alternative while its pieces are read. */
+/** An alternative, or a piece that a condition chooses, while its pieces are read. */
 interface Draft extends OpenAlternative {
   types?: OpenAlternative['types'];
   readonly groups: AlternativeGroup[];
   readonly pieces: ChosenPiece[];
+  readonly gates?: ChosenPiece['gates'];
+}
+
+/** What holds a declaration inside an open alternative. */
+interface Holder {
+  /** The alternative, or a piece that a condition chooses in it. */
+  readonly place: Draft;
+  /** The innermost open alternative. It is told of every piece that a condition chooses in it, at any depth. */
+  readonly alternative: Draft;
+  /** The number of conditions the alternative stands under itself. */
+  readonly start: number;
 }
 
 /**
  * Read a declaration together with the target of its reference and its `allOf`, and record the alternatives they state.
  * @param owner - The shape, a piece that a condition chooses, or an open alternative.
  * @param pieces - By the fragment that holds them, the declarations inside the shape.
- * @param around - The open alternative that holds `owner`, when one does; it gains the chosen pieces.
+ * @param around - What holds `owner` inside an open alternative, when something does; the alternative gains the chosen pieces.
  * @param isAlternative - Whether `owner` is an open alternative itself.
  * @returns What it says about types. A group that takes any value is left out, and so is one with a branch that a condition
  *   or a tag chooses: such a keyword is a choice, and its other branches are there for the validator.
@@ -34,18 +45,27 @@ interface Draft extends OpenAlternative {
 export function recordPlace(
   owner: PropertyDeclaration,
   pieces: ReadonlyMap<number, readonly PropertyDeclaration[]>,
-  around?: Draft,
+  around?: Holder,
   isAlternative = false,
-): OpenAlternative {
-  const place: Draft = { groups: [], pieces: [], around };
+): Draft {
+  const place: Draft = {
+    groups: [],
+    pieces: [],
+    around: around?.place,
+    ...(around &&
+      !isAlternative && { gates: owner.gates.slice(around.start) }),
+  };
   const { groups } = place;
-  const within = isAlternative ? place : around;
+  const inside = isAlternative
+    ? { place, alternative: place, start: owner.gates.length }
+    : around && { ...around, place };
+  const within = inside?.alternative;
   const parts = [owner];
   // The parts grow while they are read: a target or an `allOf` piece has parts of its own.
   for (const part of parts) {
     if (statesType(part)) place.types = intersectAllowedTypes(place.types, part.ownTypes);
-    if (within)
-      Object.defineProperty(part, EVIDENCE_KEY_BRANCH, { value: within });
+    if (inside)
+      Object.defineProperty(part, EVIDENCE_KEY_BRANCH, { value: place });
     if (within && !isAlternative)
       Object.defineProperty(part, EVIDENCE_KEY_WITHIN, { value: within });
     const open: Record<number, OpenAlternative[]> = {};
@@ -54,11 +74,11 @@ export function recordPlace(
       // The target of a reference has the rank of its place.
       const rank = piece.order[part.order.length];
       if (ALTERNATIVE_RANKS.includes(rank) && piece.context === DECLARATION_CONTEXT_DECLARATION) {
-        (open[rank] ??= []).push(recordPlace(piece, pieces, within, true));
+        (open[rank] ??= []).push(recordPlace(piece, pieces, inside, true));
       } else if (piece.gates.length > part.gates.length) {
         choices.add(rank);
-        const { types, groups } = recordPlace(piece, pieces, within);
-        within?.pieces.push({ gates: piece.gates, types, groups });
+        const chosen = recordPlace(piece, pieces, inside);
+        if (isChosenPiece(chosen)) within?.pieces.push(chosen);
       } else parts.push(piece);
     }
     for (const rank of ALTERNATIVE_RANKS)
@@ -72,3 +92,7 @@ export function recordPlace(
 /** Tell whether an alternative can leave a type out. */
 const mayRestrict = ({ types, groups, pieces }: OpenAlternative): boolean =>
   types !== undefined || groups.length > 0 || pieces.length > 0;
+
+/** Tell a piece of an open alternative from an alternative itself and from the shape. */
+const isChosenPiece = (place: OpenAlternative): place is ChosenPiece =>
+  'gates' in place;

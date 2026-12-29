@@ -27,7 +27,8 @@ export function readGatedBranch(
     const schemaPath = joinPointerWithPrefixOf(declaration.schemaPath, segments.slice(0, index + 1));
     const branch = appendSegment(schemaPath, name);
     if (
-      declaration.gates.some(({ answer, schemaPath }) =>
+      declaration.gates.some(({ answer, kind, schemaPath }) =>
+        kind !== 'ways' &&
         (answer?.authoredPaths ?? [schemaPath]).some((path) =>
           isDescendantPath(path, branch),
         ),
