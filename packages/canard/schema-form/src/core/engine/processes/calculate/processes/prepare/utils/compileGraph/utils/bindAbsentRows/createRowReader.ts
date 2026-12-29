@@ -121,11 +121,11 @@ export function createRowReader(
     return decision;
   };
   const readGuard = (gate: GateCoordinate): Guard => {
-    const bound = graph.boundGates?.get(gate.occurrence);
     const field = sites.get(gate.occurrence)?.field;
-    // What is shown of a field that is there says nothing of whether it is there.
+    // What is shown of a field that is there says nothing of whether it is there. Another use of the same condition is one of a
+    // piece, so the use tells it and not the condition.
     if (
-      bound?.input.isOfField ||
+      gate.isOfField ||
       (field !== undefined && graph.ownGate[field] === gate.occurrence)
     )
       return () => true;

@@ -297,6 +297,25 @@ describe('a list leaves out what depends on the row', () => {
     expect(readRows(root).items).not.toHaveProperty('title');
   });
 
+  it('and a piece whose condition is the `active` of a field as well, wherever the other use stands', () => {
+    const D = { ...number, title: 'D', default: 3, controls: { active: '../a === 1' } };
+    const own = { ...number, title: 'own', default: 4 };
+    const field = (p: Schema, more: Schema = {}) => ({ ...more, properties: { p } });
+    // Both uses of `D` have one condition. In the first piece it is the `active` of `p`, in the second one that of a piece.
+    const pieces = [
+      field({ $ref: '#/$defs/D' }, { controls: { active: './b === 1' } }),
+      field({ ...own, allOf: [{ $ref: '#/$defs/D' }] }),
+    ];
+    for (const allOf of [pieces, [...pieces].reverse()]) {
+      const items = { type: 'object', properties: { a: number, b: number }, allOf };
+      const root = open({ ...list({ items }), $defs: { D } }, { p: [] });
+      expect(readRows(root).items).toHaveProperty('properties.p', expect.objectContaining({ title: 'own', default: 4 }));
+      findList(root).push({} as never);
+      expect(root.find('/p/0/p')!.jsonSchema).toMatchObject({ title: 'own', default: 4 });
+      expect(root.find('/p/0/p')!.value).toBe(4);
+    }
+  });
+
   it('and a condition that throws while no row is there, without a report', () => {
     const throws = when('(/on).a.b === 1', { title: 'never' });
     const root = open(
