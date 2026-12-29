@@ -8,7 +8,7 @@ import type { SiteWay } from './types/siteWay';
 
 /**
  * Find where all ways before stand before all ways behind, in both orders and at every place.
- * @param ways - The ways by position, each with its declaration.
+ * @param ways - The ways in the order they are written, each with its declaration.
  * @param above - The order of the root declarations of the enclosing template.
  * @returns The position behind each group; the number of ways is the last one.
  */

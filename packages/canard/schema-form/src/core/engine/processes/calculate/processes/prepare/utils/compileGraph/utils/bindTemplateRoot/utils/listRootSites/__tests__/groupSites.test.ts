@@ -187,6 +187,25 @@ describe('the groups of the root declarations of a template', () => {
     expect(first.map((stand) => free.ways.indexOf(stand))).toEqual([0]);
   });
 
+  it('follow the ranks at the place, whatever order the edge lists the declarations in', () => {
+    // A template that several places share lists them as the first place does. Settings leave the place of a property out.
+    const [d, c, b] = ['d', 'c', 'b'].map((address, index) => {
+      const ways = [
+        way({
+          rank: [
+            [0, 2],
+            [0, 0, 1, 0],
+            [0, 0, 1, 1],
+          ][index],
+          depths: [0, 0],
+        }),
+      ];
+      return { address, ways, stands: ways };
+    });
+    // `d` is written last and gives its settings first, so it is apart from neither of the others.
+    expect(divide([d, c, b])).toEqual(['cbd']);
+  });
+
   it('keep declarations together whose order the enclosing template leaves open', () => {
     const above: TemplateOrder = {
       groups: [0, 0, 1],
