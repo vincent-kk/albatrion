@@ -2,6 +2,7 @@ import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { FormerOutput } from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
 import { trimsOutput } from '../../../../structures/state/utils/readings/trimsOutput';
+import { listTurnedRows } from '../../utils/outputs/listTurnedRows';
 import { readEnd } from '../../utils/outputs/readEnd';
 import { readEndBefore } from '../../utils/outputs/readEndBefore';
 
@@ -30,8 +31,6 @@ export function listTrimmedItems(
   const before = readEndBefore(state, id, former);
   const after = readEnd(state, id, output);
   twinEnd[id] = after;
-  const items = state.items[id]!;
-  const end = Math.min(Math.max(before, after), items.length);
-  for (let index = Math.min(before, after); index < end; index++)
-    notify.push(items[index]);
+  for (const row of listTurnedRows(state.items[id]!, before, after))
+    notify.push(row);
 }
