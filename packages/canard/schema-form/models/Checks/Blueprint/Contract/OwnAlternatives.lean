@@ -34,7 +34,7 @@ def expected (id : String) (t : Table) : Bool := Id.run do
         col 5 == ["\"t\"","null","null"] && col 6 == ["null","null","\"u\""]
     | "T17" => p == ["object","object","null"] && col 2 == ["3","4","off"]
     | "T18" => p == ["length=1","length=1","null"] && col 3 == ["3","4","off"]
-    | "T19" => p == List.replicate 3 "undefined"
+    | "T19" => p == List.replicate 3 "\"t\""
     | "T20" => p == ["\"t\"","undefined","\"t\""]
     | _ => false
 
@@ -53,7 +53,7 @@ def expected (id : String) (t : Table) : Bool := Id.run do
 def probe (doc script : Data) :=
   settled (run (Alternatives.bindings (.obj [])) 40 8 doc script)
 
--- T19 with null distinguishes an empty intersection from allowing only null.
+-- A selected string arm excludes null until the selector turns off.
 #guard probe (contract_json% r#"{"properties":{"a":{},"p":{"type":["string","null"],
   "anyOf":[{"type":"string","controls":{"active":"../a === 1"}},{"type":"null"}]}}}"#)
   (contract_json% r#"{"initial":{"a":1,"p":null},"steps":[{"set":["a",2]},{"set":["a",1]}],

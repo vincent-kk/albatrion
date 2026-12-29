@@ -44,7 +44,7 @@ def expose (b : Blueprint) : Result Blueprint := do
   return out.reverse
 
 -- Follow direct references on the option and on its tag declaration.
--- A single const or enum provider suffices for this form shorthand.
+-- An untagged arm has no provider. A present provider must be valid.
 def labels (b : Blueprint) (p : Addr) : Result (List Label) := do
   let some n := b.lookup p | throw (pointer p ++ " missing branch")
   let fields := n.sites.filterMap fun q => (b.lookup q).bind (·.properties.lookup "kind")
@@ -56,6 +56,7 @@ def labels (b : Blueprint) (p : Addr) : Result (List Label) := do
     if let some v := m.source.get "enum" then
       let .arr vs := v | throw (pointer q ++ " expected enum array")
       offered := vs :: offered
+  if offered.isEmpty then return []
   let [vs@(_::_)] := offered | throw (pointer p ++ " expected one kind const or enum")
   vs.mapM fun v => do
     let some k := scalar v.value | throw (pointer p ++ " expected scalar tag")
@@ -65,10 +66,12 @@ def matchesAt (ks : List Label) : Gate := fun root p =>
   let tag := (read? root (p ++ [.key "kind"])).join.bind scalar
   tag.any fun k => Kind.hit id k ks
 
-def group (b : Blueprint) (q : Addr) (ps : List Addr) : Result (List (Gate × Addr)) := do
+def group (b : Blueprint) (q : Addr) (ps : List Addr) : Result (List (Option Gate × Addr)) := do
   let bs ← ps.mapM fun p => do return (← labels b p,p)
+  if bs.all (·.1.isEmpty) then
+    throw (pointer (ps.head?.getD q) ++ " expected one kind const or enum")
   unless Kind.accepts id "kind" bs do throw (pointer q ++ " overlapping kind labels")
-  return bs.map fun (ks,p) => (matchesAt ks,p)
+  return bs.map fun (ks,p) => (if ks.isEmpty then none else some (matchesAt ks),p)
 
 theorem unique (bs : List (List Label × Addr)) (ok : Kind.accepts id "kind" bs = true)
     (root : Raw Nat) (p : Addr) :

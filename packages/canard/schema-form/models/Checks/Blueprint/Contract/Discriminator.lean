@@ -71,6 +71,18 @@ theorem rejected :
 
 #print axioms visible
 
+-- Missing labels are allowed beside a tagged alternative. They cannot
+-- make an empty declaration valid or hide a duplicate across alternatives.
+#guard errorAt (contract_json% r#"{"controls":{"discriminator":"kind"},"oneOf":[
+  {"properties":{"kind":{"const":1}}},{"type":"null"},
+  {"properties":{"kind":{"enum":[1,2]}}}]}"#) == "#/oneOf overlapping kind labels"
+#guard errorAt (contract_json% r#"{"controls":{"discriminator":"kind"},"anyOf":[
+  {"properties":{"kind":{"const":1}}},{"properties":{"kind":{"enum":[]}}}]}"#) ==
+    "#/anyOf/1 expected one kind const or enum"
+#guard errorAt (contract_json% r#"{"controls":{"discriminator":"kind"},"anyOf":[
+  {"type":"null"},{"type":"object","properties":{"kind":{"type":"number"}}}]}"#) ==
+    "#/anyOf/0 expected one kind const or enum"
+
 def result := run host 4 3 schemaDoc script
 #guard (result.toOption.map fun table => (table.drop 2).map fun row => (row.drop 3).take 3) ==
   some [["0","7","off"],["2","off","8"],["9","off","off"],
