@@ -41,11 +41,11 @@ describe('NODE-059 public value inference', () => {
     expectTypeOf<Arrays>().toEqualTypeOf<string[] | number[]>();
   });
 
-  it('retains const and enum literals in unbranched fields', () => {
-    expectTypeOf<InferValueType<{ const: 'cat' }>>().toEqualTypeOf<'cat'>();
+  it('leaves the value of a field with literals and no type unknown', () => {
+    expectTypeOf<InferValueType<{ const: 'cat' }>>().toBeUnknown();
     expectTypeOf<
       InferValueType<{ enum: readonly ['cat', 'dog', null] }>
-    >().toEqualTypeOf<'cat' | 'dog' | null>();
+    >().toBeUnknown();
   });
 
   it('keeps non-inline and gated hosts broad', () => {

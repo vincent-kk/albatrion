@@ -18,6 +18,7 @@ import { queuePathEvent } from '../../events/queuePathEvent';
 import { queueSchemaEvent } from '../../events/queueSchemaEvent';
 import { queueStateEvent } from '../../events/queueStateEvent';
 import { queueValueEvent } from '../../events/queueValueEvent';
+import { hasSelectedWatch } from '../../readings/hasSelectedWatch';
 import { readFieldNodeWatchValues } from '../../readings/readFieldNodeWatchValues';
 import { shouldRequestInputRefresh } from '../shouldRequestInputRefresh';
 import { hasWatchValueChanged } from './hasWatchValueChanged';
@@ -29,17 +30,19 @@ import { queueInputRefresh } from './queueInputRefresh';
  * Queue one event per fact of a live node that differs from its last delivery, and make this reading the next baseline.
  * @param node - Live node of the published tree
  * @param context - Final settlement observations and write origin
- * @param hasWatch - Whether the node's blueprint declares a watch
+ * @param canWatch - Whether any declaration of the form states a watch
  * @param screen - What the field's input shows, when it has a current or held emission
  */
 export const queueNodeChanges = <Self extends FieldNodeRecord<Self>>(
   node: Self,
   context: Publication<Self>,
-  hasWatch: boolean,
+  canWatch: boolean,
   screen: DeliveryInputScreen<Self> | undefined,
 ): void => {
   const initialized = node.__isDeliveryInitialized__;
   const previousWatchValues = node.__deliveryWatchValues__ ?? EMPTY_ARRAY;
+  const hasWatch =
+    canWatch && (previousWatchValues.length > 0 || hasSelectedWatch(node));
   const watched = hasWatch ? readFieldNodeWatchValues(node) : EMPTY_ARRAY;
   if (hasWatch) indexWatchedPaths(node, watched);
   const watchChanged =

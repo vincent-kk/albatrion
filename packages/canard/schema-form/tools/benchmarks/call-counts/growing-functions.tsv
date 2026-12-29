@@ -105,11 +105,11 @@ formula-ladder	observeFormula	src/core/engine/processes/calculate/processes/sett
 formula-ladder	(anonymous)	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate/isRequest.ts	162
 formula-ladder	markSource	src/core/engine/processes/calculate/processes/settle/utils/cells/markSource.ts	162
 formula-ladder	evaluate	src/core/engine/processes/calculate/processes/settle/utils/equations/evaluate.ts	162
-formula-ladder	readConsumed	src/core/engine/processes/calculate/processes/settle/utils/equations/readConsumed.ts	324
+formula-ladder	readFormulaFacts	src/core/engine/processes/calculate/processes/settle/utils/equations/readFormulaFacts.ts	324
 formula-ladder	readAccepted	src/core/engine/processes/calculate/structures/state/utils/readings/readAccepted.ts	164
 formula-ladder	readAs	src/core/engine/processes/calculate/structures/state/utils/values/readAs.ts	164
 formula-ladder	isAccepted	src/core/engine/processes/calculate/structures/state/utils/values/isAccepted.ts	164
-formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindExpression.ts	324
+formula-ladder	graph.formula.<computed>	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindFormula.ts	162
 formula-ladder	(anonymous)	formula	162
 formula-ladder	tuplesAgree	src/core/engine/processes/calculate/processes/settle/wave/utils/decision/tuplesAgree.ts	163
 formula-ladder	projectOutput	src/core/engine/processes/calculate/structures/state/utils/readings/projectOutput.ts	976
@@ -314,6 +314,6 @@ row-at-a-place-a-condition-awaits	placeChild	src/core/engine/processes/calculate
 row-at-a-place-a-condition-awaits	get name	src/core/surface/runtime/FieldNode.ts	2
 add-row-below-recurring-pieces	matchesGate	src/core/engine/processes/calculate/structures/state/utils/selections/matchesGate.ts	6.25
 add-row-below-recurring-pieces	readPlaceAnswer	src/core/engine/processes/calculate/structures/state/utils/selections/readPlaceAnswer.ts	3.06
-add-row-below-recurring-pieces	collectSelected	src/core/engine/processes/calculate/structures/state/utils/selections/collectSelected.ts	3.06
+add-row-below-recurring-pieces	collectApplied	src/core/engine/processes/calculate/structures/state/utils/selections/collectApplied.ts	3.06
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/collectOffered.ts	6
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/collectFirstLayout/readWithin.ts	3

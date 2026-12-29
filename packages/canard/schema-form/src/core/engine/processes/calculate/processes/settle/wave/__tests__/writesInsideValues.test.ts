@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { FormErrorCode } from '@/schema-form/errors';
 
+import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
 import { fireHandler } from './fixtures/fireHandler';
 import { type WriteCase, settleWrite } from './fixtures/settleWrite';
 
@@ -32,6 +34,16 @@ describe('a handler that writes inside the value of a field', () => {
         { '/rows/1/t': 5 },
         { rows: [1, { t: 5 }] },
       ],
+    ])('%s', settleWrite);
+  });
+
+  describe('a value that a field without a type shows whole', () => {
+    const x = { enum: [1, 2] };
+    it.each<WriteCase>([
+      ['adds a key', { x }, { x: { u: 1 } }, { '/x/t': 5 }, { x: { u: 1, t: 5 } }],
+      ['goes on inside a key', { x }, { x: { u: { v: 1 } } }, { '/x/u/t': 5 }, { x: { u: { v: 1, t: 5 } } }],
+      ['changes a position', { x }, { x: [1, 2] }, { '/x/1': 5 }, { x: [1, 5] }],
+      ['makes an object where a text stands', { x }, { x: 'a' }, { '/x/t': 5 }, { x: { t: 5 } }],
     ])('%s', settleWrite);
   });
 
@@ -210,4 +222,22 @@ it.each([
 ])('%s', (_, x, held, address, source) => {
   const { root } = fireHandler({ x }, { x: held }, { [address]: 5 });
   expect(root.find('/x')!.source).toEqual(source);
+});
+
+/** An input that brings an object protects the names it brought, and not the others. */
+it.each([
+  ['adds a key', '/x/t', { u: 1, t: 5 }],
+  ['keeps the key it brought', '/x/u', { u: 1 }],
+])('%s to an object that a field without a type gets with the load', (_, address, output) => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        go: { ...number, controls: { inject: () => ({ [address]: 5 }) } },
+        x: { enum: [1, 2] },
+      },
+    } as AuthoredSchema,
+    defaultValue: { go: 1, x: { u: 1 } } as never,
+  });
+  expect(root.find('/x')!.value).toEqual(output);
 });

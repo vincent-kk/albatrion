@@ -44,7 +44,8 @@ export function installInitialItems(
     install(state, list[listIndex], next[listIndex], originals);
     listOpenRow(state, list[listIndex]);
     const member = list[listIndex];
-    state.previousOriginals?.items.set(member, state.original[member]);
+    const found = state.previousOriginals?.items;
+    if (found && !found.has(member)) found.set(member, state.original[member]);
     journalWrite(state, 'original', member);
     if (originals !== 'keep')
       state.original[member] =

@@ -42,20 +42,15 @@ describe('round 19 untyped host inference', () => {
     expect(result.root.item?.kind).toBe('string');
   });
 
-  it('does not use an active-gated branch to infer the host', () => {
-    expect(() =>
-      blueprint({
-        oneOf: [{ type: 'object', controls: { active: './enabled' } }],
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+  it('takes the kind of the host from a branch with a condition when nothing else gives one', () => {
+    const { root } = blueprint({
+      oneOf: [{ type: 'object', controls: { active: './enabled' } }],
+    });
+    expect(root.schemaType).toBe('object');
   });
 
-  it('does not use a branch converted into a discriminator gate', () => {
-    expect(() =>
+  it('takes the kind of the host from the branches a tag chooses when nothing else gives one', () => {
+    expect(
       blueprint({
         controls: { discriminator: 'kind' },
         oneOf: [
@@ -68,12 +63,8 @@ describe('round 19 untyped host inference', () => {
             properties: { kind: { type: 'string', const: 'dog' } },
           },
         ],
-      }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+      }).root.schemaType,
+    ).toBe('object');
   });
 
   it('rejects an object and array union even without a primitive branch', () => {

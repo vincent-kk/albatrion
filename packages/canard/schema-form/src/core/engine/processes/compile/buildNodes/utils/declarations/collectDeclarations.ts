@@ -42,6 +42,8 @@ import { throwCircularFragment } from './collectDeclarations/throwCircularFragme
 
 /** Annotates the lazily created maps by declaration id; an argument-less `new Map()` would be `Map<any, any>`. */
 type DeclarationIds = Map<number, number>;
+/** The same for the owners of a declaration. */
+type DeclarationOwners = Map<number, readonly number[]>;
 
 /**
  * Expand one slot's fragments in keyword order without expanding child nodes.
@@ -141,8 +143,8 @@ export const collectDeclarations = (
   result.push(declaration);
   const owner = ownerId ?? declaration.id;
   if (!context.capabilities.isBranchless) {
-    const owners: DeclarationIds = (context.declarationOwners ??= new Map());
-    owners.set(declaration.id, owner);
+    const owners: DeclarationOwners = (context.declarationOwners ??= new Map());
+    owners.set(declaration.id, [owner]);
   }
   const discriminators =
     schema.controls?.discriminator === undefined

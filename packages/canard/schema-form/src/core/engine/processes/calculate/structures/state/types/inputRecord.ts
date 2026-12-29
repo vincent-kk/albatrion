@@ -34,7 +34,10 @@ export interface InputRecord {
   gateFailures: Map<number, unknown> | undefined;
   /** Set when the written value held a container that is its own ancestor and was refused. */
   refusedInput: boolean;
-  /** Originals replaced by the current load, needed to describe the lifetimes that end. */
+  /**
+   * The originals as the current load or reset found them, needed to describe the lifetimes that end. The first entry of
+   * a row stays, however often the input installs its data.
+   */
   previousOriginals:
     | {
         readonly loadData: ModelValue;

@@ -1,7 +1,10 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
@@ -54,9 +57,13 @@ export function stepInto(
   node.edits.set(name, next);
   return next;
 }
-/** Tell whether the fields of the form divide what a field holds. A row that waits to appear has no fields in effect. */
+/**
+ * Tell whether the fields of the form divide what a field holds. A row that waits to appear has no fields in effect, and a leaf
+ * that shows an object or a list has none at all.
+ */
 const isDivided = (state: State, id: number): boolean =>
-  state.live[id] && (state.kind[id] !== ARRAY || state.items[id] !== undefined);
+  state.live[id] &&
+  (state.kind[id] === OBJECT || state.items[id] !== undefined);
 /**
  * Read the container a field holds, also in a row that has its value and appears with the next layout step. A value the list
  * shows there itself is not the field's.

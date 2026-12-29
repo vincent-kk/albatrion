@@ -4,6 +4,8 @@ import type { ContributionInput, Kind } from '../../../structures/contract/types
 export interface SolvedKinds {
   /** The solved kinds; on a conflict, the kinds of the first typed contribution. */
   readonly kinds: readonly Kind[];
+  /** Whether a type that applies states them, so that they restrict the value; false for kinds that only pick the node. */
+  readonly isStated: boolean;
   /** The contribution whose kinds first emptied the intersection; absent without a conflict. */
   readonly conflict?: ContributionInput;
 }

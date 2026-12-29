@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import {
@@ -19,9 +21,10 @@ import type {
 } from '../../../../types/analysis';
 import type {
   BlueprintGate,
+  FragmentWay,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
-import { FRAGMENT_PROPERTY_PARENT_ID } from '../../../constants/nodeProperties';
+import { FRAGMENT_PROPERTY_WAYS } from '../../../constants/nodeProperties';
 import { collectFieldActiveGates } from '../../gates/collectFieldActiveGates';
 import type { SchemaTypeName } from '../../../../../../structures/blueprint';
 
@@ -45,6 +48,17 @@ export const createDeclaration = (
 ): { declaration: PropertyDeclaration; fragment: MutableFragment } => {
   const declarationId = context.declarationId;
   const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
+  const ways: readonly FragmentWay[] = input.fragment
+    ? [
+        {
+          holderId: input.fragment.id,
+          // A target takes the rank of its reference, and a piece or a field lies deeper.
+          ...(input.fragment.order.length === input.order.length && {
+            isTarget: true as const,
+          }),
+        },
+      ]
+    : EMPTY_ARRAY;
   const fragment: MutableFragment = {
     id: context.fragments.length,
     hostPath: path,
@@ -55,14 +69,14 @@ export const createDeclaration = (
     declares: isDeclaration ? [declarationId] : [],
     overlays: isDeclaration ? [] : [declarationId],
     children: [],
+    ways,
   };
+  Object.defineProperty(fragment, FRAGMENT_PROPERTY_WAYS, {
+    enumerable: false,
+  });
   context.fragments.push(fragment);
-  if (input.fragment) {
-    Object.defineProperty(fragment, FRAGMENT_PROPERTY_PARENT_ID, {
-      value: input.fragment.id,
-    });
-    if (!context.isPublished) input.fragment.children.push(fragment.id);
-  }
+  if (input.fragment && !context.isPublished)
+    input.fragment.children.push(fragment.id);
   const childActiveGates = collectFieldActiveGates({
     schema: input.schema,
     schemaPath: input.schemaPath,

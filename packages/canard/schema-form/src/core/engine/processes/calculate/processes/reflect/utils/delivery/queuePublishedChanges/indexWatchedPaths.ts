@@ -4,7 +4,7 @@ import { getWatchDeliveryPaths } from '../../readings/getWatchDeliveryPaths';
 
 /**
  * Keep the tree's watch index in step with the paths a node watches now; the index is created by the first watcher.
- * @param node - Live node whose blueprint declares a watch
+ * @param node - Live node that watches now or did at its last delivery
  * @param watched - Values the node watches now; none removes it from the index
  */
 export const indexWatchedPaths = <Self extends FieldNodeRecord<Self>>(

@@ -17,7 +17,8 @@ import { storeHidden } from './storeHidden';
 /**
  * Separate what a moved row holds in its new template, which stored the portion as one value. Every place below the row
  * keeps its owners: the original of a field goes to the field declared there, or waits in `unplaced` where none is, and
- * what an object or a list shows itself stays its own. So does all that lies in a value whose place has another type.
+ * what an object or a list shows itself stays its own. So does all that lies in a value whose place has another type. A row of
+ * a list below takes along what a reset gives it.
  * @param state - The state; journals the sources and what waits in `unplaced`.
  * @param item - The row, or an address in it.
  * @param portion - What the address holds.
@@ -60,13 +61,11 @@ export function placePortion(
     const rows = state.items[id]!;
     for (let index = 0; index < state.members[id]; index++) {
       // No field lay below a whole value, so its rows are all the list's own.
-      const { own, field } =
-        portion.kind === 'rows'
-          ? portion.rows[index]
-          : { own: source[index], field: undefined };
-      placeBelow(state, rows[index], field);
+      const row = portion.kind === 'rows' ? portion.rows[index] : undefined;
+      if (row) state.original[rows[index]] = row.original;
+      placeBelow(state, rows[index], row?.field);
       // What the list had shows until a layout gives the place to a field, which drops it (`releaseKey`).
-      holdRow(state, rows[index], own);
+      holdRow(state, rows[index], row ? row.own : source[index]);
     }
   } else if (portion.kind !== 'whole' || state.template[slot].isUndeclared)
     keepUnplaced(state, slot, portion);

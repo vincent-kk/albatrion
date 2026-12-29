@@ -56,10 +56,10 @@ export function classifyReload(
   const union = restoreUnionSources(
     template,
     original,
-    ({ keptSource, output, types }) =>
+    ({ keptSource, output, accepts }) =>
       output !== undefined &&
       !same(keptSource, output) &&
-      same(readInput(keptSource, types), output),
+      same(readInput(keptSource, accepts), output),
   );
   const unionRemaining = union.hasRestored
     ? outputDifferences(

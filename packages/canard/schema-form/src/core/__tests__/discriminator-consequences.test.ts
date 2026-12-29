@@ -1,46 +1,28 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '../../__tests__/fixtures/nodeFromJSONSchema';
+import { FormErrorCode } from '../../errors';
 import type { JSONSchema } from '../../types';
 
 describe('discriminator selection consequences', () => {
-  it('C7 selects both anyOf branches sharing one tag and closes both on another value', () => {
+  it('C7 rejects anyOf branches that share one tag', () => {
+    const branch = (name: string) => ({
+      properties: { kind: { const: 'shared' }, [name]: { type: 'string', default: name } },
+    });
     const schema = {
       type: 'object',
       controls: { discriminator: 'kind' },
       properties: { kind: { type: 'string' } },
-      anyOf: [
-        {
-          properties: {
-            kind: { const: 'shared' },
-            first: { type: 'string', default: 'first' },
-          },
-        },
-        {
-          properties: {
-            kind: { const: 'shared' },
-            second: { type: 'string', default: 'second' },
-          },
-        },
-      ],
-    } satisfies JSONSchema;
-    const node = nodeFromJSONSchema({
-      jsonSchema: schema,
-      defaultValue: { kind: 'shared' },
-    });
-    expect(node.value).toEqual({
-      kind: 'shared',
-      first: 'first',
-      second: 'second',
-    });
-    node.find('/kind')?.setValue('none');
-    expect(node.value).toEqual({ kind: 'none' });
-    node.find('/kind')?.setValue('shared');
-    expect(node.value).toEqual({
-      kind: 'shared',
-      first: 'first',
-      second: 'second',
-    });
+      anyOf: [branch('first'), branch('second')],
+    } as JSONSchema;
+    expect(() =>
+      nodeFromJSONSchema({ jsonSchema: schema, defaultValue: { kind: 'shared' } as never }),
+    ).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.DiscriminatorMismatch,
+        details: expect.objectContaining({ propertyName: 'kind', reason: 'overlap' }),
+      }),
+    );
   });
 
   it('C9 selects every tag kind admitted by the host tag union', () => {

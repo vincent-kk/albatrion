@@ -6,11 +6,13 @@ import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
+import { resumeRules } from './settleFlips/resumeRules';
 
 /**
  * Tell fields that appear from fields that only changed their type, by address. A field that appears has yet to take a
  * value. One whose address stays live under another type continues: it reads the same source under the new type, takes
- * no default and keeps what its rules observed. A field that left forgets its observation and its protection.
+ * no default and keeps what its rules observed. So does one whose row moved into another template, with what they observed at
+ * its place before (`SettlementWork.carried`). A field that left forgets its observation and its protection.
  * @param state - The state after every reached field followed its conditions; gains `entering`.
  * @param flips - The fields whose liveness changed in this layout step, a parent before its children.
  */
@@ -24,8 +26,13 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     left.delete(slot);
     enqueueRules(state, id);
     releaseKey(state, id);
+    const memory = state.work.carried.get(slot);
+    if (memory) {
+      state.work.carried.delete(slot);
+      resumeRules(state, id, memory);
+    }
     const continues =
-      state.work.carried.delete(slot) ||
+      memory !== undefined ||
       (former !== undefined && !state.work.entering.has(former));
     if (!continues) state.work.entering.add(id);
     else continueField(state, id);

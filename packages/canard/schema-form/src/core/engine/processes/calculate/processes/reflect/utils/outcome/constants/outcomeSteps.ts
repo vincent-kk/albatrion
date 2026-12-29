@@ -20,8 +20,9 @@ import { stageOutcomeRefresh } from '../steps/stageOutcomeRefresh';
  * The steps that publish a settled outcome, in phase order (`OutcomeStep.position`), one row per outcome list. Order
  * constraints the rows keep: resets before any rebinding (P1); earlier batch members' pointers moved before this
  * outcome's refresh member is staged, and the member staged before any reading is recorded as installed; departures
- * retired at their previous addresses before relocations move parents (P2), and moved after them; held validator issues
- * moved once every moved record holds its current address; relocated parents at their current addresses before
+ * retired at their previous addresses before relocations move parents (P2); held validator issues moved once every
+ * continuing record holds its current address and while the departed ones still hold their previous one; the departed
+ * moved after that; relocated parents at their current addresses before
  * arrivals are bound under them (P3); readings before child links, misfit marks and staging (P4 to P7); the commit
  * number before the misfit index.
  */
@@ -31,8 +32,8 @@ export const OUTCOME_STEPS: readonly OutcomeStep[] = [
   { list: 'touches', position: 'P1', publish: stageOutcomeRefresh },
   { list: 'departures', position: 'P2', publish: retireDepartures },
   { list: 'relocations', position: 'P3', publish: relocateLifetimes },
-  { list: 'departures', position: 'P3', publish: relocateRetiredLifetimes },
   { list: 'relocations', position: 'P3', publish: relocateHeldIssues },
+  { list: 'departures', position: 'P3', publish: relocateRetiredLifetimes },
   { list: 'readings', position: 'P4', publish: installOutcomeReadings },
   { list: 'childRefs', position: 'P5', publish: linkOutcomeChildren },
   { list: 'inactiveChanges', position: 'P6', publish: publishOutcomeInactiveEntries },
