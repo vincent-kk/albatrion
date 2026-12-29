@@ -61,7 +61,7 @@ export interface ReadCompilation {
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
   parents?: ReadonlyMap<Graph, readonly Place[]>;
   /** Sibling formulas share their remaining climb and descent. Only the selected route tables survive binding. */
-  routesByParent?: Map<Graph, Map<string, RecursiveRead['cellsByOrigin']>>;
+  routesByParent?: Map<Graph, Map<string, RecursiveRead['targetsByOrigin']>>;
 }
 
 /**

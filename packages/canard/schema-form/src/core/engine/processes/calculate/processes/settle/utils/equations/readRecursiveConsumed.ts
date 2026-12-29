@@ -33,16 +33,16 @@ export function readRecursiveConsumed(
   const facts = readConsumed(isSelected, state, id, graph, local, (index) => {
     const binding = bindings.get(index - graph.count);
     if (!binding) return readShownFact(state, map[index]);
-    const { target, anchor } = readOccurrenceBinding(state, map, binding);
-    if (anchor !== map[index]) {
+    const supplier = readOccurrenceBinding(state, map, binding);
+    if (supplier !== map[index]) {
       const former = map[index];
       journalCall(state, () => {
         map[index] = former;
       });
-      map[index] = anchor;
+      map[index] = supplier;
       moved = true;
     }
-    return target === undefined ? undefined : readShownFact(state, target);
+    return readShownFact(state, supplier);
   });
   if (moved)
     updateSubscriptions(
