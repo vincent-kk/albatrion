@@ -48,7 +48,7 @@ export function orderGateReports(
   const warnings = reports?.warnings ?? EMPTY_LIST;
   if (placed.length < 2)
     return [...warnings, ...placed.map(({ report }) => report)];
-  const readRank = createRankReader(state);
+  const { readRank } = createRankReader(state);
   const ranked = placed.map(({ id, report }): RankedReport => {
     const declaration = findDeclaration(engineState, state, id, report);
     const edges = readCandidates(engineState.compiled.facts, {

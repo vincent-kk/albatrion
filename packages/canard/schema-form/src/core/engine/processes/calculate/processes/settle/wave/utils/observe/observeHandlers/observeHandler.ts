@@ -14,8 +14,8 @@ export interface HandlerWave {
   readonly output: unknown;
   /** The handlers to run. */
   readonly firing: HandlerFiring[];
-  /** Reads the rank of a handler's declaration while the wave decides nothing. */
-  readonly readRank: RankReader;
+  /** Reads where a handler's declaration stands while the wave decides nothing. */
+  readonly ranks: RankReader;
 }
 
 /**
@@ -28,7 +28,7 @@ export interface HandlerWave {
 export function observeHandler(
   state: State,
   owner: number,
-  { output, firing, readRank }: HandlerWave,
+  { output, firing, ranks }: HandlerWave,
 ): void {
   if (!state.live[owner]) return;
   const slot = state.slot[owner];
@@ -41,5 +41,5 @@ export function observeHandler(
   journalWrite(state, 'injectKey', slot);
   state.injectKey[slot] = [rule.declaration, value];
   state.work.restlessHandlers.push(owner);
-  firing.push({ owner, rule, rank: readRank(owner, rule.edge, rule.contribution), path });
+  firing.push({ owner, rule, rank: ranks.readRank(owner, rule.edge, rule.contribution), path });
 }

@@ -30,6 +30,14 @@ export interface WalkedSlot {
   readonly standings: ReadonlyMap<number, PlacedStanding>;
   /** In the order in which their settings replace each other. */
   readonly settings: readonly number[];
+  /**
+   * Read where each stands for the order of the names it gives: at its first way, of two at one rank by the one that more references
+   * lead to, so that the names of a target come before those beside the reference.
+   * @param place - Expresses a standing by where the one around it stands for its names.
+   */
+  readonly readNames: (
+    place: (standing: RootStanding) => Standing,
+  ) => ReadonlyMap<number, Standing>;
   /** Read the open alternatives around one by its open ways, undefined for a way that none holds. */
   readonly readWithin: (node: number) => readonly (OpenAlternative | undefined)[];
 }
@@ -78,19 +86,25 @@ export function walkSlot(
     readTarget: (node) => targets[node],
     readPieces: (node) => pieces[node],
   };
-  const listArrivals = (end: 'first' | 'last'): Arrival<number>[] =>
+  const listArrivals = (
+    express: (standing: RootStanding) => Standing,
+  ): Arrival<number>[] =>
     open.flatMap((each, node) =>
       each.flatMap(({ standing }) => {
         if (!standing) return [];
-        const { rank, depths } = place(standing, end);
+        const { rank, depths } = express(standing);
         return [{ node, rank, hops: depths }];
       }),
     );
-  const first = walkAuthored(listArrivals('first'), graph, false);
+  const first = walkAuthored(
+    listArrivals((standing) => place(standing, 'first')),
+    graph,
+    false,
+  );
   const written = [...first.keys()];
   // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
   const last = walkSettings(
-    listArrivals('last').sort(
+    listArrivals((standing) => place(standing, 'last')).sort(
       (left, right) => written.indexOf(right.node) - written.indexOf(left.node),
     ),
     graph,
@@ -135,6 +149,12 @@ export function walkSlot(
   return {
     standings,
     settings: [...last.keys()].filter((node) => node < count),
+    readNames: (express) =>
+      new Map(
+        [...walkAuthored(listArrivals(express), graph, true)].map(
+          ([node, { rank, hops }]) => [node, { rank, depths: hops }],
+        ),
+      ),
     readWithin: (node) => [...readWithin(node)],
   };
 }

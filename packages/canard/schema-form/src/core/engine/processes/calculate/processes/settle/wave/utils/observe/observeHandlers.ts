@@ -34,11 +34,8 @@ export function observeHandlers(state: State): HandlerObservation {
   if (handlerQueue.size === 0) return { output: undefined, firing: EMPTY_LIST };
   publishUnseen(state, 0, read);
   const output = projectOutput(state, 0, state.solved[0]);
-  const wave: HandlerWave = {
-    output,
-    firing: [],
-    readRank: createRankReader(state),
-  };
+  const ranks = createRankReader(state);
+  const wave: HandlerWave = { output, firing: [], ranks };
   handlerQueue.takeEach(state, observeHandler, wave);
-  return { output: wave.output, firing: orderFirings(state, wave.firing) };
+  return { output: wave.output, firing: orderFirings(state, wave.firing, ranks) };
 }
