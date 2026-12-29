@@ -381,3 +381,26 @@ it.each(['Math.max(../a, ../b)', '[../a, ../b].length', '(../a)/2'])(
     );
   },
 );
+
+const p = { allOf: [{ type: 'number', controls: { active: '../on === true' } }] };
+// "5" shows as the string "5" while `on` is false, and reads 5 once `on` is true.
+
+it('a field reads its value under a type that a member of its allOf states while the member applies', () => {
+  const ref = createRef<FormHandle>();
+  const schema = {
+    type: 'object',
+    properties: { on: { type: 'boolean' }, p },
+  } as unknown as JSONSchema;
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={{ on: false, p: '5' }}
+    />,
+  );
+  expect(ref.current!.getValue()).toEqual({ on: false, p: '5' });
+  act(() => ref.current!.findNode('/on')!.setValue(true));
+  expect(ref.current!.getValue()).toEqual({ on: true, p: 5 });
+  act(() => ref.current!.findNode('/on')!.setValue(false));
+  expect(ref.current!.getValue()).toEqual({ on: false, p: '5' });
+});
