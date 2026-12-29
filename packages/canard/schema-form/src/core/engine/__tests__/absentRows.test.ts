@@ -6,6 +6,7 @@ import { type ArrayNode, type FieldNode, readFieldNodeOwnSchema } from '@/schema
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 import { FieldNodeEventType } from '../structures/record';
+import { openListsInRows } from './fixtures/absentRows.setup';
 
 type Schema = Record<string, unknown>;
 
@@ -428,6 +429,16 @@ describe('a change of what the next row shows', () => {
     expect(second).toBe((before.prefixItems as Schema[])[1]);
     root.find('/on')!.setValue(0 as never);
     expect(readRows(root)).toBe(before);
+  });
+
+  it('gives every list its old object when a condition returns, with another answer for each list', () => {
+    const { root, lists } = openListsInRows(12);
+    const before = lists.map(({ jsonSchema }) => jsonSchema);
+    before.forEach((shown, a) => expect(shown).toHaveProperty('items.title', 'T' + a));
+    root.find('/on')!.setValue(1 as never);
+    for (const { jsonSchema } of lists) expect(jsonSchema).toHaveProperty('items.title', 'on');
+    root.find('/on')!.setValue(0 as never);
+    lists.forEach(({ jsonSchema }, a) => expect(jsonSchema).toBe(before[a]));
   });
 
   it('is read from both, the rows and the fields, of a row that can be a list or an object', () => {

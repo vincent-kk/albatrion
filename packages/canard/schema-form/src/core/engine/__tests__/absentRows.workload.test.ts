@@ -13,6 +13,7 @@ import { FormErrorCode } from '@/schema-form/errors';
 
 import { readEffectiveSchema } from '../processes/calculate/processes/reflect/utils/schema/readEffectiveSchema';
 import { readBoundEngine } from '../processes/calculate/structures/binding/utils/readBoundEngine';
+import { openListsInRows } from './fixtures/absentRows.setup';
 import { applyAnswerStep } from './fixtures/applyAnswerStep';
 import { divideForms } from './fixtures/divideForms';
 import {
@@ -181,4 +182,13 @@ it('judged every form once, and rows with and without such pieces', () => {
   expect(counted.rows).toBeGreaterThan(10_000);
   expect(counted.fields).toBeGreaterThan(1_000);
   expect(counted.conditional).toBeGreaterThan(1_000);
+});
+
+it('gives each of 64 lists its old object when a condition of the outside returns', () => {
+  const { root, lists } = openListsInRows(64);
+  const before = lists.map(({ jsonSchema }) => jsonSchema);
+  expect(new Set(before.map((shown) => (shown as Schema).items)).size).toBe(64);
+  for (const on of [1, 0]) root.find('/on')!.setValue(on as never);
+  const renewed = lists.filter(({ jsonSchema }, at) => jsonSchema !== before[at]);
+  expect(renewed.map(({ path }) => path)).toEqual([]);
 });
