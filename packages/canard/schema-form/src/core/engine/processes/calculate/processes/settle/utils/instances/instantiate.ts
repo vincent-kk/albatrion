@@ -4,6 +4,7 @@ import { markCreatedCells } from '../positions/markCreatedCells';
 import { journalCall } from '../journal/journalCall';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
 import { connectAnswers } from './instantiate/utils/connectAnswers';
+import { followAnswer } from './instantiate/utils/followAnswer';
 import type { PlaceAnswer } from '../../../../structures/graph/types/graphAdmission';
 import { registerExternalReaders } from './instantiate/utils/registerExternalReaders';
 
@@ -20,7 +21,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  * @param up - the parent occurrence of the instance root (an array for an item, -1 for the form).
  * @param depth0 - the nesting depth of the instance root's parent level, added to each template depth.
  * @param heldRoot - A reserved property root already bound in its parent region.
- * @param answers - What the place answers, by question; needed where the template asks something (`Graph.answers`).
+ * @param answers - What the place answers, by question; needed where the template asks something (`Graph.answers`, `Graph.answerReads`).
  * @returns the instance map: local index to occurrence id, with externals after the template's own count.
  */
 export function instantiate(
@@ -53,6 +54,8 @@ export function instantiate(
   if (enclosing !== null) mountCoordinateColumns(state, graph, map, prefix);
   initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
   if (graph.answers) connectAnswers(state, graph, map, enclosing!, answers!);
+  for (const [external, question] of graph.answerReads ?? [])
+    map[templateCount + external] = followAnswer(enclosing!, answers![question]);
   for (const [external, binding] of graph.recursiveReads ?? [])
     map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
   // A position cell is created unbound; its first rebind, at the next flush, queues it.

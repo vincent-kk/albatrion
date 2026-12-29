@@ -73,6 +73,8 @@ export interface GraphAdmission<T> {
   rootExternals?: Map<number, number>;
   /** Arguments whose supplier is bound through each actual occurrence path. */
   recursiveReads?: Map<number, RecursiveRead>;
+  /** Reads that follow an answer of the place to the occurrence that decides it, by external, each with its question. */
+  answerReads?: Map<number, number>;
   /** The occurrences that hold an answer of the place, each with the index of its question. */
   answers?: Map<number, number>;
   /**
@@ -118,7 +120,7 @@ export interface GraphAdmission<T> {
   injectionRules?: Map<number, InjectionRule[]>;
   /** The order in which handlers are asked below each object that several declarations give names; the layout has another. */
   handlerOrder?: Map<number, HandlerOrder>;
-  /** Ancestor field coordinates whose own gates must pass before a direct gate evaluates. */
+  /** Decisions that must be yes before a direct gate evaluates: gates of fields around it, and answers of the place. */
   gatePrerequisites?: Map<number, number[]>;
   /**
    * An object or list of this graph, or of one around a place that uses it, states a default, which the fields below

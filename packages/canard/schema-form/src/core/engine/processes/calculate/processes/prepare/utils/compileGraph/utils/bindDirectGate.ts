@@ -15,10 +15,10 @@ import {
 import { addOccurrence } from './addOccurrence';
 import { bindExpression } from './bindExpression';
 import { getAnswerGate } from './bindTemplateRoot/getAnswerGate';
+import { readAnswer } from './bindTemplateRoot/readAnswer';
 import { getGateRegistry } from './compileSelectionField/getGateRegistry';
 import { nameGate } from './compileSelectionField/nameGate';
 import { resolveGateHost } from './compileSelectionField/resolveGateHost';
-import { isImpliedAnswer } from './isImpliedAnswer';
 import { readDirectGate } from './readDirectGate';
 
 /**
@@ -47,9 +47,11 @@ export function bindDirectGate(
   getGateRegistry(unit, id).set(nameGate(definition), gate);
   const ancestors: number[] = [];
   for (const required of definition.prerequisites) {
-    if (isImpliedAnswer(required)) continue;
     if (CONDITION_ANSWER_KEY in required.condition) {
-      ancestors.push(getAnswerGate(unit, required.condition.answer));
+      const { answer, isImplied } = required.condition;
+      ancestors.push(
+        isImplied ? readAnswer(unit, answer) : getAnswerGate(unit, answer),
+      );
       continue;
     }
     const host = resolveGateHost(graph, id, required.host.climbSteps);
