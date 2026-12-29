@@ -20,12 +20,11 @@ import { installLazyCopy } from './installLazyCopy';
  */
 export function copyShownSchema(site: ShownSite): unknown {
   const effective = readEffectiveSchema(site);
-  // An object that declares no field shows its settings alone, as its node does.
-  const isEmpty = site.edge.authored.node.childEntries.length === 0;
-  const children =
-    site.children?.isList || !isEmpty ? site.children : undefined;
-  const hasFields = children && !children.isList;
-  const own = hasFields ? omitProperties(effective).schema : effective.schema;
+  const children = readShownChildren(site);
+  const own =
+    site.children && !site.children.isList
+      ? omitProperties(effective).schema
+      : effective.schema;
   const copy = copyInjectionMetadata(own);
   if (!children || typeof own !== 'object' || !isPlainObject(copy)) return copy;
   const keyword = children.isList
@@ -42,4 +41,15 @@ export function copyShownSchema(site: ShownSite): unknown {
     return settings ? settings[keyword] : copyInjectionMetadata(own[keyword]);
   });
   return copy;
+}
+
+/**
+ * Read the children that have a place in what a field shows. An object without a declared field shows its settings alone, as its
+ * node does. In a recursion the leading declaration can write none where others do, so the children that are there tell it too.
+ */
+function readShownChildren({ children, edge }: ShownSite): ShownSite['children'] {
+  if (!children || children.isList) return children;
+  const hasFields =
+    edge.authored.node.childEntries.length > 0 || children.list()?.length;
+  return hasFields ? children : undefined;
 }
