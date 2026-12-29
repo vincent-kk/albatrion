@@ -63,6 +63,51 @@ it('gives a handler of a piece the rank of that piece where a closed piece of th
   expect(calls).toEqual(['y', 'z']);
 });
 
+// The model gives these orders: the table holds the forms as `handlers-by-way/row/target`.
+it.each([
+  { place: 'beside', a: 0, order: ['z', 'y'] },
+  { place: 'beside', a: 1, order: ['y', 'z'] },
+  { place: 'before', a: 0, order: ['z', 'y'] },
+  { place: 'before', a: 1, order: ['z', 'y'] },
+])(
+  'runs the handler of a definition where its last open way stands: a way $place the reference, a = $a',
+  ({ place, a, order }) => {
+    const calls: string[] = [];
+    const list = (name: string) => ({
+      m: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            [name]: {
+              type: 'number',
+              controls: { inject: () => void calls.push(name) },
+            },
+          },
+        },
+      },
+    });
+    const nullable = { type: ['object', 'null'] };
+    const use = { $ref: '#/$defs/D', properties: list('y') };
+    const other = { controls: { active: '/a === 1' }, $ref: '#/$defs/D' };
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          a: { type: 'number' },
+          p:
+            place === 'beside'
+              ? { ...use, allOf: [other] }
+              : { ...nullable, allOf: [other, use] },
+        },
+        $defs: { D: { ...nullable, properties: list('z') } },
+      } as AuthoredSchema,
+      defaultValue: { a, p: { m: [{ y: 1, z: 1 }] } } as never,
+    });
+    expect(calls).toEqual(order);
+  },
+);
+
 it('numbers nothing for an object that one declaration describes', () => {
   const declaration = { id: 1, order: [], schema: { properties: { b: {}, a: {} } } };
   const only = { host: { climbSteps: 0 }, authored: { declaration } };

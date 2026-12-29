@@ -2,7 +2,7 @@ import { compareNumberLists } from '@/schema-form/core/engine/foundations/utils/
 
 import type { State } from '../../../../../../structures/state/types/state';
 import type { HandlerFiring } from '../../../types/handlerFiring';
-import { readHandlerPlaces } from './readHandlerPlaces';
+import { type AppliedNames, readHandlerPlaces } from './readHandlerPlaces';
 
 /**
  * Order the handlers of one wave: by the rank of the declaration at its place, then by the item positions of the field from
@@ -17,12 +17,13 @@ export function orderFirings(
   firing: readonly HandlerFiring[],
 ): HandlerFiring[] {
   if (firing.length < 2) return [...firing];
+  const numbered: AppliedNames = new Map();
   const keyed = firing.map((each) => ({
     each,
     positions: each.path.filter(
       (step): step is number => typeof step === 'number',
     ),
-    places: readHandlerPlaces(state, each.owner),
+    places: readHandlerPlaces(state, each.owner, numbered),
   }));
   keyed.sort(
     (left, right) =>

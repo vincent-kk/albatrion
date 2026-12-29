@@ -13,7 +13,7 @@ export interface RootStanding extends Standing {
  * after, and 0 when the two stand beside each other, as a reference and its target do.
  */
 export interface Relation {
-  /** In the order the declarations are written, which decides the first type and the order of names. */
+  /** In the order the declarations are written, which decides the first type and, for handlers of one rank, whose names go first. */
   readonly authoredOrder: number;
   /** In the order in which settings replace each other: by rank, with the place of a property among its siblings left out. */
   readonly settingOrder: number;
