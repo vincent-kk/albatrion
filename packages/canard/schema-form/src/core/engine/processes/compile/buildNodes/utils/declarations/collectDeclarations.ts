@@ -8,6 +8,7 @@ import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
+import { isBareReference } from '../../../../../foundations/utils/ranks/isBareReference';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
   SCHEMA_KEYWORD_ELSE,
@@ -87,7 +88,7 @@ export const collectDeclarations = (
   const known = slot.entries.get(name);
   const priority =
     input.referencePriority ??
-    (targets?.length && Object.getOwnPropertyNames(schema).length > 1
+    (targets?.length && !isBareReference(schema)
       ? { holder: schemaPath, rank: input.order, referenceDepths: [0] }
       : undefined);
   const entry =
@@ -129,7 +130,10 @@ export const collectDeclarations = (
         gates: inherited,
         fragment,
         role: DECLARATION_ROLE_OVERLAY,
-        referencePriority: priority && followReference(priority),
+        referencePriority:
+          priority && !isBareReference(schema)
+            ? followReference(priority)
+            : priority,
       },
       entry,
       stack,

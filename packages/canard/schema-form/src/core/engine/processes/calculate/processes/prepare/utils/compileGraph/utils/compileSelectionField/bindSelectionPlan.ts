@@ -57,7 +57,7 @@ export function bindSelectionPlan(
     return resolve(
       walk
         ? orderApplied(
-            { contributions },
+            { contributions, candidates },
             walk,
             indices,
             () => false,

@@ -2,6 +2,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { DECLARATION_SCOPE_FRAGMENT } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { isBareReference } from '../../../../../../foundations/utils/ranks/isBareReference';
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import {
   readGatedBranch,
@@ -72,7 +73,7 @@ export function buildContribution(
     id: declaration.fragmentId,
     ways: buildWays(scope, authoredWays),
     ...(referencePriority && { referencePriority }),
-    ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
+    ...(isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
@@ -101,7 +102,3 @@ export function buildContribution(
     }),
   });
 }
-
-/** Tell a schema with a reference that says nothing else. */
-const isBareReference = (schema: Exclude<PropertyDeclaration['schema'], boolean>): boolean =>
-  Object.keys(schema).length === 1;

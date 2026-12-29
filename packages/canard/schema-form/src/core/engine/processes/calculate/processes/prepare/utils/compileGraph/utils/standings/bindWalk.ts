@@ -34,7 +34,7 @@ export function bindWalk(
     contributions.some(({ input }) => input.referencePriority);
   if (!isReferred && !isOrderedByWays(unit, parent, contributions))
     return undefined;
-  const { ways, opens } = listWays(unit, parent, contributions, (gates) =>
+  const { ways, opens, bare } = listWays(unit, parent, contributions, (gates) =>
     gates.flatMap((gate) => {
       if (gate.decidesField) return [];
       if (!isJoinedGate(gate) || gate.host.climbSteps > 0)
@@ -48,6 +48,7 @@ export function bindWalk(
     ways,
     count: contributions.length,
     opens,
+    bare,
     order: bindPlaceOrder(unit, roots),
   };
   for (const node of listMovable(ways, contributions.length)) {

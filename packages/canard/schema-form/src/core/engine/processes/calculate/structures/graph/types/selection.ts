@@ -90,6 +90,8 @@ export interface SlotWalk {
   readonly count: number;
   /** What each of them says about types as an open alternative, where a condition chooses pieces in it. */
   readonly opens: readonly (OpenAlternative | undefined)[];
+  /** The positions of those that say nothing but `$ref` (`WalkGraph.isBareReference`). */
+  readonly bare: ReadonlySet<number>;
   /** How the declarations around stand to each other. */
   readonly order: PlaceOrder;
 }

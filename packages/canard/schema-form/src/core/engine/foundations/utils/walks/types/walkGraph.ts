@@ -11,7 +11,7 @@ export interface Arrival<Node> {
   readonly node: Node;
   /** The rank of the way. The target of a `$ref` has the one of the declaration that refers to it. */
   readonly rank: readonly number[];
-  /** The references followed at each level of pieces, the outermost first. */
+  /** The references followed at each level of pieces, the outermost first (`WalkGraph.isBareReference`). */
   readonly hops: readonly number[];
 }
 
@@ -19,6 +19,11 @@ export interface Arrival<Node> {
 export interface WalkGraph<Node> {
   /** Read what the `$ref` of a declaration refers to; undefined without one. */
   readonly readTarget: (node: Node) => Node | undefined;
+  /**
+   * Tell whether a declaration says nothing but `$ref`. Following that reference is not counted: the declaration has nothing to put
+   * in an order, and the ranks that the blueprint holds do not count it either. Absent where every declaration says something.
+   */
+  readonly isBareReference?: (node: Node) => boolean;
   /** Read the pieces of a declaration that apply when it does, each with everything it refers to. */
   readonly readPieces: (node: Node) => readonly Piece<Node>[];
 }

@@ -31,5 +31,5 @@ export function separateTargets<Schema>(label: string, schema: Schema): Schema {
 /** Call the copy by the name of its definition again. */
 export const joinTargets = (label: string, capture: unknown): unknown =>
   hasSharedTarget(label)
-    ? JSON.parse(JSON.stringify(capture).replaceAll(COPY, 'Pet'))
+    ? JSON.parse(JSON.stringify(capture).split(COPY).join('Pet'))
     : capture;

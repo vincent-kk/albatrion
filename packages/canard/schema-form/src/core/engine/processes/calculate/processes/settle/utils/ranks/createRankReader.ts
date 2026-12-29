@@ -134,6 +134,10 @@ export function createRankReader(state: State): RankReader {
     const { standings } = walk(instance, walked);
     const node = walked.nodes.find((each) => standings.has(each));
     if (node !== undefined) return standings.get(node)!;
+    // A condition of its own keeps it from applying, or has failed. It stands where it would without that condition.
+    const freed = walk(instance, freeWays(walked)).standings;
+    const own = walked.nodes.find((each) => freed.has(each));
+    if (own !== undefined) return freed.get(own)!;
     const at = place(instance, findOwnStanding(walked), 'last');
     return { first: at, last: at, isSeveral: false };
   };
@@ -177,4 +181,24 @@ export function createRankReader(state: State): RankReader {
 function findOwnStanding({ walk, nodes }: WalkedAround): RootStanding {
   const way = walk.ways[nodes[0]].find(({ standing }) => standing);
   return way?.standing ?? { root: -1, rank: [], depths: [0], position: 0 };
+}
+
+/** Take the conditions of a declaration away from it and its ways; those of what holds it stay. */
+function freeWays({
+  walk,
+  contributions,
+  nodes,
+}: WalkedAround): Pick<WalkedAround, 'walk' | 'contributions'> {
+  const isOwn = (node: number): boolean => nodes.includes(node);
+  return {
+    walk: {
+      ...walk,
+      ways: walk.ways.map((ways, node) =>
+        isOwn(node) ? ways.map((way) => ({ ...way, guards: [] })) : ways,
+      ),
+    },
+    contributions: contributions.map((each, node) =>
+      isOwn(node) ? { ...each, guards: [] } : each,
+    ),
+  };
 }

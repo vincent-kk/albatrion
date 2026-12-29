@@ -4,6 +4,7 @@ import type {
   WalkGraph,
 } from '../../../../../../foundations/utils/walks/types/walkGraph';
 import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
+import { walkWritten } from '../../../../../../foundations/utils/walks/walkWritten';
 import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
 import type { Standing } from '../../../../../../foundations/utils/ranks/standing';
 import type { PlacedStanding, RootStanding } from '../../../graph/types/relation';
@@ -30,6 +31,8 @@ export interface WalkedSlot {
   readonly standings: ReadonlyMap<number, PlacedStanding>;
   /** In the order in which their settings replace each other. */
   readonly settings: readonly number[];
+  /** The ranks of their last ways as they are written, in this order. */
+  readonly written: ReadonlyMap<number, readonly number[]>;
   /**
    * Read where each stands for the order of the names it gives: at its first way, of two at one rank by the one that more references
    * lead to, so that the names of a target come before those beside the reference.
@@ -51,7 +54,7 @@ export interface WalkedSlot {
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
-  { ways, count, opens }: SlotWalk,
+  { ways, count, opens, bare }: SlotWalk,
   applied: readonly number[],
   holds: (guard: GateCoordinate) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
@@ -85,6 +88,7 @@ export function walkSlot(
   const graph: WalkGraph<number> = {
     readTarget: (node) => targets[node],
     readPieces: (node) => pieces[node],
+    isBareReference: (node) => bare.has(node),
   };
   const listArrivals = (
     express: (standing: RootStanding) => Standing,
@@ -103,8 +107,9 @@ export function walkSlot(
   );
   const written = [...first.keys()];
   // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
+  const latest = listArrivals((standing) => place(standing, 'last'));
   const last = walkSettings(
-    listArrivals((standing) => place(standing, 'last')).sort(
+    latest.slice().sort(
       (left, right) => written.indexOf(right.node) - written.indexOf(left.node),
     ),
     graph,
@@ -149,6 +154,11 @@ export function walkSlot(
   return {
     standings,
     settings: [...last.keys()].filter((node) => node < count),
+    written: new Map(
+      [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
+        node < count ? [[node, rank] as const] : [],
+      ),
+    ),
     readNames: (express) =>
       new Map(
         [...walkAuthored(listArrivals(express), graph, true)].map(

@@ -377,9 +377,95 @@ it('narrows by the type of a definition only the alternatives in which it is cho
   );
   const readTypes = (a: number, b: number) => {
     root.setValue({ a, b } as never, SetValueOption.Merge);
-    return root.find('/p')?.jsonSchema.type;
+    return Object(root.find('/p')?.jsonSchema).type as unknown;
   };
   expect(readTypes(0, 0)).toEqual(['string', 'number', 'null']);
   expect(readTypes(1, 0)).toEqual(['string', 'number', 'null']);
   expect(readTypes(0, 1)).toEqual(['string', 'number']);
+});
+
+it('counts no reference for a piece that says nothing but `$ref`, so that neighbours keep their order', () => {
+  const D = { type: 'object', properties: { m: { type: ['number', 'null'] } } };
+  const holding = (first: string, second: string) => ({
+    type: 'object',
+    properties: { m: { type: ['number', 'string', 'null'] } },
+    oneOf: [
+      { ...refer(first), properties: { m: { type: 'string' } } },
+      { ...refer(second), properties: { m: { type: ['number', 'string'] } } },
+    ],
+  });
+  /** Load the form, whose types contradict each other, and read which declaration ends what they have in common. */
+  const readConflict = (first: string, second: string) => {
+    const $defs = { D, E: D, C: holding(first, second) };
+    try {
+      open({ allOf: [refer('C')], $defs }, { m: 5 });
+    } catch (error) {
+      return Object(Object(error).details).schemaPath as unknown;
+    }
+    return undefined;
+  };
+  expect(readConflict('D', 'E')).toBe('#/$defs/D/properties/m');
+  expect(readConflict('D', 'D')).toBe('#/$defs/D/properties/m');
+});
+
+it('takes the first type at one rank from the kinds that come first, as the form written out does', () => {
+  const piece = (name: string, type: unknown) => ({
+    ...refer(name),
+    properties: { m: { type } },
+  });
+  const $defs = {
+    D: when('/a !== 2', { properties: { m: { type: ['string', 'null'] } } }),
+    E: when('/a !== 2', { properties: { m: { type: ['string', 'null'] } } }),
+    B: { allOf: [piece('D', 'number'), when('/a !== 0', refer('D'))] },
+    C: { allOf: [piece('D', 'number'), when('/a !== 0', refer('E'))] },
+  };
+  /** A branch states a text before the pieces that state a number. */
+  const readConflict = (name: string) => {
+    try {
+      open(
+        {
+          properties: { a: number },
+          $defs,
+          oneOf: [piece(name, 'string'), when('/a !== 0', refer(name))],
+        },
+        { a: 1, m: 5 },
+      );
+    } catch (error) {
+      return Object(Object(error).details).schemaPath as unknown;
+    }
+    return undefined;
+  };
+  expect(readConflict('C')).toBe('#/$defs/C/allOf/0/properties/m');
+  expect(readConflict('B')).toBe('#/$defs/B/allOf/0/properties/m');
+});
+
+it('reports a condition that throws where the open way of its definition stands', () => {
+  const failing = (name: string) => ({
+    allOf: [
+      when('/go !== 1 || JSON.parse("{")', { properties: { [name]: number } }),
+    ],
+  });
+  const root = open(
+    {
+      properties: { g: number, go: number },
+      allOf: [when('/g !== 0', refer('A')), refer('E'), refer('A')],
+      $defs: { A: failing('y'), E: failing('z') },
+    },
+    { g: 0, go: 0 },
+  );
+  const read = (): unknown[] => {
+    try {
+      root.setValue({ go: 1 } as never, SetValueOption.Merge);
+    } catch (error) {
+      return Object(Object(error).details).errors.map(
+        ({ details }: { details: { schemaPath: string } }) =>
+          details.schemaPath,
+      );
+    }
+    return [];
+  };
+  expect(read()).toEqual([
+    '#/$defs/E/allOf/0/controls/active',
+    '#/$defs/A/allOf/0/controls/active',
+  ]);
 });

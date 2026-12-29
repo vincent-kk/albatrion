@@ -11,6 +11,7 @@ import { buildGates } from './buildGates';
 import { buildWays } from './buildWays';
 import { buildShape } from './buildShape';
 import { indexLayoutPlaces } from './indexLayoutPlaces';
+import { isBareReference } from '../../../../../../foundations/utils/ranks/isBareReference';
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
@@ -43,6 +44,7 @@ export function buildEdge(
     .map((declaration) => ({
       id: declaration.fragmentId,
       ...(declaration.opens && { opens: declaration.opens }),
+      ...(isBareReference(declaration.schema) && { isBareReference: true as const }),
       ways: buildWays(
         scope,
         scope.blueprint.fragments[declaration.fragmentId].ways,

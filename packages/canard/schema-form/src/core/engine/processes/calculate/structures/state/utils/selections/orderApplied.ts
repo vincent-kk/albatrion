@@ -2,7 +2,6 @@ import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/consta
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
-import { compareMeetings } from '../../../../../../foundations/utils/walks/utils/compareMeetings';
 import type {
   AppliedContributions,
   GateCoordinate,
@@ -11,7 +10,7 @@ import type {
 } from '../../../graph/types/selection';
 import type { StandingReader } from './placeStanding';
 import { readSurroundings } from './readSurroundings';
-import { type WalkedSlot, walkSlot } from './walkSlot';
+import { walkSlot } from './walkSlot';
 
 /** Joins the parts of a key. */
 const PART_SEPARATOR = ' ';
@@ -26,20 +25,37 @@ const PART_SEPARATOR = ' ';
  * @param read - Reads where a declaration around stands at the place.
  */
 export function orderApplied(
-  { contributions }: Pick<SelectionPlan, 'contributions'>,
+  { contributions, candidates }: Pick<
+    SelectionPlan,
+    'contributions' | 'candidates'
+  >,
   walk: SlotWalk,
   applied: readonly number[],
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { standings, settings, readWithin } = walkSlot(
+  const { standings, settings, written: last, readWithin } = walkSlot(
     walk,
     applied,
     holds,
     readSurroundings(walk.order, read),
   );
-  const authored = [...standings.keys()];
-  const written = listWritten(standings);
+  /** Of those at one rank the ones of the first kinds of the field come first, as in a field whose order nothing changes. */
+  const compareKinds = (left: number, right: number): number =>
+    candidates.indexOf(contributions[left].edge) -
+    candidates.indexOf(contributions[right].edge);
+  const authored = [...standings.keys()].sort(
+    (left, right) =>
+      compareNumberLists(
+        standings.get(left)!.first.rank,
+        standings.get(right)!.first.rank,
+      ) || compareKinds(left, right),
+  );
+  const written = [...last.keys()].sort(
+    (left, right) =>
+      compareNumberLists(last.get(left)!, last.get(right)!) ||
+      compareKinds(left, right),
+  );
   // Only the shapes of an address are counted, and only an alternative asks.
   const hasSeveralShapes = authored.some((node) => {
     const { role, admissionOnly } = contributions[node].input;
@@ -71,14 +87,3 @@ export function orderApplied(
     ...(within.size > 0 && { within }),
   };
 }
-
-/** List the contributions as they are written, each at its last open way. */
-const listWritten = (standings: WalkedSlot['standings']): readonly number[] =>
-  [...standings]
-    .map(([node, { last }]) => ({ node, rank: last.rank, hops: last.depths }))
-    .sort(
-      (left, right) =>
-        compareNumberLists(left.rank, right.rank) ||
-        compareMeetings(left, right, false),
-    )
-    .map(({ node }) => node);
