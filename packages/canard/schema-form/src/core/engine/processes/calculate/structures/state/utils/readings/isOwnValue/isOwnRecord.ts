@@ -38,8 +38,12 @@ export function isOwnRecord(
     if (!state.live[child] || state.kind[child] === VIRTUAL) continue;
     const key = template.key[local];
     const isGiven = given !== undefined && hasOwnProperty(given, key);
-    if (!isOwn(state, child, isGiven ? given[key] : undefined)) return false;
-    if (isGiven && given[key] !== undefined) matched++;
+    const portion = isGiven ? given[key] : undefined;
+    // A source that no type reads shows nothing, and an object without the name ends it.
+    if (portion === undefined && state.stored[state.slot[child]] !== undefined)
+      return false;
+    if (!isOwn(state, child, portion)) return false;
+    if (portion !== undefined) matched++;
   }
   if (record) {
     for (const key of Object.keys(record))
