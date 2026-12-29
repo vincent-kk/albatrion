@@ -154,3 +154,64 @@ it('keeps no copy of the output of a row that ended, until a row takes its place
     expect(countCopies()).toBe(empty);
   }
 });
+
+// The place of an ended row waits for the next one, which may never come, and nothing asks what it held any more.
+it('lets go of every value an ended row had', () => {
+  const form = mount(
+    compileForm({
+      type: 'object',
+      properties: {
+        rows: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              a: { ...NUMBER, controls: { inject: () => undefined } },
+              l: { type: 'array', items: NUMBER },
+              copy: { ...NUMBER, controls: { derived: '../a' } },
+            },
+          },
+        },
+      },
+    }),
+    { rows: Array.from({ length: 20 }, (_, a) => ({ a, l: [a], extra: { a } })) },
+  );
+  const { state } = form;
+  /** Every column with a value, by occurrence, of the places that belong to no row now. */
+  const listHeld = () => {
+    const { kind, parent, live, snapshot, freeRanges } = state!;
+    const free = new Set<number>();
+    for (const [graph, starts] of freeRanges)
+      for (const start of starts)
+        for (let id = start; id < start + graph.count; id++) free.add(id);
+    expect(free.size).toBeGreaterThan(0);
+    const columns = {
+      published: state!.published,
+      stored: state!.stored,
+      solved: state!.solved,
+      original: state!.original,
+      extrasSrc: state!.extrasSrc,
+      extrasList: state!.extrasList,
+      unplaced: state!.unplaced,
+      items: state!.items,
+      ownRows: state!.ownRows,
+      twin: state!.twin,
+      solvedTwin: state!.solvedTwin,
+      twinEnd: state!.twinEnd,
+      key: state!.key,
+      injectKey: state!.injectKey,
+      'snapshot stored': snapshot.stored,
+      'snapshot solved': snapshot.solved,
+      'snapshot ownRows': snapshot.ownRows,
+    };
+    const held = new Set<string>();
+    for (const [name, column] of Object.entries(columns))
+      for (const id of free) if (column[id] !== undefined && column[id] !== null) held.add(name);
+    expect([...free].every((id) => id < kind.length && !live[id] && parent[id] >= -1)).toBe(true);
+    return [...held];
+  };
+  for (const value of [[], [{ a: 1 }], 5, [{ a: 2, l: [1, 2], other: 3 }], undefined]) {
+    run(form, write('rows', value));
+    expect(listHeld()).toEqual([]);
+  }
+});

@@ -17,6 +17,16 @@ const turning = object(
   },
 );
 
+/** The same object, with one more of its kind in `next` while `more` is 1. */
+const recurring = {
+  ...turning,
+  properties: {
+    k: number,
+    more: number,
+    next: { $ref: '#/$defs/T', ...active('../more === 1') },
+  },
+};
+
 /**
  * `q` keeps a number while it is a list, which shows no value. A whole value from a handler ends the number, also when it is
  * the value the object shows. Every output is the answer of the Lean model.
@@ -48,6 +58,17 @@ it.each<JointCase>([
       [{ s: 1 }, { c: [{ k: 2 }] }],
       [{ t: 1 }, { c: [{ k: 1 }] }],
     ],
+  ],
+  [
+    'below a recursive property that has opened',
+    { c: { $ref: '#/$defs/T' } },
+    { c: { k: 0, more: 1, next: { k: 2, q: 5 } } },
+    { s: { '/c': { k: 0, more: 1, next: { k: 2 } } } },
+    [
+      [{ s: 1 }, { c: { k: 0, more: 1, next: { k: 2 } } }],
+      [{ c: { next: { k: 1 } } }, { c: { k: 0, more: 1, next: { k: 1 } } }],
+    ],
+    { $defs: { T: recurring } },
   ],
   [
     'but keeps it where the handler writes beside it',
