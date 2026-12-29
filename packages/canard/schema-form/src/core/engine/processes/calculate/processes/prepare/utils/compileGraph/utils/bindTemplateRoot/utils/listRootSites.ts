@@ -62,7 +62,13 @@ export function listRootSites(
           : ways.flatMap(({ standing }) => (standing ? [standing] : []));
       return own.map((way, at): RootSite => {
         const standing = {
-          ...findStanding(unit, { parent, edge, position }, contribution, way),
+          // Only the fields below a recursive property ask its place where the declarations stand.
+          ...findStanding(
+            unit,
+            { parent, edge, position, ...(isRegion && { container: 'object' }) },
+            contribution,
+            way,
+          ),
           position: count++,
         };
         const { root } = standing;

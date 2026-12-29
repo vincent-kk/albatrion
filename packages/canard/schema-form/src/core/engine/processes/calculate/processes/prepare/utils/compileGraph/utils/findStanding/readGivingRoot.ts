@@ -8,17 +8,19 @@ import type { DeclarationPlace } from '../findStanding';
  * @param unit - The unit.
  * @param place - Where the one that asks stands.
  * @param root - The declaration it extends, by its index; -1 for none.
- * @returns The index to ask, which is `root` itself for a declaration of the same field and where every way gives children.
+ * @returns The index to ask, which is `root` itself where every way gives children, and for a declaration of the same field
+ *   unless it is asked for what lies below it.
  */
 export function readGivingRoot(
   { givingRoots, graph, drafts }: CompileUnit,
-  { parent, edge }: DeclarationPlace,
+  { parent, edge, container }: DeclarationPlace,
   root: number,
 ): number {
   const giving = givingRoots.get(root);
   if (!giving) return root;
   let depth = parent < 0 ? 0 : graph.depth[parent] + 1;
-  if (depth === giving.depth) return root;
+  if (depth === giving.depth)
+    return container ? (giving[container] ?? root) : root;
   let { kind } = edge;
   // The container is that of the child on the way down from the declaration.
   for (let field = parent; --depth > giving.depth; field = graph.parent[field])

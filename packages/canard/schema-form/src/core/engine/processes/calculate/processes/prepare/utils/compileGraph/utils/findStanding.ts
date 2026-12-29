@@ -1,3 +1,4 @@
+import type { ContainerKind } from '../../../../../../../structures/blueprint';
 import type {
   ContributionInput,
   EdgeInput,
@@ -21,6 +22,10 @@ export interface DeclarationPlace {
   readonly edge: EdgeInput;
   /** The tuple position of the edge, where the parent is a list. */
   readonly position?: number;
+  /**
+   * Present where what lies below the declarations of the field asks, and not the field itself: the container it comes through.
+   */
+  readonly container?: ContainerKind;
 }
 
 /** The root of a graph with no root declarations. */
