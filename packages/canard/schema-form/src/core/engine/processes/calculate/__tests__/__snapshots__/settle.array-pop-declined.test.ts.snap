@@ -60,8 +60,8 @@ exports[`pop admission declines and the general path settles > a selection-time 
 exports[`pop admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 5616,
-    "sha256": "f476a6b4e07d15fdb1c4cdb62f841279546182b19f1c726f4293fe21fa7af162",
+    "length": 5486,
+    "sha256": "4a11a676d04e784e0d345d5e9dd1f80c90b855401d459aeb7fa85186ad0149e7",
   },
   "probes": {
     "counts": {
@@ -79,8 +79,8 @@ exports[`pop admission declines and the general path settles > an array inside a
 exports[`pop admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 5823,
-    "sha256": "78b28a115365cc8ed8ee0824bb68a917d6cbb468b1f53fb4a5a086c8594f2672",
+    "length": 5693,
+    "sha256": "3ce127217b48c4999b2849e0372ae24032f2a22f0045df49fe2b29970d59788d",
   },
   "probes": {
     "counts": {

@@ -22,8 +22,8 @@ exports[`append admission declines and the general path settles > a detached arr
 exports[`append admission declines and the general path settles > a non-root empty array whose output value is omitted, until it holds an item 1`] = `
 {
   "digest": {
-    "length": 5187,
-    "sha256": "87022dfdeba662fd6c6e41b77871d6ef06dd91a32ec7b7ea03979b417bf47857",
+    "length": 5057,
+    "sha256": "61b83e4cbfbea08c89d7168ae8423df8b5e5e27e19603196fc75a2572fd2f1f2",
   },
   "probes": {
     "counts": {
@@ -60,8 +60,8 @@ exports[`append admission declines and the general path settles > a push at the 
 exports[`append admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 6947,
-    "sha256": "61a26140e21b0632903f6c0dbe5a0a0e2a4af4c61eeea566273ed94a4e8d093a",
+    "length": 6817,
+    "sha256": "54d9a3fb76d502f80b65a5db27a40e93bb0e7e05a628d7e0f7e8378a8d33a45b",
   },
   "probes": {
     "counts": {
@@ -79,8 +79,8 @@ exports[`append admission declines and the general path settles > an array insid
 exports[`append admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 6283,
-    "sha256": "d9c1a4100f76ad9e50931406f667e53a03c02ce3129c892bc605803fa896ed05",
+    "length": 6153,
+    "sha256": "6367672722450a91ef972ad2803b5897a1da8e43750e6785e0682ce9e2204777",
   },
   "probes": {
     "counts": {

@@ -1734,15 +1734,15 @@ exports[`static array selection matches the full route > retains full selection 
 exports[`static array selection matches the full route > reuses a non-root array without changing ancestor deliveries 1`] = `
 {
   "digest": {
-    "length": 6776,
-    "sha256": "e6c9bfc134c2145ab997e96b38d49e8beeb9d594d315a860f770822b83190fcf",
+    "length": 6590,
+    "sha256": "a89d617531f0bff2ed8af88adb871ed8f176ab10f1809cb83adc92c4e7e50834",
   },
   "probes": {
     "counts": {
       "history": 2,
       "reference": 2,
     },
-    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"rows":[1,2,3],"sibling":"same"},"outputValue":{"rows":[1,2,3],"si… (3111 characters)",
+    "final": "{"result":3,"delivered":[{"path":"","event":{"type":8196,"payload":{"4":{"previous":{"value":{"rows":[1,2,3],"sibling":"same"},"outputValue":{"rows":[1,2,3],"si… (3018 characters)",
     "first": {
       "reference": "{"compared":3,"outside":"[undefined]"}",
     },

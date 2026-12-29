@@ -60,8 +60,8 @@ exports[`splice admission declines and the general path settles > a tail that fa
 exports[`splice admission declines and the general path settles > an array inside a anyOf branch schema 1`] = `
 {
   "digest": {
-    "length": 16678,
-    "sha256": "3b75d8076a8e35af49e46a45d76954db959fa9ee2e8e59b7d8bad3a369eb592b",
+    "length": 16418,
+    "sha256": "7b787463acd756d3cddd655ce5f3c54cd21ac3247ce9c96138b69082c202634c",
   },
   "probes": {
     "counts": {
@@ -79,8 +79,8 @@ exports[`splice admission declines and the general path settles > an array insid
 exports[`splice admission declines and the general path settles > an array inside a if then branch schema 1`] = `
 {
   "digest": {
-    "length": 17196,
-    "sha256": "c617d12350c0305e28c76b0c9c88b4775209f31bcb2adde5794f51a2fa3969df",
+    "length": 16936,
+    "sha256": "21502e9c33e27a861b8fa24a3088f099126bec8acf4b2271bb5bc638fc6ef39a",
   },
   "probes": {
     "counts": {
