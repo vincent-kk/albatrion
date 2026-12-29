@@ -1,0 +1,48 @@
+import type {
+  AbsentFields,
+  AbsentSite,
+} from '../../../../../../../structures/contract/types/calculator';
+import type { ReadInput } from '../../../../../../../structures/contract/types/graphInput';
+import type { CompileUnit } from '../../../../../types/compileUnit';
+
+/** Tells facts from what the reader of a list reads. */
+export type Select<Facts> = (facts: readonly unknown[]) => Facts;
+
+/** Tells the facts of a field. */
+export type SelectSite = Select<AbsentSite>;
+
+/** What a template asks its place: the answer to one of its questions, or the standing it tells, or an argument by its distance from the root of the template. */
+export type OutsideNeed =
+  | { readonly question: number }
+  | { readonly standing: number }
+  | { readonly argument: ReadInput; readonly depth: number };
+
+/** What the place gave for one need: a reader, or undefined for something of a row that is not there. */
+export interface MetNeed {
+  readonly need: OutsideNeed;
+  readonly given: unknown;
+}
+
+/** What a template shows at every place that gives it the same. */
+interface KnownContents<Facts> {
+  readonly needs: readonly MetNeed[];
+  readonly select: Select<Facts>;
+}
+
+/** What the templates of one sort show. */
+export interface AbsentContents<Facts> {
+  /** Those bound below the list. */
+  readonly known: Map<CompileUnit, KnownContents<Facts>[]>;
+  /** Those that ask nothing of their place, for every list of the form. */
+  readonly constants: Map<CompileUnit, Select<Facts>>;
+}
+
+/** What the rows below one list share, so that many ways to one definition cost one selection of it. */
+export interface AbsentScope {
+  /** The rows of the lists. */
+  readonly rows: AbsentContents<AbsentSite>;
+  /** The fields of the properties that recur. */
+  readonly regions: AbsentContents<AbsentFields>;
+  /** Whether each template can come back to itself, for those asked so far in the form. */
+  readonly returns: Map<CompileUnit, boolean>;
+}

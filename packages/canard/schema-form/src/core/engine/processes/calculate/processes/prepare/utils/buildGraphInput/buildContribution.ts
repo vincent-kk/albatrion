@@ -3,6 +3,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { DECLARATION_SCOPE_FRAGMENT } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
+import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import {
@@ -101,7 +102,10 @@ export function buildContribution(
 
 /** Tell whether a declaration states an `active` of its own that is a condition. */
 const statesOwnActive = ({ gates, schemaPath }: PropertyDeclaration): boolean => {
-  const activePath = `${schemaPath}/${SCHEMA_GROUP.controls}/${CONTROL_KEY.active}`;
+  const activePath = appendSegment(
+    appendSegment(schemaPath, SCHEMA_GROUP.controls),
+    CONTROL_KEY.active,
+  );
   return gates.some((gate) => gate.schemaPath === activePath);
 };
 

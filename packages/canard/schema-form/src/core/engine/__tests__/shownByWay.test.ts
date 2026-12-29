@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ArrayNode } from '../../surface';
 import { listShown, openForm } from './fixtures/listShown';
 
 describe('what a field shows of a definition that several ways bring', () => {
@@ -37,14 +38,14 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(shown).toEqual([own, other, own]);
   });
 
-  it('is the `properties` beside a reference, one reference or several', () => {
+  it('is every field that is there, beside a reference and of it, one reference or several', () => {
     const D = { type: 'object', properties: { x: { type: 'number' } } };
     const use = { $ref: '#/$defs/D', properties: { q: { type: 'number' } } };
     const show = (p: object, value: object) =>
       listShown(openForm({ type: 'object', properties: { p }, $defs: { D } }, { p: value }));
-    expect(show(use, {})[0]).toBe('/p [["properties",["q"]]]');
-    expect(show({ type: 'array', items: use }, [{}] as never)[1]).toBe('/p/0 [["properties",["q"]]]');
-    expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["q"]]]');
+    expect(show(use, {})[0]).toBe('/p [["properties",["x","q"]]]');
+    expect(show({ type: 'array', items: use }, [{}] as never)[1]).toBe('/p/0 [["properties",["x","q"]]]');
+    expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["x","q"]]]');
   });
 
   it('opens a list whose rows set something directly beside a reference that a later way brings alone', () => {
@@ -73,8 +74,6 @@ describe('what a field shows of a definition that several ways bring', () => {
   });
 
   it.each<[string, string, unknown, unknown]>([
-    ['items', 'array', { type: 'number', title: 'use' }, { type: 'number', title: 'target' }],
-    ['prefixItems', 'array', [{ type: 'number', title: 'use' }], [{ type: 'number', title: 'target' }]],
     ['additionalItems', 'array', true, false],
     ['oneOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
     ['anyOf', 'object', [{ title: 'use' }], [{ title: 'target' }]],
@@ -110,6 +109,40 @@ describe('what a field shows of a definition that several ways bring', () => {
       expect(show(inPiece, beside, { properties: { f: F } })).toEqual([target, target, target]);
     },
   );
+
+  it.each([
+    ['items', (row: object) => row, (shown: unknown) => shown],
+    ['prefixItems', (row: object) => [row], (shown: unknown) => (shown as unknown[])[0]],
+  ])('is in the `%s` of a list what its next row shows, whichever way gives the row its settings', (key, write, read) => {
+    const field = (title: string) => ({
+      properties: { f: { type: 'array', [key]: write({ type: 'number', title }) } },
+    });
+    const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
+    const D = { $ref: '#/$defs/D' };
+    const show = (own: object, given: object) => {
+      const root = openForm(
+        {
+          type: 'object',
+          properties: { a: { type: 'number' }, ...list({ ...D, ...own }).properties },
+          allOf: [{ controls: { active: '/a === 1' }, ...list(D) }],
+          $defs: { D: { type: 'object', ...given } },
+        },
+        { a: 0, p: [{ f: [] }] },
+      );
+      return [0, 1, 0].map((a) => {
+        root.find('/a')!.setValue(a as never);
+        const rows = root.find('/p/0/f') as ArrayNode;
+        const shown = read((rows.jsonSchema as Record<string, unknown>)[key]);
+        rows.push();
+        expect(shown).toEqual(root.find('/p/0/f/0')!.jsonSchema);
+        rows.clear();
+        return (shown as { title: string }).title;
+      });
+    };
+    const inPiece = (each: object) => ({ allOf: [each] });
+    expect(show(inPiece(field('use')), inPiece(field('target')))).toEqual(['use', 'target', 'use']);
+    expect(show(field('use'), field('target'))).toEqual(['use', 'target', 'use']);
+  });
 
   it('is the `$ref` to the definition whose settings a row shows, where another piece brings that one again', () => {
     const rows = (name: string) => ({ properties: { next: { type: 'array', items: { $ref: `#/$defs/${name}` } } } });

@@ -5,6 +5,7 @@ import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtur
 
 import { expectLiteralConditionCapture } from '../../../../__tests__/fixtures/expectLiteralConditionCapture';
 import { expectOpenOptionsCapture } from '../../../../__tests__/fixtures/expectOpenOptionsCapture';
+import { expectPieceWatchCapture } from '../../../../__tests__/fixtures/expectPieceWatchCapture';
 import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
 import { expectRecursiveList } from '../../__tests__/fixtures/expectRecursiveList';
 import { readExpectedBlueprint } from '../../__tests__/fixtures/readExpectedBlueprint';
@@ -79,7 +80,7 @@ describe('cold blueprint child declaration binding', () => {
     expect(recursion.node.childEntries[0].node.item).toBe(recursion.node);
   });
 
-  it('preserves pinned structure, errors and warnings except the accepted open-options and literal-condition cases', () => {
+  it('preserves pinned structure, errors and warnings except the accepted open-options, literal-condition and fragment-watch cases', () => {
     expect(head.corpus).toBe(14);
     expect(head.edges).toBe(45);
     expect(head.cases).toHaveLength(59);
@@ -121,6 +122,7 @@ describe('cold blueprint child declaration binding', () => {
       }
       if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
       else if (sample.label === '89C-03-edge-13') expectLiteralConditionCapture(actual);
+      else if (sample.label === '89C-03-edge-36') expectPieceWatchCapture(actual);
       else
         expect(
           JSON.parse(

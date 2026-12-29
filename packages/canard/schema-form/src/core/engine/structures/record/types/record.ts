@@ -154,8 +154,12 @@ export interface FieldNodeRecord<Self> {
    * them, and a departure skips the capture while they are present. Never cleared.
    */
   __detachedReads__?: DetachedFieldNodeReads;
-  /** Merged effective schema for the active declarations. */
+  /** Settings of the field itself: the merge of its active declarations, without the schemas of its children. */
   __schema__: EffectiveSchema;
+  /** What `jsonSchema` last put together from `__schema__` and the children; undefined where the settings are all it shows. */
+  __jsonSchema__?: BlueprintSchema;
+  /** Whether something in `__jsonSchema__` may have changed since. */
+  __isJsonSchemaStale__?: boolean;
   /** Stored interaction flags updated by shallow patches. */
   __state__: NodeStateFlags;
   /** Unreleased pre-change eligibility entries, one per public write sequence, cut by release generation. */

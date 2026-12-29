@@ -27,7 +27,7 @@ totalPrice: {
 
 The handler returns a map of **JSONPointer path → value**; relative (`../target`) and absolute (`/root/target`) paths can mix in one result. It is a plain function — branch inside it, return different maps, inject objects/arrays as values.
 
-The second argument describes the field: `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and the form `context`. `schemaPath` is the place of the declaration that holds the handler, such as `#/allOf/0/properties/source` for a handler in an `allOf` entry.
+The second argument describes the field: `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema` and the form `context`. `schemaPath` is the place of the declaration that holds the handler, such as `#/allOf/0/properties/source` for a handler in an `allOf` entry. The three schemas show what `node.jsonSchema` shows, with the children that are there when the handler runs. Read `properties` inside the handler: the first read after it returned gives `undefined`.
 
 ```typescript
 source: {

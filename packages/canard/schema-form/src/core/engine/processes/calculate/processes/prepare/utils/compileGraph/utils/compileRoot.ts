@@ -9,10 +9,11 @@ import type {
 } from '../../../../../structures/graph/types/compiledGraph';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
-import { RECURSION_DEPTH_LIMIT } from '../../../../settle';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
+import { bindAbsentRows } from './bindAbsentRows';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
+import { K_EVERY } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { bindSourceRoutes } from './bindSourceRoutes';
 import { compileField } from './compileField';
 import { bindCoordinates } from './compileRoot/bindCoordinates';
@@ -20,7 +21,7 @@ import { bindUnitRules } from './compileRoot/bindUnitRules';
 import { finalizeBindings } from './compileSelectionField/finalizeBindings';
 import { compileTemplates } from './compileTemplates';
 import { createGraph } from './createGraph';
-import { isBelowRecursion } from './isBelowRecursion';
+import { markRepeatingTemplates } from './markRepeatingTemplates';
 
 /**
  * Compile the whole root and its templates with a single set of admission rules.
@@ -63,10 +64,7 @@ export function compileRoot(
   )
     feature = compileTemplates(pending[pendingIndex], units, pending);
   if (feature !== undefined) return feature;
-  const visited = new Map<CompileUnit, boolean>();
-  for (const unit of units)
-    if (isBelowRecursion(unit, visited))
-      unit.graph.depthLimit = RECURSION_DEPTH_LIMIT;
+  markRepeatingTemplates(units);
   const contextSlot = addOccurrence(
     root.graph,
     CONTEXT,
@@ -82,11 +80,16 @@ export function compileRoot(
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
   }
+  bindAbsentRows(units, contextSlot);
   finalizeBindings(units);
   for (const unit of units) {
     const refusal = bindSourceRoutes(unit);
     if (refusal) return refusal;
   }
+  // The layouts were chosen by the kinds of a field. Without a stated type its value is not bound to them.
+  for (const { graph, drafts } of units)
+    for (const [local, draft] of drafts.entries())
+      if (draft?.takesEveryValue) graph.accept[local] = K_EVERY;
   finalize(root.graph);
   bindInjectionDeclarations(units, facts, input);
   bindCoordinates([...facts.keys()]);

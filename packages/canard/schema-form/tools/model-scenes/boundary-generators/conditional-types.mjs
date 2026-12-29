@@ -9,6 +9,7 @@
  */
 const NUMBER = { type: 'number' };
 const STRING = { type: 'string' };
+const OBJECT = { type: 'object', properties: { m: { ...NUMBER, default: 1 } } };
 
 /** The pieces: one for each value of `a` from 1 on. */
 const TYPES = {
@@ -18,6 +19,11 @@ const TYPES = {
   null: [{ type: 'null' }],
   'number or null': [{ type: ['number', 'null'] }],
   'number and string': [NUMBER, STRING],
+  object: [OBJECT],
+  list: [{ type: 'array', items: NUMBER }],
+  'object and string': [OBJECT, STRING],
+  'an inferred object': [{ properties: OBJECT.properties }],
+  'a literal': [{ enum: [5, 6] }],
 };
 /** How a piece states its type and its condition; the definitions it needs go to `define`. */
 const SPELLINGS = {

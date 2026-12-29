@@ -55,6 +55,7 @@ export {
 export {
   attachEngineBinding,
   readFieldNodeDefaultValue,
+  readFieldNodeJsonSchema,
   readFieldNodeIsDivergent,
   readFieldNodeInactiveValues,
   readFieldNodeIsMisfit,

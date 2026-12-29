@@ -1,4 +1,4 @@
-import { FLAG } from '../../../../structures/graph/constants/occurrenceKinds';
+import { isPresentation } from '../../../../structures/graph/utils/isPresentation';
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
@@ -9,7 +9,7 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  */
 export function publishValues(state: State, notify: readonly number[]): void {
   for (const id of notify) {
-    if (state.kind[id] === FLAG) continue;
+    if (isPresentation(state.kind[id])) continue;
     journalWrite(state, 'published', id);
     state.published[id] = state.solved[id];
   }

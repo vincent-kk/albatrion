@@ -1,5 +1,5 @@
 import type { BoundRanks } from '../../../../../foundations/utils/ranks/boundRanks';
-import type { SchemaSite } from '../../contract/types/calculator';
+import type { AbsentRows, SchemaSite } from '../../contract/types/calculator';
 import type { ContributionInput } from '../../contract/types/graphInput';
 import type { HandlerOrder } from '../../contract/types/handlerOrder';
 import type { InjectionRule } from '../../state/types/injectionState';
@@ -102,6 +102,11 @@ export interface GraphAdmission<T> {
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
+  /**
+   * What each list shows of the rows that are not there yet, by the coordinate of the list: the facts where no condition can
+   * change them, else the occurrence that holds them (`ABSENT_ROWS`).
+   */
+  absentRows?: Map<number, AbsentRows | number>;
   /**
    * The declarations that reach the root of a template in several ways, by place as in `answersAt`. A report asks which way
    * applies; a place without such a declaration has no entry.

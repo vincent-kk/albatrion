@@ -36,7 +36,6 @@ export function protectList(
     fresh: standing.fresh,
     connection: isListCut ? CUT_BY_LIST : CUT,
   };
-  if (isHeld && state.stored[slot] === null) return null;
   const proposed: readonly unknown[] = Array.isArray(value) ? value : [];
   const items = state.items[id]!;
   const count = state.members[id];

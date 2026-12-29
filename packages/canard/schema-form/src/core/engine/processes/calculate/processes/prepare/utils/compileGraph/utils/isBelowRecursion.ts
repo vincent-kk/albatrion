@@ -4,8 +4,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
  * Tell whether a template repeats below itself or lies below one that does. Places that share a template need not lie in
  * its line of parents, so every unit that uses it is followed.
  * @param unit - The template, after every template is opened.
- * @param visited - The answers so far, for a caller that asks about several units. It is true while the way to a unit is
- *   still open, which closes a cycle.
+ * @param visited - The answers so far. It is true while the way to a unit is still open, which closes a cycle.
  */
 export function isBelowRecursion(
   unit: CompileUnit,

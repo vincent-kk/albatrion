@@ -31,16 +31,26 @@ export function grantEntry(
   if (!state.live[id]) return;
   const parent = state.parent[id];
   const written = state.work.parked.get(state.slot[id]);
-  let isClosed = closed.get(parent);
-  if (isClosed === undefined)
-    closed.set(parent, (isClosed = closesFields(state, parent)));
-  if (!isClosed) {
+  if (!liesClosed(state, parent, closed)) {
     if (!grantField(state, id, isInput)) return;
     claimed.push(id);
     if (written && !isInput) proposed.push([id, written]);
     return;
   }
-  closed.set(id, true);
   claimed.push(id);
   if (written) storeHidden(state, id, written.value);
+}
+
+/** Tell whether a container closes the fields below it or lies in one that does, whichever of them appeared in this step. */
+function liesClosed(
+  state: State,
+  id: number,
+  closed: GrantedStep['closed'],
+): boolean {
+  const known = closed.get(id);
+  if (known !== undefined || id < 0) return known === true;
+  const isClosed =
+    closesFields(state, id) || liesClosed(state, state.parent[id], closed);
+  closed.set(id, isClosed);
+  return isClosed;
 }

@@ -246,6 +246,8 @@ controls의 `@.prop`과 선택적 체이닝은 실시간 폼 `context`를 읽습
 
 이벤트는 최외곽 공개 쓰기가 끝날 때 노드별 bit를 병합하여 동기 전달하며 다음 마이크로태스크까지 기다리지 않습니다. `FieldNodeEventType`은 Initialized, UpdatePath, UpdateValue, UpdateState, UpdateGlobalState, UpdateError, UpdateGlobalError, UpdateChildren, UpdateControlledProperties, Focused, Blurred, RequestFocus, RequestSelect, RequestRefresh, RequestRemount, UpdateJsonSchema, UpdateDiagnostics입니다. 각각 초기화, 경로·값·상호작용·오류·자식·controls, 입력 동작, 스키마 변경, 루트 진단을 나타냅니다. `node.jsonSchema`는 내용이 같은 새 객체를 UpdateJsonSchema 이벤트 없이 돌려줄 수 있으므로, 이 값으로 캐시할 때는 객체 동일성이 아니라 스키마 내용을 비교하십시오.
 
+객체의 `node.jsonSchema`는 `properties`에 지금 있는 자식마다 그 자식의 `jsonSchema`를 같은 객체로 담으며, 조건이 닫은 자식은 항목이 없습니다. 튜플은 있는 행을 그 자리에 보여 줍니다. `items`는 새 행이라면 모두 보여 줄 설정입니다. 이미 있는 행의 설정은 `node.find('./0')?.jsonSchema`처럼 행에서 읽습니다. UpdateJsonSchema는 노드 자신의 설정이 바뀌었다는 뜻이고 `items`도 여기에 듭니다. 사건의 내용은 그 설정이며 객체의 `properties`는 담지 않습니다. 자식의 변경은 부모의 사건을 보내지 않으므로, 자식의 설정을 따라가려면 자식을 구독합니다.
+
 `node.request`에는 `FieldNodeRequestType.Focus`, `Select`, `Refresh`, `Remount` 중 하나를 전달하십시오. 한 번의 호출은 한 동작이며 비트 마스크를 결합하지 않습니다. `subscribe`는 정리, `revision(mask?)`는 전달 revision을 반환합니다.
 
 | 훅                                                                           | 소비자 계약                                                                                                                                                                                                                                                |

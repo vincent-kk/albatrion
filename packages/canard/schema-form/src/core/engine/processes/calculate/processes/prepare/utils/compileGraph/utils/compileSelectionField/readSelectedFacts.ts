@@ -2,14 +2,14 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { keepRecent, readRecent } from '../../../../../../../../foundations/utils/cache/recentMap';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
-import { KIND_BITS } from '../../../../../../structures/contract/utils/kinds/kindBits';
+import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { isFixedConjunction } from './isFixedConjunction';
 import { solveSelectedKinds } from '../solveSelectedKinds';
-import { readUnstatedKinds } from '../readUnstatedKinds';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
@@ -20,14 +20,14 @@ import { readSelectedRules } from '../../../../../../structures/state/utils/sele
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 
 /**
- * Intern the facts determined by the selected contributions.
+ * Give the facts determined by the selected contributions, one object for a selection that was used lately.
  * @param graph - The template containing the address's possible fields.
- * @param plan - The address's ordered contributions and interned results.
+ * @param plan - The address's ordered contributions and latest results.
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
 export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings }: AppliedContributions): SelectedFacts {
-  const cached = plan.facts.get(key);
+  const cached = readRecent(plan.facts, key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
   // The place of a template can put the contributions, or their settings, in another order.
@@ -49,16 +49,20 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
   const edge = leading ?? plan.candidates[0];
-  const mask = kinds.reduce((bits, kind) => bits | KIND_BITS[kind], 0);
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
-    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    key, field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
-    accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? mask : readUnstatedKinds(graph.kind[field], mask),
+    // Without a stated type nothing restricts the value.
+    accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY,
     emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets), settings),
   });
-  plan.facts.set(key, facts);
+  keepRecent(plan.facts, key, facts);
   return facts;
 }
+
+/** Fold kinds into a bit set of the `K_*` constants. */
+const foldKinds = (kinds: SelectedFacts['kinds']): number =>
+  kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0);

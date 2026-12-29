@@ -1,28 +1,37 @@
+import { NODE_STRATEGY_BRANCH } from '@/schema-form/constants/fieldNodeStrategies';
+import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
+
 import { readEffectiveSchema } from '../../../schema/readEffectiveSchema';
-import { readDeclarationIds } from '../../../schema/readDeclarationIds';
 import { captureFieldNodeChange } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../../../../structures/record';
 import type { Reading } from '../../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
+import { markJsonSchemaStale } from '../../../record/markJsonSchemaStale';
+import { keepShownSchema } from '../../../record/shownSchemas';
+import { omitProperties } from '../../../schema/omitProperties';
+import { holdSchema } from './publishSchemaFields/holdSchema';
 import { isSameEffectiveSchema } from '../../../record/isSameEffectiveSchema';
 
 /**
  * Install a reading's schema facts on its record (`readEffectiveSchema` and `readDeclarationIds` of its `SchemaSite`) when
- * its selection differs from the reading installed last (edge, selections or kinds by identity): the effective schema,
- * the held envelope kept while equal in content, and the identities. Both follow the selection, not the
- * reading's values. One memo entry per canonical selection holds both facts until the next form reset.
+ * its selection differs from the reading installed last (edge, selections, kinds or the rows that are not there, by identity): the effective schema,
+ * the held envelope kept while equal in content, and the identities. An object with fields leaves its `properties` to them
+ * (`readFieldNodeJsonSchema`), so a change of them is no change of the object. Both follow the selection, not the
+ * reading's values. One memo entry per canonical selection holds the settings and the identities until the next form reset.
  * @param node - The record bound to the reading's lifetime.
  * @param reading - The lifetime's reading at the outcome's boundary.
  * @param previous - The reading installed last on the record; undefined for a record that installed none.
- * @param binding - The root's binding; memoizes `readDeclarationIds` and `readEffectiveSchema` by selection.
+ * @param binding - The root's binding; memoizes `readDeclarationIds` and `readOwnSchema` by selection.
  */
 export function publishSchemaFields<Self extends FieldNodeRecord<Self>>(node: Self, reading: Reading, previous: Reading | undefined, binding: RecordBinding<Self>): void {
   const held = binding.schemas.get(reading.selections);
-  if (held && previous && previous.edge === reading.edge && previous.selections === reading.selections && previous.kinds === reading.kinds) return;
-  const declarationIds = held?.declarationIds ?? readDeclarationIds(reading.selections);
-  node.__selectedDeclarationIds__ = declarationIds;
-  const schema = held?.schema ?? readEffectiveSchema(reading);
-  if (!held) binding.schemas.set(reading.selections, { schema, declarationIds });
-  if (node.__schema__ !== schema && !(node.__schema__ && isSameEffectiveSchema(node.__schema__, schema)))
-    node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
+  if (held && previous && previous.edge === reading.edge && previous.selections === reading.selections && previous.kinds === reading.kinds && previous.absentRows === reading.absentRows) return;
+  node.__selectedDeclarationIds__ = holdSchema(binding, reading).declarationIds;
+  const effective = readEffectiveSchema(reading, (site) => holdSchema(binding, site).schema);
+  const schema = node.behavior.type === SCHEMA_TYPE_OBJECT && reading.strategy === NODE_STRATEGY_BRANCH ? omitProperties(effective) : effective;
+  // What a new record starts with is no reading, and keeping it would let the order of the keys tell how the form got here.
+  if (node.__schema__ === schema || (previous && isSameEffectiveSchema(node.__schema__, schema))) return;
+  keepShownSchema(node);
+  node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
+  markJsonSchemaStale(node);
 }

@@ -1,25 +1,22 @@
-import { mergeSelectedSchema, retypeSchema } from '../../../../../compile';
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
-import type { SchemaSite } from '../../../../structures/contract/types/calculator';
-import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import type {
+  AbsentSite,
+  SchemaSite,
+} from '../../../../structures/contract/types/calculator';
+import { readOwnSchema } from './readOwnSchema';
+import { showAbsentContents } from './showAbsentContents';
 
 /**
- * State the effective schema of a live field: when the selection is the anchor edge's own contribution list and that
- * edge carries its merged schema (no contribution has a gate), that one; otherwise the merge of the site's selection.
- * Single-valued settings follow the order the site gives them. Then the solved kinds in its `type`. The type conflict is the site's, not decided again.
+ * State the effective schema of a field: the settings its declarations give it, and on a list what the rows show that are not
+ * there yet, by the merge and the order of precedence of a row that is there.
  * @param site - The field's schema facts
+ * @param read - Reads the settings of one field or row; a caller that keeps them passes its own
  * @returns The effective schema, with the site's conflict facts
  */
-export function readEffectiveSchema(site: SchemaSite): EffectiveSchema {
-  const { node, blueprint, schema } = site.edge.authored;
-  const constant = site.selections === site.edge.contributions ? schema : undefined;
-  const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings));
-  const conflict = site.conflict?.authored.declaration.id;
-  const effective = retypeSchema(selected, site.kinds);
-  if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;
-  return Object.freeze({
-    schema: effective.schema,
-    hasTypeConflict: site.hasTypeConflict,
-    ...(conflict !== undefined && { typeConflictDeclaration: conflict }),
-  });
-}
+export const readEffectiveSchema = (
+  site: AbsentSite,
+  read: (site: SchemaSite) => EffectiveSchema = readOwnSchema,
+): EffectiveSchema =>
+  showAbsentContents(read(site), site, (below) =>
+    readEffectiveSchema(below, read),
+  );

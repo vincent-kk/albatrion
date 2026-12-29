@@ -9,6 +9,7 @@ export { finishFieldNodeInput } from './utils/binding/finishFieldNodeInput';
 export { readFieldNodeInteractionEpoch } from './utils/binding/readFieldNodeInteractionEpoch';
 export { startFieldNodeLoadValidation } from './utils/binding/startFieldNodeLoadValidation';
 export { observeFieldNodeReports } from './utils/binding/observeFieldNodeReports';
+export { readFieldNodeOwnSchema } from './utils/binding/readFieldNodeOwnSchema';
 export { interpretFieldNodeDraft } from './utils/binding/interpretFieldNodeDraft';
 export { setContext } from './runtime/setContext';
 export { SetValueOption } from './type';

@@ -292,7 +292,7 @@ it('narrows the type of a row by an alternative beside it, as it does for a fiel
       { properties: state(one), anyOf: [{ properties: state(other) }], $defs },
       { p: { x: 5 }, l: [{ x: 5 }] },
     );
-    return ['/p', '/l/0'].map((path) => root.find(path)?.jsonSchema.type);
+    return ['/p', '/l/0'].map((path) => Object(root.find(path)?.jsonSchema).type as unknown);
   };
   for (const [one, other] of [[refer('D'), refer('E')], [refer('D'), E], [D, refer('E')], [D, E], [refer('E'), refer('D')]])
     expect(readTypes(one, other)).toEqual(['object', 'object']);

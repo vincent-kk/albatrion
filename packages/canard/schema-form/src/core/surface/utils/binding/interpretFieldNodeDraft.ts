@@ -5,6 +5,7 @@ import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
 import { readAcceptedValue } from '../../../engine';
 import type { FieldNode } from '../../type';
+import { readFieldNodeOwnSchema } from './readFieldNodeOwnSchema';
 
 /**
  * Binding-only; not exported from src/index.ts.
@@ -17,7 +18,7 @@ export const interpretFieldNodeDraft = (
   node: FieldNode,
   draft: unknown,
 ): { value: unknown; isMember: boolean } => {
-  const schema = node.jsonSchema;
+  const schema = readFieldNodeOwnSchema(node);
   const type = typeof schema === 'object' ? schema.type : node.schemaType;
   if (type === NODE_TYPE_VIRTUAL)
     return { value: undefined, isMember: draft === undefined };

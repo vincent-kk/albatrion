@@ -16,7 +16,6 @@ import { hasArrayAncestor } from './hasArrayAncestor';
  * @param Renderer - Registered component that owns the label root.
  * @param node - Source node, or absence for an empty part.
  * @param required - The group's resolved display requirement.
- * @param jsonSchema - Current schema, present whenever node is present.
  * @param formId - Scope used to resolve identifiers after the node moves.
  * @param identifierPath - Path used to resolve the captured identifiers.
  * @param identifiers - Resolved addresses shared with the field renderer.
@@ -26,7 +25,6 @@ export const createLabelPart = (
   Renderer: ComponentType<LabelRendererProps>,
   node: FieldNode | null | undefined,
   required: boolean,
-  jsonSchema: FieldNode['jsonSchema'] | undefined,
   formId: string,
   identifierPath: string | undefined,
   identifiers: Pick<FieldRendererProps, 'inputId' | 'labelId'> | null,
@@ -46,7 +44,7 @@ export const createLabelPart = (
     const rendererProps: LabelRendererProps = {
       path,
       name,
-      jsonSchema: jsonSchema!,
+      jsonSchema: node.jsonSchema,
       required,
       htmlFor: inputId,
       id: labelId,

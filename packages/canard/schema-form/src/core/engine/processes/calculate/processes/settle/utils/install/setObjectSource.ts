@@ -1,8 +1,7 @@
 import { isEmptyObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../structures/state/types/state';
-import { acceptsNullContainer } from '../../../../structures/state/utils/readings/acceptsNullContainer';
-import { isOpaqueObject } from '../../../../structures/state/utils/values/isOpaqueObject';
+import { readWhole } from '../../../../structures/state/utils/readings/readWhole';
 import { markChanged } from '../cells/markChanged';
 import { setStored } from '../cells/setStored';
 import { touchChildren } from '../queue/touchChildren';
@@ -32,19 +31,16 @@ export function setObjectSource(
   const held = readOwnKeys(state, id, before, changedKeys);
   const holds = readOwnKeys(state, id, value, changedKeys);
   setStored(state, slot, value, changedKeys);
-  const nullChanged =
-    (before === null) !== (value === null) && acceptsNullContainer(state, id);
-  const wasOpaque = before !== value && isOpaqueObject(before);
-  const isOpaque = before !== value && isOpaqueObject(value);
+  const wasWhole = before !== value && readWhole(state, id, before) !== undefined;
+  const isWhole = before !== value && readWhole(state, id, value) !== undefined;
   if (
     state.live[id] &&
     (vacancy ||
-      nullChanged ||
-      wasOpaque ||
-      isOpaque ||
+      wasWhole ||
+      isWhole ||
       !isEmptyObject(held) ||
       !isEmptyObject(holds))
   )
     markChanged(state, id);
-  if (nullChanged || wasOpaque !== isOpaque) touchChildren(state, id);
+  if (wasWhole !== isWhole) touchChildren(state, id);
 }
