@@ -96,6 +96,8 @@ export const FormErrorCode = {
   ReservedPropertyName: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.ReservedPropertyName}`,
   /** Class: JSONSchemaError; when: a virtual group has the name of a real property of its object. */
   VirtualNameConflict: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.VirtualNameConflict}`,
+  /** Class: JSONSchemaError; when: a definition is a fragment of itself at one field, with no property or row between. */
+  CircularFragment: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.CircularFragment}`,
 } as const;
 
 /** Closed union of the error code values. */

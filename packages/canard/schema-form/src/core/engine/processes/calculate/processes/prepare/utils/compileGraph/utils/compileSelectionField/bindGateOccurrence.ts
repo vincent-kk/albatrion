@@ -64,9 +64,10 @@ export function bindGateOccurrence(
     occurrence = registry.get(apart) ?? addGate(unit, host, definition, context);
     registry.set(apart, occurrence);
   }
-  const { lists, names } = unit.gateWays!.get(occurrence)!;
+  const { lists, names, needed } = unit.gateWays!.get(occurrence)!;
   const way = names.get(path) ?? lists.push(steps) - 1;
   names.set(path, way);
+  for (const step of steps) needed.add(step.needed.occurrence);
   const decided = { occurrence, way };
   ways.known.set(definition, decided);
   return decided;
@@ -102,6 +103,7 @@ function addGate(
     known: new Map(),
     lists: [],
     names: new Map(),
+    needed: new Set(),
   });
   return at;
 }

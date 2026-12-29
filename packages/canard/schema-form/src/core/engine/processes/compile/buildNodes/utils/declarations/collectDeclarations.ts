@@ -38,6 +38,7 @@ import { validateSchemaOptions } from './validateSchemaOptions';
 import { collectReferenceGates } from './utils/collectReferenceGates';
 import { createDeclaration } from './collectDeclarations/createDeclaration';
 import { createFragmentInput } from './collectDeclarations/createFragmentInput';
+import { throwCircularFragment } from './collectDeclarations/throwCircularFragment';
 
 /** Annotates the lazily created maps by declaration id; an argument-less `new Map()` would be `Map<any, any>`. */
 type DeclarationIds = Map<number, number>;
@@ -51,8 +52,9 @@ type DeclarationIds = Map<number, number>;
  * @param ownerId - Root contribution whose reference and fragment overlays are expanded
  * @param result - Owner's ordered sink; omitted calls allocate their own array
  * @param remainingTargets - Stack consumed only by reference overlays whose gates the holder already collected
- * @returns The sink after expansion, with finite reference cycles cut at re-entry
- * @throws INVALID_CONTROL_SHAPE when a root declaration can turn off the form
+ * @returns The sink after expansion
+ * @throws INVALID_CONTROL_SHAPE when a root declaration can turn off the form, CIRCULAR_FRAGMENT when a definition comes back
+ *   to this slot through fragments and references
  */
 export const collectDeclarations = (
   context: AnalysisContext,
@@ -63,7 +65,8 @@ export const collectDeclarations = (
   result: PropertyDeclaration[] = [],
   remainingTargets?: ReferenceTarget[],
 ): PropertyDeclaration[] => {
-  if (visiting.includes(input.schemaPath)) return result;
+  if (visiting.includes(input.schemaPath))
+    throwCircularFragment(context, visiting, input.schemaPath);
   const schema = readSchemaObject(input.schema);
   if (
     input.schema !== context.schema &&

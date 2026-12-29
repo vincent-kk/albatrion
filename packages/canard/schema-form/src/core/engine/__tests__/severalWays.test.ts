@@ -226,3 +226,30 @@ it('tells whether a row can be null as the field with the same declarations does
     expect(root.find('/p/0')?.isNullable).toBe(root.find('/f')?.isNullable);
   }
 });
+
+it.each<[string, object, readonly [unknown, unknown]]>([
+  ['a number', number, [1, 2]],
+  ['a list', { type: 'array', items: number }, [[1], [2]]],
+  ['an object', { type: 'object', properties: { id: number } }, [{ id: 1 }, { id: 2 }]],
+])('lets the later of two branches with one tag give the setting where the tag is %s', (_, tag, [chosen, other]) => {
+  const row = (value: number) => ({ type: 'object', properties: { x: { ...number, default: value } } });
+  for (const [first, last] of [
+    [refer('D'), refer('D')],
+    [refer('D'), refer('E')],
+    [row(1), row(1)],
+  ]) {
+    const branch = (value: unknown, items: object) => ({
+      properties: { k: { ...tag, const: structuredClone(value) }, r: { type: 'array', items } },
+    });
+    const root = open(
+      {
+        controls: { discriminator: 'k' },
+        properties: { k: tag },
+        anyOf: [branch(chosen, first), branch(chosen, row(2)), branch(other, last)],
+        $defs: { D: row(1), E: row(1) },
+      },
+      { k: chosen, r: [{}] },
+    );
+    expect(root.find('/r/0/x')?.value).toBe(2);
+  }
+});

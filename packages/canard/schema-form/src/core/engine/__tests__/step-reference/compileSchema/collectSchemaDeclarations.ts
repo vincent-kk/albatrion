@@ -78,7 +78,6 @@ export function collectSchemaDeclarations(
   visiting: readonly string[] = [],
 ): SchemaDeclaration[] {
   const { schema, schemaPath, rank } = input;
-  if (visiting.includes(schemaPath)) return [];
   for (const key of Object.keys(schema))
     if (!fieldKeywords.includes(key)) throw new OutsideReferenceError(key);
   const references = resolveReferenceChain(input, resolve, visiting);
