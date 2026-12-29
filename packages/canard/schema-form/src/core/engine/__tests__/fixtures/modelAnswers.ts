@@ -25,6 +25,8 @@ export interface ModelAnswer {
   readonly schema: Record<string, unknown>;
   /** The authored if/else when the model answered its equivalent pair of active fragments. */
   readonly engineSchema?: Record<string, unknown>;
+  /** The handlers of `engineSchema`, whose pointers lead through its `then` and `else`; `inject` where they are the same. */
+  readonly engineInject?: ModelAnswer['inject'];
   readonly initial: unknown;
   /** Initial expression context, replaced by each context step. */
   readonly context?: Readonly<Record<string, unknown>>;
@@ -108,10 +110,10 @@ export const readBoundaryAnswers = (origin?: string): ModelAnswer[] =>
       : resolve(BOUNDARY_TABLE, `${origin}.jsonl`),
   );
 
-/** The form whose opening fails with an error that is no refusal, a defect of KNOWN-DEFECTS.md (step 03). */
+/** The form that is refused for a missing type where `union` is the reason, a defect of KNOWN-DEFECTS.md (step 03). */
 export const FAILS_TO_OPEN = 'terminals 53';
 
-/** Read the answered forms that open or are refused by name. The judge of the answers pins the one that is neither. */
+/** Read the answered forms that open or are refused for the right reason. The judge of the answers pins the other one. */
 export const readOpeningAnswers = (): ModelAnswer[] =>
   readModelAnswers().filter(({ name }) => name !== FAILS_TO_OPEN);
 
@@ -124,9 +126,10 @@ export function createAnswerSchema({
   schema,
   engineSchema = schema,
   inject = {},
+  engineInject = inject,
 }: ModelAnswer): Record<string, unknown> {
   const document = structuredClone(engineSchema);
-  for (const [pointer, rows] of Object.entries(inject)) {
+  for (const [pointer, rows] of Object.entries(engineInject)) {
     const target = pointer
       .split('/')
       .slice(1)

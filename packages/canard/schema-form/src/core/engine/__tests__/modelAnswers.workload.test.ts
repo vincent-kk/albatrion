@@ -37,6 +37,12 @@ it.each(parts)(
     for (const answer of part) {
       const verdict = judgeModelAnswer(answer);
       if (verdict.kind === 'same') continue;
+      const refusal =
+        verdict.kind === 'refused' && `${answer.name} load: ${verdict.refusal}`;
+      if (refusal && EXPECTED.includes(refusal)) {
+        deferred.push(refusal);
+        continue;
+      }
       if (verdict.kind === 'refused') {
         refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
         continue;
