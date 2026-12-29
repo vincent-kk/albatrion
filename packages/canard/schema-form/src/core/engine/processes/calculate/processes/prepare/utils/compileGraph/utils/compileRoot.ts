@@ -83,7 +83,7 @@ export function compileRoot(
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
   }
-  for (const unit of units) bindAbsentRows(unit, contextSlot);
+  bindAbsentRows(units, contextSlot);
   finalizeBindings(units);
   for (const unit of units) {
     const refusal = bindSourceRoutes(unit);

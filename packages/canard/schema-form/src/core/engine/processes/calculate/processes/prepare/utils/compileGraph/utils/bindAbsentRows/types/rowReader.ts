@@ -1,8 +1,20 @@
-import type { ReadInput } from '../../../../../../../structures/contract/types/graphInput';
+import type {
+  ExpressionInput,
+  ReadInput,
+} from '../../../../../../../structures/contract/types/graphInput';
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 
 /** Tells a decision from what a selection reads; undefined while there is none, which neither polarity accepts. */
 export type Decision = (facts: readonly unknown[]) => boolean | undefined;
+
+/** Reads one argument from what a selection reads. The same occurrence has the same reader. */
+export type ReadFact = (facts: readonly unknown[]) => unknown;
+
+/** A condition with what it reads outside. */
+export interface OutsideCondition {
+  readonly reads: readonly ReadFact[];
+  readonly decision: Decision;
+}
 
 /** Reads for the rows of a list, which can itself lie in a row that is not there. */
 export interface RowReader {
@@ -16,5 +28,7 @@ export interface RowReader {
   readonly readArgument: (
     argument: ReadInput,
     depth: number,
-  ) => ((facts: readonly unknown[]) => unknown) | undefined;
+  ) => ReadFact | undefined;
+  /** The conditions already bound for the list that is there, by expression: every row and field below shares them. */
+  readonly conditions: Map<ExpressionInput, OutsideCondition[]>;
 }

@@ -5,35 +5,52 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import { addOccurrence } from './addOccurrence';
 import { createListReader } from './bindAbsentRows/createListReader';
 import { createRowsSelector } from './bindAbsentRows/createRowsSelector';
+import type { AbsentScope } from './bindAbsentRows/types/absentScope';
 
 /**
- * Bind what each list of a unit shows of the rows that are not there yet. A condition around a row is asked as it stands. One
- * that the row states itself is asked too when it reads nothing of the row, and leaves its piece out when it does.
- * @param unit - The unit, after the rules of every unit are bound; its graph gains the facts, and an occurrence that holds them
- *   for each list where a condition can change them.
+ * Bind what each list shows of the rows that are not there yet. A condition around a row is asked as it stands. One that the row
+ * states itself is asked too when it reads nothing of the row, and leaves its piece out when it does.
+ * @param units - Every unit, after the rules of all are bound. A graph gains the facts of its lists, and an occurrence that
+ *   holds them for each list where a condition can change them.
  * @param context - The occurrence of the context in the root unit.
  */
-export function bindAbsentRows(unit: CompileUnit, context: number): void {
-  const { graph, holders, places = [] } = unit;
-  const lists = new Set(
+export function bindAbsentRows(
+  units: readonly CompileUnit[],
+  context: number,
+): void {
+  const shared = { constants: new Map(), returns: new Map() };
+  for (const unit of units)
+    for (const list of listLists(unit)) 
+      bindRows(unit, list, context, { ...shared, rows: new Map() });
+}
+
+const listLists = ({ places = [] }: CompileUnit): ReadonlySet<number> =>
+  new Set(
     places.flatMap(({ id, position }) => (position === undefined ? [] : id)),
   );
-  for (const list of lists) {
-    const { consumed, reader } = createListReader(unit, list, context);
-    const select = createRowsSelector(unit, list, reader, []);
-    const rows = (graph.absentRows ??= new Map());
-    if (!consumed.length) {
-      rows.set(list, select([]));
-      continue;
-    }
-    const pointer = graph.pointer[list];
-    const rule = addOccurrence(graph, ABSENT_ROWS, pointer, $.Root, -1, 0);
-    graph.owner[rule] = list;
-    graph.formula[rule] = select;
-    graph.reads[rule] = consumed;
-    holders.push(consumed);
-    const rules = (graph.fixedFlags ??= new Map());
-    rules.set(list, [...(rules.get(list) ?? []), rule]);
-    rows.set(list, rule);
+
+/** Bind the rows of one list. */
+function bindRows(
+  unit: CompileUnit,
+  list: number,
+  context: number,
+  scope: AbsentScope,
+): void {
+  const { graph, holders } = unit;
+  const { consumed, reader } = createListReader(unit, list, context);
+  const select = createRowsSelector(unit, list, reader, scope);
+  const rows = (graph.absentRows ??= new Map());
+  if (!consumed.length) {
+    rows.set(list, select([]));
+    return;
   }
+  const pointer = graph.pointer[list];
+  const rule = addOccurrence(graph, ABSENT_ROWS, pointer, $.Root, -1, 0);
+  graph.owner[rule] = list;
+  graph.formula[rule] = select;
+  graph.reads[rule] = consumed;
+  holders.push(consumed);
+  const rules = (graph.fixedFlags ??= new Map());
+  rules.set(list, [...(rules.get(list) ?? []), rule]);
+  rows.set(list, rule);
 }

@@ -6,6 +6,7 @@ export { readArrayLength } from './utils/readings/readArrayLength';
 export { readFieldNodeDefaultValue } from './utils/readings/readFieldNodeDefaultValue';
 export { readFieldNodeIsDivergent } from './utils/readings/readFieldNodeIsDivergent';
 export { readFieldNodeInactiveValues } from './utils/readings/readFieldNodeInactiveValues';
+export { readFieldNodeJsonSchema } from './utils/readings/readFieldNodeJsonSchema';
 export { readFieldNodeIsMisfit } from './utils/readings/readFieldNodeIsMisfit';
 export { readFieldNodeMisfits } from './utils/readings/readFieldNodeMisfits';
 export { readFieldNodeWatchValues } from './utils/readings/readFieldNodeWatchValues';

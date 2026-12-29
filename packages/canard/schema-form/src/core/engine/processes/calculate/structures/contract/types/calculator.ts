@@ -66,13 +66,27 @@ export interface SchemaSite {
   readonly absentRows?: AbsentRows;
 }
 
+/** The schema facts of a row that is not there yet, or of a field in one. */
+export interface AbsentSite extends SchemaSite {
+  /** On an object, the fields that every such row has. The same facts give the same object. */
+  readonly absentFields?: AbsentFields;
+}
+
+/** The fields of an object in a row that is not there yet. */
+export interface AbsentFields {
+  /** The facts of each field, in the order of the layout. */
+  readonly sites: readonly AbsentSite[];
+  /** The name of each field. */
+  readonly names: readonly string[];
+}
+
 /** What the rows of a list show that are not there yet: what holds for every row, whatever it will contain. */
 export interface AbsentRows {
   /**
    * The facts by tuple position, with the repeated row after the last one. No selected contribution where nothing declares the
-   * row now; undefined for a definition that comes back to itself, which the list shows as it is written.
+   * row now; undefined for a definition that comes back to itself inside a row, which is shown as it is written.
    */
-  readonly sites: readonly (SchemaSite | undefined)[];
+  readonly sites: readonly (AbsentSite | undefined)[];
   /** Number of tuple positions. */
   readonly tupleLength: number;
 }

@@ -5,6 +5,7 @@ import type { FieldNodeRecord, Publication } from '../../../../../../structures/
 import type { ChildRefLayout } from '../../../../structures/contract/utils/readings/childRefEdits';
 import type { RecordBinding } from '../../../../structures/binding/types/recordBinding';
 import { FIELD_RECORD_CHILDREN } from '../../constants/fieldRecordProperty';
+import { markJsonSchemaStale } from './markJsonSchemaStale';
 import { copyChildLookup } from './patchRecordChildren/copyChildLookup';
 import { findChildInsertion } from './patchRecordChildren/findChildInsertion';
 import { writeChildLookup } from './patchRecordChildren/writeChildLookup';
@@ -46,5 +47,6 @@ export function patchRecordChildren<Self extends FieldNodeRecord<Self>>(
   updateLookupOrder(node, lookup);
   recordChildOrders.set(node, children);
   node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, [...children]);
+  markJsonSchemaStale(node);
   delivery.changedNodes.add(node);
 }

@@ -15,6 +15,7 @@ export {
   publishSettlementEvents,
   readArrayLength,
   readFieldNodeDefaultValue,
+  readFieldNodeJsonSchema,
   readFieldNodeInactiveValues,
   readFieldNodeIsDivergent,
   readFieldNodeIsMisfit,

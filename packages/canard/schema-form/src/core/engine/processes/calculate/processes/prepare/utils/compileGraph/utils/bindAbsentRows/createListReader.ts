@@ -1,13 +1,14 @@
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { resolveArgument } from '../resolveArgument';
-import type { RowReader } from './types/rowReader';
+import type { Decision, ReadFact, RowReader } from './types/rowReader';
 
 /**
  * Create what reads for the rows of a list that is there.
  * @param unit - The unit of the list.
  * @param list - The list, at which every argument is read.
  * @param context - The occurrence of the context in the root unit.
- * @returns The reader, and the occurrences it reads, in the order in which a selection gets their values.
+ * @returns The reader, and the occurrences it reads, in the order in which a selection gets their values. One occurrence has one
+ *   reader, by which two places are known to give the same.
  */
 export function createListReader(
   unit: CompileUnit,
@@ -15,6 +16,8 @@ export function createListReader(
   context: number,
 ): { readonly consumed: number[]; readonly reader: RowReader } {
   const consumed: number[] = [];
+  const reads: ReadFact[] = [];
+  const decisions: Decision[] = [];
   const consume = (occurrence: number): number => {
     const at = consumed.indexOf(occurrence);
     return at < 0 ? consumed.push(occurrence) - 1 : at;
@@ -24,12 +27,13 @@ export function createListReader(
     reader: {
       readAnswer: ({ occurrence }) => {
         const at = consume(occurrence);
-        return (facts) => facts[at] === true;
+        return (decisions[at] ??= (facts) => facts[at] === true);
       },
       readArgument: (argument) => {
         const at = consume(resolveArgument(unit, argument, list, context));
-        return (facts) => facts[at];
+        return (reads[at] ??= (facts) => facts[at]);
       },
+      conditions: new Map(),
     },
   };
 }
