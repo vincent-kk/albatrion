@@ -75,7 +75,7 @@ export const groupVariantTypes = (
     return {
       ...group,
       declarations: filterArray(declarations, ({ id }) =>
-        members.has(owners?.get(id) ?? id),
+        (owners?.get(id) ?? [id]).some((owner) => members.has(owner)),
       ),
     };
   });
