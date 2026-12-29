@@ -69,9 +69,14 @@ def split (s : String) : Option Nat × List String :=
   let down := parts.filter fun x => x ≠ "." && x ≠ ".."
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
+/-- The step a name of a reading spells. `Route.coordinate` has the rule for writes too: a list takes canonical positions
+only, so `01` is a key, and a list has no value at a key. -/
+def stepOf (name : String) : Step :=
+  (Route.coordinate (N := Nat) (fun (_ : Unit) kind => kind == .array) [()] none name).getD (.key name)
+
 /-- The address a reading names. A relative reference above the root has no value. -/
 def resolve (s : String) (p : Addr) : Option Addr :=
-  let step := fun (x : String) => match x.toNat? with | some i => Step.index i | none => Step.key x
+  let step := stepOf
   match split s with
   | (none,q) => some (q.map step)
   | (some n,q) => Reference.relative n (q.map step) p
@@ -199,8 +204,7 @@ def operand : Parser String := do
   let first ← segment
   let rest ← many (pchar '/' *> segment)
   let parts := first :: rest.toList
-  if parts.any (fun name => inherited name || (name.toNat?.any fun n => toString n != name)) then
-    fail "unsupported path segment"
+  if parts.any inherited then fail "unsupported path segment"
   return origin ++ "/".intercalate parts
 
 def identifier : Parser String := do
