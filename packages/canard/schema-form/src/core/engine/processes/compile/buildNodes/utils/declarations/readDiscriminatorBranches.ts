@@ -3,7 +3,6 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
-import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import { RESERVED_SCHEMA_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { FormErrorCode } from '@/schema-form/errors';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
@@ -89,7 +88,6 @@ export const readDiscriminatorBranches = (
   if (!isArray(host.oneOf) && !isArray(host.anyOf)) return result;
   const isTagStated =
     (isPlainObject(host.properties) && hasOwnProperty(host.properties, propertyName)) || undefined;
-  let hostTagMask: Optional<number>;
   for (const keyword of UNION_KEYWORDS) {
     if (!isArray(host[keyword])) continue;
     let previousMask: Optional<number>;
@@ -144,9 +142,7 @@ export const readDiscriminatorBranches = (
           ...(!values.length
             ? { canLift: false }
             : hostTagTypes !== undefined &&
-                ((mask !== undefined &&
-                  (mask & (hostTagMask ??= foldAllowedTypes(hostTagTypes))) ===
-                    BIT_MASK_NONE) ||
+                (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
                   !values.some((value) => isTagOfTypes(value, hostTagTypes)))
               ? { canLift: false, isKindUnreachable: true }
               : {}),
