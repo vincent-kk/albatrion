@@ -20,7 +20,10 @@ export function markPrerequisites(
     })),
   ];
   for (const each of needed) {
-    seen.add(nameDecision(each));
+    const name = nameDecision(each);
+    // Several conditions can wait for one, whose own ones are marked by then.
+    if (seen.has(name)) continue;
+    seen.add(name);
     markPrerequisites(graph, each.occurrence, seen);
   }
 }

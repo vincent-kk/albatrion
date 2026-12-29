@@ -17,8 +17,10 @@ import { isAssumedAtFirst } from './isAssumedAtFirst';
 import { isDecidedByFields } from './isDecidedByFields';
 import { isOutside } from './isOutside';
 
-/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
+/** Annotates the maps; an argument-less `new Map()` would be `Map<any, any>`. */
 type ConditionsByWays = Map<object, PlaceCondition | undefined>;
+/** The ways of a joined condition in the terms of the template, by the ways bound for the place. */
+type BoundByWays = Map<object, readonly (readonly BlueprintGate[])[]>;
 
 /**
  * Create what writes the conditions of the declarations at the root of a template in its own terms. A condition around the
@@ -35,6 +37,7 @@ export function createRootBinder(
 ): (contribution: ContributionInput) => BoundDeclaration {
   const { questions, shared, ask, share } = asked;
   const outside: ConditionsByWays = new Map();
+  const bound: BoundByWays = new Map();
   const answer = (index: number): BlueprintGate[] =>
     index < 0 ? [] : [createAnswerGate(index, asked)];
   /** Read a condition as one the place decides alone, undefined when it reads the row. */
@@ -63,6 +66,16 @@ export function createRootBinder(
     const read = list.map(readOutside);
     return read.every((each) => each !== undefined) ? read : undefined;
   };
+  /** Bind the ways of a joined condition once: several others can lead through it. */
+  const bindLists = (
+    lists: readonly (readonly BlueprintGate[])[],
+    inputs: readonly (readonly GateInput[])[],
+  ): readonly (readonly BlueprintGate[])[] => {
+    const met =
+      bound.get(inputs) ?? lists.map((list, way) => bind(list, inputs[way]));
+    bound.set(inputs, met);
+    return met;
+  };
   /** The two lists are one: the authored conditions and the same ones bound for the place. */
   const bind = (
     gates: readonly BlueprintGate[],
@@ -80,9 +93,7 @@ export function createRootBinder(
         return joinGates(
           known,
           gate.schemaPath,
-          gate.condition.lists.map((list, way) =>
-            bind(list, input.condition.lists[way]),
-          ),
+          bindLists(gate.condition.lists, input.condition.lists),
         );
       if (!isRegion) return [gate];
       const own = ask([[input]]);

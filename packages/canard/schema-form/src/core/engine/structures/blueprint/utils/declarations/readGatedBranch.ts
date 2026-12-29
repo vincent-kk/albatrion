@@ -28,13 +28,19 @@ export function readGatedBranch(
       continue;
     const schemaPath = joinPointerWithPrefixOf(declaration.schemaPath, segments.slice(0, index + 1));
     const branch = appendSegment(schemaPath, name);
+    const asked = new Set<string>();
     // A condition of this branch is written between the branch and the declaration, so its levels and those up to its host add up.
     const isInside = (gate: BlueprintGate, levels: number): boolean => {
       const left = levels - gate.hostEdges.length;
-      if (gate.kind === 'ways')
+      if (gate.kind === 'ways') {
+        // Several ways can lead through one condition, which has been found outside when it is met again.
+        const question = `${gate.condition.id} ${left}`;
+        if (asked.has(question)) return false;
+        asked.add(question);
         return gate.condition.lists.some((list) =>
           list.some((each) => isInside(each, left)),
         );
+      }
       return (gate.answer?.authoredPaths ?? [gate.schemaPath]).some(
         (path) =>
           isDescendantPath(path, branch) &&

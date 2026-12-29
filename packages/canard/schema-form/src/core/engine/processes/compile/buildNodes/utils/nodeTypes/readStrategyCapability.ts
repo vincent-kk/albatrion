@@ -24,9 +24,9 @@ import { isPartOf } from './readStrategyCapability/isPartOf';
 import {
   allowsTogether,
   implies,
-  joinStrategyGates,
-  listStrategyWays,
 } from './readStrategyCapability/compareStrategyGates';
+import { joinStrategyGates } from './readStrategyCapability/joinStrategyGates';
+import { listStrategyWays } from './readStrategyCapability/listStrategyWays';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
 import type { AnalysisContext } from '../../../types/analysis';
 
@@ -67,11 +67,13 @@ export function readStrategyCapability(
     return gates ? [{ declaration, gates }] : [];
   });
   // A shape that several ways bring is one for each of them, because one can be open without the others.
-  const shapes = evidence
-    .filter(({ declaration }) => declaration.role === DECLARATION_ROLE_DECLARATION)
-    .flatMap(({ declaration, gates }) =>
-      listStrategyWays(gates).map((way) => ({ declaration, gates: way })),
-    );
+  const shapes: typeof evidence = [];
+  for (const { declaration, gates } of evidence) {
+    if (declaration.role !== DECLARATION_ROLE_DECLARATION) continue;
+    const ways = listStrategyWays(gates);
+    if (!ways) return SWITCHABLE;
+    shapes.push(...ways.map((way) => ({ declaration, gates: way })));
+  }
   const voters = evidence.filter(
     ({ declaration }) =>
       declaration.strategyVote !== undefined &&

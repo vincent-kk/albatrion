@@ -11,7 +11,7 @@ import { indexEarlierGates } from './buildGates/indexEarlierGates';
 import { isAssumed } from './isAssumed';
 import { isFieldActive } from './isFieldActive';
 import { isOfField } from './isOfField';
-import { lowerGate } from './lowerGate';
+import { lowerGate } from '../lowerGate';
 import { readHost } from './readHost';
 
 /** The condition of a joined gate. */

@@ -1,4 +1,4 @@
-import type { GateInput } from '../../../../structures/contract/types/graphInput';
+import type { GateInput } from '../../../structures/contract/types/graphInput';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
 type GatesBySteps = Map<number, GateInput>;

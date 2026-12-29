@@ -1,6 +1,7 @@
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
 import type { CompileUnit, WayStep } from '../../../../types/compileUnit';
 import { bindAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer';
+import { nameDecision } from '../bindTemplateRoot/bindPlaceAnswers/nameDecision';
 
 /**
  * Bind what each condition of a unit waits for: it is asked while the conditions of any way to it hold.
@@ -46,15 +47,18 @@ function joinWays(
 
 /**
  * List what a way needs. A condition with one way holds only while that way is open. One with several can hold by another way,
- * so the conditions of the way that was taken stand beside it.
+ * so the conditions of the way that was taken stand beside it, each once: several conditions can wait for one.
  */
 const listConditions = (
   unit: CompileUnit,
   steps: readonly WayStep[],
+  taken: Set<string> = new Set(),
 ): readonly GateCoordinate[] =>
   steps.flatMap(({ needed, way }) => {
     const lists = unit.gateWays!.get(needed.occurrence)?.lists ?? [];
-    return lists.length > 1
-      ? [...listConditions(unit, lists[way!]), needed]
-      : [needed];
+    if (lists.length < 2) return [needed];
+    const name = `${nameDecision(needed)} ${way}`;
+    if (taken.has(name)) return [];
+    taken.add(name);
+    return [...listConditions(unit, lists[way!], taken), needed];
   });

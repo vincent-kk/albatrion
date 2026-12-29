@@ -1,12 +1,16 @@
-import { joinGates } from '../../../../../../../structures/blueprint';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
-import type { BlueprintGate } from '../../../../../../../structures/blueprint';
+import {
+  type BlueprintGate,
+  type GateWays,
+  joinGates,
+} from '../../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../../types/analysis';
+import { joinLifted } from './readTagWays/joinLifted';
 
-/** A way to a declaration of the owner on which a tag chooses it by the value of one of its properties. */
-interface LiftedWay {
-  /** The conditions before the tag. */
+/** Ways to a declaration of the owner on which a tag chooses it by the value of one of its properties. */
+export interface LiftedWays {
+  /** The conditions before the tag, one of several lists where several ways lead to a tag. */
   readonly gates: readonly BlueprintGate[];
   /** The host of the tag states the property itself. */
   readonly isTagStated: boolean;
@@ -16,9 +20,12 @@ interface LiftedWay {
 interface TagWays {
   /** The conditions under which the declaration gives the property; undefined where impossible tags leave no way. */
   readonly gates?: readonly BlueprintGate[];
-  /** The ways on which the values of a tag are admitted before the tag is decided. */
-  readonly lifted: readonly LiftedWay[];
+  /** The ways on which the values of a tag are admitted before the tag is decided; those of stated tags are joined, and so are the others. */
+  readonly lifted: readonly LiftedWays[];
 }
+
+/** What was read of joined conditions for one property. */
+type TagsByCondition = Map<GateWays, readonly TagWays[]>;
 
 /**
  * Read what the tags among the conditions of a declaration mean for one of its properties. A tag that reads the property cannot
@@ -27,44 +34,44 @@ interface TagWays {
  * @param schemaPath - The authored address of the property.
  * @param name - The property.
  * @param gates - The conditions of the declaration, as its own host sees them.
+ * @param known - What was read for the same property; gains the conditions met. Several ways can lead through one condition.
  */
 export function readTagWays(
-  context: AnalysisContext,
+  context: Pick<AnalysisContext, 'gateWays'>,
   schemaPath: string,
   name: string,
   gates: readonly BlueprintGate[],
+  known: TagsByCondition = new Map(),
 ): TagWays {
   const passed: BlueprintGate[] = [];
-  const lifted: LiftedWay[] = [];
+  const lifted: LiftedWays[] = [];
+  const join = () => joinLifted(context, schemaPath, lifted);
   for (const [index, gate] of gates.entries()) {
     if (gate.hostEdges.length > 0) passed.push(gate);
     else if (gate.kind === 'ways') {
-      const ways = gate.condition.lists.map((list) =>
-        readTagWays(context, schemaPath, name, list),
-      );
-      lifted.push(
-        ...ways.flatMap((way) =>
-          way.lifted.map((each) => ({
-            ...each,
-            gates: [...passed, ...each.gates],
-          })),
-        ),
-      );
+      const { condition } = gate;
+      const ways =
+        known.get(condition) ??
+        condition.lists.map((list) =>
+          readTagWays(context, schemaPath, name, list, known),
+        );
+      known.set(condition, ways);
+      for (const way of ways)
+        for (const each of way.lifted)
+          lifted.push({ ...each, gates: [...passed, ...each.gates] });
       const open = ways.flatMap((way) => (way.gates ? [way.gates] : []));
-      if (open.length === 0) return { lifted };
+      if (open.length === 0) return { lifted: join() };
       if (open.length === ways.length) passed.push(gate);
       else passed.push(...joinGates(context.gateWays, schemaPath, open));
     } else if (
       gate.kind === CONTROL_KEY.discriminator &&
       gate.condition.propertyName === name
     ) {
-      if (gate.condition.isKindUnreachable) return { lifted };
+      if (gate.condition.isKindUnreachable) return { lifted: join() };
       const isTagStated = gate.condition.isTagStated === true;
-      return {
-        gates: [...passed, ...gates.slice(index)],
-        lifted: [...lifted, { gates: passed.slice(), isTagStated }],
-      };
+      lifted.push({ gates: passed.slice(), isTagStated });
+      return { gates: [...passed, ...gates.slice(index)], lifted: join() };
     } else passed.push(gate);
   }
-  return { gates: passed, lifted };
+  return { gates: passed, lifted: join() };
 }

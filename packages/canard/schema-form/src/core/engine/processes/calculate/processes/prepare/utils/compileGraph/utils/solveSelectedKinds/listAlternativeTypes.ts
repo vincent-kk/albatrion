@@ -1,5 +1,5 @@
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
-import { resolveGroup } from './resolveGroup';
+import { type TypesByAlternative, resolveGroup } from './resolveGroup';
 import { isOnlyWithin } from './isOnlyWithin';
 import type { OpenPlaces } from './readWithin';
 
@@ -13,12 +13,14 @@ import type { OpenPlaces } from './readWithin';
 export const listAlternativeTypes = (
   selections: readonly ContributionInput[],
   places?: OpenPlaces,
-): readonly ContributionInput[] =>
-  selections.flatMap((input) => {
+): readonly ContributionInput[] => {
+  const known: TypesByAlternative = new Map();
+  return selections.flatMap((input) => {
     const { alternatives, admissionOnly, host } = input;
     if (!alternatives || isOnlyWithin(input, places) || admissionOnly || host.climbSteps > 0) return [];
     return alternatives.flatMap((group) => {
-      const names = resolveGroup(group, selections, places);
+      const names = resolveGroup(group, selections, places, known);
       return names ? [{ ...input, kinds: { names, explicit: true } }] : [];
     });
   });
+};

@@ -2,6 +2,7 @@ import type { GateInput } from '../../../../../../../structures/contract/types/g
 import type { GateCoordinate } from '../../../../../../../structures/graph/types/selection';
 import type { CompileUnit } from '../../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../../types/templatePlace';
+import { lowerGate } from '../../../../lowerGate';
 import { bindSelectionGate } from '../../compileSelectionField/bindSelectionGate';
 
 /**
@@ -24,17 +25,10 @@ export function createConditionBinder(
       bindSelectionGate(
         unit,
         id,
-        position === undefined ? gate : raiseHost(gate),
+        position === undefined ? gate : lowerGate(gate, 1),
         context,
       );
     known.set(gate, bound);
     return bound;
   };
 }
-
-/** Tell the distances of a condition from the list instead of the row. */
-const raiseHost = (gate: GateInput): GateInput => ({
-  ...gate,
-  host: { ...gate.host, climbSteps: gate.host.climbSteps - 1 },
-  prerequisites: gate.prerequisites.map(raiseHost),
-});

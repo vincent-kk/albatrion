@@ -52,16 +52,22 @@ export function noteMovable(
       readSurroundings({ ...order, read: new Map() }, () => undefined),
     ).standings;
   const compiled = walk();
+  const fixed = new Map<number, boolean>();
   /** Tell whether every way to a declaration is always open and begins where nothing changes places. Several are open then. */
   const isFixed = (node: number): boolean => {
     const { input } = contributions[node];
-    return ways[node].every(
-      ({ from, standing }, way) =>
-        (input.ways.length > 1 ? input.ways[way] : input)?.gates.length === 0 &&
-        (from === undefined
-          ? standing!.root < 0 || order.isFixed[standing!.root]
-          : from < nodes.length && isFixed(from)),
-    );
+    const answer =
+      fixed.get(node) ??
+      ways[node].every(
+        ({ from, standing }, way) =>
+          (input.ways.length > 1 ? input.ways[way] : input)?.gates.length ===
+            0 &&
+          (from === undefined
+            ? standing!.root < 0 || order.isFixed[standing!.root]
+            : from < nodes.length && isFixed(from)),
+      );
+    fixed.set(node, answer);
+    return answer;
   };
   const known = new Map<string, number>();
   const roots = getMovableRoots(unit, parent);

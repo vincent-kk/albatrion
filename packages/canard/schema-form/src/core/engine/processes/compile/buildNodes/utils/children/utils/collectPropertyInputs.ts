@@ -1,4 +1,3 @@
-import { joinGates } from '../../../../../../structures/blueprint';
 import {
   DECLARATION_CONTEXT_DECLARATION,
   DECLARATION_SCOPE_FRAGMENT,
@@ -92,20 +91,14 @@ export function collectPropertyInputs(
         gates: descendGateHosts(each.gates, EDGE_KIND_PROPERTY),
       });
     if (tags.gates) add({ ...input, gates: tags.gates });
-    for (const isTagStated of [true, false]) {
-      const ways = tags.lifted.filter((way) => way.isTagStated === isTagStated);
-      if (ways.length > 0)
-        add({
-          ...input,
-          gates: joinGates(context.gateWays,
-            input.schemaPath,
-            ways.map((way) => way.gates),
-          ),
-          context: DECLARATION_CONTEXT_DECLARATION,
-          isAdmissionOnly: true,
-          ...(!isTagStated && { isUnstatedTag: true }),
-        });
-    }
+    for (const { gates: admitted, isTagStated } of tags.lifted)
+      add({
+        ...input,
+        gates: admitted,
+        context: DECLARATION_CONTEXT_DECLARATION,
+        isAdmissionOnly: true,
+        ...(!isTagStated && { isUnstatedTag: true }),
+      });
     if (entry.inputs.length > 0) properties.set(name, entry);
   }
 }
