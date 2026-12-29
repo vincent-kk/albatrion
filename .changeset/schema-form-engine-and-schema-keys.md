@@ -7,15 +7,15 @@ Breaking change: 1.0.0 replaces the 0.x form engine and regroups the library's s
 Fields and rows whose kind comes from `properties`, `items`, `prefixItems`, `enum`, or `const` without an applicable `type` keep `null`. Validation reports any `enum` or `const` violation. Child defaults leave that value intact. To fill a child default when the parent receives `null`, replace `{ properties: { x: { type: 'number', default: 9 } } }` with `{ type: 'object', properties: { x: { type: 'number', default: 9 } } }`.
 These inferred fields have `isNullable: true`, so an input whose `FieldInputTestObject` requires `nullable: false` no longer matches them.
 
-Controls on a fragment previously applied to the children it declared. They now apply to the field containing the fragment. For example, `controls: { readOnly: true }` on an object fragment sets the object's own lock, and its children stay editable. To lock its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
+Controls on a fragment apply to the field that contains the fragment, in every kind of fragment. For example, `controls: { readOnly: true }` on an object fragment sets the object's own lock, and its children stay editable. In 0.x only an `allOf` entry did so: `readOnly` on a conditional `oneOf` branch had no effect, so check such branches when you migrate. To lock its child `x`, move the control to `properties.x.controls`. To lock each row, put it in the fragment's `items.controls`. The fragment's `active` still selects the fragment. Its `controls.default: 8` wins over its own `default: 6` and the field's default of 5. Use `derived: ''` to turn the field's formula off.
 
 An expression reads a relative path from the field that has the control. Add one `../` when you move a control from a fragment to a child:
 
 ```js
-// 0.x, after the key moved to its group
+// Computes the object that contains the fragment
 { type: 'object', allOf: [{ properties: { x: { type: 'number' } }, controls: { derived: './source' } }] }
 
-// 1.0.0
+// Computes its child x
 { type: 'object', allOf: [{ properties: { x: { type: 'number', controls: { derived: '../source' } } } }] }
 ```
 
@@ -112,10 +112,10 @@ The time to open a recursive schema follows its size and not the number of ways 
 Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
 
 ```ts
-// Before, a field directly under the root could reach a by climbing too far.
+// This path climbs past the root, so it has no value and the field stays hidden.
 const shown = { type: 'number', default: 7, controls: { active: '../../a === 1' } };
 
-// After, name a from the root to keep showing 7 when a is 1.
+// Name a from the root to show 7 when a is 1.
 const shownFromRoot = { type: 'number', default: 7, controls: { active: '/a === 1' } };
 ```
 
