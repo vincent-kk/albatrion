@@ -34,6 +34,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'handler-originals': {
     array: 2,
   },
+  'hidden-types': {
+    arrayProperties: 10,
+  },
   'if-reading': {
     ref: 120,
   },

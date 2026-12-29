@@ -1,6 +1,7 @@
 import type { ModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import type { OperationInput } from '../../../../../../structures/contract/types/calculator';
+import { GIVEN_FORMS } from './givenForms';
 
 const NUMBER = { type: 'number' };
 const HIDDEN = { ...NUMBER, controls: { active: '/on === 1' } };
@@ -416,6 +417,9 @@ export const FORM_INPUTS: readonly (readonly [
   name: string,
   index: number,
   form: Form,
-])[] = Object.entries(FORMS).flatMap(([name, form]) =>
+])[] = Object.entries({
+  ...FORMS,
+  ...GIVEN_FORMS,
+}).flatMap(([name, form]) =>
   [undefined, ...form.steps].map((_, index) => [name, index, form] as const),
 );
