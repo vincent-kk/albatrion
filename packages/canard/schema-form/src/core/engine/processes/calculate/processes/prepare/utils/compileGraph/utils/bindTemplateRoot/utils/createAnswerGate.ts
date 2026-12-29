@@ -1,6 +1,9 @@
 import type { BlueprintGate } from '../../../../../../../../../structures/blueprint';
 import { listGates } from '../../../../../../../structures/contract/utils/declarations/listGates';
-import { CONDITION_ANSWER_KEY } from '../../../../../constants/gateCondition';
+import {
+  CONDITION_ANSWER_KEY,
+  PLACE_ANSWER,
+} from '../../../../../constants/gateCondition';
 import type { SharedCondition } from '../../../../../types/templatePlace';
 import type { Questions } from './createQuestions';
 import { isAssumedAtFirst } from './isAssumedAtFirst';
@@ -20,7 +23,7 @@ export function createAnswerGate(
   return Object.freeze({
     kind: 'active',
     schemaPath: '#answer/' + index,
-    condition: 'answer',
+    condition: PLACE_ANSWER,
     hostEdges: Object.freeze(['property'] as const),
     answer: Object.freeze({
       index,

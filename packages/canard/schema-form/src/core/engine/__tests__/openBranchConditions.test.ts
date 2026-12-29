@@ -191,3 +191,35 @@ it('tells branches apart whose first piece is the same definition', () => {
   expect(read().q).toEqual({ x: 1 });
   expect(read().r).toEqual({ y: 1 });
 });
+
+it('asks a condition of a row only while the branch that gives the row takes a list', () => {
+  const list = (name: string, active: string) => ({
+    items: {
+      type: 'object',
+      properties: { [name]: { ...number, controls: { active } } },
+    },
+  });
+  const schema = {
+    type: 'object',
+    properties: {
+      a: number,
+      b: number,
+      p: {
+        type: ['array', 'null'],
+        anyOf: [
+          { ...list('x', THROWS), allOf: [when('/a !== 1', none)] },
+          list('y', '/b === 1'),
+        ],
+      },
+    },
+  };
+  const inner = '#/properties/p/anyOf/0/items/properties/x/controls/active';
+  // The other branch keeps the row, so its conditions could run while this branch does not take part.
+  expect(
+    listFailures(schema, { a: 0, b: 0, p: [{ x: 1 }] }, [
+      ['/b', 1],
+      ['/a', 1],
+      ['/a', 0],
+    ]),
+  ).toEqual([[], [inner], []]);
+});

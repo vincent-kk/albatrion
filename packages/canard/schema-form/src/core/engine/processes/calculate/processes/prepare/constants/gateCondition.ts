@@ -10,6 +10,9 @@ export const CONDITION_LITERAL_KEY = 'literal';
 /** Property key identifying a condition the place of use answers. */
 export const CONDITION_ANSWER_KEY = 'answer';
 
+/** The condition of a gate that stands for all of those around a template (`createAnswerGate`). */
+export const PLACE_ANSWER = 'answer';
+
 /** Property key identifying a condition that holds while one of several lists of conditions does. */
 export const CONDITION_WAYS_KEY = 'ways';
 
