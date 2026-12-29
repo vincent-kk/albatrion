@@ -99,22 +99,21 @@ describe('blueprint untyped primitive branches', () => {
           anyOf: [
             { type: 'null' },
             { allOf: [{ type: ['string', 'number'] }, { type: 'number' }, { type: 'number', controls: active }] },
-            { type: 'string', controls: active, oneOf: [{ type: 'string' }] },
             { $ref: '#/properties/p' },
           ],
-          oneOf: [{ type: 'string' }, { title: 'any' }],
+          oneOf: [{ type: 'string', controls: active, oneOf: [{ type: 'string' }] }, { type: 'null' }],
         },
       },
-      $defs: { either: { anyOf: [{ type: 'string' }, { type: 'number' }] } },
+      $defs: { either: { anyOf: [{ type: 'string' }, { type: 'number' }], oneOf: [{ type: 'string' }, { title: 'any' }] } },
     } as never);
     const { declarations } = root.childEntries[0].node;
     const [shape] = declarations;
     const leaf = (types: string[], hasPieces = false) => ({ types, groups: [], hasPieces });
-    // The keyword of the reference stands on its own, and `oneOf` takes any value.
+    // The keyword of the reference stands on its own, its `oneOf` takes any value, and the `oneOf` of the field is a choice.
     expect(shape.alternatives).toEqual([[leaf(['null']), leaf(['number'], true)], [leaf(['string']), leaf(['number'])]]);
     const at = (path: string) => declarations.find(({ schemaPath }) => schemaPath === path)!;
     expect(at('#/properties/p/anyOf/1/allOf/2').within).toBe(shape.alternatives![0][1]);
-    const chosen = at('#/properties/p/anyOf/2');
+    const chosen = at('#/properties/p/oneOf/0');
     expect(chosen.within).toBeUndefined();
     expect(chosen.alternatives).toEqual([[leaf(['string'])]]);
   });

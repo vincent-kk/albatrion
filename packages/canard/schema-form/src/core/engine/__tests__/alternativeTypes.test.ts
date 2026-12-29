@@ -263,23 +263,54 @@ describe('a field to which no declaration with a type applies', () => {
   });
 });
 
-it('leaves a field without a value where nothing suits both a chosen branch and the open ones', () => {
-  for (const given of ['t', null]) {
-    const root = nodeFromJSONSchema({
+it('restricts nothing with the open branches of a keyword in which a condition or a tag chooses', () => {
+  const object = (more: Json) => ({ type: 'object', ...more });
+  const kind = (value: string, more: Json) => object({ properties: { kind: { type: 'string', const: value }, ...more } });
+  const FIELDS: readonly [field: Json, values: readonly unknown[]][] = [
+    [{ type: ['string', 'null'], anyOf: [{ ...text, controls: { active: '../a === 1' } }, none] }, ['t']],
+    [{ type: ['string', 'null'], anyOf: [{ ...text, controls: { active: '../a === 2' } }, none] }, ['t', null]],
+    [{ type: ['object', 'null'], controls: { discriminator: 'kind' }, oneOf: [kind('x', { u: number }), kind('y', { w: number }), none] }, [{ kind: 'x', u: 3 }, { kind: 'z' }, {}, null]],
+    [{ type: ['object', 'null'], properties: { kind: text }, oneOf: [{ ...object({ properties: { u: number } }), controls: { active: './kind === "x"' } }, none] }, [{ kind: 'x', u: 3 }, { kind: 'z' }, null]],
+  ];
+  for (const [p, values] of FIELDS)
+    for (const given of values) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, p } } as AuthoredSchema,
+        defaultValue: { a: 1, p: given } as never,
+      }) as FieldNode;
+      expect(root.find('/p')!.value, JSON.stringify(given)).toEqual(given);
+      expect(root.find('/p')!.isMisfit, JSON.stringify(given)).toBe(false);
+    }
+});
+
+it('ends at the limit of the waves where a child gives the field around it a type that ends the child', () => {
+  // `k` shows only in an object, and while it is 1 the object may only be null. The model does not settle it either.
+  expect(() =>
+    nodeFromJSONSchema({
       jsonSchema: {
         type: 'object',
-        properties: { a: number, p: { type: ['string', 'null'], anyOf: [{ ...text, controls: { active: '../a === 1' } }, none] } },
+        properties: { p: { type: ['object', 'null'], properties: { k: number }, anyOf: [{ ...none, controls: { active: './k === 1' } }, { type: 'object', properties: { x: number } }] } },
       } as AuthoredSchema,
-      defaultValue: { a: 2, p: null } as never,
-    }) as FieldNode;
-    const field = root.find('/p')!;
-    // The conflict is reported, and what is written stays stored.
-    expect(() => root.setValue({ a: 1, p: given } as never)).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
-    expect(field.value, JSON.stringify(given)).toBeUndefined();
-    expect(field.isMisfit, JSON.stringify(given)).toBe(true);
-    root.find('/a')!.setValue(2 as never);
-    expect(field.value, JSON.stringify(given)).toBe(given === null ? null : undefined);
-  }
+      defaultValue: { p: { k: 1, x: 3 } } as never,
+    }),
+  ).toThrow(/budget exceeded/);
+});
+
+it('still restricts by a chosen branch and by a keyword of open branches beside it', () => {
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, p: { type: ['number', 'string', 'null'], anyOf: [{ ...text, controls: { active: '../a === 1' } }, none], oneOf: [text, none] } },
+    } as AuthoredSchema,
+    defaultValue: { a: 2, p: 4 } as never,
+  }) as FieldNode;
+  const field = root.find('/p')!;
+  expect(field.value).toBe('4');
+  field.setValue(null as never);
+  expect(field.value).toBeNull();
+  root.find('/a')!.setValue(1 as never);
+  expect(field.value).toBeUndefined();
+  expect(field.isMisfit).toBe(true);
 });
 
 it('reports at the load a field whose type suits none of its branches, and opens the form', () => {

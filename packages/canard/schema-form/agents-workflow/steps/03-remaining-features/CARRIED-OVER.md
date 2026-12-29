@@ -24,6 +24,12 @@
 
 원인별 수와 재지 않은 것은 [측정](records/inputs/kinds-bearing/report.md)에 있습니다. 01단계가 끝나기 전의 엔진으로 잰 수이고 그 커밋은 어느 브랜치에도 없으므로, [푸는 패치](records/inputs/kinds-bearing/switches.patch)를 지금 코드에 맞게 옮겨 다시 잽니다.
 
+## `null` 갈래에 적은 필드를 정합니다
+
+`{type: 'null'}` 갈래에 `properties`나 조건을 함께 적으면 모델과 엔진의 답이 다릅니다. 모델은 조건 없는 다른 갈래처럼 필드를 줍니다. 엔진은 읽지 않고 `NULL_BRANCH_IGNORED_FOR_FORM`으로 알리며, 소비자 문서도 그렇게 적습니다. Vincent가 정할 일이고, 그때까지 엔진을 바꾸지 않습니다.
+
+`p: {type: ['object', 'null'], properties: {k: {type: 'number'}}, oneOf: [{type: 'object', properties: {x: {type: 'number'}}, controls: {active: './k === 1'}}, {type: 'null', properties: {z: {type: 'number', default: 3}}}]}`를 `{p: {k: 1, x: 3}}`으로 열면 모델의 `p`는 `{k: 1, x: 3, z: 3}`이고 엔진의 `p`는 `{k: 1, x: 3}`입니다.
+
 ## 폼 전체를 보는 물음을 지웁니다
 
 객체와 배열을 함께 받는 필드와 가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.opensSourceRoutes`). 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 잰 결과입니다. 이런 모양이 있는 서로 다른 폼은 484개이고, 거부하던 118개가 새로 열립니다.

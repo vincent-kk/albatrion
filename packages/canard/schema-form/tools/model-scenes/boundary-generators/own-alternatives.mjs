@@ -1,7 +1,8 @@
 /**
  * Print random forms of `own-alternatives` of the boundary table, one JSON object a line, without the answers of the model:
  * `node own-alternatives.mjs <first seed> <count>`. A field states alternatives of its own. The open ones of one `oneOf` or
- * `anyOf` unite into one type, each resolved first with what it holds; that type, the field's own `type`, the pieces a
+ * `anyOf` unite into one type, each resolved first with what it holds, unless a condition or a tag chooses a branch of the
+ * same keyword (see `mixed-alternatives`); that type, the field's own `type`, the pieces a
  * condition chooses and the other declarations of the field all restrict the value.
  *
  * field        with a `type` or without, with one keyword or both, some of it in an `allOf` or behind a reference

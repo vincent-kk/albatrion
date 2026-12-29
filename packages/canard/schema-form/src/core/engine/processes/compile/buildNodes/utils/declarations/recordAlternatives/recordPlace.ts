@@ -23,7 +23,8 @@ type Draft = { -readonly [Key in keyof OpenAlternative]: OpenAlternative[Key] };
  * @param owner - The shape, a piece that a condition chooses, or an open alternative.
  * @param pieces - By the fragment that holds them, the declarations inside the shape.
  * @param around - The open alternative that holds a chosen `owner`, or `'alternative'` when `owner` is one itself.
- * @returns What it says about types. A group that takes any value is left out.
+ * @returns What it says about types. A group that takes any value is left out, and so is one with a branch that a condition
+ *   or a tag chooses: such a keyword is a choice, and its other branches are there for the validator.
  */
 export function recordPlace(
   owner: PropertyDeclaration,
@@ -40,6 +41,7 @@ export function recordPlace(
     if (within && within !== place)
       Object.defineProperty(part, EVIDENCE_KEY_WITHIN, { value: within });
     const open: Record<number, OpenAlternative[]> = {};
+    const choices = new Set<number>();
     for (const piece of pieces.get(part.fragmentId) ?? []) {
       // The target of a reference has the rank of its place.
       const rank = piece.order[part.order.length];
@@ -47,11 +49,13 @@ export function recordPlace(
         if (!refersBack(piece, pieces))
           (open[rank] ??= []).push(recordPlace(piece, pieces, 'alternative'));
       } else if (addsCondition(piece.gates, part.gates)) {
+        choices.add(rank);
         recordPlace(piece, pieces, within);
         if (within === place) place.hasPieces = true;
       } else parts.push(piece);
     }
-    groups.push(...Object.values(open).filter((group) => group.every(mayRestrict)));
+    for (const rank of ALTERNATIVE_RANKS)
+      if (!choices.has(rank) && open[rank]?.every(mayRestrict)) groups.push(open[rank]);
   }
   if (around !== 'alternative' && groups.length > 0)
     Object.defineProperty(owner, EVIDENCE_KEY_ALTERNATIVES, { value: groups });
