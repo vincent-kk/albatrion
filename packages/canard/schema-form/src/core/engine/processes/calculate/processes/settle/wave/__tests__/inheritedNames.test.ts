@@ -1,9 +1,18 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
+/** Names that a plain object answers to without holding them. */
+const INHERITED = [
+  'constructor',
+  'toString',
+  'valueOf',
+  'hasOwnProperty',
+  'isPrototypeOf',
+  '__proto__',
+];
 const number = { type: 'number' };
 const when = (active: string) => ({ controls: { active } });
 /** The handler of `on` writes once `on` is 2. */
@@ -17,50 +26,64 @@ interface Case {
   readonly inputs: readonly object[];
 }
 
+/** The object `b` with a field of the name, which shows while `k` is 3 and the object itself while `on` is not 0. */
+const holding = (name: string) => ({
+  type: 'object',
+  ...when('/on !== 0'),
+  properties: { x: number, [name]: { ...number, ...when('/k === 3') } },
+});
+/** The field is hidden while its object is written, or shown. */
+const STATES = { hidden: 1, shown: 3 };
+
 /** Forms with a field or a key of the given name, which nothing gives a value unless the form says so. */
-const CASES: Record<string, (name: string) => Case> = {
-  'a rule gives an object with protected keys a portion for a hidden field': (name) => ({
-    properties: {
-      on: giveAtTwo({ '/b': { x: 1, [name]: 5 } }),
-      k: number,
-      b: {
-        type: 'object',
-        ...when('/on === 2'),
-        properties: { x: number, [name]: { ...number, ...when('/k === 3') } },
-      },
-    },
-    value: { on: 0, b: { x: 2, z: 1 } },
+const CASES: Record<string, (name: string, k: number) => Case> = {
+  'a rule gives an object with protected keys a portion for it': (name, k) => ({
+    properties: { on: giveAtTwo({ '/b': { x: 1, [name]: 5 } }), k: number, b: holding(name) },
+    value: { on: 0, k, b: { x: 2, z: 1 } },
     inputs: [{ on: 2 }, { k: 3 }, { k: 1 }],
   }),
-  'a rule gives such an object nothing for the hidden field': (name) => ({
-    properties: {
-      on: giveAtTwo({ '/b': { x: 1 } }),
-      k: number,
-      b: {
-        type: 'object',
-        ...when('/on === 2'),
-        properties: { x: number, [name]: { ...number, ...when('/k === 3') } },
-      },
-    },
-    value: { on: 0, b: { x: 2, z: 1 } },
-    inputs: [{ on: 2 }, { k: 3 }],
+  'a rule gives such an object nothing for it': (name, k) => ({
+    properties: { on: giveAtTwo({ '/b': { x: 1 } }), k: number, b: holding(name) },
+    value: { on: 0, k, b: { x: 2, z: 1 } },
+    inputs: [{ on: 2 }, { k: 3 }, { k: 1 }],
   }),
-  'an object is merged under a key that no field declares': (name) => ({
-    properties: { b: { type: 'object', properties: { x: number } } },
-    value: { b: { x: 2 } },
-    inputs: [{ b: { [name]: { y: 1 } } }, { b: { [name]: { z: 2 } } }],
+  'a rule writes to it by its address': (name, k) => ({
+    properties: { on: giveAtTwo({ [`/b/${name}`]: 5 }), k: number, b: holding(name) },
+    value: { on: 0, k, b: { x: 2, z: 1 } },
+    inputs: [{ on: 2 }, { k: 3 }, { k: 1 }],
   }),
-  'a whole object comes without the name of a piece that waits': (name) => ({
+  'a formula and a condition read it': (name, k) => ({
     properties: {
       on: number,
+      k: number,
+      b: holding(name),
+      d: { ...number, controls: { derived: `/b/${name} === undefined ? 1 : 2` } },
+      c: { ...number, default: 4, ...when(`/b/${name} === 7`) },
+    },
+    value: { on: 1, k, b: { x: 2 } },
+    inputs: [{ b: { x: 3 } }, { b: { [name]: 7 } }, { k: 3 }, { k: 1 }],
+  }),
+  'its object is loaded with it and written without it': (name, k) => ({
+    properties: { on: number, k: number, b: holding(name) },
+    value: { on: 1, k, b: { x: 2, [name]: 7 } },
+    inputs: [{ b: { x: 3 } }, { on: 0 }, { on: 1 }, { k: 3 }],
+  }),
+  'only a piece that waits offers it, and a whole object comes': (name, k) => ({
+    properties: {
+      k: number,
       b: {
         type: 'object',
         properties: { x: number },
-        allOf: [{ ...when('/on === 1'), properties: { [name]: number } }],
+        allOf: [{ ...when('/k === 3'), properties: { [name]: number } }],
       },
     },
-    value: { on: 1, b: { x: 2, [name]: 7 } },
-    inputs: [{ on: 0 }, { b: { x: 3 } }, { on: 1 }],
+    value: { k, b: { x: 2, [name]: 7 } },
+    inputs: [{ k: 1 }, { b: { x: 3 } }, { k: 3 }],
+  }),
+  'no field declares it and its object is merged': (name, k) => ({
+    properties: { k: number, b: { type: 'object', properties: { x: number } } },
+    value: { k, b: { x: 2 } },
+    inputs: [{ b: { [name]: { y: 1 } } }, { b: { [name]: { z: 2 } } }],
   }),
 };
 
@@ -80,11 +103,13 @@ function play({ properties, value, inputs }: Case, name: string): string[] {
   ];
 }
 
-it.each(Object.entries(CASES))(
-  'takes a name that every object inherits as any other name where %s',
-  (_, create) => {
-    const plain = play(create('plain'), 'plain');
-    for (const name of ['toString', 'constructor', 'valueOf', 'hasOwnProperty'])
-      expect(play(create(name), name), name).toEqual(plain);
-  },
-);
+describe.each(Object.entries(STATES))('a field that is %s at first', (_, k) => {
+  it.each(Object.entries(CASES))(
+    'has a name that every object inherits as any other name where %s',
+    (__, create) => {
+      const plain = play(create('plain', k), 'plain');
+      for (const name of INHERITED)
+        expect(play(create(name, k), name), name).toEqual(plain);
+    },
+  );
+});

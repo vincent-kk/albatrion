@@ -1,6 +1,6 @@
-import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import type { ReadCompilation } from '../../../../../types/compileUnit';
-import type { Place } from '../../../../listPlacesBelow';
+import type { Graph } from '../../../../../../../../structures/graph/types/graph';
+import type { ReadCompilation } from '../../../../../../types/compileUnit';
+import type { Place } from '../../../../../listPlacesBelow';
 import { indexParents } from './indexParents';
 
 /**

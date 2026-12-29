@@ -2,7 +2,7 @@ import type { ReadInput } from '../../../../../structures/contract/types/graphIn
 import type { CompileUnit } from '../../../types/compileUnit';
 import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
 import { bindKeyRead } from './resolveArgument/bindKeyRead';
-import { resolveRead } from './resolveRead';
+import { resolveRead } from './resolveArgument/resolveRead';
 
 /**
  * Resolve one argument of an expression. An address no declaration offers is no error: the expression reads the key an

@@ -1,7 +1,6 @@
-import { orderReferenceSettings } from '../../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
-import { canWriteFormula } from './canWriteFormula';
-import { readLastFormula } from './readLastFormula';
+import { canWriteFormula } from '../../../../../structures/contract/utils/declarations/canWriteFormula';
+import { pickSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
 import { selectFacets } from './selectFacets';
 
 /**
@@ -17,9 +16,6 @@ export function mayWriteFormula(
 ): boolean {
   if (!contributions.some(canWriteFormula)) return false;
   if (!isFixed) return true;
-  const settings = orderReferenceSettings(
-    selectFacets(contributions),
-    (input) => input.referencePriority,
-  );
-  return canWriteFormula(readLastFormula(settings));
+  const { derived } = pickSuppliers(selectFacets(contributions), (input) => input);
+  return canWriteFormula(derived);
 }

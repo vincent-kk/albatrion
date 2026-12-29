@@ -1,6 +1,6 @@
-import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import { collectTemplates } from '../../../../collectTemplates';
-import type { Place } from '../../../../listPlacesBelow';
+import type { Graph } from '../../../../../../../../structures/graph/types/graph';
+import { collectTemplates } from '../../../../../collectTemplates';
+import type { Place } from '../../../../../listPlacesBelow';
 
 /**
  * A row's parent is its list. A property region keeps the parent of the shell it replaces.

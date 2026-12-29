@@ -15,8 +15,8 @@ export function readSelectedHandler(
   const rules = state.template[id].injectionRules?.get(state.local[id]);
   if (!rules) return undefined;
   const selected = readSelection(state, id);
-  // Without a selection every declaration applies, and the rules stand in increasing precedence.
+  // Without a selection the compiler picked the one.
   return selected
     ? rules.find(({ contribution }) => contribution === selected.handler)
-    : rules[rules.length - 1];
+    : rules[0];
 }

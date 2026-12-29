@@ -12,8 +12,8 @@ import { flipFlags } from './flipFlags';
  * (`settleLifetimes`). The presentation rules of the field come and go with it. The only place that changes liveness, so no
  * field appears or ends unnoticed, nor does an address of several types show another one without the position cells that
  * pass it.
- * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped` and marks those cells for a
- *   rebind.
+ * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped`, queues or rests the rules
+ *   and marks those cells for a rebind.
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.
  * @throws BudgetError when the form shows more fields, or a recursion reaches deeper, than it may.

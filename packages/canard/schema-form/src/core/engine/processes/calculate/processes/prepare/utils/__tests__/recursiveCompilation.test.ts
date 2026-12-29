@@ -2,10 +2,10 @@ import { afterEach, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import * as outer from '../compileGraph/utils/resolveRead/utils/bindOuterRead';
-import * as origins from '../compileGraph/utils/resolveRead/utils/listReadOrigins';
-import * as parents from '../compileGraph/utils/resolveRead/utils/indexParents';
-import * as relative from '../compileGraph/utils/resolveRead/utils/resolveRelativeTargets';
+import * as outer from '../compileGraph/utils/resolveArgument/utils/bindOuterRead';
+import * as origins from '../compileGraph/utils/resolveArgument/resolveRead/utils/listReadOrigins';
+import * as parents from '../compileGraph/utils/resolveArgument/resolveRead/utils/indexParents';
+import * as relative from '../compileGraph/utils/resolveArgument/resolveRead/utils/resolveRelativeTargets';
 
 const number = { type: 'number' } as const;
 

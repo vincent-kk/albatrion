@@ -26,8 +26,6 @@ interface ContributionBinding {
   readonly host: HostInput;
   /** Name of the group a `virtual-member` gate edge enters. */
   readonly group?: string;
-  /** The conditions authored for the target itself (`collectFieldActives`). */
-  readonly actives: ReadonlySet<string>;
   /** True for the field's own declarations; false for controls and group elements its host addresses to it. */
   readonly isOwn: boolean;
   /** The member's position in its group's tuple and the tuple's length, for a group element. */
@@ -71,7 +69,7 @@ export function buildContribution(
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
-    gates: Object.freeze(buildGates(scope, declaration.gates, binding.actives, binding.group)),
+    gates: Object.freeze(buildGates(scope, declaration.gates, binding.group)),
     ...(gatedBranch && { gatedBranch }),
     ...(binding.isOwn && ownTypes !== undefined && {
       kinds: Object.freeze({

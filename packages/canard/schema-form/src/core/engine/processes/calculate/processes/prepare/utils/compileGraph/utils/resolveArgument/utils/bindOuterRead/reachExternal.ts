@@ -1,4 +1,4 @@
-import type { CompileUnit } from '../../../../types/compileUnit';
+import type { CompileUnit } from '../../../../../../types/compileUnit';
 
 /**
  * Register a read of an enclosing occurrence through every intervening template.

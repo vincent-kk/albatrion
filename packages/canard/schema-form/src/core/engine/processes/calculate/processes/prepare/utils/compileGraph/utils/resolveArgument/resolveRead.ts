@@ -3,17 +3,17 @@ import {
   READ_INPUT_FROM_ROOT_KEY,
 } from '@/schema-form/core/engine/processes/calculate/structures/graph/constants/admission';
 
-import type { ReadInput } from '../../../../../structures/contract/types/graphInput';
-import { ABSENT } from '../../../../../structures/graph/constants/occurrenceKinds';
-import type { CompileUnit } from '../../../types/compileUnit';
-import { REFUSAL_DEPENDENCY } from '../../../constants/compileRefusal';
-import { READ_INPUT_CONTEXT_KEY } from '../../../constants/gateCondition';
-import { addOccurrence } from './addOccurrence';
-import { bindOuterRead } from './resolveRead/utils/bindOuterRead';
+import type { ReadInput } from '../../../../../../structures/contract/types/graphInput';
+import { ABSENT } from '../../../../../../structures/graph/constants/occurrenceKinds';
+import type { CompileUnit } from '../../../../types/compileUnit';
+import { REFUSAL_DEPENDENCY } from '../../../../constants/compileRefusal';
+import { READ_INPUT_CONTEXT_KEY } from '../../../../constants/gateCondition';
+import { addOccurrence } from '../addOccurrence';
+import { bindOuterRead } from './utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
-import { climbUnits } from './resolveRead/utils/climbUnits';
+import { climbUnits } from './utils/climbUnits';
 import { crossesRecursion } from './resolveRead/utils/crossesRecursion';
-import { descendLayouts } from './resolveRead/utils/descendLayouts';
+import { descendLayouts } from './utils/descendLayouts';
 import { resolvePosition } from './resolveRead/utils/resolvePosition';
 
 /**
