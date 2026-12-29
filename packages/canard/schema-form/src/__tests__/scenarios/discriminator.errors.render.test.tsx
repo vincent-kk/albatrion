@@ -50,6 +50,34 @@ describe('remaining discriminator mount errors through Form', () => {
       details: { propertyName: 'kind', reason: 'overlap' },
     },
     {
+      id: 'E3 C7 of anyOf',
+      schema: {
+        type: 'object',
+        controls: { discriminator: 'kind' },
+        anyOf: [
+          { properties: { kind: { enum: ['a', 'b'] } } },
+          { properties: { kind: { enum: ['b', 'c'] } } },
+        ],
+      },
+      code: FormErrorCode.DiscriminatorMismatch,
+      schemaPath: '#/anyOf/1',
+      details: { propertyName: 'kind', reason: 'overlap' },
+    },
+    {
+      id: 'E5 C11',
+      schema: {
+        type: 'object',
+        controls: { discriminator: 'kind' },
+        anyOf: [
+          { properties: { kind: { const: 'a' } } },
+          { properties: { kind: { const: 'b', enum: ['c'] } } },
+        ],
+      },
+      code: FormErrorCode.DiscriminatorMismatch,
+      schemaPath: '#/anyOf/1',
+      details: { propertyName: 'kind', reason: 'empty' },
+    },
+    {
       id: 'E4 C8',
       schema: {
         type: 'object',

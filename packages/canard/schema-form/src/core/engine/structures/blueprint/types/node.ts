@@ -58,9 +58,7 @@ type DiscriminatorCondition = {
   readonly values: readonly unknown[];
   /** The host states the property itself, so it has no empty field of that name (`PropertyDeclaration.isUnstatedTag`). */
   readonly isTagStated?: true;
-  /** An impossible tag contributes no child declaration or lifted input. */
-  readonly canLift?: false;
-  /** Host-declared tag kinds make every value of this branch unreachable. */
+  /** The types the host states for the tag take no value of this branch, so its tag declares no child and is not lifted. */
   readonly isKindUnreachable?: true;
 };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { FormErrorCode, FormWarningCode } from '../../../../../errors';
+import { FormErrorCode } from '../../../../../errors';
 import { blueprint } from '../compile';
 
 // filid:contract discriminator
@@ -105,12 +105,14 @@ describe('blueprint explicit discriminators', () => {
       false,
     );
   });
-  it('rejects overlapping tags', () => {
+  it.each(['oneOf', 'anyOf'])('rejects tags that overlap between the branches of `%s`', (keyword) => {
+    const { oneOf, ...host } = tagged;
     expect(() =>
-      blueprint({ ...tagged, oneOf: [tagged.oneOf[0], tagged.oneOf[0]] }),
+      blueprint({ ...host, [keyword]: [oneOf[0], oneOf[0]] }),
     ).toThrow(
       expect.objectContaining({
         code: FormErrorCode.DiscriminatorMismatch,
+        details: expect.objectContaining({ propertyName: 'kind', reason: 'overlap' }),
       }),
     );
   });
@@ -190,12 +192,12 @@ describe('blueprint explicit discriminators', () => {
       }),
     );
   });
-  it('warns for an empty static tag intersection and keeps its branch gated', () => {
-    const collect = vi.fn();
-    const root = blueprint(
-      {
-        ...tagged,
-        oneOf: [
+  it.each(['oneOf', 'anyOf'])('rejects a branch of `%s` whose tags have no value in common', (keyword) => {
+    const { oneOf: _, ...host } = tagged;
+    expect(() =>
+      blueprint({
+        ...host,
+        [keyword]: [
           {
             properties: {
               kind: { type: 'string', enum: ['a'], allOf: [{ enum: ['b'] }] },
@@ -203,19 +205,16 @@ describe('blueprint explicit discriminators', () => {
             },
           },
         ],
-      },
-      { collect },
-    ).root;
-    expect(root.childEntries.map(({ name }) => name)).toEqual(['value']);
-    expect(root.childEntries[0].node.declarations[0].gates[0]).toMatchObject({
-      kind: 'discriminator',
-      condition: { propertyName: 'kind', values: [] },
-    });
-    expect(collect).toHaveBeenCalledWith({
-      code: FormWarningCode.DiscriminatorBranchUnreachable,
-      level: 'warning',
-      schemaPath: '#/oneOf/0',
-      details: { propertyName: 'kind', reason: 'empty' },
-    });
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.DiscriminatorMismatch,
+        details: expect.objectContaining({
+          schemaPath: `#/${keyword}/0`,
+          propertyName: 'kind',
+          reason: 'empty',
+        }),
+      }),
+    );
   });
 });

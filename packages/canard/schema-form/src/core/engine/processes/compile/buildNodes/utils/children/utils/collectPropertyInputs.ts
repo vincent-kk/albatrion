@@ -93,7 +93,7 @@ export function collectPropertyInputs(
     const discriminator = input.gates[discriminatorIndex];
     if (
       discriminator?.kind === CONTROL_KEY.discriminator &&
-      discriminator.condition.canLift === false
+      discriminator.condition.isKindUnreachable
     )
       continue;
     const entry = existing ?? { path, inputs: [] };

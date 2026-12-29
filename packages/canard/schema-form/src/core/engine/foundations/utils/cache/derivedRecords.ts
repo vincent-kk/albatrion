@@ -1,7 +1,3 @@
-/** Independently filled BlueprintDerived slots; concrete value types stay with their builders. */
-export interface BlueprintDerived {
-  featureNodeIndex?: unknown;
-}
 /** Independently filled HostDerived slots; concrete value types stay with their builders. */
 export interface HostDerived {
   /** Bounded concrete syntax owned by a runtime; values never contain live lookups. */
@@ -22,26 +18,10 @@ type SlotValue<Record, Slot extends keyof Record, Value> = Omit<
   Slot
 > & { [Key in Slot]?: Value };
 /**
- * Owners fill only the requested property. `blueprintRecords` is keyed by immutable analyses; `hostRecords` is keyed
- * by blueprint nodes and tree runtimes. Values keyed by a field node live in that node's own field.
+ * Owners fill only the requested property. The records are keyed by blueprint nodes and tree runtimes. Values keyed by a
+ * field node live in that node's own field.
  */
-const blueprintRecords = new WeakMap<object, BlueprintDerived>();
 const hostRecords = new WeakMap<object, HostDerived>();
-
-/** Read one analysis record without preparing any slot. */
-export const getBlueprintDerived = <
-  Slot extends keyof BlueprintDerived = never,
-  Value = never,
->(
-  blueprint: object,
-): SlotValue<BlueprintDerived, Slot, Value> => {
-  let record = blueprintRecords.get(blueprint);
-  if (!record) {
-    record = {};
-    blueprintRecords.set(blueprint, record);
-  }
-  return record as SlotValue<BlueprintDerived, Slot, Value>;
-};
 
 /** Read one host record without preparing any slot. */
 export const getHostDerived = <

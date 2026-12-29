@@ -32,7 +32,7 @@ export function pendingDefaults(
         ? terminalSources.get(field.slot.id)
         : base.get(field.slot.id);
     return (
-      (!acceptsSource(value, reading?.types) ||
+      (!acceptsSource(value, reading?.accepts) ||
         (isLoading && (isRecord(value) || Array.isArray(value)))) &&
       !start.get(field.slot.instance)?.isLive &&
       !marks.has(field.slot.id)

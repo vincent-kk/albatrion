@@ -23,6 +23,7 @@ import { fragmentControls } from './compileSchema/fragmentControls';
 import { localReferences } from './compileSchema/localReferences';
 import { readAuthoredKinds } from './compileSchema/readAuthoredKinds';
 import { readDeclarationTypes } from './compileSchema/readDeclarationTypes';
+import { readFixedTypes } from './compileSchema/readFixedTypes';
 import { readItemCandidateKind } from './compileSchema/readItemCandidateKind';
 import { readVirtualGroups } from './compileSchema/readVirtualGroups';
 import { rebaseRead } from './compileSchema/rebaseRead';
@@ -179,6 +180,7 @@ export function compileSchema(
       ...(declarations.some(({ schema, fragment }) =>
         !fragment && schemaRecord(schema.controls ?? {}, 'controls').derived !== undefined,
       ) && { hasDerivedTarget: true }),
+      fixedTypes: readFixedTypes(declarations),
       staticNodeTypes: readAuthoredKinds(
         inputs,
         declarations,
