@@ -43,6 +43,14 @@ const deepValue = (n: number) => {
 /** A row that lists rows of its own kind, and n of them split in halves. */
 const recursiveRow = { type: 'object', properties: { amount: num, total: { ...num, controls: { derived: '../amount + 1' } }, children: { type: 'array', items: { $ref: '#/$defs/branch' } } } };
 const recursiveRows = (n: number): object => ({ amount: 1, children: [n >> 1, n - 1 - (n >> 1)].filter(Boolean).map(recursiveRows) });
+/** A definition that recurs through a property and a list, which n / 16 pieces bring. The first piece applies. */
+const pieces = (n: number) => n >> 4;
+const recurring = { $ref: '#/$defs/piece' };
+const recurringPieces = (n: number) => ({
+  type: 'object',
+  properties: { ...keyed(pieces(n), () => num, 'c'), top: recurring },
+  $defs: { piece: { type: ['object', 'null'], properties: { v: num }, allOf: Array.from({ length: pieces(n) }, (_, i) => ({ ...active(`/c${i} === 1`), properties: { next: recurring, rows: { type: 'array', items: recurring } } })) } },
+});
 const formula = (derived: string) => ({ ...num, controls: { derived } });
 /** Formulas d1 to dn over the source d0; the i-th reads the fields before it. */
 const formulas = (n: number, derived: (i: number) => string) => ({ type: 'object', properties: { d0: num, ...Object.fromEntries(Array.from({ length: n }, (_, i) => [`d${i + 1}`, formula(derived(i + 1))])) } });
@@ -304,6 +312,12 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'batch-of-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, () => 0), input: (root, n) => { const nodes = Array.from({ length: n }, (_, i) => root.find(`/f${i}`)); return (i) => root.batch(() => { for (const node of nodes) node.setValue(1e6 + i); }); } },
   'load-defaults': { touches: 'n', schema: (n) => ({ type: 'object', properties: keyed(n, () => ({ ...num, default: 1 })) }), value: () => ({}) },
   'load-visible-fields': { touches: 'n', schema: (n) => ({ type: 'object', properties: keyed(n, () => ({ ...num, controls: { visible: 'true' } })) }), value: (n) => keyed(n, (i) => i) },
+  'add-row-below-recurring-pieces': {
+    touches: 'n',
+    schema: recurringPieces,
+    value: () => ({ c0: 1, top: { v: 1, next: null, rows: [{ v: 1, next: null }] } }),
+    input: (root) => (i) => (i % 2 ? root.find('/top/rows').pop() : root.find('/top/rows').push({ v: 2, next: null })),
+  },
   'load-recursive-rows': { touches: 'n', schema: () => ({ ...recursiveRow, $defs: { branch: recursiveRow } }), value: recursiveRows },
   'load-key-readers': { touches: 'n', schema: keyReaders, value: (n) => keyed(n, (i) => i, 'm') },
   'load-fields': { touches: 'n', schema: flat, value: (n) => keyed(n, (i) => i) },
