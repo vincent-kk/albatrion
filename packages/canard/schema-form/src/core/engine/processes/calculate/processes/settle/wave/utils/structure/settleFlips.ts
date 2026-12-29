@@ -1,6 +1,7 @@
-import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { setLeaf } from '../../../utils/cells/setLeaf';
+import { divideRows } from '../../../utils/install/divideRows';
 import { keepContents } from '../../../utils/install/keepContents';
 import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -26,6 +27,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     left.delete(slot);
     enqueueRules(state, id);
     releaseKey(state, id);
+    if (state.kind[id] !== ARRAY) divideRows(state, id);
     const memory = state.work.carried.get(slot);
     if (memory) {
       state.work.carried.delete(slot);
