@@ -15,7 +15,6 @@ import { selectFacets } from '../selectFacets';
 import { readActiveBranches } from '../../../../../../structures/state/utils/selections/readActiveBranches';
 import { readSelectedRules } from '../../../../../../structures/state/utils/selections/readSelectedRules';
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
-import { layOutByValue } from './readSelectedFacts/layOutByValue';
 
 /**
  * Give the facts determined by the selected contributions, one object for a selection that was used lately.
@@ -51,7 +50,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
   const rowEdge = typed && findRowEdge(selected, typed, edge, later);
-  const facts = layOutByValue(graph, plan.twins, {
+  const facts: SelectedFacts = Object.freeze({
     key, field, edge, typedEdge: rowEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     // Without a stated type nothing restricts the value.

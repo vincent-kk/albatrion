@@ -1,16 +1,12 @@
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
+import { noteMovable } from './standings/noteMovable';
 import { compileChildren } from './compileChildren';
 import { addTwin } from './compileSelectionField/addTwin';
 import { collectSelectionRows } from './compileSelectionField/collectSelectionRows';
-import { readContainerFeature } from './readContainerFeature';
-import { noteMovable } from './standings/noteMovable';
 
 /** Compile the structural occurrences of one selected address before binding any of its reads. */
 export function compileSelectionField(
@@ -24,9 +20,7 @@ export function compileSelectionField(
 ): string | undefined {
   const { graph } = unit;
   const coordinates = new Map<number, EdgeInput[]>();
-  const refusal =
-    collectSelectionRows(unit, edges, parent, coordinates, shells) ??
-    readContainerFeature(edges);
+  const refusal = collectSelectionRows(unit, edges, parent, coordinates, shells);
   if (refusal) return refusal;
   const segments =
     parent < 0 ? [] : [...unit.drafts[parent].segments, String(edges[0].name)];
@@ -47,11 +41,7 @@ export function compileSelectionField(
     graph.twinsAfter[id] =
       index + 1 === twins.length ? null : twins.slice(index + 1);
     if (graph.kind[id] === ARRAY) pending.push([unit, id, edge, owners]);
-    if (
-      graph.kind[id] === OBJECT &&
-      shells &&
-      owners.some((owner) => shells.includes(owner))
-    )
+    if (graph.kind[id] === OBJECT && shells && owners.some((owner) => shells.includes(owner)))
       pending.push([unit, id, edge, owners, true]);
     else if (graph.kind[id] === OBJECT) {
       const feature = compileChildren(

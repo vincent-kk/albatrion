@@ -13,7 +13,7 @@ import type {
   OpenAlternative,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
-import { ALTERNATIVE_RANKS } from '../../../../../../foundations/constants/alternativeRanks';
+import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
 import { implyContainer } from './implyContainer';
 import { statesType } from './statesType';
 

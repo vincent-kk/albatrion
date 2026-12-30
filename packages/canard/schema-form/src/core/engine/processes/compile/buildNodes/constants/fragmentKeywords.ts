@@ -1,4 +1,3 @@
-import { ALTERNATIVE_RANKS } from '@/schema-form/core/engine/foundations/constants/alternativeRanks';
 import {
   SCHEMA_KEYWORD_ALL_OF,
   SCHEMA_KEYWORD_ANY_OF,
@@ -6,6 +5,9 @@ import {
   SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_THEN,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
+
+/** Ranks of the keywords whose pieces are alternatives, in the order they are examined. */
+export const ALTERNATIVE_RANKS: readonly number[] = [3, 4];
 
 /** Keyword ranks form the authored total order, independent of object insertion order. */
 export const FRAGMENT_KEYWORDS = [

@@ -39,7 +39,7 @@ function build(jsonSchema: object, value: unknown): FieldNode | undefined {
 
 it.each([
   { origin: 'around-a-tag', opened: 132, judged: 132 },
-  { origin: 'several-ways', opened: 445, judged: 1054 },
+  { origin: 'several-ways', opened: 434, judged: 1013 },
   { origin: 'settings-by-way', opened: 28, judged: 12 },
   { origin: 'alternatives-by-way', opened: 148, judged: 114 },
   { origin: 'shared-targets-review', opened: 292, judged: 208 },

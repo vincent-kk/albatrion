@@ -5,7 +5,7 @@ import type {
   PropertyDeclaration,
   SchemaFragment,
 } from '../../../../../../structures/blueprint';
-import { ALTERNATIVE_RANKS } from '../../../../../../foundations/constants/alternativeRanks';
+import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
 import type { RecordedPlaces } from './recordPlaces';
 
 /** The ways to a declaration, undefined where none leads through an open alternative. */

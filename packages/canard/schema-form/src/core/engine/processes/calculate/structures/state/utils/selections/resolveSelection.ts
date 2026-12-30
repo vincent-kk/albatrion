@@ -1,13 +1,11 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
+import { nameFact } from '../../../../../../foundations/utils/cache/nameFact';
 import {
   keepMemo,
   readMemo,
 } from '../../../../../../foundations/utils/cache/inputMemo';
-import { nameFact } from '../../../../../../foundations/utils/cache/nameFact';
 import type {
   GateCoordinate,
   SelectedFacts,
@@ -21,7 +19,7 @@ import { readStandingAt } from './readStandingAt';
 import { selectWalked } from './selectWalked';
 
 /**
- * Resolve the facts the current decisions select, laid out for the value where it decides that. What the field has now stays the same object while the same contributions apply
+ * Resolve the facts the current decisions select. What the field has now stays the same object while the same contributions apply
  * in the same orders, however long ago it was selected.
  * @param state - The active Solve.
  * @param id - The mounted selector.
@@ -33,24 +31,11 @@ export function resolveSelection(
   id: number,
   plan: SelectionPlan,
 ): SelectedFacts {
-  const facts = chooseByValue(state, id, selectFacts(state, id, plan));
+  const facts = selectFacts(state, id, plan);
   const installed = state.solved[id];
-  return isSelectedFacts(installed) &&
-    installed.key === facts.key &&
-    installed.field === facts.field
+  return isSelectedFacts(installed) && installed.key === facts.key
     ? installed
     : facts;
-}
-
-/** Take the layout of what the address holds, where the value decides it. */
-function chooseByValue(
-  state: FormReading,
-  id: number,
-  facts: SelectedFacts,
-): SelectedFacts {
-  if (!facts.byValue) return facts;
-  const source = state.stored[state.slot[state.instanceMap[id][facts.field]]];
-  return isArray(source) ? facts.byValue.rows : facts.byValue.names;
 }
 
 /** Select by the decisions and by where the declarations stand that several ways bring. */

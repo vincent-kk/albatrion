@@ -1,4 +1,4 @@
-import { joinNeeds } from '../../../../../../foundations/utils/conditions/joinNeeds';
+import { joinStrategyGates } from './joinStrategyGates';
 import type { StrategyGates } from './readStrategyGates';
 
 /** The most ways that are written out for one declaration: six levels of definitions that bring the next one twice. */
@@ -18,7 +18,7 @@ export function listStrategyWays({
   if (count > WAYS_LIMIT) return undefined;
   return joined.reduce<readonly StrategyGates[]>(
     (lists, { ways }) =>
-      lists.flatMap((list) => ways.map((way) => joinNeeds(list, way))),
+      lists.flatMap((list) => ways.map((way) => joinStrategyGates(list, way))),
     [{ fixed, joined: [] }],
   );
 }

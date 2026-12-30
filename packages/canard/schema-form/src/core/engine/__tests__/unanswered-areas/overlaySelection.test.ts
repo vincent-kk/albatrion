@@ -87,7 +87,7 @@ it('selects the last formula written in pieces beside a reference', () => {
   ]);
 });
 
-it('keeps the names of an object while a conditional array leaves only null to both', () => {
+it('refuses a conditional array with object properties even when all declarations admit null', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -101,29 +101,14 @@ it('keeps the names of an object while a conditional array leaves only null to b
       },
     ],
   };
-  const readings = playForm({
-    name: 'conditional array properties',
-    schema,
-    initial: { on: 3, s: { x: 4 } },
-    steps: [
-      { set: ['on', 1] },
-      { set: ['s', null] },
-      { set: ['on', 3] },
-      { merge: { s: { x: 5 } } },
-      { set: ['on', 1] },
-      { set: ['on', 3] },
-    ],
-  });
-  if (typeof readings === 'string') throw new Error(readings);
-  expect(readings.map(({ output }) => output)).toEqual([
-    { on: 3, s: { x: 4 } },
-    { on: 1 },
-    { on: 1, s: null },
-    { on: 3, s: null },
-    { on: 3, s: { x: 5 } },
-    { on: 1 },
-    { on: 3, s: { x: 5 } },
-  ]);
+  expect(
+    playForm({
+      name: 'conditional array properties',
+      schema,
+      initial: { on: 3, s: { x: 4 } },
+      steps: [],
+    }),
+  ).toBe('arrayProperties');
 });
 
 it('checks a bare alternative separately from the object at its address', () => {

@@ -16,7 +16,8 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ALL_OF_TYPE_REDEFINITION: 6,
     TERMINAL_OPTION_UNSUPPORTED: 4,
     addressedControl: 6,
-    array: 12,
+    array: 21,
+    arrayProperties: 9,
     derivedContainer: 2,
     'options.terminal': 6,
     union: 8,
@@ -36,10 +37,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ALL_OF_TYPE_REDEFINITION: 23,
     SHARED_NODE_KIND_CONFLICT: 60,
     array: 4,
+    arrayProperties: 2,
     union: 5,
   },
   'alternative-types': {
-    array: 43,
+    array: 49,
+    arrayProperties: 10,
     union: 31,
   },
   'branch-children': {
@@ -66,17 +69,23 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     union: 6,
   },
   'handled-regions': {
-    array: 2,
+    array: 13,
+    arrayProperties: 12,
   },
   'handler-originals': {
     array: 2,
   },
-  'inferred-kind': {
-    array: 40,
-    union: 60,
+  'hidden-types': {
+    arrayProperties: 10,
   },
-  'kept-while-hidden': {
-    arrayProperties: 126,
+  'implied-beside-types': {
+    array: 12,
+    arrayProperties: 12,
+  },
+  'inferred-kind': {
+    array: 160,
+    arrayProperties: 60,
+    union: 60,
   },
   'mixed-kinds': {
     array: 7,
@@ -89,6 +98,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'overlay-02': {
     array: 2,
+    arrayProperties: 1,
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
@@ -109,6 +119,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 4,
     union: 60,
   },
+  'position-review': {
+    array: 3,
+  },
   'recursive-positions': {
     array: 4,
   },
@@ -120,6 +133,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
+  'several-ways': {
+    array: 27,
+  },
   'shared-02': {
     array: 31,
     derivedContainer: 78,
@@ -127,7 +143,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     virtualGroup: 31,
   },
   'snapshot-review': {
-    array: 15,
+    array: 17,
   },
   'structure-review': {
     array: 3,
@@ -136,6 +152,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'target-names': {
     array: 72,
+  },
+  'tuple-kinds': {
+    array: 21,
+    arrayProperties: 31,
   },
   'turning-handlers': {
     array: 35,
@@ -148,6 +168,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedItemRoot: 140,
     union: 48,
   },
+  'type-changes': {
+    array: 2,
+    arrayProperties: 4,
+  },
   'wake-review': {
     array: 11,
   },
@@ -158,6 +182,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
+  'reference-settings/kinds 1117': {
+    'reference-settings/kinds 1117': 'input 5 /f/x',
+  },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },

@@ -7,7 +7,6 @@ import { settleWaves } from '../../../wave';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
-import { askLayout } from '../../../utils/install/askLayout';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installAt } from '../../../utils/install/installAt';
 import { installAlternateLayouts } from '../../../utils/install/installValue/installAlternateLayouts';
@@ -58,7 +57,6 @@ export function insertItem(
   // for a write below them.
   if (!Array.isArray(state.stored[state.slot[array]])) {
     createContainers(state, array);
-    if (state.selectionAt[array]) askLayout(state, array, []);
     setStored(state, state.slot[array], []);
     if (state.selectionAt[array]) installAlternateLayouts(state, array, [], 'input');
   }

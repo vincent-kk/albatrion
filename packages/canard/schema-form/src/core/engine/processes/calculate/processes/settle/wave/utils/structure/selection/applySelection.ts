@@ -1,7 +1,6 @@
 import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../structures/state/types/state';
-import { divideHidden } from '../../../../utils/install/divideHidden';
 import { updateSelectedContainer } from './updateSelectedContainer';
 import { updateSelectedFlags } from './updateSelectedFlags';
 import { updateSelectedHandler } from './updateSelectedHandler';
@@ -33,7 +32,6 @@ export function applySelection(
     after.requiredNames,
   );
   if (state.injections) updateSelectedHandler(state, next, before, after);
-  divideHidden(state, next);
   updateSelectedOutput(state, next, before, after);
   if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);
   else updateSelectedContainer(state, next, before, after);

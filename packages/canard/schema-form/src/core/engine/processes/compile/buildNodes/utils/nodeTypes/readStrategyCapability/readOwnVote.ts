@@ -3,7 +3,7 @@ import { NODE_STRATEGY_TERMINAL } from '@/schema-form/constants/fieldNodeStrateg
 import { DECLARATION_CONTEXT_CONJUNCTION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
-import { allowsTogether } from '../../../../../../foundations/utils/conditions/allowsTogether';
+import { allowsTogether } from './allowsTogether';
 import type { StrategyGates } from './readStrategyGates';
 
 /** A declaration with what it needs to apply. */

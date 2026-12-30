@@ -14,15 +14,15 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { hasBranchLayout } from '../../../../../foundations/utils/nodeIdentity/hasBranchLayout';
-import { allowsTogether } from '../../../../../foundations/utils/conditions/allowsTogether';
 import { impliesOneOf } from '../../../../../foundations/utils/conditions/impliesOneOf';
-import { joinNeeds } from '../../../../../foundations/utils/conditions/joinNeeds';
 import {
   type BlueprintNode,
   type StrategyCapability,
   belongsToShape,
 } from '../../../../../structures/blueprint';
 import { isPartOf } from './readStrategyCapability/isPartOf';
+import { allowsTogether } from './readStrategyCapability/allowsTogether';
+import { joinStrategyGates } from './readStrategyCapability/joinStrategyGates';
 import { listStrategyWays } from './readStrategyCapability/listStrategyWays';
 import {
   type StrategyEvidence,
@@ -111,7 +111,7 @@ export function readStrategyCapability(
     canBeTerminal ||= terminals.some(
       ({ gates }) =>
         !impliesOneOf(
-          joinNeeds(shape.gates, gates),
+          joinStrategyGates(shape.gates, gates),
           vetoes.map((veto) => veto.gates),
         ),
     );

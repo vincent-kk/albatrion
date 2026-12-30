@@ -6,7 +6,8 @@ import { FAILS_TO_OPEN, readModelAnswers } from './fixtures/modelAnswers';
 
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
-  array: 1,
+  array: 9,
+  arrayProperties: 15,
   derivedContainer: 44,
   'options.terminal': 196,
   union: 6,
