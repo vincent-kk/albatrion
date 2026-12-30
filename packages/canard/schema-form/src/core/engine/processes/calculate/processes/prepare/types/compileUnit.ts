@@ -135,6 +135,8 @@ export interface CompileUnit {
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
+  /** The placeholder for each occurrence of an enclosing graph that is read here, by its graph (`reachExternal`). */
+  outerReads?: Map<CompileUnit, Map<number, number>>;
   /** The occurrence that decides each condition of this graph, by the slot of its host and its name. */
   boundGateIds?: Map<number, Map<string, number>>;
   /** The ways to each condition that still waits for its prerequisites, by its occurrence. */

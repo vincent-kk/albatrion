@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 
-const work = vi.hoisted(() => ({ numbers: 0 }));
+const work = vi.hoisted(() => ({ numbers: 0, places: 0 }));
 vi.mock('../../../../../../foundations/utils/compute/compareNumberLists', async (load) => {
   const actual = await load<typeof import('../../../../../../foundations/utils/compute/compareNumberLists')>();
   return {
@@ -11,6 +11,15 @@ vi.mock('../../../../../../foundations/utils/compute/compareNumberLists', async 
     compareNumberLists: (...given: Parameters<typeof actual.compareNumberLists>) => {
       work.numbers += Math.min(given[0].length, given[1].length);
       return actual.compareNumberLists(...given);
+    },
+  };
+});
+vi.mock('../../../prepare/utils/compileGraph/utils/bindAbsentRows/readOwnPlace', async (load) => {
+  const { readOwnPlace } = await load<typeof import('../../../prepare/utils/compileGraph/utils/bindAbsentRows/readOwnPlace')>();
+  return {
+    readOwnPlace: (...given: Parameters<typeof readOwnPlace>) => {
+      work.places++;
+      return readOwnPlace(...given);
     },
   };
 });
@@ -60,6 +69,20 @@ it.each<[string, Level]>([
       root.find('/on')!.setValue(1 as never);
       expect(root.find('/p/next/0/v')).toBeTruthy();
       return work.numbers;
+    }),
+  );
+});
+
+it.each<[string, Level]>([
+  ['the same field', () => when('/on === 1', number)],
+  ['another field for each level', (level) => when(`/r${level} === 1`, number)],
+  ['a field by its distance', (level) => when(`${'../'.repeat(2 * level + 2)}on === 1`, number)],
+])('reads what lies outside of nested missing rows without a climb through each of them: %s', (_, declare) => {
+  expectSquare(
+    SIZES.map((levels) => {
+      work.places = 0;
+      open(levels, declare);
+      return work.places;
     }),
   );
 });
