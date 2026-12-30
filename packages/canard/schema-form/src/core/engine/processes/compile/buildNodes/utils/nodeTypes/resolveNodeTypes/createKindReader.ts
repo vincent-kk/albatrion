@@ -58,7 +58,7 @@ export const createKindReader = (
           recordUnusable,
           undefined,
           undefined,
-          { types: new Map(), cuts: 0, hasContainer },
+          { types: new Map(), cuts: 0, chosen: new Set(), hasContainer },
         ),
       );
     return inferred.get(declaration);

@@ -44,6 +44,8 @@ interface InferredBranches {
   readonly types: Map<string, Optional<readonly SchemaTypeName[]>>;
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
+  /** The locations whose types come from pieces with a condition alone, so that nothing narrows the slot while none applies. */
+  readonly chosen: Set<string>;
   /** Whether the slot can be an object or a list, beside which literals tell no kind (`canHaveContainer`). */
   readonly hasContainer?: boolean;
 }
@@ -51,7 +53,7 @@ interface InferredBranches {
 /**
  * Resolve the types of one authored slot without evaluating branch guards: the authored types where it states any, else
  * the types of its ungated `oneOf` and `anyOf` branches, else those its structure or its literals imply. A branch without
- * any takes the types that its pieces with a condition can give it.
+ * any takes the types that its pieces with a condition can give it, and such types count only where the slot has no structure.
  * @param context - Root-local reference resolver and error collector
  * @param schema - Slot declaration, possibly untyped
  * @param schemaPath - Original schema location for diagnostics
@@ -69,7 +71,7 @@ export const inferAllowedTypes = (
   recordUnusable?: (failure: UnusableLiteral) => void,
   visiting: readonly string[] = EMPTY_ARRAY,
   isBranch = false,
-  known: InferredBranches = { types: new Map(), cuts: 0 },
+  known: InferredBranches = { types: new Map(), cuts: 0, chosen: new Set() },
 ): Optional<readonly SchemaTypeName[]> => {
   if (visiting.includes(schemaPath)) {
     known.cuts++;
@@ -111,11 +113,15 @@ export const inferAllowedTypes = (
       );
   }
   if (allowed) return allowed;
-  let inferred: Optional<readonly SchemaTypeName[]>;
+  /** The types of the keywords whose branches all have some while no condition holds. */
+  let stated: Optional<readonly SchemaTypeName[]>;
+  /** Those of the other keywords, which leave the slot open to any value meanwhile. */
+  let chosen: Optional<readonly SchemaTypeName[]>;
   let hasUngatedBranch = false;
   for (const keyword of BRANCH_KEYWORDS) {
     const groups: (readonly SchemaTypeName[])[] = [];
     let hasKeywordBranch = false;
+    let hasChosenBranch = false;
     for (const part of parts) {
       if (typeof part.schema === 'boolean') continue;
       const branches = part.schema[keyword];
@@ -159,14 +165,33 @@ export const inferAllowedTypes = (
           );
           continue;
         }
+        if (known.chosen.has(path)) hasChosenBranch = true;
         if (types.length) groups.push(types);
       }
     }
     if (hasKeywordBranch) {
       hasUngatedBranch = true;
-      inferred = intersectAllowedTypes(inferred, unionAllowedTypes(groups));
+      const types = unionAllowedTypes(groups);
+      if (hasChosenBranch) chosen = unionAllowedTypes([chosen ?? EMPTY_ARRAY, types]);
+      else stated = intersectAllowedTypes(stated, types);
     }
   }
+  const readStructure = () => {
+    if (describesRoot(schemaPath)) return undefined;
+    for (const part of parts) {
+      const structural = inferStructureTypes(part.schema);
+      if (structural) return structural;
+    }
+    return undefined;
+  };
+  if (chosen && !stated) {
+    const structural = readStructure();
+    // Which node a slot of both an object and a list has is not decided here, so the other container keeps it.
+    const others = CONTAINER_KIND_MASK & ~foldAllowedTypes(structural);
+    if (structural && !(foldAllowedTypes(chosen) & others)) return structural;
+    known.chosen.add(schemaPath);
+  }
+  const inferred = stated ?? chosen;
   if (inferred?.length) {
     const kindMask = foldAllowedTypes(inferred);
     if (
@@ -186,11 +211,8 @@ export const inferAllowedTypes = (
     return inferred;
   }
   if (!hasUngatedBranch) {
-    if (!describesRoot(schemaPath))
-      for (const part of parts) {
-        const structural = inferStructureTypes(part.schema);
-        if (structural) return structural;
-      }
+    const structural = readStructure();
+    if (structural) return structural;
     const literals = isBranch || known.hasContainer
       ? undefined
       : inferLiteralTypes(parts, schemaPath, recordUnusable);
@@ -199,7 +221,7 @@ export const inferAllowedTypes = (
   if (inferred === undefined) {
     if (!visiting.length) return undefined;
     // The node of the slot is fixed before a condition is read, so what one can choose inside a branch counts for it.
-    const chosen = listConditionalPieces(context, parts).flatMap((piece) =>
+    const pieces = listConditionalPieces(context, parts).flatMap((piece) =>
       inferAllowedTypes(
         context,
         piece.schema,
@@ -210,7 +232,9 @@ export const inferAllowedTypes = (
         known,
       ) ?? EMPTY_ARRAY,
     );
-    return chosen.length ? unionAllowedTypes([chosen]) : undefined;
+    if (!pieces.length) return undefined;
+    known.chosen.add(schemaPath);
+    return unionAllowedTypes([pieces]);
   }
   return throwBlueprintError(
     FormErrorCode.UnknownJsonSchema,

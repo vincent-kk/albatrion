@@ -645,4 +645,30 @@ describe('the node of a field whose types stand under conditions', () => {
       expect(field.value).toEqual(given);
     }
   });
+
+  it.each<[string, Json]>([
+    ['alone', { oneOf: [closed(number)] }],
+    ['beside an open one', { oneOf: [text, closed(number)] }],
+    ['in each of two keywords', { oneOf: [closed(number)], anyOf: [{ allOf: [when('/d === 1', text)] }] }],
+  ])('is that of its structure where a branch has a type only under a condition, %s', (_, branches) => {
+    const root = openField({ properties: { c: number, p: { ...branches, properties: { x: number } } } }, { p: { x: 2 } }).rootNode!;
+    const read = () => [root.find('/p')!.type, root.find('/p/x')?.value, (root.value as Json).p];
+    expect(read()).toEqual(['object', 2, { x: 2 }]);
+    root.find('/c')!.setValue(1 as never);
+    expect(read()).toEqual(['object', undefined, undefined]);
+    root.find('/c')!.setValue(0 as never);
+    expect(read()).toEqual(['object', 2, { x: 2 }]);
+  });
+
+  it('is that of the types stated without a condition, which those under one do not narrow', () => {
+    const p = { anyOf: [number], oneOf: [closed(text)], properties: { x: number } };
+    const field = openField({ properties: { c: number, p } }, { p: 5 });
+    expect([field.type, field.value]).toEqual(['number', 5]);
+  });
+
+  it('takes the types that two keywords state under conditions together', () => {
+    const p = { oneOf: [closed(number)], anyOf: [{ allOf: [when('/d === 1', text)] }] };
+    for (const given of [5, 't'])
+      expect(openField({ properties: { c: number, d: number, p } }, { p: given }).value).toBe(given);
+  });
 });

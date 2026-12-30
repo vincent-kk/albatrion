@@ -13,6 +13,9 @@
 
 거부를 풀 때 함께 고칠 것이 하나 있습니다. 숫자, 글자나 배열을 받는 조각이 `properties`를 함께 적으면 불러온 값에서 그 이름은 조각과 함께 떠나야 하는데, 엔진은 남깁니다. 954개 가운데 450개가 다릅니다([측정](records/inputs/names-beside-other-types/report.md)).
 
+- **구조가 말하는 컨테이너와 조건 아래의 컨테이너가 다른 필드는 값이 모델과 다릅니다.** 구조가 둘인 자리의 노드를 정할 때 함께 고칩니다. 가장 작은 폼은 둘입니다.
+  - `p: {allOf: [{type: 'null', items: {type: 'number'}, controls: {active: '/c === 1'}}], properties: {}}`를 `{c: 1, p: [3]}`으로 열고 `c`에 0을 씁니다. 모델에서 `p`는 길이 1의 배열이고 그 행에는 값이 없습니다. 엔진은 `p: [3]`을 통째로 보입니다.
+  - 폼의 조각 둘이 `p`를 줍니다. `/a === 1`의 조각은 `{allOf: [L], properties: {}}`를, `/b === 1`의 조각은 `{oneOf: [{allOf: [L]}]}`를 주고, `L`은 `{type: 'array', items: {type: 'number'}, controls: {active: '/c === 1'}}`입니다. `{b: 1, c: 1, p: [4]}`로 열고 `c`에 0, `a`에 1, `c`에 1을 씁니다. 모델에서 `/p/0`은 4이고 엔진에는 그 행이 없습니다.
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
