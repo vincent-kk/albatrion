@@ -4,10 +4,8 @@ import type {
   WalkedAround,
 } from '../../../../../../structures/graph/types/graphAdmission';
 import { listGuards } from '../../../../../../structures/graph/utils/walks/listGuards';
-import { createWalkNamer } from '../../../../../../structures/state/utils/selections/createWalkNamer';
+import { getWalkReader } from '../../../../../../structures/state/utils/selections/getWalkReader';
 import { isPlacedStanding } from '../../../../../../structures/state/utils/selections/isPlacedStanding';
-import { readSurroundings } from '../../../../../../structures/state/utils/selections/readSurroundings';
-import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
 import {
   createInputMemo,
   keepMemo,
@@ -40,20 +38,13 @@ export function getSlotCell(
   const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const guards = listGuards({ walk, contributions });
   const around = [...order.read.values()];
-  const nameWalk = createWalkNamer({ walk, contributions });
+  const reader = getWalkReader({ walk, contributions });
+  reader.share();
   const read: SlotReader['walk'] = (holds, readStanding) => {
-    const key = nameWalk(holds, readStanding);
+    const key = reader.name(holds, readStanding);
     const met = readMemo(walked, key);
     if (met) return met;
-    const applied = contributions.flatMap(({ guards }, node) =>
-      guards.every(holds) ? [node] : [],
-    );
-    const { standings } = walkSlot(
-      walk,
-      applied,
-      holds,
-      readSurroundings(order, readStanding),
-    );
+    const { standings } = reader.walk(key, holds, readStanding);
     const name = JSON.stringify([...standings]);
     const same = readMemo(kept, name);
     if (!same) keepMemo(kept, name, standings);
