@@ -15,6 +15,7 @@ import {
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import type {
   AnalysisContext,
+  MutableFragment,
   SchemaInput,
 } from '../../../../types/analysis';
 import type { AuthoredFacts, Slot, SlotEntry } from '../../../types/slot';
@@ -43,7 +44,7 @@ export const createDeclaration = (
   const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
   const { schema, schemaPath } = input;
   const { ownTypes } = facts;
-  const fragment: SlotEntry['fragment'] = {
+  const fragment: Omit<MutableFragment, typeof FRAGMENT_PROPERTY_WAYS> = {
     id: context.fragments.length,
     hostPath: path,
     schemaPath,
@@ -53,11 +54,8 @@ export const createDeclaration = (
     declares: isDeclaration ? [declarationId] : [],
     overlays: isDeclaration ? [] : [declarationId],
     children: [],
-    ways: [],
   };
-  Object.defineProperty(fragment, FRAGMENT_PROPERTY_WAYS, {
-    enumerable: false,
-  });
+  addWays(fragment);
   context.fragments.push(fragment);
   const declaration: SlotEntry['declaration'] = {
     id: declarationId,
@@ -98,3 +96,10 @@ export const createDeclaration = (
     pieces: [],
   };
 };
+
+/** Give a fragment its hidden list of ways. Hiding one that is there already costs a second change of the object's shape. */
+function addWays(
+  fragment: Omit<MutableFragment, typeof FRAGMENT_PROPERTY_WAYS>,
+): asserts fragment is MutableFragment {
+  Object.defineProperty(fragment, FRAGMENT_PROPERTY_WAYS, { value: [] });
+}
