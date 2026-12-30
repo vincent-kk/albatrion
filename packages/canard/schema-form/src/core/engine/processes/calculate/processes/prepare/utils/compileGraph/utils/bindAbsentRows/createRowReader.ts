@@ -4,6 +4,7 @@ import type {
 } from '../../../../../../structures/contract/types/graphInput';
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
+import { passesGate } from '../../../../../../structures/state/utils/selections/passesGate';
 import { CONDITION_ANSWER_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
@@ -144,13 +145,16 @@ export function createRowReader(
     const decision = decide(gate.occurrence);
     return (facts) => {
       const decided = decision(facts);
-      return decided === undefined ? undefined : decided === !gate.negated;
+      return decided === undefined ? undefined : passesGate(decided, gate);
     };
   };
   const readGuard = (gate: GateCoordinate): Guard => {
     if (isOfField(gate)) return () => true;
     const decision = decide(gate.occurrence);
-    return (facts) => decision(facts) === !gate.negated;
+    return (facts) => {
+      const decided = decision(facts);
+      return decided !== undefined && passesGate(decided, gate);
+    };
   };
   const readRootStanding = (occurrence: number): ReadStanding =>
     readAsked(graph.answers!.get(occurrence)!);

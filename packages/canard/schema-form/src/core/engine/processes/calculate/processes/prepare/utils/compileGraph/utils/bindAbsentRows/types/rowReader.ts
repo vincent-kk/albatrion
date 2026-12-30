@@ -5,8 +5,14 @@ import type {
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { PlacedStanding } from '../../../../../../../structures/graph/types/relation';
 
-/** Tells a decision from what a selection reads; undefined while there is none, which neither polarity accepts. */
-export type Decision = (facts: readonly unknown[]) => boolean | undefined;
+/**
+ * Tells a decision from what a selection reads. Neither polarity accepts the two others: undefined where the condition asks the
+ * row that is not there, so that any answer can come, and null where the expression throws, which chooses nothing in a row
+ * that is there either.
+ */
+export type Decision = (
+  facts: readonly unknown[],
+) => boolean | null | undefined;
 
 /** Tells from what a selection reads whether a condition stands as a declaration needs it. */
 export type Guard = (facts: readonly unknown[]) => boolean;

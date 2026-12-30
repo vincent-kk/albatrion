@@ -83,6 +83,9 @@ describe('a list without rows shows what its next row will show', () => {
         when('/on !== 0', { properties: { z: number } }),
       ]),
     }),
+    'with a field that waits for a piece whose condition throws': list({
+      items: openBranch([when('/on.none.deeper === 1', { type: 'null' })]),
+    }),
     'that is a list itself': list({
       items: {
         type: 'array',
