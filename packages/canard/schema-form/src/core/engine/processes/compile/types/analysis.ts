@@ -68,6 +68,13 @@ export interface SchemaInput {
 export interface TemplateIdentity {
   /** Uses with one key share the template. */
   readonly key: string;
+  /** What names each input, in the order they are collected in: the location that tells it from others, and how it is admitted. */
+  readonly locations: readonly unknown[];
+  /** How the inputs stand to each other where that is not this order (`describeInputOrder`). */
+  readonly order: readonly unknown[] | undefined;
+}
+/** What tells which of the slots with the same declarations lays out their children (`describeArrangement`). */
+export interface TemplateArrangement {
   /** The set of authored locations the template combines. */
   readonly shape: string;
   /** The shape with the inputs that have no gate told apart, because only those can contradict each other in the analysis. */
@@ -79,12 +86,12 @@ export interface TemplateIdentity {
   readonly arrangement: string;
 }
 /** The way from the root to a template under construction, from the inside out. */
-export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'variant'> {
+export interface ConstructionPath extends Pick<TemplateArrangement, 'shape' | 'variant'> {
   /** The template that holds it; absent for the root. */
   readonly above?: ConstructionPath;
 }
 /** The layout of a template, which has its turn after every template met before it. */
-export interface WaitingLayout extends Omit<TemplateIdentity, 'key'> {
+export interface WaitingLayout extends TemplateArrangement {
   /** Its shape is on the way it was met on already, so its turn comes only if it stands on another way in the authored order. */
   readonly isRecurring: boolean;
   /** Fill the child lists of a draft of the template. */
