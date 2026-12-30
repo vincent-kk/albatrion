@@ -12,10 +12,11 @@ import type {
 import type { ContainerKind } from '../../../../../structures/blueprint';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
-import type { WalkedAround } from '../../../structures/graph/types/graphAdmission';
+import type { RootSurroundings, WalkedAround } from '../../../structures/graph/types/graphAdmission';
 import type { PlaceOrder } from '../../../structures/graph/types/relation';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
 import type { GateCoordinate, SlotWalk } from '../../../structures/graph/types/selection';
+import type { StandingReader } from '../../../structures/state/utils/selections/placeStanding';
 import type { Place } from '../utils/listPlacesBelow';
 import type { TemplatePlace, UnitOrder } from './templatePlace';
 
@@ -85,6 +86,15 @@ export interface RankPrefix {
   roots?: number[];
   /** The longer ones, by their next step. */
   readonly next: Map<number, RankPrefix>;
+}
+
+/** What tells the root declarations of a template where those around them stand. */
+export interface SurroundingsCell {
+  /** The occurrence that holds it. */
+  readonly occurrence: number;
+  /** The occurrences it reads. */
+  readonly around: readonly number[];
+  readonly read: (read: StandingReader) => RootSurroundings;
 }
 
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
@@ -157,6 +167,8 @@ export interface CompileUnit {
   readonly standingCells: Map<number, number>;
   /** The fields without a selection to whose declaration several ways lead. */
   movableFields?: number[];
+  /** What tells where the declarations stand that a group at the root of a template extends, by their list (`getSurroundingsCell`). */
+  readonly surroundingsCells: Map<readonly number[], SurroundingsCell>;
   /** The occurrences that hold where the declarations of an address stand, by its ways (`getSlotCell`). */
   readonly slotCells: Map<SlotWalk, number>;
   /**

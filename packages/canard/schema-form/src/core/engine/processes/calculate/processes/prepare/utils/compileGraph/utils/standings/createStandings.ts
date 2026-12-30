@@ -20,6 +20,7 @@ export const createStandings = (
   | 'movableRoots'
   | 'givingRoots'
   | 'standingCells'
+  | 'surroundingsCells'
   | 'slotCells'
 > => ({
   standings: [...heads],
@@ -35,5 +36,6 @@ export const createStandings = (
   movableRoots: new Map(),
   givingRoots: new Map(),
   standingCells: new Map(),
+  surroundingsCells: new Map(),
   slotCells: new Map(),
 });

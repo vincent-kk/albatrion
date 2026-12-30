@@ -88,6 +88,51 @@ describe.each<[number, Shape]>([
   });
 });
 
+/** Definitions that bring each other by several ways, on every level again. While `u` is 1 only a value of null ends them. */
+const meet = (value: Schema) => {
+  const isOn = { controls: { active: '/u === 1' } };
+  const next = (schema: Schema): Schema => ({ properties: { next: schema } });
+  const [A, B, C] = ['A', 'B', 'C'].map((name) => ({ $ref: '#/$defs/' + name }));
+  const nullable = { type: ['object', 'null'] };
+  const own = { ...nullable, allOf: [A], controls: { active: '../x === 1' } };
+  return nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { u: NUMBER, r: A },
+      $defs: {
+        A: {
+          ...nullable,
+          allOf: [
+            { ...next(own), controls: { active: './x === 1' } },
+            next({ oneOf: [{ ...C, ...isOn }] }),
+          ],
+        },
+        B: {
+          allOf: [next({ anyOf: [{ ...B, ...isOn }] }), next({ allOf: [C] }), next({ oneOf: [C] })],
+        },
+        C: { allOf: [{ ...next({ oneOf: [B] }), ...isOn }, next({ anyOf: [A] }), B] },
+      },
+    },
+    defaultValue: value,
+  } as never) as FieldNode;
+};
+
+describe('definitions that bring each other by several ways on every level', () => {
+  it('stop an input by name, and the form goes on as it was', () => {
+    const value = { u: 0, r: { x: 1, next: { x: 1 } } };
+    const root = meet(value);
+    expect(fail(() => root.find('/u')!.setValue(1 as never))).toMatchObject(LIMIT);
+    expect(root.value).toEqual(value);
+  });
+
+  it('open a value of 300 levels', () => {
+    let r: Schema | null = null;
+    for (let level = 0; level < 300; level++) r = { x: 1, next: r };
+    const root = meet({ u: 1, r });
+    expect(root.find('/r' + '/next'.repeat(299))!.value).toEqual({ x: 1, next: null });
+  });
+});
+
 /** Load a form, let a condition open the rest of it, and count the fields it shows then. */
 const count = (schema: Schema, value: Schema): number => {
   const engine = createEngineState(

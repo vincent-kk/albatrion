@@ -28,11 +28,17 @@ export interface PlaceAnswer {
 
 /**
  * Tells where a declaration at the root of a template stands at a place, by what reads the standings around it. It gives one object
- * for one standing of the declaration around.
+ * while those that its group extends stand the same to each other.
  */
 export type StandingSelector = (
   read: (occurrence: number) => PlacedStanding | undefined,
 ) => PlacedStanding;
+
+/**
+ * Where the declarations stand that those of one group at the root of a template extend, by index (`RootStanding.root`). Only how
+ * they stand to each other is told, in ranks that hold for this group alone.
+ */
+export type RootSurroundings = ReadonlyMap<number, PlacedStanding>;
 
 /** Where the declarations of an address stand by the ways that are open, by position; without those that do not apply. */
 export type SlotStandings = ReadonlyMap<number, PlacedStanding>;
