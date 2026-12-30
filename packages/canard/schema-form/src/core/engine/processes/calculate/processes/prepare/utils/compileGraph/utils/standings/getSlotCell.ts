@@ -12,9 +12,11 @@ import {
   readMemo,
 } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
+import type { PlaceOrder } from '../../../../../../structures/graph/types/relation';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
 import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readNeeds';
+import { getAnswerGate } from '../bindTemplateRoot/getAnswerGate';
 
 /**
  * Get the occurrence that holds where the declarations of an address stand. The open ways are walked once for all of them, so a
@@ -25,11 +27,12 @@ import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readN
  */
 export function getSlotCell(
   unit: CompileUnit,
-  { field, walk, contributions }: WalkedAround,
+  { field, walk: chosen, contributions }: WalkedAround,
 ): number {
-  const known = unit.slotCells.get(walk);
+  const known = unit.slotCells.get(chosen);
   if (known !== undefined) return known;
-  const { order } = walk;
+  const order = bindUnread(unit, chosen.order);
+  const walk = order === chosen.order ? chosen : { ...chosen, order };
   const { inputs } = unit.compilation;
   const kept = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
@@ -61,6 +64,15 @@ export function getSlotCell(
   const { graph } = unit;
   (graph.standingCells ??= new Set()).add(cell);
   (graph.slotReaders ??= new Map()).set(cell, { guards, around, walk: read });
-  unit.slotCells.set(walk, cell);
+  unit.slotCells.set(chosen, cell);
   return cell;
+}
+
+/** Bind what a walk left unread as well: what it tells of its declarations is compared with what the place tells of others. */
+function bindUnread(unit: CompileUnit, order: PlaceOrder): PlaceOrder {
+  if (!order.unread) return order;
+  const told = [...order.unread].map(
+    ([root, question]) => [root, getAnswerGate(unit, question)] as const,
+  );
+  return { ...order, read: new Map([...order.read, ...told]), unread: undefined };
 }
