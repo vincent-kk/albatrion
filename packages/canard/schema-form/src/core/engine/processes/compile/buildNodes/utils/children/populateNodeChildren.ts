@@ -9,6 +9,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { EDGE_KIND_PREFIX } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type {
   AnalysisContext,
   MutableNode,
@@ -33,6 +34,9 @@ type InheritedFacts = Pick<
   SchemaInput,
   'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
 >;
+
+/** Only what stands in an open alternative asks what holds it. */
+const NO_HOLDERS: ReadonlyMap<number, PropertyDeclaration> = new Map();
 
 /**
  * Bind object properties and array templates without allocating runtime nodes.
@@ -72,9 +76,9 @@ export const populateNodeChildren = (
     ),
   );
   const places = readPlaces();
-  const holders = new Map(
-    node.declarations.map((each) => [each.fragmentId, each]),
-  );
+  const holders = node.declarations.some(({ branch }) => branch)
+    ? new Map(node.declarations.map((each) => [each.fragmentId, each]))
+    : NO_HOLDERS;
   for (const declaration of orderGivers(context, holders, node.declarations)) {
     const schema = readSchemaObject(declaration.schema);
     const base: Omit<InheritedFacts, 'gates'> = {

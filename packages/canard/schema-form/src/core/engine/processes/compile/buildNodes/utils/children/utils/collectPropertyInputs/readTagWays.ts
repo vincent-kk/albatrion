@@ -34,28 +34,32 @@ type TagsByCondition = Map<GateWays, readonly TagWays[]>;
  * @param schemaPath - The authored address of the property.
  * @param name - The property.
  * @param gates - The conditions of the declaration, as its own host sees them.
- * @param known - What was read for the same property; gains the conditions met. Several ways can lead through one condition.
+ * @param known - What was read for the same property, once there is any; gains the conditions met. Several ways can lead through
+ *   one condition.
  */
 export function readTagWays(
   context: Pick<AnalysisContext, 'gateWays'>,
   schemaPath: string,
   name: string,
   gates: readonly BlueprintGate[],
-  known: TagsByCondition = new Map(),
+  known?: TagsByCondition,
 ): TagWays {
   const passed: BlueprintGate[] = [];
   const lifted: LiftedWays[] = [];
+  let read = known;
   const join = () => joinLifted(context, schemaPath, lifted);
   for (const [index, gate] of gates.entries()) {
     if (gate.hostEdges.length > 0) passed.push(gate);
     else if (gate.kind === 'ways') {
       const { condition } = gate;
+      const tags: TagsByCondition = read ?? new Map();
+      read = tags;
       const ways =
-        known.get(condition) ??
+        tags.get(condition) ??
         condition.lists.map((list) =>
-          readTagWays(context, schemaPath, name, list, known),
+          readTagWays(context, schemaPath, name, list, tags),
         );
-      known.set(condition, ways);
+      tags.set(condition, ways);
       for (const way of ways)
         for (const each of way.lifted)
           lifted.push({ ...each, gates: [...passed, ...each.gates] });
