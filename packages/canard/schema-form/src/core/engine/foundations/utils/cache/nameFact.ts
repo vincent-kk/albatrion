@@ -1,3 +1,5 @@
+/** Begins the name of an object. No decision has it in its text. */
+const OBJECT_MARK = '&';
 /** The number of each object that was named. It keeps none of them alive. */
 const numbers = new WeakMap<object, number>();
 let count = 0;
@@ -11,5 +13,5 @@ export function nameFact(fact: unknown): string {
   if (typeof fact !== 'object' || fact === null) return String(fact);
   const number = numbers.get(fact) ?? count++;
   numbers.set(fact, number);
-  return '#' + number;
+  return OBJECT_MARK + number;
 }
