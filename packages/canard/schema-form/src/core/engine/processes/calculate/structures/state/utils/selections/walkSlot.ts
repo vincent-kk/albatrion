@@ -6,6 +6,7 @@ import type {
 import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
 import { walkWritten } from '../../../../../../foundations/utils/walks/walkWritten';
 import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
+import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import type { Standing } from '../../../../../../foundations/utils/ranks/standing';
 import type { PlacedStanding, RootStanding } from '../../../graph/types/relation';
 import type {
@@ -16,6 +17,9 @@ import type {
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
 type StandingsByNode = Map<number, PlacedStanding>;
+
+/** Where one candidate holds all declarations, none lacks a way. */
+const NONE: ReadonlySet<number> = new Set();
 
 /** Tells where the declarations around an address stand. */
 export interface Surroundings {
@@ -43,6 +47,11 @@ export interface WalkedSlot {
   ) => ReadonlyMap<number, Standing>;
   /** Read where each stands by its first way outside of every open alternative; those without such a way are absent. */
   readonly readOutside: () => ReadonlyMap<number, Standing>;
+  /**
+   * Of the copies of a declaration that candidates of several kinds hold, those whose candidate lacks its first open way. It has the
+   * declaration by a later way alone.
+   */
+  readonly later: ReadonlySet<number>;
   /** Read the open alternatives around one by its open ways, undefined for a way that none holds. */
   readonly readWithin: (node: number) => readonly (OpenAlternative | undefined)[];
 }
@@ -135,6 +144,35 @@ export function walkSlot(
     graph,
     false,
   );
+  /** Find the open way by which a declaration arrives first. */
+  const findFirstWay = (node: number): WalkWay | undefined => {
+    const { rank, hops } = first.get(node)!;
+    return open[node].find(({ from, place: at, standing }) => {
+      const holder = from === undefined ? undefined : first.get(from);
+      const arrival = standing
+        ? place(standing, 'first')
+        : holder && {
+            rank: at ? [...holder.rank, ...at] : holder.rank,
+            depths: at
+              ? [...holder.hops, 0]
+              : [...holder.hops.slice(0, -1), holder.hops.at(-1)! + (bare.has(from!) ? 0 : 1)],
+          };
+      return (
+        arrival !== undefined &&
+        compareNumberLists(arrival.rank, rank) === 0 &&
+        compareNumberLists(arrival.depths, hops) === 0
+      );
+    });
+  };
+  /** Tell whether the first open way to a declaration lies in the candidate that holds it at this position. */
+  const isFirstHeld = (node: number): boolean => {
+    const held = holders?.get(node);
+    const source = firstOf.get(node) ?? node;
+    const way = held && first.has(source) ? findFirstWay(source) : undefined;
+    if (!held || way?.from === undefined) return true;
+    const holder = held[ways[source].indexOf(way)];
+    return holder !== undefined && isFirstHeld(holder);
+  };
   const written = [...first.keys()];
   // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
   const latest = listArrivals((standing) => place(standing, 'last'));
@@ -184,6 +222,9 @@ export function walkSlot(
   return {
     standings,
     settings: [...last.keys()].flatMap(listCopies),
+    later: holders
+      ? new Set([...standings.keys()].filter((node) => !isFirstHeld(node)))
+      : NONE,
     written: new Map(
       [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
         listCopies(node).map((copy) => [copy, rank] as const),

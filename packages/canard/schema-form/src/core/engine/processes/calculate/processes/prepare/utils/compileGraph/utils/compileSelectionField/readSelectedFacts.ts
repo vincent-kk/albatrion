@@ -1,6 +1,6 @@
 import { keepMemo, readMemo } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import { isShape } from '../../../../../../../../structures/blueprint';
-import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
+import type { ContributionInput, EdgeInput } from '../../../../../../structures/contract/types/graphInput';
 import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
@@ -24,7 +24,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within, types }: AppliedContributions): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, later, within, types }: AppliedContributions): SelectedFacts {
   const cached = readMemo(plan.facts, key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -49,9 +49,9 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     isFixedConjunction(plan.candidates) ? kinds : nodeKinds,
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
-  const typedEdge = selected.find(({ input }) => input === typed)?.edge;
+  const rowEdge = typed && findRowEdge(selected, typed, edge, later);
   const facts: SelectedFacts = Object.freeze({
-    key, field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    key, field, edge, typedEdge: rowEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     // Without a stated type nothing restricts the value.
     accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY,
@@ -61,6 +61,22 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   });
   keepMemo(plan.facts, key, facts);
   return facts;
+}
+
+/**
+ * Find the candidate whose node gives the row of the declaration that decides it, where the first candidate that holds it is not the
+ * one. The leading one goes first among those with the first open way to it: written out, each way has a declaration of its own.
+ */
+function findRowEdge(
+  selected: AppliedContributions['contributions'],
+  typed: ContributionInput,
+  leading: EdgeInput,
+  later?: AppliedContributions['later'],
+): EdgeInput | undefined {
+  const copies = selected.filter(({ input }) => input.id === typed.id && input.kinds);
+  const own = copies.filter((copy) => !later?.has(copy));
+  const { edge } = own.find((copy) => copy.edge === leading) ?? own[0] ?? copies[0] ?? {};
+  return edge === copies[0]?.edge ? undefined : edge;
 }
 
 /** Fold kinds into a bit set of the `K_*` constants. */

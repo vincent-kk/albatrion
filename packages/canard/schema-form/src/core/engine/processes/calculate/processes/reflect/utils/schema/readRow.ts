@@ -25,7 +25,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
   const typed = constant ? constant.typed : readTyped(site);
   const found = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
-  // Several kinds of node can hold one declaration. The calculation chose the leading edge, so its row counts.
+  // Several kinds of node can hold one declaration, and the calculation tells which one counts.
   const source = found && site.typedEdge ? (findOnEdge(site, found) ?? found) : found;
   const row = source
     ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
@@ -36,14 +36,14 @@ export function readRow(site: SchemaSite): BlueprintNode {
   return retypeRow(row, { kind, schemaType, isNullable });
 }
 
-/** Find on the leading edge the contribution of a declaration that another edge holds as well, with its kinds. */
+/** Find on the edge that gives the row the contribution of a declaration that another edge holds as well, with its kinds. */
 const findOnEdge = (
-  { edge, selections }: SchemaSite,
+  { typedEdge, selections }: SchemaSite,
   { declaration: { id } }: SchemaSite['selections'][number]['authored'],
 ) =>
   selections.find(
     ({ authored: { node, declaration } }) =>
-      node === edge.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
+      node === typedEdge!.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
   )?.authored;
 
 /** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */

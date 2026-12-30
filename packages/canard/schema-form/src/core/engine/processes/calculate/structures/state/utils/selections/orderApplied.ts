@@ -34,7 +34,7 @@ export function orderApplied(
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { standings, settings, written: last, readOutside, readWithin } = walkSlot(
+  const { standings, settings, written: last, later, readOutside, readWithin } = walkSlot(
     walk,
     applied,
     holds,
@@ -93,13 +93,14 @@ export function orderApplied(
         )
     : undefined;
   return {
-    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places, types ?? []]
+    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places, types ?? [], [...later]]
       .map((nodes) => nodes.join(KEY_JOIN_SEPARATOR))
       .join(PART_SEPARATOR),
     contributions: authored.map((index) => contributions[index]),
     settings: settings.map((index) => contributions[index].input),
     written: written.map((index) => contributions[index].input),
     ...(hasSeveralShapes && { hasSeveralShapes }),
+    ...(later.size > 0 && { later: new Set([...later].map((index) => contributions[index])) }),
     ...(within.size > 0 && { within }),
     ...(types && { types: types.map((index) => contributions[index].input) }),
   };

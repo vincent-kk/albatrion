@@ -40,7 +40,7 @@ export type Target =
 export interface SchemaSite {
   /** The live candidate edge that stands for the address and anchors the schema merge (`findLeadingCandidate`). A candidate is live when it has a selected declaration. */
   readonly edge: EdgeInput;
-  /** The live candidate edge whose selected contributions hold the first typed facet, when it differs from `edge`. The row is read from it, unless `edge` holds the same declaration. */
+  /** The live candidate edge whose node gives the row of the declaration that decides it, when another one holds that declaration first. */
   readonly typedEdge?: EdgeInput;
   /** Every selected contribution, in total order (objects of `GraphInput`). The same selection gives the same array. */
   readonly selections: readonly ContributionInput[];
