@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { K_NULL } from '../../../../../structures/contract/utils/kinds/kindBits';
 import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
@@ -41,7 +43,10 @@ export function divideLoaded(
     sharesType &&
     !givesContents(facts, state.kind[id])
   )
-    return placePortion(state, id, { kind: 'whole', value: source });
+    // A name that showed as the input arrived has its portion and is not in the record, so its field stays as it is.
+    return isArray(source)
+      ? placePortion(state, id, { kind: 'whole', value: source })
+      : divideRecord(state, id, () => false);
   divideRecord(state, id, (_, child) => isReservedName(state, child, read));
   if (isHidden && givesContents(facts, state.kind[id])) keepOwnRows(state, id);
 }
