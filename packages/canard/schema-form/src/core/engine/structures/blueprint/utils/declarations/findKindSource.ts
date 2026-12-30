@@ -25,13 +25,13 @@ export function findKindSource<Declaration>(
   declarations: readonly Declaration[],
   readKinds: (declaration: Declaration) => KindEvidence | undefined,
 ): Declaration | undefined {
-  const isContainer = (evidence: KindEvidence | undefined): boolean =>
-    !!evidence && (foldAllowedTypes(evidence.names) & CONTAINER_KIND_MASK) !== 0;
-  const first = declarations.find((each) => readKinds(each) !== undefined);
-  if (first === undefined || isContainer(readKinds(first))) return first;
-  const implied = declarations.find((each) => {
-    const evidence = readKinds(each);
-    return !evidence?.isStated && isContainer(evidence);
-  });
-  return implied ?? first;
+  let first: Declaration | undefined;
+  for (const declaration of declarations) {
+    const evidence = readKinds(declaration);
+    if (evidence === undefined) continue;
+    const isContainer = (foldAllowedTypes(evidence.names) & CONTAINER_KIND_MASK) !== 0;
+    if (isContainer && (first === undefined || !evidence.isStated)) return declaration;
+    first ??= declaration;
+  }
+  return first;
 }
