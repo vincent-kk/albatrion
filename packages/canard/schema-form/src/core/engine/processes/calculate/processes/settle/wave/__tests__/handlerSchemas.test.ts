@@ -160,3 +160,23 @@ it('shows no `properties` of an object whose types leave null alone, to a handle
     expect(told.at(-1)).toEqual(shown);
   }
 });
+
+it('shows a handler the members of a virtual group and not the group', () => {
+  let told: Schema = {};
+  const inject = (_: unknown, { parentJSONSchema }: Schema) => void (told = structuredClone(parentJSONSchema.properties));
+  const root = open(
+    {
+      properties: {
+        o: {
+          type: 'object',
+          options: { virtual: { group: { fields: ['x', 'y'] } } },
+          properties: { x: number, y: number, ask: { ...number, controls: { inject } } },
+        },
+      },
+    },
+    { o: { x: 1 } },
+  );
+  root.find('/o/ask')!.setValue(1 as never);
+  expect(root.find('/o')!.children!.map(({ name }) => name)).toContain('group');
+  expect(Object.keys(told)).toEqual(['x', 'y', 'ask']);
+});
