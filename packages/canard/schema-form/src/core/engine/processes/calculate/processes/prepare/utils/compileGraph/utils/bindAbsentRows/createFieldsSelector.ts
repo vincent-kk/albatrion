@@ -11,13 +11,6 @@ import { createSiteSelector } from './createSiteSelector';
 import { selectOnce } from './selectOnce';
 import type { AbsentScope, Select } from './types/absentScope';
 
-/** The fields where a definition came back to itself. */
-const WRITTEN: AbsentFields = Object.freeze({
-  names: [],
-  sites: [],
-  isWritten: true,
-});
-
 /**
  * Create what tells the fields of an object in a row that is not there: those that every such row has.
  * @param unit - The unit of the object.
@@ -38,8 +31,12 @@ export function createFieldsSelector(
     ({ id, position }) => id === object && position === undefined,
   );
   if (region) {
-    if (unit.isPropertyRegion) return () => WRITTEN;
     const { template } = region;
+    if (unit.isPropertyRegion) {
+      const written = scope.written.get(template) ?? listWritten(template);
+      scope.written.set(template, written);
+      return () => written;
+    }
     const below = createRowReader(unit, region, reader);
     return selectOnce(template, below, scope.regions, () =>
       createFieldsSelector(template, 0, below, scope),
@@ -72,3 +69,11 @@ export function createFieldsSelector(
     });
   };
 }
+
+/** Tell the fields where a definition came back to itself: their names in the order in which the object lays them out. */
+const listWritten = ({ graph }: CompileUnit): AbsentFields => {
+  const names = [...(graph.childByKey[0] ?? [])].flatMap(([name, [id]]) =>
+    graph.kind[id] === VIRTUAL ? [] : name,
+  );
+  return Object.freeze({ names, sites: [], isWritten: true });
+};

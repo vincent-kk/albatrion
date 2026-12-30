@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
@@ -11,12 +12,14 @@ type Settings = Readonly<Record<string, unknown>>;
 
 /**
  * Join what several declarations write about one field, so that nothing one of them says is lost and every `$ref` stays.
- * @param written - What they write, by rank.
+ * @param written - What they write, in the order in which settings replace each other, so that the one that gives them comes last.
  * @returns What the only one writes, or one schema with the keys of all. `properties` are joined by name. Where two write
  *   another key differently they stand beside each other in `allOf`. Undefined where nothing is written.
  */
 export function joinWritten(written: readonly unknown[]): unknown {
-  const distinct = [...new Set(written)].filter((each) => each !== undefined);
+  const distinct = written.filter(
+    (each, at) => each !== undefined && written.lastIndexOf(each) === at,
+  );
   if (distinct.length < 2) return distinct[0];
   const joined: Record<string, unknown> = {};
   for (const settings of distinct) {
@@ -32,13 +35,15 @@ export function joinWritten(written: readonly unknown[]): unknown {
 
 /**
  * Join the fields that several declarations of an object write.
- * @param declared - The declarations, by rank.
+ * @param declared - The declarations, in the order in which their settings replace each other.
+ * @param names - Names in the order in which the object lays out its fields. Other ones follow.
  * @returns Undefined where none writes a field.
  */
 export function joinProperties(
   declared: readonly unknown[],
+  names: readonly string[] = EMPTY_ARRAY,
 ): Settings | undefined {
-  const byName = new Map<string, unknown[]>();
+  const byName = new Map(names.map((name): [string, unknown[]] => [name, []]));
   let isWritten = false;
   for (const schema of declared) {
     const properties = isPlainObject<Settings>(schema) && schema.properties;
@@ -50,7 +55,7 @@ export function joinProperties(
   if (!isWritten) return undefined;
   const joined: Record<string, unknown> = {};
   for (const [name, fields] of byName)
-    setDataProperty(joined, name, joinWritten(fields));
+    if (fields.length) setDataProperty(joined, name, joinWritten(fields));
   return Object.freeze(joined);
 }
 
