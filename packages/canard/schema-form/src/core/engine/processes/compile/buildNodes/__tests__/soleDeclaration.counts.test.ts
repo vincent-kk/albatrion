@@ -34,5 +34,5 @@ it('makes few tables for a field that has one declaration', () => {
   expect({
     maps: (many.maps - few.maps) / 100,
     sets: (many.sets - few.sets) / 100,
-  }).toEqual({ maps: 4, sets: 2 });
+  }).toEqual({ maps: 4, sets: 1 });
 });

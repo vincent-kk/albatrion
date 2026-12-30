@@ -12,7 +12,7 @@ import type {
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
-import { inferAllowedTypes } from '../inferAllowedTypes';
+import { type ChosenLocations, inferAllowedTypes } from '../inferAllowedTypes';
 import type { UnusableLiteral } from '../inferLiteralTypes';
 import { canHaveContainer } from './canHaveContainer';
 
@@ -46,7 +46,7 @@ export const createKindReader = (
   let inferred:
     | Map<PropertyDeclaration, readonly SchemaTypeName[] | undefined>
     | undefined;
-  const chosen = new Set<string>();
+  const chosen: ChosenLocations = {};
   let unusableLiteral: UnusableLiteral | undefined;
   const hasContainer = canHaveContainer(declarations);
   const recordUnusable = (failure: UnusableLiteral) => {
@@ -64,13 +64,13 @@ export const createKindReader = (
           recordUnusable,
           undefined,
           undefined,
-          { types: new Map(), cuts: 0, chosen, hasContainer },
+          { cuts: 0, chosen, hasContainer },
         ),
       );
     return inferred.get(declaration);
   };
   const isChosen = (declaration: PropertyDeclaration) =>
-    readKinds(declaration) !== undefined && chosen.has(declaration.schemaPath);
+    readKinds(declaration) !== undefined && chosen.paths?.has(declaration.schemaPath) === true;
   const rejectUndetermined = () =>
     throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
