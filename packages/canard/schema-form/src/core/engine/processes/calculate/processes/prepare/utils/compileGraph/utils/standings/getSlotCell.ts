@@ -3,6 +3,7 @@ import type {
   SlotStandings,
   WalkedAround,
 } from '../../../../../../structures/graph/types/graphAdmission';
+import { listGuards } from '../../../../../../structures/graph/utils/walks/listGuards';
 import { isPlacedStanding } from '../../../../../../structures/state/utils/selections/isPlacedStanding';
 import { readSurroundings } from '../../../../../../structures/state/utils/selections/readSurroundings';
 import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
@@ -30,7 +31,7 @@ export function getSlotCell(
 ): number {
   const known = unit.slotCells.get(walk);
   if (known !== undefined) return known;
-  const { ways, order } = walk;
+  const { order } = walk;
   const { inputs } = unit.compilation;
   const kept = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
@@ -50,11 +51,7 @@ export function getSlotCell(
     keepMemo(kept, name, standings);
     return standings;
   };
-  const guards = [
-    ...contributions.flatMap((contribution) => contribution.guards),
-    ...ways.flat().flatMap((way) => way.guards),
-    ...[...(walk.asked?.values() ?? [])].flatMap((asked) => asked ?? []),
-  ];
+  const guards = listGuards({ walk, contributions });
   const around = [...order.read.values()];
   const needs = readNeeds([
     ...guards,

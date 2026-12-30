@@ -1,41 +1,44 @@
-import type { Standing } from '../../../../../../foundations/utils/ranks/standing';
+import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import type {
   ContributionInput,
   EdgeInput,
 } from '../../../../structures/contract/types/graphInput';
-import type {
-  PlacedStanding,
-  RootStanding,
-} from '../../../../structures/graph/types/relation';
-import type { WalkedAround } from '../../../../structures/graph/types/graphAdmission';
-import type { SlotWalk } from '../../../../structures/graph/types/selection';
+import type { RootStanding } from '../../../../structures/graph/types/relation';
 import type { InstanceMap } from '../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../structures/state/types/state';
-import { extendStanding } from '../../../../structures/state/utils/selections/extendStanding';
-import { matchesGate } from '../../../../structures/state/utils/selections/matchesGate';
+import { comparePaths } from './createRankReader/comparePaths';
 import {
-  type WalkedSlot,
-  walkSlot,
-} from '../../../../structures/state/utils/selections/walkSlot';
-import { readInstanceHolder } from '../instances/readInstanceHolder';
+  createStandingReader,
+  type StandingReader,
+} from './createRankReader/createStandingReader';
+import { flattenPath } from './createRankReader/flattenPath';
+import type { RankPath } from './createRankReader/types/rankPath';
+import { createKeeper } from './createKeeper';
 
-/** Annotates the maps; an argument-less `new Map()` would be `Map<any, any>`. */
-type StandingsByRoot = Map<number, PlacedStanding>;
-/** The same for the names a declaration gives. */
-type NamesByRoot = Map<number, Standing>;
-/** What was walked in an instance, by the ways of the address. */
-type SlotsByWalk = Map<SlotWalk, RankedSlot>;
-
-/** An address with its open ways. */
-interface RankedSlot extends Pick<WalkedSlot, 'standings'> {
-  /** Where each declaration stands for the order of its names (`WalkedSlot.readNames`). */
-  readonly names: () => ReadonlyMap<number, Standing>;
+/** A declaration of a field with the instance that the field belongs to. */
+export interface PlacedDeclaration {
+  readonly instance: InstanceMap;
+  readonly standing: RootStanding;
 }
 
 /** Reads where declarations stand in the whole form. */
-export interface RankReader {
+export interface RankReader extends Pick<StandingReader, 'readNames'> {
+  /** Find a declaration of a field, without telling where it stands in the form. */
+  readonly findDeclaration: (
+    id: number,
+    edge: EdgeInput,
+    contribution: ContributionInput,
+  ) => PlacedDeclaration;
   /**
-   * Read the rank of a declaration of a field.
+   * Compare two declarations as their settings do, by the rank of the last open way. Two that extend the same one are compared without
+   * reading where that one stands, which would take a walk on every level around it.
+   */
+  readonly compareLast: (
+    left: PlacedDeclaration,
+    right: PlacedDeclaration,
+  ) => number;
+  /**
+   * Read the rank of a declaration of a field from the root of the form.
    * @param end - Which open way counts: the last one for a setting, which replaces the earlier ones; the first one for a type, which
    *   narrows from where it is written first.
    */
@@ -45,171 +48,64 @@ export interface RankReader {
     contribution: ContributionInput,
     end: 'first' | 'last',
   ) => readonly number[];
-  /** Read where the declarations of an address stand for the order of the names they give, by position. */
-  readonly readNames: (
-    instance: InstanceMap,
-    address: Pick<WalkedAround, 'walk' | 'contributions'>,
-  ) => ReadonlyMap<number, Standing>;
 }
 
 /**
  * Create a reader of the ranks that declarations have in the whole form while the decisions of a state are in effect. A
- * template tells where its declarations stand below its root, and each place where the root stands, up to the form.
+ * template tells where its declarations stand below its root, and each place where the root stands, up to the form. A rank is
+ * kept as what it adds to the one it extends, so that a recursion does not hold every level once for each level below it.
  * @param state - The state; read only. The reader keeps what it met, so it serves until a decision changes.
  */
 export function createRankReader(state: State): RankReader {
-  const known = new Map<InstanceMap, StandingsByRoot>();
-  const named = new Map<InstanceMap, NamesByRoot>();
-  const slots = new Map<InstanceMap, SlotsByWalk>();
-  const readWalked = (instance: InstanceMap, root: number) =>
-    state.contentTemplate[instance[0]].standings!.walked.get(root);
-  const place = (
-    instance: InstanceMap,
-    standing: RootStanding,
+  const { readNames, readOrigin } = createStandingReader(state);
+  const keepPath = createKeeper<RankPath | undefined, string, RankPath>();
+  const around = {
+    first: createKeeper<InstanceMap, number, RankPath>(),
+    last: createKeeper<InstanceMap, number, RankPath>(),
+  };
+  const extendPath = (
+    path: RankPath | undefined,
+    steps: readonly number[],
+  ): RankPath =>
+    path && steps.length === 0
+      ? path
+      : keepPath(path, steps.join(), () => ({
+          around: path,
+          steps,
+          depth: path ? path.depth + 1 : 0,
+        }));
+  const readPath = (
+    { instance, standing: { root, rank } }: PlacedDeclaration,
     end: 'first' | 'last',
-  ): Standing =>
-    standing.root < 0
-      ? standing
-      : extendStanding(readAround(instance, standing.root)[end], standing);
-  const placeNames = (
-    instance: InstanceMap,
-    standing: RootStanding,
-  ): Standing =>
-    standing.root < 0
-      ? standing
-      : extendStanding(readNamesAround(instance, standing.root), standing);
-  const readAround = (instance: InstanceMap, root: number): PlacedStanding => {
-    const byRoot: StandingsByRoot = known.get(instance) ?? new Map();
-    known.set(instance, byRoot);
-    const met = byRoot.get(root);
-    if (met) return met;
-    const walked = readWalked(instance, root);
-    const around = walked
-      ? walkAround(instance, walked)
-      : readHead(instance, root);
-    byRoot.set(root, around);
-    return around;
-  };
-  const readNamesAround = (instance: InstanceMap, root: number): Standing => {
-    const byRoot: NamesByRoot = named.get(instance) ?? new Map();
-    named.set(instance, byRoot);
-    const met = byRoot.get(root);
-    if (met) return met;
-    const walked = readWalked(instance, root);
-    const names = walked && walk(instance, walked).names();
-    const node = walked?.nodes.find((each) => names!.has(each));
-    const { standing, enclosing } = walked
-      ? { standing: findOwnStanding(walked), enclosing: instance }
-      : findHead(instance, root);
-    const around =
-      node === undefined ? placeNames(enclosing, standing) : names!.get(node)!;
-    byRoot.set(root, around);
-    return around;
-  };
-  const walk = (
-    instance: InstanceMap,
-    { walk: ways, contributions }: Pick<WalkedAround, 'walk' | 'contributions'>,
-  ): RankedSlot => {
-    const byWalk: SlotsByWalk = slots.get(instance) ?? new Map();
-    slots.set(instance, byWalk);
-    const met = byWalk.get(ways);
-    if (met) return met;
-    const holds = (gate: Parameters<typeof matchesGate>[2]) =>
-      matchesGate(state, instance, gate);
-    const applied = contributions.flatMap(({ guards }, node) =>
-      guards.every(holds) ? [node] : [],
-    );
-    const { standings, readNames } = walkSlot(ways, applied, holds, {
-      place: (standing, end) => place(instance, standing, end),
-      isSeveral: (around) => readAround(instance, around).isSeveral,
+  ): RankPath => {
+    if (root < 0) return extendPath(undefined, rank);
+    const path = around[end](instance, root, () => {
+      const origin = readOrigin(instance, root, end);
+      return extendPath(readPath(origin, origin.end), origin.steps);
     });
-    let names: ReadonlyMap<number, Standing> | undefined;
-    const slot = {
-      standings,
-      names: () =>
-        (names ??= readNames((standing) => placeNames(instance, standing))),
-    };
-    byWalk.set(ways, slot);
-    return slot;
+    return extendPath(path, rank);
   };
-  const walkAround = (
-    instance: InstanceMap,
-    walked: WalkedAround,
-  ): PlacedStanding => {
-    const { standings } = walk(instance, walked);
-    const node = walked.nodes.find((each) => standings.has(each));
-    if (node !== undefined) return standings.get(node)!;
-    // A condition of its own keeps it from applying, or has failed. It stands where it would without that condition.
-    const freed = walk(instance, freeWays(walked)).standings;
-    const own = walked.nodes.find((each) => freed.has(each));
-    if (own !== undefined) return freed.get(own)!;
-    const at = place(instance, findOwnStanding(walked), 'last');
-    return { first: at, last: at, isSeveral: false };
-  };
-  /** Find where a declaration at the root of a template stands, from the instance that holds the place. */
-  const findHead = (instance: InstanceMap, root: number) => {
-    const holder = readInstanceHolder(state, instance);
-    const graph = state.template[holder];
-    const local = state.local[holder];
-    const position =
-      holder === instance[0]
-        ? 0
-        : Math.min(
-            state.pos[state.slot[instance[0]]],
-            graph.prefix[local]?.length ?? 0,
-          );
-    return {
-      standing: graph.placedHeads!.get(local)![position].standings[root],
-      enclosing: state.instanceMap[holder],
-    };
-  };
-  const readHead = (instance: InstanceMap, root: number): PlacedStanding => {
-    const { standing, enclosing } = findHead(instance, root);
-    return {
-      first: place(enclosing, standing, 'first'),
-      last: place(enclosing, standing, 'last'),
-      isSeveral:
-        standing.root >= 0 && readAround(enclosing, standing.root).isSeveral,
-    };
-  };
-  return {
-    readRank: (id, edge, contribution, end) => {
-      const { standings } = state.template[id];
-      const standing = standings!.find(state.local[id], edge, contribution);
-      return place(state.instanceMap[id], standing, end).rank;
-    },
-    readNames: (instance, address) => walk(instance, address).names(),
-  };
-}
-
-/** Find a way of a declaration that does not apply. Nothing below it runs, so any one will do. */
-function findOwnStanding({ walk, nodes }: WalkedAround): RootStanding {
-  const way = walk.ways[nodes[0]].find(({ standing }) => standing);
-  return way?.standing ?? { root: -1, rank: [], depths: [0], position: 0 };
-}
-
-/** Take the conditions of a declaration away from it and its ways; those of what holds it stay. */
-function freeWays({
-  walk,
-  contributions,
-  nodes,
-}: WalkedAround): Pick<WalkedAround, 'walk' | 'contributions'> {
-  const own = new Set(
-    nodes.flatMap((node) => {
-      const copies = [...(walk.copies?.values() ?? [])];
-      return copies.find((all) => all.includes(node)) ?? [node];
-    }),
-  );
-  const isOwn = (node: number): boolean => own.has(node);
-  return {
-    walk: {
-      ...walk,
-      ways: walk.ways.map((ways, node) =>
-        isOwn(node) ? ways.map((way) => ({ ...way, guards: [] })) : ways,
-      ),
-    },
-    contributions: contributions.map((each, node) =>
-      isOwn(node) ? { ...each, guards: [] } : each,
+  const findDeclaration: RankReader['findDeclaration'] = (
+    id,
+    edge,
+    contribution,
+  ) => ({
+    instance: state.instanceMap[id],
+    standing: state.template[id].standings!.find(
+      state.local[id],
+      edge,
+      contribution,
     ),
+  });
+  return {
+    readNames,
+    findDeclaration,
+    compareLast: (left, right) =>
+      left.instance === right.instance &&
+      left.standing.root === right.standing.root
+        ? compareNumberLists(left.standing.rank, right.standing.rank)
+        : comparePaths(readPath(left, 'last'), readPath(right, 'last')),
+    readRank: (id, edge, contribution, end) =>
+      flattenPath(readPath(findDeclaration(id, edge, contribution), end)),
   };
 }
