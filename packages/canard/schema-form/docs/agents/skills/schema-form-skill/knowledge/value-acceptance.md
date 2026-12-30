@@ -10,7 +10,7 @@ An unread scalar is absent from the published object. While a field holds an unr
 
 ## Fill on appearance
 
-A default replaces missing or unread data when the field appears. This includes load or reset, activation after absence, a new array item, and a replacement with a different node type. A field that stays active and keeps its node type gets no new default when cleared or when a condition selects a different default. Use `controls.derived` for a value that follows changing dependencies.
+A default replaces missing or unread data when the field appears. This includes load or reset, activation after absence, and a new array item. A field that stays active gets no new default when it is cleared, when a condition selects a different default, or when its type changes. For example, one fragment declares `v` as a string while `on` is 1, and another declares it as `{ type: 'number', default: 7 }` while `on` is 2. When `v` holds `'abc'` and `on` goes from 1 to 2, `v` reads `undefined`, not 7, and reads `'abc'` again when `on` returns to 1. If `on` is 0 in between, so that `v` is absent, `v` takes the 7 when `on` becomes 2. When the type changes to an object, its children appear and take their own defaults, which replace the unread value of the field. Use `controls.derived` for a value that follows changing dependencies.
 
 A default that none of the selected types can read, such as `default: 'x'` at a number field, counts as no default. The field does not store it, `node.source` and `node.isMisfit` stay as they were, and it does not appear if the types change later. It is reported as `FormWarningCode.Misfit` with `source: 'fill'` and the type of the default in `received`.
 
