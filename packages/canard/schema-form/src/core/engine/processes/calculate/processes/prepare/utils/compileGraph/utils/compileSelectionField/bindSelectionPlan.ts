@@ -44,12 +44,11 @@ export function bindSelectionPlan(
   const { inputs } = unit.compilation;
   const contributions = bindContributions(unit, field, candidates, context);
   const twins = [field, ...(graph.twinsAfter[field] ?? [])];
-  const kinds = candidates[0].shape.kinds;
   const facts = createInputMemo<SelectedFacts>(ANSWERS_LIMIT, inputs);
   const isBranchOnly = contributions.every(({ input }) =>
     waitsForTag(input.gates),
   );
-  const scope = { twins, candidates, kinds, facts, isBranchOnly };
+  const scope = { twins, candidates, facts, isBranchOnly };
   // These two are compared with what a field has, however long ago it was selected.
   const lasting: SelectedFacts[] = [];
   const resolve = (applied: AppliedContributions) =>

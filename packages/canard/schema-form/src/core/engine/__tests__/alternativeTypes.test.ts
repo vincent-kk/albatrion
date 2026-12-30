@@ -615,4 +615,22 @@ describe('the node of a field whose types stand under conditions', () => {
     const read = (a: number, b: number) => openField({ properties: { a: number, b: number }, allOf: pieces }, { a, b, p: null }).type;
     expect([read(1, 1), read(1, 0), read(0, 1)]).toEqual(['null', 'null', kind]);
   });
+
+  const closed = (type: Json) => ({ allOf: [when('/c === 1', type)] });
+
+  it.each<[string, Json, unknown]>([
+    ['null', none, null],
+    ['number', number, 5],
+    ['string', text, 't'],
+    ['array', { type: 'array', items: number }, [4]],
+  ])('is that of the declaration that applies, not of one written before it: %s', (kind, type, given) => {
+    const pieces = [
+      when('/a === 1', open({ ...closed(type), ...(kind === 'array' ? { items: number } : { properties: {} }) })),
+      when('/b === 1', open({ oneOf: [closed(type)] })),
+    ];
+    for (const allOf of [pieces, [...pieces].reverse()]) {
+      const field = openField({ properties: { a: number, b: number, c: number }, allOf }, { b: 1, c: 1, p: given });
+      expect([field.type, field.value]).toEqual([kind, given]);
+    }
+  });
 });
