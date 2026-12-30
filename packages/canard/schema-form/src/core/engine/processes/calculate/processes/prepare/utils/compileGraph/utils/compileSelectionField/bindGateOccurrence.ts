@@ -63,7 +63,12 @@ export function bindGateOccurrence(
   }
   const path = JSON.stringify(steps);
   let occurrence = at;
-  if (waitsFor(unit, steps, at)) {
+  // A condition is given out only with a way, so nothing waits for one that has none yet, and a way through conditions that it
+  // needs already leads nowhere new.
+  const addsNeed =
+    ways.lists.length > 0 &&
+    steps.some((step) => !ways.needed.has(step.needed.occurrence));
+  if (addsNeed && waitsFor(unit, steps, at)) {
     const apart = name + path;
     occurrence = registry.get(apart) ?? addGate(unit, host, definition, context);
     registry.set(apart, occurrence);

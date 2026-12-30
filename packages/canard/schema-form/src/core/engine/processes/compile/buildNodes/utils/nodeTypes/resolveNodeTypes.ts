@@ -7,7 +7,7 @@ import {
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
-import { createKindReader } from './resolveNodeTypes/createKindReader';
+import { createKindReader, type KindReader } from './resolveNodeTypes/createKindReader';
 import { resolveStaticTypes } from './resolveNodeTypes/resolveStaticTypes';
 import { groupVariantTypes, type VariantGroup } from './resolveNodeTypes/groupVariantTypes';
 
@@ -28,13 +28,15 @@ export const resolveNodeTypes = (
         (declaration) =>
           declaration.context === DECLARATION_CONTEXT_CONJUNCTION && !declaration.gates.length,
       );
-  const evidence = createKindReader(context, declarations);
+  let evidence: KindReader | undefined;
+  // Where the types are stated nothing is inferred, and most fields state theirs.
+  const readEvidence = () => (evidence ??= createKindReader(context, declarations));
   return fixed.some(({ role }) => role === DECLARATION_ROLE_DECLARATION)
     ? [
         {
-          allowed: resolveStaticTypes(context, fixed, declarations, evidence),
+          allowed: resolveStaticTypes(context, fixed, declarations, readEvidence),
           declarations,
         },
       ]
-    : groupVariantTypes(context, declarations, evidence);
+    : groupVariantTypes(context, declarations, readEvidence());
 };

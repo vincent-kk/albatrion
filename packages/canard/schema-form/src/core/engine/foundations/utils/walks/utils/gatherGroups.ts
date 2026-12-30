@@ -31,7 +31,8 @@ export function gatherGroups<Node>(
     .sort((left, right) => compareRanks(left.rank, right.rank));
   const groups: Arrival<Node>[][][] = [];
   let members = new Set<Node>();
-  sorted.forEach(({ node: head, rank, hops }, index) => {
+  sorted.forEach((arrival, index) => {
+    const { node: head, rank, hops } = arrival;
     if (index === 0 || compareRanks(sorted[index - 1].rank, rank) !== 0) {
       groups.push([]);
       members = new Set();
@@ -44,7 +45,12 @@ export function gatherGroups<Node>(
       node = readTarget(node)
     ) {
       members.add(node);
-      chain.push({ node, rank, hops: [...hops.slice(0, -1), followed] });
+      const from: Arrival<Node> | undefined = chain[chain.length - 1];
+      chain.push(
+        from
+          ? { node, rank, hops: [...hops.slice(0, -1), followed], from }
+          : arrival,
+      );
       if (!isBareReference?.(node)) followed++;
     }
     if (chain.length > 0) groups[groups.length - 1].push(chain);

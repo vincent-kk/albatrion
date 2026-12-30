@@ -42,6 +42,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
+import { sameList } from '../../../../../foundations/utils/compute/sameList';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaFields } from '../../types/state';
 import { applyChangedKeys } from './utils/applyChangedKeys';
@@ -107,11 +108,12 @@ export function applyReferenceSettingHints(
   authored: readonly PropertyDeclaration[],
   ordered: readonly PropertyDeclaration[],
 ): void {
+  const reference = readShownReference(ordered);
+  if (reference !== undefined) current.$ref = reference;
+  if (sameList(authored, ordered)) return;
   const before = authored.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   const after = ordered.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   applyChangedKeys(current, before, after, structural, hintGroups);
-  const reference = readShownReference(ordered);
-  if (reference !== undefined) current.$ref = reference;
   for (const group of hintGroups) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};

@@ -117,3 +117,41 @@ it('tells how declarations stand to each other, in one object while that is the 
   const turned = readBelow(300, 9, 4);
   expect(compareSettings(select(turned).last, other(turned).last)).toBeGreaterThan(0);
 });
+
+it('gives one object for a declaration that stands the same while others of its group change places', () => {
+  const order: PlaceOrder = {
+    groups: [0, 0, 0],
+    compiled: [0, 1, 2].map((index) => placedAt(at([1, index]))),
+    read: new Map([0, 1, 2].map((root) => [root, root + 7])),
+  };
+  const read = createSurroundingsReader([0, 1, 2], order, { count: 0 });
+  const readAt = (...indexes: readonly number[]) => {
+    const places = indexes.map((index) => placedAt(at([1, index])));
+    return read((occurrence) => places[occurrence - 7]);
+  };
+  const [stays, moves] = [0, 1].map((root) => createStandingSelector(below(root, [1, 0], [0, 0])));
+  const [near, turned] = [readAt(0, 1, 2), readAt(0, 2, 1)];
+  expect(turned).not.toBe(near);
+  expect(stays(turned)).toBe(stays(near));
+  expect(moves(turned)).not.toEqual(moves(near));
+});
+
+it('gives one object for each that stands the same in a group of more declarations than the memo has room for', () => {
+  const roots = Array.from({ length: 100 }, (_, root) => root);
+  const order: PlaceOrder = {
+    groups: roots.map(() => 0),
+    compiled: roots.map((index) => placedAt(at([1, index]))),
+    read: new Map(roots.map((root) => [root, root])),
+  };
+  const inputs = { count: 0 };
+  const read = createSurroundingsReader(roots, order, inputs);
+  const readAt = (indexes: readonly number[]) => {
+    const places = indexes.map((index) => placedAt(at([1, index])));
+    return read((occurrence) => places[occurrence]);
+  };
+  const near = readAt(roots);
+  // Inputs that leave the group alone make its standings old.
+  inputs.count += 10;
+  const turned = readAt([...roots.slice(0, 98), 99, 98]);
+  expect(roots.filter((root) => turned.get(root) !== near.get(root))).toEqual([98, 99]);
+});

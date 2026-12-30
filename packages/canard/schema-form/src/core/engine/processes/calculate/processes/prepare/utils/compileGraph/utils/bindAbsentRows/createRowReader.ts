@@ -73,7 +73,6 @@ export function createRowReader(
     note({ question }, around.readAnswer(answersHere[question]));
   const readAsked = (standing: number): ReadStanding =>
     note({ standing }, around.readStanding(answersHere[standing]));
-  const listReads = new Map<string, ReadFact | undefined>();
   /** Read an argument whose climb begins where the template is used. One that names the row itself has nothing to read. */
   const readAround = (argument: ReadInput): ReadFact | undefined => {
     const read = around.readArgument(argument, aroundDepth);
@@ -82,30 +81,42 @@ export function createRowReader(
     const firstRepeated = unit.graph.prefix[id]?.length ?? 0;
     if (place === undefined || position < firstRepeated)
       return place === position ? undefined : read;
-    const name = JSON.stringify(argument);
-    if (!listReads.has(name)) {
-      const hasRow = around.readRow(place);
-      listReads.set(
-        name,
-        hasRow &&
-          readUnlessNext(
-            read,
-            place,
-            hasRow,
-            place > 0 ? around.readRow(place - 1) : undefined,
-            bindTupleEnd(unit, id, around),
-          ),
-      );
-    }
-    return listReads.get(name);
+    const hasRow = around.readRow(place);
+    return (
+      hasRow &&
+      readUnlessNext(
+        read,
+        place,
+        hasRow,
+        place > 0 ? around.readRow(place - 1) : undefined,
+        bindTupleEnd(unit, id, around),
+      )
+    );
   };
-  const readArgument: RowReader['readArgument'] = (argument, depth) => {
-    if (!('climbSteps' in argument))
-      return note({ argument, depth }, readAround(argument));
-    if (argument.climbSteps <= depth) return undefined;
-    const climbSteps = argument.climbSteps - depth - 1;
-    return note({ argument, depth }, readAround({ ...argument, climbSteps }));
+  const readAtPlaces = new Map<string, ReadFact | undefined>();
+  /** Read an argument at the place of this row, once for the row and all that lies in it. */
+  const readAtPlace: RowReader['readArgument'] = (argument, depth) => {
+    const isAbsolute = !('climbSteps' in argument);
+    if (!isAbsolute && argument.climbSteps <= depth) return undefined;
+    const asked = isAbsolute
+      ? argument
+      : { ...argument, climbSteps: argument.climbSteps - depth - 1 };
+    const name = JSON.stringify(asked);
+    if (!readAtPlaces.has(name))
+      readAtPlaces.set(name, note({ argument: asked }, readAround(asked)));
+    return readAtPlaces.get(name);
   };
+  // An address from here ends in one of the missing rows around, where nothing is to be read, or leads past them all. No absolute
+  // one names a list between them: only the root of the form tells one by its address, and no missing row is around that.
+  const outer = around.outermost;
+  const distance = outer ? outer.distance + aroundDepth + 1 : 0;
+  let readOuter: RowReader['readArgument'] | undefined;
+  const findOutermost = (): RowReader['readArgument'] =>
+    outer
+      ? (readOuter ??= note({ distance }, outer.find()))
+      : readAtPlace;
+  const readArgument: RowReader['readArgument'] = (argument, depth) =>
+    findOutermost()(argument, depth + distance);
   const decideCondition: AbsentRowReader['decideCondition'] = (
     condition,
     depth,
@@ -182,13 +193,18 @@ export function createRowReader(
         ? readQuestion(need.question)
         : 'standing' in need
           ? readAsked(need.standing)
-          : readArgument(need.argument, need.depth),
+          : 'argument' in need
+            ? readAtPlace(need.argument, -1)
+            : need.distance === distance
+              ? findOutermost()
+              : undefined,
     decide,
     readStandingAt,
     readGuard,
     readHeld,
     decideCondition,
     readArgument,
+    outermost: { distance, find: findOutermost },
     // A list in this row has no row yet that could stand anywhere.
     readRow: () => undefined,
     conditions: around.conditions,

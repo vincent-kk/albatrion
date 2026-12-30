@@ -5,6 +5,7 @@ import type {
   GateCoordinate,
   SelectionPlan,
 } from '../../../graph/types/selection';
+import { getWalkReader } from './getWalkReader';
 import { orderApplied } from './orderApplied';
 import type { StandingReader } from './placeStanding';
 
@@ -23,10 +24,14 @@ export function collectApplied(
   read: StandingReader,
 ): AppliedContributions {
   const { contributions, walk } = plan;
+  if (walk) {
+    const reader = getWalkReader({ walk, contributions });
+    const name = reader.name(holds, read);
+    return orderApplied(plan, reader.walk(name, holds, read));
+  }
   const indices: number[] = [];
   for (let index = 0; index < contributions.length; index++)
     if (contributions[index].guards.every(holds)) indices.push(index);
-  if (walk) return orderApplied(plan, walk, indices, holds, read);
   return {
     key: indices.join(KEY_JOIN_SEPARATOR),
     contributions: indices.map((index) => contributions[index]),

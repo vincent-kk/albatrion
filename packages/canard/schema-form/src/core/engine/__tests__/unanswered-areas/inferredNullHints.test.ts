@@ -92,3 +92,31 @@ it.each([
     expect(rows).toEqual([true, false, true]);
   },
 );
+
+it.each([
+  { type: ['number', 'null'] },
+  { type: 'number', nullable: true },
+])('takes null from $type while a type that applies has none in common with it', (field) => {
+  const rows: unknown[] = [];
+  playForm(
+    {
+      name: 'nothing in common',
+      schema: {
+        type: 'object',
+        properties: {
+          s: { type: 'number' },
+          f: { ...field, allOf: [{ type: 'string', controls: { active: '/s === 1' } }] },
+        },
+      },
+      initial: { s: 0, f: 3 },
+      steps: [{ set: ['s', 1] }, { set: ['s', 0] }],
+    },
+    undefined,
+    (root) => {
+      const f = root.find('/f')!;
+      const { type, nullable = Array.isArray(type) } = f.jsonSchema as Record<string, unknown>;
+      rows.push([f.isNullable, nullable]);
+    },
+  );
+  expect(rows).toEqual([[true, true], [false, false], [true, true]]);
+});

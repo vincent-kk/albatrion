@@ -9,6 +9,15 @@ import { readAcceptedKinds } from './readAcceptedKinds';
 import { readFallbackRow } from './readRow/readFallbackRow';
 import { retypeRow } from './readRow/retypeRow';
 
+/** The deciding declaration by the declarations that apply, null for none. A list of these never changes once a field shows it. */
+type TypedBySelections = WeakMap<SchemaSite['selections'], PropertyDeclaration | null>;
+
+/** For fields that one shape describes (`SchemaSite.hasSeveralShapes`). */
+const typedOfSole: TypedBySelections = new WeakMap();
+
+/** For fields that several shapes describe. */
+const typedOfSeveral: TypedBySelections = new WeakMap();
+
 /**
  * Read the behavior row of a live field: the row that the declaration which decides the node (`readTyped`) selects on the edge
  * that carries it, or, when no selected declaration states kinds, the anchor's row retyped to the solved kinds. When the
@@ -25,7 +34,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
   const typed = constant ? constant.typed : readTyped(site);
   const found = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
-  // Several kinds of node can hold one declaration. The calculation chose the leading edge, so its row counts.
+  // Several kinds of node can hold one declaration, and the calculation tells which one counts.
   const source = found && site.typedEdge ? (findOnEdge(site, found) ?? found) : found;
   const row = source
     ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
@@ -36,20 +45,25 @@ export function readRow(site: SchemaSite): BlueprintNode {
   return retypeRow(row, { kind, schemaType, isNullable });
 }
 
-/** Find on the leading edge the contribution of a declaration that another edge holds as well, with its kinds. */
+/** Find on the edge that gives the row the contribution of a declaration that another edge holds as well, with its kinds. */
 const findOnEdge = (
-  { edge, selections }: SchemaSite,
+  { typedEdge, selections }: SchemaSite,
   { declaration: { id } }: SchemaSite['selections'][number]['authored'],
 ) =>
   selections.find(
     ({ authored: { node, declaration } }) =>
-      node === edge.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
+      node === typedEdge!.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
   )?.authored;
 
 /** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
 function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
   if (typed !== undefined) return typed?.authored.declaration;
+  const known = hasSeveralShapes ? typedOfSeveral : typedOfSole;
+  const met = known.get(selections);
+  if (met !== undefined) return met ?? undefined;
   const own = readOwnDeclarations(selections);
   const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
-  return findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
+  const found = findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
+  known.set(selections, found ?? null);
+  return found;
 }

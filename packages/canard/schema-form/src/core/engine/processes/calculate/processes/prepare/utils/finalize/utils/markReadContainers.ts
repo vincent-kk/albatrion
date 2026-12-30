@@ -11,13 +11,16 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 export function markReadContainers(graph: Graph): boolean[] {
   const read = new Array<boolean>(graph.count).fill(false);
   for (const reads of graph.reads) for (const id of reads) markTwins(graph, id, read);
+  // Most fields have no template, so none makes an empty list to walk.
   for (const row of graph.template)
-    for (const id of row?.externals ?? []) markTwins(graph, id, read);
+    if (row) for (const id of row.externals) markTwins(graph, id, read);
   for (const prefix of graph.prefix)
-    for (const row of prefix ?? [])
-      for (const id of row.externals) markTwins(graph, id, read);
-  for (const region of graph.propertyRegions?.values() ?? [])
-    for (const id of region.externals) markTwins(graph, id, read);
+    if (prefix)
+      for (const row of prefix)
+        for (const id of row.externals) markTwins(graph, id, read);
+  if (graph.propertyRegions)
+    for (const region of graph.propertyRegions.values())
+      for (const id of region.externals) markTwins(graph, id, read);
   return read;
 }
 /** Mark every declaration at the address of a field; an occurrence outside the graph has none here. */

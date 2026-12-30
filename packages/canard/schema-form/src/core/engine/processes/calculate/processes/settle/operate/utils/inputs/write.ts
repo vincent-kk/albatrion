@@ -4,6 +4,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
 import { settleWaves } from '../../../wave';
 import { installAt } from '../../../utils/install/installAt';
+import { keepKeyOrder } from '../../../utils/install/keepKeyOrder';
 import { beginOperation } from '../writes/beginOperation';
 import { copyInput } from '../writes/copyInput';
 import { isDroppedWrite } from '../writes/isDroppedWrite';
@@ -25,6 +26,7 @@ export function write(state: State, id: number, value: unknown) {
   value = copied;
   if (state.kind[id] === VIRTUAL) return writeGroup(state, id, value);
   if (isDroppedWrite(state, id, value)) return;
+  value = keepKeyOrder(state, id, value);
   beginOperation(state);
   // A child write creates its object ancestors' containers (installAt's createContainers).
   installAt(state, id, value, 'input');

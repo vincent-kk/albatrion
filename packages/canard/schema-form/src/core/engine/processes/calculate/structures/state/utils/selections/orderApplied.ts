@@ -4,13 +4,9 @@ import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundati
 import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import type {
   AppliedContributions,
-  GateCoordinate,
   SelectionPlan,
-  SlotWalk,
 } from '../../../graph/types/selection';
-import type { StandingReader } from './placeStanding';
-import { readSurroundings } from './readSurroundings';
-import { walkSlot } from './walkSlot';
+import type { WalkedSlot } from './walkSlot';
 
 /** Joins the parts of a key. */
 const PART_SEPARATOR = ' ';
@@ -19,27 +15,15 @@ const PART_SEPARATOR = ' ';
  * Put the contributions that apply at an address in the order they are written at the place, and in the one in which their
  * settings replace each other.
  * @param plan - The contributions of the address.
- * @param walk - The ways to them.
- * @param applied - The positions of those that apply, increasing.
- * @param holds - Tells whether a condition holds.
- * @param read - Reads where a declaration around stands at the place.
+ * @param walked - Those that apply, by their open ways.
  */
 export function orderApplied(
   { contributions, candidates }: Pick<
     SelectionPlan,
     'contributions' | 'candidates'
   >,
-  walk: SlotWalk,
-  applied: readonly number[],
-  holds: (guard: GateCoordinate) => boolean,
-  read: StandingReader,
+  { standings, settings, readWritten, later, readOutside, readWithin }: WalkedSlot,
 ): AppliedContributions {
-  const { standings, settings, written: last, readOutside, readWithin } = walkSlot(
-    walk,
-    applied,
-    holds,
-    readSurroundings(walk.order, read),
-  );
   /** Of those at one rank the ones of the first kinds of the field come first, as in a field whose order nothing changes. */
   const compareKinds = (left: number, right: number): number =>
     candidates.indexOf(contributions[left].edge) -
@@ -51,6 +35,7 @@ export function orderApplied(
         standings.get(right)!.first.rank,
       ) || compareKinds(left, right),
   );
+  const last = readWritten();
   const written = [...last.keys()].sort(
     (left, right) =>
       compareNumberLists(last.get(left)!, last.get(right)!) ||
@@ -93,13 +78,14 @@ export function orderApplied(
         )
     : undefined;
   return {
-    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places, types ?? []]
+    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places, types ?? [], [...later]]
       .map((nodes) => nodes.join(KEY_JOIN_SEPARATOR))
       .join(PART_SEPARATOR),
     contributions: authored.map((index) => contributions[index]),
     settings: settings.map((index) => contributions[index].input),
     written: written.map((index) => contributions[index].input),
     ...(hasSeveralShapes && { hasSeveralShapes }),
+    ...(later.size > 0 && { later: new Set([...later].map((index) => contributions[index])) }),
     ...(within.size > 0 && { within }),
     ...(types && { types: types.map((index) => contributions[index].input) }),
   };

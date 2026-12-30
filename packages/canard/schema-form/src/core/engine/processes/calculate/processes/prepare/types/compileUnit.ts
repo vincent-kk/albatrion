@@ -135,6 +135,10 @@ export interface CompileUnit {
   selectionCandidates?: Map<number, readonly EdgeInput[]>;
   /** Shared immutable absence for paths that climb above this form. */
   absentRead?: number;
+  /** Where a climb out of the unit ends, by the steps that are left at its root (`climbUnits`). */
+  climbs?: Map<number, Climb>;
+  /** The placeholder for each occurrence of an enclosing graph that is read here, by its graph (`reachExternal`). */
+  outerReads?: Map<CompileUnit, Map<number, number>>;
   /** The occurrence that decides each condition of this graph, by the slot of its host and its name. */
   boundGateIds?: Map<number, Map<string, number>>;
   /** The ways to each condition that still waits for its prerequisites, by its occurrence. */
@@ -206,6 +210,15 @@ export interface CompileUnit {
 
   /** Direct access to the root and its shared read indices, including from a repeated template. */
   readonly compilation: ReadCompilation;
+}
+
+/** Where a climb over parents ends. */
+export interface Climb {
+  readonly owner: CompileUnit;
+  /** The occurrence reached, or -1 above the root of the form. */
+  readonly at: number;
+  /** Whether it left a template that several places use, so that the actual parents can differ between instances. */
+  readonly crossesRecursion: boolean;
 }
 
 /** What is compiled after the unit that holds it: the templates of an array or a recursive property, with its owners in order. */

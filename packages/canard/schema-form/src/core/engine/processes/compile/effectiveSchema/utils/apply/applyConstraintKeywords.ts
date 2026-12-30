@@ -77,6 +77,7 @@ export const applyConstraintKeywords = (
     ownedSchemaValues.add(target.allOf);
   }
   for (const [lower, upper] of RANGES) {
+    if (source[lower] === undefined && source[upper] === undefined) continue;
     const crossing =
       (numberValue(source[lower]) !== undefined ||
         numberValue(source[upper]) !== undefined) &&

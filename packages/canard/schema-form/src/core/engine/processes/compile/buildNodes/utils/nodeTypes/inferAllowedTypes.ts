@@ -38,14 +38,19 @@ import { inferStructureTypes } from './inferStructureTypes';
 /** The keywords whose branches are examined, in the order they are examined. */
 const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
 
+/** The locations whose types come from pieces with a condition alone, so that nothing narrows the slot while none applies. */
+export interface ChosenLocations {
+  /** Absent while there is none. */
+  paths?: Set<string>;
+}
+
 /** What one inference has found for the branches below its slot. */
 interface InferredBranches {
-  /** Types by authored location, except where they depend on the way to the branch. */
-  readonly types: Map<string, Optional<readonly SchemaTypeName[]>>;
+  /** Types by authored location, except where they depend on the way to the branch; absent while there is no branch. */
+  types?: Map<string, Optional<readonly SchemaTypeName[]>>;
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
-  /** The locations whose types come from pieces with a condition alone, so that nothing narrows the slot while none applies. */
-  readonly chosen: Set<string>;
+  readonly chosen: ChosenLocations;
   /** Whether the slot can be an object or a list, beside which literals tell no kind (`canHaveContainer`). */
   readonly hasContainer?: boolean;
 }
@@ -71,7 +76,7 @@ export const inferAllowedTypes = (
   recordUnusable?: (failure: UnusableLiteral) => void,
   visiting: readonly string[] = EMPTY_ARRAY,
   isBranch = false,
-  known: InferredBranches = { types: new Map(), cuts: 0, chosen: new Set() },
+  known: InferredBranches = { cuts: 0, chosen: {} },
 ): Optional<readonly SchemaTypeName[]> => {
   if (visiting.includes(schemaPath)) {
     known.cuts++;
@@ -142,7 +147,7 @@ export const inferAllowedTypes = (
         }
         hasKeywordBranch = true;
         const { cuts } = known;
-        const types = known.types.has(path)
+        const types = known.types?.has(path)
           ? known.types.get(path)
           : inferAllowedTypes(
               context,
@@ -153,7 +158,7 @@ export const inferAllowedTypes = (
               true,
               known,
             );
-        if (cuts === known.cuts) known.types.set(path, types);
+        if (cuts === known.cuts) (known.types ??= new Map()).set(path, types);
         if (!types) {
           void throwBlueprintError(
             FormErrorCode.UnknownJsonSchema,
@@ -165,7 +170,7 @@ export const inferAllowedTypes = (
           );
           continue;
         }
-        if (known.chosen.has(path)) hasChosenBranch = true;
+        if (known.chosen.paths?.has(path)) hasChosenBranch = true;
         if (types.length) groups.push(types);
       }
     }
@@ -189,7 +194,7 @@ export const inferAllowedTypes = (
     // Which node a slot of both an object and a list has is not decided here, so the other container keeps it.
     const others = CONTAINER_KIND_MASK & ~foldAllowedTypes(structural);
     if (structural && !(foldAllowedTypes(chosen) & others)) return structural;
-    known.chosen.add(schemaPath);
+    (known.chosen.paths ??= new Set()).add(schemaPath);
   }
   const inferred = stated ?? chosen;
   if (inferred?.length) {
@@ -233,7 +238,7 @@ export const inferAllowedTypes = (
       ) ?? EMPTY_ARRAY,
     );
     if (!pieces.length) return undefined;
-    known.chosen.add(schemaPath);
+    (known.chosen.paths ??= new Set()).add(schemaPath);
     return unionAllowedTypes([pieces]);
   }
   return throwBlueprintError(

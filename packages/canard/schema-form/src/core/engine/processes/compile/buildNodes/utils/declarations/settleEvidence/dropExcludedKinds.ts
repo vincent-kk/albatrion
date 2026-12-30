@@ -12,7 +12,7 @@ import { inferLiteralTypes } from '../../nodeTypes/inferLiteralTypes';
 import { statesType } from '../recordAlternatives/statesType';
 import { copyWithoutKinds } from './copyWithoutKinds';
 
-/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
+/** Annotates the lazily created map; an argument-less `new Map()` would be `Map<any, any>`. */
 type KindsByDeclaration = Map<PropertyDeclaration, number>;
 
 /** The types and the declarations of one node of a slot. */
@@ -34,18 +34,19 @@ interface KindGroup {
 export function dropExcludedKinds<Group extends KindGroup>(
   groups: readonly Group[],
 ): readonly Group[] {
-  const kinds: KindsByDeclaration = new Map();
+  let implying: KindsByDeclaration | undefined;
   let slotMask = 0;
   for (const { allowed, declarations } of groups) {
     const mask = foldAllowedTypes(allowed);
     slotMask |= mask;
     for (const declaration of declarations)
-      kinds.set(declaration, (kinds.get(declaration) ?? 0) | mask);
+      if (declaration.ownTypes !== undefined && !statesType(declaration))
+        (implying ??= new Map()).set(declaration, (implying.get(declaration) ?? 0) | mask);
   }
+  if (!implying) return groups;
   const hasContainer = (slotMask & CONTAINER_KIND_MASK) !== 0;
-  for (const [declaration, mask] of kinds) {
+  for (const [declaration, mask] of implying) {
     const { ownTypes, schemaPath } = declaration;
-    if (ownTypes === undefined || statesType(declaration)) continue;
     const implied = foldAllowedTypes(ownTypes);
     const isLiteral = (implied & CONTAINER_KIND_MASK) === 0;
     if ((implied & mask) !== 0 && !(isLiteral && hasContainer)) continue;

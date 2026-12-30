@@ -6,11 +6,13 @@ import type { SlotWalk } from '../../../../../../structures/graph/types/selectio
 import { CONTAINER_KINDS } from '../../../../constants/containerKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { climbToRoot } from '../findStanding';
+import { addRank } from './addRank';
 import { addRoot } from './addRoot';
 import { getMovableRoots } from './getMovableRoots';
 import { listAsked } from './listAsked';
 import { listMovable } from './listMovable';
 import { listWays } from './listWays';
+import { placeLate } from './placeLate';
 
 /**
  * Note which declarations of an address several ways bring, themselves or by what leads to them, so that what lies below them
@@ -53,7 +55,8 @@ export function noteMovable(
       () => true,
       readSurroundings({ ...order, read: new Map() }, () => undefined),
     ).standings;
-  const compiled = walk();
+  let compiled: ReturnType<typeof walk> | undefined;
+  const readCompiled = (node: number) => (compiled ??= walk()).get(node)!;
   const fixed = new Map<number, boolean>();
   /** Tell whether every way to a declaration is always open and begins where nothing changes places. Several are open then. */
   const isFixed = (node: number): boolean => {
@@ -88,11 +91,12 @@ export function noteMovable(
     roots.set(input, root);
     if (known.has(name)) return [];
     known.set(name, root);
-    return [{ at, node, compiled: compiled.get(node)!, isFixed: isFixed(node) }];
+    return [{ at, node, compiled: placeLate(() => readCompiled(node)), isFixed: isFixed(node) }];
   });
-  for (const { at, compiled, isFixed: fixed } of added)
-    addRoot(unit, at, compiled, fixed);
-  unit.rootPrefixes = undefined;
+  for (const { at, compiled, isFixed: fixed } of added) {
+    const root = addRoot(unit, at, compiled, fixed);
+    if (unit.rootPrefixes) addRank(unit.rootPrefixes, at.rank, root);
+  }
   if (!readers) return;
   const depth = parent < 0 ? 0 : unit.graph.depth[parent] + 1;
   for (const kind of CONTAINER_KINDS) {

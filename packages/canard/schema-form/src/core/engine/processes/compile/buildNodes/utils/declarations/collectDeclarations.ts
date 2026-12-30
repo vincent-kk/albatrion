@@ -18,8 +18,9 @@ import {
 
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
+import { HOLDER_CONDITIONS } from '../../constants/holderConditions';
 import type { BlueprintGate } from '../../../../../structures/blueprint';
-import type { Slot, SlotEntry } from '../../types/slot';
+import type { Slot, SlotEntry, SlotWay } from '../../types/slot';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
@@ -30,6 +31,7 @@ import { checkAuthored } from './collectDeclarations/checkAuthored';
 import { createDeclaration } from './collectDeclarations/createDeclaration';
 import { createFragmentInput } from './collectDeclarations/createFragmentInput';
 import { nameEntry } from './collectDeclarations/nameEntry';
+import { readWay } from './collectDeclarations/readWay';
 import { throwCircularFragment } from './collectDeclarations/throwCircularFragment';
 
 /**
@@ -62,7 +64,7 @@ export const collectDeclarations = (
   const isGated = from
     ? from.isGated || input.gates.length > 1
     : input.gates.length > 0;
-  const read = checkAuthored(context, slot, input, isGated);
+  const facts = checkAuthored(context, slot, input, isGated);
   const gates: BlueprintGate[] = input.gates.slice();
   if (statesCondition(active) && !remainingTargets && !input.isAdmissionOnly)
     gates.push(
@@ -86,8 +88,11 @@ export const collectDeclarations = (
     input.isFragment && gates.length > input.gates.length
       ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
       : input;
-  const name = nameEntry(piece);
-  const known = slot.entries.get(name);
+  // The first declaration of an address has none to be told from, so names begin with the second one.
+  const name = slot.entries.length > 0 ? nameEntry(piece) : undefined;
+  if (name !== undefined)
+    slot.named ??= new Map(slot.entries.map((each) => [nameEntry(each.input), each]));
+  const known = name === undefined ? undefined : slot.named?.get(name);
   // The stack begins with the end of the chain, and the definition before it states the last reference.
   const last = targets && targets.length > 1 ? readSchemaObject(targets[1].schema) : undefined;
   const priority =
@@ -95,21 +100,9 @@ export const collectDeclarations = (
     (targets?.length && !isBareReference(schema)
       ? { holder: schemaPath, rank: input.order, referenceDepths: [0] }
       : undefined);
-  const entry =
-    known ??
-    createDeclaration(
-      context,
-      slot,
-      piece,
-      priority,
-      read.ownTypes,
-      isGated || gates.length > input.gates.length,
-    );
-  if (input.fragment && !context.isPublished)
-    input.fragment.children.push(entry.fragment.id);
-  entry.ways.push({
+  const way: SlotWay = {
     holder: input.fragment,
-    ...(from && { from }),
+    from,
     isTarget: remainingTargets !== undefined,
     standing: {
       rank: input.order,
@@ -117,15 +110,38 @@ export const collectDeclarations = (
     },
     gates,
     isMovable: input.isMovable === true,
-  });
-  if (known) return known;
-  slot.entries.set(name, entry);
+  };
+  const entry =
+    known ??
+    createDeclaration(
+      context,
+      slot,
+      piece,
+      priority,
+      facts,
+      isGated || gates.length > input.gates.length,
+      way,
+    );
+  if (input.fragment && !context.isPublished)
+    input.fragment.children.push(entry.fragment.id);
+  if (known) {
+    known.ways.push(way);
+    if (way.holder) known.fragment.ways.push(readWay(way, way.holder));
+    return known;
+  }
+  slot.entries.push(entry);
+  if (name !== undefined) slot.named?.set(name, entry);
   if (last)
     Object.defineProperty(entry.declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
-  const stack = [...visiting, schemaPath];
-  const inherited = [entry.pending];
   const { fragment } = entry;
   const referenceTarget = targets?.pop();
+  const hasPieces =
+    schema.allOf !== undefined ||
+    schema.if !== undefined ||
+    schema.oneOf !== undefined ||
+    schema.anyOf !== undefined;
+  const stack =
+    referenceTarget || hasPieces ? [...visiting, schemaPath] : visiting;
   if (referenceTarget)
     entry.target = collectDeclarations(
       context,
@@ -133,7 +149,7 @@ export const collectDeclarations = (
       {
         ...piece,
         ...referenceTarget,
-        gates: inherited,
+        gates: HOLDER_CONDITIONS,
         fragment,
         role: DECLARATION_ROLE_OVERLAY,
         referencePriority:
@@ -154,13 +170,7 @@ export const collectDeclarations = (
     for (const branchPath of discriminators.keys())
       context.discriminatorBranches.add(branchPath);
   }
-  if (
-    schema.allOf === undefined &&
-    schema.if === undefined &&
-    schema.oneOf === undefined &&
-    schema.anyOf === undefined
-  )
-    return entry;
+  if (!hasPieces) return entry;
   for (
     let keywordIndex = 0;
     keywordIndex < FRAGMENT_KEYWORDS.length;
@@ -197,7 +207,7 @@ export const collectDeclarations = (
           slot,
           createFragmentInput(
             piece,
-            { gates: inherited, priority, fragment, condition: schema.if },
+            { gates: HOLDER_CONDITIONS, priority, fragment, condition: schema.if },
             {
               schema: child,
               schemaPath: childPath,

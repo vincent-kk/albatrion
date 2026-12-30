@@ -47,6 +47,15 @@ export interface RowReader {
     depth: number,
   ) => ReadFact | undefined;
   /**
+   * On a row that is not there, the outermost such row around it, itself where none is. It reads the arguments of all rows in it, so
+   * that they do not climb through those between.
+   */
+  readonly outermost?: {
+    /** How far the root of this row lies below the root of that one. */
+    readonly distance: number;
+    readonly find: () => RowReader['readArgument'];
+  };
+  /**
    * Read whether a row stands at a place of the list.
    * @returns Undefined where the list itself lies in a row that is not there.
    */

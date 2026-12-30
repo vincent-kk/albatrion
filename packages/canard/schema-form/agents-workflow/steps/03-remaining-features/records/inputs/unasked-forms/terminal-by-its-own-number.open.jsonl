@@ -1,0 +1,1 @@
+{"name": "terminal-by-its-own-number/\"1\"", "schema": {"type": "object", "properties": {"p": {"type": "object", "properties": {"a": {"type": "number"}}, "allOf": [{"controls": {"active": "./a === 1"}, "options": {"terminal": true}}]}}}, "initial": {"p": {"a": "1"}}, "steps": []}

@@ -17,6 +17,9 @@ import type {
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
 type StandingsByNode = Map<number, PlacedStanding>;
 
+/** Where one candidate holds all declarations, none lacks a way. */
+const NONE: ReadonlySet<number> = new Set();
+
 /** Tells where the declarations around an address stand. */
 export interface Surroundings {
   /** Express where a declaration stands below the first or the last open way of the one around it. */
@@ -25,14 +28,24 @@ export interface Surroundings {
   readonly isSeveral: (root: number) => boolean;
 }
 
+/** Where a way to a contribution comes from outside of its address, and what it adds there. */
+export interface Entrance {
+  /** Where the declaration stands that the way begins at, as the template tells it. */
+  readonly standing: RootStanding;
+  /** The steps from there to the contribution. */
+  readonly steps: readonly number[];
+}
+
 /** The contributions of an address that apply, by position. */
 export interface WalkedSlot {
   /** Where each stands, in the order they are written. */
   readonly standings: ReadonlyMap<number, PlacedStanding>;
+  /** Read how the first or the last open way comes to one that applies. */
+  readonly readEntrance: (node: number, end: 'first' | 'last') => Entrance;
   /** In the order in which their settings replace each other. */
   readonly settings: readonly number[];
-  /** The ranks of their last ways as they are written, in this order. */
-  readonly written: ReadonlyMap<number, readonly number[]>;
+  /** Read the ranks of their last ways as they are written, in this order. It takes a walk of its own. */
+  readonly readWritten: () => ReadonlyMap<number, readonly number[]>;
   /**
    * Read where each stands for the order of the names it gives: at its first way, of two at one rank by the one that more references
    * lead to, so that the names of a target come before those beside the reference.
@@ -43,6 +56,11 @@ export interface WalkedSlot {
   ) => ReadonlyMap<number, Standing>;
   /** Read where each stands by its first way outside of every open alternative; those without such a way are absent. */
   readonly readOutside: () => ReadonlyMap<number, Standing>;
+  /**
+   * Of the copies of a declaration that candidates of several kinds hold, those whose candidate lacks its first open way. It has the
+   * declaration by a later way alone.
+   */
+  readonly later: ReadonlySet<number>;
   /** Read the open alternatives around one by its open ways, undefined for a way that none holds. */
   readonly readWithin: (node: number) => readonly (OpenAlternative | undefined)[];
 }
@@ -96,7 +114,7 @@ export function walkSlot(
       : each.filter((way) => isOpen(way) && way.guards.every(holds));
   });
   /** Tell whether an open way to a declaration lies in the candidate that holds it at this position. */
-  const isReached = (node: number): boolean => {
+  const isReached = answerOnce((node) => {
     const held = holders?.get(node);
     if (!held) return true;
     const first = firstOf.get(node) ?? node;
@@ -105,7 +123,7 @@ export function walkSlot(
       const holder = held[ways[first].indexOf(way)];
       return holder !== undefined && isReached(holder);
     });
-  };
+  });
   const targets: (number | undefined)[] = ways.map(() => undefined);
   const pieces = ways.map((): { node: number; place: readonly [number, number] }[] => []);
   open.forEach((each, node) => {
@@ -120,21 +138,30 @@ export function walkSlot(
     readPieces: (node) => pieces[node],
     isBareReference: (node) => bare.has(node),
   };
+  const entrances = open.flatMap((each, node) =>
+    each.flatMap(({ standing }) => (standing ? [{ node, standing }] : [])),
+  );
   const listArrivals = (
     express: (standing: RootStanding) => Standing,
   ): Arrival<number>[] =>
-    open.flatMap((each, node) =>
-      each.flatMap(({ standing }) => {
-        if (!standing) return [];
-        const { rank, depths } = express(standing);
-        return [{ node, rank, hops: depths }];
-      }),
+    entrances.map(({ node, standing }) => {
+      const { rank, depths } = express(standing);
+      return { node, rank, hops: depths };
+    });
+  const earliest = listArrivals((standing) => place(standing, 'first'));
+  const first = walkAuthored(earliest, graph, false);
+  /** Tell whether the first open way to a declaration lies in the candidate that holds it at this position. */
+  const isFirstHeld = answerOnce((node) => {
+    const source = firstOf.get(node) ?? node;
+    const { from, place: at } = first.get(source) ?? {};
+    const held = from && holders?.get(node);
+    if (!held) return true;
+    const way = ways[source].findIndex(
+      (each) => each.from === from.node && each.place === at,
     );
-  const first = walkAuthored(
-    listArrivals((standing) => place(standing, 'first')),
-    graph,
-    false,
-  );
+    const holder = held[way];
+    return holder !== undefined && isFirstHeld(holder);
+  });
   const written = [...first.keys()];
   // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
   const latest = listArrivals((standing) => place(standing, 'last'));
@@ -183,12 +210,26 @@ export function walkSlot(
   }
   return {
     standings,
+    readEntrance: (node, end) => {
+      const [arrivals, ends] = end === 'first' ? [earliest, first] : [latest, last];
+      const arrival = ends.get(firstOf.get(node) ?? node)!;
+      let entered = arrival;
+      while (entered.from) entered = entered.from;
+      return {
+        standing: entrances[arrivals.indexOf(entered)].standing,
+        steps: arrival.rank.slice(entered.rank.length),
+      };
+    },
     settings: [...last.keys()].flatMap(listCopies),
-    written: new Map(
-      [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
-        listCopies(node).map((copy) => [copy, rank] as const),
+    later: holders
+      ? new Set([...standings.keys()].filter((node) => !isFirstHeld(node)))
+      : NONE,
+    readWritten: () =>
+      new Map(
+        [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
+          listCopies(node).map((copy) => [copy, rank] as const),
+        ),
       ),
-    ),
     readNames: (express) =>
       new Map(
         [...walkAuthored(listArrivals(express), graph, true)].flatMap(
@@ -200,7 +241,7 @@ export function walkSlot(
       new Map(
         [
           ...walkAuthored(
-            listArrivals((standing) => place(standing, 'first')),
+            earliest,
             {
               ...graph,
               readPieces: (node) =>
@@ -213,5 +254,18 @@ export function walkSlot(
         ),
       ),
     readWithin: (node) => [...readWithin(firstOf.get(node) ?? node)],
+  };
+}
+
+/**
+ * Keep the answers about positions for one walk. Candidates lie in one another, so what is asked of one is asked of all around it.
+ * @param ask - Answers for a position; it may ask for others that hold it.
+ */
+function answerOnce(ask: (node: number) => boolean): (node: number) => boolean {
+  const known = new Map<number, boolean>();
+  return (node) => {
+    const answer = known.get(node) ?? ask(node);
+    known.set(node, answer);
+    return answer;
   };
 }

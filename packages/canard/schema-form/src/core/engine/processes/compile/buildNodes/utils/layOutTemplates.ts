@@ -17,9 +17,15 @@ interface LayoutFailure {
   readonly diagnostics: readonly BlueprintDiagnostic[];
 }
 
-/** What the authored order comes to next: a slot with the way to it, or the error that ends the layout above. */
+/** What the authored order comes to next: the slots that a layout asked for, one after the other, or the error that ended it. */
 type Turn =
-  | { readonly slot: readonly MutableNode[]; readonly above?: ConstructionPath }
+  | {
+      readonly slots: readonly (readonly MutableNode[])[];
+      /** The slot that has the next turn. */
+      next: number;
+      /** The way to them; absent for the root. */
+      readonly above?: ConstructionPath;
+    }
   | { readonly failure: LayoutFailure };
 
 /**
@@ -88,22 +94,22 @@ export function layOutTemplates(
   }
 
   const ordered: MutableNode[] = [];
-  const numbered = new Set<MutableNode>();
+  /** Whether a slot stands in the order, by the number its first template was built with. */
+  const isEnrolled: boolean[] = [];
   const arranged = new Set<string>();
   const laidOut = new Set<string>();
   /** The slots that wait for a reader, in the order they came to their turn. */
   const waitingSlots: [slot: readonly MutableNode[], way: ConstructionPath][] = [];
   const postponed: [slot: readonly MutableNode[], way: ConstructionPath][] = [];
-  /** The next turn is the last entry. A list, because a chain of definitions is deeper than the calls a host allows. */
-  const turns: Turn[] = [{ slot: roots }];
+  /** The next turn is that of the last entry. A list, because a chain of definitions is deeper than the calls a host allows. */
+  const turns: Turn[] = [{ slots: [roots], next: 0 }];
 
   /** Put the templates of a slot at the end of the order, unless they stand in it. Tells whether they were new. */
   function enroll(slot: readonly MutableNode[]): boolean {
-    if (numbered.has(slot[0])) return false;
-    for (const node of slot) {
-      numbered.add(node);
-      ordered.push(node);
-    }
+    const { id } = slot[0];
+    if (isEnrolled[id]) return false;
+    isEnrolled[id] = true;
+    for (const node of slot) ordered.push(node);
     return true;
   }
 
@@ -124,9 +130,8 @@ export function layOutTemplates(
     for (let index = slot.length - 1; index >= 0; index--) {
       const failure = failures.get(slot[index]);
       if (failure) turns.push({ failure });
-      const built = layouts.get(slot[index])?.built ?? [];
-      for (let child = built.length - 1; child >= 0; child--)
-        turns.push({ slot: built[child], above });
+      const slots = layouts.get(slot[index])?.built;
+      if (slots) turns.push({ slots, next: 0, above });
     }
   }
 
@@ -165,13 +170,14 @@ export function layOutTemplates(
 
   /** Take the turns, up to the first failure. */
   function takeTurns(): void {
-    for (let turn = turns.pop(); turn; turn = turns.pop()) {
-      if ('slot' in turn) {
-        arrange(turn.slot, turn.above);
-        continue;
+    for (let turn = turns.at(-1); turn; turn = turns.at(-1)) {
+      if ('failure' in turn) {
+        turn.failure.diagnostics.forEach((diagnostic) => collect?.(diagnostic));
+        throw turn.failure.error;
       }
-      turn.failure.diagnostics.forEach((diagnostic) => collect?.(diagnostic));
-      throw turn.failure.error;
+      if (turn.next < turn.slots.length)
+        arrange(turn.slots[turn.next++], turn.above);
+      else turns.pop();
     }
   }
 

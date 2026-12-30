@@ -3,6 +3,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { editWhole } from '../../../../utils/install/editWhole';
 import { installAt } from '../../../../utils/install/installAt';
+import { keepKeyOrder } from '../../../../utils/install/keepKeyOrder';
 import { isKept } from '../../../../utils/install/isKept';
 import { CONNECTED } from '../../../constants/connection';
 import type {
@@ -45,5 +46,5 @@ export function installField(
   // An edit inside a value that shows whole is that value's own: the hidden layouts of its address keep what they have.
   if (edit.isEdited && (state.kind[id] === LEAF || closesFields(state, id)))
     return editWhole(state, id, value);
-  installAt(state, id, value, 'rule');
+  installAt(state, id, keepKeyOrder(state, id, value), 'rule');
 }

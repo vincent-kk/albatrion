@@ -32,7 +32,7 @@ import { readFirstKinds } from './readFirstKinds';
  * @param context - Root-local references and diagnostic collector
  * @param fixed - Contributions that always apply, at least one of them a declaration
  * @param declarations - Every contribution to the slot
- * @param evidence - Kind reader of the slot
+ * @param readEvidence - Gives the kind reader of the slot, which is made when it is first asked for
  * @returns The admitted kinds in order
  * @throws When the types exclude each other, cannot be determined, or exclude a branch's own kinds
  */
@@ -40,26 +40,16 @@ export const resolveStaticTypes = (
   context: AnalysisContext,
   fixed: readonly PropertyDeclaration[],
   declarations: readonly PropertyDeclaration[],
-  evidence: KindReader,
+  readEvidence: () => KindReader,
 ): readonly SchemaTypeName[] => {
-  const { readKinds, rejectUndetermined } = evidence;
   let allowed: Optional<readonly SchemaTypeName[]>;
-  /** Find the declaration that leaves no type; sets the types of those before it. */
-  const findExcluding = (
-    list: readonly PropertyDeclaration[],
-  ): Optional<PropertyDeclaration> => {
-    allowed = undefined;
-    return list.find(({ schema, schemaPath }) => {
-      const types = readAllowedTypes(schema, schemaPath, context.options);
-      allowed = intersectAllowedTypes(allowed, types);
-      return allowed?.length === 0;
-    });
-  };
-  if (findExcluding(fixed)) {
+  for (const declaration of fixed)
+    allowed = narrow(context, allowed, declaration);
+  if (allowed?.length === 0) {
     const written = orderUnconditional(context.fragments, fixed);
     return throwBlueprintError(
       FormErrorCode.AllOfTypeRedefinition,
-      findExcluding(written)!.schemaPath,
+      findExcluding(context, written).schemaPath,
       { declarations: mapArray(written, (item) => item.schemaPath) },
       context.options,
     );
@@ -69,16 +59,16 @@ export const resolveStaticTypes = (
     const [first] =
       fixed.length > 1 ? orderUnconditional(context.fragments, fixed) : fixed;
     allowed =
-      readFirstKinds(context, first, declarations, evidence) ??
+      readFirstKinds(context, first, declarations, readEvidence()) ??
       unionAllowedTypes(
-        listKindSources(context, declarations, readKinds).flatMap(
+        listKindSources(context, declarations, readEvidence().readKinds).flatMap(
           ({ allowed: kinds }) => (kinds ? [kinds] : []),
         ),
       );
     if (isNullOnlyType(allowed))
       allowed = inferHiddenStructure(context, declarations) ?? allowed;
   }
-  if (allowed.length === 0) return rejectUndetermined();
+  if (allowed.length === 0) return readEvidence().rejectUndetermined();
   if (context.capabilities.isBranchless) return allowed;
   const staticTypes = allowed;
   const mask = foldAllowedTypes(staticTypes);
@@ -92,7 +82,7 @@ export const resolveStaticTypes = (
       declaration.role !== DECLARATION_ROLE_DECLARATION
     )
       return undefined;
-    const types = readKinds(declaration);
+    const types = readEvidence().readKinds(declaration);
     // A set of null alone has a bit of its own, which a set with null and another type has not (`TYPE_MASK`).
     const admitsNull =
       declaration.isAdmissionOnly &&
@@ -116,3 +106,23 @@ export const resolveStaticTypes = (
   }
   return allowed;
 };
+
+/** Leave of the types so far those that a declaration states as well. */
+const narrow = (
+  { options }: AnalysisContext,
+  allowed: Optional<readonly SchemaTypeName[]>,
+  { schema, schemaPath }: PropertyDeclaration,
+): Optional<readonly SchemaTypeName[]> =>
+  intersectAllowedTypes(allowed, readAllowedTypes(schema, schemaPath, options));
+
+/** Find the first of declarations that exclude each other that leaves no type to those before it. */
+function findExcluding(
+  context: AnalysisContext,
+  excluding: readonly PropertyDeclaration[],
+): PropertyDeclaration {
+  let allowed: Optional<readonly SchemaTypeName[]>;
+  return excluding.find((declaration) => {
+    allowed = narrow(context, allowed, declaration);
+    return allowed?.length === 0;
+  })!;
+}

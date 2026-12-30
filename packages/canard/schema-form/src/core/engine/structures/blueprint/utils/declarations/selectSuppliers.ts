@@ -11,24 +11,37 @@ import { isShape } from './isShape';
  * @param declarations - The declarations that apply, in any form.
  * @param readFacts - Reads the facts of one.
  * @param hasSeveralShapes - Whether several open ways bring one of the shapes, so that it is not the only one.
- * @returns The suppliers, in the same order.
+ * @returns The suppliers, in the same order; the given list where all are.
  */
 export function selectSuppliers<Declaration>(
   declarations: readonly Declaration[],
   readFacts: (declaration: Declaration) => SupplierFacts,
   hasSeveralShapes = false,
 ): readonly Declaration[] {
-  const facts = declarations.map(readFacts);
-  const isSole =
-    !hasSeveralShapes &&
-    facts.filter(isShape).length === 1 &&
-    !facts.some(({ isUnstatedTag }) => isUnstatedTag);
-  return declarations.filter((_, index) => {
-    const { isAdmissionOnly, context } = facts[index];
-    if (isAdmissionOnly) return false;
-    return (
-      context === DECLARATION_CONTEXT_CONJUNCTION ||
-      (isSole && belongsToShape(facts[index]))
-    );
-  });
+  let shapes = 0;
+  let hasUnstatedTag = false;
+  let conjunctions: Declaration[] | undefined;
+  /** The conjunctions, and what the only shape has besides them. */
+  let suppliers: Declaration[] | undefined;
+  for (let index = 0; index < declarations.length; index++) {
+    const declaration = declarations[index];
+    const facts = readFacts(declaration);
+    if (isShape(facts)) shapes++;
+    if (facts.isUnstatedTag) hasUnstatedTag = true;
+    if (isConjunction(facts)) {
+      conjunctions?.push(declaration);
+      suppliers?.push(declaration);
+      continue;
+    }
+    conjunctions ??= declarations.slice(0, index);
+    suppliers ??= conjunctions.slice();
+    if (shapes < 2 && !facts.isAdmissionOnly && belongsToShape(facts))
+      suppliers.push(declaration);
+  }
+  const isSole = shapes === 1 && !hasSeveralShapes && !hasUnstatedTag;
+  return (isSole ? suppliers : conjunctions) ?? declarations;
 }
+
+/** Tell a declaration that supplies settings whatever stands beside it. */
+const isConjunction = ({ context, isAdmissionOnly }: SupplierFacts): boolean =>
+  context === DECLARATION_CONTEXT_CONJUNCTION && !isAdmissionOnly;

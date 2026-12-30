@@ -1,7 +1,7 @@
 import type {
   AnalysisContext,
   ConstructionPath,
-  TemplateIdentity,
+  TemplateArrangement,
 } from '../../../types/analysis';
 
 /**
@@ -9,12 +9,12 @@ import type {
  * on the way to it already. What only a deeper level would bring is asked for apart (`layOutTemplates`). Once the graph is published
  * every layout waits, because a reader asks for one level at a time.
  * @param context - Construction state.
- * @param identity - The template to build.
+ * @param template - The template to build.
  * @param way - The way to it.
  */
 export function isRecurring(
   context: AnalysisContext,
-  { shape }: Pick<TemplateIdentity, 'shape'>,
+  { shape }: Pick<TemplateArrangement, 'shape'>,
   way: ConstructionPath | undefined,
 ): boolean {
   if (context.isPublished) return true;

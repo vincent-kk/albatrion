@@ -23,16 +23,19 @@ const countTables = (fields: number): Record<'maps' | 'sets', number> => {
     });
   vi.stubGlobal('Map', count('maps', Map));
   vi.stubGlobal('Set', count('sets', Set));
+  // None is expected for a field, so one of each shows that the counters count.
+  expect([new Map(), new Set()].map(({ size }) => size)).toEqual([0, 0]);
+  expect(made).toEqual({ maps: 1, sets: 1 });
   blueprint(schema);
   vi.unstubAllGlobals();
   return made;
 };
 
-it('makes few tables for a field that has one declaration', () => {
+it('makes no table for a field that has one declaration', () => {
   const few = countTables(10);
   const many = countTables(110);
   expect({
     maps: (many.maps - few.maps) / 100,
     sets: (many.sets - few.sets) / 100,
-  }).toEqual({ maps: 4, sets: 2 });
+  }).toEqual({ maps: 0, sets: 0 });
 });

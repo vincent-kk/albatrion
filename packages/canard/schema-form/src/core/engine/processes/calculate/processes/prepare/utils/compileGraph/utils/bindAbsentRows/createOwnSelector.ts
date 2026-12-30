@@ -1,6 +1,8 @@
 import type { SchemaSite } from '../../../../../../structures/contract/types/calculator';
 import type { GateCoordinate, SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
+import type { StandingReader } from '../../../../../../structures/state/utils/selections/placeStanding';
+import { selectWalked } from '../../../../../../structures/state/utils/selections/selectWalked';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { AbsentRowReader } from './createRowReader';
 
@@ -33,9 +35,10 @@ export function createOwnSelector(
     );
     return (facts) => {
       const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
-      return plan.resolve(
-        collectApplied(plan, holds, (at) => standings.get(at)?.(facts)),
-      );
+      const read: StandingReader = (at) => standings.get(at)?.(facts);
+      return plan.walk
+        ? selectWalked(plan, plan.walk, holds, read)
+        : plan.resolve(collectApplied(plan, holds, read));
     };
   }
   const { edge, selections, kinds } = drafts[id];

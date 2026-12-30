@@ -94,9 +94,10 @@ export function compileField(
   for (const { alternatives } of edge.contributions)
     if (alternatives) hasAlternatives = true;
   // Only saves work: a field without alternatives has no other types than those of its declarations.
-  const solved = hasAlternatives
+  const selected = hasAlternatives
     ? solveSelectedKinds(edge.contributions, facets, edge.shape.kinds)
-    : { ...solveKinds(facets, edge.shape.kinds), sources: facets };
+    : undefined;
+  const solved = selected ?? solveKinds(facets, edge.shape.kinds);
   // A field whose own types have nothing in common stands without a value, which a selection can say.
   if (solved.conflict)
     return compileSelectionField(
@@ -137,7 +138,7 @@ export function compileField(
     edge,
     selections: edge.contributions,
     facets,
-    typeSources: solved.sources,
+    typeSources: selected?.sources ?? facets,
     kinds: solved.kinds,
     ...(!solved.isStated && { takesEveryValue: true as const }),
     strategy: kind === LEAF ? NODE_STRATEGY_TERMINAL : NODE_STRATEGY_BRANCH,
