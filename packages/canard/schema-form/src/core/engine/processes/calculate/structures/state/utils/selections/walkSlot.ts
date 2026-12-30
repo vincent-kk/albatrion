@@ -69,14 +69,14 @@ export interface WalkedSlot {
  * Walk the open ways of an address: where each contribution that applies stands by its first way and by its last one.
  * @param walk - The ways to the contributions.
  * @param applied - The positions of the contributions that apply.
- * @param holds - Tells whether a condition holds.
+ * @param areHeld - Tells whether every condition of a list holds.
  * @param surroundings - Where the declarations around stand.
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
   { ways, count, copies, holders, opens, bare, asked }: SlotWalk,
   applied: readonly number[],
-  holds: (guard: GateCoordinate) => boolean,
+  areHeld: (guards: readonly GateCoordinate[]) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
 ): WalkedSlot {
   const isApplied = new Set(applied);
@@ -95,8 +95,11 @@ export function walkSlot(
   const passed: (boolean | undefined)[] = ways.map((_, node) =>
     node < count ? false : undefined,
   );
-  const lets = (node: number): boolean =>
-    !asked?.has(node) || asked.get(node)?.every(holds) === true;
+  const lets = (node: number): boolean => {
+    if (!asked?.has(node)) return true;
+    const guards = asked.get(node);
+    return guards !== undefined && areHeld(guards);
+  };
   // Where some ways give no children, one that applies can still come by such ways alone.
   for (const node of applied)
     passed[firstOf.get(node) ?? node] = asked ? undefined : true;
@@ -104,14 +107,14 @@ export function walkSlot(
   const isPassed = (node: number): boolean =>
     (passed[node] ??=
       lets(node) &&
-      ways[node].some((way) => isOpen(way) && way.guards.every(holds)));
+      ways[node].some((way) => isOpen(way) && areHeld(way.guards)));
   const isOpen = ({ from }: WalkWay): boolean =>
     from === undefined || isPassed(from);
   const open = ways.map((each, node) => {
     if ((firstOf.get(node) ?? node) !== node || !isPassed(node)) return [];
     return each.length === 1
       ? each
-      : each.filter((way) => isOpen(way) && way.guards.every(holds));
+      : each.filter((way) => isOpen(way) && areHeld(way.guards));
   });
   /** Tell whether an open way to a declaration lies in the candidate that holds it at this position. */
   const isReached = answerOnce((node) => {

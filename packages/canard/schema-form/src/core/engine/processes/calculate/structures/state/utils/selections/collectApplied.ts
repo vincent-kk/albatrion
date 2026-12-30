@@ -26,8 +26,7 @@ export function collectApplied(
   const { contributions, walk } = plan;
   if (walk) {
     const reader = getWalkReader({ walk, contributions });
-    const name = reader.name(holds, read);
-    return orderApplied(plan, reader.walk(name, holds, read));
+    return orderApplied(plan, reader.walk(reader.ask(holds, read), read));
   }
   const indices: number[] = [];
   for (let index = 0; index < contributions.length; index++)

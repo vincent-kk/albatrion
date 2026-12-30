@@ -41,14 +41,14 @@ export function getSlotCell(
   const reader = getWalkReader({ walk, contributions });
   reader.share(inputs);
   const read: SlotReader['walk'] = (holds, readStanding) => {
-    const key = reader.name(holds, readStanding);
-    const met = readMemo(walked, key);
+    const asked = reader.ask(holds, readStanding);
+    const met = readMemo(walked, asked.name);
     if (met) return met;
-    const { standings } = reader.walk(key, holds, readStanding);
+    const { standings } = reader.walk(asked, readStanding);
     const name = JSON.stringify([...standings]);
     const same = readMemo(kept, name);
     if (!same) keepMemo(kept, name, standings);
-    keepMemo(walked, key, same ?? standings);
+    keepMemo(walked, asked.name, same ?? standings);
     return same ?? standings;
   };
   const needs = readNeeds([
