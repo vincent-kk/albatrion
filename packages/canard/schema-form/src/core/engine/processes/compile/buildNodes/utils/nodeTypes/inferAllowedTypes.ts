@@ -186,13 +186,13 @@ export const inferAllowedTypes = (
       );
     return inferred;
   }
-  if (!hasUngatedBranch && !isBranch) {
+  if (!hasUngatedBranch) {
     if (!describesRoot(schemaPath))
       for (const part of parts) {
         const structural = inferStructureTypes(part.schema);
         if (structural) return structural;
       }
-    const literals = known.hasContainer
+    const literals = isBranch || known.hasContainer
       ? undefined
       : inferLiteralTypes(parts, schemaPath, recordUnusable);
     if (literals) return literals;

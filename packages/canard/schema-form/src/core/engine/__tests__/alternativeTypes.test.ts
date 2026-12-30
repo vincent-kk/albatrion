@@ -400,6 +400,31 @@ it.each<[string, Json, unknown]>([
   }
 });
 
+it.each<[string, Json, unknown, unknown]>([
+  ['fields', { properties: { x: number } }, { x: 1 }, {}],
+  ['rows', { items: number }, [4], [undefined]],
+  ['positions', { prefixItems: [number] }, [4], [undefined]],
+])('gives a field the node of the %s that a branch without a type states, whatever a piece with a condition says', (_, branch, given, emptied) => {
+  const own = nodeFromJSONSchema({ jsonSchema: { type: 'object', properties: { p: branch } } as AuthoredSchema }) as FieldNode;
+  const { type: kind } = own.find('/p')!;
+  for (const said of [none, number, { const: 5 }]) {
+    const piece = { ...said, controls: { active: '/a === 1' } };
+    for (const p of [{ anyOf: [{ ...branch, allOf: [piece] }] }, { allOf: [piece], oneOf: [branch] }, { allOf: [{ anyOf: [branch] }, piece] }]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, r: { type: 'array', items: { type: 'object', properties: { p } } } } } as AuthoredSchema,
+        // The row arrives while the piece applies.
+        defaultValue: { a: 1, r: [{ p: given }] } as never,
+      }) as FieldNode;
+      const isTyped = 'type' in said;
+      expect([root.find('/r/0/p')!.type, root.find('/r/0/p')!.value]).toEqual([kind, isTyped ? undefined : given]);
+      root.find('/a')!.setValue(0 as never);
+      // A type in the branch keeps the branch from declaring the names that arrive with it, so they go with it.
+      const isBarred = isTyped && !('allOf' in p);
+      expect([root.find('/r/0/p')!.type, root.find('/r/0/p')!.value]).toEqual([kind, isBarred ? emptied : given]);
+    }
+  }
+});
+
 it.each<[string, Json, unknown]>([
   ['an object', { type: ['object', 'null'], properties: { x: number } }, { x: 1 }],
   ['a list', { type: ['array', 'null'], items: number }, [4]],
