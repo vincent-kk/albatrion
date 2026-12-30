@@ -62,7 +62,7 @@ export const collectDeclarations = (
   const isGated = from
     ? from.isGated || input.gates.length > 1
     : input.gates.length > 0;
-  const read = checkAuthored(context, slot, input, isGated);
+  const facts = checkAuthored(context, slot, input, isGated);
   const gates: BlueprintGate[] = input.gates.slice();
   if (statesCondition(active) && !remainingTargets && !input.isAdmissionOnly)
     gates.push(
@@ -86,8 +86,11 @@ export const collectDeclarations = (
     input.isFragment && gates.length > input.gates.length
       ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
       : input;
-  const name = nameEntry(piece);
-  const known = slot.entries.get(name);
+  // The first declaration of an address has none to be told from, so names begin with the second one.
+  const name = slot.entries.length > 0 ? nameEntry(piece) : undefined;
+  if (name !== undefined)
+    slot.named ??= new Map(slot.entries.map((each) => [nameEntry(each.input), each]));
+  const known = name === undefined ? undefined : slot.named?.get(name);
   // The stack begins with the end of the chain, and the definition before it states the last reference.
   const last = targets && targets.length > 1 ? readSchemaObject(targets[1].schema) : undefined;
   const priority =
@@ -102,7 +105,7 @@ export const collectDeclarations = (
       slot,
       piece,
       priority,
-      read.ownTypes,
+      facts,
       isGated || gates.length > input.gates.length,
     );
   if (input.fragment && !context.isPublished)
@@ -119,7 +122,8 @@ export const collectDeclarations = (
     isMovable: input.isMovable === true,
   });
   if (known) return known;
-  slot.entries.set(name, entry);
+  slot.entries.push(entry);
+  if (name !== undefined) slot.named?.set(name, entry);
   if (last)
     Object.defineProperty(entry.declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
   const stack = [...visiting, schemaPath];

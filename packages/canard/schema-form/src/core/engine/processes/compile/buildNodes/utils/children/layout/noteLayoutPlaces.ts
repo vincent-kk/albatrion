@@ -27,7 +27,7 @@ export function noteLayoutPlaces(
   inputs: readonly PlacedInput[],
 ): void {
   // A sole declaration has no order, and `readLayoutPlaces` asks for none.
-  if (entries.size < 2) return;
+  if (entries.length < 2) return;
   const placed = new Set<SlotEntry>();
   // What a way inside an open alternative leaves out can still come by one outside, so each is followed once.
   const [outside, inside] = [new Set<SlotEntry>(), new Set<SlotEntry>()];
@@ -46,8 +46,8 @@ export function noteLayoutPlaces(
     .sort((left, right) => left.place - right.place)
     .forEach(({ entry }) => lay(entry, false));
   // What gives no children comes last, where its place says nothing.
-  const order = [...new Set([...placed, ...entries.values()])];
-  if ([...entries.values()].every((entry, index) => entry === order[index])) return;
+  const order = [...new Set([...placed, ...entries])];
+  if (entries.every((entry, index) => entry === order[index])) return;
   const places: LayoutPlaces = (context.layoutPlaces ??= new Map());
   order.forEach(({ declaration }, place) => places.set(declaration.id, place));
 }

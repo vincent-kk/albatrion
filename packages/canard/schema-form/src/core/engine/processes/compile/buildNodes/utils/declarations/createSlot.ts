@@ -6,6 +6,5 @@ import type { Slot } from '../../types/slot';
  */
 export const createSlot = (path: string): Slot => ({
   path,
-  entries: new Map(),
-  read: new Map(),
+  entries: [],
 });

@@ -36,7 +36,7 @@ export function sealSlot(
     ways.length > 1 ||
     ways.some((way) => way.isMovable || (way.from && isMovable(way.from)));
   const declarations: PropertyDeclaration[] = [];
-  for (const entry of entries.values()) {
+  for (const entry of entries) {
     const { declaration, fragment, ways } = entry;
     const gates = readGates(entry);
     fragment.gates = gates.slice();

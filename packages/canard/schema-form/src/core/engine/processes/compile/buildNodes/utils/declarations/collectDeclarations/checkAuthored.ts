@@ -27,14 +27,17 @@ import { validateSchemaOptions } from '../validateSchemaOptions';
  */
 export function checkAuthored(
   context: AnalysisContext,
-  { path, read }: Slot,
+  slot: Slot,
   input: SchemaInput,
   isGated: boolean,
 ): AuthoredFacts {
   const { schemaPath, isFragment = false } = input;
-  const name = schemaPath + ' ' + isFragment;
-  const known = read.get(name);
-  if (known) return known;
+  // The first declaration of an address meets nothing that is read already.
+  if (slot.entries.length > 0) {
+    slot.read ??= new Map(slot.entries.map((entry) => [nameFacts(entry.input), entry.facts]));
+    const known = slot.read.get(nameFacts(input));
+    if (known) return known;
+  }
   const schema = readSchemaObject(input.schema);
   if (
     input.schema !== context.schema &&
@@ -59,10 +62,14 @@ export function checkAuthored(
   if (active !== undefined) {
     const group = appendSegment(schemaPath, SCHEMA_GROUP.controls);
     const activePath = appendSegment(group, CONTROL_KEY.active);
-    validateRootActive(context, path, isFragment, active, activePath);
+    validateRootActive(context, slot.path, isFragment, active, activePath);
   }
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
   const facts = { ownTypes };
-  read.set(name, facts);
+  slot.read?.set(nameFacts(input), facts);
   return facts;
 }
+
+/** Name an authored address and whether it stands as a fragment there. */
+const nameFacts = ({ schemaPath, isFragment = false }: SchemaInput): string =>
+  schemaPath + ' ' + isFragment;

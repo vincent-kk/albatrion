@@ -17,9 +17,8 @@ import type {
   AnalysisContext,
   SchemaInput,
 } from '../../../../types/analysis';
-import type { Slot, SlotEntry } from '../../../types/slot';
+import type { AuthoredFacts, Slot, SlotEntry } from '../../../types/slot';
 import { FRAGMENT_PROPERTY_WAYS } from '../../../constants/nodeProperties';
-import type { SchemaTypeName } from '../../../../../../structures/blueprint';
 
 /**
  * Register a declaration of an address: its fragment in the analysis, and the declaration that refers to it. Their conditions and
@@ -28,7 +27,7 @@ import type { SchemaTypeName } from '../../../../../../structures/blueprint';
  * @param slot - The declarations of the address.
  * @param input - Authored contribution and its inherited context.
  * @param priority - Precedence of its single-valued settings within a reference chain.
- * @param ownTypes - Kinds the contribution states or implies by itself.
+ * @param facts - What the contribution states or implies by itself.
  * @param isGated - Whether a condition stands on the way that brings it now.
  * @returns The declaration without a way.
  */
@@ -37,12 +36,13 @@ export const createDeclaration = (
   { path }: Slot,
   input: SchemaInput,
   priority: SchemaInput['referencePriority'],
-  ownTypes: readonly SchemaTypeName[] | undefined,
+  facts: AuthoredFacts,
   isGated: boolean,
 ): SlotEntry => {
   const declarationId = context.declarationId++;
   const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
   const { schema, schemaPath } = input;
+  const { ownTypes } = facts;
   const fragment: SlotEntry['fragment'] = {
     id: context.fragments.length,
     hostPath: path,
@@ -90,6 +90,8 @@ export const createDeclaration = (
   return {
     declaration,
     fragment,
+    input,
+    facts,
     pending: createBlueprintGate({ kind: 'ways', schemaPath, condition }),
     isGated,
     ways: [],

@@ -10,10 +10,15 @@ import type { MutableFragment, SchemaInput } from '../../types/analysis';
 export interface Slot {
   /** Data host of the address. */
   readonly path: string;
-  /** By everything that tells two declarations of one authored address apart (`nameEntry`). */
-  readonly entries: Map<string, SlotEntry>;
-  /** What each authored address states, by the address and whether it stands as a fragment (`checkAuthored`). */
-  readonly read: Map<string, AuthoredFacts>;
+  /** In the order they came. */
+  readonly entries: SlotEntry[];
+  /** By everything that tells two declarations of one authored address apart (`nameEntry`); absent until a second one comes. */
+  named?: Map<string, SlotEntry>;
+  /**
+   * What each authored address states, by the address and whether it stands as a fragment (`checkAuthored`); absent until a second
+   * declaration comes.
+   */
+  read?: Map<string, AuthoredFacts>;
 }
 
 /** What a declaration states whatever leads to it. */
@@ -28,6 +33,10 @@ export interface SlotEntry {
     -readonly [Key in keyof PropertyDeclaration]: PropertyDeclaration[Key];
   };
   readonly fragment: MutableFragment;
+  /** What brought it first, with the context its own conditions give it. */
+  readonly input: SchemaInput;
+  /** What it states. */
+  readonly facts: AuthoredFacts;
   /** What the pieces of the declaration inherit until all ways are known: the first condition of every way from it. */
   readonly pending: BlueprintGate;
   /** Whether a condition stands on its first way. */
