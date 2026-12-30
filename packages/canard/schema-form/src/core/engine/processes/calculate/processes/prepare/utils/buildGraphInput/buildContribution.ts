@@ -38,6 +38,11 @@ interface ContributionBinding {
   readonly source?: Readonly<Record<string, unknown>>;
 }
 
+/** A contribution while it is built. */
+type ContributionDraft = {
+  -readonly [Key in keyof ContributionInput]: ContributionInput[Key];
+};
+
 /**
  * Build one declaration bound to an edge. Only the field's own declarations state kinds and a strategy vote;
  * a control or element carries its author's rank and the facets its controls supply.
@@ -69,7 +74,8 @@ export function buildContribution(
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
     typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;
-  return Object.freeze({
+  // Most fields have few of what follows the fixed ones, and a copy for each that is absent costs more than the rest.
+  const contribution: ContributionDraft = {
     authored: Object.freeze({
       declaration,
       node: binding.node,
@@ -78,37 +84,42 @@ export function buildContribution(
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
     ways: buildWays(scope, authoredWays),
-    ...(referencePriority && { referencePriority }),
-    ...(isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
-    ...(declaration.isShapePart && { isShapePart: true as const }),
     admissionOnly: declaration.isAdmissionOnly === true,
-    ...(declaration.isUnstatedTag && { isUnstatedTag: true as const }),
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
     gates:
       declaration.gates.length === 0
         ? EMPTY_ARRAY
         : Object.freeze(buildGates(scope, declaration.gates, binding.group)),
-    ...(gatedBranch && { gatedBranch }),
-    ...(binding.isOwn && ownTypes !== undefined && {
-      kinds: Object.freeze({
+  };
+  if (referencePriority) contribution.referencePriority = referencePriority;
+  if (isBareReference(schema)) contribution.isBareReference = true;
+  if (declaration.isShapePart) contribution.isShapePart = true;
+  if (declaration.isUnstatedTag) contribution.isUnstatedTag = true;
+  if (gatedBranch) contribution.gatedBranch = gatedBranch;
+  if (binding.isOwn) {
+    if (ownTypes !== undefined)
+      contribution.kinds = Object.freeze({
         names: ownTypes,
         explicit: typeof schema === 'object' && schema.type !== undefined,
-      }),
-    }),
-    ...(binding.isOwn && alternatives !== undefined && { alternatives }),
-    ...(binding.isOwn && within !== undefined && { within }),
-    ...(binding.isOwn && opens !== undefined && { opens }),
-    ...(readGiving && { readGiving }),
-    ...(isFragment && controls?.unsetValue !== undefined && { unsetsHost: true }),
-    ...(schema === false && { forbidding: true }),
-    ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),
-    ...facets,
-    ...(facets.derived && binding.element && {
-      derived: Object.freeze({ ...facets.derived, element: Object.freeze(binding.element) }),
-    }),
-  });
+      });
+    if (alternatives !== undefined) contribution.alternatives = alternatives;
+    if (within !== undefined) contribution.within = within;
+    if (opens !== undefined) contribution.opens = opens;
+    if (strategyVote !== undefined) contribution.strategy = strategyVote;
+  }
+  if (readGiving) contribution.readGiving = readGiving;
+  if (isFragment && controls?.unsetValue !== undefined)
+    contribution.unsetsHost = true;
+  if (schema === false) contribution.forbidding = true;
+  Object.assign(contribution, facets);
+  if (facets.derived && binding.element)
+    contribution.derived = Object.freeze({
+      ...facets.derived,
+      element: Object.freeze(binding.element),
+    });
+  return Object.freeze(contribution);
 }
