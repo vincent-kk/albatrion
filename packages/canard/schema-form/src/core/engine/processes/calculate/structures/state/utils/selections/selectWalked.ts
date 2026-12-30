@@ -28,12 +28,12 @@ export function selectWalked(
 ): SelectedFacts {
   const { contributions } = plan;
   const reader = getWalkReader({ walk, contributions });
-  const name = reader.name(holds, read);
-  const held = readMemo(plan.keys, name);
+  const asked = reader.ask(holds, read);
+  const held = readMemo(plan.keys, asked.name);
   if (held) return held;
   const facts = plan.resolve(
-    orderApplied(plan, reader.walk(name, holds, read)),
+    orderApplied(plan, reader.walk(asked, read)),
   );
-  keepMemo(plan.keys, name, facts);
+  keepMemo(plan.keys, asked.name, facts);
   return facts;
 }
