@@ -5,6 +5,8 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { Blueprint } from '../../../../structures/blueprint';
+import { isNullOnlyType } from '../../utils/allowedTypes/isNullOnlyType';
+import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 import { endsWithBranchIndex } from './endsWithBranchIndex';
 
 /** Direct branch syntax determines which warning eligibility follows a reference overlay. */
@@ -15,7 +17,8 @@ const ALL_OF_KEYWORDS = [SCHEMA_KEYWORD_ALL_OF];
 /**
  * Index warning scopes in one fragment traversal without crossing into child hosts.
  * @param blueprint - Finite graph whose reference overlays retain their parent's order.
- * @returns Separate union and allOf fragment identities, including their reference chains.
+ * @returns Separate union and allOf fragment identities, including their reference chains, and those of the union branches
+ * that take null alone with every piece they hold.
  */
 export const getWarningBranchFragmentIds = (blueprint: Blueprint) => {
   const union = new Set<number>();
@@ -41,5 +44,30 @@ export const getWarningBranchFragmentIds = (blueprint: Blueprint) => {
       current = next;
     }
   }
-  return { union, allOf };
+  return { union, allOf, nullOnly: collectNullOnly(blueprint, union) };
+};
+
+/**
+ * List the union branches whose `type` takes null alone, with their references and pieces, which describe the same field. A
+ * definition that also stands outside such a branch makes its fields there, so it is left out.
+ */
+const collectNullOnly = (
+  { fragments }: Blueprint,
+  union: ReadonlySet<number>,
+): ReadonlySet<number> => {
+  const nullOnly = new Set<number>();
+  for (const id of union)
+    if (isNullOnlyType(readSchemaObject(fragments[id].schema).type))
+      nullOnly.add(id);
+  if (!nullOnly.size) return nullOnly;
+  for (const id of nullOnly)
+    for (const child of fragments[id].children)
+      if (fragments[child].hostPath === fragments[id].hostPath)
+        nullOnly.add(child);
+  const elsewhere = new Set<string>();
+  for (const { id, schemaPath } of fragments)
+    if (!nullOnly.has(id)) elsewhere.add(schemaPath);
+  for (const id of nullOnly)
+    if (elsewhere.has(fragments[id].schemaPath)) nullOnly.delete(id);
+  return nullOnly;
 };

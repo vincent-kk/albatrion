@@ -17,7 +17,7 @@ interface ShownChildren<Self> {
 /**
  * List the children of a node that have a place in what it shows. The members of a virtual group stand beside it by their names.
  * @param node - The parent.
- * @returns Undefined at a value field, a virtual group, and an object that declares no field.
+ * @returns Undefined at a value field, a virtual group, and an object without a child of which no declaration writes `properties`.
  */
 export function listShownChildren<Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -27,7 +27,7 @@ export function listShownChildren<Self extends FieldNodeRecord<Self>>(
   const isList =
     behavior.type === SCHEMA_TYPE_ARRAY ||
     (behavior.type !== SCHEMA_TYPE_OBJECT && isArray(node.__value__));
-  if (!isList && !children.length && !node.blueprintNode.childEntries.length)
+  if (!isList && !children.length && !node.__writesProperties__)
     return undefined;
   return {
     isList,

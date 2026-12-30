@@ -158,6 +158,8 @@ export interface FieldNodeRecord<Self> {
   __schema__: EffectiveSchema;
   /** What `jsonSchema` last put together from `__schema__` and the children; undefined where the settings are all it shows. */
   __jsonSchema__?: BlueprintSchema;
+  /** Whether a declaration that applies writes `properties`: an object then shows the keyword without a child as well. */
+  __writesProperties__?: boolean;
   /** Whether something in `__jsonSchema__` may have changed since. */
   __isJsonSchemaStale__?: boolean;
   /** Stored interaction flags updated by shallow patches. */

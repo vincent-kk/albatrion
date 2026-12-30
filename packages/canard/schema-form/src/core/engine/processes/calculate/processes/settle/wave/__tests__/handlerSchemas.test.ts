@@ -129,3 +129,34 @@ it('shows a handler every row of a tuple at its own place, beside a closed one',
   expect(told).toEqual(root.find('/t')!.jsonSchema);
   expect(told.prefixItems.map(({ title }: Schema) => title)).toEqual(['A', 'B', 'C']);
 });
+
+it('shows no `properties` of an object whose types leave null alone, to a handler and at the node', () => {
+  const told: Schema[] = [];
+  const inject = (_: unknown, { parentJSONSchema }: Schema) => {
+    told.push(structuredClone(parentJSONSchema.properties.p));
+    return undefined;
+  };
+  const root = open(
+    {
+      properties: {
+        g: { ...number, controls: { inject } },
+        p: {
+          type: ['object', 'null'],
+          properties: { x: number },
+          allOf: [{ controls: { active: '/g === 1' }, type: ['number', 'null'] }],
+        },
+      },
+    },
+    { g: 0, p: null },
+  );
+  for (const [g, type, hasFields] of [
+    [1, ['null'], false],
+    [0, ['object', 'null'], true],
+  ] as const) {
+    root.find('/g')!.setValue(g as never);
+    const shown = root.find('/p')!.jsonSchema as Schema;
+    expect(shown.type).toEqual(type);
+    expect('properties' in shown).toBe(hasFields);
+    expect(told.at(-1)).toEqual(shown);
+  }
+});

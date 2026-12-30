@@ -3,21 +3,16 @@ import {
   DECLARATION_CONTEXT_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import type { AnalysisContext } from '../../../types/analysis';
 import { belongsToShape, type PropertyDeclaration } from '../../../../../structures/blueprint';
-import { recordStrategyVote } from '../nodeTypes/recordStrategyVote';
 import type { resolveNodeTypes } from '../nodeTypes/resolveNodeTypes';
-import { dropExcludedKinds } from './ownDeclarations/dropExcludedKinds';
 
 /**
- * Take one kind's contributions into its template, recording what each says about the node's strategy.
- * @param context - Construction state that records the votes
+ * Take one kind's contributions into its template. What they say is settled before (`settleEvidence`).
  * @param group - Contributions sharing the template's kinds
  * @param isLeaf - Whether the template binds no children, so a union branch that nothing chooses only validates it
  * @returns The template's declarations, frozen in development, and those of them that always apply or are gated
  */
 export const ownDeclarations = (
-  context: AnalysisContext,
   group: ReturnType<typeof resolveNodeTypes>[number],
   isLeaf: boolean,
 ): {
@@ -30,8 +25,6 @@ export const ownDeclarations = (
   const conjunctions: PropertyDeclaration[] = [];
   for (let item = 0; item < group.declarations.length; item++) {
     const declaration = group.declarations[item];
-    dropExcludedKinds(declaration, group.allowed);
-    recordStrategyVote(context, declaration, group.allowed);
     const owned =
       !belongsToShape(declaration) &&
       declaration.context === DECLARATION_CONTEXT_DECLARATION &&

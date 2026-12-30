@@ -20,13 +20,14 @@ import { installLazyCopy } from './installLazyCopy';
  */
 export function copyShownSchema(site: ShownSite): unknown {
   const effective = readEffectiveSchema(site);
-  const children = readShownChildren(site);
-  const own =
+  const settings =
     site.children && !site.children.isList
-      ? omitProperties(effective).schema
-      : effective.schema;
+      ? omitProperties(effective)
+      : effective;
+  const children = readShownChildren(site, settings !== effective);
+  const own = settings.schema;
   const copy = copyInjectionMetadata(own);
-  if (!children || typeof own !== 'object' || !isPlainObject(copy)) return copy;
+  if (typeof own !== 'object' || !children || !isPlainObject(copy)) return copy;
   const keyword = children.isList
     ? readTupleKeyword(own)
     : SCHEMA_KEYWORD_PROPERTIES;
@@ -37,19 +38,20 @@ export function copyShownSchema(site: ShownSite): unknown {
     const shown = listed.map(
       ([name, child]) => [name, copyShownSchema(child)] as const,
     );
-    const settings = showChildren(own, children.isList, shown);
-    return settings ? settings[keyword] : copyInjectionMetadata(own[keyword]);
+    const filled = showChildren(own, children.isList, shown);
+    return filled ? filled[keyword] : copyInjectionMetadata(own[keyword]);
   });
   return copy;
 }
 
 /**
- * Read the children that have a place in what a field shows. An object without a declared field shows its settings alone, as its
- * node does. In a recursion the leading declaration can write none where others do, so the children that are there tell it too.
+ * Read the children that have a place in what a field shows. An object without a child of which no declaration writes
+ * `properties` shows its settings alone, as its node does.
  */
-function readShownChildren({ children, edge }: ShownSite): ShownSite['children'] {
-  if (!children || children.isList) return children;
-  const hasFields =
-    edge.authored.node.childEntries.length > 0 || children.list()?.length;
-  return hasFields ? children : undefined;
+function readShownChildren(
+  { children }: ShownSite,
+  writesProperties: boolean,
+): ShownSite['children'] {
+  if (!children || children.isList || writesProperties) return children;
+  return children.hasAny() ? children : undefined;
 }

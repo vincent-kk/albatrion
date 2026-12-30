@@ -1,10 +1,12 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { readOriginal } from '../../../../../structures/state/utils/readings/readOriginal';
+import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { commit } from '../../../commit';
 import { createContainers } from '../../../utils/install/createContainers';
 import { installInitial } from '../../../utils/instances/installInitial';
 import { revealScope, settleWaves } from '../../../wave';
 import { beginOperation } from '../writes/beginOperation';
+import { holdLoaded } from './holdLoaded';
 import { installContext } from './installContext';
 
 /**
@@ -28,7 +30,9 @@ export function resetSubtree(
   createContainers(state, id);
   for (const layout of listLayouts(state, id))
     installInitial(state, layout, original, 'take');
-  revealScope(state, id, id === 0 ? undefined : id);
+  revealScope(state, id);
+  if (original !== undefined && findLiveTwin(state, id) < 0)
+    holdLoaded(state, id, original);
   settleWaves(state);
   commit(state);
 }

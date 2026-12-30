@@ -107,6 +107,16 @@ export interface SettledOutcome {
    * consumer needs the order to create a parent's record before its children's.
    */
   readonly arrivals: readonly OccurrenceRef[];
+  /**
+   * The arrivals that go on with the field of a departure, each with that departure: the field stayed live while the type of
+   * its node changed, or its row moved into another template of a tuple. Its errors and its interaction state go on with it.
+   */
+  readonly continuations: readonly {
+    /** The arrival. */
+    readonly ref: OccurrenceRef;
+    /** The departure whose field it goes on with. */
+    readonly previousRef: OccurrenceRef;
+  }[];
   /** Lifetimes a whole load continued at their place, delivered as entering, in new-layout order. */
   readonly reloads: readonly OccurrenceRef[];
   /**

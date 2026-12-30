@@ -13,6 +13,7 @@ import type {
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
 import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
+import { implyContainer } from './implyContainer';
 import { statesType } from './statesType';
 
 /** An alternative, or a piece that a condition chooses, while its pieces are read. */
@@ -34,7 +35,8 @@ interface Holder {
 }
 
 /**
- * Read a declaration together with the target of its reference and its `allOf`, and record the alternatives they state.
+ * Read a declaration together with the target of its reference and its `allOf`, and record the alternatives they state. What
+ * the structure of an alternative without a type implies goes to the declaration that states it (`implyContainer`).
  * @param owner - The shape, a piece that a condition chooses, or an open alternative.
  * @param pieces - By the fragment that holds them, the declarations inside the shape.
  * @param around - What holds `owner` inside an open alternative, when something does; the alternative gains the chosen pieces.
@@ -69,12 +71,15 @@ export function recordPlace(
     if (within && !isAlternative)
       Object.defineProperty(part, EVIDENCE_KEY_WITHIN, { value: within });
     const open: Record<number, OpenAlternative[]> = {};
+    const untyped: PropertyDeclaration[] = [];
     const choices = new Set<number>();
     for (const piece of pieces.get(part.fragmentId) ?? []) {
       // The target of a reference has the rank of its place.
       const rank = piece.order[part.order.length];
       if (ALTERNATIVE_RANKS.includes(rank) && piece.context === DECLARATION_CONTEXT_DECLARATION) {
-        (open[rank] ??= []).push(recordPlace(piece, pieces, inside, true));
+        const branch = recordPlace(piece, pieces, inside, true);
+        (open[rank] ??= []).push(branch);
+        if (branch.types === undefined) untyped.push(piece);
       } else if (piece.gates.length > part.gates.length) {
         choices.add(rank);
         const chosen = recordPlace(piece, pieces, inside);
@@ -83,7 +88,9 @@ export function recordPlace(
     }
     for (const rank of ALTERNATIVE_RANKS)
       if (!choices.has(rank) && open[rank]?.every(mayRestrict)) groups.push(open[rank]);
+    implyContainer(part, untyped);
   }
+  if (isAlternative && place.types === undefined) implyContainer(owner, parts);
   if (!isAlternative && groups.length > 0)
     Object.defineProperty(owner, EVIDENCE_KEY_ALTERNATIVES, { value: groups });
   return place;

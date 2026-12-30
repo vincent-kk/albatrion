@@ -4,6 +4,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
 import { restartField } from '../../utils/instances/restartField';
+import { endOtherTwins } from './revealScope/endOtherTwins';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
 import { measureReach } from './structure/measureReach';
@@ -18,11 +19,10 @@ import { recordFlip } from '../../utils/lifetimes/recordFlip';
  * @param state - The state after the data was stored; lists the fields as entering, and for the layout step where
  *   something but the data decides which of them stay.
  * @param id - The root of the subtree, at any of the occurrences of its address.
- * @param shown - The occurrence that shows the root already, because the conditions around it stay as they are.
  */
-export function revealScope(state: State, id: number, shown?: number): void {
+export function revealScope(state: State, id: number): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
-  const field = shown ?? pickInitialTwin(state, id);
+  const field = pickInitialTwin(state, id);
   if (
     field === undefined ||
     (state.depth[field] > RECURSION_DEPTH_LIMIT &&
@@ -30,10 +30,12 @@ export function revealScope(state: State, id: number, shown?: number): void {
     (state.stored[state.slot[field]] === undefined &&
       isClosedRegion(state, field))
   ) {
+    endOtherTwins(state, id, field);
     return void state.work.layoutQueue.add(id);
   }
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
+  endOtherTwins(state, id, field);
   state.work.layoutQueue.add(id);
   if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)

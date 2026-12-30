@@ -131,7 +131,7 @@ A property can leave its `type` to the fragments of its object: `properties: { p
 
 - A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types, while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
 - When the applied declarations of one field have no type in common, for example one says `object` and another `array`, the field reads `undefined` with misfit, shows no children and is reported as `SHARED_NODE_CONFLICT`. It is reported once, when the conflict arises: the inputs after it do not throw again while it lasts, and it is reported anew after it was resolved. The order of the declarations has no effect. The stored value stays and is read again when the conflict ends; write `undefined` to the field to clear it.
-- A property in conditional parent fragments leaves no field or value key without a selected declaration, and a type change creates a new field. For its initial value, see [Fill on appearance](value-acceptance.md#fill-on-appearance).
+- A property in conditional parent fragments leaves no field or value key without a selected declaration, and a field that appears starts without errors and interaction state. For its initial value, see [Fill on appearance](value-acceptance.md#fill-on-appearance). A field that stays while its type changes, or whose row passes the end of `prefixItems`, is the same field with a new node: its stored value, errors and state go on, and a node reference or subscription taken before does not. Find the node again after such an input.
 
 ```typescript
 const schema = {
@@ -202,6 +202,8 @@ const amountSchema = {
 ## Circular References
 
 Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). A cycle that keeps producing new values, through `derived`, `inject` or conditions, makes the write throw `Settlement budget exceeded at <path>`; the whole write is discarded and the form keeps the values it had before. See [cycles](inject.md#cycles).
+
+## Discriminator
 
 `controls.discriminator` requires an object or nullable-object host (`type: 'object'`, `['object', 'null']`, or `['null', 'object']`) with `oneOf` or `anyOf`; other host types are TypeScript errors.
 

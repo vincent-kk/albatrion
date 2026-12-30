@@ -27,6 +27,8 @@ export interface GateInput {
   readonly isOfField: boolean;
   /** It counts as passed while no condition is decided (`BlueprintGate.isAssumed`). */
   readonly isAssumed?: true;
+  /** It holds unless the condition does with its polarity, so also while there is no decision (`BlueprintGate.isRefused`). */
+  readonly isRefused?: true;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */

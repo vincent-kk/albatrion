@@ -18,6 +18,7 @@ import type {
 import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
+import { findNullCompanion } from './findNullCompanion';
 import { listKindSources } from './listKindSources';
 
 /**
@@ -47,15 +48,17 @@ export const groupVariantTypes = (
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
     ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;
-  for (const { declaration, allowed } of sources) {
+  for (const source of sources) {
+    const { declaration, allowed } = source;
     if (!allowed?.length) {
       typelessOwners.push(declaration.id);
       continue;
     }
     // A branch whose tag is null and one with another tag are one field, which takes null as well.
-    const mask = foldAllowedTypes(
-      isNullOnlyType(allowed) ? (lifted?.allowed ?? allowed) : allowed,
-    );
+    const home = isNullOnlyType(allowed)
+      ? (lifted ?? findNullCompanion(context, source, sources, declarations))
+      : undefined;
+    const mask = foldAllowedTypes(home?.allowed ?? allowed);
     if (!declaration.gates.length) {
       if (ungatedMask !== undefined && ungatedMask !== mask)
         throwBlueprintError(

@@ -32,7 +32,9 @@ const spell = (gates: readonly BlueprintGate[]): string =>
     .map((each) =>
       each.kind === 'ways'
         ? `(${each.condition.lists.map(spell).join(' | ')})`
-        : (each.isNegated ? '!' : '') + each.schemaPath,
+        : (each.isRefused ? '!' : '') +
+          (each.isNegated ? 'else ' : '') +
+          each.schemaPath,
     )
     .join(' ');
 const createContext = () => ({ gateWays: new Map(), verdicts: new WeakMap() });
@@ -86,6 +88,12 @@ it.each<
     branch({ pieces: [piece([a, b, c], ['null'])] }),
     [],
     '((!a | a (!b | b !c)))',
+  ],
+  [
+    'a piece in an else',
+    branch({ pieces: [piece([{ ...a, isNegated: true }], ['null'])] }),
+    [],
+    '(!else a)',
   ],
   [
     'two chosen pieces',

@@ -130,15 +130,17 @@ export function createRowReader(
     known.set(occurrence, decision);
     return decision;
   };
-  const readHeld = (gate: GateCoordinate): Decision => {
+  /** What is shown of a field that is there says nothing of whether it is there, so its own condition is not asked. */
+  const isOfField = (gate: GateCoordinate): boolean => {
+    // Another use of the same condition is one of a piece, so the use tells it and not the condition.
     const field = sites.get(gate.occurrence)?.field;
-    // What is shown of a field that is there says nothing of whether it is there. Another use of the same condition is one of a
-    // piece, so the use tells it and not the condition.
-    if (
+    return (
       gate.isOfField ||
       (field !== undefined && graph.ownGate[field] === gate.occurrence)
-    )
-      return () => true;
+    );
+  };
+  const readHeld = (gate: GateCoordinate): Decision => {
+    if (isOfField(gate)) return () => true;
     const decision = decide(gate.occurrence);
     return (facts) => {
       const decided = decision(facts);
@@ -146,8 +148,9 @@ export function createRowReader(
     };
   };
   const readGuard = (gate: GateCoordinate): Guard => {
-    const held = readHeld(gate);
-    return (facts) => held(facts) === true;
+    if (isOfField(gate)) return () => true;
+    const decision = decide(gate.occurrence);
+    return (facts) => decision(facts) === !gate.negated;
   };
   const readRootStanding = (occurrence: number): ReadStanding =>
     readAsked(graph.answers!.get(occurrence)!);

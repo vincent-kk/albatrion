@@ -1,8 +1,8 @@
 import type { ReferenceSettingPriority } from '../../../foundations/utils/selection/referenceSettingPriority';
 import type { Optional } from '@aileron/declare';
 
-import type { Verdict } from '../buildNodes/types/verdict';
 import type { AuthoredReader } from '../utils/authored/createAuthoredReader';
+import type { Verdict } from './verdict';
 
 import type {
   Blueprint,

@@ -16,8 +16,12 @@ import {
 } from './fixtures/modelAnswers';
 
 const FORMS = readBoundaryAnswers();
-/** Compiling a validator for every form takes minutes, so each test takes one of these parts. */
-const PARTS = 16;
+/**
+ * Compiling a validator for every form takes minutes, so each test takes one of these parts. Their number follows the table,
+ * and every part takes forms from all of it, because an origin of which many are refused would leave a part of its own
+ * with too few to validate.
+ */
+const PARTS = Math.ceil(FORMS.length / 1000);
 
 /**
  * Validate a form after its load and after every input. A refusal or a discarded input is judged with the values

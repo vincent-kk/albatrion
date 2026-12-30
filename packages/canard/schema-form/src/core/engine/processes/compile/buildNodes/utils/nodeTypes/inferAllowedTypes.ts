@@ -16,6 +16,7 @@ import {
 
 import { FormErrorCode } from '../../../../../../../errors';
 import {
+  CONTAINER_KIND_MASK,
   TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
@@ -38,15 +39,14 @@ import { inferStructureTypes } from './inferStructureTypes';
 /** The keywords whose branches are examined, in the order they are examined. */
 const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
 
-/** Container kinds, which cannot share a node with any other kind. */
-const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
-
 /** What one inference has found for the branches below its slot. */
 interface InferredBranches {
   /** Types by authored location, except where they depend on the way to the branch. */
   readonly types: Map<string, Optional<readonly SchemaTypeName[]>>;
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
+  /** Whether the slot can be an object or a list, beside which literals tell no kind (`canHaveContainer`). */
+  readonly hasContainer?: boolean;
 }
 
 /**
@@ -186,13 +186,15 @@ export const inferAllowedTypes = (
       );
     return inferred;
   }
-  if (!hasUngatedBranch && !isBranch) {
+  if (!hasUngatedBranch) {
     if (!describesRoot(schemaPath))
       for (const part of parts) {
         const structural = inferStructureTypes(part.schema);
         if (structural) return structural;
       }
-    const literals = inferLiteralTypes(parts, schemaPath, recordUnusable);
+    const literals = isBranch || known.hasContainer
+      ? undefined
+      : inferLiteralTypes(parts, schemaPath, recordUnusable);
     if (literals) return literals;
   }
   if (inferred === undefined) {
