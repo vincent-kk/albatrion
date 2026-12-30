@@ -160,3 +160,54 @@ describe('a field with rows and names whose conditions stand on the field itself
     expect(root.outputValue).toEqual({ a: 1, b: 1, k: { e: 21 } });
   });
 });
+
+describe('a value that reaches a field with rows and names by a write above it', () => {
+  const row = {
+    type: 'object',
+    properties: { b: number },
+    allOf: [
+      { properties: { k: names } },
+      { controls: { active: './b === 1' }, properties: { k: rows } },
+    ],
+  };
+  const load = (value: object) =>
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { list: { type: 'array', items: row }, o: row },
+      } as AuthoredSchema,
+      defaultValue: value,
+    }) as FieldNode;
+
+  it.each<[string, unknown]>([
+    ['a list', [7]],
+    ['names', { e: 7 }],
+  ])('chooses the node of %s in a row that was there', (_, k) => {
+    for (const mode of [SetValueOption.Merge, SetValueOption.Overwrite] as const) {
+      const root = load({ list: [{ b: 1 }] });
+      root.setValue({ list: [{ b: 1, k }] } as never, mode);
+      expect(root.outputValue).toEqual({ list: [{ b: 1, k }] });
+      expect(
+        root.find(Array.isArray(k) ? '/list/0/k/0' : '/list/0/k/e')?.value,
+      ).toBe(7);
+    }
+  });
+
+  it.each<[string, unknown, unknown]>([
+    ['a list', [7], { e: 9 }],
+    ['names', { e: 7 }, [9]],
+  ])('chooses the node of the loaded %s on a reset', (_, k, written) => {
+    const root = load({ list: [{ b: 1, k }], o: { b: 1, k } });
+    root.setValue(
+      { list: [{ b: 1, k: written }], o: { k: written } } as never,
+      SetValueOption.Merge,
+    );
+    expect(root.outputValue).toEqual({
+      list: [{ b: 1, k: written }],
+      o: { b: 1, k: written },
+    });
+    root.find('/o')!.resetSubtree();
+    root.find('/list')!.resetSubtree();
+    expect(root.outputValue).toEqual({ list: [{ b: 1, k }], o: { b: 1, k } });
+  });
+});

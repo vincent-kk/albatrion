@@ -2,7 +2,7 @@ import { SELECTION } from '../../../../../structures/graph/constants/occurrenceK
 import type { State } from '../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { resolveSelection } from '../../../../../structures/state/utils/selections/resolveSelection';
-import { askParkedLayouts } from '../../../utils/install/askParkedLayouts';
+import { askLayout } from '../../../utils/queue/askLayout';
 import { decideBoundGate } from './decideBoundGate';
 import { decideGate } from './decideGate';
 import { decideStanding } from './decideStanding';
@@ -18,7 +18,7 @@ import { publishDecision } from './publishDecision';
  */
 export function evaluateStructure(state: State, isInput: boolean): boolean {
   const { heap } = state.work;
-  if (state.work.parked.size > 0) askParkedLayouts(state);
+  for (const slot of state.work.parked.keys()) askLayout(state, slot);
   if (heap.size > 0)
     heap.takeEach(state, (current, id) => decide(current, id, isInput));
   // A condition reached from now on belongs to the next layout step.
