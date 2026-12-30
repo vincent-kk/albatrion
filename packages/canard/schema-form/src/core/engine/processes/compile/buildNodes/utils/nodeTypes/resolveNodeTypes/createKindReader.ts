@@ -12,6 +12,7 @@ import type {
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
+import { givesContainer } from '../givesContainer';
 import { inferAllowedTypes } from '../inferAllowedTypes';
 import type { UnusableLiteral } from '../inferLiteralTypes';
 
@@ -41,6 +42,7 @@ export const createKindReader = (
     | Map<PropertyDeclaration, readonly SchemaTypeName[] | undefined>
     | undefined;
   let unusableLiteral: UnusableLiteral | undefined;
+  const hasContainer = declarations.some(givesContainer);
   const recordUnusable = (failure: UnusableLiteral) => {
     unusableLiteral ??= failure;
   };
@@ -54,6 +56,9 @@ export const createKindReader = (
           declaration.schema,
           declaration.schemaPath,
           recordUnusable,
+          undefined,
+          undefined,
+          { types: new Map(), cuts: 0, hasContainer },
         ),
       );
     return inferred.get(declaration);

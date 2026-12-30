@@ -353,6 +353,29 @@ it.each<[string, Json]>([
   }
 });
 
+it.each<[string, Json, Json, unknown, unknown]>([
+  ['an object by its fields', { properties: { x: { ...number, default: 1 } } }, { enum: [6] }, { x: 1 }, 6],
+  ['an object by its type', { ...container, default: {} }, { const: null }, {}, undefined],
+  ['a list by its type', { type: 'array', items: number, default: [] }, { const: 'a' }, [], undefined],
+  ['a list by its rows', { items: number, default: [] }, { enum: ['a'] }, [], 6],
+])('gives a field the node of %s, whatever literal stands beside it and whichever comes first', (_, piece, literal, filled, whole) => {
+  const chosen = { ...piece, controls: { active: '../a === 1' } };
+  const { type } = nodeFromJSONSchema({ jsonSchema: { type: 'object', properties: { p: piece } } as AuthoredSchema }).find('/p')!;
+  for (const p of [{ ...literal, allOf: [chosen] }, { allOf: [chosen, literal] }, { allOf: [literal, chosen] }, { $ref: '#/$defs/L', allOf: [chosen] }]) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { a: number, p }, $defs: { L: literal } } as AuthoredSchema,
+      defaultValue: { a: 1 } as never,
+    }) as FieldNode;
+    const read = () => [root.find('/p')!.type, root.find('/p')!.value];
+    expect(read()).toEqual([type, filled]);
+    root.find('/a')!.setValue(0 as never);
+    root.find('/p')!.setValue(6 as never);
+    expect(read()).toEqual([type, 6]);
+    root.find('/a')!.setValue(1 as never);
+    expect(read()).toEqual([type, whole]);
+  }
+});
+
 it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
   const merged = (patch: Json, path: string) => {
     const root = nodeFromJSONSchema({

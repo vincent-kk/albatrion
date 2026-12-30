@@ -47,6 +47,8 @@ interface InferredBranches {
   readonly types: Map<string, Optional<readonly SchemaTypeName[]>>;
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
+  /** Whether a declaration of the slot gives an object or a list, beside which literals tell no kind (`givesContainer`). */
+  readonly hasContainer?: boolean;
 }
 
 /**
@@ -192,7 +194,9 @@ export const inferAllowedTypes = (
         const structural = inferStructureTypes(part.schema);
         if (structural) return structural;
       }
-    const literals = inferLiteralTypes(parts, schemaPath, recordUnusable);
+    const literals = known.hasContainer
+      ? undefined
+      : inferLiteralTypes(parts, schemaPath, recordUnusable);
     if (literals) return literals;
   }
   if (inferred === undefined) {
