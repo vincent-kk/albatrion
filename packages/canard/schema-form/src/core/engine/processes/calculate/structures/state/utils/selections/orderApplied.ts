@@ -34,7 +34,7 @@ export function orderApplied(
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { standings, settings, written: last, readWithin } = walkSlot(
+  const { standings, settings, written: last, readOutside, readWithin } = walkSlot(
     walk,
     applied,
     holds,
@@ -76,8 +76,24 @@ export function orderApplied(
   const places = [...within].flatMap(([input, open]) =>
     input.within!.map((each) => (open.includes(each) ? 1 : 0)),
   );
+  // Inside an open alternative the type of a piece narrows that one, so for the field the piece counts from its first way outside.
+  const isMixed = [...within.values()].some(
+    (open) => open.length > 1 && open.includes(undefined),
+  );
+  const outside = isMixed ? readOutside() : undefined;
+  const readRank = (node: number): readonly number[] =>
+    outside?.get(node)?.rank ?? standings.get(node)!.first.rank;
+  const types = outside
+    ? authored
+        .slice()
+        .sort(
+          (left, right) =>
+            compareNumberLists(readRank(left), readRank(right)) ||
+            compareKinds(left, right),
+        )
+    : undefined;
   return {
-    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places]
+    key: [authored, settings, written, [hasSeveralShapes ? 1 : 0], places, types ?? []]
       .map((nodes) => nodes.join(KEY_JOIN_SEPARATOR))
       .join(PART_SEPARATOR),
     contributions: authored.map((index) => contributions[index]),
@@ -85,5 +101,6 @@ export function orderApplied(
     written: written.map((index) => contributions[index].input),
     ...(hasSeveralShapes && { hasSeveralShapes }),
     ...(within.size > 0 && { within }),
+    ...(types && { types: types.map((index) => contributions[index].input) }),
   };
 }

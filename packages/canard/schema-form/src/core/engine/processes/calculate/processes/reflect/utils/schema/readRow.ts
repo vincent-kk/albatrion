@@ -10,7 +10,7 @@ import { readFallbackRow } from './readRow/readFallbackRow';
 import { retypeRow } from './readRow/retypeRow';
 
 /**
- * Read the behavior row of a live field: the row that the declaration which decides the node (`findTyped`) selects on the edge
+ * Read the behavior row of a live field: the row that which decides the node (`readTyped`) selects on the edge
  * that carries it, or, when no selected declaration states kinds, the anchor's row retyped to the solved kinds. When the
  * selection is the anchor edge's own contribution list and the edge carries its merged schema, the declaration is the one found
  * there.
@@ -23,7 +23,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
   const anchor = site.edge.authored;
   if (anchor.node.kind === NODE_TYPE_VIRTUAL) return anchor.node;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
-  const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections), site.hasSeveralShapes);
+  const typed = constant ? constant.typed : readTyped(site);
   const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
   const row = source
     ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
@@ -34,8 +34,10 @@ export function readRow(site: SchemaSite): BlueprintNode {
   return retypeRow(row, { kind, schemaType, isNullable });
 }
 
-/** Find the declaration that decides the node: those that give settings are asked first, then every other shape. */
-function findTyped(own: readonly PropertyDeclaration[], hasSeveralShapes?: boolean): PropertyDeclaration | undefined {
+/** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
+function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
+  if (typed !== undefined) return typed?.authored.declaration;
+  const own = readOwnDeclarations(selections);
   const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
   return findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
 }

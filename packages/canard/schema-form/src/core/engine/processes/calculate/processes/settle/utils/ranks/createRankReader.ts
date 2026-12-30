@@ -194,7 +194,13 @@ function freeWays({
   contributions,
   nodes,
 }: WalkedAround): Pick<WalkedAround, 'walk' | 'contributions'> {
-  const isOwn = (node: number): boolean => nodes.includes(node);
+  const own = new Set(
+    nodes.flatMap((node) => {
+      const copies = [...(walk.copies?.values() ?? [])];
+      return copies.find((all) => all.includes(node)) ?? [node];
+    }),
+  );
+  const isOwn = (node: number): boolean => own.has(node);
   return {
     walk: {
       ...walk,

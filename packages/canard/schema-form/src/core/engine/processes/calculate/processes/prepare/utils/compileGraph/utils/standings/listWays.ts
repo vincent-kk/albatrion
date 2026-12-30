@@ -15,7 +15,7 @@ import type { Standing } from '../../../../../../../../foundations/utils/ranks/s
 import { findStanding } from '../findStanding';
 
 /** The ways to the declarations of an address, with what each declaration says about them. */
-interface ListedWays extends Pick<SlotWalk, 'ways' | 'opens' | 'bare'> {
+interface ListedWays extends Pick<SlotWalk, 'ways' | 'copies' | 'opens' | 'bare'> {
   /** What reads what each asks before it lets anything in it give children; absent where none asks. */
   readonly readers?: readonly ContributionInput['readGiving'][];
 }
@@ -40,16 +40,24 @@ export function listWays(
     ...contributions,
     ...[...new Set(contributions.map(({ edge }) => edge))].flatMap(listLeads),
   ];
-  const positions = new Map<EdgeInput, Map<number, number>>();
+  const copies = new Map<number, number[]>();
+  const firstOf = new Map<number, number>();
   let hasReader = false;
-  for (const [node, { edge, input }] of nodes.entries()) {
+  for (const [node, { input }] of nodes.entries()) {
     if (input.readGiving) hasReader = true;
-    const byId = positions.get(edge) ?? new Map<number, number>();
-    positions.set(edge, byId);
     // What a parent addresses to the field holds nothing there.
-    if (input.host.climbSteps === 0) byId.set(input.id, node);
+    if (input.host.climbSteps !== 0) continue;
+    const first = firstOf.get(input.id) ?? node;
+    firstOf.set(input.id, first);
+    copies.set(first, [...(copies.get(first) ?? []), node]);
   }
-  const ways = nodes.map(({ edge, input }, node): readonly WalkWay[] => {
+  const ways: (readonly WalkWay[])[] = [];
+  for (const [node, { edge, input }] of nodes.entries()) {
+    const first = firstOf.get(input.id);
+    if (input.host.climbSteps === 0 && first !== node) {
+      ways.push(ways[first!]);
+      continue;
+    }
     const isLead = node >= contributions.length;
     const external = (standing?: Standing): WalkWay => ({
       standing: {
@@ -63,19 +71,23 @@ export function listWays(
       },
       guards: [],
     });
-    if (input.ways.length === 0) return [external()];
-    return input.ways.map((way) => {
-      const guards = isLead || input.ways.length > 1 ? bind(way.gates) : [];
-      const from = way.standing
-        ? undefined
-        : positions.get(edge)!.get(way.parentId);
-      return from === undefined
-        ? { ...external(way.standing), guards }
-        : { from, ...(way.place && { place: way.place }), guards };
-    });
-  });
+    ways.push(
+      input.ways.length === 0
+        ? [external()]
+        : input.ways.map((way) => {
+            const guards =
+              isLead || input.ways.length > 1 ? bind(way.gates) : [];
+            const from = way.standing ? undefined : firstOf.get(way.parentId);
+            return from === undefined
+              ? { ...external(way.standing), guards }
+              : { from, ...(way.place && { place: way.place }), guards };
+          }),
+    );
+  }
+  const several = [...copies].filter(([, all]) => all.length > 1);
   return {
     ways,
+    ...(several.length > 0 && { copies: new Map(several) }),
     opens: nodes.map(({ input }) => input.opens),
     ...(hasReader && { readers: nodes.map(({ input }) => input.readGiving) }),
     bare: new Set(

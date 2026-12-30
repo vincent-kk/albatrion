@@ -26,7 +26,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within }: AppliedContributions): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within, types }: AppliedContributions): SelectedFacts {
   const cached = readMemo(plan.facts, key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -43,7 +43,9 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : plan.kinds;
-  const { kinds, isStated, conflict, sources, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds, within);
+  const { kinds, isStated, conflict, sources, nodeKinds, typed, stated } = types
+    ? solveSelectedKinds(types, selectFacets(types, hasSeveralShapes), staticKinds, within)
+    : solveSelectedKinds(selections, facets, staticKinds, within);
   const type = readSelectedType(
     isFixedConjunction(plan.candidates) ? kinds : nodeKinds,
   );
@@ -51,7 +53,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const edge = leading ?? plan.candidates[0];
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
-    key, field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    key, field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     // Without a stated type nothing restricts the value.
     accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY,
