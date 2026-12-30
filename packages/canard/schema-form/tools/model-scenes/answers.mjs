@@ -38,6 +38,7 @@ import { createListArrivalForm } from './list-arrival-forms.mjs';
 import { createListForm } from './list-forms.mjs';
 import { createNestForm } from './nest-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
+import { createWholeValueForm } from './whole-value-forms.mjs';
 
 /**
  * Each family, with how many of its forms are recorded. The seed names a form of `general`.
@@ -69,6 +70,7 @@ const FAMILIES = {
   layouts: { create: createLayoutForm, recorded: 200 },
   givenObjects: { create: createGivenObjectForm, recorded: 200 },
   gatedRecursions: { create: createGatedRecursionForm, recorded: 200 },
+  wholeValues: { create: createWholeValueForm, recorded: 200 },
 };
 
 /** A form of a file is chosen, not drawn, so it gets the time a large one needs. */
