@@ -14,6 +14,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { hasBranchLayout } from '../../../../../foundations/utils/nodeIdentity/hasBranchLayout';
+import { impliesNeeds } from '../../../../../foundations/utils/conditions/impliesNeeds';
 import { readStrategyVote } from '../../../../../foundations/utils/nodeIdentity/readStrategyVote';
 import {
   type BlueprintNode,
@@ -21,10 +22,7 @@ import {
   belongsToShape,
 } from '../../../../../structures/blueprint';
 import { isPartOf } from './readStrategyCapability/isPartOf';
-import {
-  allowsTogether,
-  implies,
-} from './readStrategyCapability/compareStrategyGates';
+import { allowsTogether } from './readStrategyCapability/allowsTogether';
 import { joinStrategyGates } from './readStrategyCapability/joinStrategyGates';
 import { listStrategyWays } from './readStrategyCapability/listStrategyWays';
 import {
@@ -99,7 +97,7 @@ export function readStrategyCapability(
         (vote.declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
           (isPartOf(vote.declaration, shape.declaration, owners) &&
             !shapes.some(
-              (other) => other !== shape && implies(shape.gates, other.gates),
+              (other) => other !== shape && impliesNeeds(shape.gates, other.gates),
             ))),
     );
     const vetoes = applicable.filter(
@@ -111,7 +109,7 @@ export function readStrategyCapability(
     for (const terminal of terminals) {
       const selectedGates = joinStrategyGates(shape.gates, terminal.gates);
       const forced = vetoes.filter(({ gates }) =>
-        implies(selectedGates, gates),
+        impliesNeeds(selectedGates, gates),
       );
       if (
         readStrategyVote([
@@ -122,7 +120,7 @@ export function readStrategyCapability(
         canBeTerminal = true;
     }
     const guaranteed = terminals.filter(({ gates }) =>
-      implies(shape.gates, gates),
+      impliesNeeds(shape.gates, gates),
     );
     const isGuaranteed =
       guaranteed.some(

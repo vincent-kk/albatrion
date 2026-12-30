@@ -15,7 +15,7 @@ import {
   type StrategyCapability,
   belongsToShape,
 } from '../../../../../structures/blueprint';
-import { implies } from './readStrategyCapability/compareStrategyGates';
+import { impliesNeeds } from '../../../../../foundations/utils/conditions/impliesNeeds';
 import {
   type StrategyGates,
   readStrategyGates,
@@ -53,7 +53,7 @@ export function readTemplateStrategyCapability(
     const gates = readStrategyGates(declaration.gates);
     if (
       !gates ||
-      prior.some((required) => implies(gates, required))
+      prior.some((required) => impliesNeeds(gates, required))
     )
       continue;
     const capability =

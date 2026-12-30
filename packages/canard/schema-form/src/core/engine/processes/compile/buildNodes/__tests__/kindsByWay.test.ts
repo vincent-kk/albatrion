@@ -51,6 +51,25 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared.type).toBe(type);
   });
 
+  const nested = when('/s === 1', {
+    allOf: ['/x === 1', '/y === 1'].map((active) => when(active, { allOf: [refer('W'), refer('T')] })),
+  });
+  const beside = when('/d === 1', { allOf: [refer('T'), refer('K')] });
+  it.each<[string, Schema, Schema, string]>([
+    ['a number and an object', number, { type: 'object' }, 'string'],
+    ['a number and fields', number, { properties: {} }, 'string'],
+    ['null and fields', { type: 'null' }, { properties: {} }, 'string'],
+  ])('asks a way inside a condition with that condition: %s', (_, T, K, type) => {
+    for (const pieces of [[nested, beside], [beside, nested]]) {
+      const [shared, written] = readBoth({
+        properties: { s: number, x: number, y: number, d: number, p: { allOf: [...pieces, { enum: ['t'] }] } },
+        $defs: { W: refer('K'), T, K },
+      });
+      expect(shared).toEqual(written);
+      expect(shared.type).toBe(type);
+    }
+  });
+
   it('has a node of null for a piece that stands alone by one way, whatever stands beside it by another', () => {
     const form = {
       properties: { a: number },

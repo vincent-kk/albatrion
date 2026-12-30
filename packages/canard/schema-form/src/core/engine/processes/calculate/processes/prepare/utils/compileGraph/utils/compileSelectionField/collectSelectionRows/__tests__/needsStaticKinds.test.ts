@@ -59,7 +59,14 @@ it.each<[string, readonly ContributionInput[], boolean]>([
   expect(needsStaticKinds(contributions)).toBe(expected);
 });
 
+/** One way inside another. */
+const inside = (name: string, ...lists: readonly (readonly string[])[]) => ({
+  ...byWays(),
+  condition: { ways: name, lists: [[gate([name]), byWays(...lists)], [gate(['d'])]] },
+});
+
 it.each<[string, object, object, boolean]>([
+  ['a way inside a condition states it with that condition', inside('s', ['x'], ['y']), byWays(['s', 'x'], ['s', 'y'], ['d']), false],
   ['the declaration takes one way to the type', gate(['a']), byWays(['a'], ['b']), false],
   ['the declaration takes another way', gate(['c']), byWays(['a'], ['b']), true],
   ['every way of the declaration is one to the type', byWays(['a', 'c'], ['b']), byWays(['a'], ['b']), false],

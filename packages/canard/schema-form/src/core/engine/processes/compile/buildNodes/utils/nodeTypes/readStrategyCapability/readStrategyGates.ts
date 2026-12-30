@@ -4,21 +4,13 @@ import {
   describeGate,
 } from '../../../../../../structures/blueprint';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+import type {
+  JoinedNeeds,
+  Needs,
+} from '../../../../../../foundations/utils/conditions/types/needs';
 
-/** What must hold for a declaration to apply, with every predicate left abstract. */
-export interface StrategyGates {
-  /** The predicates that must hold or fail, by their names. */
-  readonly fixed: ReadonlyMap<string, boolean>;
-  /** The joined conditions. Of each one the needs of one way must hold. */
-  readonly joined: readonly JoinedGates[];
-}
-
-/** What the ways of one joined condition need. */
-export interface JoinedGates {
-  /** Equal for two that ask the same. */
-  readonly name: string;
-  readonly ways: readonly StrategyGates[];
-}
+/** What a declaration needs, read from its gates. */
+export type StrategyGates = Needs;
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
 type WaysByHost = Map<string, readonly StrategyGates[]>;
@@ -37,7 +29,7 @@ export function readStrategyGates(
   around: BlueprintGate['hostEdges'] = [],
 ): StrategyGates | undefined {
   const fixed = new Map<string, boolean>();
-  const joined: JoinedGates[] = [];
+  const joined: JoinedNeeds[] = [];
   for (const gate of gates) {
     const [kind, location, negated, own, prerequisites] = describeGate(gate);
     const edges = [...around, ...own];
