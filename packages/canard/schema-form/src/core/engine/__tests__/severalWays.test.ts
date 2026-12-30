@@ -4,6 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import { type ArrayNode, SetValueOption } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { blueprint } from '../processes/compile';
 
 /** One definition reaches an address by several declarations, and each of them keeps what it says there. */
 const number = { type: 'number' };
@@ -579,6 +580,26 @@ describe('a definition that an open branch without its container brings as well'
   it('gives them as the only shape while a condition keeps the other branch from taking an object', () => {
     expect(readDefaults(refer('S'), narrowed('T'))).toEqual([undefined, 2]);
     expect(readDefaults(refer('S'), narrowed('S'))).toEqual([undefined, 2]);
+  });
+
+  it('brings its rows where a branch first gives them, which the warnings follow', () => {
+    const rows = { items: { type: 'object', controls: { readOnly: true } } };
+    const listWarnings = (...anyOf: object[]) => {
+      const paths: string[] = [];
+      const p = { type: ['array', 'null'], anyOf };
+      const form = {
+        type: 'object',
+        properties: { p },
+        $defs: { D: rows, E: rows },
+      };
+      blueprint(form as Parameters<typeof blueprint>[0], {
+        collect: ({ schemaPath }) => paths.push(schemaPath),
+      });
+      return paths;
+    };
+    const [D, E] = ['#/$defs/D/items', '#/$defs/E/items'];
+    expect(listWarnings(refer('D'), refer('E'))).toEqual([D, E]);
+    expect(listWarnings(barred('D'), refer('E'), refer('D'))).toEqual([E, D]);
   });
 
   it('gives them as the only shape below a recursive property as well', () => {

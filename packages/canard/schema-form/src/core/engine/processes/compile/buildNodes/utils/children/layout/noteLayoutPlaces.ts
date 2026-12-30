@@ -1,6 +1,6 @@
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { Slot, SlotEntry } from '../../../types/slot';
-import { givesChildren } from './noteLayoutPlaces/givesChildren';
+import { givesChildren } from '../utils/givesChildren';
 
 /** Annotates the lazily created map; an argument-less `new Map()` would be `Map<any, any>`. */
 type LayoutPlaces = Map<number, number>;
@@ -28,7 +28,7 @@ export function noteLayoutPlaces(
   const placed = new Set<SlotEntry>();
   const met = new Set<SlotEntry>();
   const lay = (entry: SlotEntry): void => {
-    if (met.has(entry) || !givesChildren(context.gateWays, entry)) return;
+    if (met.has(entry) || !givesChildren(context.gateWays, entry.declaration)) return;
     met.add(entry);
     if (entry.target) lay(entry.target);
     placed.add(entry);

@@ -25,6 +25,7 @@ import type { ItemInputs } from './utils/collectItemInputs';
 import { collectPropertyInputs } from './utils/collectPropertyInputs';
 import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
 import { listChildGates } from './populateNodeChildren/listChildGates';
+import { orderGivers } from './populateNodeChildren/orderGivers';
 import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
 
 /** What every child of a declaration inherits from it. */
@@ -74,7 +75,7 @@ export const populateNodeChildren = (
   const holders = new Map(
     node.declarations.map((each) => [each.fragmentId, each]),
   );
-  for (const declaration of node.declarations) {
+  for (const declaration of orderGivers(context, holders, node.declarations)) {
     const schema = readSchemaObject(declaration.schema);
     const base: Omit<InheritedFacts, 'gates'> = {
       context: declaration.context,
