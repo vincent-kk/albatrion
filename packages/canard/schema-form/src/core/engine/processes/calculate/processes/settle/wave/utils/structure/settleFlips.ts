@@ -43,8 +43,10 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const continues =
       memory !== undefined ||
       (former !== undefined && !state.work.entering.has(former));
-    if (state.kind[id] === ARRAY) closeNames(state, id);
-    else closeRows(state, id);
+    // Only an address with a selection can have shown the other container before.
+    if (state.selectionAt[id])
+      if (state.kind[id] === ARRAY) closeNames(state, id);
+      else closeRows(state, id);
     if (!continues) state.work.entering.add(id);
     else continueField(state, id);
   }
