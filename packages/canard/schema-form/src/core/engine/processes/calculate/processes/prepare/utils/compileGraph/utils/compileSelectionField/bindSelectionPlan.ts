@@ -23,8 +23,8 @@ import { bindContributions } from './bindContributions';
 import { bindWalk } from '../standings/bindWalk';
 import { isJoinedGate } from './bindJoinedGate';
 import { bindSelectionRules } from './bindSelectionRules';
-import { readLoadingFacts } from './readLoadingFacts';
 import { readSelectedFacts } from './readSelectedFacts';
+import { readStartFacts } from './readStartFacts';
 
 /**
  * Bind an address's candidates and canonical store after the layout is compiled.
@@ -59,8 +59,7 @@ export function bindSelectionPlan(
     resolve(collectApplied({ contributions, candidates, walk }, holds, isUndecided));
   const isFixed = ({ guards }: SelectionContribution) => guards.length === 0;
   const fixed = contributions.filter(isFixed);
-  const initial = resolveWhere(() => false);
-  const loading = readLoadingFacts(resolveWhere);
+  const { initial, loading } = readStartFacts(resolveWhere);
   lasting.push(initial, loading);
   // Declarations that all apply always still change their last one where the place decides their order.
   const conditional =
