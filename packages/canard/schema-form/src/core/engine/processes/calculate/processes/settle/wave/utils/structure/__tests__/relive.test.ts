@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 
 it('lets a formula that reads an object see that a field with an output of its own left it', () => {
   const number = { type: 'number' } as const;
@@ -38,7 +39,7 @@ it('lets a formula that reads an object see that a field with an output of its o
 
 /** A definition that holds itself without an end. While `u` is 1, `Beside` gives the field a type without fields from level 2 on. */
 const openEndless = (type: 'null' | 'string', u: number) =>
-  nodeFromJSONSchema({
+  nodeFromJSONSchema<AuthoredSchema>({
     jsonSchema: {
       type: 'object',
       properties: { u: { type: 'number' }, r: { $ref: '#/$defs/Endless' } },
@@ -55,7 +56,7 @@ const openEndless = (type: 'null' | 'string', u: number) =>
           },
         },
       },
-    } as never,
+    },
     defaultValue: { u },
   });
 
