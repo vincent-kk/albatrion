@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import type { Optional } from '@aileron/declare';
 
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
@@ -13,7 +11,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaState } from '../../types/state';
 import { freezeEffectiveSchema } from './freezeEffectiveSchema';
-import { sameList } from '../../../../../foundations/utils/compute/sameList';
+import { spellType } from '../spelling/spellType';
 import { applyPatterns } from './finalizeEffectiveSchema/applyPatterns';
 
 /**
@@ -37,10 +35,6 @@ export const finalizeEffectiveSchema = (
     for (const type of state.allowedTypes)
       if (type !== SCHEMA_TYPE_NULL) types.push(type);
   }
-  const staticTypes = isArray(node.schemaType)
-    ? node.schemaType
-    : [node.schemaType];
-  const unchanged = types !== undefined && sameList(types, staticTypes);
   const orderedType =
     preserveSelectedOrder &&
     !state.hasConflictingType &&
@@ -53,11 +47,9 @@ export const finalizeEffectiveSchema = (
       ? NODE_TYPE_VIRTUAL
       : orderedType !== undefined
         ? orderedType
-        : state.hasConflictingType || unchanged || types === undefined
+        : state.hasConflictingType || types === undefined
           ? node.schemaType
-          : types?.length === 0
-            ? SCHEMA_TYPE_NULL
-            : types;
+          : spellType(types, node.schemaType);
   if (schema.type === types && types !== undefined)
     ownedSchemaValues.add(types);
   if (schema.type === orderedType && orderedType !== undefined)

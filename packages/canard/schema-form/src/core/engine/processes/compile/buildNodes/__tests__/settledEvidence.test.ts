@@ -40,11 +40,11 @@ describe.each(['development', 'production'])('in %s', (mode) => {
   const byText: [string, Json] = ['./on === 2', { type: 'string' }];
 
   it.each([
-    [2, 1, 'number', 'string'],
-    [2, 2, 'string', ['string']],
-    [3, 2, 'string', ['string']],
+    [2, 1, 'number', ['string']],
+    [2, 2, 'string', 'string'],
+    [3, 2, 'string', 'string'],
     [3, 1, 'number', 'number'],
-    [1, 2, 'string', 'number'],
+    [1, 2, 'string', ['number']],
   ])(
     'reads the kinds of a declaration that two nodes share: on %i, c %i',
     (on, c, kind, type) => {

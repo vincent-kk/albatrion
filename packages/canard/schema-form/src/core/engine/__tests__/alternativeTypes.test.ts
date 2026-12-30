@@ -129,7 +129,7 @@ it('narrows a number to an integer beside an alternative that states one', () =>
   expect(field.jsonSchema).toMatchObject({ type: 'number' });
   root.find('/a')!.setValue(1 as never);
   expect(field.value).toBe(4);
-  expect(field.jsonSchema).toMatchObject({ type: 'integer' });
+  expect(field.jsonSchema).toMatchObject({ type: ['integer'] });
 });
 
 /** Fields whose own alternatives offer types, beside a piece from the object that states another set of them. */

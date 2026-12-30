@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ArrayNode } from '../../surface';
 import { listShown, openForm } from './fixtures/listShown';
+import { writeOut } from './fixtures/writeOut';
 
 describe('what a field shows of a definition that several ways bring', () => {
   it.each([
@@ -63,6 +64,26 @@ describe('what a field shows of a definition that several ways bring', () => {
       {},
     );
     expect(root.find('/p')!.jsonSchema).toMatchObject({ items: { type: 'object' } });
+  });
+
+  it('is one narrowed type as a list, whichever way of a definition is open', () => {
+    const G = { allOf: [{ type: 'number', properties: { x: { type: 'number' } }, controls: { active: '/c === 1' } }] };
+    const when = (active: string) => ({ $ref: '#/$defs/G', controls: { active } });
+    const field = (p: object) => ({ properties: { p } });
+    const number = { type: 'number' };
+    const schema = {
+      type: 'object',
+      properties: { a: number, b: number, c: number },
+      allOf: [field({ oneOf: [{ anyOf: [when('/a === 1')] }] }), field({ oneOf: [when('/b === 1')] })],
+      $defs: { G },
+    };
+    for (const form of [schema, writeOut(schema)]) {
+      const root = openForm(form, { a: 1, b: 0, c: 1, p: { x: 2 } });
+      root.find('/c')!.setValue(0 as never);
+      root.find('/c')!.setValue(1 as never);
+      const p = root.find('/p')!;
+      expect([p.type, p.jsonSchema]).toMatchObject(['object', { type: ['number'] }]);
+    }
   });
 
   it('opens a list whose rows set something directly beside a reference that a later way brings alone', () => {
