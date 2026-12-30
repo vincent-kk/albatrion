@@ -57,7 +57,7 @@ Errors exist (`getErrors()` shows them) but the UI is silent:
 
 **A field reads `undefined` once a branch states a `type`** — the types of the branches in effect narrow the field's own `type`. A branch `type` that shares nothing with it leaves no type: the form opens, the field has `misfit`, and `SHARED_NODE_CONFLICT` is reported. Omit the branch `type`, or state one the field's own `type` includes (see [conditional branches](expressions.md#conditional-branches-oneof--anyof--allof)).
 
-**Validation reports a `type`, `required` or `oneOf` of a branch that is off** — `controls.active` turns the branch off in the form only. State the condition in a form that the validator reads too ([the validator applies every fragment](expressions.md#the-validator-applies-every-fragment)).
+**Validation reports a `type`, `required` or `oneOf` of a branch or a field that is off** — `controls.active` turns it off in the form only. State the condition in a form that the validator reads too ([the validator applies every fragment](expressions.md#the-validator-applies-every-fragment)).
 
 **`SHARED_NODE_KIND_CONFLICT`** — an ungated branch (no `controls.active`, not selected by `controls.discriminator`) redeclares a parent property with a `type` outside the parent's, or ungated branches disagree on a property's kind. Narrow the branch `type` to the parent's, drop it, or gate the branch.
 
