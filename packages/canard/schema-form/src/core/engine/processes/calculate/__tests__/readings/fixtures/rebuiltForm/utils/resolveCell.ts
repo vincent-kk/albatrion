@@ -16,7 +16,8 @@ export interface CellResolution {
  * Follow the address of a position cell from its start, one step at a time: a position leads to the row that stands
  * there, a name to the field declared under it, both by the type that shows at the place. A list on the way says itself when
  * another row stands at a position, and a place of several types when another one shows. Any other change on the way that reaches the value at the end reaches the last place too, so
- * only that place is read as a value, and the list whose output can leave its row out.
+ * only that place is read as a value, and the list whose output can leave its row out. An address that asks whether a row stands at
+ * its end reads no value: the lists on the way tell it.
  * @param state - The settled form; read only.
  * @param map - The instance of the cell.
  * @param address - The compiled address.
@@ -37,8 +38,9 @@ export function resolveCell(
       step === undefined ? undefined : enter(state, at, step, watched);
     if (next !== undefined) places.push(next);
     if (
-      next === undefined ||
-      (address.trims && index === address.path.length - 1)
+      !address.asksRow &&
+      (next === undefined ||
+        (address.trims && index === address.path.length - 1))
     )
       read.add(state.slot[at]!);
   }

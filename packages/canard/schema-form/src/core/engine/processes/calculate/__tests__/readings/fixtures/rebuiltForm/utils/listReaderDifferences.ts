@@ -79,10 +79,19 @@ export function listReaderDifferences(
               add(readers, target, id);
           }
       if (graph.kind[local] !== CELL) continue;
-      const cell = resolveCell(state, map, graph.position[local]!);
+      const address = graph.position[local]!;
+      const cell = resolveCell(state, map, address);
       differences.push(
         ...listDifference('places of ' + id, state.chain[id], cell.places),
       );
+      if (address.asksRow)
+        differences.push(
+          ...listDifference(
+            'row that ' + id + ' asks for',
+            state.solved[id],
+            cell.places.length > address.path.length,
+          ),
+        );
       for (const target of cell.read) add(cells, target, id);
       for (const [array, position] of cell.watched)
         watches.set(array, [
