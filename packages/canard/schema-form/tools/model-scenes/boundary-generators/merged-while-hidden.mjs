@@ -39,8 +39,10 @@ for (const [field, own] of Object.entries(FIELDS))
   for (const [hider, type] of Object.entries(HIDERS)) {
     // Without a type anywhere the field has no kind; the piece that hides it is what gives one.
     if (!type && field === 'without a declaration') continue;
-    // The engine does not serve an address that is an object by its fields and a number, a text or a list by another piece yet.
-    if (field.startsWith('with a field') && type && hider !== 'null') continue;
+    // The engine does not serve these yet: a piece makes the field an object and another one a number, a text or a list, or the
+    // field states fields and a piece makes it a list.
+    if (field === 'with a field while it shows' && type && hider !== 'null') continue;
+    if (field === 'with a field' && hider === 'a list') continue;
     const allOf = [...(own.allOf ?? []), ...(type ? [when(1, type)] : [])];
     const p = { ...own, ...(allOf.length && { allOf }) };
     const declared = type
