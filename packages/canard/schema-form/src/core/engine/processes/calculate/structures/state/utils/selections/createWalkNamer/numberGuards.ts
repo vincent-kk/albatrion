@@ -5,7 +5,7 @@ import { listGuardLists } from '../../../../graph/utils/walks/listGuards/listGua
 /**
  * Number the conditions of an address, the same one with the same side once.
  * @param walked - The ways to the contributions of the address.
- * @returns The conditions by number, the numbers of each list, and those of each contribution.
+ * @returns The conditions by number, the numbers of each list, and those of each contribution, the innermost first.
  */
 export function numberGuards(walked: Pick<WalkedAround, 'walk' | 'contributions'>) {
   const distinct: GateCoordinate[] = [];
@@ -21,5 +21,7 @@ export function numberGuards(walked: Pick<WalkedAround, 'walk' | 'contributions'
   const numbers = new Map(
     listGuardLists(walked).map((guards) => [guards, guards.map(number)] as const),
   );
-  return { distinct, numbers, own: walked.contributions.map(({ guards }) => numbers.get(guards)!) };
+  // Fields open from the outside in, so below a closed one the innermost condition is the one most likely refused.
+  const own = walked.contributions.map(({ guards }) => [...numbers.get(guards)!].reverse());
+  return { distinct, numbers, own };
 }

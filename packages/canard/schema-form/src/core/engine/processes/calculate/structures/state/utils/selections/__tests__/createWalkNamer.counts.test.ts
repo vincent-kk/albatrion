@@ -52,7 +52,7 @@ it('tells the answers apart by the side that a way asks for, and gives the walk 
   expect(names.size).toBe(4);
 });
 
-it('names every walk that nothing applies to alike, and asks no more than the first refused condition of each contribution', () => {
+it('names every walk that nothing applies to alike, and asks each contribution from the innermost condition to the first refused one', () => {
   for (const levels of [8, 32, 128]) {
     const names = new Set<string>();
     for (let refused = 0; refused < levels; refused++) {
@@ -60,7 +60,7 @@ it('names every walk that nothing applies to alike, and asks no more than the fi
       const ask = createWalkNamer(createAddress(levels, 2));
       const { name, applied } = ask(({ occurrence }) => (asked++, occurrence !== refused), () => undefined);
       expect(applied).toEqual([]);
-      expect(asked).toBe(refused + 1);
+      expect(asked).toBe(levels - refused);
       names.add(name);
     }
     expect(names.size).toBe(1);
