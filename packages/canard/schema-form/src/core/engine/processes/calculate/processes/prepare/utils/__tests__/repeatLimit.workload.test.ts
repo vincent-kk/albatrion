@@ -55,11 +55,19 @@ it('refuses definitions that meet in ever new combinations by name instead of ru
   );
 });
 
-it('opens a form just below the limit and refuses the next larger one', () => {
+it('opens a form just below the limit and refuses the next larger one by the name of a definition', () => {
   // The analysis makes a definition one declaration for all references to it and passes both. The compiler meets the limit: its
   // templates truly differ, and it asks the place of each where the declarations stand.
   expect(open(ring(13))).toBe(235);
-  expect(() => open(ring(14))).toThrow('Schema budget exceeded');
+  expect(() => open(ring(14))).toThrow(
+    expect.objectContaining({
+      code: 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED',
+      details: expect.objectContaining({
+        phase: 'compile',
+        schemaPath: '#/$defs/D5',
+      }),
+    }),
+  );
 });
 
 it.each([
