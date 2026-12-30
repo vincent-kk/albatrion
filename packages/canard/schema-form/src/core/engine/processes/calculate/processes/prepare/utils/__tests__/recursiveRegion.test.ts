@@ -106,3 +106,34 @@ it.each<[string, object[]]>([
   const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { u: 1, v: 1, r: {} } as never });
   expect(root.find('/r')!.type).toBe('object');
 });
+
+it.each<[string, object, object]>([
+  ['on the row', { items: { $ref: '#/$defs/B' } }, when('/v === 1', { properties: {} })],
+  ['beside its reference', { items: when('/v === 1', { $ref: '#/$defs/B' }) }, { properties: {} }],
+  ['on the field and on the row', when('/v === 1', { items: { $ref: '#/$defs/B' } }), when('/v === 1', { properties: {} })],
+  ['on a tuple', { prefixItems: [{ $ref: '#/$defs/B' }] }, when('/v === 1', { properties: {} })],
+])('binds a condition of rows that a field has only on the levels below the first: %s', (_, rows, B) => {
+  const number = { type: 'number' };
+  const allOf = [when('../go === 1', refer), { type: 'object' }, rows].map(next);
+  const jsonSchema = { type: 'object', properties: { v: number, r: refer }, $defs: { A: { properties: { go: number }, allOf }, B } };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { v: 1, r: { go: 1, next: { go: 0 } } } as never });
+  expect(root.find('/r/next')!.type).toBe('object');
+  expect(root.find('/r/next/go')!.value).toBe(0);
+});
+
+it('opens a field that comes back below itself with the same declarations and a type without children', () => {
+  const number = { type: 'number' };
+  const [A, B, C] = ['A', 'B', 'C'].map((name) => ({ $ref: `#/$defs/${name}` }));
+  const jsonSchema = {
+    type: 'object',
+    properties: { r: A },
+    $defs: {
+      A: { properties: { x: number, next: when('../x === 1', C) } },
+      B: { allOf: [next(when('../x === 1', B)), when('./x === 1', A)] },
+      C: { type: 'null', allOf: [next(B)] },
+    },
+  };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { r: { x: 1 } } as never });
+  expect(root.find('/r/x')!.value).toBe(1);
+  expect(root.find('/r/next')!.isNullable).toBe(true);
+});

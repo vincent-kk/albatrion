@@ -77,11 +77,13 @@ export interface TemplateIdentity {
 }
 /** The way from the root to a template under construction, from the inside out. */
 export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'variant'> {
+  /** The containers among the kinds of its nodes, as bits (`CONTAINER_KIND_MASK`). Each has children of its own. */
+  readonly containers: number;
   /** The template that holds it; absent for the root. */
   readonly above?: ConstructionPath;
 }
 /** The layout of a template, which has its turn after every template met before it. */
-export interface WaitingLayout extends Omit<TemplateIdentity, 'key'> {
+export interface WaitingLayout extends Omit<TemplateIdentity, 'key'>, Pick<ConstructionPath, 'containers'> {
   /** Its shape is on the way it was met on already, so its turn comes only if it stands on another way in the authored order. */
   readonly isRecurring: boolean;
   /** Fill the child lists of a draft of the template. */

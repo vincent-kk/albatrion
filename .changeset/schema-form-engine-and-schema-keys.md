@@ -128,6 +128,8 @@ const unsubscribe = objectNode.find('./price')?.subscribe(({ type }) => {
 });
 ```
 
+Where conditions or branches narrow the types of a field, the `type` of its `node.jsonSchema` lists what is left, also a single type: a number that a condition narrows to an integer shows `type: ['integer']`. Code that reads this `type` has to take a name and a list.
+
 When several fragments of a field bring the same definition, the `allOf` of its `node.jsonSchema` lists each fragment of that definition once, at the place of the last fragment that applies. It says the same as a list with repeated entries. The same holds for the rows of a list and for the levels of a recursive definition.
 
 ```js

@@ -2,6 +2,7 @@ import {
   NODE_STRATEGY_TERMINAL,
 } from '@/schema-form/constants/fieldNodeStrategies';
 import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 import {
   SCHEMA_TYPE_ARRAY,
   SCHEMA_TYPE_OBJECT,
@@ -16,6 +17,10 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
+import {
+  CONTAINER_KIND_MASK,
+  foldAllowedTypes,
+} from '../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { readNodeType } from '../../../foundations/utils/nodeIdentity/readNodeType';
 import {
   mergeSchemaContributions,
@@ -67,13 +72,12 @@ export const buildNodes = (
   way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
-  const { key, shape, variant, arrangement } = identity;
+  const { key, shape, arrangement } = identity;
   const cached = context.templates.get(key);
   if (cached) {
     context.built?.push(cached);
     return cached;
   }
-  const recurring = isRecurring(context, identity, way);
   const slot = createSlot(path);
   const collected = inputs.map((input) => ({
     entry: collectDeclarations(context, slot, input),
@@ -153,7 +157,13 @@ export const buildNodes = (
   context.templates.set(key, nodes);
   context.templateInputs.set(nodes, inputs);
   context.built?.push(nodes);
-  const here: ConstructionPath = { shape, variant, above: way };
+  const containers =
+    CONTAINER_KIND_MASK &
+    foldAllowedTypes(groups.flatMap(({ allowed }) => allowed));
+  // Conditions decide which nodes a slot has, and the variant tells only whether there are any.
+  const variant = [identity.variant, containers].join(KEY_JOIN_SEPARATOR);
+  const here: ConstructionPath = { shape, variant, containers, above: way };
+  const recurring = isRecurring(context, here, way);
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
@@ -181,6 +191,7 @@ export const buildNodes = (
       context.layouts.set(node, {
         shape,
         variant,
+        containers,
         arrangement,
         isRecurring: recurring,
         populate,
