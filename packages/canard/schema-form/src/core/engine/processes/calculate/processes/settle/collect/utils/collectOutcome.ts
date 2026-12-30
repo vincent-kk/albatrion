@@ -48,7 +48,8 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  */
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
   const inactiveChanges = collectInactiveChanges(engineState, state, scope);
-  const readFormer = indexFormerFields(engineState, state, scope.departures);
+  // Where nothing ended no field goes on, and a load asks nothing for its fields.
+  const readFormer = scope.departures.length ? indexFormerFields(engineState, state, scope.departures) : undefined;
   for (const { ref } of scope.departures) endLifetime(engineState, ref);
   let conflicts: PlacedReport[] | undefined;
   let continuations: SettledOutcome['continuations'][number][] | undefined;

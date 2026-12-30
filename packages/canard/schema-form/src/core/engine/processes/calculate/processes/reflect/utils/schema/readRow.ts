@@ -20,21 +20,18 @@ import { retypeRow } from './readRow/retypeRow';
  * @returns The row; a retyped row inherits the selected one, one object for the same row and kinds
  */
 export function readRow(site: SchemaSite): BlueprintNode {
-  const row = findRow(site);
-  if (row.kind === NODE_TYPE_VIRTUAL) return row;
-  const { kind, schemaType } = row;
-  return retypeRow(row, { kind, schemaType, isNullable: readAcceptedKinds(site).includes(SCHEMA_TYPE_NULL) });
-}
-
-/** Find the row that gives the field its kind and its strategy. */
-function findRow(site: SchemaSite): BlueprintNode {
   const anchor = site.edge.authored;
   if (anchor.node.kind === NODE_TYPE_VIRTUAL) return anchor.node;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
   const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections));
   const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
-  if (!source) return readFallbackRow(anchor.node, site.kinds);
-  return source.node.declarationRows?.get(source.declaration.id) ?? source.node;
+  const row = source
+    ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
+    : readFallbackRow(anchor.node, site.kinds);
+  const isNullable = readAcceptedKinds(site).includes(SCHEMA_TYPE_NULL);
+  if (row.isNullable === isNullable) return row;
+  const { kind, schemaType } = row;
+  return retypeRow(row, { kind, schemaType, isNullable });
 }
 
 /** Find the declaration that decides the node: those that give settings are asked first, then every other shape. */
