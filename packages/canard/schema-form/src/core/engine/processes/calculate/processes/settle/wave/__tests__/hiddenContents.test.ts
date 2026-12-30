@@ -232,4 +232,22 @@ describe('contents that arrive while a type hides the rows or names that another
       { on: 1, other: 1, k },
     ]);
   });
+
+  // The piece of the object applied when the input arrived, so its fields received their values.
+  it.each<[string, object, unknown]>([
+    ['held nothing', { type: 'number' }, undefined],
+    ['held a list', { type: 'number' }, [5]],
+    ['held nothing, before null', { type: 'null' }, undefined],
+  ])('keep a value that the input brings as it turns the object away: the field %s', (_, meanwhile, before) => {
+    const schema = {
+      type: 'object',
+      properties: { on: number },
+      allOf: [when('./on === 1', { type: 'object', properties: { e: number } }), when('./on === 0', meanwhile)],
+    } as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { on: 1, ...(before !== undefined && { k: before }) }, [
+      { merge: { k: { e: 7, z: 8 }, on: 0 } },
+      { set: ['/on', 1] },
+    ]);
+    expect(outputs[2]).toEqual({ on: 1, k: { e: 7, z: 8 } });
+  });
 });
