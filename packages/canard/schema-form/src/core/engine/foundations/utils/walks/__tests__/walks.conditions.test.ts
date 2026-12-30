@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { Piece, WalkGraph } from '../types/walkGraph';
+import type { Arrival, Piece, WalkGraph } from '../types/walkGraph';
 import { walkAuthored } from '../walkAuthored';
 import { walkSettings } from '../walkSettings';
 import {
@@ -14,12 +14,27 @@ import {
 } from './fixtures/writtenWays';
 
 const WALKS: Readonly<
-  Record<OrderName, (starts: readonly Way[], graph: WalkGraph<string>) => Iterable<Way>>
+  Record<OrderName, (starts: readonly Way[], graph: WalkGraph<string>) => Iterable<Arrival<string>>>
 > = {
   settings: (starts, graph) => walkSettings(starts, graph).values(),
   authored: (starts, graph) => walkAuthored(starts, graph, false).values(),
   names: (starts, graph) => walkAuthored(starts, graph, true).values(),
 };
+
+/** Take where each declaration stands from a walk, and check that what is told of the way to it leads there. */
+function tellWays(walked: Iterable<Arrival<string>>, graph: WalkGraph<string>): Way[] {
+  return [...walked].map(({ node, rank, hops, from, place }) => {
+    if (from && place) {
+      expect(graph.readPieces(from.node)).toContainEqual({ node, place });
+      expect({ rank, hops }).toEqual({ rank: [...from.rank, ...place], hops: [...from.hops, 0] });
+    } else if (from) {
+      expect(graph.readTarget(from.node)).toBe(node);
+      expect(rank).toEqual(from.rank);
+      expect(hops).toEqual([...from.hops.slice(0, -1), from.hops.at(-1)! + (graph.isBareReference?.(from.node) ? 0 : 1)]);
+    }
+    return { node, rank, hops };
+  });
+}
 
 /** Read a form as the walks do. The values may change between two walks, as they do while a form is open. */
 function readGraph(form: Schema, read: () => Values): WalkGraph<string> {
@@ -53,10 +68,12 @@ function walkTo(
   values: Values,
   name: OrderName,
 ): Way[] {
-  let ways = [...WALKS[name]([{ node: '#', rank: [], hops: [0] }], graph)];
+  // A graph of its own, because some callers count what the walk reads.
+  const read = readGraph(form, () => values);
+  let ways = tellWays(WALKS[name]([{ node: '#', rank: [], hops: [0] }], graph), read);
   for (const field of fields)
-    ways = [
-      ...WALKS[name](
+    ways = tellWays(
+      WALKS[name](
         ways.flatMap(({ node, rank, hops }) => {
           const index = Object.keys(readSchema(form, node).properties ?? {}).indexOf(field);
           const below = `${node}/properties/${field}`;
@@ -66,7 +83,8 @@ function walkTo(
         }),
         graph,
       ),
-    ];
+      read,
+    );
   return ways;
 }
 

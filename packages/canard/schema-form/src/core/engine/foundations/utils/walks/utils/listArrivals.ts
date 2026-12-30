@@ -9,10 +9,12 @@ export const listArrivals = <Node>(
   group: readonly Arrival<Node>[],
   readPieces: WalkGraph<Node>['readPieces'],
 ): Arrival<Node>[] =>
-  group.flatMap(({ node: holder, rank, hops }) =>
-    readPieces(holder).map(({ node, place }) => ({
+  group.flatMap((from) =>
+    readPieces(from.node).map(({ node, place }) => ({
       node,
-      rank: [...rank, ...place],
-      hops: [...hops, 0],
+      rank: [...from.rank, ...place],
+      hops: [...from.hops, 0],
+      from,
+      place,
     })),
   );

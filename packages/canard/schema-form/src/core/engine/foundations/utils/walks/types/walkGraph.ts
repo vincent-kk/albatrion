@@ -13,6 +13,10 @@ export interface Arrival<Node> {
   readonly rank: readonly number[];
   /** The references followed at each level of pieces, the outermost first (`WalkGraph.isBareReference`). */
   readonly hops: readonly number[];
+  /** Where the declaration stands that this way comes from; absent for one of the address itself. */
+  readonly from?: Arrival<Node>;
+  /** Its place in that one; absent for the target of a reference. */
+  readonly place?: Piece<Node>['place'];
 }
 
 /** The declarations of one address. No property or row lies between them, and none leads back to itself. */

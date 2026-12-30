@@ -20,6 +20,7 @@ import { placeStanding, readAround, type StandingReader } from './placeStanding'
  * @param order - How they stand to each other.
  * @param inputs - The count of the form's inputs.
  * @returns A reader that gives one object for the same standings to each other, and one for the same standing of a declaration.
+ *   Where other places of the template ask meanwhile, a place that is not asked for some inputs can get equal ones instead.
  */
 export function createSurroundingsReader(
   roots: readonly number[],
@@ -29,12 +30,19 @@ export function createSurroundingsReader(
   const read = createInputMemo<RootSurroundings>(ANSWERS_LIMIT, inputs);
   const kept = createInputMemo<RootSurroundings>(ANSWERS_LIMIT, inputs);
   const placed = createInputMemo<PlacedStanding>(ANSWERS_LIMIT, inputs);
-  /** Give one object for the same standing, so that what extends one that stayed is not asked again when another one moved. */
-  const keepPlaced = (standing: PlacedStanding): PlacedStanding => {
-    const name = JSON.stringify(standing);
-    const same = readMemo(placed, name) ?? standing;
-    keepMemo(placed, name, same);
-    return same;
+  /**
+   * Give one object for the same standing, so that what extends one that stayed is not asked again when another one moved. All are
+   * looked up before a new one is kept: keeping one can forget what this input has not used yet, and a group can have more
+   * declarations than the memo has room for.
+   */
+  const keepPlaced = (standings: readonly PlacedStanding[]): readonly PlacedStanding[] => {
+    const names = standings.map((standing) => JSON.stringify(standing));
+    const met = names.map((name) => readMemo(placed, name));
+    return standings.map((standing, at) => {
+      const same = met[at] ?? readMemo(placed, names[at]) ?? standing;
+      keepMemo(placed, names[at], same);
+      return same;
+    });
   };
   return (readStanding) => {
     const key = [...order.read.values()]
@@ -49,17 +57,14 @@ export function createSurroundingsReader(
         ),
       ),
     );
-    const told = new Map(
-      roots.map((root, at) => [
-        root,
-        keepPlaced({
-          first: first[at],
-          last: last[at],
-          isSeveral:
-            root >= 0 && readAround(root, order, readStanding).isSeveral,
-        }),
-      ]),
+    const standings = keepPlaced(
+      roots.map((root, at) => ({
+        first: first[at],
+        last: last[at],
+        isSeveral: root >= 0 && readAround(root, order, readStanding).isSeveral,
+      })),
     );
+    const told = new Map(roots.map((root, at) => [root, standings[at]]));
     const name = [...told.values()].map(nameFact).join();
     const same = readMemo(kept, name) ?? told;
     keepMemo(kept, name, same);

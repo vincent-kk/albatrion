@@ -109,8 +109,14 @@ describe('a declaration that several ways bring', () => {
   it('has the rank and the references of the way that counts', () => {
     const { graph } = read({ P: { allOf: [D, { title }, { $ref: 'E' }] }, E: { ...D, title }, D: { title } });
     // The pieces of `P` say nothing but `$ref`, so following these is not counted; `E` says something.
-    expect(walkSettings(START, graph).get('D')).toEqual({ node: 'D', rank: [1, 2], hops: [0, 1] });
-    expect(walkAuthored(START, graph, false).get('D')).toEqual({ node: 'D', rank: [1, 0], hops: [0, 0] });
+    const last = walkSettings(START, graph).get('D')!;
+    expect(last).toMatchObject({ node: 'D', rank: [1, 2], hops: [0, 1] });
+    const first = walkAuthored(START, graph, false).get('D')!;
+    expect(first).toMatchObject({ node: 'D', rank: [1, 0], hops: [0, 0] });
+    // The way back: by a reference from `E`, which the third piece brings, and by one from the first piece.
+    const list = ({ node, place, from }: typeof last): unknown[] => [[node, place], ...(from ? list(from) : [])];
+    expect(list(last)).toEqual([['D', undefined], ['E', undefined], ['P/allOf/2', [1, 2]], ['P', undefined]]);
+    expect(list(first)).toEqual([['D', undefined], ['P/allOf/0', [1, 0]], ['P', undefined]]);
   });
 
   it('comes before the declaration that refers to it where fields are laid out', () => {

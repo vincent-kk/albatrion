@@ -6,7 +6,6 @@ import type {
 import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
 import { walkWritten } from '../../../../../../foundations/utils/walks/walkWritten';
 import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
-import { compareNumberLists } from '../../../../../../foundations/utils/compute/compareNumberLists';
 import type { Standing } from '../../../../../../foundations/utils/ranks/standing';
 import type { PlacedStanding, RootStanding } from '../../../graph/types/relation';
 import type {
@@ -105,7 +104,7 @@ export function walkSlot(
       : each.filter((way) => isOpen(way) && way.guards.every(holds));
   });
   /** Tell whether an open way to a declaration lies in the candidate that holds it at this position. */
-  const isReached = (node: number): boolean => {
+  const isReached = answerOnce((node) => {
     const held = holders?.get(node);
     if (!held) return true;
     const first = firstOf.get(node) ?? node;
@@ -114,7 +113,7 @@ export function walkSlot(
       const holder = held[ways[first].indexOf(way)];
       return holder !== undefined && isReached(holder);
     });
-  };
+  });
   const targets: (number | undefined)[] = ways.map(() => undefined);
   const pieces = ways.map((): { node: number; place: readonly [number, number] }[] => []);
   open.forEach((each, node) => {
@@ -144,35 +143,18 @@ export function walkSlot(
     graph,
     false,
   );
-  /** Find the open way by which a declaration arrives first. */
-  const findFirstWay = (node: number): WalkWay | undefined => {
-    const { rank, hops } = first.get(node)!;
-    return open[node].find(({ from, place: at, standing }) => {
-      const holder = from === undefined ? undefined : first.get(from);
-      const arrival = standing
-        ? place(standing, 'first')
-        : holder && {
-            rank: at ? [...holder.rank, ...at] : holder.rank,
-            depths: at
-              ? [...holder.hops, 0]
-              : [...holder.hops.slice(0, -1), holder.hops.at(-1)! + (bare.has(from!) ? 0 : 1)],
-          };
-      return (
-        arrival !== undefined &&
-        compareNumberLists(arrival.rank, rank) === 0 &&
-        compareNumberLists(arrival.depths, hops) === 0
-      );
-    });
-  };
   /** Tell whether the first open way to a declaration lies in the candidate that holds it at this position. */
-  const isFirstHeld = (node: number): boolean => {
-    const held = holders?.get(node);
+  const isFirstHeld = answerOnce((node) => {
     const source = firstOf.get(node) ?? node;
-    const way = held && first.has(source) ? findFirstWay(source) : undefined;
-    if (!held || way?.from === undefined) return true;
-    const holder = held[ways[source].indexOf(way)];
+    const { from, place: at } = first.get(source) ?? {};
+    const held = from && holders?.get(node);
+    if (!held) return true;
+    const way = ways[source].findIndex(
+      (each) => each.from === from.node && each.place === at,
+    );
+    const holder = held[way];
     return holder !== undefined && isFirstHeld(holder);
-  };
+  });
   const written = [...first.keys()];
   // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
   const latest = listArrivals((standing) => place(standing, 'last'));
@@ -254,5 +236,18 @@ export function walkSlot(
         ),
       ),
     readWithin: (node) => [...readWithin(firstOf.get(node) ?? node)],
+  };
+}
+
+/**
+ * Keep the answers about positions for one walk. Candidates lie in one another, so what is asked of one is asked of all around it.
+ * @param ask - Answers for a position; it may ask for others that hold it.
+ */
+function answerOnce(ask: (node: number) => boolean): (node: number) => boolean {
+  const known = new Map<number, boolean>();
+  return (node) => {
+    const answer = known.get(node) ?? ask(node);
+    known.set(node, answer);
+    return answer;
   };
 }
