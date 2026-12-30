@@ -72,6 +72,8 @@ export interface ShownSite extends SchemaSite {
   readonly children?: {
     /** Whether they are rows, which a tuple shows at their places. */
     readonly isList: boolean;
+    /** Tell whether there is one, without the facts of any. False once the handler returned. */
+    hasAny(): boolean;
     /**
      * List them in the order in which a node lists its children, each with its name.
      * @returns Undefined once the handler returned, because the form went on.

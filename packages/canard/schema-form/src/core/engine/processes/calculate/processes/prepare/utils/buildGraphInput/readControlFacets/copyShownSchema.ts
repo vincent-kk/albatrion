@@ -27,7 +27,7 @@ export function copyShownSchema(site: ShownSite): unknown {
   const children = readShownChildren(site, settings !== effective);
   const own = settings.schema;
   const copy = copyInjectionMetadata(own);
-  if (!children || typeof own !== 'object' || !isPlainObject(copy)) return copy;
+  if (typeof own !== 'object' || !children || !isPlainObject(copy)) return copy;
   const keyword = children.isList
     ? readTupleKeyword(own)
     : SCHEMA_KEYWORD_PROPERTIES;
@@ -53,5 +53,5 @@ function readShownChildren(
   writesProperties: boolean,
 ): ShownSite['children'] {
   if (!children || children.isList || writesProperties) return children;
-  return children.list()?.length ? children : undefined;
+  return children.hasAny() ? children : undefined;
 }

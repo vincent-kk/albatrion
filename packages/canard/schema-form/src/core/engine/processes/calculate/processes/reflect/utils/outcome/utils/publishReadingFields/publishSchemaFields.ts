@@ -31,7 +31,7 @@ export function publishSchemaFields<Self extends FieldNodeRecord<Self>>(node: Se
   const held = binding.schemas.get(reading.selections);
   // A row that leaves a tuple uncovers what changed at its place while it stood there, though nothing is selected anew.
   const isTuple = !!reading.absentRows?.tupleLength;
-  if (held && previous && !isTuple && previous.edge === reading.edge && previous.selections === reading.selections && previous.kinds === reading.kinds && previous.absentRows === reading.absentRows) return;
+  if (held && previous && (!isTuple || previous.childRefs === reading.childRefs) && previous.edge === reading.edge && previous.selections === reading.selections && previous.kinds === reading.kinds && previous.absentRows === reading.absentRows) return;
   const own = held ?? holdSchema(binding, reading);
   node.__selectedDeclarationIds__ = own.declarationIds;
   const effective = reading.absentRows ? readEffectiveSchema(reading, (site) => holdSchema(binding, site).schema) : own.schema;
