@@ -1,27 +1,36 @@
+import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
+
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
-import { recordPlace } from './recordAlternatives/recordPlace';
+import { recordBranches } from './recordAlternatives/recordBranches';
+import { recordPlaces, type Piece } from './recordAlternatives/recordPlaces';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
-type Pieces = Map<number, PropertyDeclaration[]>;
+type Pieces = Map<number, Piece[]>;
 
 /**
- * Record the open alternatives that a shape and the pieces in it state, for the types of the field. A leaf keeps no open
- * alternative among its declarations, because it gives no settings.
+ * Record the open alternatives that the shapes of an address and the pieces in them state, for the types of the field. A leaf keeps
+ * no open alternative among its declarations, because it gives no settings.
  * @param context - The fragments, which tell what holds a piece.
- * @param declarations - The shape and, after it, everything collected for it; the evidence is written on them.
+ * @param declarations - The declarations of the address; the evidence is written on them.
  */
 export function recordAlternatives(
   { fragments }: Pick<AnalysisContext, 'fragments'>,
-  [shape, ...inner]: readonly PropertyDeclaration[],
+  declarations: readonly PropertyDeclaration[],
 ): void {
+  // A shape on its own has no alternatives.
+  if (declarations.length < 2) return;
   const pieces: Pieces = new Map();
-  for (const declaration of inner) {
-    for (const { holderId } of fragments[declaration.fragmentId].ways) {
-      const siblings = pieces.get(holderId);
-      if (siblings) siblings.push(declaration);
-      else pieces.set(holderId, [declaration]);
+  for (const declaration of declarations) {
+    for (const way of fragments[declaration.fragmentId].ways) {
+      const siblings = pieces.get(way.holderId);
+      if (siblings) siblings.push({ declaration, way });
+      else pieces.set(way.holderId, [{ declaration, way }]);
     }
   }
-  recordPlace(shape, pieces);
+  const places = recordPlaces(
+    declarations.filter(({ role }) => role === DECLARATION_ROLE_DECLARATION),
+    pieces,
+  );
+  recordBranches(fragments, declarations, places);
 }

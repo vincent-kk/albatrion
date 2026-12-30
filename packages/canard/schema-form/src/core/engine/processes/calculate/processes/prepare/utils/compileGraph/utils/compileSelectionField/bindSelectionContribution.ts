@@ -17,7 +17,9 @@ import { FAILURE_SUBJECT_FLAG } from '../../../../../../structures/contract/cons
 import { addOccurrence } from '../addOccurrence';
 import { bindControl } from '../bindControl';
 import { bindExpression } from '../bindExpression';
+import { bindJoinedGate, isJoinedGate } from './bindJoinedGate';
 import { bindSelectionGate } from './bindSelectionGate';
+import { makeGateCoordinate } from './makeGateCoordinate';
 import { FLAG_NAMES } from '../readFlagExpression';
 
 /**
@@ -40,6 +42,12 @@ export function bindSelectionContribution(
   const guards: GateCoordinate[] = [];
   const conditions: FieldCondition[] = [];
   for (const definition of input.gates) {
+    if (isJoinedGate(definition) && definition.host.climbSteps === 0) {
+      const occurrence = bindJoinedGate(unit, field, definition, context, true);
+      if (occurrence !== undefined)
+        guards.push(makeGateCoordinate(occurrence, definition));
+      continue;
+    }
     const gate = bindSelectionGate(unit, field, definition, context);
     if (!definition.decidesField) {
       guards.push(gate);

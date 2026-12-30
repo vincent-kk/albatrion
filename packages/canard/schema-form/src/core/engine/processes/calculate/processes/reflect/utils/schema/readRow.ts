@@ -23,7 +23,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
   const anchor = site.edge.authored;
   if (anchor.node.kind === NODE_TYPE_VIRTUAL) return anchor.node;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
-  const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections));
+  const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections), site.hasSeveralShapes);
   const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
   const row = source
     ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
@@ -35,7 +35,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
 }
 
 /** Find the declaration that decides the node: those that give settings are asked first, then every other shape. */
-function findTyped(own: readonly PropertyDeclaration[]): PropertyDeclaration | undefined {
+function findTyped(own: readonly PropertyDeclaration[], hasSeveralShapes?: boolean): PropertyDeclaration | undefined {
   const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
-  return findTypedDeclaration([...selectFacetDeclarations(own), ...shapes]);
+  return findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
 }

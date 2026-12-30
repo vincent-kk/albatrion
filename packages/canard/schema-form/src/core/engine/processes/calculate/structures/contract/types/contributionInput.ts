@@ -1,4 +1,9 @@
-import type { AlternativeGroup, OpenAlternative } from '../../../../../structures/blueprint';
+import type {
+  AlternativeGroup,
+  ContainerKind,
+  OpenAlternative,
+} from '../../../../../structures/blueprint';
+import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { ReferenceSettingPriority } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 
 import type { AuthoredContribution } from './authoredFacts';
@@ -8,6 +13,20 @@ import type { GateInput } from './gateInput';
 import type { KindsInput } from './kindInput';
 import type { CallbackSite } from './calculator';
 
+/** One way that brings a contribution to its address. */
+export interface ContributionWay {
+  /** The declaration that brought it: the one whose `$ref` leads to it, whose piece it is or that gives the field. */
+  readonly parentId: number;
+  /** It is the target of the `$ref` of its parent. */
+  readonly isTarget?: true;
+  /** Its place in its parent: the rank of the keyword, 0 for a field, and the position under it. Absent for a target. */
+  readonly place?: readonly [keyword: number, index: number];
+  /** The conditions this way has beside those of its parent; all of them for a declaration of the field itself. */
+  readonly gates: readonly GateInput[];
+  /** Where a declaration of the field itself stands this way. */
+  readonly standing?: Standing;
+}
+
 /** One authored contribution bound to the edge that carries it. List order on an edge is the model's total order. */
 export interface ContributionInput {
   /** The declaration behind the contribution; the calculation never reads it itself. */
@@ -16,16 +35,19 @@ export interface ContributionInput {
   readonly schemaPath: string;
   /** Single-valued setting precedence when a reference chain authored this contribution. */
   readonly referencePriority?: ReferenceSettingPriority;
-  /** Tells it from the other declarations of the edge (`parentId`). */
+  /** Tells it from the other declarations of the edge (`ContributionWay.parentId`). */
   readonly id: number;
-  /** The declaration that brought it: the one whose `$ref` leads to it or whose piece it is. It need not be on the edge. */
-  readonly parentId?: number;
-  /** It is the target of the `$ref` of its parent, not a piece of it. */
-  readonly isTarget?: true;
+  /** What brought it, in the order it was met. None for the root and for what a parent addresses to the field. */
+  readonly ways: readonly ContributionWay[];
+  /**
+   * Read what an open alternative, or a piece that a condition chooses in one, asks before it lets anything in it give children of a
+   * container: nothing where the list is empty, and undefined where it never does. Absent on every other declaration.
+   */
+  readonly readGiving?: (
+    kind: ContainerKind,
+  ) => readonly GateInput[] | undefined;
   /** The schema says nothing but `$ref`. */
   readonly isBareReference?: true;
-  /** A condition stands as `active` beside its `$ref`. It chooses the target as well, so the target stays with it. */
-  readonly hasActiveReference?: true;
   /** `declaration` admits the field; `overlay` adds facets only. */
   readonly role: 'declaration' | 'overlay';
   /** `conjunction` always joins the facets; `declaration` joins only with the sole shape. */
@@ -55,8 +77,10 @@ export interface ContributionInput {
   readonly kinds?: KindsInput;
   /** The open alternatives that it states, on a shape and on a piece that a condition chooses. */
   readonly alternatives?: readonly AlternativeGroup[];
-  /** The open alternative around a piece that a condition chooses. Its kinds narrow this alternative, not the field. */
-  readonly within?: OpenAlternative;
+  /** The open alternatives around a piece that a condition chooses (`PropertyDeclaration.within`). */
+  readonly within?: readonly (OpenAlternative | undefined)[];
+  /** What it says about types as an open alternative of the field (`PropertyDeclaration.opens`). */
+  readonly opens?: OpenAlternative;
   /** The authored schema is `false`: a selected facet ends the type fold with no conflict and the static kinds. */
   readonly forbidding?: true;
   /** Strategy vote. */

@@ -1,4 +1,7 @@
-import type { ContributionInput } from '../../contract/types/graphInput';
+import type {
+  ContributionInput,
+  EdgeInput,
+} from '../../contract/types/graphInput';
 import type { Report } from '../../contract/types/operationOutcome';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { ReactionPath } from './reactionPath';
@@ -8,13 +11,8 @@ import type { WorkList } from './workList';
 export interface InjectionRule {
   /** The contribution that declares the handler. */
   readonly contribution: ContributionInput;
-  /**
-   * The rank of the declaration at this place: from the root of the form, or from the root of the enclosing template that
-   * stands at several places (`readHandlerRank`).
-   */
-  readonly rank: readonly number[];
-  /** The declaration at the root of that template which it extends, by index; -1 where the rank is from the root of the form. */
-  readonly placedRoot: number;
+  /** The edge that carries it. */
+  readonly edge: EdgeInput;
   /** Authored address and adapter callback. */
   readonly callback: NonNullable<ContributionInput['inject']>;
   /**

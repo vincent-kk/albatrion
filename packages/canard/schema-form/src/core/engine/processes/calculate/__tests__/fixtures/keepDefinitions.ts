@@ -52,6 +52,10 @@ const listSelectionPlans = (value: object): Iterable<SelectionPlan> => {
   return selections instanceof Map ? selections.values() : [];
 };
 
+/** Tell the note which input used a kept answer last. No field of the forms compared here has exactly these names. */
+const isUse = (value: object): value is { answer: unknown } =>
+  Object.keys(value).join() === 'answer,usedAt';
+
 /** List the tables a blueprint adds to when a value first reaches below a recursion. */
 const listLateTables = (value: object): readonly object[] => {
   const { nodes, fragments }: Partial<Blueprint> = value;
@@ -74,8 +78,8 @@ function keepLateChildren(
 
 /**
  * Keep what a compiled form holds, the graph and its tables included, the first time each object is met. No input
- * changes any of it, whether it is frozen or not. Only two things grow, and the calls after the first keep what was
- * added since: the latest selections a plan keeps (`facts`, `keys`), and the nodes of a recursion, which the blueprint builds
+ * changes any of it, whether it is frozen or not, but for the count of inputs and the note which of them used a selection last.
+ * Only two things grow, and the calls after the first keep what was added since: the selections a plan keeps (`facts`, `keys`), and the nodes of a recursion, which the blueprint builds
  * when a value first reaches them. A node built between two calls is no difference; one built after the last call is.
  * @param compiled - The compiled form.
  */
@@ -84,6 +88,7 @@ export function keepDefinitions(compiled: CompiledGraph): void {
   const { objects, met } = form;
   const open: [path: string, value: unknown][] = [];
   if (!kept.has(compiled)) open.push(['compiled', compiled]);
+  if (compiled.graph.inputs) met.add(compiled.graph.inputs);
   for (const [path, table, copy] of objects) {
     for (const children of keepLateChildren(table, copy))
       open.push([path + '.childEntries', children]);
@@ -105,9 +110,13 @@ export function keepDefinitions(compiled: CompiledGraph): void {
     const [path, value] = next;
     if (typeof value !== 'object' || value === null || met.has(value)) continue;
     met.add(value);
+    if (isUse(value)) {
+      open.push([path, value.answer]);
+      continue;
+    }
     known.add(value);
     for (const { facts, keys } of listSelectionPlans(value))
-      growing.add(facts.latest).add(keys.latest);
+      for (const { entries } of [facts, keys]) growing.add(entries);
     for (const table of listLateTables(value)) growing.add(table);
     objects.push([path, value, copyMembers(value)]);
     for (const [name, member] of listMembers(value))

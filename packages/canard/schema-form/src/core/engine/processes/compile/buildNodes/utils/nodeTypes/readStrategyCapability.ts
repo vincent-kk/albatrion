@@ -21,7 +21,18 @@ import {
   belongsToShape,
 } from '../../../../../structures/blueprint';
 import { isPartOf } from './readStrategyCapability/isPartOf';
+import {
+  allowsTogether,
+  implies,
+} from './readStrategyCapability/compareStrategyGates';
+import { joinStrategyGates } from './readStrategyCapability/joinStrategyGates';
+import { listStrategyWays } from './readStrategyCapability/listStrategyWays';
+import {
+  type StrategyEvidence,
+  readOwnVote,
+} from './readStrategyCapability/readOwnVote';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
+import type { AnalysisContext } from '../../../types/analysis';
 
 /** Shared results keep an authored capability from allocating per template. */
 const BRANCH = Object.freeze({ kind: 'branch' } satisfies StrategyCapability);
@@ -39,10 +50,12 @@ const SWITCHABLE = Object.freeze({
 /**
  * Prove what the deciding row can publish without reading runtime data.
  * @param row - The row's container routes, authored admissions and recorded statements
+ * @param owners - The declarations of the field that lead to each one
  * @returns The strategy range, keeping unresolved gate correlations switchable
  */
 export function readStrategyCapability(
   row: Pick<BlueprintNode, 'kind' | 'hasUnionLayoutChildren' | 'declarations'>,
+  owners: AnalysisContext['declarationOwners'],
 ): StrategyCapability {
   if (row.kind === NODE_TYPE_VIRTUAL) return BRANCH;
   if (!hasBranchLayout(row.kind, row.hasUnionLayoutChildren))
@@ -57,15 +70,24 @@ export function readStrategyCapability(
     const gates = readStrategyGates(declaration.gates);
     return gates ? [{ declaration, gates }] : [];
   });
-  const shapes = evidence.filter(
-    ({ declaration }) => declaration.role === DECLARATION_ROLE_DECLARATION,
-  );
   const voters = evidence.filter(
     ({ declaration }) =>
       declaration.strategyVote !== undefined &&
       (declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
         belongsToShape(declaration)),
   );
+  const stated = evidence.filter(
+    ({ declaration }) => declaration.role === DECLARATION_ROLE_DECLARATION,
+  );
+  const own = readOwnVote(stated, voters);
+  if (own) return own === 'alone' ? SOLE_TERMINAL : TERMINAL;
+  // A shape that several ways bring is one for each of them, because one can be open without the others.
+  const shapes: StrategyEvidence[] = [];
+  for (const { declaration, gates } of stated) {
+    const ways = listStrategyWays(gates);
+    if (!ways) return SWITCHABLE;
+    shapes.push(...ways.map((way) => ({ declaration, gates: way })));
+  }
 
   let canBeTerminal = false;
   let canBeBranch = false;
@@ -75,7 +97,7 @@ export function readStrategyCapability(
       (vote) =>
         allowsTogether(shape.gates, vote.gates) &&
         (vote.declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
-          (isPartOf(vote.declaration, shape.declaration) &&
+          (isPartOf(vote.declaration, shape.declaration, owners) &&
             !shapes.some(
               (other) => other !== shape && implies(shape.gates, other.gates),
             ))),
@@ -87,7 +109,7 @@ export function readStrategyCapability(
       ({ declaration }) => declaration.strategyVote === NODE_STRATEGY_TERMINAL,
     );
     for (const terminal of terminals) {
-      const selectedGates = new Map([...shape.gates, ...terminal.gates]);
+      const selectedGates = joinStrategyGates(shape.gates, terminal.gates);
       const forced = vetoes.filter(({ gates }) =>
         implies(selectedGates, gates),
       );
@@ -124,24 +146,4 @@ export function readStrategyCapability(
     : requiresSoleLayout
       ? SOLE_TERMINAL
       : TERMINAL;
-}
-
-/** Test whether the right-hand requirements are all guaranteed by the left. */
-function implies(
-  known: ReadonlyMap<string, boolean>,
-  required: ReadonlyMap<string, boolean>,
-) {
-  for (const [key, polarity] of required)
-    if (known.get(key) !== polarity) return false;
-  return true;
-}
-
-/** Test whether the two authored activations may hold at the same occurrence. */
-function allowsTogether(
-  left: ReadonlyMap<string, boolean>,
-  right: ReadonlyMap<string, boolean>,
-) {
-  for (const [key, polarity] of right)
-    if (left.get(key) === !polarity) return false;
-  return true;
 }

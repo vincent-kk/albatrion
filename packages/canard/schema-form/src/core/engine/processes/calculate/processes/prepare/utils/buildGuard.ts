@@ -1,3 +1,4 @@
+import { listGates } from '../../../../../structures/blueprint';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { readFieldNodeGuard } from '@/schema-form/core/engine/processes/validate';
@@ -29,7 +30,7 @@ export function buildGuard(
     // Recursive templates append fragments as their child layouts are reached.
     const fragments = blueprint.fragments;
     for (; indexedFragments < fragments.length; indexedFragments++)
-      for (const authored of fragments[indexedFragments].gates)
+      for (const authored of listGates(fragments[indexedFragments].gates))
         if (authored.kind === GATE_KIND_IF) conditions.set(authored.schemaPath, authored);
     const authored = conditions.get(gate.schemaPath);
     if (!authored) return undefined;

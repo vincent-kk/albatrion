@@ -1,6 +1,10 @@
+import type {
+  ContainerKind,
+  OpenAlternative,
+} from '../../../../../structures/blueprint';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
-import type { RecentMap } from '../../../../../foundations/utils/cache/recentMap';
+import type { InputMemo } from '../../../../../foundations/utils/cache/inputMemo';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder, RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';
@@ -71,6 +75,45 @@ export interface SelectionContribution {
   readonly flags: readonly number[];
 }
 
+/** One way to a contribution of an address. */
+export interface WalkWay {
+  /** Position of the contribution that holds it as a piece or refers to it; absent for a declaration of the address itself. */
+  readonly from?: number;
+  /** Its place in that contribution; absent for the target of a reference. */
+  readonly place?: readonly [keyword: number, index: number];
+  /** Where a declaration of the address itself stands this way. */
+  readonly standing?: RootStanding;
+  /** The conditions this way has beside those of the contribution it comes from. */
+  readonly guards: readonly GateCoordinate[];
+}
+
+/** What tells the order of the contributions of an address. */
+export interface SlotWalk {
+  /** The ways to each contribution. */
+  readonly ways: readonly (readonly WalkWay[])[];
+  /**
+   * How many of them are contributions. What stands behind these supplies nothing and only leads to others: a branch that a leaf
+   * leaves to the validator.
+   */
+  readonly count: number;
+  /** What each of them says about types as an open alternative, where a condition chooses pieces in it. */
+  readonly opens: readonly (OpenAlternative | undefined)[];
+  /** The positions of those that say nothing but `$ref` (`WalkGraph.isBareReference`). */
+  readonly bare: ReadonlySet<number>;
+  /**
+   * What some of them ask before they let anything in them give children, by position; undefined for one that never does. Present
+   * on a walk of `giving` alone. One that does not let them takes no part in that walk, and neither does what comes by it only.
+   */
+  readonly asked?: ReadonlyMap<number, readonly GateCoordinate[] | undefined>;
+  /**
+   * The walks for those who ask which ways give children of a container, and not which give settings. Present where these are not
+   * the same ways.
+   */
+  readonly giving?: Readonly<Partial<Record<ContainerKind, SlotWalk>>>;
+  /** How the declarations around stand to each other. */
+  readonly order: PlaceOrder;
+}
+
 /** Static description and canonical facts of one address. */
 export interface SelectionPlan {
   /** Graph occurrence for the address's group of selected facts. */
@@ -81,28 +124,21 @@ export interface SelectionPlan {
   readonly candidates: readonly EdgeInput[];
   /** All contributions to the address, ordered by author position. */
   readonly contributions: readonly SelectionContribution[];
-  /**
-   * Present where contributions come from several declarations at the root of a template, and their order there is not that of
-   * the list or one of them comes by a reference with a setting beside it: where each one stands.
-   */
-  readonly placeOrder?: {
-    readonly standings: readonly RootStanding[];
-    /** How the root declarations stand to each other. */
-    readonly order: PlaceOrder;
-  };
+  /** Present where the order of the contributions follows from the ways that are open to them (`walkSlot`). */
+  readonly walk?: SlotWalk;
   /** Whether every declaration belongs to a branch a discriminator chooses. */
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
   readonly kinds: readonly Kind[];
-  /** The latest selections, by the selected contributions in their orders (`AppliedContributions.key`). */
-  readonly facts: RecentMap<string, SelectedFacts>;
-  /** The latest decision tuples that reached a selection. */
-  readonly keys: RecentMap<string, SelectedFacts>;
+  /** The selections used lately, by the selected contributions in their orders (`AppliedContributions.key`). */
+  readonly facts: InputMemo<SelectedFacts>;
+  /** The decisions that led to them lately. */
+  readonly keys: InputMemo<SelectedFacts>;
   /** Selection while no condition is decided. */
   readonly initial: SelectedFacts;
   /** Selection that first reads loaded data: the declarations under no condition but those around the address. */
   readonly loading: SelectedFacts;
-  /** Give the latest facts of the selected contributions. Those of `initial` and `loading` are always the same object. */
+  /** Give the facts of the selected contributions. Those of `initial` and `loading` are always the same object. */
   resolve(applied: AppliedContributions): SelectedFacts;
 }
 
@@ -112,8 +148,17 @@ export interface AppliedContributions {
   readonly key: string;
   /** In the order they are written at the place. */
   readonly contributions: readonly SelectionContribution[];
-  /** In the order in which their settings replace each other, where the place of a template tells it (`placeOrder`). */
+  /** In the order in which their settings replace each other, where the open ways tell it (`SelectionPlan.walk`). */
   readonly settings?: readonly ContributionInput[];
+  /**
+   * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
+   * `$ref` or `items`, is that of the last one, and the shown `allOf` lists their pieces in this order.
+   */
+  readonly written?: readonly ContributionInput[];
+  /** Present when more than one way to a shape among them is open, so that none is the only one. */
+  readonly hasSeveralShapes?: true;
+  /** The open alternatives around a piece by its open ways, for each piece whose ways differ in them. */
+  readonly within?: ReadonlyMap<ContributionInput, NonNullable<ContributionInput['within']>>;
 }
 
 /** Rule inputs computed from one canonical selection. */

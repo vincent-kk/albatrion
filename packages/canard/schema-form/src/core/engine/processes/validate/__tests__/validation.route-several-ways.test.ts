@@ -75,6 +75,31 @@ describe('the errors of a tag whose branches bring one definition', () => {
     expect(await read({ kind: 2, p: ['u'] })).toEqual(listConsts('#'));
   });
 
+  it('are those of the branch of each level of a recursive field', async () => {
+    const N = tagged([branch(0, list), branch(1, list)], {
+      properties: {
+        n: { $ref: '#/$defs/N', controls: { active: '../kind !== 9' } },
+      },
+    });
+    const read = open({
+      type: 'object',
+      properties: { n: { $ref: '#/$defs/N' } },
+      $defs: { ...$defs, N },
+    });
+    /** Give each level its tag; a level without one ends the recursion. */
+    const nest = (...kinds: number[]) =>
+      ({
+        n: kinds.reduceRight<object>((n, kind) => ({ kind, p: ['u'], n }), {
+          kind: 9,
+        }),
+      });
+    for (const path of ['/n/kind', '/n/n/kind', '/n/n/n/kind'])
+      expect(await read(nest(0, 1, 0), path), path).toEqual([]);
+    const all = listConsts('#');
+    expect(await read(nest(0, 1, 2), '/n/n/n/kind')).toEqual(all);
+    expect(await read(nest(0, 2, 1), '/n/n/kind')).toEqual(all);
+  });
+
   it('follow the branch of their own place where two places share a template', async () => {
     const read = open({
       type: 'object',

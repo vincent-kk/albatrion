@@ -31,9 +31,11 @@ import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { rebindNode } from './utils/children/rebindNode';
-import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
+import { noteLayoutPlaces } from './utils/children/layout/noteLayoutPlaces';
 import { readLayoutPlaces } from './utils/children/layout/readLayoutPlaces';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
+import { createSlot } from './utils/declarations/createSlot';
+import { sealSlot } from './utils/declarations/sealSlot';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
@@ -72,24 +74,14 @@ export const buildNodes = (
     return cached;
   }
   const recurring = isRecurring(context, identity, way);
-  const declarations: PropertyDeclaration[] = [];
-  for (let index = 0; index < inputs.length; index++) {
-    const firstId = context.declarationId;
-    const firstIndex = declarations.length;
-    collectDeclarations(
-      context,
-      inputs[index],
-      path,
-      undefined,
-      undefined,
-      declarations,
-    );
-    // A shape on its own has no alternatives.
-    if (declarations.length - firstIndex > 1)
-      recordAlternatives(context, declarations.slice(firstIndex));
-    if (inputs.length > 1)
-      noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
-  }
+  const slot = createSlot(path);
+  const collected = inputs.map((input) => ({
+    entry: collectDeclarations(context, slot, input),
+    layoutPlace: input.layoutPlace,
+  }));
+  const declarations = sealSlot(context, slot);
+  recordAlternatives(context, declarations);
+  noteLayoutPlaces(context, slot, collected);
   const groups = resolveNodeTypes(context, declarations);
   settleEvidence(context, groups);
   const nodes: MutableNode[] = [];
@@ -121,7 +113,7 @@ export const buildNodes = (
         kind,
         hasUnionLayoutChildren: bindUnionChildren,
         declarations: ownedDeclarations,
-      }),
+      }, context.declarationOwners),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)
@@ -162,13 +154,21 @@ export const buildNodes = (
   const here: ConstructionPath = { shape, variant, above: way };
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
+    let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
+    const readPlaces = () =>
+      (order ??= { places: readLayoutPlaces(context, node.declarations) })
+        .places;
     const populate = (draft: MutableNode) => {
-      populateNodeChildren(context, draft, (owner, entries, location) =>
-        buildNodes(owner, entries, location, here),
+      populateNodeChildren(
+        context,
+        draft,
+        (owner, entries, location) =>
+          buildNodes(owner, entries, location, here),
+        readPlaces,
       );
     };
     Object.defineProperty(node, NODE_PROPERTY_READ_LAYOUT_PLACES, {
-      value: () => readLayoutPlaces(context, node.declarations),
+      value: readPlaces,
     });
     Object.defineProperty(node, NODE_PROPERTY_REBIND, {
       value: (own: readonly PropertyDeclaration[]) =>

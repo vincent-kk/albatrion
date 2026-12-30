@@ -9,16 +9,23 @@ export interface RootStanding extends Standing {
 }
 
 /**
- * Where a declaration at the root of a template stands at one place, in the terms of what brings those of its group there. Only
- * standings of one group can be compared.
+ * Where a declaration stands by the ways that are open to it. Only standings told by one template can be compared.
  */
-export type PlacedStanding = Standing;
+export interface PlacedStanding {
+  /** Its first open way. Names, types and lists of pieces follow it. */
+  readonly first: Standing;
+  /** Its last open way, by how settings replace each other. */
+  readonly last: Standing;
+  /** Whether more than one way is open, so that a shape it holds is not the only one. */
+  readonly isSeveral: boolean;
+}
 
 /** How the root declarations of a template stand to each other. */
 export interface RootOrder {
   /**
    * The group of each one. Two of different groups stand in the order of the groups at every place. Those of one group stand
-   * beside each other, or conditions around the template can change their order.
+   * beside each other, or conditions around the template can change their order. -1 for a declaration below the root, whose
+   * standing begins with the group already.
    */
   readonly groups: readonly number[];
   /** Where each one stands where the template was compiled, as its place tells it (`PlacedStanding`). */
@@ -29,4 +36,9 @@ export interface RootOrder {
 export interface PlaceOrder extends RootOrder {
   /** The occurrences that hold where a declaration stands at the place, for those whose order can change. */
   readonly read: ReadonlyMap<number, number>;
+  /**
+   * Those of them that stand to the others as they were compiled at every place. Only whether several of their ways are open is
+   * read there: a rank that a place tells compares only with others that it tells.
+   */
+  readonly counted?: ReadonlySet<number>;
 }

@@ -180,6 +180,29 @@ describe.each(Object.entries(THROWING))('%s that throws', (_, controls) => {
     }
   });
 
+  it('is reported where the setting comes from: a definition that the field takes and an open branch brings behind another', () => {
+    const z = {
+      type: 'object',
+      allOf: [use('D')],
+      anyOf: [use('E'), use('D')],
+    };
+    const definitions = {
+      D: { properties: { s } },
+      E: { properties: { t: s } },
+    };
+    const given = { go: 1, z: { s: 1, t: 1 } };
+    const written = object({
+      go: NUMBER,
+      z: writeOut(z, definitions) as Json,
+    });
+    // The branch gives no setting beside the other declaration, but states its own conditions.
+    const order =
+      'active' in controls ? ['/z/t', '/z/s'] : ['/z/s', '/z/t'];
+    expect(keepLast(listFailures(written, given, name))).toEqual(order);
+    const shared = object({ go: NUMBER, z }, { $defs: definitions });
+    expect(keepLast(listFailures(shared, given, name))).toEqual(order);
+  });
+
   /** The value a definition below is opened with, and the addresses of its fields in the written order. */
   const shapes: Record<string, [z: Json, definitions: Json, value: unknown, order: string[]]> = {
     'an object': [use('D'), { D: object({ s, t: s }) }, { s: 1, t: 1 }, ['/z/s', '/z/t']],

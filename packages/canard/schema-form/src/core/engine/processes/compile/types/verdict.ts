@@ -1,9 +1,18 @@
-import type { BlueprintGate } from '../../../structures/blueprint';
+import type {
+  BlueprintGate,
+  PropertyDeclaration,
+} from '../../../structures/blueprint';
 
-/** What an open alternative, or a piece in one, asks to take a container of one kind. */
-export interface Verdict {
-  /** Conditions of the field that all have to hold; none where it always takes the container. */
+/** The conditions under which a declaration gives the children of a container. */
+export interface Admission {
+  /** Those of the declaration itself. */
+  readonly held: readonly BlueprintGate[];
+  /** What the open alternatives around it ask besides, the innermost first. */
   readonly asked: readonly BlueprintGate[];
-  /** The same for two that ask the same. */
-  readonly name: string;
 }
+
+/** What a declaration of a node tells about the ways that bring it. */
+export type BroughtDeclaration = Pick<
+  PropertyDeclaration,
+  'branch' | 'gates' | 'schemaPath' | 'fragmentId' | 'ways'
+>;

@@ -12,15 +12,20 @@ export { isShape } from './utils/declarations/isShape';
 export { selectSuppliers } from './utils/declarations/selectSuppliers';
 export type {
   AlternativeGroup,
+  BranchWay,
   ChosenPiece,
   OpenAlternative,
 } from './types/alternatives';
 export type { SupplierFacts } from './types/supplierFacts';
+export type { ContainerKind } from './types/verdict';
+export { foldVerdict } from './utils/alternatives/foldVerdict';
+export { judgePlace } from './utils/alternatives/judgePlace';
 export { writesNull } from './utils/declarations/writesNull';
 export { collectIfGateReadNames } from './utils/gates/collectIfGateReadNames';
 export { createBlueprintGate } from './utils/gates/createBlueprintGate';
 export { describeGate } from './utils/gates/describeGate';
 export { joinGates } from './utils/gates/joinGates';
+export { listGates } from './utils/gates/listGates';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
 export type {
   Blueprint,

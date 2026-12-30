@@ -73,6 +73,8 @@ export type GateConditionInput =
   | {
       /** One of several lists of conditions has to hold. Equal for conditions that ask the same lists. */
       readonly ways: number;
+      /** An open alternative asks it before it gives children (`GateWays.after`), so it chooses no declaration. */
+      readonly isAdmission?: true;
       /** The conditions of each list, told from the host of this one. */
       readonly lists: readonly (readonly GateInput[])[];
     };

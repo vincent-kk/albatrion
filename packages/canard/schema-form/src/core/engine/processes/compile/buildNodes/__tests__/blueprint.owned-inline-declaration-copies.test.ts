@@ -17,8 +17,8 @@ vi.mock('../utils/declarations/collectDeclarations', async (importOriginal) => {
     collectDeclarations: (
       ...args: Parameters<typeof original.collectDeclarations>
     ) => {
-      work.inputs.add(args[1].gates);
-      work.inputs.add(args[1].order);
+      work.inputs.add(args[2].gates);
+      work.inputs.add(args[2].order);
       return original.collectDeclarations(...args);
     },
   };

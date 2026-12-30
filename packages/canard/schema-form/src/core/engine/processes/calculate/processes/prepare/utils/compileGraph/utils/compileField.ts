@@ -20,6 +20,7 @@ import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
 import { needsSelection } from './needsSelection';
+import { noteMovable } from './standings/noteMovable';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
@@ -144,6 +145,12 @@ export function compileField(
     isRequired: required?.includes(String(edge.name)) === true,
     flags,
   });
+  // Without a selection the order below a declaration still follows its open ways.
+  for (const { ways } of edge.contributions)
+    if (ways.length > 1 && !unit.movableFields?.includes(id)) {
+      noteMovable(unit, parent, candidates);
+      (unit.movableFields ??= []).push(id);
+    }
   return kind === LEAF
     ? undefined
     : compileFieldLayout(

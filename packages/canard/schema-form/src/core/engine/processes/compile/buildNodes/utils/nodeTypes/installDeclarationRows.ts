@@ -66,7 +66,7 @@ export function installDeclarationRows(
         kind: row.kind,
         hasUnionLayoutChildren,
         declarations: node.declarations,
-      });
+      }, context.declarationOwners);
     capabilities.set(proven, strategyCapability);
     const variant: BlueprintNode = Object.assign(Object.create(node), row, {
       strategyCapability,

@@ -56,12 +56,10 @@ it('refuses definitions that meet in ever new combinations by name instead of ru
 });
 
 it('opens a form just below the limit and refuses the next larger one', () => {
-  // The definition is one declaration for all references to it, so there are fewer templates than ways to combine those. What
-  // meets the limit is the analysis of the references, before any template is compiled.
+  // The analysis makes a definition one declaration for all references to it and passes both. The compiler meets the limit: its
+  // templates truly differ, and it asks the place of each where the declarations stand.
   expect(open(ring(13))).toBe(235);
-  expect(() => blueprint(ring(14) as AuthoredSchema)).toThrow(
-    'Schema budget exceeded',
-  );
+  expect(() => open(ring(14))).toThrow('Schema budget exceeded');
 });
 
 it.each([

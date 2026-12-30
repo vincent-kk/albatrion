@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
+import { writeOut } from '../../../../__tests__/fixtures/writeOut';
 import type { AuthoredSchema } from '../../../../foundations/types/jsonSchema';
 
 const NUMBER = { type: 'number' };
@@ -31,6 +32,29 @@ describe('a field whose only type is null', () => {
     expect(root.find('/p')!.type).toBe(type);
     expect(root.outputValue).toEqual({ h: 1 });
     expect(leave(root)).toEqual(left);
+  });
+
+  it('has the node of the piece that is the first to give children, whatever way of a shared one comes first', () => {
+    const list = { ...PIECE, items: NUMBER };
+    const form = {
+      $defs: { Fields: FIELDS },
+      type: 'object',
+      properties: {
+        h: NUMBER,
+        p: {
+          oneOf: [
+            { type: 'null', allOf: [{ ...PIECE, $ref: '#/$defs/Fields' }] },
+            list,
+            { ...PIECE, $ref: '#/$defs/Fields' },
+          ],
+        },
+      },
+    };
+    const types = [form, writeOut(form)].map(
+      (jsonSchema) =>
+        (nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema }) as FieldNode).find('/p')!.type,
+    );
+    expect(types).toEqual(['array', 'array']);
   });
 
   it('stays null where the piece states nothing below it', () => {

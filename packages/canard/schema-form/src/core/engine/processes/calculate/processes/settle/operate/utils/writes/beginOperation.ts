@@ -13,6 +13,8 @@ export function beginOperation(state: State): void {
   state.observation++;
   // A rollback puts sources back without a mark.
   state.containerRevision++;
+  const { inputs } = state.graph;
+  if (inputs) inputs.count++;
   if (hasHandlers(state.graph))
     state.injections = {
       unseen: new Map(),

@@ -21,11 +21,11 @@ const createContext = (
   options,
   nodes: [],
   fragments: [],
+  gateWays: new Map(),
   declarationId: 0,
   declarationOwners: undefined,
   templates: new Map(),
-  gateWays: new Map(),
-  verdicts: new WeakMap(),
+  admissions: new WeakMap(),
   templateInputs: new WeakMap(),
   layouts: new Map(),
 });

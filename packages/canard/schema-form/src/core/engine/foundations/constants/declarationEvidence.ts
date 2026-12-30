@@ -7,10 +7,13 @@ export const EVIDENCE_KEY_IS_SHAPE_PART = 'isShapePart';
 /** Non-enumerable declaration property storing the open alternatives that a declaration states. */
 export const EVIDENCE_KEY_ALTERNATIVES = 'alternatives';
 
-/** Non-enumerable declaration property storing the open alternative around a piece that a condition chooses. */
+/** Non-enumerable declaration property storing the open alternatives around a piece that a condition chooses. */
 export const EVIDENCE_KEY_WITHIN = 'within';
 
-/** Non-enumerable declaration property storing the innermost open alternative around a declaration, which it can state itself. */
+/** Non-enumerable declaration property storing what an open alternative says about types. */
+export const EVIDENCE_KEY_OPENS = 'opens';
+
+/** Non-enumerable declaration property storing the ways to a declaration that lead through an open alternative. */
 export const EVIDENCE_KEY_BRANCH = 'branch';
 
 /** Non-enumerable declaration property storing the last `$ref` of a chain that the declaration's own one begins. */

@@ -1,5 +1,4 @@
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-
+import { createBlueprintGate } from '../../../../../../structures/blueprint';
 import { readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import {
@@ -16,78 +15,56 @@ import {
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import type {
   AnalysisContext,
-  MutableFragment,
   SchemaInput,
 } from '../../../../types/analysis';
-import type {
-  BlueprintGate,
-  FragmentWay,
-  PropertyDeclaration,
-} from '../../../../../../structures/blueprint';
+import type { Slot, SlotEntry } from '../../../types/slot';
 import { FRAGMENT_PROPERTY_WAYS } from '../../../constants/nodeProperties';
-import { collectFieldActiveGates } from '../../gates/collectFieldActiveGates';
 import type { SchemaTypeName } from '../../../../../../structures/blueprint';
 
 /**
- * Register one authored contribution: its fragment in the analysis, and the declaration that refers to it.
- * @param context - Construction state owning IDs and fragment tables
- * @param input - Authored contribution and its inherited context
- * @param path - Data host of the slot
- * @param gates - The contribution's own and inherited gates
- * @param priority - Precedence of its single-valued settings within a reference chain
- * @param ownTypes - Kinds the contribution states or implies by itself
- * @returns Both records; their order and gate lists are frozen in development
+ * Register a declaration of an address: its fragment in the analysis, and the declaration that refers to it. Their conditions and
+ * what follows from the ways are written once all ways are known (`sealSlot`).
+ * @param context - Construction state owning IDs and fragment tables.
+ * @param slot - The declarations of the address; gains this one.
+ * @param input - Authored contribution and its inherited context.
+ * @param priority - Precedence of its single-valued settings within a reference chain.
+ * @param ownTypes - Kinds the contribution states or implies by itself.
+ * @param isGated - Whether a condition stands on the way that brings it now.
+ * @returns The declaration without a way.
  */
 export const createDeclaration = (
   context: AnalysisContext,
+  { path, pending }: Slot,
   input: SchemaInput,
-  path: string,
-  gates: BlueprintGate[],
   priority: SchemaInput['referencePriority'],
   ownTypes: readonly SchemaTypeName[] | undefined,
-): { declaration: PropertyDeclaration; fragment: MutableFragment } => {
-  const declarationId = context.declarationId;
+  isGated: boolean,
+): SlotEntry => {
+  const declarationId = context.declarationId++;
   const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
-  const ways: readonly FragmentWay[] = input.fragment
-    ? [
-        {
-          holderId: input.fragment.id,
-          // A target takes the rank of its reference, and a piece or a field lies deeper.
-          ...(input.fragment.order.length === input.order.length && {
-            isTarget: true as const,
-          }),
-        },
-      ]
-    : EMPTY_ARRAY;
-  const fragment: MutableFragment = {
+  const { schema, schemaPath } = input;
+  const fragment: SlotEntry['fragment'] = {
     id: context.fragments.length,
     hostPath: path,
-    schemaPath: input.schemaPath,
-    schema: input.schema,
+    schemaPath,
+    schema,
     order: input.order.slice(),
-    gates,
+    gates: [],
     declares: isDeclaration ? [declarationId] : [],
     overlays: isDeclaration ? [] : [declarationId],
     children: [],
-    ways,
+    ways: [],
   };
   Object.defineProperty(fragment, FRAGMENT_PROPERTY_WAYS, {
     enumerable: false,
   });
   context.fragments.push(fragment);
-  if (input.fragment && !context.isPublished)
-    input.fragment.children.push(fragment.id);
-  const childActiveGates = collectFieldActiveGates({
-    schema: input.schema,
-    schemaPath: input.schemaPath,
-    gates,
-  });
-  const declaration: PropertyDeclaration = {
-    id: context.declarationId++,
+  const declaration: SlotEntry['declaration'] = {
+    id: declarationId,
     name: readFormattedPointerSegment(path, -1) ?? EMPTY_STRING,
     path,
-    schemaPath: input.schemaPath,
-    schema: input.schema,
+    schemaPath,
+    schema,
     fragmentId: fragment.id,
     role: input.role,
     scope: input.isFragment ? DECLARATION_SCOPE_FRAGMENT : DECLARATION_SCOPE_NODE,
@@ -95,8 +72,7 @@ export const createDeclaration = (
     ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
     ...(input.isUnstatedTag && { isUnstatedTag: true }),
     context: input.context,
-    gates: fragment.gates.slice(),
-    ...(childActiveGates === undefined ? {} : { childActiveGates }),
+    gates: [],
     order: fragment.order.slice(),
     ...(priority && { [REFERENCE_SETTING_PRIORITY]: priority }),
   };
@@ -110,11 +86,15 @@ export const createDeclaration = (
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
   if (input.isShapePart)
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_SHAPE_PART, { value: true });
-  if (process.env.NODE_ENV !== 'production') {
-    Object.freeze(fragment.order);
-    Object.freeze(fragment.gates);
-    Object.freeze(declaration.order);
-    Object.freeze(declaration.gates);
-  }
-  return { declaration, fragment };
+  const condition = Object.freeze({ id: -1, lists: [] });
+  const entry: SlotEntry = {
+    declaration,
+    fragment,
+    pending: createBlueprintGate({ kind: 'ways', schemaPath, condition }),
+    isGated,
+    ways: [],
+    pieces: [],
+  };
+  pending.set(entry.pending, entry);
+  return entry;
 };

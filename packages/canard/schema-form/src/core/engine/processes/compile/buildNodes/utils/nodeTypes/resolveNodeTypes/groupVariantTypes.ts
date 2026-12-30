@@ -20,7 +20,8 @@ import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprin
 import type { KindReader } from './createKindReader';
 import { findNullCompanion } from './findNullCompanion';
 import { inferHiddenStructure } from './inferHiddenStructure';
-import { listKindSources } from './listKindSources';
+import { type KindSource, listKindSources } from './listKindSources';
+import { orderUnconditional } from './orderUnconditional';
 
 /**
  * Group the contributions of a slot that exists only with its branches, one group per set of kinds.
@@ -49,25 +50,44 @@ export const groupVariantTypes = (
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
     ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;
+  const readMask = (source: KindSource): number => {
+    const { allowed = [] } = source;
+    // A branch whose tag is null and one with another tag are one field, which takes null as well.
+    const home = isNullOnlyType(allowed)
+      ? (lifted ?? findNullCompanion(context, source, sources, declarations))
+      : undefined;
+    return foldAllowedTypes(home?.allowed ?? allowed);
+  };
+  /** Name the first declaration that always applies and disagrees with those before it. */
+  const refuse = (): void => {
+    const kinds = new Map(
+      sources.flatMap((source) =>
+        source.allowed?.length && !source.declaration.gates.length
+          ? [[source.declaration, source] as const]
+          : [],
+      ),
+    );
+    const [first, ...others] = orderUnconditional(context.fragments, [
+      ...kinds.keys(),
+    ]);
+    const mask = readMask(kinds.get(first)!);
+    const excluded = others.find((each) => readMask(kinds.get(each)!) !== mask)!;
+    throwBlueprintError(
+      FormErrorCode.SharedNodeKindConflict,
+      excluded.schemaPath,
+      { types: kinds.get(excluded)!.allowed },
+      context.options,
+    );
+  };
   for (const source of sources) {
     const { declaration, allowed } = source;
     if (!allowed?.length) {
       typelessOwners.push(declaration.id);
       continue;
     }
-    // A branch whose tag is null and one with another tag are one field, which takes null as well.
-    const home = isNullOnlyType(allowed)
-      ? (lifted ?? findNullCompanion(context, source, sources, declarations))
-      : undefined;
-    const mask = foldAllowedTypes(home?.allowed ?? allowed);
+    const mask = readMask(source);
     if (!declaration.gates.length) {
-      if (ungatedMask !== undefined && ungatedMask !== mask)
-        throwBlueprintError(
-          FormErrorCode.SharedNodeKindConflict,
-          declaration.schemaPath,
-          { types: allowed },
-          context.options,
-        );
+      if (ungatedMask !== undefined && ungatedMask !== mask) refuse();
       ungatedMask = mask;
     }
     const group = groups.get(mask);

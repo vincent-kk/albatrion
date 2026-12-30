@@ -20,6 +20,13 @@ it('counts every way to a declaration once nothing in the combination is new', (
   expect(() => countRepeat(['#/b'])).toThrow('Schema budget exceeded at #/a');
 });
 
+it('counts a question where a declaration stands like a declaration', () => {
+  const countRepeat = createRepeatCounter();
+  countRepeat(['#/a']);
+  countRepeat(['#/a'], REPEAT_LIMIT - 1);
+  expect(() => countRepeat(['#/a'])).toThrow('Schema budget exceeded at #/a');
+});
+
 it('names the declaration that comes back most often, the limit and what to do', () => {
   const countRepeat = createRepeatCounter();
   countRepeat(['#/a', '#/b']);

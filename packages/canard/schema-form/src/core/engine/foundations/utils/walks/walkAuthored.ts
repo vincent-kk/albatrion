@@ -17,13 +17,14 @@ import { listArrivals } from './utils/listArrivals';
  */
 export function walkAuthored<Node>(
   arrivals: readonly Arrival<Node>[],
-  { readTarget, readPieces }: WalkGraph<Node>,
+  { readTarget, readPieces, isBareReference }: WalkGraph<Node>,
   isTargetFirst: boolean,
 ): ReadonlyMap<Node, Arrival<Node>> {
   const first = new Map<Node, Arrival<Node>>();
   const complete = new Set<Node>();
   const gathering = {
     readTarget,
+    isBareReference,
     compareRanks: compareNumberLists,
     isPast: (node: Node) => complete.has(node),
   };
@@ -47,7 +48,7 @@ export function walkAuthored<Node>(
     for (const { node } of group) complete.add(node);
   };
   const walk = (reached: readonly Arrival<Node>[]): void =>
-    gatherGroups(reached, gathering).forEach(enter);
+    gatherGroups(reached, gathering).forEach((chains) => enter(chains.flat()));
   walk(sort(arrivals, false));
   return first;
 }

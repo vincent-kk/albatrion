@@ -34,6 +34,7 @@ export function matchesGate(
   const joined =
     read && state.contentTemplate[instance[0]]?.joinedGates?.get(occurrence);
   if (joined)
+    // A question has a number from 0 on, so an occurrence of the instance itself gets one below.
     return passesGate(
       keepAnswer(instance, -1 - occurrence, read, isBoolean, () =>
         joined.some((list) =>

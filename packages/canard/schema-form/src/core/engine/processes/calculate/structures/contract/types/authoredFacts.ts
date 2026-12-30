@@ -10,6 +10,7 @@ import type {
   Blueprint,
   BlueprintChildEntry,
   BlueprintNode,
+  FragmentWay,
   PropertyDeclaration,
   SelectedSchema,
 } from '../../../../../structures/blueprint';
@@ -38,4 +39,6 @@ export interface AuthoredContribution {
   readonly declaration: PropertyDeclaration;
   /** The template whose behavior rows the contribution's kinds select from. */
   readonly node: BlueprintNode;
+  /** The ways that bring the declaration, one for each way of the contribution. */
+  readonly ways: readonly FragmentWay[];
 }

@@ -1,3 +1,4 @@
+import { describeGate } from '../../../../../structures/blueprint';
 import type {
   AnalysisContext,
   SchemaInput,
@@ -6,7 +7,6 @@ import type {
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { describeInputOrder } from './getTemplateKey/describeInputOrder';
 import { resolveReference } from './resolveReference';
-import { describeGate } from '../../../../../structures/blueprint';
 
 /** Marks the address of what a reference with nothing beside it leads to. No authored address begins so. */
 const REFERENCE_PREFIX = '$ref ';
@@ -36,10 +36,15 @@ export function getTemplateKey(
       : [location, input.context];
   });
   const authored = JSON.stringify(
-    inputs.map(({ gates, isDeclaredInFragment }, index) => {
+    inputs.map(({ gates, isDeclaredInFragment, isMovable }, index) => {
       const described = gates.map(describeGate);
-      return isDeclaredInFragment
-        ? [locations[index], described, true]
+      return isDeclaredInFragment || isMovable
+        ? [
+            locations[index],
+            described,
+            isDeclaredInFragment === true,
+            isMovable === true,
+          ]
         : [locations[index], described];
     }),
   );

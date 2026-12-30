@@ -1,3 +1,5 @@
+import { publishStandings } from './standings/publishStandings';
+import { createStandings } from './standings/createStandings';
 import { createRepeatCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createRepeatCounter';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
@@ -34,20 +36,23 @@ export function compileRoot(
   input: GraphInput,
   admission: Admission,
 ): CompiledGraph | string {
+  const inputs = { count: 0 };
   const root: CompileUnit = {
     compareContributions: input.compareContributions,
-    graph: createGraph(),
+    graph: { ...createGraph(), inputs },
     drafts: [],
     parent: null,
     parentOccurrence: -1,
     sites: new Map(),
     holders: [],
+    ...createStandings(),
     compilation: {
       admission,
       get root() {
         return root;
       },
       cellsByAddress: new Map(),
+      inputs,
       countRepeat: createRepeatCounter(),
       placeStanding: input.placeStanding,
       readRank: input.readRank,
@@ -80,6 +85,7 @@ export function compileRoot(
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
   }
+  for (const unit of units) publishStandings(unit);
   bindAbsentRows(units, contextSlot);
   finalizeBindings(units);
   for (const unit of units) {
@@ -98,6 +104,5 @@ export function compileRoot(
     fields: facts.get(root.graph)!,
     facts,
     sites: new Map(units.map(({ graph, sites }) => [graph, sites])),
-    ranks: input,
   };
 }

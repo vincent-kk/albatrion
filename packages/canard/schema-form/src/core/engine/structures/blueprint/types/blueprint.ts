@@ -6,7 +6,7 @@ import type {
   JSONSchemaErrorCode,
 } from '@/schema-form/errors';
 
-import type { BlueprintNode, SchemaFragment } from './node';
+import type { GateWays, BlueprintNode, SchemaFragment } from './node';
 import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';
 
@@ -47,6 +47,8 @@ export interface Blueprint {
   readonly fragments: readonly SchemaFragment[];
   /** Compiled authored expressions with relative dependencies for per-edge rebinding. */
   readonly expressions: readonly BlueprintExpression[];
+  /** The conditions of declarations with several ways, by what they ask; grows with the templates (`joinGates`). */
+  readonly gateWays: Map<string, GateWays>;
 }
 
 /** Primitive literal whose strict comparison can be indexed without execution. */

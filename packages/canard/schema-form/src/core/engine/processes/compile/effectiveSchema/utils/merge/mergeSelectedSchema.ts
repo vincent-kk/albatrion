@@ -24,6 +24,8 @@ import { mergeEffectiveSchema } from './mergeEffectiveSchema';
  * @param isConstant - Whether every contribution applies without a runtime gate.
  * @param settings - The same declarations in the order in which their settings replace each other, where the place of the
  *   field tells it.
+ * @param hasSeveralShapes - Whether several open ways bring one of the shapes, so that it is not the only one.
+ * @param written - The same declarations as they are written, each at its last open way.
  * @returns The merge with the facts `retypeSchema` and the behavior row read.
  */
 export function mergeSelectedSchema(
@@ -32,8 +34,10 @@ export function mergeSelectedSchema(
   selected: readonly PropertyDeclaration[],
   isConstant: boolean,
   settings?: readonly PropertyDeclaration[],
+  hasSeveralShapes?: boolean,
+  written?: readonly PropertyDeclaration[],
 ): SelectedSchema {
-  const facets = selectFacetDeclarations(selected);
+  const facets = selectFacetDeclarations(selected, hasSeveralShapes);
   const typed = findTypedDeclaration(facets);
   // Even a gate compiled away as true is still a gate to the static merge.
   const useStatic = isConstant && selected.every(({ gates }) => gates.length === 0);
@@ -45,6 +49,7 @@ export function mergeSelectedSchema(
       undefined,
       useStatic ? undefined : facets,
       settings?.filter((declaration) => facets.includes(declaration)),
+      written?.filter((declaration) => facets.includes(declaration)),
     ),
     hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     // With no selected kind the row comes from the whole address, including ungated alternatives.

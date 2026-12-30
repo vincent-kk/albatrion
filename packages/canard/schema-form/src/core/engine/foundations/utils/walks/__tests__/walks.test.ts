@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { WalkGraph } from '../types/walkGraph';
 import { walkAuthored } from '../walkAuthored';
 import { walkSettings } from '../walkSettings';
+import { walkWritten } from '../walkWritten';
 import { orderWrittenOut, type Written } from './fixtures/writtenOut';
 
 type Pieces = Written['pieces'];
@@ -40,6 +41,7 @@ function read(definitions: Readonly<Record<string, Drawn>>) {
       count.asked += 1 + pieces.length;
       return pieces.map(({ name: node, place }) => ({ node, place }));
     },
+    isBareReference: (name) => !all.get(name)!.states,
   };
   return { all, graph, count };
 }
@@ -52,7 +54,9 @@ const walkAll = (definitions: Readonly<Record<string, Drawn>>) => {
   const settings = listStating(all, walkSettings(START, graph).keys());
   const back = count.asked;
   const authored = listStating(all, walkAuthored(START, graph, false).keys());
-  return { all, settings, authored, back, forth: count.asked - back };
+  const forth = count.asked - back;
+  const written = [...walkWritten(START, graph).keys()];
+  return { all, settings, authored, written, back, forth };
 };
 
 it('orders the declarations of drawn addresses as writing out every way does', () => {
@@ -73,13 +77,15 @@ it('orders the declarations of drawn addresses as writing out every way does', (
       };
     };
     const definitions = Object.fromEntries(names.map((name, at) => [name, drawPiece(at, 2)]));
-    const { all, settings, authored } = walkAll(definitions);
+    const { all, settings, authored, written } = walkAll(definitions);
     const expected = orderWrittenOut(all, 'P');
     ways += expected.ways;
     repeated += expected.ways - expected.settings.length;
     const text = JSON.stringify(definitions);
     expect(settings, text).toEqual(listStating(all, expected.settings));
     expect(authored, text).toEqual(listStating(all, expected.authored));
+    // One that only refers is told apart here: its reference is shown.
+    expect(written, text).toEqual(expected.written);
   }
   // Most ways lead to a declaration that another one brings too.
   expect(repeated / ways).toBeGreaterThan(0.3);
@@ -102,8 +108,9 @@ describe('a declaration that several ways bring', () => {
 
   it('has the rank and the references of the way that counts', () => {
     const { graph } = read({ P: { allOf: [D, { title }, { $ref: 'E' }] }, E: { ...D, title }, D: { title } });
-    expect(walkSettings(START, graph).get('D')).toEqual({ node: 'D', rank: [1, 2], hops: [0, 2] });
-    expect(walkAuthored(START, graph, false).get('D')).toEqual({ node: 'D', rank: [1, 0], hops: [0, 1] });
+    // The pieces of `P` say nothing but `$ref`, so following these is not counted; `E` says something.
+    expect(walkSettings(START, graph).get('D')).toEqual({ node: 'D', rank: [1, 2], hops: [0, 1] });
+    expect(walkAuthored(START, graph, false).get('D')).toEqual({ node: 'D', rank: [1, 0], hops: [0, 0] });
   });
 
   it('comes before the declaration that refers to it where fields are laid out', () => {

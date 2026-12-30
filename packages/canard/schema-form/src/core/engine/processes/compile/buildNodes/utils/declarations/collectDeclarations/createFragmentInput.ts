@@ -1,3 +1,4 @@
+import { createBlueprintGate } from '../../../../../../structures/blueprint';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
@@ -16,10 +17,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { MutableFragment, SchemaInput } from '../../../../types/analysis';
-import {
-  type BlueprintGate,
-  createBlueprintGate,
-} from '../../../../../../structures/blueprint';
+import type { BlueprintGate } from '../../../../../../structures/blueprint';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 
 /** What a contribution passes on to the fragments it holds. */

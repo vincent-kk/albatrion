@@ -3,6 +3,7 @@ import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import { ARRAY, OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
+import { noteMovable } from './standings/noteMovable';
 import { compileChildren } from './compileChildren';
 import { addTwin } from './compileSelectionField/addTwin';
 import { collectSelectionRows } from './compileSelectionField/collectSelectionRows';
@@ -30,6 +31,7 @@ export function compileSelectionField(
   if (parent >= 0) graph.childByKey[parent]!.set(String(edges[0].name), twins);
   const first = twins[0];
   (unit.selectionCandidates ??= new Map()).set(first, edges);
+  noteMovable(unit, parent, edges);
   let index = 0;
   for (const owners of coordinates.values()) {
     const edge = owners[0];

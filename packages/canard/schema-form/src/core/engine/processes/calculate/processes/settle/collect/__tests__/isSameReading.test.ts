@@ -16,6 +16,8 @@ const COMPARED_MEMBERS = {
   typedEdge: true,
   selections: true,
   settings: true,
+  written: true,
+  hasSeveralShapes: true,
   activeGatedBranches: true,
   kinds: true,
   hasTypeConflict: true,

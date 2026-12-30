@@ -1,7 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
-
 import type {
   BlueprintGate,
   GateWays,
@@ -10,8 +8,14 @@ import type { GateInput } from '../../../../structures/contract/types/graphInput
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
 import { indexEarlierGates } from './buildGates/indexEarlierGates';
+import { isAssumed } from './isAssumed';
 import { isFieldActive } from './isFieldActive';
+import { isOfField } from './isOfField';
+import { lowerGate } from '../lowerGate';
 import { readHost } from './readHost';
+
+/** The condition of a joined gate. */
+type WaysCondition = Extract<GateInput['condition'], { readonly ways: number }>;
 
 /**
  * Bind a contribution's gates. Each gate's prerequisites are what is asked before it (`indexEarlierGates`) and the conditions of
@@ -38,27 +42,50 @@ export function buildGates(
     const owners = gate.appliesWhen ?? [];
     const near = (earlierOf.get(gate) ?? []).map(bind);
     const earlier = near.length === 0 && before ? [before] : near;
+    const host = readHost(gate.hostEdges, group);
     const built: GateInput = Object.freeze({
       schemaPath: gate.schemaPath,
       negated: gate.isNegated === true,
-      host: Object.freeze(readHost(gate.hostEdges, group)),
-      isOfField: gate.kind === CONTROL_KEY.active && !gate.isFragmentActive,
-      ...(gate.isAssumed && { isAssumed: true }),
+      host: Object.freeze(host),
+      isOfField: isOfField(gate),
+      ...(isAssumed(gate) && { isAssumed: true }),
       ...(gate.isRefused && { isRefused: true }),
       ...(isFieldActive(gate) && { decidesField: Object.freeze({ appliesWhen: Object.freeze(owners.map(bind)) }) }),
       prerequisites: Object.freeze([...earlier, ...owners.map(bind)]),
       condition:
         gate.kind === 'ways'
-          ? Object.freeze({
-              ways: gate.condition.id,
-              lists: buildLists(scope, gate.condition, earlier.at(-1)),
-            })
+          ? createWaysCondition(scope, gate.condition, earlier.at(-1), host.climbSteps)
           : buildGateCondition(scope, gate),
     });
     bound.set(gate, built);
     return built;
   };
   return gates.map(bind);
+}
+
+/**
+ * Create the condition that holds while one of several lists does. The lists are bound when something asks for them, because
+ * the scan for recursions asks for none: a schema that meets without end is refused by it, and binding the lists would take
+ * several times as long.
+ */
+function createWaysCondition(
+  scope: BuildScope,
+  ways: GateWays,
+  earlier: GateInput | undefined,
+  climbSteps: number,
+): WaysCondition {
+  let lists: WaysCondition['lists'] | undefined;
+  return Object.freeze({
+    ways: ways.id,
+    ...(ways.after && { isAdmission: true }),
+    get lists() {
+      return (lists ??= buildLists(
+        scope,
+        ways,
+        earlier && lowerGate(earlier, climbSteps),
+      ));
+    },
+  });
 }
 
 /** Bind the lists of a joined condition once for everything they are asked behind. */

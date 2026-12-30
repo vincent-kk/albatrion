@@ -7,6 +7,7 @@ import {
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import { statesType } from '../../declarations/recordAlternatives/statesType';
 import { givesContainer } from '../givesContainer';
+import { appliesWithin } from './appliesWithin';
 
 /**
  * Tell whether a field can be an object or a list that one of its declarations gives (`givesContainer`): the types that apply
@@ -31,4 +32,4 @@ const restricts = (
 ): boolean =>
   statesType(each) &&
   each.context === DECLARATION_CONTEXT_CONJUNCTION &&
-  each.gates.every((gate) => other.gates.includes(gate));
+  appliesWithin(each, other);

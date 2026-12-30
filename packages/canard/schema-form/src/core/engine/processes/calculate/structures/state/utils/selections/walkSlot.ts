@@ -1,0 +1,173 @@
+import type { OpenAlternative } from '../../../../../../structures/blueprint';
+import type {
+  Arrival,
+  WalkGraph,
+} from '../../../../../../foundations/utils/walks/types/walkGraph';
+import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
+import { walkWritten } from '../../../../../../foundations/utils/walks/walkWritten';
+import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
+import type { Standing } from '../../../../../../foundations/utils/ranks/standing';
+import type { PlacedStanding, RootStanding } from '../../../graph/types/relation';
+import type {
+  GateCoordinate,
+  SlotWalk,
+  WalkWay,
+} from '../../../graph/types/selection';
+
+/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
+type StandingsByNode = Map<number, PlacedStanding>;
+
+/** Tells where the declarations around an address stand. */
+export interface Surroundings {
+  /** Express where a declaration stands below the first or the last open way of the one around it. */
+  readonly place: (standing: RootStanding, end: 'first' | 'last') => Standing;
+  /** Tell whether the declaration around it, by its index in the template, has more than one open way. */
+  readonly isSeveral: (root: number) => boolean;
+}
+
+/** The contributions of an address that apply, by position. */
+export interface WalkedSlot {
+  /** Where each stands, in the order they are written. */
+  readonly standings: ReadonlyMap<number, PlacedStanding>;
+  /** In the order in which their settings replace each other. */
+  readonly settings: readonly number[];
+  /** The ranks of their last ways as they are written, in this order. */
+  readonly written: ReadonlyMap<number, readonly number[]>;
+  /**
+   * Read where each stands for the order of the names it gives: at its first way, of two at one rank by the one that more references
+   * lead to, so that the names of a target come before those beside the reference.
+   * @param place - Expresses a standing by where the one around it stands for its names.
+   */
+  readonly readNames: (
+    place: (standing: RootStanding) => Standing,
+  ) => ReadonlyMap<number, Standing>;
+  /** Read the open alternatives around one by its open ways, undefined for a way that none holds. */
+  readonly readWithin: (node: number) => readonly (OpenAlternative | undefined)[];
+}
+
+/**
+ * Walk the open ways of an address: where each contribution that applies stands by its first way and by its last one.
+ * @param walk - The ways to the contributions.
+ * @param applied - The positions of the contributions that apply.
+ * @param holds - Tells whether a condition holds.
+ * @param surroundings - Where the declarations around stand.
+ * @returns The contributions that apply, in both orders.
+ */
+export function walkSlot(
+  { ways, count, opens, bare, asked }: SlotWalk,
+  applied: readonly number[],
+  holds: (guard: GateCoordinate) => boolean,
+  { place, isSeveral: isSeveralAround }: Surroundings,
+): WalkedSlot {
+  const passed: (boolean | undefined)[] = ways.map((_, node) =>
+    node < count ? false : undefined,
+  );
+  const lets = (node: number): boolean =>
+    !asked?.has(node) || asked.get(node)?.every(holds) === true;
+  // Where some ways give no children, one that applies can still come by such ways alone.
+  for (const node of applied) passed[node] = asked ? undefined : true;
+  // What a leaf leaves to the validator is no contribution, and leads to some all the same.
+  const isPassed = (node: number): boolean =>
+    (passed[node] ??=
+      lets(node) &&
+      ways[node].some((way) => isOpen(way) && way.guards.every(holds)));
+  const isOpen = ({ from }: WalkWay): boolean =>
+    from === undefined || isPassed(from);
+  const open = ways.map((each, node) => {
+    if (!isPassed(node)) return [];
+    return each.length === 1
+      ? each
+      : each.filter((way) => isOpen(way) && way.guards.every(holds));
+  });
+  const targets: (number | undefined)[] = ways.map(() => undefined);
+  const pieces = ways.map((): { node: number; place: readonly [number, number] }[] => []);
+  open.forEach((each, node) => {
+    for (const { from, place: at } of each) {
+      if (from === undefined) continue;
+      if (at) pieces[from].push({ node, place: at });
+      else targets[from] = node;
+    }
+  });
+  const graph: WalkGraph<number> = {
+    readTarget: (node) => targets[node],
+    readPieces: (node) => pieces[node],
+    isBareReference: (node) => bare.has(node),
+  };
+  const listArrivals = (
+    express: (standing: RootStanding) => Standing,
+  ): Arrival<number>[] =>
+    open.flatMap((each, node) =>
+      each.flatMap(({ standing }) => {
+        if (!standing) return [];
+        const { rank, depths } = express(standing);
+        return [{ node, rank, hops: depths }];
+      }),
+    );
+  const first = walkAuthored(
+    listArrivals((standing) => place(standing, 'first')),
+    graph,
+    false,
+  );
+  const written = [...first.keys()];
+  // Of two that nothing else tells apart the one written later gives its settings, and the first arrival counts there.
+  const latest = listArrivals((standing) => place(standing, 'last'));
+  const last = walkSettings(
+    latest.slice().sort(
+      (left, right) => written.indexOf(right.node) - written.indexOf(left.node),
+    ),
+    graph,
+  );
+  const several = new Map<number, boolean>();
+  const isSeveral = (node: number): boolean => {
+    const known = several.get(node);
+    if (known !== undefined) return known;
+    const [way, second] = open[node];
+    const found =
+      second !== undefined ||
+      (way.standing
+        ? way.standing.root >= 0 && isSeveralAround(way.standing.root)
+        : isSeveral(way.from!));
+    several.set(node, found);
+    return found;
+  };
+  const around = new Map<number, ReadonlySet<OpenAlternative | undefined>>();
+  const readWithin = (node: number): ReadonlySet<OpenAlternative | undefined> => {
+    const known = around.get(node);
+    if (known) return known;
+    const found = new Set(
+      open[node].flatMap(({ from }) => {
+        if (from === undefined) return [undefined];
+        const alternative = opens[from];
+        return alternative ? [alternative] : [...readWithin(from)];
+      }),
+    );
+    around.set(node, found);
+    return found;
+  };
+  const standings: StandingsByNode = new Map();
+  for (const [node, { rank, hops }] of first) {
+    if (node >= count) continue;
+    const end = last.get(node)!;
+    standings.set(node, {
+      first: { rank, depths: hops },
+      last: { rank: end.rank, depths: end.hops },
+      isSeveral: isSeveral(node),
+    });
+  }
+  return {
+    standings,
+    settings: [...last.keys()].filter((node) => node < count),
+    written: new Map(
+      [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
+        node < count ? [[node, rank] as const] : [],
+      ),
+    ),
+    readNames: (express) =>
+      new Map(
+        [...walkAuthored(listArrivals(express), graph, true)].map(
+          ([node, { rank, hops }]) => [node, { rank, depths: hops }],
+        ),
+      ),
+    readWithin: (node) => [...readWithin(node)],
+  };
+}

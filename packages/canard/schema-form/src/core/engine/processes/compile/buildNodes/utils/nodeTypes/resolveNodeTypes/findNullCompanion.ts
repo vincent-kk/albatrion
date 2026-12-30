@@ -1,12 +1,9 @@
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { AnalysisContext } from '../../../../types/analysis';
-import type {
-  BlueprintGate,
-  PropertyDeclaration,
-} from '../../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
-import { readStrategyGates } from '../readStrategyCapability/readStrategyGates';
+import { appliesWithin } from './appliesWithin';
 import type { KindSource } from './listKindSources';
 
 /**
@@ -34,15 +31,7 @@ export function findNullCompanion(
       source.allowed?.length &&
       !isNullOnlyType(source.allowed) &&
       listShapes(source.declaration).some((shape) =>
-        own.some((each) => each === shape || implies(each.gates, shape.gates)),
+        own.some((each) => each === shape || appliesWithin(shape, each)),
       ),
   );
-}
-
-/** Tell whether conditions hold whenever others do. */
-function implies(given: readonly BlueprintGate[], asked: readonly BlueprintGate[]): boolean {
-  const known = readStrategyGates(given);
-  const required = readStrategyGates(asked);
-  if (!known || !required) return false;
-  return [...required].every(([key, polarity]) => known.get(key) === polarity);
 }

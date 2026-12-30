@@ -7,9 +7,7 @@ import type {
   MutableNode,
   WaitingLayout,
 } from '../../types/analysis';
-import { copyNode } from './children/copyNode';
 import { deferNodeChildren } from './children/deferNodeChildren';
-import { keepTwoWays } from './declarations/keepTwoWays';
 import { isRecurring } from './references/isRecurring';
 
 /** The first error of one layout, with what it told the collector. */
@@ -24,11 +22,10 @@ type Turn =
   | { readonly failure: LayoutFailure };
 
 /**
- * Build the templates of a form level by level, so that each is laid out where its shortest way meets it. A template repeats an
- * input for every way that brings it, and the ways multiply with each level; a construction that went down first would lay a
- * definition out from lists that grow without measure. The nodes, and the error that is told of several, come in the
- * authored order nevertheless: each template before what stands below it, and all of that before the next template. Where the
- * first place in that order combines its inputs in another order than the place the levels met first, it is laid out as well.
+ * Build the templates of a form level by level, so that each is laid out where its shortest way meets it. The nodes, and the
+ * error that is told of several, come in the authored order nevertheless: each template before what stands below it, and all of
+ * that before the next template. Where the first place in that order combines its inputs in another order than the place the
+ * levels met first, it is laid out as well.
  * @param context - Construction state; its templates are complete or wait for a reader afterwards.
  * @param roots - The templates of the root, whose layout waits.
  * @throws The first error in the authored order, or that the definitions meet in too many combinations (`createRepeatCounter`).
@@ -50,18 +47,11 @@ export function layOutTemplates(
       collect: (diagnostic) => diagnostics.push(diagnostic),
     };
 
-  /** Build the children of a template from two ways to each declaration at most, and keep the error that ends it. */
+  /** Build the children of a template, and keep the error that ends it. */
   function layOut(node: MutableNode, { populate, built }: WaitingLayout): void {
-    const declarations = keepTwoWays(node.declarations);
-    let draft = node;
-    if (declarations !== node.declarations) {
-      deferNodeChildren(context, node, populate);
-      draft = copyNode(context, node, declarations);
-      built.push([draft]);
-    }
     context.built = built;
     try {
-      populate(draft);
+      populate(node);
     } catch (error) {
       failures.set(node, { error, diagnostics });
       diagnostics = [];

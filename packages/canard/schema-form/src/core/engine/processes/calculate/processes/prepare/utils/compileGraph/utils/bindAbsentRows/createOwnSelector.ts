@@ -14,16 +14,19 @@ import type { AbsentRowReader } from './createRowReader';
 export function createOwnSelector(
   { graph, drafts }: CompileUnit,
   id: number,
-  { readGuard, readRootStanding, decideCondition }: AbsentRowReader,
+  { readGuard, readStandingAt, decideCondition }: AbsentRowReader,
 ): (facts: readonly unknown[]) => SchemaSite {
   const plan = graph.selections?.get(id);
   if (plan) {
     // What a place consumes is known before the first selection.
-    const listed = plan.contributions.flatMap(({ guards }) => guards);
+    const listed = [
+      ...plan.contributions,
+      ...(plan.walk?.ways.flat() ?? []),
+    ].flatMap(({ guards }) => guards);
     const guards = new Map(listed.map((gate) => [gate, readGuard(gate)]));
-    const asked = plan.placeOrder?.order.read.values() ?? [];
+    const asked = plan.walk?.order.read.values() ?? [];
     const standings = new Map(
-      [...asked].map((at) => [at, readRootStanding(at)]),
+      [...asked].map((at) => [at, readStandingAt(at)]),
     );
     return (facts) => {
       const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);

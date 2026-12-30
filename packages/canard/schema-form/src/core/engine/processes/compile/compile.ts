@@ -65,7 +65,7 @@ export const blueprint = (
     declarationOwners: undefined,
     templates: new Map(),
     gateWays: new Map(),
-    verdicts: new WeakMap(),
+    admissions: new WeakMap(),
     templateInputs: new WeakMap(),
     layouts: new Map(),
   };
@@ -111,7 +111,9 @@ export const blueprint = (
     nodes: context.nodes,
     fragments: context.fragments,
     expressions,
+    gateWays: context.gateWays,
   };
+  Object.defineProperty(result, 'gateWays', { enumerable: false });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,

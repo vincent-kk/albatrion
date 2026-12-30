@@ -49,6 +49,13 @@ export interface SchemaSite {
    * Without it the references beside which they stand do.
    */
   readonly settings?: readonly ContributionInput[];
+  /**
+   * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
+   * `$ref` or `items`, is that of the last one, and the shown `allOf` lists their pieces in this order.
+   */
+  readonly written?: readonly ContributionInput[];
+  /** Present when more than one way to a shape among them is open, so that none is the only one. */
+  readonly hasSeveralShapes?: true;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */
@@ -383,15 +390,21 @@ export interface Calculator {
    */
   readStored(ref: OccurrenceRef, emptyItem: unknown): unknown;
   /**
-   * Read which declarations apply at a lifetime whose template several ways lead to or several places share, as this place
-   * brings them. `Reading.selections` names one way for all of them there.
+   * Read which declarations apply at a lifetime whose template several places share, as this place brings them.
+   * `Reading.selections` names those of the place the template was compiled for.
    * @param ref - A lifetime
-   * @returns The contributions by every way that is open; undefined where `Reading.selections` tells them or the
-   * lifetime is not live
+   * @returns The contributions of the place; undefined where `Reading.selections` tells them or the lifetime is not live
    */
   readPlacedContributions(
     ref: OccurrenceRef,
   ): readonly ContributionInput[] | undefined;
+  /**
+   * Read which conditions told from a field hold. A declaration that several ways bring has the conditions of every way, and only
+   * those of the open ones say how it came to apply.
+   * @param ref - A lifetime
+   * @returns Their authored addresses, once for each condition; none where the lifetime is not live
+   */
+  readHeldConditions(ref: OccurrenceRef): readonly string[];
   /**
    * Store an interaction patch.
    * @param ref - A lifetime

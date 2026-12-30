@@ -5,9 +5,8 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { Blueprint } from '../../../../structures/blueprint';
-import { isNullOnlyType } from '../../utils/allowedTypes/isNullOnlyType';
-import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 import { endsWithBranchIndex } from './endsWithBranchIndex';
+import { collectNullOnly } from './getWarningBranchFragmentIds/collectNullOnly';
 
 /** Direct branch syntax determines which warning eligibility follows a reference overlay. */
 const UNION_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF];
@@ -40,34 +39,11 @@ export const getWarningBranchFragmentIds = (blueprint: Blueprint) => {
       )
         break;
       const next = blueprint.fragments[current.children[0]];
-      if (!next || next.order.length !== current.order.length) break;
+      // A shared definition ranks by its first way, so the way itself tells that the reference leads there.
+      if (!next?.ways.some((way) => way.isTarget && way.holderId === current.id))
+        break;
       current = next;
     }
   }
   return { union, allOf, nullOnly: collectNullOnly(blueprint, union) };
-};
-
-/**
- * List the union branches whose `type` takes null alone, with their references and pieces, which describe the same field. A
- * definition that also stands outside such a branch makes its fields there, so it is left out.
- */
-const collectNullOnly = (
-  { fragments }: Blueprint,
-  union: ReadonlySet<number>,
-): ReadonlySet<number> => {
-  const nullOnly = new Set<number>();
-  for (const id of union)
-    if (isNullOnlyType(readSchemaObject(fragments[id].schema).type))
-      nullOnly.add(id);
-  if (!nullOnly.size) return nullOnly;
-  for (const id of nullOnly)
-    for (const child of fragments[id].children)
-      if (fragments[child].hostPath === fragments[id].hostPath)
-        nullOnly.add(child);
-  const elsewhere = new Set<string>();
-  for (const { id, schemaPath } of fragments)
-    if (!nullOnly.has(id)) elsewhere.add(schemaPath);
-  for (const id of nullOnly)
-    if (elsewhere.has(fragments[id].schemaPath)) nullOnly.delete(id);
-  return nullOnly;
 };

@@ -1,44 +1,56 @@
 import type { BlueprintGate } from '../../../../../../../../../structures/blueprint';
-import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
+import { listGates } from '../../../../../../../structures/contract/utils/declarations/listGates';
 import {
   CONDITION_ANSWER_KEY,
-  CONDITION_WAYS_KEY,
+  PLACE_ANSWER,
 } from '../../../../../constants/gateCondition';
-import type { PlaceQuestion } from '../../../../../types/templatePlace';
+import type { SharedCondition } from '../../../../../types/templatePlace';
+import type { Questions } from './createQuestions';
+import { isAssumedAtFirst } from './isAssumedAtFirst';
 import { isDecidedByFields } from './isDecidedByFields';
 
 /**
  * Create the one condition that stands for all of those around a template. Its host lies one step above the root, so every
  * declaration below inherits it like any condition around it.
  * @param index - The question it answers.
- * @param question - The question.
+ * @param asked - The questions of the template.
  */
 export function createAnswerGate(
   index: number,
-  question: PlaceQuestion,
+  asked: Questions,
 ): BlueprintGate {
-  const conditions = question.conditionLists.flat();
+  const question = asked.questions[index];
   return Object.freeze({
     kind: 'active',
     schemaPath: '#answer/' + index,
-    condition: 'answer',
+    condition: PLACE_ANSWER,
     hostEdges: Object.freeze(['property'] as const),
     answer: Object.freeze({
       index,
       isImplied: question.isImplied === true,
-      authoredPaths: [...new Set(conditions.flatMap(listAuthoredPaths))],
+      authoredPaths: listAuthoredPaths(index, asked),
     }),
     ...(!isDecidedByFields(question) && { isFragmentActive: true as const }),
+    ...(isAssumedAtFirst(question) && { isAssumed: true as const }),
   });
 }
 
-/** List the authored conditions behind one, which tell whether a branch states its own. A joined one chooses no branch. */
-const listAuthoredPaths = ({
-  condition,
-  schemaPath,
-}: GateInput): readonly string[] =>
-  CONDITION_ANSWER_KEY in condition
-    ? condition.authoredPaths
-    : CONDITION_WAYS_KEY in condition
-      ? []
-      : [schemaPath];
+/** List the authored conditions behind a question, which tell whether a branch states its own. */
+function listAuthoredPaths(
+  index: number,
+  { questions, shared }: Questions,
+): readonly string[] {
+  const reached = new Set<Pick<SharedCondition, 'conditionLists'>>([questions[index]]);
+  const paths = new Set<string>();
+  // The set grows while it is read: a condition over others leads to these.
+  for (const { conditionLists } of reached)
+    for (const condition of conditionLists.flat())
+      if ('shared' in condition) reached.add(shared[condition.shared]);
+      else
+        for (const { condition: decided, schemaPath } of listGates([condition]))
+          for (const path of CONDITION_ANSWER_KEY in decided
+            ? decided.authoredPaths
+            : [schemaPath])
+            paths.add(path);
+  return [...paths];
+}

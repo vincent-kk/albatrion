@@ -17,10 +17,12 @@ import type { EffectiveSchemaState } from '../../types/state';
 import { applySchemaContribution } from '../apply/applySchemaContribution';
 import { finalizeEffectiveSchema } from '../finalize/finalizeEffectiveSchema';
 import { freezeEffectiveSchema } from '../finalize/freezeEffectiveSchema';
+import { applyLastWritten } from './applyLastWritten';
 import { applyReferenceSettingHints } from './applyReferenceSettingHints';
 import { dropOutrankedDefault } from './dropOutrankedDefault';
 import { mergePresentation } from './mergePresentation';
 import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
+import { moveJoinedPieces } from './moveJoinedPieces';
 
 /**
  * Fold a selected authored sequence into a fresh renderer-hint object.
@@ -31,6 +33,7 @@ import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
  * @param presentations - The latest groups of `presentation` for this node and policy, which the result can share.
  * @param settings - The declarations in the order in which their settings replace each other. Without it the references beside
  *   which they stand tell it.
+ * @param written - The same declarations as they are written, each at its last open way.
  * @returns Owned result envelope, frozen in development; a contributing false schema forbids values.
  */
 export const mergeSchemaContributions = (
@@ -40,6 +43,7 @@ export const mergeSchemaContributions = (
   hasStaticTypeAnchor = true,
   presentations?: MergedResults['presentations'],
   settings?: readonly PropertyDeclaration[],
+  written?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const single = mergeSingleStaticContribution(node, declarations, options);
   if (single !== undefined) return single;
@@ -59,12 +63,14 @@ export const mergeSchemaContributions = (
         ? [...staticTypes, SCHEMA_TYPE_NULL]
         : staticTypes,
   };
+  const ends: number[] = [];
   for (let index = 0; index < declarations.length; index++) {
     const declaration = declarations[index];
     if (declaration.schema === false)
       return freezeEffectiveSchema({ schema: false, hasTypeConflict: false });
-    if (declaration.schema === true) continue;
-    applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
+    if (declaration.schema !== true)
+      applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
+    if (written) ends.push(state.schema.allOf?.length ?? 0);
   }
   if (declarations.length > 1) {
     const ordered =
@@ -75,6 +81,10 @@ export const mergeSchemaContributions = (
       );
     if (state.hasMultiplePresentations)
       state.schema.presentation = mergePresentation(ordered, presentations);
+    if (written) {
+      applyLastWritten(state.schema, declarations, written);
+      moveJoinedPieces(state.schema, declarations, written, ends);
+    }
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
     dropOutrankedDefault(state.schema, ordered);
   }

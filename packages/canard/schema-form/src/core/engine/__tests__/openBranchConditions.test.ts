@@ -312,3 +312,59 @@ it.each(
   }
   expect(barred).toHaveLength(name.endsWith('both') ? 2 : 1);
 });
+
+it('asks a condition of a row only while the branch that gives the row takes a list', () => {
+  const list = (name: string, active: string) => ({
+    items: {
+      type: 'object',
+      properties: { [name]: { ...number, controls: { active } } },
+    },
+  });
+  const schema = {
+    type: 'object',
+    properties: {
+      a: number,
+      b: number,
+      p: {
+        type: ['array', 'null'],
+        anyOf: [
+          { ...list('x', THROWS), allOf: [when('/a !== 1', none)] },
+          list('y', '/b === 1'),
+        ],
+      },
+    },
+  };
+  const inner = '#/properties/p/anyOf/0/items/properties/x/controls/active';
+  // The other branch keeps the row, so its conditions could run while this branch does not take part.
+  expect(
+    listFailures(schema, { a: 0, b: 0, p: [{ x: 1 }] }, [
+      ['/b', 1],
+      ['/a', 1],
+      ['/a', 0],
+    ]),
+  ).toEqual([[], [inner], []]);
+});
+
+it('gives back what was loaded into a closed field, whatever could bar its branches once it is open', () => {
+  const inside = { properties: { x: { ...number, default: 7 } } };
+  const barred = (active: string) => ({ ...inside, allOf: [when(active, none)] });
+  const read = (anyOf: object[], ...later: number[]) => {
+    const p = { type: ['object', 'null'], controls: { active: '/b === 1' }, anyOf };
+    const root = buildFieldNodeTree({
+      jsonSchema: { type: 'object', properties: { a: number, b: number, p } },
+      defaultValue: { a: 0, b: 0, p: { x: 3 } },
+    } as unknown as Parameters<
+      typeof buildFieldNodeTree
+    >[0]) as unknown as FieldNode;
+    mountFieldNode(root);
+    root.find('/b')!.setValue(1);
+    for (const a of later) root.find('/a')!.setValue(a);
+    return root.value;
+  };
+  const opened = { a: 0, b: 1, p: { x: 3 } };
+  expect(read([barred('/b === 2')])).toEqual(opened);
+  expect(read([barred('/a === 1'), barred('/a !== 1')])).toEqual(opened);
+  // Barred while it opens, the field gives the loaded value once nothing bars it.
+  expect(read([barred('/a === 0')])).toEqual({ a: 0, b: 1 });
+  expect(read([barred('/a === 0')], 1)).toEqual({ a: 1, b: 1, p: { x: 3 } });
+});

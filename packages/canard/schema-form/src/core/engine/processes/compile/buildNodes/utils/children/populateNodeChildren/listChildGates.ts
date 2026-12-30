@@ -1,38 +1,31 @@
 import type {
   BlueprintGate,
-  PropertyDeclaration,
+  ContainerKind,
 } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
-import { foldVerdict } from './listChildGates/foldVerdict';
-import { judgePlace } from './listChildGates/judgePlace';
+import type { BroughtDeclaration } from '../../../../types/verdict';
+import { admitWays } from './listChildGates/admitWays';
 
 /**
- * List the conditions under which a declaration gives the children of a container. Every open alternative around it has to take
- * the container, which is one condition for each that conditions narrow: all children of all declarations in it ask that one.
- * @param context - Keeps the joined conditions and what each alternative was found to ask.
- * @param declaration - The declaration that states the children.
+ * List the conditions under which a declaration gives the children of a container. On one way to it at least, every open
+ * alternative around it has to take the container, which is one condition for each that conditions narrow: all children of all
+ * declarations in it ask that one.
+ * @param context - Keeps the joined conditions and what the ways to a declaration ask.
+ * @param holders - The declarations of the node by their fragments.
+ * @param declaration - The one of them that states the children.
  * @param kind - `object` for properties, `array` for positions.
  * @returns The conditions of the declaration with those of the alternatives behind them; undefined when it never gives any.
  */
 export function listChildGates(
-  context: Pick<AnalysisContext, 'gateWays' | 'verdicts'>,
-  { branch, gates }: Pick<PropertyDeclaration, 'branch' | 'gates'>,
-  kind: 'object' | 'array',
+  context: Pick<
+    AnalysisContext,
+    'gateWays' | 'admissions' | 'fragments'
+  >,
+  holders: ReadonlyMap<number, BroughtDeclaration>,
+  declaration: BroughtDeclaration,
+  kind: ContainerKind,
 ): readonly BlueprintGate[] | undefined {
-  const asked: BlueprintGate[] = [];
-  let after = gates;
-  let chosenBy = 0;
-  for (let place = branch; place; place = place.around) {
-    const verdict = judgePlace(context, place, kind);
-    if (!verdict) return undefined;
-    if ('gates' in place) {
-      // The conditions of a piece hold those of the pieces around it, and what it takes is part of what the alternative asks.
-      chosenBy ||= place.gates.length;
-      continue;
-    }
-    after = after.slice(0, after.length - chosenBy);
-    chosenBy = 0;
-    if (verdict.asked.length > 0) asked.push(foldVerdict(context, after, verdict));
-  }
-  return asked.length === 0 ? gates : [...gates, ...asked];
+  if (!declaration.branch) return declaration.gates;
+  const admission = admitWays(context, holders, declaration, kind);
+  return admission && [...admission.held, ...admission.asked];
 }

@@ -9,6 +9,10 @@ import { expectPieceWatchCapture } from '../../../../__tests__/fixtures/expectPi
 import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
 import { expectRecursiveList } from '../../__tests__/fixtures/expectRecursiveList';
 import { readExpectedBlueprint } from '../../__tests__/fixtures/readExpectedBlueprint';
+import {
+  joinTargets,
+  separateTargets,
+} from '../../__tests__/fixtures/separateTargets';
 import { blueprint } from '../../compile';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import type { BlueprintGate } from '../../../../structures/blueprint';
@@ -85,7 +89,10 @@ describe('cold blueprint child declaration binding', () => {
     expect(head.edges).toBe(45);
     expect(head.cases).toHaveLength(59);
     for (const sample of head.cases) {
-      const schema = structuredClone(sample.schema) as BlueprintSchema;
+      const schema = separateTargets(
+        sample.label,
+        structuredClone(sample.schema) as BlueprintSchema,
+      );
       const before = structuredClone(schema);
       if (
         sample.label === '89C-03-edge-23' ||
@@ -125,9 +132,12 @@ describe('cold blueprint child declaration binding', () => {
       else if (sample.label === '89C-03-edge-36') expectPieceWatchCapture(actual);
       else
         expect(
-          JSON.parse(
-            JSON.stringify(actual, (key, value) =>
-              key === 'stack' ? undefined : value,
+          joinTargets(
+            sample.label,
+            JSON.parse(
+              JSON.stringify(actual, (key, value) =>
+                key === 'stack' ? undefined : value,
+              ),
             ),
           ),
           sample.label,

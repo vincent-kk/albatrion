@@ -3,7 +3,6 @@ import { isBoolean } from '@winglet/common-utils/filter';
 import type { GateCoordinate } from '../../../graph/types/selection';
 import type { InstanceMap } from '../../types/occurrenceTable';
 import type { ReadDecision } from '../../types/readDecision';
-import { holdsEnough } from './holdsEnough';
 import { keepAnswer } from './keepAnswer';
 
 /**
@@ -22,5 +21,7 @@ export const readPlaceAnswer = (
   holds: (gate: GateCoordinate) => boolean,
 ): boolean =>
   keepAnswer(instance, question, read, isBoolean, () =>
-    holdsEnough(instance.place!.answers[question], holds),
+    instance.place!.answers[question].conditionLists.some((list) =>
+      list.every(holds),
+    ),
   );

@@ -15,11 +15,12 @@ import { listArrivals } from './utils/listArrivals';
  */
 export function walkSettings<Node>(
   arrivals: readonly Arrival<Node>[],
-  { readTarget, readPieces }: WalkGraph<Node>,
+  { readTarget, readPieces, isBareReference }: WalkGraph<Node>,
 ): ReadonlyMap<Node, Arrival<Node>> {
   const last = new Map<Node, Arrival<Node>>();
   const gathering = {
     readTarget,
+    isBareReference,
     compareRanks: compareAlignedRanks,
     isPast: (node: Node) => last.has(node),
   };
@@ -34,7 +35,9 @@ export function walkSettings<Node>(
       if (!last.has(arrival.node)) last.set(arrival.node, arrival);
   };
   const walkBack = (reached: readonly Arrival<Node>[]): void =>
-    gatherGroups(reached, gathering).reverse().forEach(enter);
+    gatherGroups(reached, gathering)
+      .reverse()
+      .forEach((chains) => enter(chains.flat()));
   walkBack(
     arrivals
       .slice()

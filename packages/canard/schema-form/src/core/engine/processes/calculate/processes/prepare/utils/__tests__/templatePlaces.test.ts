@@ -122,8 +122,8 @@ const contested = {
 it('asks where a declaration stands only where conditions decide it', () => {
   const listAsked = (top: object) =>
     compileTemplates({ top }, contested).flatMap((graph) =>
-      [...(graph.selections?.values() ?? [])].flatMap(({ placeOrder }) => [
-        ...(placeOrder?.order.read.keys() ?? []),
+      [...(graph.selections?.values() ?? [])].flatMap(({ walk }) => [
+        ...(walk?.order.read.keys() ?? []),
       ]),
     );
   expect(listAsked(around('../a === 1', '../b === 1'))).not.toEqual([]);
@@ -151,10 +151,9 @@ it('asks one question for each declaration whose order can change, however many 
     );
     return templates.at(-1)!.answers!.size;
   };
-  // Whether it applies and where it stands, for each and for the second one that stands for it (`repeatSite`). The last
-  // definition has none, because nothing comes between its two ways.
+  // Whether it applies and where it stands.
   expect([3, 6, 12].map(countAnswers)).toEqual(
-    [3, 6, 12].map((count) => 2 * count + 2 * (count - 1)),
+    [3, 6, 12].map((count) => 2 * count),
   );
 });
 
