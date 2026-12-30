@@ -140,7 +140,7 @@ it('opens a definition that holds itself beside a branch of null and a condition
   expect(() => openForm({ type: 'object', ...form }, {})).not.toThrow();
 });
 
-it('takes null in a field that a definition narrows by one way beside a number, and by another one alone', () => {
+it('is null in a field that a definition narrows by the open way alone, and by a closed one beside a number', () => {
   const form = {
     allOf: [
       field({ allOf: [when('/a === 1', { ...G, properties: { x: number } })] }),
@@ -150,7 +150,7 @@ it('takes null in a field that a definition narrows by one way beside a number, 
   };
   for (const schema of [form, writeOut(form)])
     expect(openForm({ type: 'object', ...schema }, {}).find('/p/x')).toMatchObject({
-      type: 'number',
+      type: 'null',
       isNullable: true,
     });
 });
