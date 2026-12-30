@@ -29,6 +29,8 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
       if (child.__parent__ === node) pending.push(child);
   }
   runtime.nodeErrors?.clear();
+  runtime.externalContributions?.clear();
+  runtime.pendingExternalErrorNodes = undefined;
   runtime.formExternalErrorGroups?.clear();
   const unboundChanged =
     runtime.unboundValidationChangedNodes ?? new Set<Self>();

@@ -110,7 +110,7 @@ Overwrite와 Merge를 동시에 주면 updater를 실행하기 전에 거부합�
 
 ### settle-form-reset-errors — WRITE-045: 새 로드에 이전 판정을 남기지 않습니다
 
-폼 reset 진입은 명령형 외부 오류와 검증 결과를 비우며, 바인딩이 새 로드의 외부 오류를 다시 적용할 수 있는 동기 경계를 유지합니다. 재적용·Form 상태 초기화의 소유자는 RootNodeContext입니다. subtree reset의 범위를 폼 전체로 넓히지 않습니다.
+폼 reset 진입은 명령형 외부 오류와 검증 결과를 비우고 어느 노드가 무엇을 보탰는지도 잊으며, 바인딩이 새 로드의 외부 오류를 다시 적용할 수 있는 동기 경계를 유지합니다. 잊지 않으면 앞 로드에서 오류를 들었던 행이 새 로드에서 없어질 때, `Form`이 다시 준 같은 오류가 루트 목록에서 함께 사라집니다. 재적용·Form 상태 초기화의 소유자는 RootNodeContext입니다. subtree reset의 범위를 폼 전체로 넓히지 않습니다.
 
 ### dispatch-observers — EVENT-012·EVENT-045·EVENT-067·EVENT-073: 정착 밖 사건은 별도 파동입니다
 
