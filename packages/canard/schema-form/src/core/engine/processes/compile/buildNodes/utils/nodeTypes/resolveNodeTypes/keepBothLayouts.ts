@@ -6,6 +6,7 @@ import {
 
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
+import { statesType } from '../../declarations/recordAlternatives/statesType';
 import { givesContainer } from '../givesContainer';
 import type { KindReader } from './createKindReader';
 import { type VariantGroup, groupVariantTypes } from './groupVariantTypes';
@@ -13,15 +14,15 @@ import { type VariantGroup, groupVariantTypes } from './groupVariantTypes';
 const CONTAINER_TYPES = [SCHEMA_TYPE_OBJECT, SCHEMA_TYPE_ARRAY] as const;
 
 /**
- * Keep a node for an object and one for a list where a declaration without a condition gives one of them and a conditional one gives the
- * other. While both apply the value chooses the node, or a type hides one of the two and its children keep their values, so neither may
- * be missing.
+ * Keep a node for an object and one for a list where a declaration without a condition gives one of them and another declaration gives the
+ * other. While both apply the value chooses the node, or a type under a condition hides one of the two and its children keep their
+ * values, so neither may be missing.
  * @param context - Declaration owners and diagnostic collector
  * @param fixed - The contributions that always apply
  * @param declarations - Every contribution to the slot
  * @param evidence - Kind reader of the slot
- * @returns One group for each kind; undefined where the contributions that always apply give no container or both, or nothing gives the
- *   other one
+ * @returns One group for each kind; undefined where the contributions that always apply give no container, one declaration gives both or
+ *   a type that always applies decides, or where nothing gives the other one
  */
 export const keepBothLayouts = (
   context: AnalysisContext,
@@ -29,19 +30,21 @@ export const keepBothLayouts = (
   declarations: readonly PropertyDeclaration[],
   evidence: KindReader,
 ): VariantGroup[] | undefined => {
-  if (fixed.length === 0 || fixed.length === declarations.length)
-    return undefined;
+  if (fixed.length === 0) return undefined;
   const [own, other] = CONTAINER_TYPES.map((type) => ({
     type,
     isFixed: fixed.some((each) => gives(each, type)),
   })).sort((one, two) => Number(two.isFixed) - Number(one.isFixed));
   if (
     !own.isFixed ||
-    other.isFixed ||
-    !declarations.some((each) => gives(each, other.type))
+    !declarations.some((each) => gives(each, other.type)) ||
+    (other.isFixed && hasOneNode(fixed))
   )
     return undefined;
-  const variants = groupVariantTypes(context, declarations, evidence);
+  // Declarations that always apply and give one container each would contradict each other in groups by their types.
+  const variants = other.isFixed
+    ? []
+    : groupVariantTypes(context, declarations, evidence);
   if (variants.length > 1) return variants;
   // One owner of pieces can give both. What tells no container belongs to each of them.
   return [own, other].map(({ type }) => {
@@ -58,6 +61,21 @@ export const keepBothLayouts = (
     };
   });
 };
+
+/** Tell whether a type that always applies leaves one container, or a single declaration gives both, whose node is a list. */
+const hasOneNode = (fixed: readonly PropertyDeclaration[]): boolean => {
+  const [names, rows] = CONTAINER_TYPES.map((type) =>
+    fixed.filter((each) => gives(each, type)),
+  );
+  return (
+    fixed.some((each) => statesType(each) && !takesBoth(each)) ||
+    !names.some((each) => rows.some((other) => other !== each))
+  );
+};
+
+/** Tell whether the types of a declaration take both containers. */
+const takesBoth = ({ ownTypes }: PropertyDeclaration): boolean =>
+  CONTAINER_TYPES.every((type) => ownTypes?.includes(type));
 
 /** Tell whether a declaration gives the field a container of a kind. */
 const gives = (

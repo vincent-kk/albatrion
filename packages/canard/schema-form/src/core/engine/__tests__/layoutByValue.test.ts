@@ -49,6 +49,23 @@ describe('a field with rows and names whose value chooses the node', () => {
     },
   );
 
+  it.each([[[rows, names]], [[names, rows]]])(
+    'has a node for each where neither declaration has a condition',
+    (pieces) => {
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: { k: { allOf: pieces } },
+        } as AuthoredSchema,
+        defaultValue: { k: { e: 1 } },
+      }) as FieldNode;
+      root.find('/k/e')!.setValue(2 as never);
+      expect(root.outputValue).toEqual({ k: { e: 2 } });
+      root.find('/k')!.setValue([7] as never);
+      expect(root.find('/k/0')?.value).toBe(7);
+    },
+  );
+
   it('keeps what was written to a child when the piece of the other kind leaves', () => {
     const { root } = open({ e: 7 });
     root.find('/k/e')!.setValue(9 as never);

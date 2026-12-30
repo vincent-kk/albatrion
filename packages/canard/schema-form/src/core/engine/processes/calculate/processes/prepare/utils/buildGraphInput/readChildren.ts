@@ -5,7 +5,7 @@ import type { ContributionInput } from '../../../../structures/contract/types/gr
 
 /**
  * Read what children a declaration without a `type` gives its field. Only such a one leaves open whether the field is a list or an
- * object (`readContainerFeature`).
+ * object (`layOutByValue`).
  * @param schema - The authored schema; `true` and `false` give none.
  * @returns Whether it gives rows and names, or undefined for neither.
  */

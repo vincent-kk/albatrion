@@ -9,7 +9,7 @@
 
 **코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다.
 
-[측정](records/inputs/open-containers/report.md)에서 `array`, `union`, `arrayProperties`로 거부한 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다. 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. 조건이 행이나 이름을 가져오는 필드는 두 종류의 노드를 다 두고 값이 고르므로 이미 열립니다([계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 두 선언이 조건 없이 하나씩 주는 필드만 `arrayProperties`로 거부합니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
+[측정](records/inputs/open-containers/report.md)에서 `array`, `union`, `arrayProperties`로 거부한 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다. 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. 두 선언이 행과 이름을 하나씩 주는 필드는 두 종류의 노드를 다 두고 값이 고르므로 이미 열립니다([계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 배열만 받는 필드에 다른 길로 온 선언이 이름을 주는 폼은 아직 `arrayProperties`로 거부합니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
 
 거부를 풀 때 함께 고칠 것이 하나 있습니다. 숫자, 글자나 배열을 받는 조각이 `properties`를 함께 적으면 불러온 값에서 그 이름은 조각과 함께 떠나야 하는데, 엔진은 남깁니다. 954개 가운데 450개가 다릅니다([측정](records/inputs/names-beside-other-types/report.md)).
 

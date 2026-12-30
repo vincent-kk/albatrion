@@ -10,5 +10,5 @@ export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */
 export const REFUSAL_NO_TYPE = 'noType';
 
-/** Compilation refusal name indicating a field can have rows and named children at once, where one node would hold only one of them. */
+/** Compilation refusal name indicating a field that takes no object gets named children from a declaration that came another way. */
 export const REFUSAL_TWO_CONTAINERS = 'arrayProperties';

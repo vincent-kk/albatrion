@@ -9,7 +9,6 @@ import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileChildren } from './compileChildren';
 import { addTwin } from './compileSelectionField/addTwin';
 import { collectSelectionRows } from './compileSelectionField/collectSelectionRows';
-import { readContainerFeature } from './readContainerFeature';
 import { noteMovable } from './standings/noteMovable';
 
 /** Compile the structural occurrences of one selected address before binding any of its reads. */
@@ -25,8 +24,7 @@ export function compileSelectionField(
   const { graph } = unit;
   const coordinates = new Map<number, EdgeInput[]>();
   const refusal =
-    collectSelectionRows(unit, edges, parent, coordinates, shells) ??
-    readContainerFeature(edges);
+    collectSelectionRows(unit, edges, parent, coordinates, shells);
   if (refusal) return refusal;
   const segments =
     parent < 0 ? [] : [...unit.drafts[parent].segments, String(edges[0].name)];
