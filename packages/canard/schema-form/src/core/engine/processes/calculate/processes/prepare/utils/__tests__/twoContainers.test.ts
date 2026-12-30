@@ -42,6 +42,15 @@ describe('a field that has rows and names at once', () => {
       'a type decides only under a condition',
       { allOf: [field(rows), field(names), when('./u === 1', field({ type: 'object' }))] },
     ],
+    // Below a number nothing shows, so the names that a condition brings meet no rows.
+    [
+      'the field is a number that has rows, and a condition brings names',
+      { allOf: [field(number), field(rows), when('./u === 1', field(names))] },
+    ],
+    [
+      'the field is a number that has names, and it has a condition of its own for rows',
+      { allOf: [field(names), field(number), field(when('/u === 1', rows))] },
+    ],
     // One type that always applies says the same.
     [
       'types under conditions decide only together',
