@@ -118,6 +118,23 @@ it.each(Object.entries(FORMS))('is told as by a definition of its own for each w
   expect(observe(form, value, steps)).toEqual(observe(writeOut(form), value, steps));
 });
 
+it('opens a definition that holds itself beside a branch of null and a condition that leads out of it', () => {
+  const form = {
+    properties: { r: G },
+    $defs: {
+      G: { properties: { next: refer('H') } },
+      H: {
+        allOf: [
+          field({ anyOf: [{ type: 'null' }] }),
+          field(refer('H')),
+          field({ oneOf: [when('/u === 1', G)] }),
+        ],
+      },
+    },
+  };
+  expect(() => openForm({ type: 'object', ...form }, {})).not.toThrow();
+});
+
 it('takes null in a field that a definition narrows by one way beside a number, and by another one alone', () => {
   const form = {
     allOf: [
