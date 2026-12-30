@@ -3,12 +3,12 @@
  * @param table - A table by record, changed in place; none has nothing to give
  * @param successors - The new key of each key that ended
  */
-export function renameKeys<Key, Value>(
-  table: Map<Key, Value> | undefined,
-  successors: ReadonlyMap<unknown, Key & object>,
+export function renameKeys<Value>(
+  table: Map<unknown, Value> | undefined,
+  successors: ReadonlyMap<unknown, object>,
 ): void {
   if (!table?.size) return;
-  for (const [previous, next] of successors as ReadonlyMap<Key, Key>) {
+  for (const [previous, next] of successors) {
     const value = table.get(previous);
     if (value === undefined) continue;
     table.delete(previous);

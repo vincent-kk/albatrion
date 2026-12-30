@@ -23,10 +23,7 @@ const hasSameContent = (left: unknown, right: unknown): boolean => {
   const pairs = [[left, right]];
   for (const [one, other] of pairs) {
     if (one === other) continue;
-    const isContainer = isArray(one)
-      ? isArray(other)
-      : isPlainObject(one) && isPlainObject(other);
-    if (!isContainer) {
+    if (!holdsKeys(one) || !holdsKeys(other) || isArray(one) !== isArray(other)) {
       if (stableEquals(one, other)) continue;
       return false;
     }
@@ -34,12 +31,16 @@ const hasSameContent = (left: unknown, right: unknown): boolean => {
     if (partners?.has(other)) continue;
     if (partners) partners.add(other);
     else met.set(one, new Set([other]));
-    const keys = Reflect.ownKeys(one as object);
-    if (keys.length !== Reflect.ownKeys(other as object).length) return false;
+    const keys = Reflect.ownKeys(one);
+    if (keys.length !== Reflect.ownKeys(other).length) return false;
     for (const key of keys) {
       if (!hasOwnProperty(other, key)) return false;
-      pairs.push([Reflect.get(one as object, key), Reflect.get(other as object, key)]);
+      pairs.push([Reflect.get(one, key), Reflect.get(other, key)]);
     }
   }
   return true;
 };
+
+/** Narrow a value whose content its own keys tell. */
+const holdsKeys = (value: unknown): value is object =>
+  isArray(value) || isPlainObject(value);
