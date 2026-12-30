@@ -126,7 +126,16 @@ const unsubscribe = objectNode.find('./price')?.subscribe(({ type }) => {
 });
 ```
 
-When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
+When several fragments of a field bring the same definition, the `allOf` of its `node.jsonSchema` lists each fragment of that definition once, at the place of the last fragment that applies. It says the same as a list with repeated entries. The same holds for the rows of a list and for the levels of a recursive definition.
+
+```js
+// $defs: { Named: { title: 'Name', allOf: [{ required: ['first'] }] } }
+// person: { type: 'object', allOf: [{ $ref: '#/$defs/Named' }, { title: 'Owner' }, { $ref: '#/$defs/Named' }] }
+personNode.jsonSchema.allOf;
+// [{ $ref: '#/$defs/Named' }, { title: 'Owner' }, { $ref: '#/$defs/Named' }, { required: ['first'] }]
+```
+
+The keys of a `node.jsonSchema` stand in the order in which the declarations that apply write them. A change of their order alone is no change of the schema and sends no `FieldNodeEventType.UpdateJsonSchema`. When several conditions throw in one input, their reports come in the order they would have if every `$ref` were written out.
 
 Breaking change: a definition that comes back to the same field through fragments and references alone is refused with `FormErrorCode.CircularFragment`, also when a condition stands between. `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }` opened and dropped the second `A`. Move what the two share into a third definition:
 
@@ -173,7 +182,7 @@ const after = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2
 
 A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true. The same holds when only a member with a condition of the field's own `allOf`, `oneOf` or `anyOf` states the type, as in `p: { allOf: [{ type: 'number', controls: { active: '../on === true' } }] }`. `properties`, `items` or `prefixItems` make the property an object or an array without a `type`, also in a `oneOf` or `anyOf` branch, as in `p: { anyOf: [{ properties: { x: { type: 'number' } } }] }`. An object or an array that any fragment gives goes before the kind that an `enum` or a `const` implies, whichever is written first, so the fields of that fragment show. An object or an array that a `type` which always applies excludes does not count. The field stays that object or array while the fragment does not apply, and then it shows no input for the literal: with `p: { enum: [5, 6], allOf: [{ properties: { x: { type: 'number' } }, controls: { active: '../on === true' } }] }`, `p` at 5 and `on` false, the value stays 5 and the user cannot edit it. Give the literal and the object a property each when both need an input. When another fragment with a condition states a type such as `'string'` beside it, the form is refused when it opens, with `FormErrorCode.UnknownJsonSchema`, with the literal as without it.
 
-The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.3 seconds. A schema whose definitions refer to each other under so many conditions that they repeat more than 30,000 declarations is refused when the form opens, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Nine definitions in a ring meet the limit when each brings the next one and, under a condition, the one after it, under two property names; eight open. The length of a schema does not count: 2,000 lists that are written once each open.
+The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.4 seconds. Neither do references that meet again multiply it: a chain of 40 definitions, each of which brings the next one in two `allOf` fragments with a condition of their own, opens in about 0.7 seconds. The time grows faster than the size where every definition brings all later ones, each under a condition: with 20 definitions and 212 references a form opens in about 1 second, with 40 and 822 in about 12. Definitions that meet in ever new combinations are refused when the form opens, once they repeat more than 30,000 declarations, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Fourteen definitions in a ring meet the limit when each has a field of its own kind that a condition extends by the next one, and a field of the next kind that a condition extends by the one after it; thirteen do not. The length of a schema does not count: 2,000 lists that are written once each open.
 
 Formulas can read undeclared keys of a recursive object. Each occurrence reads the key from its actual parent, including after an overwrite.
 
