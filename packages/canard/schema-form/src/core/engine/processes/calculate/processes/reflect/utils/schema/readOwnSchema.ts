@@ -20,7 +20,11 @@ export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const constant = site.selections === site.edge.contributions ? schema : undefined;
   const selected = constant ?? mergeSelectedSchema(node, blueprint, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes, site.written && readOwnDeclarations(site.written), site.typed && site.typed.authored.declaration);
   const conflict = site.conflict?.authored.declaration.id;
-  const retyped = retypeSchema(selected, readAcceptedKinds(site));
+  const retyped = retypeSchema(
+    selected,
+    readAcceptedKinds(site),
+    site.hasTypeConflict ? node.schemaType : undefined,
+  );
   // Fields belong to an object: another kind that writes `properties` beside its type never has one.
   const hasNoFields =
     typeof retyped.schema === 'object' &&

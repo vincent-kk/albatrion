@@ -165,6 +165,22 @@ it('shows a written null as nullable in every spelling, also where null is all t
   }
 });
 
+it('shows the type in one spelling while the types of a field have nothing in common', () => {
+  const piece = { properties: {}, allOf: [when('/c !== 1', number)] };
+  const chosen = { oneOf: [when('/u === 1', G)] };
+  const one = { allOf: [field({ anyOf: [{ type: 'null' }] }), field(chosen)], $defs: { G: piece } };
+  const two = { allOf: [field(ofNull), field(chosen)], $defs: { G: piece } };
+  for (const schema of [one, two, writeOut(two)]) {
+    const root = buildFieldNodeTree({
+      jsonSchema: { type: 'object', ...schema } as never,
+      defaultValue: { u: 1 } as never,
+      validator: createTestValidator(),
+    }) as unknown as FieldNode;
+    expect(readConflict(() => mountFieldNode(root))).toBeDefined();
+    expect((root.find('/p')!.jsonSchema as Schema).type).toBe('number');
+  }
+});
+
 describe('a definition of null alone that comes whenever the field shows', () => {
   const ofNull = { type: 'null', properties: { x: { ...number, default: 4 } } };
   const brought = { allOf: [G] };
