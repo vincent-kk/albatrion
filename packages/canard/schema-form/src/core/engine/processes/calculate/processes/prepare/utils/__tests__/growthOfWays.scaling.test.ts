@@ -115,9 +115,12 @@ it.each(ROWS)(
   },
 );
 
-it('reads for a declaration at the root of a row only where the one it extends stands', () => {
-  // A row takes one definition by every piece, and conditions change the order of the pieces around it.
-  const count = 12;
+/**
+ * Compile a row that takes one definition by every piece, where conditions change the order of the pieces around it.
+ * @param count - How many pieces bring the definition.
+ * @returns How many places each cell reads that tells where declarations at the root of a row stand.
+ */
+function countToldPlaces(count: number): number[] {
   const flags = Array.from({ length: count }, (_, at) => `c${at}`);
   const schema = {
     type: 'object',
@@ -141,12 +144,24 @@ it('reads for a declaration at the root of a row only where the one it extends s
   };
   const compiled = compileGraph(buildGraphInput(blueprint(schema as AuthoredSchema)));
   if (typeof compiled === 'string') throw new Error(compiled);
-  const told = [...compiled.facts.keys()].flatMap(
+  return [...compiled.facts.keys()].flatMap(
     ({ standingCells, slotReaders, walkedStandings, reads }) =>
       [...(standingCells ?? [])]
         .filter((cell) => !slotReaders?.has(cell) && !walkedStandings?.has(cell))
         .map((cell) => reads[cell].length),
   );
-  expect(told.length).toBeGreaterThan(count);
-  expect(Math.max(...told)).toBe(1);
+}
+
+it('reads where the declarations around a row stand once for a group, and not for each declaration in it', () => {
+  const [few, many] = [12, 24].map((count) => {
+    const told = countToldPlaces(count);
+    return {
+      declarations: told.filter((places) => places === 1).length,
+      groups: told.filter((places) => places > 1).length,
+      places: told.reduce((sum, places) => sum + places, 0),
+    };
+  });
+  expect(few.declarations).toBeGreaterThan(12);
+  expect(many.groups).toBe(few.groups);
+  expect(many.places / few.places).toBeLessThan(2.1);
 });
