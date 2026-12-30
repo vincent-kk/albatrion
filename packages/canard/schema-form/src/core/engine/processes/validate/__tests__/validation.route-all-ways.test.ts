@@ -17,7 +17,7 @@ const branch = (kind: number, more: object = {}) => ({
 
 /**
  * Open a form in which several fragments of `p` bring `D`, and read whether the declaration lies below a branch that is off:
- * for each copy the blueprint makes, and for one fragment that has the ways of all copies.
+ * for each fragment the blueprint makes of it, and for one that has the ways of all of them. The pieces of alternatives share one.
  */
 function readBelow(allOf: object[], value: object) {
   const root = createRoutingTree({
@@ -62,14 +62,14 @@ describe('a definition that several ways bring', () => {
   it('is below an off branch while every way leads through one', () => {
     const other = { anyOf: [branch(2), branch(3, { allOf: [D] })] };
     expect(readBelow([union, other], { p: { kind: 2, x: 1 } })).toEqual({
-      apart: [true, true],
+      apart: [true],
       merged: [true, true],
     });
   });
 
   it('is below none while no branch of the union is chosen', () => {
     expect(readBelow([union, union], { p: { kind: 4, x: 1 } })).toEqual({
-      apart: [false, false],
+      apart: [false],
       merged: [false, false],
     });
   });

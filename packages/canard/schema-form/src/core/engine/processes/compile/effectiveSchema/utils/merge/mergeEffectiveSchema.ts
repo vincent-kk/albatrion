@@ -9,7 +9,10 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
 import { getHostDerived } from '../../../../../foundations/utils/cache/derivedRecords';
-import { sameValue } from '../../../../../foundations/utils/compute/sameValue';
+import {
+  keepRecent,
+  readRecent,
+} from '../../../../../foundations/utils/cache/recentMap';
 import type {
   BlueprintNode,
   EffectiveSchema,
@@ -21,6 +24,7 @@ import type {
 } from '../../types/options';
 import { ensureEffectiveSchemaCache } from '../finalize/ensureEffectiveSchemaCache';
 import { mergeSchemaContributions } from './mergeSchemaContributions';
+import { shareResult } from './shareResult';
 import { selectEffectiveDeclarations } from './selectEffectiveDeclarations';
 
 /** Shared options for a merge with the runtime policy and no predicate or collector. */
@@ -64,7 +68,7 @@ export const mergeEffectiveSchema = (
   const declarations =
     selectedDeclarations ??
     selectEffectiveDeclarations(node, activeDeclarationIds);
-  const schemas = ensureEffectiveSchemaCache(memo, node, options);
+  const results = ensureEffectiveSchemaCache(memo, node, options);
   const key =
     selectedDeclarations === undefined
       ? mapArray(declarations, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
@@ -82,7 +86,7 @@ export const mergeEffectiveSchema = (
           ? ' written:' +
             mapArray(written, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
           : '');
-  const cached = schemas.get(key);
+  const cached = readRecent(results.byInput, key);
   if (cached !== undefined) return cached;
   if (
     memo === undefined &&
@@ -98,26 +102,25 @@ export const mergeEffectiveSchema = (
       EffectiveSchema
     >(node).defaultEffectiveSchema;
     if (normalized !== undefined) {
-      schemas.set(key, normalized);
+      keepRecent(results.byInput, key, normalized);
       return normalized;
     }
   }
-  let effective = mergeSchemaContributions(
+  const merged = mergeSchemaContributions(
     node,
     declarations,
     options,
     selectedDeclarations === undefined,
-    schemas,
+    results.presentations,
     settings,
     written,
   );
-  if (selectedDeclarations !== undefined)
-    for (const existing of schemas.values())
-      if (sameValue(existing, effective)) {
-        effective = existing;
-        break;
-      }
-  schemas.set(key, effective);
+  const effective = shareResult(
+    results,
+    merged,
+    selectedDeclarations !== undefined,
+  );
+  keepRecent(results.byInput, key, effective);
   if (defaultNoActive)
     getHostDerived<'defaultEffectiveSchema', EffectiveSchema>(
       node,

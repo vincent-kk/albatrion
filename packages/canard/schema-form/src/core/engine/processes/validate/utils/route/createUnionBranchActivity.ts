@@ -14,6 +14,8 @@ interface HostActivity {
   ids: readonly number[];
   /** Child declarations retain branch evidence when the host has no overlay. */
   branches?: Set<string>;
+  /** The addresses of the conditions told from the host that hold; undefined on a tree without an engine. */
+  held?: readonly string[];
 }
 
 /**
@@ -32,13 +34,19 @@ export const createUnionBranchActivity = <Self extends FieldNodeRecord<Self>>(
       }
     | undefined;
   const visited = new Map<Self, readonly number[]>();
+  const runtime = root.runtime;
   const getActivity = (node: Self): HostActivity => {
     let activity = hosts.get(node);
     if (!activity)
-      hosts.set(node, (activity = { ids: visited.get(node) ?? EMPTY_ARRAY }));
+      hosts.set(
+        node,
+        (activity = {
+          ids: visited.get(node) ?? EMPTY_ARRAY,
+          held: runtime.readHeldConditions?.(node),
+        }),
+      );
     return activity;
   };
-  const runtime = root.runtime;
   return (fragment, node) => {
     const committed = runtime.committedDeclarationIds;
     if (runtime.settlementState === undefined && !committed?.size) return false;
@@ -77,11 +85,12 @@ export const createUnionBranchActivity = <Self extends FieldNodeRecord<Self>>(
             let owner: Self | null = current;
             for (let step = 0; owner && step < binding.distance; step++)
               owner = owner.__parent__;
-            if (owner) {
-              const activity = getActivity(owner);
-              const branches = (activity.branches ??= new Set());
-              branches.add(binding.schemaPath);
-            }
+            if (!owner) continue;
+            const activity = getActivity(owner);
+            // The declaration has the conditions of every way to it, and those of a closed way hold no branch open.
+            if (activity.held?.includes(binding.gatePath) === false) continue;
+            const branches = (activity.branches ??= new Set());
+            branches.add(binding.schemaPath);
           }
         }
       }

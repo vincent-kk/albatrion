@@ -44,7 +44,8 @@ export const isDefinition = (value: object): boolean => known.has(value);
 
 /**
  * List the selection plans a graph holds; each keeps every selection an input reaches for all forms of the graph. The
- * place tells a plan, not its members: a schema can have fields of any name, but it holds no `Map`.
+ * place tells a plan, not its members: a schema can have fields of any name, but it holds no `Map`. The tables of the latest
+ * selections change places when one is full (`RecentMap`), which none of the forms compared here comes near.
  */
 const listSelectionPlans = (value: object): Iterable<SelectionPlan> => {
   const { selections }: Partial<Graph> = value;

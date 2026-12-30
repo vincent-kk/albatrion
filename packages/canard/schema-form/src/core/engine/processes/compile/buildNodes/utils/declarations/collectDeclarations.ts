@@ -4,6 +4,7 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+import { EVIDENCE_KEY_LAST_REFERENCE } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_ROLE_OVERLAY,
@@ -21,6 +22,7 @@ import type { BlueprintGate } from '../../../../../structures/blueprint';
 import type { Slot, SlotEntry } from '../../types/slot';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
+import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
 import type { ReferenceTarget } from '../references/resolveReference';
 import { readDiscriminatorBranches } from './readDiscriminatorBranches';
 import { collectReferenceGates } from './utils/collectReferenceGates';
@@ -76,7 +78,7 @@ export const collectDeclarations = (
     );
   const targets = remainingTargets ?? (
     typeof schema.$ref === 'string'
-      ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
+      ? collectReferenceGates(context, input, schema.$ref, visiting, input.isAdmissionOnly ? [] : gates)
       : undefined
   );
   // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
@@ -86,6 +88,8 @@ export const collectDeclarations = (
       : input;
   const name = nameEntry(piece);
   const known = slot.entries.get(name);
+  // The stack begins with the end of the chain, and the definition before it states the last reference.
+  const last = targets && targets.length > 1 ? readSchemaObject(targets[1].schema) : undefined;
   const priority =
     input.referencePriority ??
     (targets?.length && !isBareReference(schema)
@@ -116,6 +120,8 @@ export const collectDeclarations = (
   });
   if (known) return known;
   slot.entries.set(name, entry);
+  if (last)
+    Object.defineProperty(entry.declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
   const stack = [...visiting, schemaPath];
   const inherited = [entry.pending];
   const { fragment } = entry;
@@ -175,6 +181,16 @@ export const collectDeclarations = (
         keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE
           ? appendSegment(schemaPath, keyword)
           : appendSegment(appendSegment(schemaPath, keyword), index);
+      const discriminator = discriminators?.get(childPath);
+      // The copy of a tag stands without the conditions of its branch, so it holds nothing that a condition chooses.
+      if (
+        input.isAdmissionOnly &&
+        (keyword === SCHEMA_KEYWORD_THEN ||
+          keyword === SCHEMA_KEYWORD_ELSE ||
+          discriminator !== undefined ||
+          isConditionalPiece(context, child, childPath))
+      )
+        continue;
       entry.pieces.push(
         collectDeclarations(
           context,
@@ -188,7 +204,7 @@ export const collectDeclarations = (
               keyword,
               rank,
               index,
-              discriminator: discriminators?.get(childPath),
+              discriminator,
             },
           ),
           entry,

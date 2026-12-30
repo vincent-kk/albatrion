@@ -1,11 +1,8 @@
 import type { ReferenceSettingPriority } from '../../../foundations/utils/selection/referenceSettingPriority';
 import type { Optional } from '@aileron/declare';
 
-import type {
-  Admission,
-  BroughtDeclaration,
-} from '../buildNodes/types/verdict';
 import type { AuthoredReader } from '../utils/authored/createAuthoredReader';
+import type { Admission, BroughtDeclaration } from './verdict';
 
 import type {
   Blueprint,
@@ -60,7 +57,7 @@ export interface SchemaInput {
   isShapePart?: true;
   /** The owning declaration that supplies this property is a fragment. */
   isDeclaredInFragment?: true;
-  /** A discriminator tag lift that admits its address without giving facets. */
+  /** A discriminator tag lift, or a piece of one, that admits its address without giving facets. */
   isAdmissionOnly?: true;
   /** The host of the lifted tag does not state it (`PropertyDeclaration.isUnstatedTag`). */
   isUnstatedTag?: true;

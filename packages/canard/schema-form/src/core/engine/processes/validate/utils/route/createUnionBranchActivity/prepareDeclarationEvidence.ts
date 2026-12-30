@@ -14,6 +14,8 @@ import type {
 interface DeclarationEvidence {
   /** Parent links from the selected declaration to the gate's host. */
   distance: number;
+  /** The authored address of the gate. */
+  gatePath: string;
   /** Owning branch path, with an active-control suffix removed. */
   schemaPath: string;
 }
@@ -47,6 +49,7 @@ export const prepareDeclarationEvidence = (
       if (gate.answer) continue;
       bindings.push({
         distance: gate.hostEdges.length,
+        gatePath: gate.schemaPath,
         schemaPath:
           gate.kind === CONTROL_KEY.active
             ? resolvePointer(

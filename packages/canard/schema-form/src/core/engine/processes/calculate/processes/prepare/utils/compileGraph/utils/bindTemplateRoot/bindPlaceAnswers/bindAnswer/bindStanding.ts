@@ -20,8 +20,9 @@ export function bindStanding(
 ): PlaceAnswer {
   const order = bindPlaceOrder(unit, roots);
   const select = createStandingSelector(standing, order);
+  const around = [...order.read.values()];
   const needs = readNeeds(
-    [...order.read.values()].map((occurrence) => ({ occurrence, negated: false })),
+    around.map((occurrence) => ({ occurrence, negated: false })),
   );
   const { graph } = unit;
   const occurrence = addAnswer(unit, field, needs, (_, facts) =>
@@ -31,5 +32,5 @@ export function bindStanding(
     }),
   );
   (graph.standingCells ??= new Set()).add(occurrence);
-  return { occurrence, conditionLists: [], standing: select };
+  return { occurrence, conditionLists: [], standing: select, around };
 }

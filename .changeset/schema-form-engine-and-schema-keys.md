@@ -69,7 +69,7 @@ Migrate schema configuration first, component and type imports next, and node st
 
 A failing `if` guard at Form mount throws an error with code `FormErrorCode.GuardFailed` in both development and production builds. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
 
-When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks. `node.jsonSchema` shows the setting that applies. Its `properties` follow the same rule: with `properties` beside the reference it lists those, not the ones of the target. If `D` declares `x`, a field `{ $ref: '#/$defs/D', properties: { q: { type: 'number' } } }` showed `x` there and shows `q` now. The field has the children of both, so read them from `node.children`.
+When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks. `node.jsonSchema` shows the setting that applies, and its `$ref` leads to the definition that setting comes from: with `{ $ref: '#/$defs/list', items: { $ref: '#/$defs/A' } }` over a list of `B`, a row shows the title and the `$ref` of `A`. With `properties` beside the reference it lists the fields of both: if `D` declares `x`, a field `{ $ref: '#/$defs/D', properties: { q: { type: 'number' } } }` shows `x` and `q`, where it showed `x` alone.
 
 Properties beside a `$ref` add fields to its target. The target's fields come first, in the target's own order, and the added fields follow, both on the screen and in the keys of the form value. With `a` and `b` in the target and `c` beside the reference, the form shows `a`, `b`, `c`. A field declared in both places stays where the target has it, and names that look like whole numbers, such as `1`, still come before all others, as in every JavaScript object.
 
@@ -103,6 +103,29 @@ Recursive arrays can use the same `$ref` for a tuple position and the remaining 
 
 An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
 
+Breaking change: `node.jsonSchema.items` and `prefixItems` of a list hold the merged settings of a new row, where they held the last declaration as it was written. `items: { $ref: '#/$defs/Color' }` shows the `type` and `enum` of `Color`, so inputs that choose from `items.enum` take such a list, and two `allOf` pieces that each describe the rows both count. A piece under a condition outside the row, such as `active: '/mode === 1'`, appears and disappears with it, and the list receives `FieldNodeEventType.UpdateJsonSchema`; at a tuple place that has a row, the row receives it instead. A piece that depends on the row's own value is left out until the row exists. Read it from the row, and a schema as you wrote it from the schema you passed to the form:
+
+```typescript
+// before: the reference as it is written
+const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color' }
+// after: what every new row shows
+const { items } = listNode.jsonSchema; // { $ref: '#/$defs/Color', type: 'string', enum: [...] }
+const first = listNode.find('./0')?.jsonSchema; // what this row shows
+```
+
+Breaking change: `node.jsonSchema.properties` of an object holds what each child shows, where it held the fields of one declaration as they were written. Each entry is the `jsonSchema` of the child itself, so a field that a `$ref`, another `allOf` piece or an open condition brings is there with its title and limits, and a field that a condition closed has no entry. A tuple shows its rows in `prefixItems` in the same way. `FieldNodeEventType.UpdateJsonSchema` tells that the settings of the node itself changed: a change of a child sends it at the child and not at the parents, and the payload of an object has no `properties`. The three schemas in the context of a `controls.inject` handler hold the children in the same way, as they are when the handler runs; read `properties` before the handler returns. Subscribe to the child where you draw its settings from the parent, and read the schema you passed to the form where you need every declared field:
+
+```typescript
+// before: every declared field as it is written, and an event of the parent
+Object.keys(objectNode.jsonSchema.properties);
+// after: the fields that are there
+Object.keys(objectNode.jsonSchema.properties);
+Object.keys(formSchema.properties); // every declared field, from your own schema
+const unsubscribe = objectNode.find('./price')?.subscribe(({ type }) => {
+  if (type & FieldNodeEventType.UpdateJsonSchema) redrawPrice();
+});
+```
+
 When several `allOf` entries bring the rows of a list, or a level of a recursive definition, by the same `$ref`, the `node.jsonSchema` of that row or level lists each fragment of the definition once. It says the same as a list with repeated entries.
 
 Breaking change: a definition that comes back to the same field through fragments and references alone is refused with `FormErrorCode.CircularFragment`, also when a condition stands between. `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }` opened and dropped the second `A`. Move what the two share into a third definition:
@@ -123,6 +146,19 @@ $defs: {
 
 Recursion through a property or the `items` of a list stays as it is.
 
+Breaking change: a `$ref` to or through a definition named exactly `%2A`, `%2E`, `%2E%2E` or `%40` is refused with `FormErrorCode.ReservedPropertyName` when the form is built. The form writes the names `*`, `.`, `..` and `@` with these spellings, so it could take such a definition for the one with the short name. A property with such a name is refused in the same way. Rename the definition and every reference to it. In a `$ref` the percent sign of the old name is written `%25`:
+
+```typescript
+// Before
+properties: { price: { $ref: '#/$defs/%252E' } },
+$defs: { '%2E': { type: 'number' } },
+// After
+properties: { price: { $ref: '#/$defs/price' } },
+$defs: { price: { type: 'number' } },
+```
+
+The names `*`, `.`, `..` and `@` themselves, other names with a percent sign such as `100%`, and a definition nothing refers to stay allowed.
+
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 
 A field's own `oneOf` and `anyOf` now narrow its `type`, where 0.x ignored them for the value. A value has to suit the `type` and one unconditional branch of each keyword, as in validation. A keyword with a branch that a condition or a tag chooses restricts only by the branches chosen at the moment, so a bare `{ type: 'null' }` beside them can stay. `null` in `{ type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }] }` therefore reads as `undefined`, and so does any value where the `type` and the branches have nothing in common, which also reports `SHARED_NODE_CONFLICT` once, when the conflict arises. Add the missing type to the branches:
@@ -135,7 +171,7 @@ const before = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 
 const after = { type: ['string', 'null'], anyOf: [{ type: 'string', minLength: 2 }, { type: 'null' }] };
 ```
 
-A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true. The same holds when only a member with a condition of the field's own `allOf`, `oneOf` or `anyOf` states the type, as in `p: { allOf: [{ type: 'number', controls: { active: '../on === true' } }] }`.
+A property may leave its `type` to a fragment, where 0.x refused the schema. In `{ properties: { on: { type: 'boolean' }, p: { title: 'Amount' } }, allOf: [{ controls: { active: './on === true' }, properties: { p: { type: 'number' } } }] }`, `p` shows a value as it came while `on` is false, so `"5"` stays `"5"`, and reads it as the number 5 once `on` is true. The same holds when only a member with a condition of the field's own `allOf`, `oneOf` or `anyOf` states the type, as in `p: { allOf: [{ type: 'number', controls: { active: '../on === true' } }] }`. `properties`, `items` or `prefixItems` make the property an object or an array without a `type`, also in a `oneOf` or `anyOf` branch, as in `p: { anyOf: [{ properties: { x: { type: 'number' } } }] }`. An object or an array that any fragment gives goes before the kind that an `enum` or a `const` implies, whichever is written first, so the fields of that fragment show. An object or an array that a `type` which always applies excludes does not count. The field stays that object or array while the fragment does not apply, and then it shows no input for the literal: with `p: { enum: [5, 6], allOf: [{ properties: { x: { type: 'number' } }, controls: { active: '../on === true' } }] }`, `p` at 5 and `on` false, the value stays 5 and the user cannot edit it. Give the literal and the object a property each when both need an input. When another fragment with a condition states a type such as `'string'` beside it, the form is refused when it opens, with `FormErrorCode.UnknownJsonSchema`, with the literal as without it.
 
 The time to open a recursive schema follows its size and not the number of ways through it: an expression of 20 kinds, each with a `left` and a `right` side of the same definition, takes about 0.3 seconds. A schema whose definitions refer to each other under so many conditions that they repeat more than 30,000 declarations is refused when the form opens, with `FormErrorCode.BudgetExceeded`, `details.phase: 'compile'` and the `schemaPath` that repeats most. Nine definitions in a ring meet the limit when each brings the next one and, under a condition, the one after it, under two property names; eight open. The length of a schema does not count: 2,000 lists that are written once each open.
 

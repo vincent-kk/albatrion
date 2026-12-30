@@ -58,6 +58,11 @@ interface BlueprintGateBase {
    * list are asked side by side.
    */
   readonly isAssumed?: true;
+  /**
+   * Present in a joined condition, on the condition of a piece that must not apply: it holds unless the condition chooses the
+   * piece. While the condition throws it chooses none, so this is not the other side of an `if` (`isNegated`), which is off then.
+   */
+  readonly isRefused?: true;
 }
 
 /** Validated tag metadata produced from explicit discriminator branches. */
@@ -145,6 +150,11 @@ export interface PropertyDeclaration {
    * alternative. On that way it gives the children of a container only while the alternative takes the container.
    */
   readonly branch?: readonly BranchWay[];
+  /**
+   * The `$ref` that leads to the last definition, where the one this declaration states leads to another reference. The field shows
+   * it with the settings of this declaration.
+   */
+  readonly lastReference?: string;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
@@ -159,7 +169,7 @@ export interface PropertyDeclaration {
   readonly isDeclaredInFragment?: true;
   /** Primitive/union disjunctive constraints remain validator-only schema data. */
   readonly isValidationOnly: boolean;
-  /** A discriminator tag lift that admits its address without giving facets. */
+  /** A discriminator tag lift, or a piece of one, that admits its address without giving facets. */
   readonly isAdmissionOnly?: true;
   /**
    * A tag lift whose host does not state the property itself. The host then has an empty field of that name: a shape that gives

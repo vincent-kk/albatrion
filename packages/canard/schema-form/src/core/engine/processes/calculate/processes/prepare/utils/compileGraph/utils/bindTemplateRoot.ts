@@ -5,6 +5,7 @@ import type {
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
 import { nameContribution } from '../../../../../structures/contract/utils/declarations/nameContribution';
+import { PLACE_ANSWER } from '../../../constants/gateCondition';
 import type { CompileUnit } from '../../../types/compileUnit';
 import type {
   PlaceQuestion,
@@ -30,6 +31,8 @@ interface BoundTemplate {
   readonly shared: readonly SharedCondition[];
   readonly rootOrder: TemplateOrder;
   readonly sites: readonly RootSite[];
+  /** By candidate, for each of its declarations the question whether it applies, or -1 where it always does. */
+  readonly applies: readonly (readonly number[])[];
   /** Equal for two places exactly when they can share the template. */
   readonly key: string;
 }
@@ -71,6 +74,11 @@ export function bindTemplateRoot(
     shared,
     rootOrder,
     sites,
+    applies: candidates.map(({ contributions }, index) =>
+      contributions.map((contribution) =>
+        findQuestion(bindings[index].get(contribution)!),
+      ),
+    ),
     key: JSON.stringify([
       name,
       candidates.map((edge, index) => [
@@ -94,6 +102,10 @@ export function bindTemplateRoot(
     ]),
   };
 }
+
+/** Find the question whether a declaration applies: that of the conditions around the template. */
+const findQuestion = ({ gates }: BoundDeclaration): number =>
+  gates.find(({ condition }) => condition === PLACE_ANSWER)?.answer?.index ?? -1;
 
 /**
  * Describe the declarations of an edge and their conditions. The ways need no word: those to a declaration are written beside the

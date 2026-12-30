@@ -1,20 +1,19 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
-import type {
-  EffectiveSchema,
-  PropertyDeclaration,
-} from '../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import type { MergedResults } from '../../types/options';
+import { findPresentation } from './sharePresentation';
 
 /**
  * Fold presentation keys in setting order. The authored reader already removed undefined keys.
  * @param ordered - Applied declarations, from the lowest to the highest precedence.
- * @param schemas - Results cached for the same field and merge policy.
+ * @param groups - The latest groups of the same field and merge policy.
  * @returns A sole supplier, an unchanged group, or a new group holding the winning values.
  */
 export function mergePresentation(
   ordered: readonly PropertyDeclaration[],
-  schemas?: ReadonlyMap<string, EffectiveSchema>,
+  groups?: MergedResults['presentations'],
 ): unknown {
   let first: unknown;
   let keys: Map<string, unknown> | undefined;
@@ -36,17 +35,8 @@ export function mergePresentation(
     for (const [name, value] of entries) keys.set(name, value);
   }
   if (!keys) return first;
-  for (const { schema } of schemas?.values() ?? []) {
-    if (typeof schema !== 'object') continue;
-    const group = schema.presentation;
-    if (!isPlainObject<Record<string, unknown>>(group)) continue;
-    const names = Object.keys(group);
-    if (
-      names.length === keys.size &&
-      names.every((name) => Object.is(group[name], keys.get(name)))
-    )
-      return group;
-  }
+  const held = groups && findPresentation(groups, keys);
+  if (held) return held;
   const merged = Object.fromEntries(keys);
   ownedSchemaValues.add(merged);
   return merged;

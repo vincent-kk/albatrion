@@ -1,4 +1,5 @@
 import type { OutcomeStep } from '../../../types/outcomeStep';
+import { carryContinuations } from '../steps/carryContinuations';
 import { closeUnchangedOutcome } from '../steps/closeUnchangedOutcome';
 import { deliverOutcomeReports } from '../steps/deliverOutcomeReports';
 import { installOutcomeReadings } from '../steps/installOutcomeReadings';
@@ -23,7 +24,8 @@ import { stageOutcomeRefresh } from '../steps/stageOutcomeRefresh';
  * retired at their previous addresses before relocations move parents (P2); held validator issues moved once every
  * continuing record holds its current address and while the departed ones still hold their previous one; the departed
  * moved after that; relocated parents at their current addresses before
- * arrivals are bound under them (P3); readings before child links, misfit marks and staging (P4 to P7); the commit
+ * arrivals are bound under them (P3); arrivals bound before they take over what a departed record held, its issues moved
+ * already; readings before child links, misfit marks and staging (P4 to P7); the commit
  * number before the misfit index.
  */
 export const OUTCOME_STEPS: readonly OutcomeStep[] = [
@@ -35,6 +37,7 @@ export const OUTCOME_STEPS: readonly OutcomeStep[] = [
   { list: 'relocations', position: 'P3', publish: relocateHeldIssues },
   { list: 'departures', position: 'P3', publish: relocateRetiredLifetimes },
   { list: 'readings', position: 'P4', publish: installOutcomeReadings },
+  { list: 'continuations', position: 'P4', publish: carryContinuations },
   { list: 'childRefs', position: 'P5', publish: linkOutcomeChildren },
   { list: 'inactiveChanges', position: 'P6', publish: publishOutcomeInactiveEntries },
   { list: 'sourceChanges', position: 'P6', publish: publishOutcomeSources },

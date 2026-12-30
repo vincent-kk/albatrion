@@ -1,4 +1,4 @@
-import type { SchemaSite } from '../../contract/types/calculator';
+import type { AbsentRows, SchemaSite } from '../../contract/types/calculator';
 import type {
   ContributionInput,
   EdgeInput,
@@ -22,6 +22,8 @@ export interface PlaceAnswer {
   readonly conditionLists: readonly (readonly GateCoordinate[])[];
   /** Present when the place is asked where a declaration stands. The answer is that and no yes or no (`PlacedStanding`). */
   readonly standing?: StandingSelector;
+  /** The occurrences that `standing` reads: where the declarations stand that it is compared by. */
+  readonly around?: readonly number[];
 }
 
 /**
@@ -35,11 +37,17 @@ export type StandingSelector = (
 /** Where the declarations of an address stand by the ways that are open, by position; without those that do not apply. */
 export type SlotStandings = ReadonlyMap<number, PlacedStanding>;
 
-/** Walks the open ways of an address in a reading. */
-export type SlotReader = (
-  holds: (guard: GateCoordinate) => boolean,
-  read: (occurrence: number) => PlacedStanding | undefined,
-) => SlotStandings;
+/** Walks the open ways of an address in a reading that does not take the decisions in effect. */
+export interface SlotReader {
+  /** The decisions it asks. */
+  readonly guards: readonly GateCoordinate[];
+  /** The occurrences it reads: where the declarations around the address stand. */
+  readonly around: readonly number[];
+  readonly walk: (
+    holds: (guard: GateCoordinate) => boolean,
+    read: (occurrence: number) => PlacedStanding | undefined,
+  ) => SlotStandings;
+}
 
 /** Finds a declaration among those of its address. */
 export interface WalkedStanding {
@@ -114,6 +122,11 @@ export interface GraphAdmission<T> {
    * position, with the repeated item after the last one.
    */
   answersAt?: Map<number, (readonly PlaceAnswer[])[]>;
+  /**
+   * What each list shows of the rows that are not there yet, by the coordinate of the list: the facts where no condition can
+   * change them, else the occurrence that holds them (`ABSENT_ROWS`).
+   */
+  absentRows?: Map<number, AbsentRows | number>;
   /**
    * A handler of this graph, or of one around a place that uses it, observes a whole object or list. It only saves the way
    * up to such a handler.

@@ -3,7 +3,7 @@ import type {
   ContainerKind,
 } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
-import type { BroughtDeclaration } from '../../../types/verdict';
+import type { BroughtDeclaration } from '../../../../types/verdict';
 import { admitWays } from './listChildGates/admitWays';
 
 /**

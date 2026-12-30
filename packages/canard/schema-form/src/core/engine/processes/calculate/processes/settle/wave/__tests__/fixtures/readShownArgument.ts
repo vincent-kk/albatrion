@@ -19,11 +19,11 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value));
 
-/** Take one member of a written value: a position of a list, a name of a record. */
+/** Take one member of a written value: a position of a list, a name of a record. The position of a row is never a name. */
 function take(value: unknown, step: Step): unknown {
   if (Array.isArray(value))
     return /^\d+$/.test(String(step)) ? value[Number(step)] : undefined;
-  return isRecord(value) && hasOwnProperty(value, step)
+  return typeof step === 'string' && isRecord(value) && hasOwnProperty(value, step)
     ? value[step]
     : undefined;
 }
@@ -50,6 +50,29 @@ function opens(form: FormReading, id: number): boolean {
   if (!facts) return true;
   const kind = form.kind[id] === ARRAY ? K_ARRAY : K_OBJECT;
   return !facts.hasTypeConflict && (facts.accept & kind) !== 0;
+}
+
+/**
+ * Read what a live field shows as one value, into which a path below the field leads: the value of a leaf, or the list an
+ * object holds and the record a list holds, while its types take that kind. The source is asked, because the value of a
+ * container is only kept up for the rules that read it.
+ * @returns The value in a box; undefined for a container that shows its fields or rows.
+ */
+function readAsOne(
+  form: FormReading,
+  live: number,
+): { readonly value: unknown } | undefined {
+  const kind = form.kind[live];
+  if (kind !== OBJECT && kind !== ARRAY) return { value: form.solved[live] };
+  const source = form.stored[form.slot[live]!];
+  if (!(kind === OBJECT ? Array.isArray(source) : isRecord(source)))
+    return undefined;
+  const facts = readFacts(form, live);
+  const accept = facts ? facts.accept : form.acceptAt[live]!;
+  const isTaken =
+    !facts?.hasTypeConflict &&
+    (accept & (kind === OBJECT ? K_ARRAY : K_OBJECT)) !== 0;
+  return { value: isTaken ? source : undefined };
 }
 
 /** Whether a value has nothing in it: an empty text, record or list. */
@@ -120,7 +143,7 @@ function readHeldRow(form: FormReading, row: number): unknown {
 
 /**
  * Read what a form shows at an address (rule A): the value of the field that is live there, or else the part of the
- * value that the nearest live field above holds without a field.
+ * value that the nearest live field above shows as one value or holds without a field.
  * @param form - The form.
  * @param id - An occurrence at the address.
  * @returns The value; undefined where the form shows none.
@@ -144,6 +167,8 @@ function readShown(form: FormReading, id: number): unknown {
       at = parent;
       continue;
     }
+    const whole = readAsOne(form, holder);
+    if (whole) return [step, ...steps].reduce<unknown>(take, whole.value);
     if (holder !== parent || !opens(form, holder)) return undefined;
     const held = isRow
       ? readHeldRow(form, at)
@@ -161,6 +186,8 @@ function readKey(form: FormReading, id: number): unknown {
   const live = listTypes(form, object).find((type) => form.live[type]);
   if (live === undefined)
     return steps.reduce<unknown>(take, readShown(form, object));
+  const whole = readAsOne(form, live);
+  if (whole) return steps.reduce<unknown>(take, whole.value);
   if (form.kind[live] !== OBJECT || !opens(form, live)) return undefined;
   const record = form.stored[form.slot[live]!];
   return isRecord(record) ? steps.reduce<unknown>(take, record) : undefined;

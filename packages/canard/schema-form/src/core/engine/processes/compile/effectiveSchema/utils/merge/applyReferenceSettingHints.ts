@@ -45,6 +45,7 @@ import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueM
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaFields } from '../../types/state';
 import { applyChangedKeys } from './utils/applyChangedKeys';
+import { readShownReference } from './applyReferenceSettingHints/readShownReference';
 
 /** Record of authored hints with arbitrary consumer-owned values. */
 type Schema = Record<string, unknown>;
@@ -109,6 +110,8 @@ export function applyReferenceSettingHints(
   const before = authored.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   const after = ordered.flatMap(declaration => typeof declaration.schema === 'object' ? [declaration.schema] : []);
   applyChangedKeys(current, before, after, structural, hintGroups);
+  const reference = readShownReference(ordered);
+  if (reference !== undefined) current.$ref = reference;
   for (const group of hintGroups) {
     const original = current[group];
     const changed = isPlainObject<Schema>(original) ? { ...original } : {};

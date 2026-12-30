@@ -2,6 +2,7 @@ import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { GATE } from '../../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { GateCoordinate } from '../../../../../../../../structures/graph/types/selection';
+import { passesGate } from '../../../../../../../../structures/state/utils/selections/passesGate';
 import type { AnswerNeeds } from '../../../../../../types/answerNeeds';
 import type { CompileUnit } from '../../../../../../types/compileUnit';
 import { addOccurrence } from '../../../addOccurrence';
@@ -34,7 +35,7 @@ export function addAnswer(
   const reads = consumed.slice();
   graph.owner[occurrence] = field;
   graph.formula[occurrence] = (facts) =>
-    decide((gate) => facts[places.get(gate)!] === !gate.negated, facts);
+    decide((gate) => passesGate(facts[places.get(gate)!], gate), facts);
   graph.reads[occurrence] = reads;
   holders.push(reads);
   return occurrence;

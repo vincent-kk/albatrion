@@ -19,6 +19,7 @@ Read the bit flags from the published `FieldNodeEventType` declaration. Choose a
 
 - `RequestRefresh` asks an input to re-sync by remounting; the system raises it, and `formRef.current?.refresh(path)` raises it on demand. An input declaring `controlled: true` is not replaced by it (`field-input.md`).
 - `RequestRemount` is the external escape hatch for forcing a full component remount of a subtree: `formRef.current?.remount(path)`. There is no public `node.publish`.
+- `UpdateJsonSchema` tells that the settings of the node itself changed; the `items` of a list and the places of a tuple without a row are among them. `node.jsonSchema.properties` of an object holds the `jsonSchema` of each child that is there, but a change of a child is an event of the child alone. An input or renderer that draws a child's settings from its parent subscribes to the child.
 - `UpdateGlobalState` and `UpdateGlobalError` are root-level aggregates; `UpdateDiagnostics` reports changes of the root settlement diagnostics.
 
 ## Committed Delivery and Global State

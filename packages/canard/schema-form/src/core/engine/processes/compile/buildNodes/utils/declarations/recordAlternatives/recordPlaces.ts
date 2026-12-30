@@ -14,6 +14,7 @@ import type {
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
 import { ALTERNATIVE_RANKS } from '../../../constants/fragmentKeywords';
+import { implyContainer } from './implyContainer';
 import { statesType } from './statesType';
 
 /** A declaration one way of which leads to another one. */
@@ -87,7 +88,8 @@ export function recordPlaces(
   };
   /**
    * Add to a place what its declaration says about types. A group that takes any value is left out, and so is one with a branch
-   * that a condition or a tag chooses: such a keyword is a choice, and its other branches are there for the validator.
+   * that a condition or a tag chooses: such a keyword is a choice, and its other branches are there for the validator. What the
+   * structure of an alternative without a type implies goes to the declaration that states it (`implyContainer`).
    */
   const readParts = (
     owner: PropertyDeclaration,
@@ -103,6 +105,7 @@ export function recordPlaces(
         surroundings.set(part, noted.add(around));
       }
       const open: Record<number, OpenAlternative[]> = {};
+      const untyped: PropertyDeclaration[] = [];
       const choices = new Set<number>();
       for (const { declaration, way } of pieces.get(part.fragmentId) ?? []) {
         const rank = way.place?.[0] ?? 0;
@@ -110,7 +113,9 @@ export function recordPlaces(
           ALTERNATIVE_RANKS.includes(rank) &&
           declaration.context === DECLARATION_CONTEXT_DECLARATION
         ) {
-          (open[rank] ??= []).push(readAlternative(declaration));
+          const branch = readAlternative(declaration);
+          (open[rank] ??= []).push(branch);
+          if (branch.types === undefined) untyped.push(declaration);
         } else if (way.gates.length > 0) {
           choices.add(rank);
           place.pieces.push({
@@ -121,7 +126,10 @@ export function recordPlaces(
       }
       for (const rank of ALTERNATIVE_RANKS)
         if (!choices.has(rank) && open[rank]?.every(mayRestrict)) place.groups.push(open[rank]);
+      implyContainer(part, untyped);
     }
+    if (around === place && place.types === undefined)
+      implyContainer(owner, [...parts]);
   };
   for (const shape of shapes) readOwner(shape, undefined);
   for (const [declaration, around] of surroundings) {

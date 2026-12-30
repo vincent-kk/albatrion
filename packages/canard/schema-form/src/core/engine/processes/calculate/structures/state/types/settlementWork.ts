@@ -75,6 +75,11 @@ export interface SettlementWork {
    * Those that the first layout step shows continue there; the others leave the list with that step.
    */
   readonly carried: Map<number, RuleMemory>;
+  /**
+   * The address slot that each field of such a row had in its former row, by the one it has now. It stays until the outcome is
+   * told, whether the field shows at once or in a later step: the outcome compares the form before the input with the one after it.
+   */
+  readonly formerSlots: Map<number, number>;
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parked: Map<number, ParkedValue>;
   /**

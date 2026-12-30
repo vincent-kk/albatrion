@@ -20,9 +20,9 @@ import { readSelectedRules } from '../../../../../../structures/state/utils/sele
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 
 /**
- * Intern the facts determined by the selected contributions.
+ * Give the facts determined by the selected contributions, one object for a selection that was used lately.
  * @param graph - The template containing the address's possible fields.
- * @param plan - The address's ordered contributions and interned results.
+ * @param plan - The address's ordered contributions and latest results.
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */

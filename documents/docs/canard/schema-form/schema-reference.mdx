@@ -72,7 +72,7 @@ An object or array below the root that has no value, or a source it cannot read,
 
 ### Defaults when fields appear {#appearance-defaults}
 
-A default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active, a new array item and replacement with a different node type. The fill replaces the unread value. A field that stays active and keeps its node type gets no new fill when cleared or when a different default is selected. Use `controls.derived` for a value that should follow changes to other fields. An expression that returns `undefined` or `NaN` asks for no change, so the field keeps its value.
+A default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active and a new array item. The fill replaces the unread value. A field that stays active gets no new fill when it is cleared, when a different default is selected or when its type changes. A value that the new type cannot read stays stored and unread. When the type changes to an object, its children appear and take their own defaults. Use `controls.derived` for a value that should follow changes to other fields. An expression that returns `undefined` or `NaN` asks for no change, so the field keeps its value.
 
 A load protects the parts of the data that their fields read. Defaults, formulas and injections can fill unprotected places. An accepted array also keeps the extent supplied by the data. When a pending default affects whether another pending default applies or which value it supplies, the dependent default waits for it. In an acyclic dependency between two defaults, their declaration order does not determine that wait.
 
@@ -135,7 +135,7 @@ The parent's type determines the node kind. A branch's different type does not r
 
 `if` synchronously tests the host value and selects `then` or `else`. Without a validator both remain off. A guard compile/evaluation failure also turns both off and records `GuardFailed`; it is not a false verdict. A missing or non-object host is tested as `{}`: include `required` in a condition that requires a value. A host that cannot admit object warns with `IfOnNonObjectHost`; move the condition to an object host.
 
-For nullable `oneOf`, include one null branch and explicitly declare `type: 'object'` on object branches so null can match exactly one branch. The null branch is validator-only: fields and active controls in it do not create form shape. The value decides nullness while gates decide the displayed object branch. The form does not warn merely because a nullable `oneOf` rejects null, so check that schema yourself; `anyOf` has no exactly-one condition.
+For nullable `oneOf`, include one null branch and explicitly declare `type: 'object'` on object branches so null can match exactly one branch. `properties` in the null branch make no fields. An `active` control on it counts as on any other branch: while it holds, the field takes only `null`. The value decides nullness unless the selected branches exclude `null`, and gates decide the displayed object branch. The form does not warn merely because a nullable `oneOf` rejects null, so check that schema yourself; `anyOf` has no exactly-one condition.
 
 ## Discriminator selection and limits {#discriminator}
 

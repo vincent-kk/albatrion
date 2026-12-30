@@ -25,6 +25,7 @@ import type { UnsupportedGraph } from '../types/unsupportedGraph';
 import {
   operate,
   readLifetimeOriginal,
+  readHeldConditions,
   readPlacedContributions,
   readStoredItem,
   refuseCallbackWrite,
@@ -94,6 +95,8 @@ export function createCalculator(
         : undefined,
     readPlacedContributions: (ref: OccurrenceRef) =>
       readPlacedContributions(engineState, ref),
+    readHeldConditions: (ref: OccurrenceRef) =>
+      readHeldConditions(engineState, ref),
     setInteraction(
       ref: OccurrenceRef,
       patch?: Partial<InteractionPair>,

@@ -43,7 +43,7 @@ export function readStandingAt(
       read,
       isSlotStandings,
       () =>
-        slotReaders!.get(walked.slot)!(
+        slotReaders!.get(walked.slot)!.walk(
           (gate) => matchesGate(state, instance, gate, read),
           (around) => readStandingAt(state, instance, around, read),
         ),

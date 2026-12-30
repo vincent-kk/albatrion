@@ -9,7 +9,6 @@ import {
   SCHEMA_KEYWORD_LEGACY_ID,
   SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_PREFIX_ITEMS,
-  SCHEMA_KEYWORD_REFERENCE,
   SCHEMA_KEYWORD_THEN,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
@@ -17,9 +16,8 @@ import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaFields } from '../../types/state';
 import { applyChangedKeys } from './utils/applyChangedKeys';
 
-/** The keywords of which a schema shows one, the last as it is written. */
+/** The keywords of which a schema shows one, the last as it is written. The `$ref` follows the settings (`readShownReference`). */
 const REPLACED_KEYWORDS = new Set<string>([
-  SCHEMA_KEYWORD_REFERENCE,
   SCHEMA_KEYWORD_SCHEMA,
   SCHEMA_KEYWORD_ID,
   SCHEMA_KEYWORD_LEGACY_ID,

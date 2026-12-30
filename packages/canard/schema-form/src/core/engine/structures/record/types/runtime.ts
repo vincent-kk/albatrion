@@ -375,6 +375,13 @@ export interface FieldNodeRuntime<Self>
    * @returns Their authored identities, or undefined where `__selectedDeclarationIds__` tells them.
    */
   readPlacedDeclarationIds?: (node: Self) => readonly number[] | undefined;
+  /**
+   * Read which conditions told from a field hold. A declaration that several ways bring has the conditions of all of them, so it
+   * does not tell itself which way is open.
+   * @param node - The record of the field.
+   * @returns Their authored addresses.
+   */
+  readHeldConditions?: (node: Self) => readonly string[];
   /** Number of current-shape nodes with a truthy value for each state key. */
   globalStateCounts: Map<string, number>;
   /** Stable aggregate of keys whose count is positive. */

@@ -71,6 +71,7 @@ export function composeDiscardedOutcome(
     undefined,
     undefined,
     undefined,
+    undefined,
     EMPTY_LIST,
     reports,
   );

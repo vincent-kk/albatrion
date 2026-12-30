@@ -10,7 +10,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../structures/blueprint';
-import type { EffectiveSchemaOptions } from '../../types/options';
+import type { EffectiveSchemaOptions, MergedResults } from '../../types/options';
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 import { orderReferenceSettings } from '../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EffectiveSchemaState } from '../../types/state';
@@ -30,7 +30,7 @@ import { moveJoinedPieces } from './moveJoinedPieces';
  * @param declarations - Applicable contributions already in total order.
  * @param options - Error collection and atomic group-merge policy.
  * @param hasStaticTypeAnchor - Whether the node's analyzed types are the field's starting restriction.
- * @param schemas - Earlier results for this node and policy that can share presentation hints.
+ * @param presentations - The latest groups of `presentation` for this node and policy, which the result can share.
  * @param settings - The declarations in the order in which their settings replace each other. Without it the references beside
  *   which they stand tell it.
  * @param written - The same declarations as they are written, each at its last open way.
@@ -41,7 +41,7 @@ export const mergeSchemaContributions = (
   declarations: readonly PropertyDeclaration[],
   options: EffectiveSchemaOptions,
   hasStaticTypeAnchor = true,
-  schemas?: ReadonlyMap<string, EffectiveSchema>,
+  presentations?: MergedResults['presentations'],
   settings?: readonly PropertyDeclaration[],
   written?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
@@ -80,7 +80,7 @@ export const mergeSchemaContributions = (
         (declaration) => declaration[REFERENCE_SETTING_PRIORITY],
       );
     if (state.hasMultiplePresentations)
-      state.schema.presentation = mergePresentation(ordered, schemas);
+      state.schema.presentation = mergePresentation(ordered, presentations);
     if (written) {
       applyLastWritten(state.schema, declarations, written);
       moveJoinedPieces(state.schema, declarations, written, ends);

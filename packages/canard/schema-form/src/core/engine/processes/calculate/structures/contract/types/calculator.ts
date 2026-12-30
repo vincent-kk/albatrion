@@ -69,6 +69,51 @@ export interface SchemaSite {
   readonly hasTypeConflict: boolean;
   /** The contribution that first emptied the intersection. */
   readonly conflict?: ContributionInput;
+  /** On a list with declared rows, what the rows show that are not there yet. The same facts give the same object. */
+  readonly absentRows?: AbsentRows;
+}
+
+/** The schema facts of a field as a handler reads them, with the children that the form of its wave has. */
+export interface ShownSite extends SchemaSite {
+  /** Absent on a field that has no fields and no rows. */
+  readonly children?: {
+    /** Whether they are rows, which a tuple shows at their places. */
+    readonly isList: boolean;
+    /** Tell whether there is one, without the facts of any. False once the handler returned. */
+    hasAny(): boolean;
+    /**
+     * List them in the order in which a node lists its children, each with its name.
+     * @returns Undefined once the handler returned, because the form went on.
+     */
+    list(): readonly (readonly [name: string, site: ShownSite])[] | undefined;
+  };
+}
+
+/** The schema facts of a row that is not there yet, or of a field in one. */
+export interface AbsentSite extends SchemaSite {
+  /** On an object, the fields that every such row has. The same facts give the same object. */
+  readonly absentFields?: AbsentFields;
+}
+
+/** The fields of an object in a row that is not there yet. */
+export interface AbsentFields {
+  /** Present where a definition came back to itself: the fields are shown as the declarations that apply write them. */
+  readonly isWritten?: true;
+  /** The facts of each field, in the order of the layout. */
+  readonly sites: readonly AbsentSite[];
+  /** The name of each field. */
+  readonly names: readonly string[];
+}
+
+/** What the rows of a list show that are not there yet: what holds for every row, whatever it will contain. */
+export interface AbsentRows {
+  /**
+   * The facts by tuple position, with the repeated row after the last one. No selected contribution where nothing declares the
+   * row now; undefined for a definition that comes back to itself inside a row, which is shown as it is written.
+   */
+  readonly sites: readonly (AbsentSite | undefined)[];
+  /** Number of tuple positions. */
+  readonly tupleLength: number;
 }
 
 /**
@@ -81,9 +126,9 @@ export interface CallbackSite {
   /** Authored address of the callback. */
   readonly schemaPath: string;
   /** Schema facts of the field. */
-  readonly self: SchemaSite;
+  readonly self: ShownSite;
   /** Schema facts of the parent; undefined at the root. */
-  readonly parent?: SchemaSite;
+  readonly parent?: ShownSite;
   /** Frozen input for the product's handler context. */
   readonly injectionView?: {
     /** Parent's published reading in the layer's solution, null at the root. */
@@ -91,7 +136,7 @@ export interface CallbackSite {
     /** Root's published reading in that same solution. */
     readonly rootValue: unknown;
     /** Root's effective schema facts in that same solution. */
-    readonly root: SchemaSite;
+    readonly root: ShownSite;
     /** Form context in that same solution. */
     readonly context: unknown;
   };
@@ -353,6 +398,13 @@ export interface Calculator {
   readPlacedContributions(
     ref: OccurrenceRef,
   ): readonly ContributionInput[] | undefined;
+  /**
+   * Read which conditions told from a field hold. A declaration that several ways bring has the conditions of every way, and only
+   * those of the open ones say how it came to apply.
+   * @param ref - A lifetime
+   * @returns Their authored addresses, once for each condition; none where the lifetime is not live
+   */
+  readHeldConditions(ref: OccurrenceRef): readonly string[];
   /**
    * Store an interaction patch.
    * @param ref - A lifetime

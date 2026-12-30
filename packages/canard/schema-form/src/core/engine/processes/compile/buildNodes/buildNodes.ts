@@ -47,6 +47,7 @@ import { layOutTemplates } from './utils/layOutTemplates';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
 import { recordAlternatives } from './utils/declarations/recordAlternatives';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
+import { settleEvidence } from './utils/declarations/settleEvidence';
 
 /** Static construction has no active gated declaration IDs. */
 const NO_ACTIVE_DECLARATION_IDS: readonly number[] = [];
@@ -82,6 +83,7 @@ export const buildNodes = (
   recordAlternatives(context, declarations);
   noteLayoutPlaces(context, slot, collected);
   const groups = resolveNodeTypes(context, declarations);
+  settleEvidence(context, groups);
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {
     const group = groups[index];
@@ -89,7 +91,6 @@ export const buildNodes = (
     const bindUnionChildren =
       kind === NODE_TYPE_UNION && hasUnionChildren(group.allowed, group.declarations);
     const { ownedDeclarations, conjunctions } = ownDeclarations(
-      context,
       group,
       kind !== SCHEMA_TYPE_OBJECT &&
         kind !== SCHEMA_TYPE_ARRAY &&

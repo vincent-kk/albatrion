@@ -4,7 +4,7 @@ import {
   describeGate,
   joinGates,
 } from '../../../../../../../../structures/blueprint';
-import type { Admission } from '../../../../../types/verdict';
+import type { Admission } from '../../../../../../types/verdict';
 
 /**
  * Join what several ways ask, of which one has to be open.

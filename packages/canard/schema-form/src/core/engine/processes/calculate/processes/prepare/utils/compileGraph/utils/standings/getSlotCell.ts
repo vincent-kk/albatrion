@@ -34,7 +34,7 @@ export function getSlotCell(
   const { inputs } = unit.compilation;
   const kept = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
-  const read: SlotReader = (holds, readStanding) => {
+  const read: SlotReader['walk'] = (holds, readStanding) => {
     const applied = contributions.flatMap(({ guards }, node) =>
       guards.every(holds) ? [node] : [],
     );
@@ -50,14 +50,15 @@ export function getSlotCell(
     keepMemo(kept, name, standings);
     return standings;
   };
-  const needs = readNeeds([
-    ...contributions.flatMap(({ guards }) => guards),
-    ...ways.flat().flatMap(({ guards }) => guards),
+  const guards = [
+    ...contributions.flatMap((contribution) => contribution.guards),
+    ...ways.flat().flatMap((way) => way.guards),
     ...[...(walk.asked?.values() ?? [])].flatMap((asked) => asked ?? []),
-    ...[...order.read.values()].map((occurrence) => ({
-      occurrence,
-      negated: false,
-    })),
+  ];
+  const around = [...order.read.values()];
+  const needs = readNeeds([
+    ...guards,
+    ...around.map((occurrence) => ({ occurrence, negated: false })),
   ]);
   const cell = addAnswer(unit, field, needs, (holds, facts) => {
     const name = facts.map(nameFact).join();
@@ -72,7 +73,7 @@ export function getSlotCell(
   });
   const { graph } = unit;
   (graph.standingCells ??= new Set()).add(cell);
-  (graph.slotReaders ??= new Map()).set(cell, read);
+  (graph.slotReaders ??= new Map()).set(cell, { guards, around, walk: read });
   unit.slotCells.set(walk, cell);
   return cell;
 }

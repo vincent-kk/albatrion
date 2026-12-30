@@ -31,9 +31,7 @@ import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 import { collectDiscriminatorTagWarnings } from './collectDiscriminatorTagWarnings';
 import type { getWarningBranchFragmentIds } from './getWarningBranchFragmentIds';
-import { isNullOnlyType } from '../../utils/allowedTypes/isNullOnlyType';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../structures/blueprint';
-import { statesCondition } from '../../utils/analyze/statesCondition';
 
 /** Dependency keywords the form ignores on any declaration. */
 const IGNORED_DEPENDENCY_KEYWORDS = [SCHEMA_KEYWORD_DEPENDENT_SCHEMAS, SCHEMA_KEYWORD_DEPENDENCIES];
@@ -123,16 +121,17 @@ export const collectDeclarationWarnings = (
       schema.controls?.disabled !== undefined)
   )
     warning(FormWarningCode.LockOnNonTerminalObject);
-  if (branches.union.has(declaration.fragmentId)) {
-    if (schema.if !== undefined && schema.else !== false)
-      warning(FormWarningCode.IfWithoutElseFalse);
-    if (
-      isNullOnlyType(schema.type) &&
-      (schema.properties !== undefined ||
-        statesCondition(schema.controls?.active))
-    )
-      warning(FormWarningCode.NullBranchIgnoredForForm);
-  }
+  if (
+    branches.union.has(declaration.fragmentId) &&
+    schema.if !== undefined &&
+    schema.else !== false
+  )
+    warning(FormWarningCode.IfWithoutElseFalse);
+  if (
+    branches.nullOnly.has(declaration.fragmentId) &&
+    schema.properties !== undefined
+  )
+    warning(FormWarningCode.NullBranchIgnoredForForm);
   if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) return;
   collectDiscriminatorTagWarnings(node, declaration, emit);
 };

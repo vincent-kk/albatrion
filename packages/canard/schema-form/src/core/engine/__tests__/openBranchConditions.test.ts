@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 
+import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 import {
   type FieldNode,
   buildFieldNodeTree,
@@ -119,6 +120,28 @@ it('asks a condition of a child only while its piece applies and the branch take
   ).toEqual([[], [], [inner], []]);
 });
 
+it('takes the tag of a branch away with its other children', () => {
+  const branch = {
+    properties: { z: number },
+    controls: { discriminator: 'kind' },
+    oneOf: [1, 2].map((tag) => ({ properties: { kind: { const: tag } } })),
+    allOf: [when('/a === 1', none)],
+  };
+  const root = buildFieldNodeTree({
+    jsonSchema: createSchema(branch),
+    defaultValue: { a: 0, p: { kind: 1 } },
+  } as unknown as Parameters<
+    typeof buildFieldNodeTree
+  >[0]) as unknown as FieldNode;
+  mountFieldNode(root);
+  const listNames = () => root.find('/p')!.children!.map(({ name }) => name);
+  expect(listNames()).toEqual(['x', 'z', 'kind']);
+  root.find('/a')!.setValue(1);
+  expect(listNames()).toEqual(['x']);
+  root.find('/a')!.setValue(0);
+  expect(root.outputValue).toEqual({ a: 0, p: { kind: 1 } });
+});
+
 it('asks a condition of a branch only while the branch applies', () => {
   const { properties } = createSchema({
     properties: { z: number },
@@ -190,6 +213,104 @@ it('tells branches apart whose first piece is the same definition', () => {
   expect(read()).toMatchObject({ p: { x: 1, z: 2 }, r: { y: 1 } });
   expect(read().q).toEqual({ x: 1 });
   expect(read().r).toEqual({ y: 1 });
+});
+
+/** Holds while `a` is 1 and throws while it is 2. */
+const FAILS = '/a === 2 ? (/missing).deep.er : /a === 1';
+/** What an open branch can hold beside its children, which bars them while `a` or `p.x` is 1. */
+const BARRING: Record<string, object> = {
+  'an `active`': { allOf: [when(FAILS, none)] },
+  'the `active` of a definition': { allOf: [{ $ref: '#/$defs/off' }] },
+  'an `active` inside a piece that applies': {
+    allOf: [when('/a > 0', { allOf: [when(FAILS, none)] })],
+  },
+  'an `active` around a piece that applies': {
+    allOf: [when(FAILS, { allOf: [when('/a > 0', none)] })],
+  },
+  'an `active` in all branches of a choice': {
+    oneOf: [{ allOf: [when(FAILS, none)] }, none],
+  },
+  'an `if` with a `then`': { if: { const: 1 }, then: none },
+  'an `if` with an `else`': { if: { const: 0 }, else: none },
+  'an `if` with both': { if: { const: 1 }, then: none, else: none },
+};
+/** The places of `p`, each with the way to it. */
+const HOLDERS: Record<string, readonly [(p: object) => object, unknown, string]> = {
+  'a field': [(p) => ({ p }), { p: { x: 0 } }, '/p'],
+  'a row': [
+    (p) => ({ r: { type: 'array', items: p } }),
+    { r: [{ x: 0 }] },
+    '/r/0',
+  ],
+  'a recursive field': [
+    ({ properties, ...p }: { properties?: object }) => ({
+      p: { ...p, properties: { ...properties, p: { $ref: '#/properties/p' } } },
+    }),
+    { p: { x: 0, p: { x: 0, p: null } } },
+    '/p/p',
+  ],
+};
+
+it.each(
+  Object.keys(HOLDERS).flatMap((holder) =>
+    Object.keys(BARRING).map((name) => [name, holder] as const),
+  ),
+)('gives the children of a branch while %s in it throws, in %s', (name, at) => {
+  const [declare, given, path] = HOLDERS[at];
+  const open = (barring: object) => {
+    const p = {
+      type: ['object', 'null'],
+      properties: { x: number },
+      anyOf: [
+        { properties: { z: { ...number, default: 7 } }, ...barring },
+        { type: ['object', 'null'] },
+      ],
+    };
+    const root = buildFieldNodeTree({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number, ...declare(p) },
+        $defs: { off: when(FAILS, none) },
+      },
+      defaultValue: { a: 0, ...(given as object) },
+      validator: {
+        ...createTestValidator(),
+        compileGuard:
+          (_: unknown, pointer: string) =>
+          (value: { x: number } | null) => {
+            if (value?.x === 2) throw new Error(pointer);
+            return value?.x === 1;
+          },
+      },
+    } as unknown as Parameters<
+      typeof buildFieldNodeTree
+    >[0]) as unknown as FieldNode;
+    mountFieldNode(root);
+    return (value: number) => {
+      let isThrown = false;
+      for (const each of ['/a', `${path}/x`])
+        try {
+          // The first input can report what threw before it.
+          isThrown = false;
+          root.find(each)!.setValue(value);
+        } catch {
+          isThrown = true;
+        }
+      const { children, value: shown } = root.find(path)!;
+      return { isThrown, names: children!.map(({ name }) => name), shown };
+    };
+  };
+  // A piece whose condition throws does not apply, so the branch is as if the piece were not written.
+  const [written, leftOut] = [open(BARRING[name]), open({})];
+  const barred: number[] = [];
+  for (const value of [2, 1, 2, 0, 2]) {
+    const { isThrown, ...found } = written(value);
+    const { isThrown: _, ...expected } = leftOut(value);
+    expect(isThrown, String(value)).toBe(value === 2);
+    if (value === 2) expect(found).toEqual(expected);
+    if (!found.names.includes('z')) barred.push(value);
+  }
+  expect(barred).toHaveLength(name.endsWith('both') ? 2 : 1);
 });
 
 it('asks a condition of a row only while the branch that gives the row takes a list', () => {

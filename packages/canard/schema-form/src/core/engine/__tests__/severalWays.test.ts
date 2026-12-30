@@ -205,7 +205,8 @@ it('gives a field the type of the first declaration that applies, though the sam
   // The input ends with an error, after the form shows what it chose.
   expect(() => write({ a: 1, b: 1 })).toThrow('conflict at /p/0/n');
   expect(root.find('/p/0/n')?.type).toBe('array');
-  expect(() => write({ a: 0 })).toThrow('conflict at /p/0/n');
+  // The same conflict goes on under another type of node, so it is not told again.
+  write({ a: 0 });
   expect(root.find('/p/0/n')?.type).toBe('object');
 });
 
@@ -558,7 +559,7 @@ it('reads loaded data with a definition that two ways bring below a field with a
 });
 
 it('shows the keywords of a field in the order of the ways that are open when it opens', () => {
-  const D = { type: 'object', properties: { x: number } };
+  const D = { type: 'object', title: 'D', properties: { x: number } };
   const rows = { items: { type: 'object', ...refer('D') } };
   const readKeywords = (...allOf: object[]) =>
     Object.keys(
@@ -570,7 +571,7 @@ it('shows the keywords of a field in the order of the ways that are open when it
         { a: 0, l: [{}] },
       ).find('/l/0')!.jsonSchema,
     );
-  const written = ['$ref', 'properties', 'type'];
+  const written = ['$ref', 'title', 'type', 'properties'];
   expect(readKeywords(refer('Q'))).toEqual(written);
   expect(readKeywords(refer('P'), when('/a === 1', refer('Q')))).toEqual(written);
   expect(readKeywords(when('/a === 1', refer('P')), refer('Q'))).toEqual(written);

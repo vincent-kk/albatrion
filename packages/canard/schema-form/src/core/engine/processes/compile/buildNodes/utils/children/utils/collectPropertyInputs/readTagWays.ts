@@ -49,7 +49,8 @@ export function readTagWays(
   let read = known;
   const join = () => joinLifted(context, schemaPath, lifted);
   for (const [index, gate] of gates.entries()) {
-    if (gate.hostEdges.length > 0) passed.push(gate);
+    // What an open branch asks stands behind the tag and holds for its children, whatever the tag is.
+    if (gate.hostEdges.length > 0 || gate.isAssumed) passed.push(gate);
     else if (gate.kind === 'ways') {
       const { condition } = gate;
       const tags: TagsByCondition = read ?? new Map();
@@ -62,7 +63,10 @@ export function readTagWays(
       tags.set(condition, ways);
       for (const way of ways)
         for (const each of way.lifted)
-          lifted.push({ ...each, gates: [...passed, ...each.gates] });
+          lifted.push({
+            ...each,
+            gates: [...passed, ...each.gates, ...listAssumed(gates, index)],
+          });
       const open = ways.flatMap((way) => (way.gates ? [way.gates] : []));
       if (open.length === 0) return { lifted: join() };
       if (open.length === ways.length) passed.push(gate);
@@ -73,9 +77,19 @@ export function readTagWays(
     ) {
       if (gate.condition.isKindUnreachable) return { lifted: join() };
       const isTagStated = gate.condition.isTagStated === true;
-      lifted.push({ gates: passed.slice(), isTagStated });
+      lifted.push({
+        gates: [...passed, ...listAssumed(gates, index)],
+        isTagStated,
+      });
       return { gates: [...passed, ...gates.slice(index)], lifted: join() };
     } else passed.push(gate);
   }
   return { gates: passed, lifted: join() };
 }
+
+/** List what open branches ask behind a condition. */
+const listAssumed = (
+  gates: readonly BlueprintGate[],
+  index: number,
+): readonly BlueprintGate[] =>
+  gates.slice(index + 1).filter(({ isAssumed }) => isAssumed);

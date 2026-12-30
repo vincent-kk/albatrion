@@ -16,6 +16,9 @@ export const EVIDENCE_KEY_OPENS = 'opens';
 /** Non-enumerable declaration property storing the ways to a declaration that lead through an open alternative. */
 export const EVIDENCE_KEY_BRANCH = 'branch';
 
+/** Non-enumerable declaration property storing the last `$ref` of a chain that the declaration's own one begins. */
+export const EVIDENCE_KEY_LAST_REFERENCE = 'lastReference';
+
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
 

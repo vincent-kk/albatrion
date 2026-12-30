@@ -4,6 +4,7 @@ import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
+import { readAbsentRows } from '../../../../structures/state/utils/selections/readAbsentRows';
 import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
 import { readPresentation } from './buildReading/readPresentation';
@@ -56,7 +57,8 @@ export function buildReading(engineState: EngineState, state: State, id: number,
     edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections, settings: selected?.settings, written: selected?.written,
     ...(selected?.hasSeveralShapes && { hasSeveralShapes: true as const }),
     kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
-    conflict: selected?.conflict, activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
+    conflict: selected?.conflict, absentRows: state.template[id].absentRows?.has(state.local[id]) ? readAbsentRows(state, id) : undefined,
+    activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
     segments, parentRef: id === 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy: facts.strategy,
     value, output: readFieldOutput(state, id), source, extras, itemCount: state.kind[id] === ARRAY ? readExtent(state, id) : 0,
     isVisible, isReadOnly, isDisabled, isRequired,

@@ -5,7 +5,7 @@ import {
   judgePlace,
 } from '../../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../../types/analysis';
-import type { Admission, BroughtDeclaration } from '../../../../types/verdict';
+import type { Admission, BroughtDeclaration } from '../../../../../types/verdict';
 import { joinAdmissions } from './admitWays/joinAdmissions';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */

@@ -3,6 +3,7 @@ import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import { captureFieldNodeChange } from '../../../../../../structures/record';
 import type { FieldNodeRecord, Publication } from '../../../../../../structures/record';
 import { FIELD_RECORD_CHILDREN } from '../../constants/fieldRecordProperty';
+import { markJsonSchemaStale } from './markJsonSchemaStale';
 import { recordChildOrders } from './publishRecordChildren/recordChildOrders';
 
 /**
@@ -21,6 +22,7 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
     recordChildOrders.delete(node);
     node.__childrenByName__ = null;
     node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, null);
+    markJsonSchemaStale(node);
     delivery.changedNodes.add(node);
     return;
   }
@@ -34,6 +36,7 @@ export function publishRecordChildren<Self extends FieldNodeRecord<Self>>(
   node.__childrenByName__ = byName;
   recordChildOrders.set(node, ordered);
   node.children = captureFieldNodeChange(node, FIELD_RECORD_CHILDREN, [...ordered]);
+  markJsonSchemaStale(node);
   delivery.changedNodes.add(node);
 }
 

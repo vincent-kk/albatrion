@@ -190,6 +190,23 @@ it('opens a fragment again that ends in a null at the depth limit', () => {
   expect(show()).toEqual(loaded);
 });
 
+it.each<[string, unknown, object]>([
+  ['a null', null, settled],
+  ['a text', 'text', settled],
+  ['a list', [1], settled],
+  ['an object, whose field lies one level deeper,', { w: 1 }, limit],
+])('takes %s that a handler gives a field it opens at the depth limit', (_, given, result) => {
+  const box = { properties: { w: NUMBER }, controls: { active: '../v === 2' } };
+  const $defs = { N: level({ next: { ...ref, controls: ownGate }, box }) };
+  // The last of 511 levels stands at depth 511, its box at 512.
+  const filled = levels(510, { v: 2, box: given });
+  const { engine, show } = openLevels($defs, 1, levels(510, { v: 0 }), filled);
+  expect(write(engine, 'go', 1)).toMatchObject(result);
+  if (result === limit) return;
+  const { count, output } = openLevels($defs, 1, filled).show();
+  expect(show()).toEqual({ count, output: { ...(output as object), go: 1 } });
+});
+
 it.each([
   [510, settled],
   [511, limit],

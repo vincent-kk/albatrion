@@ -18,7 +18,8 @@ import type {
 import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
-import { listKindSources } from './listKindSources';
+import { findNullCompanion } from './findNullCompanion';
+import { type KindSource, listKindSources } from './listKindSources';
 import { orderUnconditional } from './orderUnconditional';
 
 /**
@@ -48,17 +49,20 @@ export const groupVariantTypes = (
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
     ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;
-  // A branch whose tag is null and one with another tag are one field, which takes null as well.
-  const readMask = (allowed: readonly SchemaTypeName[]): number =>
-    foldAllowedTypes(
-      isNullOnlyType(allowed) ? (lifted?.allowed ?? allowed) : allowed,
-    );
+  const readMask = (source: KindSource): number => {
+    const { allowed = [] } = source;
+    // A branch whose tag is null and one with another tag are one field, which takes null as well.
+    const home = isNullOnlyType(allowed)
+      ? (lifted ?? findNullCompanion(context, source, sources, declarations))
+      : undefined;
+    return foldAllowedTypes(home?.allowed ?? allowed);
+  };
   /** Name the first declaration that always applies and disagrees with those before it. */
   const refuse = (): void => {
     const kinds = new Map(
-      sources.flatMap(({ declaration, allowed }) =>
-        allowed?.length && !declaration.gates.length
-          ? [[declaration, allowed] as const]
+      sources.flatMap((source) =>
+        source.allowed?.length && !source.declaration.gates.length
+          ? [[source.declaration, source] as const]
           : [],
       ),
     );
@@ -70,16 +74,17 @@ export const groupVariantTypes = (
     throwBlueprintError(
       FormErrorCode.SharedNodeKindConflict,
       excluded.schemaPath,
-      { types: kinds.get(excluded)! },
+      { types: kinds.get(excluded)!.allowed },
       context.options,
     );
   };
-  for (const { declaration, allowed } of sources) {
+  for (const source of sources) {
+    const { declaration, allowed } = source;
     if (!allowed?.length) {
       typelessOwners.push(declaration.id);
       continue;
     }
-    const mask = readMask(allowed);
+    const mask = readMask(source);
     if (!declaration.gates.length) {
       if (ungatedMask !== undefined && ungatedMask !== mask) refuse();
       ungatedMask = mask;

@@ -1,6 +1,6 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { belongsToShape, decidesKind, selectFacetDeclarations, writesNull } from '../../../../../../structures/blueprint';
+import { belongsToShape, findTypedDeclaration, selectFacetDeclarations, writesNull } from '../../../../../../structures/blueprint';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
@@ -29,10 +29,8 @@ export function readRow(site: SchemaSite): BlueprintNode {
     : row;
 }
 
-/** Find the declaration that decides the node: the first one with a type that gives settings, else that of another shape. */
+/** Find the declaration that decides the node: those that give settings are asked first, then every other shape. */
 function findTyped(own: readonly PropertyDeclaration[], hasSeveralShapes?: boolean): PropertyDeclaration | undefined {
-  return (
-    selectFacetDeclarations(own, hasSeveralShapes).find(decidesKind) ??
-    own.find((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration) && decidesKind(declaration))
-  );
+  const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
+  return findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
 }

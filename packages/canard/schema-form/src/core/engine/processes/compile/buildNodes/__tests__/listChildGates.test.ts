@@ -6,7 +6,7 @@ import type {
   ChosenPiece,
   OpenAlternative,
 } from '../../../../structures/blueprint';
-import type { BroughtDeclaration } from '../types/verdict';
+import type { BroughtDeclaration } from '../../types/verdict';
 import { listChildGates } from '../utils/children/populateNodeChildren/listChildGates';
 
 /** An open branch gives a container's children when all that applies in it takes the container. */
@@ -34,7 +34,9 @@ const spell = (gates: readonly BlueprintGate[]): string =>
     .map((each) =>
       each.kind === 'ways'
         ? `(${each.condition.lists.map(spell).join(' | ')})`
-        : (each.isNegated ? '!' : '') + each.schemaPath,
+        : (each.isRefused ? '!' : '') +
+          (each.isNegated ? 'else ' : '') +
+          each.schemaPath,
     )
     .join(' ');
 const createContext = () => ({
@@ -113,6 +115,11 @@ it.each<[string, OpenAlternative, string | undefined]>([
     'a piece chosen by three conditions',
     branch({ pieces: [piece([a, b, c], ['null'])] }),
     '((!a | a (!b | b !c)))',
+  ],
+  [
+    'a piece in an else',
+    branch({ pieces: [piece([{ ...a, isNegated: true }], ['null'])] }),
+    '(!else a)',
   ],
   [
     'two chosen pieces',

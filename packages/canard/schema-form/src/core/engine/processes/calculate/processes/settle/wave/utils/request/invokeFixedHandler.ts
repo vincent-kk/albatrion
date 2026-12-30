@@ -35,10 +35,15 @@ export function invokeFixedHandler(
 ): InjectionWrite[] {
   const injectionState = state.injections!;
   const { schemaPath } = rule.declaration;
-  const site = readInjectionSite(state, { owner, path, schemaPath }, output);
+  const guarded: NonNullable<InjectionState['activeHandler']> = { rule };
+  const site = readInjectionSite(
+    state,
+    { owner, path, schemaPath },
+    output,
+    () => injectionState.activeHandler === guarded,
+  );
   const host = { path: site.path, edge: site.self.edge };
   const source = { rule, host };
-  const guarded: NonNullable<InjectionState['activeHandler']> = { rule };
   injectionState.activeHandler = guarded;
   injectionState.failures?.delete(`${owner}:${schemaPath}`);
   const fail = (place: number, report: HandlerReport) =>

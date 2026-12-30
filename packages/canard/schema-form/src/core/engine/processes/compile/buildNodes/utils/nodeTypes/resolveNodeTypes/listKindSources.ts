@@ -8,7 +8,7 @@ import type {
 import type { KindReader } from './createKindReader';
 
 /** A declaration of a slot and the kinds it gives the slot; undefined for one that gives none. */
-interface KindSource {
+export interface KindSource {
   /** The declaration of the slot, or a conditional piece of one that has no kinds. */
   readonly declaration: PropertyDeclaration;
   /** Its kinds, in order. */

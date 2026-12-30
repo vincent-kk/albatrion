@@ -100,4 +100,6 @@ export interface TemplatePlace
   readonly shared: readonly SharedCondition[];
   /** The root declarations of the template as this place brings them. */
   readonly sites: readonly RootSite[];
+  /** By candidate, for each of its declarations the question whether it applies at this place, or -1 where it always does. */
+  readonly applies: readonly (readonly number[])[];
 }
