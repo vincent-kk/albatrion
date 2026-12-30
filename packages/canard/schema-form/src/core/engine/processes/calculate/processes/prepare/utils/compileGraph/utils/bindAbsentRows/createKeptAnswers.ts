@@ -10,7 +10,7 @@ import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFa
 import { sameList } from '../../../../../../../../foundations/utils/compute/sameList';
 
 /** How many answers are compared part by part. Most selectors give one for each side of one condition, and a table costs more. */
-const DIRECT_LIMIT = 2;
+const DIRECT_ANSWERS = 2;
 
 /**
  * Create what gives equal facts as one object, for the answers of a selector that are not forgotten yet (`InputMemo`). All lists of
@@ -30,7 +30,7 @@ export function createKeptAnswers<Answer extends object>(
   const direct: { readonly parts: Parts; readonly answer: Answer }[] = [];
   let table: InputMemo<Answer> | undefined;
   const keep = (parts: Parts, answer: Answer): Answer => {
-    if (!table && direct.length < DIRECT_LIMIT) {
+    if (!table && direct.length < DIRECT_ANSWERS) {
       direct.push({ parts, answer });
       return answer;
     }
