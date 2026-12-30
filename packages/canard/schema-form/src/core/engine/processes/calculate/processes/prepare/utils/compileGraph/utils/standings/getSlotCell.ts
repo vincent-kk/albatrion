@@ -7,12 +7,12 @@ import { isPlacedStanding } from '../../../../../../structures/state/utils/selec
 import { readSurroundings } from '../../../../../../structures/state/utils/selections/readSurroundings';
 import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
 import {
-  createRecentMap,
-  keepRecent,
-  readRecent,
-} from '../../../../../../../../foundations/utils/cache/recentMap';
+  createInputMemo,
+  keepMemo,
+  readMemo,
+} from '../../../../../../../../foundations/utils/cache/inputMemo';
 import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
-import { STANDINGS_LIMIT } from '../../../../constants/standingsLimit';
+import { ANSWERS_LIMIT } from '../../../../constants/answersLimit';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
 import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readNeeds';
@@ -31,8 +31,9 @@ export function getSlotCell(
   const known = unit.slotCells.get(walk);
   if (known !== undefined) return known;
   const { ways, order } = walk;
-  const kept = createRecentMap<string, SlotStandings>(STANDINGS_LIMIT);
-  const walked = createRecentMap<string, SlotStandings>(STANDINGS_LIMIT);
+  const { inputs } = unit.compilation;
+  const kept = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
+  const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const read: SlotReader = (holds, readStanding) => {
     const applied = contributions.flatMap(({ guards }, node) =>
       guards.every(holds) ? [node] : [],
@@ -44,9 +45,9 @@ export function getSlotCell(
       readSurroundings(order, readStanding),
     );
     const name = JSON.stringify([...standings]);
-    const same = readRecent(kept, name);
+    const same = readMemo(kept, name);
     if (same) return same;
-    keepRecent(kept, name, standings);
+    keepMemo(kept, name, standings);
     return standings;
   };
   const needs = readNeeds([
@@ -60,13 +61,13 @@ export function getSlotCell(
   ]);
   const cell = addAnswer(unit, field, needs, (holds, facts) => {
     const name = facts.map(nameFact).join();
-    const met = readRecent(walked, name);
+    const met = readMemo(walked, name);
     if (met) return met;
     const standings = read(holds, (occurrence) => {
       const held = facts[needs.consumed.indexOf(occurrence)];
       return isPlacedStanding(held) ? held : undefined;
     });
-    keepRecent(walked, name, standings);
+    keepMemo(walked, name, standings);
     return standings;
   });
   const { graph } = unit;

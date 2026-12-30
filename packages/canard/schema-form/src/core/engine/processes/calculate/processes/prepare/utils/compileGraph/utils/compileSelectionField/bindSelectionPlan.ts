@@ -1,7 +1,6 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
-import { RECENT_LIMIT } from '../../../../../../../../foundations/constants/recentLimit';
-import { createRecentMap } from '../../../../../../../../foundations/utils/cache/recentMap';
+import { createInputMemo } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import type {
   EdgeInput,
   GateInput,
@@ -15,6 +14,7 @@ import type {
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
+import { ANSWERS_LIMIT } from '../../../../constants/answersLimit';
 import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
@@ -41,15 +41,19 @@ export function bindSelectionPlan(
   context: number,
 ): string | undefined {
   const { graph } = unit;
+  const { inputs } = unit.compilation;
   const contributions = bindContributions(unit, field, candidates, context);
   const twins = [field, ...(graph.twinsAfter[field] ?? [])];
   const kinds = candidates[0].shape.kinds;
-  const facts = new Map<string, SelectedFacts>();
+  const facts = createInputMemo<SelectedFacts>(ANSWERS_LIMIT, inputs);
   const isBranchOnly = contributions.every(({ input }) =>
     waitsForTag(input.gates),
   );
   const scope = { twins, candidates, kinds, facts, isBranchOnly };
+  // These two are compared with what a field has, however long ago it was selected.
+  const lasting: SelectedFacts[] = [];
   const resolve = (applied: AppliedContributions) =>
+    lasting.find(({ key }) => key === applied.key) ??
     readSelectedFacts(graph, scope, applied);
   const walk = bindWalk(unit, field, contributions, context);
   const resolveWhere = (holds: (guard: GateCoordinate) => boolean) =>
@@ -58,6 +62,7 @@ export function bindSelectionPlan(
   const fixed = contributions.filter(isFixed);
   const initial = resolveWhere(() => false);
   const loading = readLoadingFacts(resolveWhere);
+  lasting.push(initial, loading);
   // Declarations that all apply always still change their last one where the place decides their order.
   const conditional =
     fixed.length !== contributions.length ||
@@ -82,7 +87,7 @@ export function bindSelectionPlan(
     resolve,
     occurrence,
     contributions,
-    keys: createRecentMap(RECENT_LIMIT),
+    keys: createInputMemo(ANSWERS_LIMIT, inputs),
   };
   const selections = (graph.selections ??= new Map());
   if (occurrence >= 0) selections.set(occurrence, plan);

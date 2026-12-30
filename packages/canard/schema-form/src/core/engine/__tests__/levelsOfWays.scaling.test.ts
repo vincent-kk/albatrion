@@ -258,3 +258,56 @@ it('walks the ways once for all rows that get the same answers', () => {
   // A row looks at each condition about seven times. A walk of its own takes 36 steps for each.
   expect((count(24) - count(4)) / 20).toBeLessThan(15);
 });
+
+it('forgets nothing within an input that needs more answers than are kept between inputs', () => {
+  const D = (at: number) => ({
+    type: 'object',
+    properties: { x: { ...number, default: at } },
+  });
+  const flags = listLevels(8);
+  const rows = 256;
+  /** Count the steps of one input for a row, where the flags of the rows make so many combinations. */
+  const count = (combinations: number) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          k: number,
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: Object.fromEntries(
+                flags.map((flag) => [`g${flag}`, number]),
+              ),
+              allOf: [
+                ...flags.map((flag) =>
+                  when(`./g${flag} === 1`, refer(`D${flag % 2}`)),
+                ),
+                when('/k === 1', refer('D0')),
+              ],
+            },
+          },
+        },
+        $defs: { D0: D(0), D1: D(1) },
+      } as AuthoredSchema,
+      defaultValue: {
+        k: 0,
+        rows: Array.from({ length: rows }, (_, row) =>
+          Object.fromEntries(
+            flags.map((flag) => [
+              `g${flag}`,
+              ((row % combinations) >> flag) & 1,
+            ]),
+          ),
+        ),
+      },
+    });
+    const write = (value: number) => () =>
+      root.find('/k')!.setValue(value as never);
+    for (const value of [1, 0, 1, 0]) write(value)();
+    return countListSteps(write(1), METHODS) / rows;
+  };
+  // The answers of the last two inputs are there, however many they are.
+  expect(count(256) / count(16)).toBeLessThan(1.2);
+});

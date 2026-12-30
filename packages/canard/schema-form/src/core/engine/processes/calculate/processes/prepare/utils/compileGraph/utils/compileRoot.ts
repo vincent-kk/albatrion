@@ -35,9 +35,10 @@ export function compileRoot(
   input: GraphInput,
   admission: Admission,
 ): CompiledGraph | string {
+  const inputs = { count: 0 };
   const root: CompileUnit = {
     compareContributions: input.compareContributions,
-    graph: createGraph(),
+    graph: { ...createGraph(), inputs },
     drafts: [],
     parent: null,
     parentOccurrence: -1,
@@ -50,6 +51,7 @@ export function compileRoot(
         return root;
       },
       cellsByAddress: new Map(),
+      inputs,
       countRepeat: createRepeatCounter(),
       placeStanding: input.placeStanding,
       readRank: input.readRank,

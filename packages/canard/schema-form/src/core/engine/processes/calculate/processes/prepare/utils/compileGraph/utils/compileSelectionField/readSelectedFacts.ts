@@ -2,6 +2,7 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
+import { keepMemo, readMemo } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
@@ -26,7 +27,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
  * @returns The canonical facts of this selection.
  */
 export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within }: AppliedContributions): SelectedFacts {
-  const cached = plan.facts.get(key);
+  const cached = readMemo(plan.facts, key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
   // The place of a template can put the contributions, or their settings, in another order.
@@ -50,7 +51,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const edge = leading ?? plan.candidates[0];
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
-    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    key, field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     // Without a stated type nothing restricts the value.
     accept: conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY,
@@ -58,7 +59,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets), settings),
   });
-  plan.facts.set(key, facts);
+  keepMemo(plan.facts, key, facts);
   return facts;
 }
 

@@ -1,3 +1,4 @@
+import type { InputCount } from '../../../../../foundations/utils/cache/inputMemo';
 import type {
   ContributionInput,
   EdgeInput,
@@ -96,6 +97,8 @@ export interface ReadCompilation {
   readonly cellsByAddress: Map<Graph, Map<string, number>>;
   /** Templates by what they ask their place (`BoundTemplate.key`), entered before descent so that a back edge finds them. */
   readonly templates: Map<string, CompileUnit>;
+  /** The inputs of the form, which tell its memos what to forget. */
+  readonly inputs: InputCount;
   /** Counts the templates that bring no new declaration and throws at the limit (`createRepeatCounter`). */
   readonly countRepeat: (addresses: readonly string[], questions?: number) => void;
   /** Expresses where a declaration stands one step further out (`GraphInput.placeStanding`). */

@@ -5,11 +5,11 @@ import type {
 import type { PlacedStanding } from '../../../../../../structures/graph/types/relation';
 import { isSlotStandings } from '../../../../../../structures/state/utils/selections/isSlotStandings';
 import {
-  createRecentMap,
-  keepRecent,
-  readRecent,
-} from '../../../../../../../../foundations/utils/cache/recentMap';
-import { STANDINGS_LIMIT } from '../../../../constants/standingsLimit';
+  createInputMemo,
+  keepMemo,
+  readMemo,
+} from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { ANSWERS_LIMIT } from '../../../../constants/answersLimit';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
 import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readNeeds';
@@ -26,7 +26,10 @@ export function getStandingCell(unit: CompileUnit, root: number): number {
   if (known !== undefined) return known;
   const around = unit.walked.get(root)!;
   const slot = getSlotCell(unit, around);
-  const kept = createRecentMap<string, PlacedStanding>(STANDINGS_LIMIT);
+  const kept = createInputMemo<PlacedStanding>(
+    ANSWERS_LIMIT,
+    unit.compilation.inputs,
+  );
   const found = new WeakMap<SlotStandings, PlacedStanding>();
   const find: WalkedStanding['find'] = (standings) => {
     const met = found.get(standings);
@@ -35,8 +38,8 @@ export function getStandingCell(unit: CompileUnit, root: number): number {
     const standing =
       node === undefined ? unit.order.compiled[root] : standings.get(node)!;
     const name = JSON.stringify(standing);
-    const same = readRecent(kept, name) ?? standing;
-    keepRecent(kept, name, same);
+    const same = readMemo(kept, name) ?? standing;
+    keepMemo(kept, name, same);
     found.set(standings, same);
     return same;
   };
