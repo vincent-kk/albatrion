@@ -42,7 +42,7 @@ export function installInitialItems(
   trimItems(state, id, list);
   for (let listIndex = 0; listIndex < list.length; listIndex++) {
     install(state, list[listIndex], next[listIndex], originals);
-    listOpenRow(state, list[listIndex]);
+    listOpenRow(state, list[listIndex], originals === 'take');
     const member = list[listIndex];
     const found = state.previousOriginals?.items;
     if (found && !found.has(member)) found.set(member, state.original[member]);

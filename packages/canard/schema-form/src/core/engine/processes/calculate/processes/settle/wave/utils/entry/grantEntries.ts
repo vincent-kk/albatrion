@@ -3,7 +3,7 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { holdOwnRow } from '../../../utils/install/holdOwnRow';
+import { holdOwnPlace } from '../../../utils/install/holdOwnPlace';
 import { divideLoaded } from './divideLoaded';
 import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
 import { holdEntry } from './holdEntry';
@@ -30,7 +30,7 @@ export function grantEntries(state: State, isInput: boolean): void {
     entering.takeByDepth(state, grantEntry, step);
   }
   const read = readDecided(state);
-  if (rows.size > 0) rows.takeEach(state, holdOwnRow, read);
+  if (rows.size > 0) rows.takeEach(state, holdOwnPlace, read);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
   if (loaded.size > 0) loaded.takeEach(state, divideLoaded, read);
   if (step) {
