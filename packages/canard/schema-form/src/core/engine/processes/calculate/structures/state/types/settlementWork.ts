@@ -100,7 +100,10 @@ export interface SettlementWork {
    * once the layout of the step is decided (`divideLoaded`).
    */
   readonly loaded: WorkList;
-  /** Rows that got a value and that only a condition declares, given to their array where the layout of the step offers no field. */
+  /**
+   * Rows, and a part loaded alone, that got a value and that only a condition declares: given to the container around them where the
+   * layout of the step offers no field (`holdOwnPlace`).
+   */
   readonly rows: WorkList;
   /**
    * What the conditions of the first step read through the declarations of its place. A row the input added or moved

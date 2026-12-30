@@ -9,7 +9,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { clearContents } from '../clearContents';
-import { holdOwnRow } from '../holdOwnRow';
+import { holdOwnPlace } from '../holdOwnPlace';
 import { parkValue } from '../parkValue';
 import { takesProposal } from '../takesProposal';
 import { installRows } from './installRows';
@@ -38,7 +38,7 @@ export function installAlternateLayouts(
     const twin = map[local];
     if (twin === id) continue;
     if (isRule && state.kind[twin] === ARRAY)
-      for (const row of state.items[twin]!) holdOwnRow(state, row);
+      for (const row of state.items[twin]!) holdOwnPlace(state, row);
     if (state.kind[twin] !== OBJECT) continue;
     if (!isPlainObject(value)) {
       if (!isRule) clearContents(state, twin);
