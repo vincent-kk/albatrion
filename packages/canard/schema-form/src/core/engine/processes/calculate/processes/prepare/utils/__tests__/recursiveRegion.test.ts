@@ -99,7 +99,7 @@ const next = (schema: object) => ({ properties: { next: schema } });
 it.each<[string, object[]]>([
   ['null', [when('/u === 1', next({ allOf: [when('/u === 1', { type: 'null' })] })), when('/u === 1', next(refer))]],
   ['a string', [when('/u !== 1', next({ allOf: [when('/v === 1', { type: 'string' }), when('/v !== 1', refer)] }))]],
-  ['a list', [when('/v !== 1', next({ allOf: [when('/v !== 1', { items: { type: 'number' } }), when('/u !== 1', refer)] }))]],
+  ['a list', [when('/u !== 1', next({ allOf: [when('/v === 1', { items: { type: 'number' } }), when('/v !== 1', refer)] }))]],
 ])('leaves a property that comes back to a region also where the field can be %s', (_, allOf) => {
   const number = { type: 'number' };
   const jsonSchema = { type: 'object', properties: { u: number, v: number, r: refer }, $defs: { A: { allOf } } };
@@ -156,7 +156,8 @@ it.each<[string, object, object]>([
 });
 
 it('binds what two definitions bring only in the order of the second place that uses them', () => {
-  const P = { properties: { m: { properties: { a: number } } } };
+  // `P` gives `m` no name, because a field that has rows and names at once is refused.
+  const P = { properties: { m: { properties: {} } } };
   const Q = { properties: { m: { items: conditioned } } };
   const use = (...names: string[]) => ({ allOf: names.map((name) => ({ properties: { k: { $ref: `#/$defs/${name}` } } })) });
   const open = (properties: object) =>

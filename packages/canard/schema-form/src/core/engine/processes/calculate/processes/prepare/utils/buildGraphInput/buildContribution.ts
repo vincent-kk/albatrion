@@ -20,6 +20,7 @@ import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
 import { buildWays } from './buildWays';
 import { createGivingReader } from './createGivingReader';
+import { readChildren } from './readChildren';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
@@ -106,6 +107,8 @@ export function buildContribution(
         names: ownTypes,
         explicit: typeof schema === 'object' && schema.type !== undefined,
       });
+    const children = readChildren(schema);
+    if (children) contribution.children = children;
     if (alternatives !== undefined) contribution.alternatives = alternatives;
     if (within !== undefined) contribution.within = within;
     if (opens !== undefined) contribution.opens = opens;

@@ -9,7 +9,6 @@ it.each([
   { field: { properties }, value: {}, filled: { x: 9 } },
   { field: { items: number }, value: [1], filled: [1] },
   { field: { prefixItems: [number] }, value: [1], filled: [1] },
-  { field: { properties, items: number }, value: [1], filled: [1] },
 ])('keeps null on load and writes to $field', ({ field, value, filled }) => {
   const readings = playForm({
     name: 'structural kind',
@@ -29,6 +28,17 @@ it.each([
     { f: null }, { f: filled }, { f: null }, { f: filled },
     { f: null }, { f: filled }, { f: null },
   ]);
+});
+
+it('refuses a field that has rows and names at once, for a value could be either', () => {
+  expect(
+    playForm({
+      name: 'two structures',
+      schema: { type: 'object', properties: { f: { properties, items: number } } },
+      initial: { f: null },
+      steps: [],
+    }),
+  ).toBe('arrayProperties');
 });
 
 it('keeps null supplied by a parent default above a child default', () => {
