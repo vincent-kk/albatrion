@@ -36,6 +36,8 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   arrivals: new Map(),
   coveredEntries: new Map(),
   insertedItem: undefined,
+  closedNames: new Set(),
+  closedRows: new Map(),
   refusedDefaults: new Map(),
   heldRecords: new Map(),
   restless: [],

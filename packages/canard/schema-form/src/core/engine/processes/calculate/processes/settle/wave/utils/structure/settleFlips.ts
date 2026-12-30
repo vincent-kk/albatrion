@@ -10,6 +10,8 @@ import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
+import { closeNames } from './settleFlips/closeNames';
+import { closeRows } from './settleFlips/closeRows';
 import { resumeRules } from './settleFlips/resumeRules';
 
 /**
@@ -41,6 +43,8 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const continues =
       memory !== undefined ||
       (former !== undefined && !state.work.entering.has(former));
+    if (state.kind[id] === ARRAY) closeNames(state, id);
+    else closeRows(state, id);
     if (!continues) state.work.entering.add(id);
     else continueField(state, id);
   }

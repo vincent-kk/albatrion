@@ -56,7 +56,8 @@ export function grantField(
   if (!isReadable(state, id, value)) {
     // A row without a value takes no default, which would bring the row back.
     const isLost = state.work.overlong.size > 0 && findLostList(state, id) >= 0;
-    const offered = isLost ? undefined : readEntryDefault(state, id);
+    const offered =
+      isLost || hasEntered(state, id) ? undefined : readEntryDefault(state, id);
     // A default that contains itself is no value.
     const isCyclic = copyOnEntry(offered, []) === CYCLIC;
     if (isCyclic) reportCyclicDefault(state, id);
@@ -90,6 +91,15 @@ export function grantField(
   divideWholeRecord(state, id);
   if (!isClaimed) keepHiddenPortions(state, id);
   return isClaimed;
+}
+/** Tell whether a field had its entrance before it shows, because the value closed its place then. */
+function hasEntered(state: State, id: number): boolean {
+  const { closedNames, closedRows } = state.work;
+  const slot = state.slot[id];
+  const rows = closedRows.get(state.parent[id]);
+  return (
+    closedNames.has(slot) || (rows !== undefined && state.pos[slot] < rows)
+  );
 }
 /** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
 function keepHiddenPortions(state: State, id: number): void {

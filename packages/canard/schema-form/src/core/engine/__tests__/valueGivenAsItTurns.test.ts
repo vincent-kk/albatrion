@@ -151,3 +151,62 @@ describe('a value that a handler gives as it turns the conditions of the field',
     ).toEqual([{ y: 5, z: 9 }]);
   });
 });
+
+describe('a child whose place the value closed as its declaration began to apply', () => {
+  const chain = (pieces: object[], initial: object, given: unknown) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          g: {
+            ...number,
+            controls: {
+              inject: (g: number) => (g === 1 ? { '/p': given } : undefined),
+            },
+          },
+        },
+        allOf: pieces,
+      } as AuthoredSchema,
+      defaultValue: { g: 0, ...initial },
+    }) as FieldNode;
+    root.find('/g')!.setValue(1 as never);
+    return (root.outputValue as { p?: unknown }).p;
+  };
+  const offered = { properties: { x: { ...number, default: 66 } } };
+
+  it.each<[string, unknown, unknown]>([
+    ['the name', { x: 9 }, { x: 9 }],
+    ['another name', { y: 9 }, { y: 9 }],
+  ])(
+    'takes no default where a handler gives %s in the next wave',
+    (_, given, expected) => {
+      const pieces = [
+        when(1, offered),
+        when(0, number),
+        { properties: { p: rows } },
+      ];
+      expect(chain(pieces, { p: [7] }, given)).toEqual(expected);
+    },
+  );
+
+  it('takes the default where nothing closed its place', () => {
+    const pieces = [
+      when(1, offered),
+      when(0, number),
+      { properties: { p: rows } },
+    ];
+    expect(chain(pieces, {}, { y: 9 })).toEqual({ x: 66, y: 9 });
+  });
+
+  it('is a row as well, as many as the list had that stood there without a field', () => {
+    const pieces = [
+      when(1, names),
+      when(1, { items: { ...number, default: 55 } }),
+    ];
+    expect(chain(pieces, { p: [7, 8] }, [null, 9, null])).toEqual([
+      undefined,
+      9,
+      55,
+    ]);
+  });
+});
