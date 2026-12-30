@@ -1,7 +1,11 @@
-import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
+import {
+  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_ROLE_DECLARATION,
+} from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
+import { ALTERNATIVE_RANKS } from '../../constants/fragmentKeywords';
 import { recordBranches } from './recordAlternatives/recordBranches';
 import { recordPlaces, type Piece } from './recordAlternatives/recordPlaces';
 
@@ -18,8 +22,16 @@ export function recordAlternatives(
   { fragments }: Pick<AnalysisContext, 'fragments'>,
   declarations: readonly PropertyDeclaration[],
 ): void {
-  // A shape on its own has no alternatives.
-  if (declarations.length < 2) return;
+  // A shape on its own has no alternatives, and neither has a field to which no open one gives a declaration.
+  if (
+    declarations.length < 2 ||
+    !declarations.some(
+      ({ context, fragmentId }) =>
+        context === DECLARATION_CONTEXT_DECLARATION &&
+        fragments[fragmentId].ways.some(({ place }) => ALTERNATIVE_RANKS.includes(place?.[0] ?? 0)),
+    )
+  )
+    return;
   const pieces: Pieces = new Map();
   for (const declaration of declarations) {
     for (const way of fragments[declaration.fragmentId].ways) {
