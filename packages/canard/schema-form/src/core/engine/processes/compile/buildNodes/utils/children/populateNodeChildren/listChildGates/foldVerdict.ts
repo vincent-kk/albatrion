@@ -4,7 +4,7 @@ import {
   describeGate,
 } from '../../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../../types/analysis';
-import type { Verdict } from '../../../../types/verdict';
+import type { Verdict } from '../../../../../types/verdict';
 
 /**
  * Join what an open alternative asks into one condition, which counts as passed while nothing is decided: no piece is chosen

@@ -1,4 +1,4 @@
-import type { BlueprintGate } from '../../../../structures/blueprint';
+import type { BlueprintGate } from '../../../structures/blueprint';
 
 /** What an open alternative, or a piece in one, asks to take a container of one kind. */
 export interface Verdict {
