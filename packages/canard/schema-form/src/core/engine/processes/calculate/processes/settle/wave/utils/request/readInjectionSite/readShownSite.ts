@@ -23,32 +23,37 @@ export function readShownSite(
   const { site, readRows } = readDeclaredSite(state, id);
   const isList = state.kind[id] === ARRAY;
   const hasChildren = state.kind[id] !== LEAF && state.kind[id] !== VIRTUAL;
-  // A row that is closed keeps its place, so the place is read before the closed ones are left out.
-  const readName = (child: number, at: number) =>
-    isList ? String(at) : state.template[child].key[state.local[child]];
-  const isShown = (child: number) =>
-    state.live[child] && state.kind[child] !== VIRTUAL;
-  // What lies below a value that shows whole leaves only with the next step, and the node of this field never has it.
-  const readAll = () => (closesFields(state, id) ? [] : readChildren(state, id));
-  const hasAny = () => isRunning() && readAll().some(isShown);
-  const list = () =>
-    isRunning()
-      ? readAll().flatMap((child, at) =>
-          isShown(child)
-            ? [
-                [
-                  readName(child, at),
-                  readShownSite(state, child, isRunning),
-                ] as const,
-              ]
-            : [],
-        )
-      : undefined;
   return {
     ...site,
-    ...(hasChildren && { children: { isList, hasAny, list } }),
+    ...(hasChildren && {
+      children: {
+        isList,
+        hasAny: () => isRunning() && listShown(state, id).length > 0,
+        list: () =>
+          isRunning()
+            ? listShown(state, id).map(
+                ([name, child]) =>
+                  [name, readShownSite(state, child, isRunning)] as const,
+              )
+            : undefined,
+      },
+    }),
     get absentRows() {
       return readRows?.();
     },
   };
+}
+
+/**
+ * List the children of a field that are there, each with its name. A row that is closed keeps its place, so the place is read
+ * before the closed ones are left out.
+ */
+function listShown(state: State, id: number): (readonly [name: string, child: number])[] {
+  // What lies below a value that shows whole leaves only with the next step, and the node of this field never has it.
+  if (closesFields(state, id)) return [];
+  return readChildren(state, id).flatMap((child, at) => {
+    if (!state.live[child] || state.kind[child] === VIRTUAL) return [];
+    const name = state.kind[id] === ARRAY ? String(at) : state.template[child].key[state.local[child]];
+    return [[name, child] as const];
+  });
 }
