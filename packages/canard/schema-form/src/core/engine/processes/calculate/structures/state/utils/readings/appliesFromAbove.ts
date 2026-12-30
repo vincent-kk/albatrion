@@ -11,7 +11,8 @@ import { matchesGate } from '../selections/matchesGate';
 /**
  * Tell whether every condition of a contribution lets it offer a name of an object, shown or hidden. The `active` of a
  * field shows or hides the field without giving its name away. A fragment offers its names while it applies, and none
- * applies in a hidden object: its conditions have nothing to read there.
+ * applies in a hidden object: its conditions have nothing to read there. So no piece bars a branch that nothing chooses either,
+ * and the branch offers its names (`GateCoordinate.isAssumed`). Otherwise what was loaded into a closed field is lost.
  * @param state - The form; reads the decided conditions.
  * @param instance - The instance the contribution is bound in, or the one a row or a level that is not laid out would have
  *   (`bindPlace`).
@@ -81,8 +82,8 @@ function offersNames(
   // A condition inside what is not laid out has nothing to read yet, so it chooses no piece.
   if (gate === undefined) return guard.isAssumed === true;
   const host = state.template[gate].owner[state.local[gate]];
-  return (
-    findLiveTwin(state, state.instanceMap[gate][host], read) >= 0 &&
-    matchesGate(state, instance, guard, read)
-  );
+  // Nor has one in a hidden object, whatever was decided before.
+  return findLiveTwin(state, state.instanceMap[gate][host], read) < 0
+    ? guard.isAssumed === true
+    : matchesGate(state, instance, guard, read);
 }
