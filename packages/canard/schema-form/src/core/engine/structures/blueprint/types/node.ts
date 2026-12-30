@@ -141,6 +141,11 @@ export interface PropertyDeclaration {
    * children of the types that all around it allow only.
    */
   readonly branch?: OpenAlternative | ChosenPiece;
+  /**
+   * The `$ref` that leads to the last definition, where the one this declaration states leads to another reference. The field shows
+   * it with the settings of this declaration.
+   */
+  readonly lastReference?: string;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
