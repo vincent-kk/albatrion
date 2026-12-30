@@ -7,8 +7,6 @@ export interface HandlerFiring {
   readonly owner: number;
   /** The declaration selected for the field. */
   readonly rule: InjectionRule;
-  /** The rank of the declaration from the root of the form. */
-  readonly rank: readonly number[];
   /** The address of the field as the wave starts. */
   readonly path: ReactionPath;
 }
