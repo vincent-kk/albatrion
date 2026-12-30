@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { isPlacedStanding } from '../../../../../structures/state/utils/selections/isPlacedStanding';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
 import { NUMBER, run } from './fixtures/drawnInputs';
 
@@ -125,4 +126,48 @@ describe('ends an input whose recursion goes on without a value', () => {
     expect(reports).toMatchObject([{ kind: 'budget', cause: 'structureLimit' }]);
     expect(fields).toBe(2);
   });
+});
+
+/**
+ * `A` comes back by a piece of its own and by the field of `B`, which brings `A` as well and holds itself. Each level is told by the
+ * one above where the declarations stand that both bring.
+ */
+const byTwoWays: Schema = {
+  A: {
+    type: ['object', 'null'],
+    allOf: [
+      { properties: { v: NUMBER, next: { ...again, controls: { active: '../v === 1' } } } },
+      { properties: { next: { anyOf: [{ $ref: '#/$defs/B', controls: { active: '/on === 1' } }] } } },
+    ],
+  },
+  B: {
+    allOf: [
+      { properties: { next: { anyOf: [{ $ref: '#/$defs/B' }] } } },
+      { properties: { next: again } },
+      again,
+    ],
+  },
+};
+
+it('tells a level where its declarations stand in ranks that do not grow with its depth', () => {
+  const measure = (depth: number): number => {
+    let r: Schema | null = null;
+    for (let level = 0; level < depth; level++) r = { v: 1, next: r };
+    const engine = createEngineState(
+      compileForm({
+        type: 'object',
+        properties: { on: NUMBER, r: again },
+        $defs: byTwoWays,
+      } as Parameters<typeof compileForm>[0]),
+    );
+    const loaded = run(engine, { kind: 'load', scope: 'mount', value: { on: 1, r } });
+    expect(loaded).toMatchObject({ kind: 'settled', reports: [] });
+    expect(engine.state!.liveCount).toBeGreaterThan(depth);
+    const lengths = engine.state!.solved.flatMap((held) =>
+      isPlacedStanding(held) ? [held.first.rank.length, held.last.rank.length] : [],
+    );
+    expect(lengths.length).toBeGreaterThan(depth);
+    return Math.max(...lengths);
+  };
+  expect(measure(40)).toBe(measure(10));
 });

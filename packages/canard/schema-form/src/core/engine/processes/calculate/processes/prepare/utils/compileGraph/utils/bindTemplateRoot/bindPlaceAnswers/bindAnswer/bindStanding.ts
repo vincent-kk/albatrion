@@ -1,9 +1,9 @@
 import type { PlaceAnswer } from '../../../../../../../../structures/graph/types/graphAdmission';
 import { createStandingSelector } from '../../../../../../../../structures/state/utils/selections/createStandingSelector';
-import { isPlacedStanding } from '../../../../../../../../structures/state/utils/selections/isPlacedStanding';
+import { isRootSurroundings } from '../../../../../../../../structures/state/utils/selections/isRootSurroundings';
 import type { CompileUnit } from '../../../../../../types/compileUnit';
 import type { StandingQuestion } from '../../../../../../types/templatePlace';
-import { bindPlaceOrder } from '../../bindPlaceOrder';
+import { getSurroundingsCell } from '../../../standings/getSurroundingsCell';
 import { addAnswer } from './addAnswer';
 import { readNeeds } from './readNeeds';
 
@@ -18,21 +18,25 @@ export function bindStanding(
   field: number,
   { standing, roots }: StandingQuestion,
 ): PlaceAnswer {
-  const order = bindPlaceOrder(unit, roots);
-  const select = createStandingSelector(standing, order);
-  // The others decide whether its order can change. Where it stands follows from the one it extends alone.
-  const own = order.read.get(standing.root);
-  const around = own === undefined ? [] : [own];
-  const needs = readNeeds(
-    around.map((occurrence) => ({ occurrence, negated: false })),
-  );
+  const surroundings = getSurroundingsCell(unit, field, roots);
+  const select = createStandingSelector(standing);
   const { graph } = unit;
-  const occurrence = addAnswer(unit, field, needs, (_, facts) =>
-    select((read) => {
-      const held = facts[needs.consumed.indexOf(read)];
-      return isPlacedStanding(held) ? held : undefined;
-    }),
+  const occurrence = addAnswer(
+    unit,
+    field,
+    readNeeds([{ occurrence: surroundings.occurrence, negated: false }]),
+    // Before anything is decided the declarations stand as they were compiled.
+    (_, [held]) =>
+      select(isRootSurroundings(held) ? held : surroundings.read(isUnread)),
   );
   (graph.standingCells ??= new Set()).add(occurrence);
-  return { occurrence, conditionLists: [], standing: select, around };
+  return {
+    occurrence,
+    conditionLists: [],
+    standing: (read) => select(surroundings.read(read)),
+    around: surroundings.around,
+  };
 }
+
+/** Reads nothing: the order where the unit was compiled. */
+const isUnread = (): undefined => undefined;

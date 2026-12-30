@@ -4,6 +4,7 @@ import type { Standing } from '../../../../../../../foundations/utils/ranks/stan
 import type { PlaceOrder, PlacedStanding } from '../../../../graph/types/relation';
 import { compareSettings } from '../../../../graph/utils/ranks/compareSettings';
 import { createStandingSelector } from '../createStandingSelector';
+import { createSurroundingsReader } from '../createSurroundingsReader';
 import { placeStanding } from '../placeStanding';
 
 /** A declaration that extends the root declaration `root` at a rank. */
@@ -84,11 +85,14 @@ it('keeps the compiled rank of a declaration whose place only tells how many way
   };
   const read = () => there;
   expect(placeStanding(below(0), order, read, 'last').rank).toEqual([1, 0, 1, 0]);
-  const { last, isSeveral } = createStandingSelector(below(0), order)(read);
-  expect([last.rank, isSeveral]).toEqual([[1, 0, 1, 0], true]);
+  const surroundings = createSurroundingsReader([0, 1], order, { count: 0 })(read);
+  const [first, second] = [0, 1].map((root) => createStandingSelector(below(root))(surroundings));
+  // Where the place says it stands would put it behind the other one.
+  expect(compareSettings(first.last, second.last)).toBeLessThan(0);
+  expect([first.isSeveral, second.isSeveral]).toEqual([true, false]);
 });
 
-it('gives one object for each standing of the declaration around', () => {
+it('tells how declarations stand to each other, in one object while that is the same, however long their ranks are', () => {
   const order: PlaceOrder = {
     groups: [0, 0],
     compiled: [placedAt(at([1, 0])), placedAt(at([1, 1]))],
@@ -97,14 +101,19 @@ it('gives one object for each standing of the declaration around', () => {
       [1, 8],
     ]),
   };
-  const [here, there] = [placedAt(at([1, 2]), at([1, 4])), placedAt(at([1, 3]))];
-  const select = createStandingSelector(below(0, [1, 0], [0, 0]), order);
-  const first = select(() => here);
-  expect(first).toEqual({
-    first: { rank: [1, 0, 1, 2, 1, 0], depths: [0, 0, 0, 0] },
-    last: { rank: [1, 0, 1, 4, 1, 0], depths: [0, 0, 0, 0] },
-    isSeveral: true,
-  });
-  expect(select(() => there).isSeveral).toBe(false);
-  expect(select(() => here)).toBe(first);
+  const read = createSurroundingsReader([0, 1], order, { count: 0 });
+  const [select, other] = [0, 1].map((root) => createStandingSelector(below(root, [1, 0], [0, 0])));
+  /** The two declarations below the same steps, as a level of a recursion finds them. */
+  const readBelow = (steps: number, one: number, two: number) => {
+    const [left, right] = [one, two].map((index) =>
+      placedAt(at([...new Array<number>(2 * steps).fill(1), 1, index], new Array<number>(steps + 2).fill(0))),
+    );
+    return read((occurrence) => (occurrence === 7 ? left : right));
+  };
+  const near = readBelow(1, 2, 3);
+  expect(compareSettings(select(near).last, other(near).last)).toBeLessThan(0);
+  expect(readBelow(300, 4, 9)).toBe(near);
+  expect(select(readBelow(300, 4, 9))).toBe(select(near));
+  const turned = readBelow(300, 9, 4);
+  expect(compareSettings(select(turned).last, other(turned).last)).toBeGreaterThan(0);
 });
