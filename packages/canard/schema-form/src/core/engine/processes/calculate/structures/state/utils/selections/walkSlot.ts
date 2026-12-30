@@ -28,10 +28,20 @@ export interface Surroundings {
   readonly isSeveral: (root: number) => boolean;
 }
 
+/** Where a way to a contribution comes from outside of its address, and what it adds there. */
+export interface Entrance {
+  /** Where the declaration stands that the way begins at, as the template tells it. */
+  readonly standing: RootStanding;
+  /** The steps from there to the contribution. */
+  readonly steps: readonly number[];
+}
+
 /** The contributions of an address that apply, by position. */
 export interface WalkedSlot {
   /** Where each stands, in the order they are written. */
   readonly standings: ReadonlyMap<number, PlacedStanding>;
+  /** Read how the first or the last open way comes to one that applies. */
+  readonly readEntrance: (node: number, end: 'first' | 'last') => Entrance;
   /** In the order in which their settings replace each other. */
   readonly settings: readonly number[];
   /** The ranks of their last ways as they are written, in this order. */
@@ -128,21 +138,18 @@ export function walkSlot(
     readPieces: (node) => pieces[node],
     isBareReference: (node) => bare.has(node),
   };
+  const entrances = open.flatMap((each, node) =>
+    each.flatMap(({ standing }) => (standing ? [{ node, standing }] : [])),
+  );
   const listArrivals = (
     express: (standing: RootStanding) => Standing,
   ): Arrival<number>[] =>
-    open.flatMap((each, node) =>
-      each.flatMap(({ standing }) => {
-        if (!standing) return [];
-        const { rank, depths } = express(standing);
-        return [{ node, rank, hops: depths }];
-      }),
-    );
-  const first = walkAuthored(
-    listArrivals((standing) => place(standing, 'first')),
-    graph,
-    false,
-  );
+    entrances.map(({ node, standing }) => {
+      const { rank, depths } = express(standing);
+      return { node, rank, hops: depths };
+    });
+  const earliest = listArrivals((standing) => place(standing, 'first'));
+  const first = walkAuthored(earliest, graph, false);
   /** Tell whether the first open way to a declaration lies in the candidate that holds it at this position. */
   const isFirstHeld = answerOnce((node) => {
     const source = firstOf.get(node) ?? node;
@@ -203,6 +210,16 @@ export function walkSlot(
   }
   return {
     standings,
+    readEntrance: (node, end) => {
+      const [arrivals, ends] = end === 'first' ? [earliest, first] : [latest, last];
+      const arrival = ends.get(firstOf.get(node) ?? node)!;
+      let entered = arrival;
+      while (entered.from) entered = entered.from;
+      return {
+        standing: entrances[arrivals.indexOf(entered)].standing,
+        steps: arrival.rank.slice(entered.rank.length),
+      };
+    },
     settings: [...last.keys()].flatMap(listCopies),
     later: holders
       ? new Set([...standings.keys()].filter((node) => !isFirstHeld(node)))
@@ -223,7 +240,7 @@ export function walkSlot(
       new Map(
         [
           ...walkAuthored(
-            listArrivals((standing) => place(standing, 'first')),
+            earliest,
             {
               ...graph,
               readPieces: (node) =>

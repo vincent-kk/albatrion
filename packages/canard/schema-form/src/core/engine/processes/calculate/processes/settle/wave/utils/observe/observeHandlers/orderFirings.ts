@@ -1,6 +1,7 @@
 import { compareNumberLists } from '@/schema-form/core/engine/foundations/utils/compute/compareNumberLists';
 
 import type { State } from '../../../../../../structures/state/types/state';
+import { createKeeper } from '../../../../utils/ranks/createKeeper';
 import { createRankReader } from '../../../../utils/ranks/createRankReader';
 import type { HandlerFiring } from '../../../types/handlerFiring';
 import { type AppliedNames, readHandlerPlaces } from './readHandlerPlaces';
@@ -21,25 +22,28 @@ export function orderFirings(
   if (firing.length < 2) return [...firing];
   // It serves the whole wave, which decides nothing while its handlers are ordered.
   const ranks = createRankReader(state);
-  const numbered: AppliedNames = new Map();
+  const keepNumbers: AppliedNames = createKeeper();
+  const keepPlaces = createKeeper<HandlerFiring, 'places', readonly number[]>();
+  const readPlaces = (each: HandlerFiring): readonly number[] =>
+    keepPlaces(each, 'places', () =>
+      readHandlerPlaces(state, each.owner, keepNumbers, ranks),
+    );
   const keyed = firing.map((each) => ({
     each,
-    rank: ranks.readRank(
+    declaration: ranks.findDeclaration(
       each.owner,
       each.rule.edge,
       each.rule.contribution,
-      'last',
     ),
     positions: each.path.filter(
       (step): step is number => typeof step === 'number',
     ),
-    places: readHandlerPlaces(state, each.owner, numbered, ranks),
   }));
   keyed.sort(
     (left, right) =>
-      compareNumberLists(left.rank, right.rank) ||
+      ranks.compareLast(left.declaration, right.declaration) ||
       compareNumberLists(left.positions, right.positions) ||
-      compareNumberLists(left.places, right.places),
+      compareNumberLists(readPlaces(left.each), readPlaces(right.each)),
   );
   return keyed.map(({ each }) => each);
 }
