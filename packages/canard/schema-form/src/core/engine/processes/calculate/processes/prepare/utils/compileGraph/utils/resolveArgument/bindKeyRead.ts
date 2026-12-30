@@ -28,7 +28,7 @@ export function bindKeyRead(
   if (READ_INPUT_FROM_ROOT_KEY in read)
     while (owner.parent) owner = owner.parent;
   else if (READ_INPUT_CLIMB_STEPS_KEY in read)
-    [owner, holder] = climbUnits(unit, read.climbSteps, host);
+    ({ owner, at: holder } = climbUnits(unit, read.climbSteps, host));
   const steps = 'steps' in read ? read.steps : [];
   const end = descendLayouts(owner.graph, !owner.parent, holder, steps);
   if (end.kind !== 'key') throw new Error('A declaration offers the address');

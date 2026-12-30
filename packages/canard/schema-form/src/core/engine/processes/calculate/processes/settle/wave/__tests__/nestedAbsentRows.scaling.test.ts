@@ -3,7 +3,7 @@ import { expect, it, vi } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 
-const work = vi.hoisted(() => ({ numbers: 0, places: 0, walks: 0 }));
+const work = vi.hoisted(() => ({ numbers: 0, places: 0, walks: 0, left: 0 }));
 vi.mock('../../../../../../foundations/utils/compute/compareNumberLists', async (load) => {
   const actual = await load<typeof import('../../../../../../foundations/utils/compute/compareNumberLists')>();
   return {
@@ -24,6 +24,22 @@ vi.mock('../../../prepare/utils/compileGraph/utils/bindAbsentRows/readOwnPlace',
   };
 });
 
+vi.mock('../../../prepare/utils/compileGraph/utils/openTemplate', async (load) => {
+  const { openTemplate } = await load<typeof import('../../../prepare/utils/compileGraph/utils/openTemplate')>();
+  return {
+    openTemplate: (...given: Parameters<typeof openTemplate>) => {
+      const opened = openTemplate(...given);
+      const { parentOccurrence } = opened.template;
+      Object.defineProperty(opened.template, 'parentOccurrence', {
+        get: () => {
+          work.left++;
+          return parentOccurrence;
+        },
+      });
+      return opened;
+    },
+  };
+});
 vi.mock('../../../../structures/state/utils/selections/walkSlot', async (load) => {
   const { walkSlot } = await load<typeof import('../../../../structures/state/utils/selections/walkSlot')>();
   return {
@@ -115,5 +131,17 @@ it.each<[string, Level]>([
       return work.places;
     }),
     4.6,
+  );
+});
+
+it('climbs out of each template once for a distance, however many lists around ask', () => {
+  // Every template tells the compiler where it stands each time a climb leaves it.
+  expectGrowth(
+    SIZES.map((levels) => {
+      work.left = 0;
+      open(levels, (level) => when(`${'../'.repeat(2 * level + 2)}r${level} === 1`, number));
+      return work.left;
+    }),
+    4.1,
   );
 });

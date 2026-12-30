@@ -11,7 +11,6 @@ import { addOccurrence } from '../addOccurrence';
 import { bindOuterRead } from './utils/bindOuterRead';
 import { bindRecursiveRead } from './resolveRead/utils/bindRecursiveRead';
 import { climbUnits } from './utils/climbUnits';
-import { crossesRecursion } from './resolveRead/utils/crossesRecursion';
 import { descendLayouts } from './utils/descendLayouts';
 import { resolvePosition } from './resolveRead/utils/resolvePosition';
 
@@ -48,9 +47,10 @@ export function resolveRead(
   if (READ_INPUT_CONTEXT_KEY in read)
     return owner === unit ? at : bindOuterRead(unit, owner, at, true);
   if (READ_INPUT_CLIMB_STEPS_KEY in read) {
-    [owner, at] = climbUnits(unit, read.climbSteps, host);
+    const climb = climbUnits(unit, read.climbSteps, host);
+    ({ owner, at } = climb);
     // A repeated template can have a longer path to the root than its first occurrence.
-    if (owner !== unit && crossesRecursion(unit, owner))
+    if (climb.crossesRecursion)
       return bindRecursiveRead(
         unit,
         { host, read, absent: bindAbsence(unit) },
