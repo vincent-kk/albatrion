@@ -27,6 +27,10 @@ import {
 } from './readStrategyCapability/compareStrategyGates';
 import { joinStrategyGates } from './readStrategyCapability/joinStrategyGates';
 import { listStrategyWays } from './readStrategyCapability/listStrategyWays';
+import {
+  type StrategyEvidence,
+  readOwnVote,
+} from './readStrategyCapability/readOwnVote';
 import { readStrategyGates } from './readStrategyCapability/readStrategyGates';
 import type { AnalysisContext } from '../../../types/analysis';
 
@@ -66,20 +70,24 @@ export function readStrategyCapability(
     const gates = readStrategyGates(declaration.gates);
     return gates ? [{ declaration, gates }] : [];
   });
-  // A shape that several ways bring is one for each of them, because one can be open without the others.
-  const shapes: typeof evidence = [];
-  for (const { declaration, gates } of evidence) {
-    if (declaration.role !== DECLARATION_ROLE_DECLARATION) continue;
-    const ways = listStrategyWays(gates);
-    if (!ways) return SWITCHABLE;
-    shapes.push(...ways.map((way) => ({ declaration, gates: way })));
-  }
   const voters = evidence.filter(
     ({ declaration }) =>
       declaration.strategyVote !== undefined &&
       (declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
         belongsToShape(declaration)),
   );
+  const stated = evidence.filter(
+    ({ declaration }) => declaration.role === DECLARATION_ROLE_DECLARATION,
+  );
+  const own = readOwnVote(stated, voters);
+  if (own) return own === 'alone' ? SOLE_TERMINAL : TERMINAL;
+  // A shape that several ways bring is one for each of them, because one can be open without the others.
+  const shapes: StrategyEvidence[] = [];
+  for (const { declaration, gates } of stated) {
+    const ways = listStrategyWays(gates);
+    if (!ways) return SWITCHABLE;
+    shapes.push(...ways.map((way) => ({ declaration, gates: way })));
+  }
 
   let canBeTerminal = false;
   let canBeBranch = false;
