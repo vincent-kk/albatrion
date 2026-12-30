@@ -6,7 +6,7 @@ import {
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { createFieldsSelector } from './createFieldsSelector';
 import { createOwnSelector } from './createOwnSelector';
-import { createRecentAnswers } from './createRecentAnswers';
+import { createKeptAnswers } from './createKeptAnswers';
 import type { AbsentRowReader } from './createRowReader';
 import { createRowsSelector } from './createRowsSelector';
 import type { AbsentScope, SelectSite } from './types/absentScope';
@@ -40,12 +40,12 @@ export function createSiteSelector(
     object === undefined
       ? undefined
       : createFieldsSelector(unit, object, reader, scope);
-  const findRecent = createRecentAnswers<AbsentSite>();
+  const findKept = createKeptAnswers<AbsentSite>(unit.compilation.inputs);
   return (facts) => {
     const own = selectOwn(facts);
     const absentRows = selectRows?.(facts);
     const absentFields = selectFields?.(facts);
-    return findRecent([own, absentRows, absentFields], () =>
+    return findKept([own, absentRows, absentFields], () =>
       Object.freeze({
         ...own,
         ...(absentRows && { absentRows }),

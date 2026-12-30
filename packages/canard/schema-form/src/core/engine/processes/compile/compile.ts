@@ -112,8 +112,10 @@ export const blueprint = (
     fragments: context.fragments,
     expressions,
     gateWays: context.gateWays,
+    inputs: { count: 0 },
   };
-  Object.defineProperty(result, 'gateWays', { enumerable: false });
+  for (const internal of ['gateWays', 'inputs'])
+    Object.defineProperty(result, internal, { enumerable: false });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,

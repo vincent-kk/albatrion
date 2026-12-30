@@ -36,7 +36,7 @@ export function compileRoot(
   input: GraphInput,
   admission: Admission,
 ): CompiledGraph | string {
-  const inputs = { count: 0 };
+  const { inputs } = input;
   const root: CompileUnit = {
     compareContributions: input.compareContributions,
     graph: { ...createGraph(), inputs },

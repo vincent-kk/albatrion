@@ -5,7 +5,7 @@ import type {
 import { VIRTUAL } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { createPresenceReader } from './createPresenceReader';
-import { createRecentAnswers } from './createRecentAnswers';
+import { createKeptAnswers } from './createKeptAnswers';
 import { type AbsentRowReader, createRowReader } from './createRowReader';
 import { createSiteSelector } from './createSiteSelector';
 import { selectOnce } from './selectOnce';
@@ -52,7 +52,7 @@ export function createFieldsSelector(
       isPresent: createPresenceReader(unit, id, reader),
       select: createSiteSelector(unit, id, reader, scope),
     }));
-  const findRecent = createRecentAnswers<AbsentFields>();
+  const findKept = createKeptAnswers<AbsentFields>(unit.compilation.inputs);
   return (facts) => {
     const present = fields.map(({ isPresent, select }) => {
       const site = select(facts);
@@ -60,7 +60,7 @@ export function createFieldsSelector(
         ? site
         : undefined;
     });
-    return findRecent(present, () => {
+    return findKept(present, () => {
       const names: string[] = [];
       const sites: AbsentSite[] = [];
       present.forEach((site, at) => {

@@ -17,7 +17,7 @@ import { omitProperties } from './omitProperties';
 export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const { node, blueprint, schema } = site.edge.authored;
   const constant = site.selections === site.edge.contributions ? schema : undefined;
-  const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes, site.written && readOwnDeclarations(site.written));
+  const selected = constant ?? mergeSelectedSchema(node, blueprint, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes, site.written && readOwnDeclarations(site.written));
   const conflict = site.conflict?.authored.declaration.id;
   const retyped = retypeSchema(selected, site.kinds, site.hasTypeConflict);
   // Fields belong to an object: another kind that writes `properties` beside its type never has one.

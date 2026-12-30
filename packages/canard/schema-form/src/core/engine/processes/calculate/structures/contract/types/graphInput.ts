@@ -3,6 +3,7 @@
  * Every object is frozen and is its own identity. Member names are input vocabulary: prefix-less adjectives.
  * @module
  */
+import type { InputCount } from '../../../../../foundations/utils/cache/inputMemo';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 
 import type { ContributionInput } from './contributionInput';
@@ -21,6 +22,8 @@ export type { BoundDeclaration, EdgeInput, LayoutInput, ShapeInput } from './lay
 export interface GraphInput {
   /** The root edge. */
   readonly root: EdgeInput;
+  /** Counts the inputs of the forms compiled from it. */
+  readonly inputs: InputCount;
   /**
    * Compare two contributions by the model's rank across edges. Pure.
    * @param left - A contribution of this input

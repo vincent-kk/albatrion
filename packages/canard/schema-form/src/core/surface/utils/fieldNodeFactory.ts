@@ -148,6 +148,7 @@ const createFieldNode = (
     mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
       mode: EFFECTIVE_SCHEMA_MODE_RUNTIME,
       isAtomic: runtime.blueprint?.isAtomic,
+      inputs: runtime.blueprint?.inputs,
     }),
     {},
   );

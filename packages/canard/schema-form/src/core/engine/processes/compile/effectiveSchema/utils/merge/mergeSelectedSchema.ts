@@ -19,7 +19,7 @@ import { mergeEffectiveSchema } from './mergeEffectiveSchema';
  * ungated list of a template is the set merged when its node is created, so it is asked for without a selection and
  * answers with the template's static merge where one exists; any other selection is passed as selected declarations.
  * @param node - The field's template.
- * @param isAtomic - The blueprint's renderer atomic-value predicate.
+ * @param blueprint - The blueprint of the template, with its renderer atomic-value predicate and the inputs of its forms.
  * @param selected - The field's own selected declarations in total order, without controls other fields address to it.
  * @param isConstant - Whether every contribution applies without a runtime gate.
  * @param settings - The same declarations in the order in which their settings replace each other, where the place of the
@@ -30,7 +30,7 @@ import { mergeEffectiveSchema } from './mergeEffectiveSchema';
  */
 export function mergeSelectedSchema(
   node: BlueprintNode,
-  isAtomic: Blueprint['isAtomic'],
+  { isAtomic, inputs }: Pick<Blueprint, 'isAtomic' | 'inputs'>,
   selected: readonly PropertyDeclaration[],
   isConstant: boolean,
   settings?: readonly PropertyDeclaration[],
@@ -45,7 +45,7 @@ export function mergeSelectedSchema(
     merged: mergeEffectiveSchema(
       node,
       [],
-      { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic },
+      { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic, inputs },
       undefined,
       useStatic ? undefined : facets,
       settings?.filter((declaration) => facets.includes(declaration)),

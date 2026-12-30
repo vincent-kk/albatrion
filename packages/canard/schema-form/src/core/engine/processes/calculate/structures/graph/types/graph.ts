@@ -9,7 +9,7 @@ import type { BoundFormula, BoundGate, SelectionPlan } from './selection';
 
 /** Static graph of one authored schema: one occurrence per field, flag, gate and read context key (root = 0). */
 export interface Graph extends GraphAdmission<Graph> {
-  /** The inputs of the form so far, on the graph of the form alone (`InputMemo`). */
+  /** The inputs of the form and of others with its blueprint so far, on the graph of the form alone (`InputMemo`). */
   inputs?: InputCount;
   /** Selection plans indexed by each field twin and the selector occurrence. */
   selections?: Map<number, SelectionPlan>;

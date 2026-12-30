@@ -6,6 +6,7 @@ import type {
   JSONSchemaErrorCode,
 } from '@/schema-form/errors';
 
+import type { InputCount } from '../../../foundations/utils/cache/inputMemo';
 import type { GateWays, BlueprintNode, SchemaFragment } from './node';
 import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';
@@ -49,6 +50,8 @@ export interface Blueprint {
   readonly expressions: readonly BlueprintExpression[];
   /** The conditions of declarations with several ways, by what they ask; grows with the templates (`joinGates`). */
   readonly gateWays: Map<string, GateWays>;
+  /** The inputs of the forms that use it, which tell what is kept for them what to forget (`InputMemo`). */
+  readonly inputs: InputCount;
 }
 
 /** Primitive literal whose strict comparison can be indexed without execution. */

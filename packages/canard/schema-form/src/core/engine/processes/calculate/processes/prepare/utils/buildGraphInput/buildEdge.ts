@@ -62,7 +62,7 @@ export function buildEdge(
       blueprint: scope.blueprint,
       ...(child.entry && { entry: child.entry }),
       ...(child.host && { host: child.host }),
-      ...(isConstant && { schema: mergeSelectedSchema(node, scope.blueprint.isAtomic, readOwnDeclarations(contributions), true) }),
+      ...(isConstant && { schema: mergeSelectedSchema(node, scope.blueprint, readOwnDeclarations(contributions), true) }),
     }),
     name: child.name,
     ...(child.firstIndex !== undefined && { firstIndex: child.firstIndex }),

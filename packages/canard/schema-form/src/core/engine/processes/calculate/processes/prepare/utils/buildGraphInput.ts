@@ -38,6 +38,7 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
   const root: ChildBinding = { name: EMPTY_STRING, kind: EDGE_KIND_PROPERTY, node: blueprint.root, own: blueprint.root.declarations };
   const input: GraphInput = Object.freeze({
     root: buildEdge(scope, root, [], (child) => buildLayout(scope, child)),
+    inputs: blueprint.inputs,
     compareContributions: compareAuthoredOrder,
     orderHandlerNames,
     placeStanding,

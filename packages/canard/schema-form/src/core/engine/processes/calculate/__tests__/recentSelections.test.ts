@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { RECENT_LIMIT } from '../../../foundations/constants/recentLimit';
+import { ANSWERS_LIMIT } from '../../../foundations/constants/answersLimit';
 import { FieldNodeEventType } from '../../../structures/record';
 
 type Schema = Record<string, unknown>;
@@ -11,7 +11,7 @@ type Schema = Record<string, unknown>;
 const number = { type: 'number' };
 /** Enough conditions for more combinations than are kept. */
 const FLAGS = Array.from({ length: 11 }, (_, index) => 'c' + index);
-const INPUTS = 2 * RECENT_LIMIT + 50;
+const INPUTS = 3 * ANSWERS_LIMIT;
 const when = (active: string, x: Schema): Schema => ({
   controls: { active },
   properties: { x },
