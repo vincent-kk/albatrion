@@ -6,6 +6,7 @@ import { commit } from '../../../commit';
 import { settleWaves } from '../../../wave';
 import { forgetParked } from '../../../utils/install/forgetParked';
 import { installAt } from '../../../utils/install/installAt';
+import { keepKeyOrder } from '../../../utils/install/keepKeyOrder';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { beginOperation } from './beginOperation';
 import { openObject } from './runWrites/openObject';
@@ -54,7 +55,7 @@ function installWrite(state: State, write: FieldWrite): void {
     return writeOwnKeys(state, target, [
       [write.key, removeUndefined(write.value, COPY_REMOVE_UNDEFINED_OPTIONS)],
     ]);
-  installAt(state, target, write.value, 'input');
+  installAt(state, target, keepKeyOrder(state, target, write.value), 'input');
   if (write.kind === 'patched') forgetPortions(state, target);
 }
 /** Drop the portions an installed value parked for the fields of the other layouts of its address. */

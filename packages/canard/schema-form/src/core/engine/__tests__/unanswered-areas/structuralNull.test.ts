@@ -30,15 +30,15 @@ it.each([
   ]);
 });
 
-it('refuses a field that has rows and names at once, for a value could be either', () => {
-  expect(
-    playForm({
-      name: 'two structures',
-      schema: { type: 'object', properties: { f: { properties, items: number } } },
-      initial: { f: null },
-      steps: [],
-    }),
-  ).toBe('arrayProperties');
+it('keeps null on a field that has rows and names from one declaration', () => {
+  const readings = playForm({
+    name: 'two structures',
+    schema: { type: 'object', properties: { f: { properties, items: number } } },
+    initial: { f: null },
+    steps: [{ set: ['f', [1]] }, { set: ['f', null] }],
+  });
+  if (typeof readings === 'string') throw new Error(readings);
+  expect(readings.map(({ output }) => output)).toEqual([{ f: null }, { f: [1] }, { f: null }]);
 });
 
 it('keeps null supplied by a parent default above a child default', () => {

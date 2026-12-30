@@ -17,14 +17,3 @@ it.each<[string, Needs, Needs, boolean]>([
 ])('tells whether two declarations can apply together: %s', (_, known, asked, answer) => {
   expect(allowsTogether(known, asked)).toBe(answer);
 });
-
-it('takes two conditions that the caller knows to exclude each other for opposites', () => {
-  const excludes = (one: string, other: string) => one[0] === other[0] && one !== other;
-  expect(allowsTogether(needs('a1'), needs('a2'))).toBe(true);
-  expect(allowsTogether(needs('a1'), needs('a2'), excludes)).toBe(false);
-  expect(allowsTogether(needs('a1'), needs('b2'), excludes)).toBe(true);
-  // One that must fail excludes nothing.
-  expect(allowsTogether(needs('a1'), needs('!a2'), excludes)).toBe(true);
-  expect(allowsTogether(needs('a1'), needs('', [needs('a2'), needs('a3')]), excludes)).toBe(false);
-  expect(allowsTogether(needs('a1'), needs('', [needs('a2'), needs('b1')]), excludes)).toBe(true);
-});

@@ -1,4 +1,3 @@
-import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { K_NULL } from '../../../../../structures/contract/utils/kinds/kindBits';
 import type { ReadDecision } from '../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../structures/state/types/state';
@@ -7,7 +6,9 @@ import { matchesContainerKind } from '../../../../../structures/state/utils/read
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { divideRecord } from '../../../utils/install/divideRecord';
+import { keepOwnRows } from '../../../utils/install/keepOwnRows';
 import { placePortion } from '../../../utils/install/placePortion';
+import { givesContents } from '../../../utils/selections/givesContents';
 
 /**
  * Divide a loaded value by the declarations that apply. A value whose field shows another type now is all its own: nothing
@@ -31,19 +32,16 @@ export function divideLoaded(
   const source = state.stored[state.slot[id]];
   if (!matchesContainerKind(state.kind[id], source)) return;
   const facts = readSelection(state, id);
-  const field = facts?.field ?? state.local[id];
+  const live = findLiveTwin(state, id);
+  const isHidden = live >= 0 && live !== id;
   const sharesType = facts !== undefined && (facts.accept & ~K_NULL) !== 0;
-  const givesPlaces = facts?.selections.some(({ children }) =>
-    state.kind[id] === OBJECT ? children?.hasNames : children?.hasRows,
-  );
-  const isWhole =
+  if (
     !isLeaving &&
-    findLiveTwin(state, id) >= 0 &&
-    field >= 0 &&
-    field !== state.local[id] &&
+    isHidden &&
     sharesType &&
-    !givesPlaces;
-  if (isWhole) placePortion(state, id, { kind: 'whole', value: source });
-  else
-    divideRecord(state, id, (_, child) => isReservedName(state, child, read));
+    !givesContents(facts, state.kind[id])
+  )
+    return placePortion(state, id, { kind: 'whole', value: source });
+  divideRecord(state, id, (_, child) => isReservedName(state, child, read));
+  if (isHidden && givesContents(facts, state.kind[id])) keepOwnRows(state, id);
 }

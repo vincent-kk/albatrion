@@ -5,7 +5,7 @@ import {
 
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
-import { ALTERNATIVE_RANKS } from '../../constants/fragmentKeywords';
+import { ALTERNATIVE_RANKS } from '../../../../../foundations/constants/alternativeRanks';
 import { recordBranches } from './recordAlternatives/recordBranches';
 import { recordPlaces, type Piece } from './recordAlternatives/recordPlaces';
 

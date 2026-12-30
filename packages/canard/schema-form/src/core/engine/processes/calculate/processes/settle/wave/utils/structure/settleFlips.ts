@@ -1,7 +1,7 @@
-import { ARRAY, LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { setLeaf } from '../../../utils/cells/setLeaf';
-import { divideRows } from '../../../utils/install/divideRows';
+import { divideHidden } from '../../../utils/install/divideHidden';
 import { keepContents } from '../../../utils/install/keepContents';
 import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
@@ -19,7 +19,12 @@ import { resumeRules } from './settleFlips/resumeRules';
  */
 export function settleFlips(state: State, flips: readonly number[]): void {
   const left = new Map<number, number>();
-  for (const id of flips) if (!state.live[id]) left.set(state.slot[id], id);
+  for (const id of flips) {
+    if (state.live[id]) continue;
+    left.set(state.slot[id], id);
+    // Only an address of several types has a container beside this field.
+    if (state.selectionAt[id]) divideHidden(state, id);
+  }
   for (const id of flips) {
     if (!state.live[id]) continue;
     const slot = state.slot[id];
@@ -27,8 +32,7 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     left.delete(slot);
     enqueueRules(state, id);
     releaseKey(state, id);
-    // Only an address of several types has a list beside this field.
-    if (state.selectionAt[id] && state.kind[id] !== ARRAY) divideRows(state, id);
+    if (state.selectionAt[id]) divideHidden(state, id);
     const memory = state.work.carried.get(slot);
     if (memory) {
       state.work.carried.delete(slot);
