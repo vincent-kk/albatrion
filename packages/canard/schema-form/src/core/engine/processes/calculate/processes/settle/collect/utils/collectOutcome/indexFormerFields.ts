@@ -18,13 +18,15 @@ interface FormerField {
  * @param engineState - The tables before the operation, which still hold the ended lifetimes.
  * @param state - The core state after the operation.
  * @param departures - The ended lifetimes.
- * @returns A reader of the field that an occurrence whose lifetime began in the operation goes on with, undefined for a new field.
+ * @returns A reader of the field that an occurrence whose lifetime began in the operation goes on with, undefined for a new field;
+ *   no reader where nothing ended, so a load asks nothing for its fields.
  */
 export function indexFormerFields(
   { readings, idOf }: EngineState,
   { slot, work }: State,
   departures: OperationScope['departures'],
-): (id: number) => FormerField | undefined {
+): ((id: number) => FormerField | undefined) | undefined {
+  if (!departures.length) return undefined;
   const fields = new Map<number, FormerField>();
   for (const { ref } of departures)
     fields.set(slot[idOf.get(ref)!], {
