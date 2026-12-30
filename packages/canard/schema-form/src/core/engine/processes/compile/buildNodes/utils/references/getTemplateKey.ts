@@ -72,9 +72,10 @@ export function getTemplateKey(
 }
 
 /** Encode entries without their repetition, in the order they come first. */
-const listDistinct = (entries: readonly unknown[]): readonly string[] => [
-  ...new Set(entries.map((entry) => JSON.stringify(entry))),
-];
+const listDistinct = (entries: readonly unknown[]): readonly string[] => {
+  const encoded = entries.map((entry) => JSON.stringify(entry));
+  return encoded.length < 2 ? encoded : [...new Set(encoded)];
+};
 
 /** Encode distinct entries without their order. */
 const describeSet = (entries: readonly string[]) =>
