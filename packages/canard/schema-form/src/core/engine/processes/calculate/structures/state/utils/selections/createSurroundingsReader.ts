@@ -19,7 +19,7 @@ import { placeStanding, readAround, type StandingReader } from './placeStanding'
  * @param roots - The declarations of the enclosing template, each once.
  * @param order - How they stand to each other.
  * @param inputs - The count of the form's inputs.
- * @returns A reader that gives one object for the same standings to each other.
+ * @returns A reader that gives one object for the same standings to each other, and one for the same standing of a declaration.
  */
 export function createSurroundingsReader(
   roots: readonly number[],
@@ -28,6 +28,14 @@ export function createSurroundingsReader(
 ): (read: StandingReader) => RootSurroundings {
   const read = createInputMemo<RootSurroundings>(ANSWERS_LIMIT, inputs);
   const kept = createInputMemo<RootSurroundings>(ANSWERS_LIMIT, inputs);
+  const placed = createInputMemo<PlacedStanding>(ANSWERS_LIMIT, inputs);
+  /** Give one object for the same standing, so that what extends one that stayed is not asked again when another one moved. */
+  const keepPlaced = (standing: PlacedStanding): PlacedStanding => {
+    const name = JSON.stringify(standing);
+    const same = readMemo(placed, name) ?? standing;
+    keepMemo(placed, name, same);
+    return same;
+  };
   return (readStanding) => {
     const key = [...order.read.values()]
       .map((occurrence) => nameFact(readStanding(occurrence)))
@@ -41,16 +49,19 @@ export function createSurroundingsReader(
         ),
       ),
     );
-    const told = roots.map((root, at): readonly [number, PlacedStanding] => [
-      root,
-      {
-        first: first[at],
-        last: last[at],
-        isSeveral: root >= 0 && readAround(root, order, readStanding).isSeveral,
-      },
-    ]);
-    const name = JSON.stringify(told);
-    const same = readMemo(kept, name) ?? new Map(told);
+    const told = new Map(
+      roots.map((root, at) => [
+        root,
+        keepPlaced({
+          first: first[at],
+          last: last[at],
+          isSeveral:
+            root >= 0 && readAround(root, order, readStanding).isSeveral,
+        }),
+      ]),
+    );
+    const name = [...told.values()].map(nameFact).join();
+    const same = readMemo(kept, name) ?? told;
     keepMemo(kept, name, same);
     keepMemo(read, key, same);
     return same;

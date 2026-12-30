@@ -242,4 +242,21 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared).toEqual(written);
     expect(shared.type).toBe('number');
   });
+
+  it('is that of the node that holds the first way to the piece that decides it, not that of a node with a later way', () => {
+    const form = {
+      properties: { a: number },
+      oneOf: [field({ allOf: [refer('N'), refer('W')] }), field(refer('W'))],
+      $defs: {
+        N: { type: 'null' },
+        K: { properties: {} },
+        W: { allOf: [when('/z === 1', refer('K')), when('/a === 1', { allOf: [refer('N')] })] },
+      },
+    };
+    for (const a of [0, 1]) {
+      const [shared, written] = readBoth(form, { a });
+      expect(shared).toEqual(written);
+      expect(shared.type).toBe('null');
+    }
+  });
 });

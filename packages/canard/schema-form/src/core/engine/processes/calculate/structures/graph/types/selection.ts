@@ -165,6 +165,8 @@ export interface AppliedContributions {
   readonly written?: readonly ContributionInput[];
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
   readonly hasSeveralShapes?: true;
+  /** Those whose candidate lacks the first open way to the declaration (`WalkedSlot.later`), where there are some. */
+  readonly later?: ReadonlySet<SelectionContribution>;
   /** The open alternatives around a piece by its open ways, for each piece whose ways differ in them. */
   readonly within?: ReadonlyMap<ContributionInput, NonNullable<ContributionInput['within']>>;
   /**

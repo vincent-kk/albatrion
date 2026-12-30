@@ -117,3 +117,21 @@ it('tells how declarations stand to each other, in one object while that is the 
   const turned = readBelow(300, 9, 4);
   expect(compareSettings(select(turned).last, other(turned).last)).toBeGreaterThan(0);
 });
+
+it('gives one object for a declaration that stands the same while others of its group change places', () => {
+  const order: PlaceOrder = {
+    groups: [0, 0, 0],
+    compiled: [0, 1, 2].map((index) => placedAt(at([1, index]))),
+    read: new Map([0, 1, 2].map((root) => [root, root + 7])),
+  };
+  const read = createSurroundingsReader([0, 1, 2], order, { count: 0 });
+  const readAt = (...indexes: readonly number[]) => {
+    const places = indexes.map((index) => placedAt(at([1, index])));
+    return read((occurrence) => places[occurrence - 7]);
+  };
+  const [stays, moves] = [0, 1].map((root) => createStandingSelector(below(root, [1, 0], [0, 0])));
+  const [near, turned] = [readAt(0, 1, 2), readAt(0, 2, 1)];
+  expect(turned).not.toBe(near);
+  expect(stays(turned)).toBe(stays(near));
+  expect(moves(turned)).not.toEqual(moves(near));
+});

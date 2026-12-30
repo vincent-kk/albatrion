@@ -5,24 +5,24 @@ import { extendStanding } from './extendStanding';
 /**
  * Create what tells where a declaration at the root of a template stands at a place.
  * @param standing - Where it stands in the enclosing template.
- * @returns A function of where the declarations around stand. It gives the same object for the same ones, so that nothing below is
- *   asked again.
+ * @returns A function of where the declarations around stand. It gives the same object while the one it extends stands the same, so
+ *   that nothing below is asked again.
  */
 export function createStandingSelector(
   standing: RootStanding,
 ): (surroundings: RootSurroundings) => PlacedStanding {
-  // Where the declarations around stand is dropped with the combination of conditions that led to it.
-  const known = new WeakMap<RootSurroundings, PlacedStanding>();
+  // Where the declaration around stands is dropped with the combinations of conditions that led to it.
+  const known = new WeakMap<PlacedStanding, PlacedStanding>();
   return (surroundings) => {
-    const held = known.get(surroundings);
-    if (held) return held;
     const around = surroundings.get(standing.root)!;
+    const held = known.get(around);
+    if (held) return held;
     const placed = {
       first: extendStanding(around.first, standing),
       last: extendStanding(around.last, standing),
       isSeveral: around.isSeveral,
     };
-    known.set(surroundings, placed);
+    known.set(around, placed);
     return placed;
   };
 }
