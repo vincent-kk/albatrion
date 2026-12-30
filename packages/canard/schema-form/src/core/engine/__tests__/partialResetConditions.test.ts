@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { FieldNode } from '@/schema-form/core/surface';
+import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
@@ -89,5 +89,70 @@ describe('a reset whose conditions read what it loads', () => {
     turn(form, 1 - g);
     form.resetSubtree();
     expect(readTurns(form)).toEqual(readTurns(open(g)));
+  });
+});
+
+/** Open a form whose fields come by pieces that `g` turns. */
+const openPieces = (properties: object, pieces: object[], data: object) =>
+  nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties: { g: NUMBER, ...properties }, allOf: pieces } as AuthoredSchema,
+    defaultValue: structuredClone(data) as never,
+  }) as FieldNode;
+
+describe('a reset asks nothing of what was there before the load', () => {
+  const ROW = { properties: { kind: NUMBER }, allOf: [when('./kind === 1', BRANCH)] };
+
+  it.each([['the form', ''], ['the list', '/p']])('gives a row that only a piece declares its loaded names, reset with %s', (_, scope) => {
+    const root = openPieces(
+      { p: { type: 'array' } },
+      [when('/g === 1', { properties: { p: { items: ROW } } })],
+      { g: 1, p: [LOADED] },
+    );
+    expect(root.outputValue).toEqual({ g: 1, p: [LOADED] });
+    (scope ? root.find(scope)! : root).resetSubtree();
+    expect(root.outputValue).toEqual({ g: 1, p: [LOADED] });
+  });
+
+  it('keeps a row under pieces of an object, a list and null', () => {
+    const root = openPieces(
+      {},
+      [
+        when('/g !== 5', { properties: { p: { properties: {} } } }),
+        when('/g === 1', { properties: { p: { items: NUMBER, allOf: [when('/g === 1', { type: 'null' })] } } }),
+      ],
+      { g: 1, p: [{}] },
+    );
+    root.resetSubtree();
+    root.find('/g')!.setValue(0 as never);
+    expect(root.outputValue).toEqual({ g: 0, p: [{}] });
+  });
+
+  it('reads nothing below an object that the load makes null', () => {
+    const loaded = { g: 1, o: null, v: 5 };
+    const root = openPieces(
+      { o: { type: ['object', 'null'], properties: { p: NUMBER } } },
+      [when('./o/p === undefined', { properties: { v: { ...NUMBER, default: 3 } } })],
+      loaded,
+    );
+    root.find('/o')!.setValue({ p: 2 } as never);
+    root.resetSubtree();
+    expect(root.outputValue).toEqual(loaded);
+  });
+
+  it('leaves what a hidden field beside the part keeps', () => {
+    const root = openPieces(
+      {},
+      [
+        when('/g !== 5', { properties: { p: NUMBER } }),
+        when('/g === 1', { properties: { u: NUMBER } }),
+      ],
+      { g: 1, p: 7, u: 1 },
+    );
+    root.find('/g')!.setValue(0 as never);
+    root.setValue({ u: 2 } as never, SetValueOption.Merge);
+    root.find('/p')!.resetSubtree();
+    expect(root.outputValue).toEqual({ g: 0, p: 7, u: 2 });
+    root.find('/g')!.setValue(1 as never);
+    expect(root.outputValue).toEqual({ g: 1, p: 7, u: 1 });
   });
 });

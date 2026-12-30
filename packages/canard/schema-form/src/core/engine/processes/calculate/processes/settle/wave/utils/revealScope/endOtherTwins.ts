@@ -17,7 +17,7 @@ export function endOtherTwins(
 ): void {
   const map = state.instanceMap[id];
   const step: LayoutStep = { isInput: true, flips: [] };
-  for (const local of state.selectionAt[id]?.twins ?? [])
+  for (const local of state.selectionAt[id]?.twins ?? [state.local[id]])
     if (map[local] !== chosen && state.live[map[local]])
       relive(state, map[local], step);
   settleFlips(state, step.flips);
