@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import { type FieldNode, buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
+import {
+  type ArrayNode,
+  type FieldNode,
+  buildFieldNodeTree,
+  mountFieldNode,
+} from '@/schema-form/core/surface';
 import { SchemaFormError } from '@/schema-form/errors';
 
 import { openForm } from './fixtures/listShown';
@@ -181,6 +186,26 @@ it('shows the type in one spelling while the types of a field have nothing in co
   }
 });
 
+it('shows in the rows that a list can take what the pushed row has of a definition below a branch of null and another branch', () => {
+  const items = (p: Schema, active: string) => field({ type: 'array', items: p }, active);
+  const form = {
+    allOf: [items(ofNull, '/a === 1'), items(open, '/b === 1')],
+    $defs: { G: { properties: { x: { ...number, default: 3 } } } },
+  };
+  for (const schema of [form, writeOut(form)])
+    for (const [a, properties] of [
+      [0, { x: { type: 'number', default: 3 } }],
+      // The branch of null applies and leaves the row without a field.
+      [1, undefined],
+    ] as const) {
+      const list = openForm({ type: 'object', ...schema }, { a, b: 1, p: [] }).find('/p') as ArrayNode;
+      const { items: shown } = list.jsonSchema as { items: Schema };
+      list.push();
+      expect(shown).toEqual(list.find('./0')!.jsonSchema);
+      expect(shown.properties).toEqual(properties);
+    }
+});
+
 describe('a definition of null alone that comes whenever the field shows', () => {
   const ofNull = { type: 'null', properties: { x: { ...number, default: 4 } } };
   const brought = { allOf: [G] };
@@ -212,18 +237,6 @@ describe('a definition of null alone that comes whenever the field shows', () =>
       expect(root.inactiveValues).toEqual([]);
     }
   });
-});
-
-it('shows the default of a field below a branch of null and another branch in the rows that a list can take', () => {
-  const items = (p: Schema, active: string) => field({ type: 'array', items: p }, active);
-  const form = {
-    allOf: [items(ofNull, '/a === 1'), items(open, '/b === 1')],
-    $defs: { G: { properties: { x: { ...number, default: 3 } } } },
-  };
-  for (const schema of [form, writeOut(form)])
-    expect(
-      openForm({ type: 'object', ...schema }, { a: 1, b: 1, p: [] }).find('/p')!.jsonSchema,
-    ).toMatchObject({ items: { properties: { x: { default: 3 } } } });
 });
 
 describe('rows of a definition with a condition, by two ways', () => {
