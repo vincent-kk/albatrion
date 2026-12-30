@@ -9,7 +9,7 @@
 
 **코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다.
 
-`array`, `union`, `arrayProperties`로 거부하는 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다([측정](records/inputs/open-containers/report.md)). 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
+`array`, `union`, `arrayProperties`로 거부하는 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다([측정](records/inputs/open-containers/report.md)). 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. 타입 없이 행과 이름을 함께 갖는 필드는 둘이 함께 적용되는 것이 증명될 때만 `arrayProperties`로 거부합니다. 증명되지 않아 여는 폼에서는 한쪽의 자식에 입력란이 없습니다. [미룬 결함](KNOWN-DEFECTS.md)의 `rows-beside-names`이며, 노드를 정할 때 함께 고칩니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
 
 거부를 풀 때 함께 고칠 것이 하나 있습니다. 숫자, 글자나 배열을 받는 조각이 `properties`를 함께 적으면 불러온 값에서 그 이름은 조각과 함께 떠나야 하는데, 엔진은 남깁니다. 954개 가운데 450개가 다릅니다([측정](records/inputs/names-beside-other-types/report.md)).
 
@@ -19,7 +19,7 @@
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
-- 켜진 채 터미널로 바뀌면 보이던 자식의 원본을 모아 통째 값으로 넘기고, 돌아오면 다시 나눕니다. 나누는 일(`divideRecord`)은 있지만 모아서 상태에 쓰는 단계가 없습니다.
+- 켜진 채 터미널로 바뀌면 보이던 자식의 원본을 모아 통째 값으로 넘기고, 돌아오면 다시 나눕니다. 나누는 일(`divideRecord`)은 있지만 모아서 상태에 쓰는 단계가 없습니다. 다른 컨테이너의 노드가 통째로 보일 때는 `divideHidden`이 모으므로, 터미널도 이것을 쓸 수 있는지 먼저 봅니다.
 - 같은 노드가 가지에서 잎으로 바뀌면 자식 목록을 `null`로 바꾸는 곳이 없습니다. `linkOutcomeChildren`이 `childRefs`가 없는 읽기를 건너뛰기 때문입니다. `options.terminal`을 열 때 여기부터 고치고, 배치 하나에서 자식이 끝난 뒤 가지가 잎으로 바뀌는 폼의 알림을 시험으로 남깁니다. 코드를 읽어 안 것이며, 그런 폼은 지금 거부되어 돌려 보지 못했습니다.
 - 계산식을 가진 컨테이너(`derivedContainer`)를 판정할 답은 표에 있습니다. 모델 도구의 계산식은 객체와 배열을 통째로 읽고 돌려줍니다. 거부를 풀면 정답표의 `givenObjects`와 경계 표의 `container-handlers/formula/`가 바로 비교합니다.
 - 언제나 하나의 입력인 필드라도, 다른 선언의 표결이 섞이고 한 형상이 길 65개로 오면 고정 터미널임을 증명하지 않습니다(`WAYS_LIMIT`, [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 그래서 타입이 없는 자식을 `UNKNOWN_JSON_SCHEMA`로 거부하고, `readOnly`를 적은 객체에 맞지 않는 `LOCK_ON_NON_TERMINAL_OBJECT`를 경고합니다. 길이 64개일 때는 둘 다 없습니다. `options.terminal`을 열면 소비자가 만나므로, 그때 한도를 없애거나 한도를 넘은 필드에 두 검사를 미룹니다.

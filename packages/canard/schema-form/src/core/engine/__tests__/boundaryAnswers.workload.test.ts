@@ -195,6 +195,11 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },
+  'rows-beside-names': {
+    'rows-beside-names/rows first/an object': 'input 0 /k/e',
+    'rows-beside-names/names first/a list': 'input 0 /k/0',
+    'rows-beside-names/an object without names/rows shown': 'input 0 /k/0',
+  },
   'shared-virtual-group': Object.fromEntries([
     ...[
       'policy/plain/group/none/0/load',
