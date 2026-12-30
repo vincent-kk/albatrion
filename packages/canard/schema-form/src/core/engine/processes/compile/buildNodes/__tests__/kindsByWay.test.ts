@@ -114,4 +114,24 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared).toEqual(written);
     expect(shared.type).toBe('null');
   });
+
+  it.each<[string, readonly Schema[]]>([
+    ['before it', [field({ allOf: [refer('K')] }, '/d === 1'), field({ allOf: [refer('K'), refer('T')] }, '/a === 1')]],
+    ['behind it', [field({ allOf: [refer('T'), refer('K')] }, '/a === 1'), field({ allOf: [refer('K')] }, '/d === 1')]],
+  ])('has fields from a structure only on the way without a number beside it, that way %s', (_, allOf) => {
+    const form = {
+      properties: { a: number, d: number },
+      allOf,
+      $defs: { K: { properties: { k: number } }, T: number },
+    };
+    for (const [value, type] of [[{ a: 1, p: { k: 2 } }, 'number'], [{ d: 1, p: { k: 2 } }, 'object']] as const) {
+      const [shared, written] = readBoth(form, value);
+      expect(shared).toEqual(written);
+      expect(shared.type).toBe(type);
+    }
+    for (const write of [['/a', 0], ['/d', 1]] as const) {
+      const [shared, written] = readBoth(form, { a: 1, p: { k: 2 } }, write);
+      expect(shared).toEqual(written);
+    }
+  });
 });

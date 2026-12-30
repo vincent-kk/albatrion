@@ -8,13 +8,15 @@ import { dropExcludedKinds } from './settleEvidence/dropExcludedKinds';
  * a type belongs to a node of every kind, and the first node publishes it, so nothing can be written on it for a later node.
  * @param context - Construction state that records the votes.
  * @param groups - The declarations of each node; they lose kinds and gain votes.
+ * @returns The groups with the declarations as each node has them (`dropExcludedKinds`).
  */
 export function settleEvidence(
   context: AnalysisContext,
   groups: ReturnType<typeof resolveNodeTypes>,
-): void {
-  dropExcludedKinds(groups);
-  for (const { declarations, allowed } of groups)
+): ReturnType<typeof dropExcludedKinds<(typeof groups)[number]>> {
+  const settled = dropExcludedKinds(groups);
+  for (const { declarations, allowed } of settled)
     for (const declaration of declarations)
       recordStrategyVote(context, declaration, allowed);
+  return settled;
 }
