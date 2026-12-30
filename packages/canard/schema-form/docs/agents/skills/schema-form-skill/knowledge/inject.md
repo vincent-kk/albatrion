@@ -65,6 +65,8 @@ title: {
 },
 ```
 
+A handler runs when its field appears, when the value of the field changes, and when it becomes the applied handler of the field. The last case needs no change of the value: if two fragments declare `inject` for one field, a switch from one to the other runs the second handler at once, and a fragment that turns on again runs its handler again. Each run writes over what the user has entered at the targets. A handler that stays the applied one does not run when another fragment turns on or off, when the same value is written again, or when another value that it reads changes.
+
 The handler also runs when the form mounts, so it must accept an empty source value, as the guard above does. **At the mount, the loaded data wins**: a loaded field keeps its value, and a loaded list keeps its rows and its length. A form that opens with `{ title: 'last', rows: [{ name: 'keep' }] }` still has that one row; the next change of `title` replaces the list.
 
 ## Fields Behind a Condition
