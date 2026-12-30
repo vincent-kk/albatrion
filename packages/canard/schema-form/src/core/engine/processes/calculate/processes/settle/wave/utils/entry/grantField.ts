@@ -7,7 +7,6 @@ import {
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
-import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
@@ -15,11 +14,11 @@ import { divideWholeRecord } from '../../../utils/install/divideWholeRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
-import { listFields } from '../../../utils/install/listFields';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
 import { isReservedInStep } from './isReservedInStep';
-import { keepPortion } from './keepPortion';
+import { keepGivenNames } from './keepGivenNames';
+import { keepHiddenPortions } from './keepHiddenPortions';
 import { proposeRows } from './proposeRows';
 import { readEntryDefault } from './readEntryDefault';
 import { readRest } from './readRest';
@@ -85,7 +84,10 @@ export function grantField(
   if (!isClaimed && state.kind[id] === ARRAY && isArray(value))
     proposeRows(state, id, value);
   if (written && !isObject) keepWhole(state, id, isReceived);
-  if (!isObject) return isClaimed;
+  if (!isObject) {
+    if (written && !isClaimed) keepGivenNames(state, id, written);
+    return isClaimed;
+  }
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
@@ -100,10 +102,4 @@ function hasEntered(state: State, id: number): boolean {
   return (
     closedNames.has(slot) || (rows !== undefined && state.pos[slot] < rows)
   );
-}
-/** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
-function keepHiddenPortions(state: State, id: number): void {
-  for (const field of listFields(state, id))
-    if (findLiveTwin(state, field) < 0)
-      keepPortion(state, field, state.work.parked.get(state.slot[field]));
 }

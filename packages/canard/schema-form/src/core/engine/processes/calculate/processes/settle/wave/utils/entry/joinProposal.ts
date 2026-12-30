@@ -11,6 +11,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { holdRow } from '../../../utils/install/holdRow';
 import { installArray } from '../../../utils/install/installValue/installArray';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
+import { keepWhole } from '../../../utils/install/keepWhole';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { joinHeld } from '../install/joinHeld';
 import { isReservedInStep } from './isReservedInStep';
@@ -43,7 +44,8 @@ export function joinProposal(
   // Without a type a list shows an object whole.
   if (isPlainObject(source) && isPlainObject(proposed)) {
     const rest = readRest(state, id, proposed);
-    return installArray(state, id, joinHeld(source, rest), 'entry');
+    installArray(state, id, joinHeld(source, rest), 'entry');
+    return keepWhole(state, id, false);
   }
   if (!isArray(source)) return;
   for (const [index, row] of state.items[id]!.entries()) {

@@ -152,6 +152,24 @@ describe('a value that a handler gives as it turns the conditions of the field',
   });
 });
 
+describe('what a handler gives to a field that its own condition hides', () => {
+  const on = (g: string, p: object) => ({
+    properties: { p: { ...p, controls: { active: g } } },
+  });
+
+  it.each<[string, object]>([
+    ['the object', { '/p': { x: 7 } }],
+    ['the name', { '/p/x': 7 }],
+  ])('stays with the name while a list type shows, by %s', (_, given) => {
+    const pieces = [on('/g !== 0', names), when(2, { type: 'array' })];
+    const writes = { 1: { '/g': 2, ...given }, 2: { '/g': 1 } };
+    expect(run(pieces, { g: 0 }, writes, [1, 2])).toEqual([
+      undefined,
+      { x: 7 },
+    ]);
+  });
+});
+
 describe('a child whose place the value closed as its declaration began to apply', () => {
   const chain = (pieces: object[], initial: object, given: unknown) => {
     const root = nodeFromJSONSchema({
