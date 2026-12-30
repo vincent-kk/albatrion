@@ -9,14 +9,14 @@ import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { ContributionInput } from './contributionInput';
 import type { GateInput } from './gateInput';
 import type { HandlerOrder } from './handlerOrder';
-import type { EdgeInput } from './layoutInput';
+import type { BoundDeclaration, EdgeInput, PlaceAnswers } from './layoutInput';
 
 export type { ContributionInput } from './contributionInput';
 export type { ExpressionInput, HostInput, ReadInput } from './expressionInput';
 export type { FlagsInput } from './fieldFacetsInput';
 export type { GateConditionInput, GateInput } from './gateInput';
 export type { Kind, KindsInput } from './kindInput';
-export type { BoundDeclaration, EdgeInput, LayoutInput, ShapeInput } from './layoutInput';
+export type { BoundDeclaration, EdgeInput, LayoutInput, PlaceAnswers, ShapeInput } from './layoutInput';
 
 /** The whole static input. */
 export interface GraphInput {
@@ -44,6 +44,14 @@ export interface GraphInput {
    * @param position - The position of a tuple edge
    */
   placeStanding(standing: Standing, edge: EdgeInput, position: number): Standing;
+  /**
+   * Create what writes the conditions of contributions in the terms of a template whose place decides some of them
+   * (`EdgeInput.rebind`). It binds the ways of a condition once, so one serves for all contributions of the place.
+   * @param answers - What the place decides
+   */
+  createDeclarationBinder(
+    answers: PlaceAnswers,
+  ): (contribution: ContributionInput) => BoundDeclaration;
   /**
    * Number the child names of an object in the order their handlers are asked at one rank. Pure.
    * @param contributions - Every contribution to the object

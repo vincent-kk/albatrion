@@ -10,7 +10,7 @@
 
 읽기 이력과 무관하게 작성 위치와 우선순위를 보존합니다. 조건 검증은 검증기 서비스에 위임합니다. controls·options와 주소별 선언은 [일반 객체 판정](../../../../DETAIL.md#settle-043--값-변경의-공통-의미)을 공유하여, 태그가 바뀐 불투명 값을 선언 사전처럼 펼쳐 규칙을 설치하지 않습니다.
 
-입력의 각 간선과 기여는 만들어진 청사진을 `authored`로 가리킵니다. 그래프 컴파일과 정착은 이 필드를 직접 읽지 않습니다. 노드에 반영하는 [reflect](../reflect/DETAIL.md)가 읽고, 정착 중에는 넘겨받은 함수만 대신 읽습니다. 입력에 담긴 것은 기여의 순서를 비교하고 순위를 읽는 함수(`compareContributions`, `readRank`, `placeStanding`), 틀의 뿌리에 자리의 답을 써넣는 `EdgeInput.rebind`, 필드의 자리를 읽는 `EdgeInput.readLayoutPlace`, 주입 콜백입니다. 마운트할 때 넘기는 `guard`도 조건을 검증기로 판정하면서 청사진을 읽습니다. 주입 콜백은 정착 중에 실행되지만 정착은 청사진을 모르므로, 스키마를 읽는 함수를 `reflect`에서 골라 입력에 넣습니다. `reflect`는 `prepare`를 가져오지 않습니다.
+입력의 각 간선과 기여는 만들어진 청사진을 `authored`로 가리킵니다. 그래프 컴파일과 정착은 이 필드를 직접 읽지 않습니다. 노드에 반영하는 [reflect](../reflect/DETAIL.md)가 읽고, 정착 중에는 넘겨받은 함수만 대신 읽습니다. 입력에 담긴 것은 기여의 순서를 비교하고 순위를 읽는 함수(`compareContributions`, `readRank`, `placeStanding`), 틀의 뿌리에 자리의 답을 써넣는 `createDeclarationBinder`와 `EdgeInput.rebind`, 필드의 자리를 읽는 `EdgeInput.readLayoutPlace`, 주입 콜백입니다. 마운트할 때 넘기는 `guard`도 조건을 검증기로 판정하면서 청사진을 읽습니다. 주입 콜백은 정착 중에 실행되지만 정착은 청사진을 모르므로, 스키마를 읽는 함수를 `reflect`에서 골라 입력에 넣습니다. `reflect`는 `prepare`를 가져오지 않습니다.
 
 식과 `watch`에 적은 경로는 [jsonPointer](../../../../../../helpers/jsonPointer/DETAIL.md)의 해석으로 읽습니다. 이름과 연산자를 여기서 따로 구분하면, `%2A`처럼 연산자와 같은 이름을 적는 표기가 다른 이름으로 읽힙니다. 연산자 `@`는 경로의 맨 앞에 있거나 필드의 자리에서 푼 결과가 폼의 루트 바로 아래일 때만 컨텍스트 전체이고, 그 밖의 자리에서는 아무 필드도 가리키지 않습니다. `watch`가 공개하는 값과 같은 규칙입니다. 빈 이름도 같은 문서의 규칙대로 이름입니다. `./`와 `../`처럼 연산자 바로 뒤에서 경로가 끝날 때만 버립니다.
 
@@ -111,7 +111,7 @@
 | 조건이 갈래 안에 적혔는가 | `readGatedBranch` | 선언 하나를 읽는 동안 이은 조건과 남은 단계마다 |
 | 필드의 `active`인가, 정해지기 전에 통과한 것으로 세는가 | `isOfField`, `isAssumed` | 이은 조건마다 |
 | 바깥에서 본 조건은 무엇인가 | `lowerGate`, `buildGates`의 `buildLists` | 조건과 단계마다 |
-| 자리는 무엇을 대신 답하는가 | `createRootBinder` | 틀 하나를 여는 동안 이은 조건마다 |
+| 자리는 무엇을 대신 답하는가 | `createPlaceAnswers`, `createDeclarationBinder` | 틀 하나를 여는 동안 이은 조건마다 |
 | 태그가 모든 길에서 고르는가 | `bindSelectionPlan`의 `waitsForTag` | 이은 조건마다 |
 | 조건은 어느 좌표가 정하고 무엇을 기다리는가 | `bindGateOccurrence`, `bindJoinedGate`, `bindGateWays`, `markPrerequisites`, `waitsFor` | 단위의 등록부, 또는 만난 결정의 집합 |
 | 열린 갈래의 타입은 무엇인가 | `resolveGroup` | 계산 한 번 동안 갈래마다 |

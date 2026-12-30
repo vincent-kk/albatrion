@@ -55,6 +55,7 @@ export function compileRoot(
       inputs,
       countRepeat: createRepeatCounter(),
       placeStanding: input.placeStanding,
+      createDeclarationBinder: input.createDeclarationBinder,
       readRank: input.readRank,
       templates: new Map(),
     },

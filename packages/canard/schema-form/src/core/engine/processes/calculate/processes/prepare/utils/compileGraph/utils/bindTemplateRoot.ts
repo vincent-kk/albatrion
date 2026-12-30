@@ -14,8 +14,8 @@ import type {
   TemplateOrder,
   TemplateRequest,
 } from '../../../types/templatePlace';
+import { createPlaceAnswers } from './bindTemplateRoot/utils/createPlaceAnswers';
 import { createQuestions } from './bindTemplateRoot/utils/createQuestions';
-import { createRootBinder } from './bindTemplateRoot/utils/createRootBinder';
 import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
 import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
@@ -55,8 +55,9 @@ export function bindTemplateRoot(
   const { sites, groups, fixedRelations } = rootSites;
   const asked = createQuestions(listImpliedConditions(unit, request));
   const { questions, shared } = asked;
-  const { gateWays } = candidates[0].authored.blueprint;
-  const bind = createRootBinder(asked, gateWays, isRegion);
+  const bind = unit.compilation.createDeclarationBinder(
+    createPlaceAnswers(asked, isRegion),
+  );
   const bindings = candidates.map(
     ({ contributions }) =>
       new Map(
