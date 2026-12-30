@@ -16,10 +16,12 @@ import {
   belongsToShape,
 } from '../../../../../structures/blueprint';
 import { impliesOneOf } from '../../../../../foundations/utils/conditions/impliesOneOf';
+import type { AnalysisContext } from '../../types/analysis';
 import {
   type StrategyGates,
   readStrategyGates,
 } from './readStrategyCapability/readStrategyGates';
+import { readFirstWay } from './readTemplateStrategyCapability/readFirstWay';
 
 /** A template can offer more than one behavior when a different type row is selected. */
 const SWITCHABLE = Object.freeze({
@@ -27,12 +29,16 @@ const SWITCHABLE = Object.freeze({
 } satisfies StrategyCapability);
 
 /**
- * Combine the strategy capabilities of every row that can supply a template's kind.
+ * Combine the strategy capabilities of every row that can supply a template's kind. The first declaration that applies supplies it,
+ * so one that never applies without another one before it supplies none. The declarations are listed by their first way, so of one
+ * that several ways bring only this way stands before the others for certain (`readFirstWay`).
+ * @param context - The fragments with their ways.
  * @param node - Canonical authored row, including its ordered contributions
  * @param rows - Specialized type rows indexed by their authored contribution
  * @returns The template's strategy range, including the canonical fallback when no type is forced
  */
 export function readTemplateStrategyCapability(
+  { fragments }: Pick<AnalysisContext, 'fragments'>,
   node: BlueprintNode,
   rows: ReadonlyMap<number, BlueprintNode>,
 ): StrategyCapability {
@@ -56,10 +62,12 @@ export function readTemplateStrategyCapability(
       rows.get(declaration.id)?.strategyCapability ?? strategyCapability;
     range = combine(range, capability);
     if (range.kind === STRATEGY_CAPABILITY_SWITCHABLE) return range;
-    if (declaration.context === DECLARATION_CONTEXT_CONJUNCTION) {
-      if (gates.fixed.size === 0 && gates.joined.length === 0) return range;
-      prior.push(gates);
-    }
+    if (declaration.context !== DECLARATION_CONTEXT_CONJUNCTION) continue;
+    const first = readFirstWay(fragments, declaration.fragmentId);
+    const before = first && readStrategyGates(first);
+    if (!before) continue;
+    if (before.fixed.size === 0 && before.joined.length === 0) return range;
+    prior.push(before);
   }
   return combine(range, strategyCapability);
 }

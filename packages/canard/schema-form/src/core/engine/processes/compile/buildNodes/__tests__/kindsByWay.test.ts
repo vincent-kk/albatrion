@@ -4,6 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 import type { FieldNode } from '@/schema-form/core/surface';
 
 import { writeOut } from '../../../../__tests__/fixtures/writeOut';
+import { blueprint } from '../..';
 import type { AuthoredSchema } from '../../../../foundations/types/jsonSchema';
 
 type Schema = Record<string, unknown>;
@@ -133,5 +134,31 @@ describe('the kind of a field whose definitions several ways bring', () => {
       const [shared, written] = readBoth(form, { a: 1, p: { k: 2 } }, write);
       expect(shared).toEqual(written);
     }
+  });
+
+  it.each<[string, (piece: Schema, active?: string) => Schema]>([
+    ['as a piece of the field', (piece, active) => field({ allOf: [piece] }, active)],
+    ['as the field', field],
+  ])('is that of the first structure without a condition, also where another one comes before it under one, %s', (_, put) => {
+    const form = {
+      properties: { a: number },
+      allOf: [put(refer('T'), '/a === 1'), put(refer('X')), put(refer('T'))],
+      $defs: { X: { properties: { x: number } }, T: { items: number } },
+    };
+    const [shared, written] = readBoth(form, { p: { x: 2 } });
+    expect(shared).toEqual(written);
+    expect(shared).toMatchObject({ type: 'object', value: { x: 2 } });
+  });
+
+  it('can change its strategy where a definition stands before another one on its first way only', () => {
+    const p = {
+      allOf: [when('/c === 1', refer('X')), when('/d === 1', { type: 'object' }), refer('X'), { enum: ['s'] }],
+    };
+    const schema = { type: 'object', properties: { c: number, d: number, p: { allOf: [when('/b !== 1', p)] } }, $defs: { X: number } };
+    const [shared, written] = [schema, writeOut(schema)].map(
+      (each) => blueprint(each as AuthoredSchema).nodes.find(({ path }) => path === '/p')!.strategyCapability,
+    );
+    expect(shared).toEqual(written);
+    expect(shared.kind).toBe('switchable');
   });
 });

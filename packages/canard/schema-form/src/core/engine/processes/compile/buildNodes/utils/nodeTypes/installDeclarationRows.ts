@@ -81,6 +81,6 @@ export function installDeclarationRows(
   }
   if (rows) {
     Object.defineProperty(node, 'declarationRows', { value: rows });
-    node.strategyCapability = readTemplateStrategyCapability(node, rows);
+    node.strategyCapability = readTemplateStrategyCapability(context, node, rows);
   }
 }
