@@ -50,5 +50,6 @@ const readGates = (known: AnalysisContext['gateWays'], entry: SlotEntry): readon
   ));
 
 /** Tell whether a declaration can stand at several places: it has several ways, or what leads to it can. */
-const isMovable = ({ ways }: SlotEntry): boolean =>
-  ways.length > 1 || ways.some((way) => way.isMovable || (way.from && isMovable(way.from)));
+const isMovable = (entry: SlotEntry): boolean =>
+  (entry.isMovable ??=
+    entry.ways.length > 1 || entry.ways.some((way) => way.isMovable || (way.from && isMovable(way.from))));

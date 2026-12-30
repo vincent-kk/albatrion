@@ -42,6 +42,10 @@ export interface SlotEntry {
   readonly ways: SlotWay[];
   /** Its conditions once all ways are known (`sealSlot`). */
   gates?: readonly BlueprintGate[];
+  /** The declarations of the field that lead to it, by id (`listOwners`). */
+  owners?: readonly number[];
+  /** Whether it can stand at several places (`sealSlot`). */
+  isMovable?: boolean;
   /** What its `$ref` refers to. */
   target?: SlotEntry;
   /** Its pieces in the order of the keywords. */
