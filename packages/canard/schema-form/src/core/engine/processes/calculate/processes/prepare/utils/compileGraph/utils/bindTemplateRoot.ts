@@ -95,27 +95,17 @@ export function bindTemplateRoot(
   };
 }
 
-/** Describe the declarations of an edge, their conditions and what leads from one to another. */
-function describeBindings(
+/**
+ * Describe the declarations of an edge and their conditions. The ways need no word: those to a declaration are written beside the
+ * ones that refer to it, which are declarations of the edge with conditions of their own.
+ */
+const describeBindings = (
   bindings: ReadonlyMap<ContributionInput, BoundDeclaration>,
-): readonly unknown[] {
-  const names = new Map(
-    [...bindings.keys()].map((contribution) => [
-      contribution.id,
-      nameContribution(contribution),
-    ]),
-  );
-  return [...bindings].map(([contribution, { gates, ways }]) => [
-    names.get(contribution.id),
+): readonly unknown[] =>
+  [...bindings].map(([contribution, { gates }]) => [
+    nameContribution(contribution),
     gates.map(describeGate),
-    ways.map((way) => [
-      way.standing ? undefined : names.get(way.holderId),
-      way.isTarget === true,
-      way.standing ? undefined : way.place,
-      way.gates.map(describeGate),
-    ]),
   ]);
-}
 
 /** List the declarations of an edge in the order in which they lay out the fields. */
 const listLayout = (edge: EdgeInput): readonly string[] =>
