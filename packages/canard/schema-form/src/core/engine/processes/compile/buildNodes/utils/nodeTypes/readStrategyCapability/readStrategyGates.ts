@@ -14,7 +14,7 @@ export interface StrategyGates {
 }
 
 /** What the ways of one joined condition need. */
-interface JoinedGates {
+export interface JoinedGates {
   /** Equal for two that ask the same. */
   readonly name: string;
   readonly ways: readonly StrategyGates[];
