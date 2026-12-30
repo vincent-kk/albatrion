@@ -1,4 +1,9 @@
 import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
+
+import {
   K_ARRAY,
   K_OBJECT,
 } from '../../../../../../../structures/contract/utils/kinds/kindBits';
@@ -43,10 +48,22 @@ export function layOutByValue(
     names: facts,
   };
   const own = Object.freeze({ ...facts, byValue });
-  const layOut = (to = field): SelectedFacts =>
-    to === field ? own : Object.freeze({ ...own, field: to });
-  byValue.rows = layOut(rows);
+  const layOut = (to = field, kinds = facts.kinds): SelectedFacts =>
+    to === field && kinds === facts.kinds
+      ? own
+      : Object.freeze({ ...own, field: to, kinds });
+  byValue.rows = layOut(rows, listKinds(facts.kinds));
   byValue.names = layOut(names);
   Object.freeze(byValue);
   return own;
 }
+
+/** List the kinds of a field that shows a list, so that its array methods apply, also where the names are written first. */
+const listKinds = (kinds: SelectedFacts['kinds']): SelectedFacts['kinds'] =>
+  kinds.includes(SCHEMA_TYPE_ARRAY)
+    ? kinds
+    : Object.freeze(
+        kinds.map((kind) =>
+          kind === SCHEMA_TYPE_OBJECT ? SCHEMA_TYPE_ARRAY : kind,
+        ),
+      );

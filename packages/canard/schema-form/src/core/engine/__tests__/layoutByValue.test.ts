@@ -104,6 +104,19 @@ describe('a field with rows and names whose value chooses the node', () => {
     expect(root.find('/k/e')?.value).toBe(7);
   });
 
+  it('takes every array method while it shows a list, also where the names are written first', () => {
+    const act = (method: (node: ListNode) => unknown) => {
+      const { root, read } = open([7, 8], [names, rows]);
+      method(read());
+      return (root.outputValue as { k?: unknown }).k;
+    };
+    expect(act((node) => node.push(5))).toEqual([7, 8, 5]);
+    expect(act((node) => node.insert(0, 5))).toEqual([5, 7, 8]);
+    expect(act((node) => node.update(0, 5))).toEqual([5, 8]);
+    expect(act((node) => node.remove(0))).toEqual([8]);
+    expect(act((node) => node.clear())).toBeUndefined();
+  });
+
   it('returns to the loaded kind on a reset', () => {
     const { root, read } = open([7]);
     read().setValue({ e: 9 } as never);
