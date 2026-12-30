@@ -26,6 +26,7 @@ const compile = (form: object) => {
 };
 
 describe('a field that has rows and names at once', () => {
+  // Neither declaration has a condition, and the field has a node for each of the two (`layoutByValue.test.ts`).
   it.each<[string, object]>([
     ['two pieces of the field give them', field({ allOf: [rows, names] })],
     ['the names are written first', field({ allOf: [names, rows] })],
@@ -48,8 +49,8 @@ describe('a field that has rows and names at once', () => {
     ],
     ['a type can be left out, because another alternative needs none', { allOf: [field(rows), field(names), field({ anyOf: [{ type: 'array' }, {}] })] }],
     ['the literals of the field say another kind', field({ enum: ['a'], allOf: [rows, names] })],
-  ])('is refused by name where %s', (_, form) => {
-    expect(compile(form)).toBe('arrayProperties');
+  ])('is served where %s', (_, form) => {
+    expect(compile(form)).toBe('served');
   });
 
   it.each<[string, object]>([

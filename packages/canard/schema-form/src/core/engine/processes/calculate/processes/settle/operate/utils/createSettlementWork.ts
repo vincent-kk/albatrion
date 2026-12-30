@@ -38,6 +38,8 @@ export function createSettlementWork(rank: number[]): SettlementWork {
     arrivals: new OccurrenceMap(),
     coveredEntries: new Map(),
     insertedItem: undefined,
+    closedNames: new Set(),
+    closedRows: new Map(),
     refusedDefaults: new Map(),
     heldRecords: new Map(),
     restless: [],

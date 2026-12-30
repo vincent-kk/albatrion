@@ -10,17 +10,18 @@ import type { CompileUnit } from '../../../../types/compileUnit';
  * Link the formula of the leaf types of an address to what it waits for, and refuse one that can write where the address can
  * be a container.
  * @param unit - The graph being compiled.
- * @param plan - The address. While every declaration always applies in one order, the formula and the watch list are those
- *   of its first selection, and the inputs of the ones they replace wake nothing.
+ * @param plan - The address.
+ * @param isFixed - Whether every declaration always applies in one order. The formula and the watch list are those of the first
+ *   selection then, and the inputs of the ones they replace wake nothing.
  * @returns The refusal, or undefined.
  */
 export function bindSelectionRules(
   unit: CompileUnit,
   plan: SelectionPlan,
+  isFixed: boolean,
 ): string | undefined {
   const { graph } = unit;
   if (!plan.contributions.some(({ derived }) => derived)) return undefined;
-  const isFixed = plan.occurrence < 0;
   // A blank formula switches off those before it only where nothing decides which formula is the last one.
   const mayWrite = isFixed
     ? plan.initial.isDerived

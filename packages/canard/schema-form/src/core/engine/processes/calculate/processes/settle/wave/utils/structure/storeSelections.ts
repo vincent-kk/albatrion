@@ -1,5 +1,9 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { type SelectionChange, storeSelection } from './storeSelections/storeSelection';
+import { returnNames } from './storeSelections/returnNames';
+import {
+  type SelectionChange,
+  storeSelection,
+} from './storeSelections/storeSelection';
 
 /**
  * Store the selections of a layout step, the first half of it: from here on every decision is the new one, and no field
@@ -12,5 +16,6 @@ export function storeSelections(state: State): readonly SelectionChange[] {
   const { selected } = state.work;
   const changes: SelectionChange[] = [];
   if (selected.size > 0) selected.takeEach(state, storeSelection, changes);
+  if (state.work.cut.size > 0) returnNames(state, changes);
   return changes;
 }

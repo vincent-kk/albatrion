@@ -48,5 +48,9 @@ export function divideLoaded(
       ? placePortion(state, id, { kind: 'whole', value: source })
       : divideRecord(state, id, () => false);
   divideRecord(state, id, (_, child) => isReservedName(state, child, read));
-  if (isHidden && givesContents(facts, state.kind[id])) keepOwnRows(state, id);
+  // What a list has itself is settled only after the step (`holdOwnPlace`), so the same conditions tell it here.
+  if (isHidden && isArray(source))
+    keepOwnRows(state, id, (row, index) =>
+      isReservedName(state, row, read) ? undefined : source[index],
+    );
 }

@@ -142,7 +142,7 @@ it('forwards an undecided condition of a recursive property to the fields below 
   for (const decision of [true, undefined, false, undefined, true]) {
     state.solved[supplier] = decision;
     state.work.heap.push(map[local]);
-    evaluateStructure(state);
+    evaluateStructure(state, false);
     expect(state.solved[map[local]]).toBe(decision);
     expect(matchesGate(state, map, { occurrence: local, negated: false })).toBe(decision === true);
     expect(matchesGate(state, map, { occurrence: local, negated: true })).toBe(decision === false);

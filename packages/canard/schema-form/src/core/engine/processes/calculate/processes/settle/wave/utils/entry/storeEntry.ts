@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { isSameValueZero } from '@winglet/common-utils/lib';
 import { removeUndefined } from '@winglet/common-utils/object';
 
@@ -37,7 +37,10 @@ export function storeEntry(
   const slot = state.slot[id];
   const isKept = isSameValueZero(state.stored[slot], value);
   if (!isKept) installRows(state, id, value);
-  if (value !== undefined) createContainers(state, id);
+  if (value !== undefined) {
+    endReplacedRows(state, id);
+    createContainers(state, id);
+  }
   if (state.kind[id] === LEAF) {
     if (!isKept)
       setStored(
@@ -58,4 +61,20 @@ export function storeEntry(
     return receiveObject(state, id, value);
   if (state.kind[id] === OBJECT) setObjectSource(state, id, value);
   if (state.kind[id] === ARRAY) installArray(state, id, value, 'entry');
+}
+
+/**
+ * End the rows of a list in whose place the value of a child is about to put an object. The rows would come back with the list, while
+ * the list itself is gone.
+ */
+function endReplacedRows(state: State, id: number): void {
+  for (
+    let up = state.parent[id];
+    up >= 0 && state.kind[up] === OBJECT;
+    up = state.parent[up]
+  ) {
+    const source = state.stored[state.slot[up]];
+    if (isPlainObject(source)) return;
+    if (isArray(source)) installRows(state, up, undefined);
+  }
 }

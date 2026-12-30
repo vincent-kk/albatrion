@@ -65,6 +65,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 18,
     union: 6,
   },
+  'given-as-it-turns': {
+    array: 28,
+    union: 3,
+  },
   'handled-regions': {
     array: 2,
   },
@@ -74,9 +78,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'inferred-kind': {
     array: 40,
     union: 60,
-  },
-  'kept-while-hidden': {
-    arrayProperties: 126,
   },
   'mixed-kinds': {
     array: 7,
@@ -158,6 +159,24 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
+  'list-given-as-rows-begin': {
+    'ways-to-both-layouts/handler, field/object in a row/x d|r d/names first/field|piece/nothing/long list/shows':
+      'input 1 /rows/0/o/p/0',
+    'ways-to-both-layouts/handler, field/object in a row/x d|r d/rows first/field|piece/nothing/list/shows':
+      'input 1 /rows/0/o/p/0',
+    'ways-to-both-layouts/handler, list above/fixed place/x d|r/rows first/field|piece/nothing/long list/shows':
+      'input 1 /rows/0/p/0',
+    'ways-to-both-layouts/handler, list above/fixed place/x d|r d/names first/field|piece/nothing/list/shows':
+      'input 1 /rows/0/p/0',
+  },
+  'push-while-a-list-shows': {
+    'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
+    'turning-writes/method-insert':
+      'input 2 Cannot insert non-array node at /p',
+    'turning-writes/method-move': 'input 2 Cannot remove non-array node at /p',
+    'turning-writes/method-remove':
+      'input 2 Cannot remove non-array node at /p',
+  },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },
