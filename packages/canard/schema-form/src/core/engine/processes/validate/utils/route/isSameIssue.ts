@@ -22,7 +22,9 @@ const hasSameContent = (left: unknown, right: unknown): boolean => {
   const met = new Map<unknown, Set<unknown>>();
   const pairs = [[left, right]];
   for (const [one, other] of pairs) {
-    if (one === other) continue;
+    if (Object.is(one, other)) continue;
+    // Only 0 and -0 are left as equal, which a fingerprint tells apart.
+    if (one === other) return false;
     if (!holdsKeys(one) || !holdsKeys(other) || isArray(one) !== isArray(other)) {
       if (stableEquals(one, other)) continue;
       return false;

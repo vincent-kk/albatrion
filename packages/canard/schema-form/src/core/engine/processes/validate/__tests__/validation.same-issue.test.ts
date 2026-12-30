@@ -42,6 +42,7 @@ describe.each<[string, (id: number) => unknown]>([
   ['a named key of a list', named],
   ['a hole in a list', (id) => ({ list: id === 1 ? Array(1) : [undefined] })],
   ['a plain key', (id) => ({ id })],
+  ['a zero with a sign', (id) => ({ id: id === 1 ? 0 : -0 })],
   ['a circle', (id) => { const at: Record<string, unknown> = { id }; return Object.assign(at, { at: [at] }); }],
 ])('an original with %s', (_, create) => {
   it('that differs is kept beside the other and replaces the one of the last verdict', async () => {
