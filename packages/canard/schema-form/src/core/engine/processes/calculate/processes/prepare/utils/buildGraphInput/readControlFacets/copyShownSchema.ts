@@ -56,5 +56,5 @@ function readShownChildren(
   if (!children || children.isList) return children;
   if (takesNoObject(own)) return undefined;
   const declaresFields = edge.authored.node.childEntries.length > 0;
-  return declaresFields || children.list()?.length ? children : undefined;
+  return declaresFields || children.hasAny() ? children : undefined;
 }

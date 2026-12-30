@@ -25,10 +25,13 @@ export function readShownSite(
   // A row that is closed keeps its place, so the place is read before the closed ones are left out.
   const readName = (child: number, at: number) =>
     isList ? String(at) : state.template[child].key[state.local[child]];
+  const isShown = (child: number) =>
+    state.live[child] && state.kind[child] !== VIRTUAL;
+  const hasAny = () => isRunning() && readChildren(state, id).some(isShown);
   const list = () =>
     isRunning()
       ? readChildren(state, id).flatMap((child, at) =>
-          state.live[child] && state.kind[child] !== VIRTUAL
+          isShown(child)
             ? [
                 [
                   readName(child, at),
@@ -40,7 +43,7 @@ export function readShownSite(
       : undefined;
   return {
     ...site,
-    ...(hasChildren && { children: { isList, list } }),
+    ...(hasChildren && { children: { isList, hasAny, list } }),
     get absentRows() {
       return readRows?.();
     },
