@@ -39,3 +39,6 @@ export const TYPE_MASK = {
   array: BIT_FLAG_04,
   null: BIT_FLAG_05,
 } as const;
+
+/** The kinds whose nodes have children. */
+export const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;

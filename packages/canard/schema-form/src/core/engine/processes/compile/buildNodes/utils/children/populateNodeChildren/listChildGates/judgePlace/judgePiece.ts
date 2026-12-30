@@ -4,9 +4,9 @@ import type {
 } from '../../../../../../../../structures/blueprint';
 import { joinAsked } from './joinAsked';
 
-/** Ask that a condition does not hold. */
-const refuse = ({ isNegated, ...gate }: BlueprintGate): BlueprintGate =>
-  Object.freeze({ ...gate, isNegated: !isNegated });
+/** Ask that a condition does not choose its piece, which is so as well while it throws. */
+const refuse = (gate: BlueprintGate): BlueprintGate =>
+  Object.freeze({ ...gate, isRefused: true });
 
 /**
  * Tell what a piece asks to leave its alternative the container: one of its conditions does not hold, or it takes the container

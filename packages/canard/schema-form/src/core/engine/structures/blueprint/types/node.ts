@@ -57,6 +57,11 @@ interface BlueprintGateBase {
    * list are asked side by side.
    */
   readonly isAssumed?: true;
+  /**
+   * Present in a joined condition, on the condition of a piece that must not apply: it holds unless the condition chooses the
+   * piece. While the condition throws it chooses none, so this is not the other side of an `if` (`isNegated`), which is off then.
+   */
+  readonly isRefused?: true;
 }
 
 /** Validated tag metadata produced from explicit discriminator branches. */
