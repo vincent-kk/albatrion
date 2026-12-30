@@ -2,7 +2,7 @@
 "@canard/schema-form": patch
 ---
 
-When the initial data activates two branches that give one property different types (for example two `allOf` entries gated by `controls.active`), the Form now renders its fields in a degraded state and reports `FormErrorCode.SharedNodeConflict` to `onError` once with `origin: 'load'`. In 0.16 two branches could not declare one property with different types at all: the schema failed to build, the Form's error boundary replaced the form with "An unexpected error has occurred", and the ref stayed `null`.
+When the initial data activates two branches that give one property different types (for example two `allOf` entries gated by `controls.active`), the Form now renders its fields in a degraded state and reports `FormErrorCode.SharedNodeConflict` to `onError` once with `origin: 'load'`. In 0.16.1 the result depended on the keyword. Two `oneOf` branches with `&if` could give one property different types: the form opened, and when both conditions held it used the first branch and reported nothing. Two `anyOf` branches or two `allOf` entries could not, whatever the data was: the schema failed to build, the Form's error boundary replaced the form with "An unexpected error has occurred", and the ref stayed `null`.
 
 A field whose active declarations share no type has no value: `node.value` is `undefined`, the field is absent from the form's value, and it shows no children, whichever declaration comes first. The form keeps the value the field held, so `node.isMisfit` is `true` and `FormWarningCode.Misfit` is reported once with it. `node.source` shows the kept value, except the parts of an object that belong to its declared children. The value is read again when the conflict ends. Writing `undefined` to the field clears it.
 
