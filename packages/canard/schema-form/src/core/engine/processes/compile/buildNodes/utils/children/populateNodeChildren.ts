@@ -26,6 +26,7 @@ import type { ItemInputs } from './utils/collectItemInputs';
 import { collectPropertyInputs } from './utils/collectPropertyInputs';
 import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
 import { listChildGates } from './populateNodeChildren/listChildGates';
+import { nameChildren } from './populateNodeChildren/nameChildren';
 import { orderGivers } from './populateNodeChildren/orderGivers';
 import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
 
@@ -100,7 +101,8 @@ export const populateNodeChildren = (
         declaration,
         SCHEMA_TYPE_OBJECT,
       );
-      if (gates)
+      if (gates) {
+        context.metChildren.add(nameChildren(declaration, SCHEMA_TYPE_OBJECT));
         collectPropertyInputs(
           context,
           node.path,
@@ -110,6 +112,7 @@ export const populateNodeChildren = (
           fieldControls,
           properties,
         );
+      }
     }
     if (bindItems) {
       const gates = listChildGates(
@@ -118,7 +121,8 @@ export const populateNodeChildren = (
         declaration,
         SCHEMA_TYPE_ARRAY,
       );
-      if (gates)
+      if (gates) {
+        context.metChildren.add(nameChildren(declaration, SCHEMA_TYPE_ARRAY));
         collectItemInputs(
           context,
           declaration,
@@ -127,6 +131,7 @@ export const populateNodeChildren = (
           { ...base, gates, ...(!places && { layoutPlace: declaration.id }) },
           collected,
         );
+      }
     }
   }
   for (const [index, inputs] of tuples)

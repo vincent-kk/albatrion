@@ -28,6 +28,7 @@ const createContext = (
   admissions: new WeakMap(),
   templateInputs: new WeakMap(),
   layouts: new Map(),
+  metChildren: new Set(),
 });
 
 it('guards each resolved value once with the existing schema acceptance and diagnostics', () => {

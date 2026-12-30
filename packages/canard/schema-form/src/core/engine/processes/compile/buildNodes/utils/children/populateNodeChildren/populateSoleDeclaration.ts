@@ -22,6 +22,7 @@ import { appendChildEntries } from '../appendChildEntries';
 import { assertAddressableName } from '../assertAddressableName';
 import { populateVirtualNodes } from '../populateVirtualNodes';
 import { inheritReferencePriority } from '../utils/inheritReferencePriority';
+import { nameChildren } from './nameChildren';
 
 /**
  * Bind the properties of an object described by one ungated declaration, whose inputs need no merging.
@@ -55,6 +56,7 @@ export const populateSoleDeclaration = (
         fragment: context.fragments[declaration.fragmentId],
         role: DECLARATION_ROLE_DECLARATION,
       };
+      context.metChildren.add(nameChildren(declaration, SCHEMA_TYPE_OBJECT));
       const propertiesPath = appendSegment(
         declaration.schemaPath,
         SCHEMA_KEYWORD_PROPERTIES,

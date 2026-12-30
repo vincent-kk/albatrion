@@ -72,7 +72,7 @@ export const buildNodes = (
   way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
-  const { key, shape, arrangement } = identity;
+  const { key, shape, variant } = identity;
   const cached = context.templates.get(key);
   if (cached) {
     context.built?.push(cached);
@@ -162,10 +162,10 @@ export const buildNodes = (
   const containers =
     CONTAINER_KIND_MASK &
     foldAllowedTypes(groups.flatMap(({ allowed }) => allowed));
-  // Conditions decide which nodes a slot has, and the variant tells only whether there are any.
-  const variant = [identity.variant, containers].join(KEY_JOIN_SEPARATOR);
-  const here: ConstructionPath = { shape, variant, containers, above: way };
-  const recurring = isRecurring(context, here, way);
+  // Conditions and the order decide which nodes a slot has, and the arrangement tells only whether there are any.
+  const arrangement = [identity.arrangement, containers].join(KEY_JOIN_SEPARATOR);
+  const here: ConstructionPath = { shape, variant, above: way };
+  const recurring = isRecurring(context, identity, way);
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
@@ -193,7 +193,6 @@ export const buildNodes = (
       context.layouts.set(node, {
         shape,
         variant,
-        containers,
         arrangement,
         isRecurring: recurring,
         populate,
