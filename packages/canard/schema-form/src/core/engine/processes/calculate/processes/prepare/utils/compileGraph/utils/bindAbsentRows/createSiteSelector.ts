@@ -1,7 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
-
 import type {
   AbsentFields,
   AbsentSite,
@@ -27,9 +25,9 @@ const NO_FIELDS: AbsentFields = Object.freeze({
 
 /**
  * Create what tells the facts of a row that is not there, or of a field in one: the plan of its address with the conditions read
- * at the list. A list in the row has rows that are not there either, and an object has fields while the types that apply leave it
- * one (`takesFields`). While the types have none in common the field is there without fields, as its node is, and has rows only
- * where the first type makes it a list.
+ * at the list. An address with several layouts shows the contents of the one that the selection picks, as its node does, and what is
+ * written for the others stays as it is written. A list in the row has rows that are not there either, and an object has fields
+ * while the types that apply leave it one (`takesFields`). While the types have none in common an object is there without fields.
  * @param unit - The unit of the address.
  * @param id - The first field occurrence at the address.
  * @param reader - Reads in the row.
@@ -59,14 +57,11 @@ export function createSiteSelector(
   const findKept = createKeptAnswers<AbsentSite>(unit.compilation.inputs);
   return (facts) => {
     const own = selectOwn(facts);
-    const { hasTypeConflict, kinds } = own;
-    const absentRows =
-      hasTypeConflict && !kinds.includes(SCHEMA_TYPE_ARRAY)
-        ? undefined
-        : selectRows?.(facts);
+    const absentRows = own.field === list ? selectRows?.(facts) : undefined;
     const readFields = () =>
-      hasTypeConflict ? NO_FIELDS : selectFields?.(facts);
-    const absentFields = takesFields(own) ? readFields() : undefined;
+      own.hasTypeConflict ? NO_FIELDS : selectFields?.(facts);
+    const absentFields =
+      own.field === object && takesFields(own) ? readFields() : undefined;
     return findKept([own, absentRows, absentFields], () =>
       Object.freeze({
         ...own,

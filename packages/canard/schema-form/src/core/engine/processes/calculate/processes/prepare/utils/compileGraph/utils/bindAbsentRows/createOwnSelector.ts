@@ -1,8 +1,11 @@
 import type { SchemaSite } from '../../../../../../structures/contract/types/calculator';
-import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
+import type { GateCoordinate, SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { AbsentRowReader } from './createRowReader';
+
+/** The facts of an address in a row that is not there, with the field that its node would be. */
+type OwnFacts = SchemaSite & Pick<SelectedFacts, 'field'>;
 
 /**
  * Create what tells the declarations of an address in a row that is not there.
@@ -15,7 +18,7 @@ export function createOwnSelector(
   { graph, drafts }: CompileUnit,
   id: number,
   { readGuard, readStandingAt, decideCondition }: AbsentRowReader,
-): (facts: readonly unknown[]) => SchemaSite {
+): (facts: readonly unknown[]) => OwnFacts {
   const plan = graph.selections?.get(id);
   if (plan) {
     // What a place consumes is known before the first selection.
@@ -36,13 +39,14 @@ export function createOwnSelector(
     };
   }
   const { edge, selections, kinds } = drafts[id];
-  const declared: SchemaSite = Object.freeze({
+  const declared: OwnFacts = Object.freeze({
+    field: id,
     edge,
     selections,
     kinds,
     hasTypeConflict: false,
   });
-  const undeclared = Object.freeze({ ...declared, selections: [] });
+  const undeclared = Object.freeze({ ...declared, field: -1, selections: [] });
   const gates = selections
     .flatMap((contribution) => contribution.gates)
     .filter(({ isOfField, decidesField }) => !isOfField && !decidesField)
