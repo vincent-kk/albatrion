@@ -107,8 +107,8 @@ export function createRowReader(
     return readAtPlaces.get(name);
   };
   // An address from here ends in one of the missing rows around, where nothing is to be read, or leads past them all. No absolute
-  // one names a list between them, except in the root of the form, which has no parent.
-  const outer = unit.parent ? around.outermost : undefined;
+  // one names a list between them: only the root of the form tells one by its address, and no missing row is around that.
+  const outer = around.outermost;
   const distance = outer ? outer.distance + aroundDepth + 1 : 0;
   let readOuter: RowReader['readArgument'] | undefined;
   const findOutermost = (): RowReader['readArgument'] =>

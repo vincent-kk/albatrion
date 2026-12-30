@@ -42,7 +42,7 @@ function countVisits(size: number, read: (root: Record<string, unknown>) => unkn
 
 it('asks one child whether an object has any for a handler that reads only its title', () => {
   const counts = [32, 64, 128].map((size) => countVisits(size, ({ title }) => title));
-  expect(new Set(counts).size).toBe(1);
+  expect(counts).toEqual([1, 1, 1]);
 });
 
 it('visits every child for a handler that reads their names', () => {

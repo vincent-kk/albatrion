@@ -6,9 +6,10 @@ import { blueprint } from '@/schema-form/core/engine/processes/compile';
 import { buildGraphInput } from '../buildGraphInput';
 import { compileGraph } from '../compileGraph';
 
-const sought = vi.hoisted(() => ({ searches: 0 }));
+const sought = vi.hoisted(() => ({ searches: 0, isAttached: false }));
 vi.mock('../compileGraph/utils/compileSelectionField/bindGateOccurrence/waitsFor', async (load) => {
   const { waitsFor } = await load<typeof import('../compileGraph/utils/compileSelectionField/bindGateOccurrence/waitsFor')>();
+  sought.isAttached = true;
   return {
     waitsFor: (...given: Parameters<typeof waitsFor>) => {
       sought.searches++;
@@ -34,6 +35,8 @@ function countSearches(length: number, listNext: (at: number) => readonly number
     properties: { on: { type: 'number' }, seed: { type: 'number' }, p: { $ref: '#/$defs/W0' } },
     $defs: Object.fromEntries(definitions),
   } as AuthoredSchema;
+  // None is expected, so the count has to come from the module that would search.
+  expect(sought.isAttached).toBe(true);
   sought.searches = 0;
   expect(typeof compileGraph(buildGraphInput(blueprint(schema)))).toBe('object');
   return sought.searches;
