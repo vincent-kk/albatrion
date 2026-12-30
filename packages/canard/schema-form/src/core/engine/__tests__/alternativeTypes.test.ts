@@ -446,6 +446,38 @@ it.each<[string, Json, unknown]>([
   }
 });
 
+it.each<[string, Json]>([
+  ['a type that always applies excludes', { allOf: [both] }],
+  ['the types of the branches exclude', { oneOf: [text, number] }],
+])('gives a field the node of its literal beside a container that %s', (_, { allOf: always = [], ...beside }) => {
+  const when = (active: string, piece: Json) => ({ ...piece, controls: { active } });
+  const literal = { enum: [5] };
+  const fields = { properties: { x: number } };
+  const pieces: Json[] = [
+    { allOf: [literal, when('/a === 1', fields)] },
+    { allOf: [when('/a === 1', fields), literal] },
+    { allOf: [literal, fields] },
+    { allOf: [when('/b === 1', literal), when('/a === 1', fields)] },
+    { ...literal, ...fields },
+    { ...literal, allOf: [{ items: number }] },
+    { ...literal, allOf: [{ anyOf: [when('/a === 1', fields)] }] },
+    // Beside a `oneOf` of scalars the form is refused, because the two keywords share no kind.
+    ...(beside.oneOf ? [] : [{ ...literal, anyOf: [fields] }]),
+  ];
+  for (const { allOf = [], ...own } of pieces)
+    for (const controls of [{}, { controls: { active: '../b === 1' } }]) {
+      // A type before the literal decides the node itself, with a container or without one.
+      const p = { ...own, ...beside, ...controls, allOf: [...(allOf as Json[]), ...(always as Json[])] };
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, b: number, p } } as AuthoredSchema,
+        defaultValue: { a: 0, b: 1, p: '5' } as never,
+      }) as FieldNode;
+      expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', '5']);
+      root.find('/a')!.setValue(1 as never);
+      expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', '5']);
+    }
+});
+
 it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
   const merged = (patch: Json, path: string) => {
     const root = nodeFromJSONSchema({

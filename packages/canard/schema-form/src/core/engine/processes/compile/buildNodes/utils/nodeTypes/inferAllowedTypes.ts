@@ -45,7 +45,7 @@ interface InferredBranches {
   readonly types: Map<string, Optional<readonly SchemaTypeName[]>>;
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
-  /** Whether a declaration of the slot gives an object or a list, beside which literals tell no kind (`givesContainer`). */
+  /** Whether the slot can be an object or a list, beside which literals tell no kind (`canHaveContainer`). */
   readonly hasContainer?: boolean;
 }
 

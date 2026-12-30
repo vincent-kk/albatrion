@@ -12,9 +12,9 @@ import type {
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
-import { givesContainer } from '../givesContainer';
 import { inferAllowedTypes } from '../inferAllowedTypes';
 import type { UnusableLiteral } from '../inferLiteralTypes';
+import { canHaveContainer } from './canHaveContainer';
 
 /** Kinds read from declarations of one slot, with the failure owed when they settle nothing. */
 export interface KindReader {
@@ -42,7 +42,7 @@ export const createKindReader = (
     | Map<PropertyDeclaration, readonly SchemaTypeName[] | undefined>
     | undefined;
   let unusableLiteral: UnusableLiteral | undefined;
-  const hasContainer = declarations.some(givesContainer);
+  const hasContainer = canHaveContainer(declarations);
   const recordUnusable = (failure: UnusableLiteral) => {
     unusableLiteral ??= failure;
   };

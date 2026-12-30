@@ -54,6 +54,13 @@
 ## 여러 타입을 받는 컨테이너를 열 때
 
 - **리터럴 옆에 객체와 글자가 있는 폼 40개를 엽니다.** 경계 표의 `inferred-kind/const/container-and-string`과 `inferred-kind/enum/container-and-string`입니다. 모델의 답은 표에 있고, 지금은 `union`으로 거부합니다. 리터럴이 컨테이너를 가려서 우연히 열리던 폼이며, 객체에 필드가 있으면 값이 틀렸습니다.
+- **지금 적용된 것의 입력기를 보입니다.** 한 주소에 종류를 하나만 두는 동안에는 컨테이너가 노드로 남습니다. 값은 맞지만, 구조가 적용되지 않거나 스칼라 `type`이 적용된 동안 값을 고칠 입력기가 없습니다. 다음 두 폼을 렌더 시험으로 남깁니다. `x`는 `{type: 'number'}`입니다.
+
+  | 필드 `p` | 입력 | 지금 보이는 것 | 보여야 하는 것 |
+  | --- | --- | --- | --- |
+  | `{enum: [5, 6], allOf: [{properties: {x}, controls: {active: '/h === 1'}}]}` | `p: 5`, `h: 0` | 입력기 없음 | 5가 든 숫자 입력기. `h`가 1이고 `p`가 객체이면 `x`의 입력기 |
+  | `{allOf: [{type: 'number', controls: {active: '/g === 1'}}, {properties: {x}}]}` | `p: 5`, `g: 1` | 입력기 없음 | 5가 든 숫자 입력기. `g`가 1이 아니고 `p`가 객체이면 `x`의 입력기 |
+
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
 - **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
 
