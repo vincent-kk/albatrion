@@ -48,7 +48,7 @@ export const createKindReader = (
     | undefined;
   const chosen: ChosenLocations = {};
   let unusableLiteral: UnusableLiteral | undefined;
-  const hasContainer = canHaveContainer(declarations);
+  let hasContainer: boolean | undefined;
   const recordUnusable = (failure: UnusableLiteral) => {
     unusableLiteral ??= failure;
   };
@@ -64,7 +64,11 @@ export const createKindReader = (
           recordUnusable,
           undefined,
           undefined,
-          { cuts: 0, chosen, hasContainer },
+          {
+            cuts: 0,
+            chosen,
+            hasContainer: (hasContainer ??= canHaveContainer(declarations)),
+          },
         ),
       );
     return inferred.get(declaration);

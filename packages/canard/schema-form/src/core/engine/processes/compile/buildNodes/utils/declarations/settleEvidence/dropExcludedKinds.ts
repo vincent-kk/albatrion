@@ -1,5 +1,3 @@
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-
 import { EVIDENCE_KEY_OWN_TYPES } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 
 import {
@@ -45,8 +43,9 @@ export function dropExcludedKinds<Group extends KindGroup>(
       if (declaration.ownTypes !== undefined && !statesType(declaration))
         (implying ??= new Map()).set(declaration, (implying.get(declaration) ?? 0) | mask);
   }
+  if (!implying) return groups;
   const hasContainer = (slotMask & CONTAINER_KIND_MASK) !== 0;
-  for (const [declaration, mask] of implying ?? EMPTY_ARRAY) {
+  for (const [declaration, mask] of implying) {
     const { ownTypes, schemaPath } = declaration;
     const implied = foldAllowedTypes(ownTypes);
     const isLiteral = (implied & CONTAINER_KIND_MASK) === 0;
