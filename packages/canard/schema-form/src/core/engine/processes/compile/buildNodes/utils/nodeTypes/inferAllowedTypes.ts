@@ -1,4 +1,3 @@
-import { map as mapArray } from '@winglet/common-utils/array';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
@@ -57,7 +56,8 @@ interface InferredBranches {
  * @param schema - Slot declaration, possibly untyped
  * @param schemaPath - Original schema location for diagnostics
  * @param recordUnusable - Optional observer for a pool that supplies no kind
- * @param visiting - Schema locations on this branch-inference path
+ * @param visiting - The schemas that state the branches and pieces around this one, by location. Only what states a branch can
+ *   be inside it again; a schema that stands beside the branch in the same conjunction can be inside it without a recursion.
  * @param isBranch - Preserve top for a branch without type or nested branches
  * @param known - What the slot has found so far, so that a definition two branches refer to is examined once
  * @returns Ordered allowed types, top for an unconstrained overlay, or empty for a cut recursive branch
@@ -96,7 +96,6 @@ export const inferAllowedTypes = (
     known.cuts++;
     return EMPTY_ARRAY;
   }
-  const stack = [...visiting, ...mapArray(parts, (part) => part.schemaPath)];
   let allowed: Optional<readonly SchemaTypeName[]>;
   for (const part of parts) {
     allowed = intersectAllowedTypes(
@@ -144,7 +143,7 @@ export const inferAllowedTypes = (
               branch,
               path,
               recordUnusable,
-              stack,
+              [...visiting, part.schemaPath],
               true,
               known,
             );
@@ -206,7 +205,7 @@ export const inferAllowedTypes = (
         piece.schema,
         piece.schemaPath,
         recordUnusable,
-        stack,
+        [...visiting, piece.holderPath],
         false,
         known,
       ) ?? EMPTY_ARRAY,

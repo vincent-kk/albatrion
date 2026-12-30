@@ -633,4 +633,16 @@ describe('the node of a field whose types stand under conditions', () => {
       expect([field.type, field.value]).toEqual([kind, given]);
     }
   });
+
+  it.each<[string, Json, unknown]>([
+    ['fields', { properties: { t: { const: 'v' } } }, { t: 'v' }],
+    ['rows', { items: number }, [2]],
+    ['a closed number', closed(number), 2],
+  ])('is found where a schema with %s is a part of the field and stands in its open branch as well', (_, shared, given) => {
+    const reference = { $ref: '#/$defs/B' };
+    for (const allOf of [[{ anyOf: [reference] }, reference], [reference, { anyOf: [reference] }]]) {
+      const field = openField({ $defs: { B: shared }, properties: { c: number, p: { allOf } } }, { p: given });
+      expect(field.value).toEqual(given);
+    }
+  });
 });
