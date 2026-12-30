@@ -118,6 +118,21 @@ it.each(Object.entries(FORMS))('is told as by a definition of its own for each w
   expect(observe(form, value, steps)).toEqual(observe(writeOut(form), value, steps));
 });
 
+it('shows a written null as nullable in every spelling, also where null is all that is left', () => {
+  const piece = when('/c === 1', { type: 'null', properties: {} });
+  const chosen = { oneOf: [when('/b === 1', G)] };
+  const form = {
+    properties: { c: number },
+    allOf: [field(open), field(chosen)],
+    $defs: { G: { allOf: [piece] } },
+  };
+  for (const schema of [form, writeOut(form), { ...form, allOf: [field(open)] }]) {
+    const root = openForm({ type: 'object', ...schema }, {});
+    root.find('/c')!.setValue(1 as never);
+    expect(root.find('/p')!.jsonSchema).toMatchObject({ type: 'null', nullable: true });
+  }
+});
+
 describe('rows of a definition with a condition, by two ways', () => {
   const list = { allOf: [when('/c === 1', { type: 'array', items: number })] };
   const value = { c: 1, t: 1, b: 1, p: [2, 4] };

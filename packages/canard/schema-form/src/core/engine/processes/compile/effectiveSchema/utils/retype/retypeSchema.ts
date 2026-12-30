@@ -46,7 +46,7 @@ export function retypeSchema(
   const type = inline ? Object.freeze([...kinds]) : sameType ? schema.type : readNodeType(nonNull).schemaType;
   const envelope: EffectiveSchema = Object.freeze({
     ...merged,
-    schema: Object.freeze({ ...facets, type, ...(!inline && nullable && type !== SCHEMA_TYPE_NULL && { nullable: true }) }),
+    schema: Object.freeze({ ...facets, type, ...(!inline && nullable && { nullable: true }) }),
   });
   variants.set(key, envelope);
   return envelope;
