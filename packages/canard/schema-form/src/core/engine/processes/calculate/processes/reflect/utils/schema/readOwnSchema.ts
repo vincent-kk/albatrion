@@ -5,6 +5,7 @@ import { readOwnDeclarations } from '../../../../structures/contract/utils/decla
 import { takesFields } from '../../../../structures/contract/utils/kinds/takesFields';
 import { omitProperties } from './omitProperties';
 import { readAcceptedKinds } from './readAcceptedKinds';
+import { readRow } from './readRow';
 
 /**
  * State the settings that the declarations of a field give it: when the selection is the anchor edge's own contribution list and that
@@ -21,7 +22,7 @@ export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const retyped = retypeSchema(
     selected,
     readAcceptedKinds(site),
-    site.hasTypeConflict ? node.schemaType : undefined,
+    readRow(site).schemaType,
   );
   const effective = takesFields(site) ? retyped : omitProperties(retyped);
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;
