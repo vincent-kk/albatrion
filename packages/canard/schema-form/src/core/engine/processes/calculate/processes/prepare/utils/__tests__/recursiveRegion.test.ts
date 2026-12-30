@@ -120,3 +120,20 @@ it.each<[string, object, object]>([
   expect(root.find('/r/next')!.type).toBe('object');
   expect(root.find('/r/next/go')!.value).toBe(0);
 });
+
+it('opens a field that comes back below itself with the same declarations and a type without children', () => {
+  const number = { type: 'number' };
+  const [A, B, C] = ['A', 'B', 'C'].map((name) => ({ $ref: `#/$defs/${name}` }));
+  const jsonSchema = {
+    type: 'object',
+    properties: { r: A },
+    $defs: {
+      A: { properties: { x: number, next: when('../x === 1', C) } },
+      B: { allOf: [next(when('../x === 1', B)), when('./x === 1', A)] },
+      C: { type: 'null', allOf: [next(B)] },
+    },
+  };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { r: { x: 1 } } as never });
+  expect(root.find('/r/x')!.value).toBe(1);
+  expect(root.find('/r/next')!.isNullable).toBe(true);
+});
