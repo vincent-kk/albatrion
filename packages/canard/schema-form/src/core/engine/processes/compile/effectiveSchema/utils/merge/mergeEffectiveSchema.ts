@@ -10,9 +10,9 @@ import {
 
 import { getHostDerived } from '../../../../../foundations/utils/cache/derivedRecords';
 import {
-  keepRecent,
-  readRecent,
-} from '../../../../../foundations/utils/cache/recentMap';
+  keepMemo,
+  readMemo,
+} from '../../../../../foundations/utils/cache/inputMemo';
 import type {
   BlueprintNode,
   EffectiveSchema,
@@ -86,7 +86,7 @@ export const mergeEffectiveSchema = (
           ? ' written:' +
             mapArray(written, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
           : '');
-  const cached = readRecent(results.byInput, key);
+  const cached = readMemo(results.byInput, key);
   if (cached !== undefined) return cached;
   if (
     memo === undefined &&
@@ -102,7 +102,7 @@ export const mergeEffectiveSchema = (
       EffectiveSchema
     >(node).defaultEffectiveSchema;
     if (normalized !== undefined) {
-      keepRecent(results.byInput, key, normalized);
+      keepMemo(results.byInput, key, normalized);
       return normalized;
     }
   }
@@ -120,7 +120,7 @@ export const mergeEffectiveSchema = (
     merged,
     selectedDeclarations !== undefined,
   );
-  keepRecent(results.byInput, key, effective);
+  keepMemo(results.byInput, key, effective);
   if (defaultNoActive)
     getHostDerived<'defaultEffectiveSchema', EffectiveSchema>(
       node,

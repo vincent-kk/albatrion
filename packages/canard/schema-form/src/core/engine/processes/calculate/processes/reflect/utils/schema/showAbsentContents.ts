@@ -1,6 +1,7 @@
 import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
+import { orderReferenceSettings } from '../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { AbsentSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
@@ -17,7 +18,7 @@ import { showRows } from './showAbsentContents/showRows';
  */
 export function showAbsentContents(
   own: EffectiveSchema,
-  { absentRows, absentFields, selections }: AbsentSite,
+  { absentRows, absentFields, selections, settings }: AbsentSite,
   read: (site: AbsentSite) => EffectiveSchema,
 ): EffectiveSchema {
   const { schema } = own;
@@ -28,13 +29,19 @@ export function showAbsentContents(
   const held = readShown([
     absentRows ?? EMPTY_OBJECT,
     absentFields ?? EMPTY_OBJECT,
-    isWritten ? selections : EMPTY_OBJECT,
+    isWritten ? (settings ?? selections) : EMPTY_OBJECT,
     own,
   ]);
   if (held.effective) return held.effective;
   const declared = isWritten
-    ? readOwnDeclarations(selections)
-        .map(({ schema: written }) => written)
+    ? readOwnDeclarations(
+        settings ??
+          orderReferenceSettings(
+            selections,
+            ({ referencePriority }) => referencePriority,
+          ),
+      )
+        .map((declaration) => declaration.schema)
         .filter(isPlainObject<Readonly<Record<string, unknown>>>)
     : [];
   held.effective = Object.freeze({

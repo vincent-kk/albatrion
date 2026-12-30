@@ -227,6 +227,57 @@ describe('a list without rows shows what its next row will show', () => {
         readT(object(t({ prefixItems: [number, D] }), { allOf: [{ properties: t({ prefixItems: [{ title: 'x' }] }) }] })).prefixItems,
       ).toEqual([{ ...number, title: 'x' }, D]);
     });
+
+    describe('in the order of the ways that are open to them', () => {
+      const refer = (name: string) => ({ $ref: `#/$defs/${name}` });
+      const rows = (items: Schema) => ({ type: 'array', items });
+      const A = object({ k: rows(refer('A')), n: refer('A'), w: number }, { title: 'A', type: ['object', 'null'] });
+      const B = object({ w: number, n: refer('B'), k: rows(refer('B')) }, { title: 'B', type: ['object', 'null'] });
+      /** One of them comes again under a condition: behind the other one it wins, and before it it lays out the fields. */
+      const WAYS = {
+        last: [refer('A'), refer('B'), when('/on === 1', refer('A'))],
+        first: [when('/on === 1', refer('B')), refer('A'), refer('B')],
+      };
+      const CASES = [['last', 0, 'B'], ['last', 1, 'A'], ['first', 0, 'B'], ['first', 1, 'B']] as const;
+      const read = (at: keyof typeof WAYS, on: number) => {
+        const items = { allOf: WAYS[at] };
+        const root = open({ ...list({ items }), $defs: { A, B } }, { on, p: [{ k: [], n: null }] });
+        const { k, n } = (readRows(root).items as Schema).properties as Record<string, Schema>;
+        (root.find('/p/0/k') as ArrayNode).push({ n: { n: { n: null } } });
+        return {
+          written: k.items as Schema,
+          // A field that recurs is followed once, so the one in it is where the definition comes back.
+          fields: ((n.properties as Schema).n as Schema).properties as Schema,
+          row: root.find('/p/0/k/0')!,
+          field: root.find('/p/0/k/0/n/n')!,
+        };
+      };
+      it.each(CASES)('the clauses, where the last one gives the settings: a way that stands %s, open %i', (at, on, winner) => {
+        const { written, row } = read(at, on);
+        expect(row.jsonSchema).toHaveProperty('title', winner);
+        expect((written.allOf as Schema[]).at(-1)).toEqual(refer(winner));
+        expect(written.allOf).toHaveLength(2);
+      });
+      it.each<[string, Schema]>([
+        ['that brings the other one', { $ref: '#/$defs/U', properties: { o: refer('A') } }],
+        [
+          'whose definition brings both',
+          { $ref: '#/$defs/U', allOf: [{ properties: { o: refer('A') } }], properties: { o: refer('A') } },
+        ],
+      ])('the clauses, where a definition stands beside a reference %s', (_, items) => {
+        const U = object({ o: refer('B') });
+        const root = open({ ...list({ items }), $defs: { A, B, U } }, { p: [{ o: { k: [], n: null } }] });
+        const { o } = (readRows(root).items as Schema).properties as Record<string, Schema>;
+        const { items: written } = (o.properties as Record<string, Schema>).k;
+        (root.find('/p/0/o/k') as ArrayNode).push({ n: null });
+        expect(root.find('/p/0/o/k/0')!.jsonSchema).toHaveProperty('title', 'A');
+        expect(((written as Schema).allOf as Schema[]).at(-1)).toEqual(refer('A'));
+      });
+      it.each(CASES)('the names, as the fields of the row stand: a way that stands %s, open %i', (at, on) => {
+        const { fields, field } = read(at, on);
+        expect(Object.keys(fields)).toEqual(field.children!.map(({ name }) => name));
+      });
+    });
   });
 });
 

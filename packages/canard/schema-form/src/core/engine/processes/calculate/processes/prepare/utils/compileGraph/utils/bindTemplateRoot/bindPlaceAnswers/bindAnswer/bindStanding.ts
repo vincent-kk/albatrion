@@ -20,7 +20,9 @@ export function bindStanding(
 ): PlaceAnswer {
   const order = bindPlaceOrder(unit, roots);
   const select = createStandingSelector(standing, order);
-  const around = [...order.read.values()];
+  // The others decide whether its order can change. Where it stands follows from the one it extends alone.
+  const own = order.read.get(standing.root);
+  const around = own === undefined ? [] : [own];
   const needs = readNeeds(
     around.map((occurrence) => ({ occurrence, negated: false })),
   );

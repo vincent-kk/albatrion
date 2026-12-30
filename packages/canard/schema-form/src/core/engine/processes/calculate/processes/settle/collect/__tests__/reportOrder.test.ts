@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { OPERATION_REPORT_TYPE_CONFLICT } from '../../../../structures/contract/constants/outcome';
 import type { OperationInput } from '../../../../structures/contract/types/calculator';
 import { compileForm } from '../../operate/utils/__tests__/fixtures/createEngineState';
 import { mount, NUMBER, run } from '../../operate/utils/__tests__/fixtures/drawnInputs';
@@ -323,5 +324,56 @@ describe('a failure in a piece whose rank a piece of the definition behind it ha
     expect(form(1, 0)).toEqual(['/m/0/d', '/m/0/e', '/m/0/b']);
     expect(form(1, 1)).toEqual(['/m/0/e', '/m/0/b', '/m/0/d']);
     expect(form(0, 1)).toEqual(['/m/0/b', '/m/0/d']);
+  });
+});
+
+describe('a type conflict of a definition that several ways bring', () => {
+  const s: Json = { ...NUMBER, controls: THROWING['a formula'] };
+  const when = (active: string, piece: Json): Json => ({ ...piece, controls: { active } });
+  const m = { properties: { m: s } };
+  const number = when('#/go === 1', { properties: { n: NUMBER } });
+  const rows = { properties: { w: s, n: list(NUMBER) } };
+  /** Load the form with every number 0, write `go`, and list what failed. */
+  const listReports = (schema: Json, given: Json) => {
+    const form = mount(compileForm(schema as Parameters<typeof compileForm>[0]), { go: 0, k: 0, ...given });
+    const outcome = run(form, {
+      kind: 'write',
+      origin: 'call',
+      mode: 'replace',
+      target: { segments: ['go'] },
+      value: 1,
+    } satisfies OperationInput);
+    if (outcome.kind !== 'settled') throw new Error(outcome.kind);
+    return outcome.reports.flatMap((report) =>
+      'host' in report ? [report.host.path] : report.kind === OPERATION_REPORT_TYPE_CONFLICT ? ['conflict'] : [],
+    );
+  };
+  it.each<[string, Json[], Json, Json, string[]]>([
+    ['the first of two', [use('B'), m, use('B')], { B: { ...rows, allOf: [number] } }, {}, ['conflict', '/m', '/w']],
+    [
+      'the second where the other type comes by that one alone',
+      [use('B'), m, { allOf: [use('B'), number] }],
+      { B: rows },
+      {},
+      ['/m', '/w', 'conflict'],
+    ],
+    [
+      'the first one that is open',
+      [when('#/k === 1', use('B')), m, use('B')],
+      { B: { ...rows, allOf: [number] } },
+      {},
+      ['/m', '/w', 'conflict'],
+    ],
+    [
+      'the first one in a row',
+      [use('B'), m, use('B')].map((piece) => ({ properties: { rows: list(piece) } })),
+      { B: { ...rows, allOf: [number] } },
+      { rows: [{}] },
+      ['conflict', '/rows/0/m', '/rows/0/w'],
+    ],
+  ])('is told by the way that brings it about: %s', (_, allOf, $defs, given, order) => {
+    const form = object({ go: NUMBER, k: NUMBER }, { allOf });
+    expect(keepLast(listReports(writeOut(form, $defs, 4) as Json, given)), 'written out').toEqual(order);
+    expect(listReports({ ...form, $defs }, given)).toEqual(order);
   });
 });

@@ -34,11 +34,16 @@ interface RankedSlot extends Pick<WalkedSlot, 'standings'> {
 
 /** Reads where declarations stand in the whole form. */
 export interface RankReader {
-  /** Read the rank of a declaration of a field by its last open way. */
+  /**
+   * Read the rank of a declaration of a field.
+   * @param end - Which open way counts: the last one for a setting, which replaces the earlier ones; the first one for a type, which
+   *   narrows from where it is written first.
+   */
   readonly readRank: (
     id: number,
     edge: EdgeInput,
     contribution: ContributionInput,
+    end: 'first' | 'last',
   ) => readonly number[];
   /** Read where the declarations of an address stand for the order of the names they give, by position. */
   readonly readNames: (
@@ -168,10 +173,10 @@ export function createRankReader(state: State): RankReader {
     };
   };
   return {
-    readRank: (id, edge, contribution) => {
+    readRank: (id, edge, contribution, end) => {
       const { standings } = state.template[id];
       const standing = standings!.find(state.local[id], edge, contribution);
-      return place(state.instanceMap[id], standing, 'last').rank;
+      return place(state.instanceMap[id], standing, end).rank;
     },
     readNames: (instance, address) => walk(instance, address).names(),
   };

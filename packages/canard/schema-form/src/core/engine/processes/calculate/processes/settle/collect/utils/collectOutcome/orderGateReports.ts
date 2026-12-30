@@ -62,7 +62,12 @@ export function orderGateReports(
     );
     return {
       report,
-      rank: readRank(id, edge ?? edges[0], declaration),
+      rank: readRank(
+        id,
+        edge ?? edges[0],
+        declaration,
+        report.kind === OPERATION_REPORT_TYPE_CONFLICT ? 'first' : 'last',
+      ),
       path: readSegments(engineState, state, id),
     };
   });

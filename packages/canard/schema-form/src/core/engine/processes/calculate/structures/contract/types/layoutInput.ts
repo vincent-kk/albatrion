@@ -1,6 +1,7 @@
 import type { BlueprintGate, FragmentWay } from '../../../../../structures/blueprint';
 import type { AuthoredEdge } from './authoredFacts';
 import type { ContributionInput } from './contributionInput';
+import type { GateInput } from './gateInput';
 import type { Kind } from './kindInput';
 
 /** Storage facts shared by every edge that binds one schema location. Two edges at one address with the same shape share one stored value. */
@@ -46,6 +47,18 @@ export interface EdgeInput {
    * @param bound - How each contribution is bound.
    */
   rebind(bound: ReadonlyMap<ContributionInput, BoundDeclaration>): EdgeInput;
+}
+
+/** What decides the conditions around a template, in the terms of the input. Its place does, and the template asks. */
+export interface PlaceAnswers {
+  /** Tell whether the place decides a condition alone, because nothing below the root of the template takes part in it. */
+  readonly isAround: (gate: GateInput) => boolean;
+  /** Ask whether every one of some conditions around the template holds; none where the answer is always yes. */
+  readonly ask: (around: readonly GateInput[]) => readonly BlueprintGate[];
+  /** Ask for a condition of the property itself, which stays with the place. Present below a recursive property alone. */
+  readonly askOwn?: (
+    gate: GateInput,
+  ) => Pick<NonNullable<BlueprintGate['answer']>, 'index' | 'isImplied'>;
 }
 
 /** How a contribution is bound again. */

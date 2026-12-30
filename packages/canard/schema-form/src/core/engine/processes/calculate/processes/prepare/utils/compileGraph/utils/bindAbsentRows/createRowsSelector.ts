@@ -1,7 +1,7 @@
 import type { AbsentRows } from '../../../../../../structures/contract/types/calculator';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { comesBack } from './comesBack';
-import { createRecentAnswers } from './createRecentAnswers';
+import { createKeptAnswers } from './createKeptAnswers';
 import { createRowReader } from './createRowReader';
 import { createSiteSelector } from './createSiteSelector';
 import { selectOnce } from './selectOnce';
@@ -37,10 +37,10 @@ export function createRowsSelector(
       createSiteSelector(template, 0, row, scope),
     );
   });
-  const findRecent = createRecentAnswers<AbsentRows>();
+  const findKept = createKeptAnswers<AbsentRows>(unit.compilation.inputs);
   return (facts) => {
     const sites = selectors.map((select) => select?.(facts));
-    return findRecent(sites, () =>
+    return findKept(sites, () =>
       Object.freeze({ sites: Object.freeze(sites), tupleLength }),
     );
   };

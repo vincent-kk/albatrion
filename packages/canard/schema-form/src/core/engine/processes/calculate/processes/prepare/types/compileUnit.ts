@@ -103,6 +103,8 @@ export interface ReadCompilation {
   readonly countRepeat: (addresses: readonly string[], questions?: number) => void;
   /** Expresses where a declaration stands one step further out (`GraphInput.placeStanding`). */
   readonly placeStanding: GraphInput['placeStanding'];
+  /** Writes the conditions of contributions in the terms of a template (`GraphInput.createDeclarationBinder`). */
+  readonly createDeclarationBinder: GraphInput['createDeclarationBinder'];
   /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */
   readonly readRank: GraphInput['readRank'];
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */

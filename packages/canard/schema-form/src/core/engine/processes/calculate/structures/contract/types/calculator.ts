@@ -97,7 +97,10 @@ export interface AbsentSite extends SchemaSite {
 
 /** The fields of an object in a row that is not there yet. */
 export interface AbsentFields {
-  /** Present where a definition came back to itself: the fields are shown as the declarations that apply write them. */
+  /**
+   * Present where a definition came back to itself: the fields are shown as the declarations that apply write them. `names` tells
+   * then every name the object can have, and no field has facts.
+   */
   readonly isWritten?: true;
   /** The facts of each field, in the order of the layout. */
   readonly sites: readonly AbsentSite[];
