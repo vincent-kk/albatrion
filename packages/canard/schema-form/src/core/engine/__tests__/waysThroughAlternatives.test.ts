@@ -133,6 +133,26 @@ it('shows a written null as nullable in every spelling, also where null is all t
   }
 });
 
+describe('a definition of null alone that comes whenever the field shows', () => {
+  const ofNull = { type: 'null', properties: { x: { ...number, default: 4 } } };
+  const brought = { allOf: [G] };
+  const shownWhile = (name: string) => ({ ...brought, controls: { active: `/${name} === 1` } });
+  const list = (items: Schema) => ({ type: 'array', items });
+  const loaded = { x: 2, y: 3 };
+  it.each<[string, Schema, Schema, unknown, string]>([
+    ['a field', shownWhile('a'), shownWhile('b'), loaded, '/p'],
+    ['a row', list(shownWhile('a')), list(shownWhile('b')), [loaded], '/p/0'],
+  ])('keeps what was loaded as it is, by one way as by two: %s', (_, first, second, p, path) => {
+    const form = (allOf: readonly Schema[]) => ({ allOf, $defs: { G: ofNull } });
+    const two = form([field(first), field(second)]);
+    for (const schema of [form([field(first)]), two, writeOut(two)]) {
+      const root = openForm({ type: 'object', ...schema }, { a: 1, b: 1, p });
+      expect(root.find(path)!.source).toEqual(loaded);
+      expect(root.inactiveValues).toEqual([]);
+    }
+  });
+});
+
 describe('rows of a definition with a condition, by two ways', () => {
   const list = { allOf: [when('/c === 1', { type: 'array', items: number })] };
   const value = { c: 1, t: 1, b: 1, p: [2, 4] };
