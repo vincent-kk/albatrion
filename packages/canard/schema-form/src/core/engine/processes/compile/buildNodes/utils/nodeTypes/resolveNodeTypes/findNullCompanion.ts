@@ -14,7 +14,7 @@ import type { KindSource } from './listKindSources';
  * @param source - The source to place, which allows null alone.
  * @param sources - All sources of the slot, in order.
  * @param declarations - Every contribution to the slot.
- * @returns The first such source, or undefined for a shape itself and for a piece that stands alone.
+ * @returns The first such source, or undefined for a shape itself and for a piece that stands alone in one of its shapes.
  */
 export function findNullCompanion(
   { declarationOwners }: Pick<AnalysisContext, 'declarationOwners'>,
@@ -25,13 +25,16 @@ export function findNullCompanion(
   if (declaration.role === DECLARATION_ROLE_DECLARATION) return undefined;
   const listShapes = ({ id }: PropertyDeclaration) =>
     declarations.filter((shape) => declarationOwners?.get(id)?.includes(shape.id));
+  const isCompanion = (source: KindSource, own: PropertyDeclaration): boolean =>
+    !!source.allowed?.length &&
+    !isNullOnlyType(source.allowed) &&
+    listShapes(source.declaration).some(
+      (shape) => own === shape || appliesWithin(shape, own),
+    );
   const own = listShapes(declaration);
-  return sources.find(
-    (source) =>
-      source.allowed?.length &&
-      !isNullOnlyType(source.allowed) &&
-      listShapes(source.declaration).some((shape) =>
-        own.some((each) => each === shape || appliesWithin(shape, each)),
-      ),
+  const companions = own.map((shape) =>
+    sources.find((source) => isCompanion(source, shape)),
   );
+  // By a way without one the piece stands alone, whatever stands beside it by another.
+  return companions.includes(undefined) ? undefined : companions[0];
 }
