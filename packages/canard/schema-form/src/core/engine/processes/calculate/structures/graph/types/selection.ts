@@ -3,7 +3,7 @@ import type {
   OpenAlternative,
 } from '../../../../../structures/blueprint';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
-import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
+import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, ReadInput } from '../../contract/types/graphInput';
 import type { InputMemo } from '../../../../../foundations/utils/cache/inputMemo';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder, RootStanding } from './relation';
@@ -128,8 +128,6 @@ export interface SelectionPlan {
   readonly walk?: SlotWalk;
   /** Whether every declaration belongs to a branch a discriminator chooses. */
   readonly isBranchOnly: boolean;
-  /** Kinds of the address's static shape. */
-  readonly kinds: readonly Kind[];
   /** The selections used lately, by the selected contributions in their orders (`AppliedContributions.key`). */
   readonly facts: InputMemo<SelectedFacts>;
   /** The decisions that led to them lately. */

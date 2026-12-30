@@ -157,6 +157,31 @@ describe('a list without rows shows what its next row will show', () => {
     });
   });
 
+  describe('in the layout that its declarations pick', () => {
+    const titled = { ...number, allOf: [when('/on === 1', { title: 'one' })] };
+    const fields = { properties: { x: titled } };
+    const rows = { items: { type: 'object', properties: { y: titled } } };
+    const inField = (n: Schema) => ({ type: 'array', items: { type: 'object', properties: { n } } });
+    it.each<[string, Schema, Schema, string]>([
+      ['the rows a later piece makes the field a list for', fields, { type: 'array', ...rows }, 'items'],
+      ['the places of a tuple', fields, { type: 'array', prefixItems: [titled] }, 'prefixItems'],
+      ['rows beside an object', { type: 'object', ...fields }, rows, 'items'],
+      ['the fields a later piece makes the field an object for', rows, { type: 'object', ...fields }, 'properties'],
+    ])('and leaves as written %s', (_, first, second, keyword) => {
+      const root = open({
+        properties: { on: number },
+        allOf: [
+          when('/on !== 0', piece(inField(first))),
+          when('/on === 1', piece(inField(second))),
+        ],
+      }, { on: 1, p: [] });
+      const { items } = readRows(root);
+      findList(root).push();
+      expect(items).toEqual(root.find('/p/0')!.jsonSchema);
+      expect(items).toHaveProperty(['properties', 'n', keyword], second[keyword] ?? first[keyword]);
+    });
+  });
+
   it('at the places of a tuple and after them, in the keywords the list writes', () => {
     const first = { ...string, title: 'first' };
     const rest = { ...number, title: 'rest' };

@@ -22,11 +22,12 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
 /**
  * Give the facts determined by the selected contributions, one object for a selection that was used lately.
  * @param graph - The template containing the address's possible fields.
- * @param plan - The address's ordered contributions and latest results.
+ * @param plan - The address's ordered contributions and latest results. Where no selected one has kinds, the field has those of the
+ *   candidate that carries the first of them; without any, those of the first candidate.
  * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within }: AppliedContributions): SelectedFacts {
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'isBranchOnly'>, { key, contributions: selected, settings, written, hasSeveralShapes, within }: AppliedContributions): SelectedFacts {
   const cached = readMemo(plan.facts, key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
@@ -42,13 +43,13 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
-  const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : plan.kinds;
+  const edge = leading ?? plan.candidates[0];
+  const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : edge.shape.kinds;
   const { kinds, isStated, conflict, sources, nodeKinds, typed } = solveSelectedKinds(selections, facets, staticKinds, within);
   const type = readSelectedType(
     isFixedConjunction(plan.candidates) ? kinds : nodeKinds,
   );
   const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
-  const edge = leading ?? plan.candidates[0];
   const typedEdge = selected.find(({ input }) => input === typed)?.edge;
   const facts: SelectedFacts = Object.freeze({
     key, field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), kinds, hasTypeConflict: conflict !== undefined, conflict,

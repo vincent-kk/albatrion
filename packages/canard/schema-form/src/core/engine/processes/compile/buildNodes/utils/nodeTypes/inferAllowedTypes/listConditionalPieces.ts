@@ -32,6 +32,11 @@ interface LocatedSchema {
   readonly schemaPath: string;
 }
 
+/** A piece with the location of the part that states it. */
+interface ConditionalPiece extends LocatedSchema {
+  readonly holderPath: string;
+}
+
 /**
  * List the pieces that a condition, a tag or an `if` chooses directly inside a conjunction.
  * @param context - Resolves the references and knows the branches a tag chooses.
@@ -41,7 +46,7 @@ interface LocatedSchema {
 export const listConditionalPieces = (
   context: AnalysisContext,
   parts: readonly LocatedSchema[],
-): LocatedSchema[] =>
+): ConditionalPiece[] =>
   parts.flatMap(({ schema, schemaPath }) => {
     if (typeof schema === 'boolean') return [];
     const members = PIECE_KEYWORDS.flatMap((keyword) => {
@@ -52,7 +57,7 @@ export const listConditionalPieces = (
         const isChosen =
           isConditionalPiece(context, member, path) ||
           context.discriminatorBranches?.has(path);
-        return isChosen ? [{ schema: member, schemaPath: path }] : [];
+        return isChosen ? [{ schema: member, schemaPath: path, holderPath: schemaPath }] : [];
       });
     });
     const outcomes =
@@ -62,7 +67,7 @@ export const listConditionalPieces = (
             const outcome = schema[keyword];
             return outcome === undefined
               ? []
-              : [{ schema: outcome, schemaPath: appendSegment(schemaPath, keyword) }];
+              : [{ schema: outcome, schemaPath: appendSegment(schemaPath, keyword), holderPath: schemaPath }];
           });
     return [...members, ...outcomes];
   });
