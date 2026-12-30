@@ -16,6 +16,8 @@
 - **구조가 말하는 컨테이너와 조건 아래의 컨테이너가 다른 필드는 값이 모델과 다릅니다.** 구조가 둘인 자리의 노드를 정할 때 함께 고칩니다. 가장 작은 폼은 둘입니다.
   - `p: {allOf: [{type: 'null', items: {type: 'number'}, controls: {active: '/c === 1'}}], properties: {}}`를 `{c: 1, p: [3]}`으로 열고 `c`에 0을 씁니다. 모델에서 `p`는 길이 1의 배열이고 그 행에는 값이 없습니다. 엔진은 `p: [3]`을 통째로 보입니다.
   - 폼의 조각 둘이 `p`를 줍니다. `/a === 1`의 조각은 `{allOf: [L], properties: {}}`를, `/b === 1`의 조각은 `{oneOf: [{allOf: [L]}]}`를 주고, `L`은 `{type: 'array', items: {type: 'number'}, controls: {active: '/c === 1'}}`입니다. `{b: 1, c: 1, p: [4]}`로 열고 `c`에 0, `a`에 1, `c`에 1을 씁니다. 모델에서 `/p/0`은 4이고 엔진에는 그 행이 없습니다.
+- **타입 없이 한 선언은 행을, 다른 선언은 이름을 적은 필드는 이미 틀린 채 열립니다.** 폼과 결과는 [미룬 결함](KNOWN-DEFECTS.md)의 `two-containers`에 있습니다. 01의 끝에서는 타입을 적으라며 거부하던 폼입니다. 이 필드에 노드를 줄 때까지 그대로 둘지, 이름으로 거부할지 먼저 정합니다.
+- **되돌아오는 필드가 이름과 행을 함께 받는 재귀는 `arrayProperties`로 거부합니다.** 모델은 엽니다. 정의 셋이 서로를 `next`의 행과 이름으로 데려오는 폼 하나가 [여기](records/inputs/two-containers/recursion.answers.jsonl)에 있습니다. 거부를 풀 때 이 폼부터 견줍니다.
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
@@ -78,9 +80,11 @@
 처리기와 계산식이 객체, 배열, 글자와 `null`을 읽는 폼에도 모델 도구가 답합니다. 그런데 다음은 표에 폼이 하나도 없어서, 엔진이 틀려도 알려 주는 것이 없습니다. 해당 기능을 열거나 고치기 전에 폼과 답부터 만듭니다.
 
 - **`controls.fields`가 자식에게 준 처리기, 그리고 글자나 컨테이너를 읽는 계산식.** 표에 있는 `controls.fields`의 계산식은 숫자만 읽고, 처리기는 하나도 없습니다.
+- **자식의 값으로 스스로 터미널이 되는 객체.** `p: {properties: {a: {type: 'number'}}, allOf: [{controls: {active: './a === 1'}, options: {terminal: true}}]}`입니다. `a`가 1이면 `p`가 터미널이 되어 `a`가 필드가 아니게 되므로, 자기 조건의 근거를 없앱니다. 모델은 숫자 1과 2에 답합니다([답](records/inputs/unasked-forms/terminal-by-its-own-number.answers.jsonl)). 1이면 `p`가 터미널로 남습니다. 글자 `"1"`로 열면 모델 도구가 제한 시간 안에 답하지 않습니다([물을 폼](records/inputs/unasked-forms/terminal-by-its-own-number.open.jsonl)). 순환인지 오래 걸리는 것인지부터 확인하고, `options.terminal`을 열기 전에 세 폼을 표에 넣습니다.
 
 다음은 모델 도구(`tools/model-scenes/Answers.lean`)가 받지 못하므로, 폼보다 도구를 먼저 넓힙니다. 모델은 값을 정하고 있습니다.
 
+- **이름이 `kind`가 아닌 태그.** 모델은 태그의 이름이 `kind`일 때만 갈래를 고르므로(`models/Wave/StepWave/Form/Structure/Kind.lean`의 `accepts`) 표의 태그는 모두 `kind`입니다. 다른 이름의 폼은 이름을 `kind`로 바꾸어 묻고, 엔진에는 두 이름을 모두 돌려 결과가 같은지 견줍니다. 엔진이 이름에 따라 달라지면 결함입니다.
 - **읽기가 둘이거나 조건이 있는 계산식.** 도구의 계산식은 주소 하나를 읽어 그대로 주거나 자연수를 더하고 곱합니다. `../a + ../b`나 `../n > 3 ? 1 : 2`는 거절합니다.
 - **컨테이너의 안을 보고 달리 쓰는 처리기.** 도구의 처리기는 `when`으로 숫자, 글자, 참과 거짓, `null`만 구별합니다. 길이가 3이 될 때까지 행을 더하는 처리기를 적을 수 없습니다.
 - **`reset`.** 도구가 거절합니다. 엔진 안에서만 새로 연 폼과 견줍니다(`resetAnswers.workload.test.ts`).
@@ -103,10 +107,6 @@
 - **순서가 바뀔 때의 노드.** 노드는 그대로이고 자리만 옮겨야 합니다. 조건이 목록을 가진 조각을 켜고 끄는 폼으로 확인합니다.
 - **배치 순서를 함께 쓰는 것.** 엔진은 이벤트, 보관한 자식과 `inactiveValues`의 순서도 배치 순서로 정합니다(`orderByLayout`). 화면의 순서를 배치 순서로 만들면 이 순서들도 함께 바뀌므로, 그래도 되는지 확인합니다.
 
-## 필드가 보여 주는 `properties`를 정합니다
-
-여러 선언이 한 객체의 자식을 적어도 `node.jsonSchema.properties`는 순위가 가장 높은 선언의 것 하나입니다. `{ $ref: D, properties: { q } }`는 `D`의 `x`를 자식으로 가지면서 `q`만 보여 줍니다. 모든 선언의 이름을 모아 보여 줄지는 정하지 않았습니다. 제품 코드에는 이 값을 읽는 곳이 없습니다.
-
 ## 옛 엔진의 관찰을 기다리는 시험
 
-`equationGraph.test.ts`의 다섯 시험은 `graphObservation.inspect`를 채우고 기다리지만, 제품에서 부르는 곳이 없습니다. 참조 구현을 지울 때 새 동작을 확인하는 것이 있는지 보고, 없으면 함께 지웁니다.
+`equationGraph.test.ts`의 여섯 시험은 `graphObservation`의 `inspect`(다섯)나 `inspectIndex`(하나)를 채우고 기다리지만, 제품에서 부르는 곳이 없습니다. 참조 구현을 지울 때 새 동작을 확인하는 것이 있는지 보고, 없으면 함께 지웁니다.

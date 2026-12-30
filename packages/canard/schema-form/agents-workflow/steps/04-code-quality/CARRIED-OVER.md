@@ -7,7 +7,7 @@
 모델은 필드의 원본(`root`)과 객체나 배열이 가진 값(`Data.keys`, `Data.slot`)을 따로 두며, 행과 객체를 다르게 다루지 않습니다. 엔진은 두 값을 한 칸에 두고 표시로 가립니다. 행의 값은 배열의 칸(`OccurrenceTable.ownRows`)에 따로 있고, 객체는 아직 한 칸입니다. 아래 셋은 같은 원인이므로 함께 고칩니다.
 
 - **객체의 기록을 처음부터 나눕니다.** 그러면 `ownRecords`가 없어집니다. 두 번 시도해 폼 197개와 152개가 새로 틀렸고, 남은 원인은 [값의 자리](records/inputs/one-owner/step-01-value-places.md)에 있습니다. 그때 바꾼 내용은 [기록 나누기](records/inputs/one-owner/own-records.patch)와 [`received`를 `loaded`에 합치기](records/inputs/one-owner/received.patch)에 있습니다.
-- **다시 만들 출력을 손으로 알리지 않습니다.** `markChanged`를 부르는 곳이 열일곱입니다. `divideRecord`와 `holdOwnRow`의 둘은 주인이 정해질 때까지만 보이던 값이 사라지는 것을 알립니다. 빠뜨리면 조건이 옛 값을 읽어 필드가 잘못 켜집니다. 조건의 독자는 이미 바뀐 자리를 스냅숏과 견주어 찾으므로(`staleOccurrences`), 출력도 같은 규칙에서 나오게 합니다. 지금의 목록은 `items`, `members`, `kind`와 `work.rows`의 변화를 담지 않고 `markChanged`는 커밋과 처리기도 맡으므로, 객체의 기록을 나눈 뒤에 원인별 변경 기록으로 합칩니다. 순서와 함정은 [자리 읽기의 검토](../05-speed/records/inputs/position-reads/report.md)의 "Can one journal replace the output notices?"에 있습니다. 특히 게시가 쓴 `solved`를 다시 원인으로 삼지 않고, 자식의 출력 설정이 바뀌면 자식의 값이 같아도 부모를 다시 만들며, 최종 출력만이 아니라 파동마다 전체를 다시 만든 것과 견줍니다.
+- **다시 만들 출력을 손으로 알리지 않습니다.** `markChanged`를 부르는 곳이 열여섯입니다. `divideRecord`와 `holdRow`의 둘은 주인이 정해질 때까지만 보이던 값이 사라지는 것을 알립니다. 빠뜨리면 조건이 옛 값을 읽어 필드가 잘못 켜집니다. 조건의 독자는 이미 바뀐 자리를 스냅숏과 견주어 찾으므로(`staleOccurrences`), 출력도 같은 규칙에서 나오게 합니다. 지금의 목록은 `items`, `members`, `kind`와 `work.rows`의 변화를 담지 않고 `markChanged`는 커밋과 처리기도 맡으므로, 객체의 기록을 나눈 뒤에 원인별 변경 기록으로 합칩니다. 순서와 함정은 [자리 읽기의 검토](../05-speed/records/inputs/position-reads/report.md)의 "Can one journal replace the output notices?"에 있습니다. 특히 게시가 쓴 `solved`를 다시 원인으로 삼지 않고, 자식의 출력 설정이 바뀌면 자식의 값이 같아도 부모를 다시 만들며, 최종 출력만이 아니라 파동마다 전체를 다시 만든 것과 견줍니다.
 - **`grantEntries` 안에서 배치를 한 번 더 정하는 반복을 없앱니다.** 객체가 이미 있던 자리에서 켜지는 배열은 값을 받은 뒤에야 행이 생기기 때문에 있습니다. 빼면 정답표에서 113개, 더한 폼에서 62개가 틀립니다. 근거와 거친 실험은 [넣는 방법의 장부](records/inputs/one-owner/step-01-install-paths.md)에 있습니다.
 
 ## 2. 배치와 이름
@@ -37,7 +37,26 @@
 - `keepDefinitions.ts`는 두 입력 사이에 청사진의 표에 늘어난 노드를 모두 받아들입니다. 어느 자식 목록에도 없는 노드가 표에 더해지면 마지막 호출 뒤에만 알려 주고, 그 전에는 알리지 않습니다. 자식 목록이 닿는 노드만 받아들이게 합니다. 시험의 비교에만 쓰는 코드이므로 소비자에게 보이는 영향은 없습니다.
 - 호출 수 검사(`tools/benchmarks/call-counts/counts.mts`)는 계측한 함수가 하나도 없을 때만 실패합니다. 계측 폴더를 `calculate/structures/`로 좁히면 `leaf-write`가 1,634 대신 693을 적고도 통과하므로, 재는 구간마다 대표 함수가 세어졌는지 확인하고 따로 출력하는 첫 마운트에도 같은 검사를 둡니다.
 
-## 5. 한 규칙을 고칠 때 함께 기억할 것이 많은 함수를 나눕니다
+## 5. 공유 참조의 그물을 정리합니다
+
+한 선언에 여러 길로 이르므로, 길과 조건은 나무가 아니라 그물입니다. 그물을 묻는 물음과 답을 두는 곳은 [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)의 `shared-questions`에 있습니다. 답은 맞고, 다음은 읽고 고치기 쉽게 하는 일입니다.
+
+- **물음마다 표를 따로 둡니다.** `shared-questions`의 물음 대부분이 같은 그물을 저마다 거슬러 오르며 자기 답을 간직합니다. 그물을 한 번 접는 함수 하나가 여럿을 대신할 수 있는지 봅니다. 답마다 간직하는 기간이 다르므로, 표에 적힌 기간을 지켜야 합니다.
+- **조건을 정하는 규칙이 둘입니다.** `matchesGate`는 있는 행의 조건을, `createRowReader`는 아직 없는 행의 조건을 정합니다. 조건의 규칙을 바꾸면 둘을 함께 고쳐야 합니다. `createRowReader.ts`와 `createRankReader.ts`는 200줄이 넘어, 그물을 다루는 파일 가운데 가장 깁니다.
+- **`gateWays`라는 이름이 둘입니다.** `Blueprint.gateWays`는 조건이 묻는 것으로 찾는 표이고, `CompileUnit.gateWays`는 조건이 묶인 좌표로 찾는 표입니다. 하나의 이름을 바꿉니다. `Blueprint.gateWays`는 틀을 묶는 동안에도 늘어나므로, 컴파일이 끝난 청사진이 아직 완성되지 않은 것이기도 합니다.
+- **시험의 보조 함수와 시험의 수.** 스키마를 만드는 `refer`, `use`, `when`이 시험 파일마다 따로 있습니다. `absentRows.test.ts`는 47개, `reportOrder.test.ts`는 170개를 실행하여 검증 기록의 한도인 32개를 넘습니다. 표에서 만드는 시험이므로 나눌지, 한도의 예외로 적을지 정합니다.
+
+바꿀 때는 `severalWays`, `writtenOut`, `sharedTargets`, `templatePlaces`, `reportOrder`, `absentRows`로 값과 순서를, `levelsOfWays`, `growthOfWays`, `multipliedWays`, `turnedConditions`로 비용을 확인합니다. 순서에 관한 주장은 재귀가 있는 모든 표에서 확인합니다. 결함이 나온 표만 보고 고친 것이 `always-true`와 `open-alternatives`에서 337개를 틀리게 한 적이 있습니다.
+
+## 6. 구조 검토에서 남은 것
+
+02의 [구조 검토](../02-gates-with-injection-and-recursion/records/inputs/reviews/structure.md)에서 고치지 않은 지적입니다. 번호는 그 문서의 것이고, 본문의 줄 번호는 검토한 커밋의 것입니다. 20부터 29까지는 7번에, 31부터 34까지는 [05로 넘어온 일](../05-speed/CARRIED-OVER.md#일을-덜기만-하는-조건에-수와-대조를-남깁니다)에 있습니다.
+
+- **지적 7.** 숨은 이름이 누구의 것이고 어떤 값을 지켜야 하는지를 `takesProposal`과 `protectRecord`가 따로 정합니다. 이름이 없는 것과 값이 없는 것을 섞을 수 있습니다. 자기 이름인지 먼저 확인하는 함수 하나를 함께 씁니다.
+- **지적 19.** `readHolder.ts`의 `HeldPlace`는 그 파일만 쓰는데 내보냅니다. 같은 지적의 나머지 이름은 정리했습니다.
+- **지적 39와 40.** `settle/DETAIL.md`와 `settle/wave/DETAIL.md`의 설명이 코드와 어긋나거나 같은 결정을 두 번 적습니다. 지적마다 남길 문서와 다른 문서에서 옮길 사실이 있습니다. 02가 두 문서를 여러 번 고쳤으므로, 지적한 문장이 아직 있는지부터 봅니다.
+
+## 7. 한 규칙을 고칠 때 함께 기억할 것이 많은 함수를 나눕니다
 
 02를 닫기 전의 구조 검토가 꼽은 함수입니다. 규칙 하나를 바꾸려는 사람이 머릿속에 두어야 하는 결정의 수로 골랐습니다. 이름이 있는 함수는 일을 차례로 부르는 자리로 남기고, 떼어 낸 것은 그 아래에 둡니다. 나눌 자리는 코드를 읽고 고른 것이라 나누면서 다시 봅니다. 경로는 `calculate/processes/`에서 시작하며, 마지막 줄만 `compile/`에서 시작합니다.
 
