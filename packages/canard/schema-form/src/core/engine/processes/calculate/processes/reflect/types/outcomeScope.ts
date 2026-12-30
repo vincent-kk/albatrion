@@ -1,6 +1,6 @@
 import type { FieldNodeInputLifetime, FieldNodeRecord, Publication } from '../../../../../structures/record';
 import type { FieldNodeWriteKind } from '../../../../../foundations/types/value';
-import type { Calculator, OperationInput } from '../../../structures/contract/types/calculator';
+import type { Calculator, OccurrenceRef, OperationInput } from '../../../structures/contract/types/calculator';
 import type { SettledOutcome } from '../../../structures/contract/types/operationOutcome';
 import type { PublishedLifetimes } from './publishedLifetimes';
 import type { RecordBinding } from '../../../structures/binding/types/recordBinding';
@@ -26,8 +26,8 @@ export interface OutcomeScope<Self extends FieldNodeRecord<Self>> {
   readonly lifetime: FieldNodeInputLifetime | undefined;
   /** The publication being assembled. Kind: operation scratch. */
   readonly delivery: Publication<Self>;
-  /** The records whose lifetimes departed, in `departures` order; filled by the departures step. Kind: operation scratch. */
-  readonly retired: Self[];
+  /** The records whose lifetimes departed, by lifetime and in `departures` order; filled by the departures step. Kind: operation scratch. */
+  readonly retired: Map<OccurrenceRef, Self>;
   /** The lifetimes whose readings were installed; set by the readings step. Kind: operation scratch. */
   published: PublishedLifetimes<Self>;
   /** The commit number installed; set by the runtime-facts step, 0 before it. Kind: operation scratch. */

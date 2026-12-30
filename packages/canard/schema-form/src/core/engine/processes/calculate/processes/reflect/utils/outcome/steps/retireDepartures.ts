@@ -14,7 +14,7 @@ export function retireDepartures<Self extends FieldNodeRecord<Self>>(scope: Outc
     if (!node) continue;
     retireLifetimeRecord(node, original, delivery);
     delivery.exitedNodes.add(node);
-    scope.retired.push(node);
+    scope.retired.set(ref, node);
     binding.records.delete(ref);
     binding.refs.delete(node);
     binding.readings.delete(ref);
