@@ -106,7 +106,10 @@ export function collectPropertyInputs(
       entry.inputs.push({
         ...input,
         gates: descendGateHosts(
-          input.gates.slice(0, discriminatorIndex),
+          input.gates.filter(
+            // What an open branch asks stands behind the tag and holds for its children, whatever the tag is.
+            ({ isAssumed }, at) => at < discriminatorIndex || isAssumed,
+          ),
           EDGE_KIND_PROPERTY,
         ),
         context: DECLARATION_CONTEXT_DECLARATION,

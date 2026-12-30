@@ -10,7 +10,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../structures/blueprint';
-import type { EffectiveSchemaOptions } from '../../types/options';
+import type { EffectiveSchemaOptions, MergedResults } from '../../types/options';
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../foundations/utils/selection/referenceSettingPriority';
 import { orderReferenceSettings } from '../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EffectiveSchemaState } from '../../types/state';
@@ -28,7 +28,7 @@ import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
  * @param declarations - Applicable contributions already in total order.
  * @param options - Error collection and atomic group-merge policy.
  * @param hasStaticTypeAnchor - Whether the node's analyzed types are the field's starting restriction.
- * @param schemas - Earlier results for this node and policy that can share presentation hints.
+ * @param presentations - The latest groups of `presentation` for this node and policy, which the result can share.
  * @param settings - The declarations in the order in which their settings replace each other. Without it the references beside
  *   which they stand tell it.
  * @returns Owned result envelope, frozen in development; a contributing false schema forbids values.
@@ -38,7 +38,7 @@ export const mergeSchemaContributions = (
   declarations: readonly PropertyDeclaration[],
   options: EffectiveSchemaOptions,
   hasStaticTypeAnchor = true,
-  schemas?: ReadonlyMap<string, EffectiveSchema>,
+  presentations?: MergedResults['presentations'],
   settings?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const single = mergeSingleStaticContribution(node, declarations, options);
@@ -74,7 +74,7 @@ export const mergeSchemaContributions = (
         (declaration) => declaration[REFERENCE_SETTING_PRIORITY],
       );
     if (state.hasMultiplePresentations)
-      state.schema.presentation = mergePresentation(ordered, schemas);
+      state.schema.presentation = mergePresentation(ordered, presentations);
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
     dropOutrankedDefault(state.schema, ordered);
   }

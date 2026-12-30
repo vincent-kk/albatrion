@@ -1,5 +1,6 @@
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
+import type { RecentMap } from '../../../../../foundations/utils/cache/recentMap';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder, RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';
@@ -91,15 +92,15 @@ export interface SelectionPlan {
   readonly isBranchOnly: boolean;
   /** Kinds of the address's static shape. */
   readonly kinds: readonly Kind[];
-  /** Address-local interning by the selected contributions in their orders (`AppliedContributions.key`). */
-  readonly facts: Map<string, SelectedFacts>;
-  /** Interned decision tuples that have already reached a selection. */
-  readonly keys: Map<string, SelectedFacts>;
+  /** The latest selections, by the selected contributions in their orders (`AppliedContributions.key`). */
+  readonly facts: RecentMap<string, SelectedFacts>;
+  /** The latest decision tuples that reached a selection. */
+  readonly keys: RecentMap<string, SelectedFacts>;
   /** Selection while no condition is decided. */
   readonly initial: SelectedFacts;
   /** Selection that first reads loaded data: the declarations under no condition but those around the address. */
   readonly loading: SelectedFacts;
-  /** Intern the selected contributions to the address. */
+  /** Give the latest facts of the selected contributions. Those of `initial` and `loading` are always the same object. */
   resolve(applied: AppliedContributions): SelectedFacts;
 }
 
@@ -115,6 +116,8 @@ export interface AppliedContributions {
 
 /** Rule inputs computed from one canonical selection. */
 export interface SelectedFacts extends SchemaSite, BoundFormula {
+  /** Names the contributions in their orders (`AppliedContributions.key`). */
+  readonly key: string;
   /** The selected row's graph occurrence, or -1 when no declaration admits it. */
   readonly field: number;
   /** Bit set of the accepted kinds. */

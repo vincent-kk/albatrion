@@ -31,10 +31,12 @@ export function matchesGate(
   const joined =
     read && state.contentTemplate[instance[0]]?.joinedGates?.get(occurrence);
   if (joined)
-    return keepAnswer(instance, -1 - occurrence, read, isBoolean, () =>
-      joined.some((list) =>
-        list.every((behind) => matchesGate(state, instance, behind, read)),
-      ),
+    return (
+      keepAnswer(instance, -1 - occurrence, read, isBoolean, () =>
+        joined.some((list) =>
+          list.every((behind) => matchesGate(state, instance, behind, read)),
+        ),
+      ) !== negated
     );
   const gate = instance[occurrence];
   return (read ? read(gate) : state.solved[gate]) === !negated;

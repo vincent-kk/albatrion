@@ -14,6 +14,7 @@ import {
   finishFieldNodeInput,
   isFieldNodeDetached,
   readFieldNodeInteractionEpoch,
+  readFieldNodeOwnSchema,
   relayFieldNodeInput,
   writeFieldNodeInput,
 } from '@/schema-form/core';
@@ -65,7 +66,8 @@ export const FieldInputBridge = memo(
       pluginManager.InputRenderer ||
       null;
     const Frame = FieldInput && !unwrapped ? InputRenderer : null;
-    const presentation = (node.jsonSchema as JSONSchema).presentation;
+    const presentation = (readFieldNodeOwnSchema(node) as JSONSchema)
+      .presentation;
     const inputProps = presentation?.FieldInputProps;
     const controlled = resolveControlled(
       PreferredFieldInput ? undefined : selected?.controlled,

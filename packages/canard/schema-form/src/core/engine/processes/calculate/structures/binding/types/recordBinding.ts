@@ -11,7 +11,7 @@ export interface RecordBinding<Self extends FieldNodeRecord<Self>> {
   readonly refs: WeakMap<object, OccurrenceRef>;
   /**
    * The schema facts interned by a selection: the `readDeclarationIds` result and the
-   * `readEffectiveSchema` result for `selections` and `kinds`. Kind: de-duplication mark.
+   * `readOwnSchema` result for `selections` and `kinds`. Kind: de-duplication mark.
    */
   schemas: WeakMap<readonly ContributionInput[], {
     readonly schema: EffectiveSchema;

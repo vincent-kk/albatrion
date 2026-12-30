@@ -27,6 +27,7 @@ import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
 import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
+import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
 import type { ReferenceTarget } from '../references/resolveReference';
 import { getResourceIndex } from '../references/resources/getResourceIndex';
 import { collectSchemaCapabilities } from './collectSchemaCapabilities';
@@ -109,7 +110,7 @@ export const collectDeclarations = (
   }
   const targets = remainingTargets ?? (
     typeof schema.$ref === 'string'
-      ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
+      ? collectReferenceGates(context, input, schema.$ref, visiting, input.isAdmissionOnly ? [] : gates)
       : undefined
   );
   // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
@@ -202,6 +203,16 @@ export const collectDeclarations = (
         keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE
           ? appendSegment(input.schemaPath, keyword)
           : appendSegment(appendSegment(input.schemaPath, keyword), index);
+      const discriminator = discriminators?.get(childPath);
+      // The copy of a tag stands without the conditions of its branch, so it holds nothing that a condition chooses.
+      if (
+        input.isAdmissionOnly &&
+        (keyword === SCHEMA_KEYWORD_THEN ||
+          keyword === SCHEMA_KEYWORD_ELSE ||
+          discriminator !== undefined ||
+          isConditionalPiece(context, child, childPath))
+      )
+        continue;
       collectDeclarations(
         context,
         createFragmentInput(
@@ -213,7 +224,7 @@ export const collectDeclarations = (
             keyword,
             rank,
             index,
-            discriminator: discriminators?.get(childPath),
+            discriminator,
           },
         ),
         path,

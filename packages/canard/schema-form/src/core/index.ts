@@ -31,6 +31,7 @@ export {
   readFieldNodeRevealBaseline,
   observeFieldNodeReports,
   interpretFieldNodeDraft,
+  readFieldNodeOwnSchema,
 } from './surface';
 export {
   FieldNodeState,

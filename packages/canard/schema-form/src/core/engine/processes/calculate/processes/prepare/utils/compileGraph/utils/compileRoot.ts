@@ -11,6 +11,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { Admission, CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { finalize } from '../../finalize';
 import { addOccurrence } from './addOccurrence';
+import { bindAbsentRows } from './bindAbsentRows';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
 import { K_EVERY } from '../../../../../structures/contract/utils/kinds/kindBits';
 import { bindSourceRoutes } from './bindSourceRoutes';
@@ -79,6 +80,7 @@ export function compileRoot(
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
   }
+  bindAbsentRows(units, contextSlot);
   finalizeBindings(units);
   for (const unit of units) {
     const refusal = bindSourceRoutes(unit);

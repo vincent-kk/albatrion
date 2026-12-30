@@ -1,13 +1,14 @@
 import { isSameValueZero } from '@winglet/common-utils/lib';
 
-import { ARRAY, FLAG, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { journalWrite } from '../../utils/journal/journalWrite';
 
 /**
  * List the changed non-container occurrences whose published value the commit replaces:
- * every flag, and every leaf whose solved value differs from its published one. A value re-copied with equal
+ * every presentation rule, and every leaf whose solved value differs from its published one. A value re-copied with equal
  * content keeps its published object and is not listed.
  * @param state - The mounted state at commit. Reads `changed`, `kind` and `published`; sets `solved` of a re-copied equal value
  * back to its published object, and `published` to a zero of the other sign.
@@ -19,7 +20,7 @@ export function listChangedLeaves(state: State): number[] {
   for (let index = 0; index < changed.length; index++) {
     const id = changed[index];
     if (state.kind[id] === OBJECT || state.kind[id] === ARRAY) continue;
-    if (state.kind[id] === FLAG) notify.push(id);
+    if (IS_PRESENTATION[state.kind[id]]) notify.push(id);
     else if (!isSameValueZero(state.published[id], state.solved[id])) {
       const solvedValue = state.solved[id];
       if (
