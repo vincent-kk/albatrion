@@ -30,12 +30,12 @@ export function revealScope(state: State, id: number): void {
     (state.stored[state.slot[field]] === undefined &&
       isClosedRegion(state, field))
   ) {
-    endOtherTwins(state, id, field);
+    if (state.selectionAt[id]) endOtherTwins(state, id, field);
     return void state.work.layoutQueue.add(id);
   }
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
-  endOtherTwins(state, id, field);
+  if (state.selectionAt[id]) endOtherTwins(state, id, field);
   state.work.layoutQueue.add(id);
   if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)

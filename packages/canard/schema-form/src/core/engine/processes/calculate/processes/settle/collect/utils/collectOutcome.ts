@@ -63,7 +63,7 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings.get(ref);
     const reading = buildReading(engineState, state, id, ref);
     engineState.readings.set(ref, reading);
-    const former = previous ? undefined : readFormer(id);
+    const former = previous ? undefined : readFormer?.(id);
     if (former) (continuations ??= []).push({ ref, previousRef: former.ref });
     if (reading.hasTypeConflict && !(previous ?? former)?.hasTypeConflict)
       (conflicts ??= []).push({ id, report: { kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath } });
