@@ -4,7 +4,6 @@ import { readTypedPath } from '../../../../../../structures/state/utils/address/
 import { isDeepSame } from '../../../../../../structures/state/utils/values/isDeepSame';
 import { journalWrite } from '../../../../utils/journal/journalWrite';
 import { forgetHandler } from '../../../../utils/queue/forgetHandler';
-import type { RankReader } from '../../../../utils/ranks/createRankReader';
 import { readSelectedHandler } from '../../../../utils/selections/readSelectedHandler';
 import type { HandlerFiring } from '../../../types/handlerFiring';
 
@@ -14,8 +13,6 @@ export interface HandlerWave {
   readonly output: unknown;
   /** The handlers to run. */
   readonly firing: HandlerFiring[];
-  /** Reads where a handler's declaration stands while the wave decides nothing. */
-  readonly ranks: RankReader;
 }
 
 /**
@@ -28,7 +25,7 @@ export interface HandlerWave {
 export function observeHandler(
   state: State,
   owner: number,
-  { output, firing, ranks }: HandlerWave,
+  { output, firing }: HandlerWave,
 ): void {
   if (!state.live[owner]) return;
   const slot = state.slot[owner];
@@ -41,5 +38,5 @@ export function observeHandler(
   journalWrite(state, 'injectKey', slot);
   state.injectKey[slot] = [rule.declaration, value];
   state.work.restlessHandlers.push(owner);
-  firing.push({ owner, rule, rank: ranks.readRank(owner, rule.edge, rule.contribution, 'last'), path });
+  firing.push({ owner, rule, path });
 }
