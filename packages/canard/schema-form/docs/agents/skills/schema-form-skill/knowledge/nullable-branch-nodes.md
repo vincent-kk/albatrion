@@ -8,7 +8,7 @@ A branch can own children when its selected type and value allow them. A field w
 | --- | --- | --- |
 | Accepted `null` | `null` | Absent |
 | Plain object or array of the selected kind | Container composed from its children | Admitted by the schema |
-| Accepted non-plain object, such as a `Date` | The object itself | Absent |
+| Any other accepted value: an object that is not plain, such as a `Date`, or a text while no applied declaration states a `type` | The value itself | Absent |
 | Absent or unread source | `undefined` until a child contributes a value, then the container composed from its children | Admitted by the schema |
 
 `omitEmpty` can omit an empty container from its parent. Set `omitEmpty: false` when the saved output must distinguish an empty container from an omitted property. A custom input of a branch receives `undefined` while the branch has no value, and a nullable one receives `null` when it reads `null`, so handle both before calling `value.map(…)` or `Object.keys(value)`. See [field readings](value-acceptance.md) for misfit and [empty array items](arrays-and-scale.md) for array positions.
@@ -22,6 +22,6 @@ A branch can own children when its selected type and value allow them. A field w
 
 ## Nullable composition
 
-For a nullable `oneOf`, include one null branch and declare `type: 'object'` on the object branches so the validator can match exactly one branch for `null`. A `null` branch supplies validator shape only. Controls or properties on that branch do not create fields. See [conditional branches](expressions.md#conditional-branches-oneof--anyof--allof).
+For a nullable `oneOf`, include one null branch and declare `type: 'object'` on the object branches so the validator can match exactly one branch for `null`. A `{ type: 'null' }` branch without a condition also lets the field take `null` beside the object branches; without it, branches that all state `type: 'object'` refuse `null`. Properties on a `null` branch create no fields. See [conditional branches](expressions.md#conditional-branches-oneof--anyof--allof).
 
 A path inside a terminal editor has no field node. A live field with a rejected source still has a node and can report misfit. Recheck the strategy on a held node after a gate-changing write.
