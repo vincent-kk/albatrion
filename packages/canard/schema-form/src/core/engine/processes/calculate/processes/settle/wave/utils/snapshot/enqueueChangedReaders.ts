@@ -24,7 +24,7 @@ export function enqueueChangedReaders(
     // An ended row is no address of the form, so nothing that read it is asked again.
     if (id >= state.kind.length || state.work.ended.has(id)) continue;
     if (state.kind[id] <= ARRAY) {
-      askLayout(state, id);
+      if (state.selectionAt[id]) askLayout(state, id);
       compareAddress(state, id, seen);
     } else if (state.kind[id] === CELL) enqueueIfChanged(state, id);
     else if (state.kind[id] === SELECTION) {
