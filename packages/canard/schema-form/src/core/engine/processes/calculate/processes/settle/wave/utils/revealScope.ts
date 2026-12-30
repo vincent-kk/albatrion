@@ -4,6 +4,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
 import { expandPropertyRegion } from '../../utils/instances/expandPropertyRegion';
 import { restartField } from '../../utils/instances/restartField';
+import { endOtherTwins } from './revealScope/endOtherTwins';
 import { pickInitialTwin } from './revealScope/pickInitialTwin';
 import { isAdmitted } from './structure/relive/isAdmitted';
 import { measureReach } from './structure/measureReach';
@@ -30,10 +31,12 @@ export function revealScope(state: State, id: number, shown?: number): void {
     (state.stored[state.slot[field]] === undefined &&
       isClosedRegion(state, field))
   ) {
+    endOtherTwins(state, id, field);
     return void state.work.layoutQueue.add(id);
   }
   expandPropertyRegion(state, field);
   if (!state.live[field]) recordFlip(state, field, true);
+  endOtherTwins(state, id, field);
   state.work.layoutQueue.add(id);
   if (!restartField(state, field)) return;
   if (state.kind[field] === ARRAY)
