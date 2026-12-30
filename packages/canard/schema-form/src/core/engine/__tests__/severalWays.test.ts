@@ -576,6 +576,32 @@ it('shows the keywords of a field in the order of the ways that are open when it
   expect(readKeywords(when('/a === 1', refer('P')), refer('Q'))).toEqual(written);
 });
 
+it('lists what two ways bring once, where the last open one stands, so that the list ends with the shown title', () => {
+  const allOf = [refer('One'), refer('B'), when('/a !== 1', refer('Two'))];
+  const root = open(
+    {
+      properties: { a: number, p: { type: 'string', allOf } },
+      $defs: {
+        A: { allOf: [{ title: 'A' }] },
+        B: { allOf: [{ title: 'B' }] },
+        One: { allOf: [refer('A')] },
+        Two: { allOf: [refer('A')] },
+      },
+    },
+    { a: 0 },
+  );
+  const p = root.find('/p')!;
+  expect(p.jsonSchema).toMatchObject({
+    title: 'A',
+    allOf: [...allOf, refer('A'), { title: 'B' }, refer('A'), { title: 'A' }],
+  });
+  root.find('/a')!.setValue(1 as never);
+  expect(p.jsonSchema).toMatchObject({
+    title: 'B',
+    allOf: [...allOf, refer('A'), { title: 'A' }, { title: 'B' }],
+  });
+});
+
 describe('a definition that an open branch without its container brings as well', () => {
   const S = { properties: { y: { ...number, default: 2 } } };
   /** Read the default at the load, with and without what narrows a branch. */

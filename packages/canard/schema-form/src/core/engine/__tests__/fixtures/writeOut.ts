@@ -28,9 +28,13 @@ export function writeOut({ $defs = {}, ...form }: { $defs?: Schema } & Schema): 
   return { ...Object(copy(form)), $defs: copies };
 }
 
+/** Leave out what comes again later. */
+const keepLast = (clauses: readonly string[]): string[] =>
+  clauses.filter((clause, at) => clauses.lastIndexOf(clause) === at);
+
 /**
  * Spell a shown schema for the comparison of a form with the one that is written out: with the names of the form, and without
- * what a way that is written out repeats, the order of the keys and an equal clause.
+ * what a way that is written out repeats: the order of the keys, and of equal clauses all but the last.
  * @param schema - The schema a field shows.
  */
 export function spellShown(schema: Schema): string {
@@ -41,7 +45,7 @@ export function spellShown(schema: Schema): string {
     .sort()
     .map((key) => {
       const value = schema[key];
-      return `${key}: ${key === 'allOf' && Array.isArray(value) ? [...new Set(value.map(spell))].join() : spell(value)}`;
+      return `${key}: ${key === 'allOf' && Array.isArray(value) ? keepLast(value.map(spell)).join() : spell(value)}`;
     })
     .join('; ');
 }

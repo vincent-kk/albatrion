@@ -22,6 +22,7 @@ import { applyReferenceSettingHints } from './applyReferenceSettingHints';
 import { dropOutrankedDefault } from './dropOutrankedDefault';
 import { mergePresentation } from './mergePresentation';
 import { mergeSingleStaticContribution } from './mergeSingleStaticContribution';
+import { moveJoinedPieces } from './moveJoinedPieces';
 
 /**
  * Fold a selected authored sequence into a fresh renderer-hint object.
@@ -62,12 +63,14 @@ export const mergeSchemaContributions = (
         ? [...staticTypes, SCHEMA_TYPE_NULL]
         : staticTypes,
   };
+  const ends: number[] = [];
   for (let index = 0; index < declarations.length; index++) {
     const declaration = declarations[index];
     if (declaration.schema === false)
       return freezeEffectiveSchema({ schema: false, hasTypeConflict: false });
-    if (declaration.schema === true) continue;
-    applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
+    if (declaration.schema !== true)
+      applySchemaContribution(state, declaration, options, hasStaticTypeAnchor);
+    if (written) ends.push(state.schema.allOf?.length ?? 0);
   }
   if (declarations.length > 1) {
     const ordered =
@@ -78,7 +81,10 @@ export const mergeSchemaContributions = (
       );
     if (state.hasMultiplePresentations)
       state.schema.presentation = mergePresentation(ordered, schemas);
-    if (written) applyLastWritten(state.schema, declarations, written);
+    if (written) {
+      applyLastWritten(state.schema, declarations, written);
+      moveJoinedPieces(state.schema, declarations, written, ends);
+    }
     if (ordered !== declarations) applyReferenceSettingHints(state.schema, declarations, ordered);
     dropOutrankedDefault(state.schema, ordered);
   }

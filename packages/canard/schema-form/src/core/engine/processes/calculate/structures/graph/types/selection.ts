@@ -150,7 +150,7 @@ export interface AppliedContributions {
   readonly settings?: readonly ContributionInput[];
   /**
    * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
-   * `$ref` or `items`, is that of the last one.
+   * `$ref` or `items`, is that of the last one, and the shown `allOf` lists their pieces in this order.
    */
   readonly written?: readonly ContributionInput[];
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
