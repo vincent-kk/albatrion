@@ -25,6 +25,7 @@ import type { KindReader } from './createKindReader';
 import { inferHiddenStructure } from './inferHiddenStructure';
 import { listKindSources } from './listKindSources';
 import { orderUnconditional } from './orderUnconditional';
+import { readFirstKinds } from './readFirstKinds';
 
 /**
  * Resolve the kinds of a slot that always exists, and check the ungated declarations of union branches against them.
@@ -39,8 +40,9 @@ export const resolveStaticTypes = (
   context: AnalysisContext,
   fixed: readonly PropertyDeclaration[],
   declarations: readonly PropertyDeclaration[],
-  { readKinds, rejectUndetermined }: KindReader,
+  evidence: KindReader,
 ): readonly SchemaTypeName[] => {
+  const { readKinds, rejectUndetermined } = evidence;
   let allowed: Optional<readonly SchemaTypeName[]>;
   /** Find the declaration that leaves no type; sets the types of those before it. */
   const findExcluding = (
@@ -64,7 +66,7 @@ export const resolveStaticTypes = (
   }
   if (!allowed) {
     allowed =
-      readKinds(fixed[0]) ??
+      readFirstKinds(context, fixed[0], declarations, evidence) ??
       unionAllowedTypes(
         listKindSources(context, declarations, readKinds).flatMap(
           ({ allowed: kinds }) => (kinds ? [kinds] : []),
