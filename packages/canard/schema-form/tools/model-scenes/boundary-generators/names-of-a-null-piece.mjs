@@ -21,12 +21,19 @@ const STATED = {
 };
 /** What declares the field: itself with the piece in it, or two pieces around it, the second of which states no type. */
 const inside = (p) => ({ properties: { p } });
+/** The piece in a definition that several ways bring: nothing chooses the branches, so it narrows only them there and the field outside. */
+const G = { $ref: '#/$defs/G' };
+const shared = (piece, p) => ({ ...inside(p), $defs: { G: { allOf: [when(1, piece)] } } });
 const FIELDS = {
   alone: (piece) => inside({ allOf: [when(1, piece)] }),
   'with a title': (piece) => inside({ title: 'P', allOf: [when(1, piece)] }),
   'beside another null': (piece) => inside({ allOf: [when(1, piece), when(1, { type: 'null' })] }),
   'beside a null that stays': (piece) => inside({ allOf: [when(1, piece), when(0, { type: 'null' })] }),
   'beside the same names': (piece) => inside({ allOf: [when(1, piece), when(0, Object.fromEntries(Object.entries(piece).filter(([key]) => key !== 'type')))] }),
+  'by two ways, inside a branch first': (piece) => shared(piece, { oneOf: [G], allOf: [G] }),
+  'by two ways, outside first': (piece) => shared(piece, { allOf: [G, { oneOf: [G] }] }),
+  'by two branches': (piece) => shared(piece, { oneOf: [G], anyOf: [G] }),
+  'by a branch and a closed way': (piece) => shared(piece, { allOf: [when(2, G)], oneOf: [G] }),
   'brought by the piece': (piece) => ({ allOf: [when(1, inside(piece)), when(0, inside({ title: 'F' }))] }),
 };
 const PLACES = {
@@ -52,7 +59,7 @@ const INPUTS = {
 
 for (const [what, [stated, held, other, patch]] of Object.entries(STATED))
   for (const [field, around] of Object.entries(FIELDS)) {
-    const own = around({ type: 'null', ...stated });
+    const { $defs, ...own } = around({ type: 'null', ...stated });
     for (const [place, [build, give]] of Object.entries(PLACES))
       for (const [inputs, list] of Object.entries(INPUTS)) {
         // A merge replaces a list as a whole, so it does not reach what lies in a row.
@@ -60,10 +67,16 @@ for (const [what, [stated, held, other, patch]] of Object.entries(STATED))
         const built = isInRow && inputs === 'merged meanwhile' ? undefined : list(give, held, other, patch);
         if (!built) continue;
         const { properties, ...rest } = build(own);
+        const definitions = { ...rest.$defs, ...$defs };
         console.log(
           JSON.stringify({
             name: ['names-of-a-null-piece', what, field, place, inputs].join('/'),
-            schema: { type: 'object', properties: { h: N, ...properties }, ...rest },
+            schema: {
+              type: 'object',
+              properties: { h: N, ...properties },
+              ...rest,
+              ...($defs && { $defs: definitions }),
+            },
             inject: {},
             initial: built[0],
             steps: built[1],
