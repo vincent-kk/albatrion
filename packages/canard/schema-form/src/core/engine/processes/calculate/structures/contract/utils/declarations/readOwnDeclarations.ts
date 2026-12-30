@@ -12,13 +12,19 @@ import type { ContributionInput } from '../../types/contributionInput';
 export function readOwnDeclarations(
   selections: readonly ContributionInput[],
 ): PropertyDeclaration[] {
+  if (selections.length === 1)
+    return isOwn(selections[0]) ? [selections[0].authored.declaration] : [];
   const byId = new Map<number, PropertyDeclaration>();
-  for (const { host, authored } of selections) {
-    if (host.climbSteps !== 0 || host.group !== undefined) continue;
-    const { declaration } = authored;
+  for (const selection of selections) {
+    if (!isOwn(selection)) continue;
+    const { declaration } = selection.authored;
     const known = byId.get(declaration.id);
     if (!known || (!known.ownTypes && declaration.ownTypes))
       byId.set(declaration.id, declaration);
   }
   return [...byId.values()];
 }
+
+/** Tell a declaration of the field from what another field addresses to it and from the element of a group. */
+const isOwn = ({ host }: ContributionInput): boolean =>
+  host.climbSteps === 0 && host.group === undefined;

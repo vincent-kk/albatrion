@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
 import type { BlueprintSchema } from '../../types/schema';
@@ -9,6 +11,11 @@ import type { BlueprintSchema } from '../../types/schema';
  * @param schema - The authored schema of one declaration.
  * @returns True for `nullable: true` and for a `type` that is or lists `null`.
  */
-export const writesNull = (schema: BlueprintSchema): boolean =>
-  typeof schema === 'object' &&
-  (schema.nullable === true || [schema.type].flat().includes(SCHEMA_TYPE_NULL));
+export const writesNull = (schema: BlueprintSchema): boolean => {
+  if (typeof schema !== 'object') return false;
+  const { nullable, type } = schema;
+  return (
+    nullable === true ||
+    (isArray(type) ? type.includes(SCHEMA_TYPE_NULL) : type === SCHEMA_TYPE_NULL)
+  );
+};

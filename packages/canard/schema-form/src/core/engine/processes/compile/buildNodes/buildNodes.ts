@@ -46,6 +46,7 @@ import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
 import { resolveNodeTypes } from './utils/nodeTypes/resolveNodeTypes';
 import { validateIntrinsicTerminalOptions } from './utils/nodeTypes/validateIntrinsicTerminalOptions';
+import { describeArrangement } from './utils/references/describeArrangement';
 import { getTemplateKey } from './utils/references/getTemplateKey';
 import { isRecurring } from './utils/references/isRecurring';
 import { layOutTemplates } from './utils/layOutTemplates';
@@ -72,7 +73,7 @@ export const buildNodes = (
   way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
-  const { key, shape, variant } = identity;
+  const { key } = identity;
   const cached = context.templates.get(key);
   if (cached) {
     context.built?.push(cached);
@@ -159,13 +160,26 @@ export const buildNodes = (
   context.templates.set(key, nodes);
   context.templateInputs.set(nodes, inputs);
   context.built?.push(nodes);
+  // The children of a leaf wait for nothing. The root goes on, because the layout of the whole form begins with it.
+  if (
+    way &&
+    nodes.every(
+      ({ strategyCapability }) =>
+        strategyCapability.kind === NODE_STRATEGY_TERMINAL,
+    )
+  )
+    return nodes;
+  const { shape, variant, arrangement: declared } = describeArrangement(
+    inputs,
+    identity,
+  );
   const containers =
     CONTAINER_KIND_MASK &
     foldAllowedTypes(groups.flatMap(({ allowed }) => allowed));
   // Conditions and the order decide which nodes a slot has, and the arrangement tells only whether there are any.
-  const arrangement = [identity.arrangement, containers].join(KEY_JOIN_SEPARATOR);
+  const arrangement = [declared, containers].join(KEY_JOIN_SEPARATOR);
   const here: ConstructionPath = { shape, variant, above: way };
-  const recurring = isRecurring(context, identity, way);
+  const recurring = isRecurring(context, here, way);
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
