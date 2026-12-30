@@ -1,3 +1,5 @@
+import { shortenStandings } from '../../../../../../../../../foundations/utils/ranks/shortenStandings';
+import type { PlacedStanding } from '../../../../../../../structures/graph/types/relation';
 import type { TemplateOrder } from '../../../../../types/templatePlace';
 import type { Questions } from './createQuestions';
 import type { RootSites } from './listRootSites';
@@ -16,10 +18,17 @@ export function orderRoots(
   const groups = sites.map(() => -1);
   const isFixed = sites.map(() => true);
   const asked = new Map<number, number>();
+  const compiled: PlacedStanding[] = [];
   ranges.forEach(({ start, changing, end }, group) => {
-    const roots = sites
-      .slice(start, end)
-      .map(({ standing: { root } }) => root);
+    const members = sites.slice(start, end);
+    const roots = members.map(({ standing: { root } }) => root);
+    // The template compares those of a group with each other alone, so they need not tell what lies around all of them.
+    const [first, last] = (['first', 'last'] as const).map((way) =>
+      shortenStandings(members.map(({ placed }) => placed[way])),
+    );
+    members.forEach(({ placed }, at) =>
+      compiled.push({ ...placed, first: first[at], last: last[at] }),
+    );
     for (let index = start; index < end; index++) {
       const { standing, isCounted } = sites[index];
       groups[index] = group;
@@ -38,7 +47,7 @@ export function orderRoots(
     groups,
     isFixed,
     isCounted: sites.map(({ isCounted }) => isCounted),
-    compiled: sites.map(({ placed }) => placed),
+    compiled,
     questions: asked,
   };
 }
