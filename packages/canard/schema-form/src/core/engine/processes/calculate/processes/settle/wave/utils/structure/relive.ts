@@ -4,6 +4,7 @@ import {
   OBJECT,
   VIRTUAL,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { InstanceMap } from '../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../structures/state/types/state';
 import { RECURSION_GROWTH_START } from '../../../constants/structureLimit';
 import { markChanged } from '../../../utils/cells/markChanged';
@@ -60,25 +61,18 @@ export function relive(
   const graph = state.template[id];
   const local = state.local[id];
   const map = state.instanceMap[id];
-  const reliveTwins = () => {
-    for (const twin of graph.twinsAfter[local] ?? [])
-      relive(state, map[twin], step);
-  };
+  const twins = graph.twinsAfter[local];
   const layout = state.contentTemplate[id];
   const at = state.contentLocal[id];
   const below = state.contentMap[id];
-  const reliveAll = (locals: readonly number[] | null) => {
-    for (const child of locals ?? [])
-      relive(state, below[child], step);
-  };
-  if (on === state.live[id]) return reliveTwins();
+  if (on === state.live[id]) return reliveAll(state, map, twins, step);
   recordFlip(state, id, on);
   step.flips.push(id);
   if (state.kind[id] === OBJECT) {
     const written = on && state.work.parked.get(state.slot[id]);
     if (written) parkPortions(state, id, written, step.isInput);
   }
-  reliveTwins();
+  reliveAll(state, map, twins, step);
   if (state.kind[id] === LEAF)
     return on ? undefined : setLeaf(state, id, undefined, true);
   if (!on && !isOutputRead(state, id)) {
@@ -88,6 +82,17 @@ export function relive(
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
     for (const item of state.items[id]!) relive(state, item, step);
-  if (!isOpened) reliveAll(layout.children[at]);
-  reliveAll(layout.groups[at]);
+  if (!isOpened) reliveAll(state, below, layout.children[at], step);
+  reliveAll(state, below, layout.groups[at], step);
+}
+
+/** Decide the fields of one instance, given by their places in its template. */
+function reliveAll(
+  state: State,
+  map: InstanceMap,
+  locals: readonly number[] | null | undefined,
+  step: LayoutStep,
+): void {
+  if (!locals) return;
+  for (const local of locals) relive(state, map[local], step);
 }
