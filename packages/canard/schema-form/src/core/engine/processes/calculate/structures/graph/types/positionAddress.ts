@@ -9,4 +9,9 @@ export interface PositionAddress {
    * back.
    */
   readonly trims?: true;
+  /**
+   * Present when the cell tells whether a row stands at the end of the address, and not what it shows. It counts the rows the list
+   * has, as `push` does, and reads no output, so nothing is kept up to date for it.
+   */
+  readonly asksRow?: true;
 }

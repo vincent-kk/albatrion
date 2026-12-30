@@ -179,6 +179,11 @@ field-in-one-row	readRef	src/core/engine/processes/calculate/processes/settle/ut
 field-in-one-row	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
 field-in-one-row	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
 field-in-one-row	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
+field-in-one-row-whose-rows-read-a-place-of-their-list	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
+field-in-one-row-whose-rows-read-a-place-of-their-list	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
+field-in-one-row-whose-rows-read-a-place-of-their-list	keepEqualSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/keepEqualSource.ts	1
+field-in-one-row-whose-rows-read-a-place-of-their-list	readAssembledSource	src/core/engine/processes/calculate/processes/settle/collect/utils/sources/readAssembledSource.ts	2
+field-in-one-row-whose-rows-read-a-place-of-their-list	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2
 field-in-one-row-of-a-trimmed-list	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	10
 field-in-one-row-of-a-trimmed-list	readRef	src/core/engine/processes/calculate/processes/settle/utils/lifetimes/readRef.ts	2
 field-in-one-row-of-a-trimmed-list	resolveLiveItem	src/core/engine/processes/calculate/structures/state/utils/selections/resolveLiveItem.ts	2

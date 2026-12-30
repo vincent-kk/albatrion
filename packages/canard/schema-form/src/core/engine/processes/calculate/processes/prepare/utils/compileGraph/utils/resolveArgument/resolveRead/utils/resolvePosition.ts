@@ -12,6 +12,7 @@ import { readAddressStep } from '../../utils/readAddressStep';
  * @param graph - The template whose instances supply the cell.
  * @param start - The first list, recursive property or object with an undeclared suffix.
  * @param steps - The remaining steps from that place.
+ * @param asksRow - Whether the cell tells if a row stands there (`PositionAddress.asksRow`) and not its value.
  * @returns The cell's coordinate in the supplying template.
  */
 export function resolvePosition(
@@ -19,11 +20,12 @@ export function resolvePosition(
   graph: Graph,
   start: number,
   steps: readonly (string | number)[],
+  asksRow = false,
 ): number {
   const cells = cellsByAddress.get(graph) ?? new Map<string, number>();
   cellsByAddress.set(graph, cells);
   const path = steps.map(readAddressStep);
-  const key = `${start}${JSON.stringify(path)}`;
+  const key = `${start}${JSON.stringify(path)}${asksRow ? '?' : ''}`;
   const known = cells.get(key);
   if (known !== undefined) return known;
   const cell = addOccurrence(
@@ -34,7 +36,7 @@ export function resolvePosition(
     -1,
     0,
   );
-  graph.position[cell] = { start, path };
+  graph.position[cell] = { start, path, ...(asksRow && { asksRow }) };
   cells.set(key, cell);
   return cell;
 }

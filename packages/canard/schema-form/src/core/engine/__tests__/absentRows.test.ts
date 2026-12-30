@@ -522,6 +522,25 @@ describe('a change of what the next row shows', () => {
     expect(readRows(root)).toBe(before);
   });
 
+  it.each([{}, { omitTrailingEmpty: true }])(
+    'asks a place of the list as a row that is pushed does, with options %j',
+    (options) => {
+      const items = {
+        type: 'object',
+        properties: {
+          v: number,
+          x: { ...number, controls: { active: '/p/1/v === undefined' } },
+        },
+      };
+      const root = open(list({ items, options }), { p: [{ v: 1 }, {}] });
+      const { items: next } = findList(root).jsonSchema as { items: Schema };
+      findList(root).push();
+      const names = root.find('/p/2')!.children!.map(({ name }) => name);
+      expect(Object.keys(next.properties as Schema)).toEqual(names);
+      expect(names).toEqual(['v', 'x']);
+    },
+  );
+
   it('reaches a handler of the list in the wave that made it', () => {
     const seen: unknown[] = [];
     const inject = (

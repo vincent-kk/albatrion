@@ -23,9 +23,6 @@ import type {
   RowReader,
 } from './types/rowReader';
 
-/** The list of a row, by a climb that begins there. */
-const OWN_LIST: ReadInput = { climbSteps: 0, steps: [] };
-
 /** Reads in a row that is not there. */
 export interface AbsentRowReader extends RowReader {
   /** What the row asked its place so far, by name. */
@@ -83,14 +80,15 @@ export function createRowReader(
       return place === position ? undefined : read;
     const name = JSON.stringify(argument);
     if (!listReads.has(name)) {
-      const readList = around.readArgument(OWN_LIST, aroundDepth);
+      const hasRow = around.readRow(place);
       listReads.set(
         name,
-        readList &&
+        hasRow &&
           readUnlessNext(
             read,
-            readList,
             place,
+            hasRow,
+            place > 0 ? around.readRow(place - 1) : undefined,
             bindTupleEnd(unit, id, around),
           ),
       );
@@ -166,6 +164,8 @@ export function createRowReader(
     readGuard,
     decideCondition,
     readArgument,
+    // A list in this row has no row yet that could stand anywhere.
+    readRow: () => undefined,
     conditions: around.conditions,
     readAnswer: (answer) => {
       const decision = answers.get(answer) ?? bindAbsentAnswer(answer, readGuard);

@@ -40,6 +40,11 @@ export interface RowReader {
     argument: ReadInput,
     depth: number,
   ) => ReadFact | undefined;
+  /**
+   * Read whether a row stands at a place of the list.
+   * @returns Undefined where the list itself lies in a row that is not there.
+   */
+  readonly readRow: (place: number) => ReadFact | undefined;
   /** The conditions already bound for the list that is there, by expression: every row and field below shares them. */
   readonly conditions: Map<ExpressionInput, OutsideCondition[]>;
 }
