@@ -22,7 +22,7 @@ const CONTAINER_TYPES = [SCHEMA_TYPE_OBJECT, SCHEMA_TYPE_ARRAY] as const;
  * @param declarations - Every contribution to the slot
  * @param readEvidence - Reads the kind reader of the slot, which is made when it is asked for
  * @returns One group for each kind; undefined where the contributions that always apply give no container, one declaration gives both or
- *   a type that always applies decides, or where nothing gives the other one
+ *   a type that always applies leaves one of the two or none, or where nothing gives the other one
  */
 export const keepBothLayouts = (
   context: AnalysisContext,
@@ -32,6 +32,9 @@ export const keepBothLayouts = (
 ): VariantGroup[] | undefined => {
   // One declaration that gives both has one node, and most fields have one declaration.
   if (fixed.length === 0 || declarations.length < 2) return undefined;
+  // A number stays one, whatever is declared below it, and one node of the field is enough.
+  if (fixed.some((each) => statesType(each) && takesNone(each)))
+    return undefined;
   const [own, other] = CONTAINER_TYPES.map((type) => ({
     type,
     isFixed: fixed.some((each) => gives(each, type)),
@@ -73,6 +76,10 @@ const hasOneNode = (fixed: readonly PropertyDeclaration[]): boolean => {
     !names.some((each) => rows.some((other) => other !== each))
   );
 };
+
+/** Tell whether the types of a declaration take no container, so that nothing below the field ever shows. */
+const takesNone = ({ ownTypes }: PropertyDeclaration): boolean =>
+  !CONTAINER_TYPES.some((type) => ownTypes?.includes(type));
 
 /** Tell whether the types of a declaration take both containers. */
 const takesBoth = ({ ownTypes }: PropertyDeclaration): boolean =>

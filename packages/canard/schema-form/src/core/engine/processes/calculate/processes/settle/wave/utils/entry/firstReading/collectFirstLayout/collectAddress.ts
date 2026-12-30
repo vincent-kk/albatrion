@@ -43,13 +43,16 @@ export function collectAddress(
   const plan = state.selectionAt[id];
   if (plan && plan.twins[0] !== local) return;
   const stood = hadField(state, arrival, local);
-  if (plan) showSelection(state, arrival, plan, stood, decide, layout);
+  const facts =
+    plan && showSelection(state, arrival, plan, stood, decide, layout);
   const twins = plan?.twins ?? [local];
   for (const twin of twins)
     layout.set(
       map[twin],
       stood
-        ? wasShown(state, arrival, twin)
+        ? facts?.byValue
+          ? twin === facts.field
+          : wasShown(state, arrival, twin)
         : isOffered(state, map[twin], decide, layout),
     );
   for (const twin of twins) {

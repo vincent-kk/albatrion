@@ -267,3 +267,49 @@ describe('a value that reaches a field with rows and names by a write above it',
     },
   );
 });
+
+describe('a list written again as the declaration of its rows begins', () => {
+  const load = (k: unknown) =>
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number },
+        allOf: [{ properties: { k: names } }, when('/a === 1', rows)],
+      } as AuthoredSchema,
+      defaultValue: { a: 0, k },
+    }) as FieldNode;
+
+  it.each<[string, SetValueOption]>([
+    ['merged', SetValueOption.Merge],
+    ['written whole', SetValueOption.Overwrite],
+  ])('gives its rows their values when it is %s', (_, mode) => {
+    const root = load([7]);
+    root.setValue({ a: 1, k: [7] } as never, mode);
+    expect(root.outputValue).toEqual({ a: 1, k: [7] });
+    expect(root.find('/k/0')?.value).toBe(7);
+  });
+
+  it('gives them the values of a list whose rows only have their keys in another order', () => {
+    const object = { properties: { e: number, z: number } };
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number },
+        allOf: [
+          { properties: { k: names } },
+          when('/a === 1', { items: object }),
+        ],
+      } as AuthoredSchema,
+      defaultValue: { a: 0, k: [{ e: 7, z: 8 }] },
+    }) as FieldNode;
+    root.setValue({ a: 1, k: [{ z: 8, e: 7 }] } as never, SetValueOption.Merge);
+    expect(root.outputValue).toEqual({ a: 1, k: [{ e: 7, z: 8 }] });
+    expect(root.find('/k/0/z')?.value).toBe(8);
+  });
+
+  it('leaves them empty when only the condition turns, because the list had them itself', () => {
+    const root = load([7]);
+    root.find('/a')!.setValue(1 as never);
+    expect(root.outputValue).toEqual({ a: 1, k: [undefined] });
+  });
+});

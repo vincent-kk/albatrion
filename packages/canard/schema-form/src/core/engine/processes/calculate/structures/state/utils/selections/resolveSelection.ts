@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
@@ -15,6 +13,7 @@ import type {
 } from '../../../graph/types/selection';
 import type { FormReading } from '../../types/formReading';
 import type { State } from '../../types/state';
+import { chooseByValue } from './chooseByValue';
 import { collectApplied } from './collectApplied';
 import { isSelectedFacts } from './isSelectedFacts';
 import { matchesGate } from './matchesGate';
@@ -36,32 +35,18 @@ export function resolveSelection(
   plan: SelectionPlan,
   isInput: boolean,
 ): SelectedFacts {
-  const facts = chooseByValue(state, id, selectFacts(state, id, plan), isInput);
+  const facts = chooseByValue(
+    state,
+    state.slot[state.instanceMap[id][plan.twins[0]]],
+    selectFacts(state, id, plan),
+    isInput,
+  );
   const installed = state.solved[id];
   return isSelectedFacts(installed) &&
     installed.key === facts.key &&
     installed.field === facts.field
     ? installed
     : facts;
-}
-
-/**
- * Take the layout of what the address will hold, where the value decides it. What waits there while nothing shows is the value if the
- * input wrote it. If a rule did, an original goes before it.
- */
-function chooseByValue(
-  state: State,
-  id: number,
-  facts: SelectedFacts,
-  isInput: boolean,
-): SelectedFacts {
-  if (!facts.byValue) return facts;
-  const slot = state.slot[state.instanceMap[id][facts.field]];
-  const kept = state.stored[slot];
-  const parked = state.work.parked.get(slot);
-  const source =
-    parked && (isInput || kept === undefined) ? parked.value : kept;
-  return isArray(source) ? facts.byValue.rows : facts.byValue.names;
 }
 
 /** Select by the decisions and by where the declarations stand that several ways bring. */
