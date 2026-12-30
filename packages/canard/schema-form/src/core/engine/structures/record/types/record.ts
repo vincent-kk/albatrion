@@ -67,7 +67,7 @@ export interface FieldNodeRecord<Self> {
   depth: number;
   /** Whether the current declaration requires this node. */
   isRequired: boolean;
-  /** Whether the fixed type permits null. */
+  /** Whether the types that apply now permit null. */
   readonly isNullable: boolean;
   /** Stable JSON type restriction retained from blueprint analysis; undefined on virtual nodes. */
   readonly schemaType: Optional<BlueprintSchemaType>;

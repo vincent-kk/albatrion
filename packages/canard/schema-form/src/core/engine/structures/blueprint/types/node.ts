@@ -233,7 +233,7 @@ export interface BlueprintNode {
   readonly kind: BlueprintNodeKind;
   /** JSON types of this row, with null represented by `isNullable`; absent on virtual nodes. */
   readonly schemaType: Optional<BlueprintSchemaType>;
-  /** Whether the static accepted set contains null. */
+  /** Whether the accepted set of this row contains null: the static one on a template, the one of the types that apply on the row of a live field. */
   readonly isNullable: boolean;
   /** Ordered authored kinds represented by this structural route. */
   readonly authoredTypes?: readonly SchemaTypeName[];
