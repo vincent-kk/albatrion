@@ -114,3 +114,39 @@ it.each(ROWS)(
     expect(measured.searches / searches).toBeLessThan(1.1);
   },
 );
+
+it('reads for a declaration at the root of a row only where the one it extends stands', () => {
+  // A row takes one definition by every piece, and conditions change the order of the pieces around it.
+  const count = 12;
+  const flags = Array.from({ length: count }, (_, at) => `c${at}`);
+  const schema = {
+    type: 'object',
+    properties: {
+      ...Object.fromEntries(flags.map((flag) => [flag, number])),
+      top: refer('piece'),
+    },
+    $defs: {
+      piece: {
+        type: ['object', 'null'],
+        properties: { v: number },
+        allOf: flags.map((flag) => ({
+          controls: { active: `/${flag} === 1` },
+          properties: {
+            next: refer('piece'),
+            rows: { type: 'array', items: refer('piece') },
+          },
+        })),
+      },
+    },
+  };
+  const compiled = compileGraph(buildGraphInput(blueprint(schema as AuthoredSchema)));
+  if (typeof compiled === 'string') throw new Error(compiled);
+  const told = [...compiled.facts.keys()].flatMap(
+    ({ standingCells, slotReaders, walkedStandings, reads }) =>
+      [...(standingCells ?? [])]
+        .filter((cell) => !slotReaders?.has(cell) && !walkedStandings?.has(cell))
+        .map((cell) => reads[cell].length),
+  );
+  expect(told.length).toBeGreaterThan(count);
+  expect(Math.max(...told)).toBe(1);
+});
