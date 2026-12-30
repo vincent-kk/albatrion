@@ -39,7 +39,7 @@ export function getSlotCell(
   const guards = listGuards({ walk, contributions });
   const around = [...order.read.values()];
   const reader = getWalkReader({ walk, contributions });
-  reader.share();
+  reader.share(inputs);
   const read: SlotReader['walk'] = (holds, readStanding) => {
     const key = reader.name(holds, readStanding);
     const met = readMemo(walked, key);
