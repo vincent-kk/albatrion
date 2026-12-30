@@ -1,5 +1,6 @@
 import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
+import { chooseByValue } from '../../../../../../structures/state/utils/selections/chooseByValue';
 import { collectOffered } from './collectOffered';
 
 /**
@@ -18,5 +19,12 @@ export function isUnconditional(
   const plan = state.selectionAt[id];
   if (!plan) return state.template[id].ownGate[state.local[id]] < 0;
   const { applied, isStated } = collectOffered(state, id, plan, decide);
-  return !isStated && plan.resolve(applied).field === state.local[id];
+  if (isStated) return false;
+  const facts = chooseByValue(
+    state,
+    state.slot[id],
+    plan.resolve(applied),
+    true,
+  );
+  return facts.field === state.local[id];
 }

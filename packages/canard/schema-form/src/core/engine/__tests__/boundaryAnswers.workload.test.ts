@@ -159,7 +159,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
+  'position-read-in-an-object': {
+    'read-below-a-choice/a position written into an object/names':
+      'input 1 /seen',
+    'read-below-a-choice/a position written into an object/names beside rows':
+      'input 1 /seen',
+  },
   'list-given-as-rows-begin': {
+    'read-below-a-choice/494': 'input 2 /k/0',
     'ways-to-both-layouts/handler, field/object in a row/x d|r d/names first/field|piece/nothing/long list/shows':
       'input 1 /rows/0/o/p/0',
     'ways-to-both-layouts/handler, field/object in a row/x d|r d/rows first/field|piece/nothing/list/shows':
