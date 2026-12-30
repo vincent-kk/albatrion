@@ -1,4 +1,4 @@
-import type { AnalysisContext } from '../../../../types/analysis';
+import type { AnalysisContext, SchemaInput } from '../../../../types/analysis';
 import type { Slot, SlotEntry } from '../../../types/slot';
 import { givesChildren } from '../utils/givesChildren';
 import { isOpenAlternative } from '../utils/isOpenAlternative';
@@ -6,25 +6,21 @@ import { isOpenAlternative } from '../utils/isOpenAlternative';
 /** Annotates the lazily created map; an argument-less `new Map()` would be `Map<any, any>`. */
 type LayoutPlaces = Map<number, number>;
 
-/** An input of an address with the place of what states it. */
-interface PlacedInput {
-  readonly entry: SlotEntry;
-  /** Among the declarations around the address, when that is not the order of the inputs. */
-  readonly layoutPlace?: number;
-}
-
 /**
  * Note the order in which the declarations of an address lay out its fields: the whole target of a `$ref` with its pieces, the
  * declaration that refers to it, then the pieces of that one. Each stands where the first way leads to it that can give children,
  * whether or not the way is ever open.
  * @param context - Construction state; keeps the places where they are not the order of the declarations.
  * @param slot - The declarations of the address.
- * @param inputs - The inputs of the address in total order.
+ * @param brought - What each input brought, in total order.
+ * @param inputs - The inputs, each with the place of what states it among the declarations around the address where that is not the
+ *   order of the inputs.
  */
 export function noteLayoutPlaces(
   context: AnalysisContext,
   { entries }: Slot,
-  inputs: readonly PlacedInput[],
+  brought: readonly SlotEntry[],
+  inputs: readonly Pick<SchemaInput, 'layoutPlace'>[],
 ): void {
   // A sole declaration has no order, and `readLayoutPlaces` asks for none.
   if (entries.length < 2) return;
@@ -42,7 +38,7 @@ export function noteLayoutPlaces(
     pieces.forEach((piece) => lay(piece, isInside));
   };
   inputs
-    .map((input, index) => ({ ...input, place: input.layoutPlace ?? index }))
+    .map(({ layoutPlace }, index) => ({ entry: brought[index], place: layoutPlace ?? index }))
     .sort((left, right) => left.place - right.place)
     .forEach(({ entry }) => lay(entry, false));
   // What gives no children comes last, where its place says nothing.

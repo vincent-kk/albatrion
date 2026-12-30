@@ -80,13 +80,12 @@ export const buildNodes = (
     return cached;
   }
   const slot = createSlot(path);
-  const collected = inputs.map((input) => ({
-    entry: collectDeclarations(context, slot, input),
-    layoutPlace: input.layoutPlace,
-  }));
+  const brought = inputs.map((input) =>
+    collectDeclarations(context, slot, input),
+  );
   const declarations = sealSlot(context, slot);
   recordAlternatives(context, declarations);
-  noteLayoutPlaces(context, slot, collected);
+  noteLayoutPlaces(context, slot, brought, inputs);
   const groups = settleEvidence(
     context,
     resolveNodeTypes(context, declarations),
