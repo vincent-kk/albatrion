@@ -56,7 +56,7 @@ export interface WalkedSlot {
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
-  { ways, count, copies, opens, bare, asked }: SlotWalk,
+  { ways, count, copies, holders, opens, bare, asked }: SlotWalk,
   applied: readonly number[],
   holds: (guard: GateCoordinate) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
@@ -68,9 +68,12 @@ export function walkSlot(
       all.map((node) => [node, first] as const),
     ),
   );
-  /** List the positions of a declaration that apply. */
-  const listCopies = (first: number): readonly number[] =>
-    (copies?.get(first) ?? [first]).filter((node) => isApplied.has(node));
+  /** List the positions of a declaration that apply, without those whose candidate lacks every open way to it. */
+  const listCopies = (first: number): readonly number[] => {
+    const all = (copies?.get(first) ?? [first]).filter((node) => isApplied.has(node));
+    const reached = all.length > 1 ? all.filter(isReached) : all;
+    return reached.length > 0 ? reached : all;
+  };
   const passed: (boolean | undefined)[] = ways.map((_, node) =>
     node < count ? false : undefined,
   );
@@ -92,6 +95,17 @@ export function walkSlot(
       ? each
       : each.filter((way) => isOpen(way) && way.guards.every(holds));
   });
+  /** Tell whether an open way to a declaration lies in the candidate that holds it at this position. */
+  const isReached = (node: number): boolean => {
+    const held = holders?.get(node);
+    if (!held) return true;
+    const first = firstOf.get(node) ?? node;
+    return open[first].some((way) => {
+      if (way.from === undefined) return true;
+      const holder = held[ways[first].indexOf(way)];
+      return holder !== undefined && isReached(holder);
+    });
+  };
   const targets: (number | undefined)[] = ways.map(() => undefined);
   const pieces = ways.map((): { node: number; place: readonly [number, number] }[] => []);
   open.forEach((each, node) => {

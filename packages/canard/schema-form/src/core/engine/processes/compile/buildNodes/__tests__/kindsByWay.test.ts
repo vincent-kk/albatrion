@@ -100,4 +100,18 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared).toEqual(written);
     expect(shared.type).toBe('null');
   });
+
+  it('has a node of null for a piece whose other way stands beside an object that is not there', () => {
+    const form = {
+      properties: { a: number, c: number },
+      allOf: [
+        field({ allOf: [when('/a !== 1', refer('K')), { oneOf: [refer('T')] }] }, '/c !== 1'),
+        field({ allOf: [refer('K')] }, '/a === 1'),
+      ],
+      $defs: { K: { type: 'null' }, T: { properties: {} } },
+    };
+    const [shared, written] = readBoth(form, { a: 1, c: 1 });
+    expect(shared).toEqual(written);
+    expect(shared.type).toBe('null');
+  });
 });

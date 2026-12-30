@@ -30,7 +30,7 @@ export function noteMovable(
   );
   if (contributions.every(({ input }) => input.ways.length < 2)) return;
   const { order, standings } = unit;
-  const { ways, copies, opens, bare, readers } = listWays(
+  const { ways, copies, holders, opens, bare, readers } = listWays(
     unit,
     parent,
     contributions,
@@ -42,6 +42,7 @@ export function noteMovable(
       {
         ways,
         copies,
+        holders,
         opens,
         bare,
         asked,
