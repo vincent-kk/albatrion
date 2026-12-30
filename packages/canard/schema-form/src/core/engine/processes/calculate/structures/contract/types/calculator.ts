@@ -56,6 +56,11 @@ export interface SchemaSite {
   readonly written?: readonly ContributionInput[];
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
   readonly hasSeveralShapes?: true;
+  /**
+   * The contribution that decides the node, or null where none has kinds. Present where the open ways tell it, because a piece narrows
+   * the field by one way and only an open alternative by another; elsewhere the declarations of the site tell it themselves.
+   */
+  readonly typed?: ContributionInput | null;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */

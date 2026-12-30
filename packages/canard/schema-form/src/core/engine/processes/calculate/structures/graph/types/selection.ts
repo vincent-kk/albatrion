@@ -92,6 +92,11 @@ export interface SlotWalk {
   /** The ways to each contribution. */
   readonly ways: readonly (readonly WalkWay[])[];
   /**
+   * The positions of each declaration that candidates of several kinds hold, by the first of them, which stands for it in the ways.
+   * A candidate lacks what states no kind of it, so by itself it would not know what brought the declaration.
+   */
+  readonly copies?: ReadonlyMap<number, readonly number[]>;
+  /**
    * How many of them are contributions. What stands behind these supplies nothing and only leads to others: a branch that a leaf
    * leaves to the validator.
    */
@@ -157,6 +162,11 @@ export interface AppliedContributions {
   readonly hasSeveralShapes?: true;
   /** The open alternatives around a piece by its open ways, for each piece whose ways differ in them. */
   readonly within?: ReadonlyMap<ContributionInput, NonNullable<ContributionInput['within']>>;
+  /**
+   * In the order in which their types narrow the field: each at its first open way outside of every open alternative. Present where one
+   * comes inside and outside of one at once.
+   */
+  readonly types?: readonly ContributionInput[];
 }
 
 /** Rule inputs computed from one canonical selection. */

@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readBoundaryAnswers } from './fixtures/modelAnswers';
+import { TWO_WAYS_DIFFERENCES } from './fixtures/twoWaysDifferences';
 
 /**
  * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
@@ -160,6 +161,13 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 35,
     union: 30,
   },
+  'two-ways': {
+    ALL_OF_TYPE_REDEFINITION: 98,
+    addressedControl: 128,
+    arrayProperties: 21,
+    derivedItemRoot: 140,
+    union: 48,
+  },
   'type-changes': {
     array: 2,
     arrayProperties: 4,
@@ -245,9 +253,10 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
     ['shared-ref/limits/group', 'input 0 /g'],
   ]),
 };
-const DIFFERENT_PLACES = Object.values(DEFERRED).flatMap(
-  Object.entries<string>,
-);
+const DIFFERENT_PLACES = [
+  ...Object.values(DEFERRED),
+  ...Object.values(TWO_WAYS_DIFFERENCES),
+].flatMap(Object.entries<string>);
 
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];

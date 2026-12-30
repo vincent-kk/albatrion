@@ -22,4 +22,9 @@
 다음 가상 그룹은 공유 참조에 조건을 붙이기 전에도 같은 차이를 보입니다. [경계표 시험](../../../src/core/engine/__tests__/boundaryAnswers.workload.test.ts)은 각 폼의 전체 이름과 처음 다른 입력을 원인별로 고정합니다.
 
 - `shared-virtual-group` 58개에서 모델 도구의 개별 값 목록에는 가상 그룹 자체가 없습니다. 엔진은 그룹의 구성원을 모아 `/g` 또는 `/a/g`에 배열로 보여 줍니다. 답안표에서 `[2]`는 길이 2를 뜻하므로, 같은 시험이 그룹의 실제 배열을 선언된 구성원의 값과 따로 비교합니다.
+- `two-ways`는 한 정의를 여러 길로 데려오는 폼 6,458개이고, 그중 390개가 모델과 다릅니다. 이 390개는 길마다 정의를 따로 두고 풀어 적은 폼도 똑같이 다르므로 길의 문제가 아닙니다. 원인마다 이름을 붙여 [고정했습니다](../../../src/core/engine/__tests__/fixtures/twoWaysDifferences.ts).
+  - `number-piece-output` 260개: 숫자를 받는 조각이 `properties`를 함께 적으면, 모델은 그 이름의 값을 조각과 함께 보내고 엔진은 필드의 출력에 남깁니다. [숫자, 글자나 배열을 받는 조각의 이름](CARRIED-OVER.md)과 같은 원인입니다.
+  - `empty-row-output` 32개: `null`을 받는 조각이 떠난 뒤 목록의 행이 모델에서는 빈 자리이고, 엔진에서는 앞의 값입니다.
+  - `child-beside-a-closed-piece` 8개: 갈래 안에서 숫자를 받는 조각이 닫혀 있을 때, 그 곁의 자식을 모델은 보이고 엔진은 보이지 않습니다.
+  - `unconstrained-branch` 90개: 결함이 아닙니다. `enum`의 값이 여러 종류인 갈래에 엔진은 `type`을 적으라고 요구하고, 모델은 이 규칙을 검사하지 않습니다.
 - 배열을 객체로 바꿀 때 확인할 15개는 [폼과 모델의 답](records/inputs/kinds-with-injection/list-to-object.answers.jsonl)에 있습니다. 함께 받는 종류만 보고 이 폼을 닫으면 이미 일치하는 8개도 닫힙니다.

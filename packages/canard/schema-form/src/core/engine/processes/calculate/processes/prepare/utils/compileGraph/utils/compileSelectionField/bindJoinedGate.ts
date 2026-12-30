@@ -9,7 +9,7 @@ import { makeGateCoordinate } from './makeGateCoordinate';
 
 /** The condition of a declaration that several ways bring. */
 type JoinedGate = GateInput & {
-  readonly condition: Extract<GateInput['condition'], { readonly ways: number }>;
+  readonly condition: Extract<GateInput['condition'], { readonly ways: string }>;
 };
 
 /** Tell a condition that holds while one of several ways to a declaration is open. */

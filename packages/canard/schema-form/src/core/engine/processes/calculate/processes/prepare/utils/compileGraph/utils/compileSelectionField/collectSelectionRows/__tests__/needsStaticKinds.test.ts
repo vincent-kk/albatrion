@@ -13,6 +13,22 @@ const gate = ([name, negated = false]: Condition) => ({
   },
   condition: { expression: {} },
   negated,
+  host: { climbSteps: 0 },
+});
+/** The condition of a declaration that comes by one of several ways. */
+const byWays = (...lists: readonly (readonly string[])[]) => ({
+  condition: {
+    ways: JSON.stringify(lists),
+    lists: lists.map((names) => names.map((name) => gate([name]))),
+  },
+  negated: false,
+  host: { climbSteps: 0 },
+});
+/** An answer of the place that uses the template. */
+const answered = (answer: number) => ({
+  condition: { answer },
+  negated: false,
+  host: { climbSteps: 1 },
 });
 const contribute = (
   conditions: readonly Condition[],
@@ -41,6 +57,35 @@ it.each<[string, readonly ContributionInput[], boolean]>([
   ['a type of a copy that only admits', [contribute([], { ...declares, ...typed, admissionOnly: true })], true],
 ])('tells whether static kinds can win: %s', (_, contributions, expected) => {
   expect(needsStaticKinds(contributions)).toBe(expected);
+});
+
+/** One way inside another. */
+const inside = (name: string, ...lists: readonly (readonly string[])[]) => ({
+  ...byWays(),
+  condition: { ways: name, lists: [[gate([name]), byWays(...lists)], [gate(['d'])]] },
+});
+
+it.each<[string, object, object, boolean]>([
+  ['a way inside a condition states it with that condition', inside('s', ['x'], ['y']), byWays(['s', 'x'], ['s', 'y'], ['d']), false],
+  ['the declaration takes one way to the type', gate(['a']), byWays(['a'], ['b']), false],
+  ['the declaration takes another way', gate(['c']), byWays(['a'], ['b']), true],
+  ['every way of the declaration is one to the type', byWays(['a', 'c'], ['b']), byWays(['a'], ['b']), false],
+  ['one way of the declaration has no type', byWays(['a'], ['c']), byWays(['a'], ['b']), true],
+])('asks each way of what several bring: %s', (_, own, type, expected) => {
+  const contributions = [
+    contribute([], { ...declares, gates: [own] }),
+    contribute([], { ...typed, gates: [type] }),
+  ];
+  expect(needsStaticKinds(contributions)).toBe(expected);
+});
+
+it('counts a type whose answer of the place follows from that of the declaration', () => {
+  const contributions = [
+    contribute([], { ...declares, gates: [answered(1)] }),
+    contribute([], { ...typed, gates: [answered(0)] }),
+  ];
+  expect(needsStaticKinds(contributions)).toBe(true);
+  expect(needsStaticKinds(contributions, new Map([[0, [1]]]))).toBe(false);
 });
 
 it('answers as the comparison of every declaration with every conjunction', () => {

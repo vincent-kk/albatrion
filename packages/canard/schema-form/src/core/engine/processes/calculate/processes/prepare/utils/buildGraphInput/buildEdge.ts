@@ -9,7 +9,7 @@ import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { buildContribution } from './buildContribution';
 import { buildGates } from './buildGates';
 import { buildWays } from './buildWays';
-import { createGivingReader } from './createGivingReader';
+import { createBarReader } from './createBarReader';
 import { buildShape } from './buildShape';
 import { indexLayoutPlaces } from './indexLayoutPlaces';
 import { isBareReference } from '../../../../../../foundations/utils/ranks/isBareReference';
@@ -44,8 +44,8 @@ export function buildEdge(
     .filter(({ isValidationOnly }) => isValidationOnly)
     .map((declaration) => ({
       id: declaration.fragmentId,
-      readGiving: declaration.branch && createGivingReader(scope, declaration),
       ...(declaration.opens && { opens: declaration.opens }),
+      ...(declaration.branch && { readGiving: createBarReader(scope, declaration.branch) }),
       ...(isBareReference(declaration.schema) && { isBareReference: true as const }),
       ways: buildWays(
         scope,

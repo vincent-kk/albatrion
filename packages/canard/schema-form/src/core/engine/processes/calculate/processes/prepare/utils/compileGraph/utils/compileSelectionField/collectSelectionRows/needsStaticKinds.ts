@@ -4,17 +4,19 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
-import { createNameSets } from '../../createNameSets';
-import { nameGate } from '../nameGate';
+import type { CompileUnit } from '../../../../../types/compileUnit';
+import { createSupplyReader } from '../../createSupplyReader';
 import { isOnlyWithin } from '../../solveSelectedKinds/isOnlyWithin';
 
 /**
- * Tell whether the static kinds of an edge can win: a declaration can apply while no conjunction that states kinds does. One
- * applies with the declaration for certain when all its conditions are among those of the declaration.
+ * Tell whether the static kinds of an edge can win: a declaration can apply while no conjunction that states kinds does
+ * (`createSupplyReader`).
  * @param contributions - What the edge carries.
+ * @param answersBehind - The answers of the place from which others follow (`CompileUnit.answersBehind`).
  */
 export function needsStaticKinds(
   contributions: readonly ContributionInput[],
+  answersBehind?: CompileUnit['answersBehind'],
 ): boolean {
   const open = contributions.filter(
     (contribution) =>
@@ -22,10 +24,11 @@ export function needsStaticKinds(
       !suppliesKinds(contribution),
   );
   if (!open.length) return false;
-  const suppliers = contributions.filter(suppliesKinds).map(nameGates);
-  const sets = createNameSets(suppliers);
-  suppliers.forEach(sets.add);
-  return !open.every((contribution) => sets.hasWithin(nameGates(contribution)));
+  const isSupplied = createSupplyReader(
+    contributions.filter(suppliesKinds).map(({ gates }) => gates),
+    answersBehind,
+  );
+  return !open.every(({ gates }) => isSupplied(gates));
 }
 
 /** Tell whether a contribution gives its kinds to the field whenever it applies. */
@@ -34,7 +37,3 @@ const suppliesKinds = (contribution: ContributionInput): boolean =>
   !isOnlyWithin(contribution) &&
   contribution.declarationContext === DECLARATION_CONTEXT_CONJUNCTION &&
   !contribution.admissionOnly;
-
-/** Name the conditions of a contribution. Two are one when they ask the same and hold on the same side. */
-const nameGates = ({ gates }: ContributionInput): readonly string[] =>
-  gates.map((gate) => (gate.negated ? '!' : '@') + nameGate(gate));

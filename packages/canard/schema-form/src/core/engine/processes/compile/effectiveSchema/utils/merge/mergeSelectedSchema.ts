@@ -26,6 +26,7 @@ import { mergeEffectiveSchema } from './mergeEffectiveSchema';
  *   field tells it.
  * @param hasSeveralShapes - Whether several open ways bring one of the shapes, so that it is not the only one.
  * @param written - The same declarations as they are written, each at its last open way.
+ * @param decided - The one that decides the node, or null for none, where the open ways tell it.
  * @returns The merge with the facts `retypeSchema` and the behavior row read.
  */
 export function mergeSelectedSchema(
@@ -36,9 +37,11 @@ export function mergeSelectedSchema(
   settings?: readonly PropertyDeclaration[],
   hasSeveralShapes?: boolean,
   written?: readonly PropertyDeclaration[],
+  decided?: PropertyDeclaration | null,
 ): SelectedSchema {
   const facets = selectFacetDeclarations(selected, hasSeveralShapes);
-  const typed = findTypedDeclaration(facets);
+  const typed =
+    decided === undefined ? findTypedDeclaration(facets) : decided && facets.includes(decided) ? decided : undefined;
   // Even a gate compiled away as true is still a gate to the static merge.
   const useStatic = isConstant && selected.every(({ gates }) => gates.length === 0);
   return {

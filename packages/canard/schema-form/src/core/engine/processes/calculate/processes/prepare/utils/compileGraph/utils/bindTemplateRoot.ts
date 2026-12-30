@@ -20,6 +20,7 @@ import { isDecidedByFields } from './bindTemplateRoot/utils/isDecidedByFields';
 import { listImpliedConditions } from './bindTemplateRoot/utils/listImpliedConditions';
 import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { orderRoots } from './bindTemplateRoot/utils/orderRoots';
+import { relateAnswers } from './bindTemplateRoot/utils/relateAnswers';
 import { readBindingDeclaration } from './readBindingDeclaration';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
@@ -29,6 +30,8 @@ interface BoundTemplate {
   readonly questions: readonly PlaceQuestion[];
   /** What the place decides for the questions (`TemplatePlace.shared`). */
   readonly shared: readonly SharedCondition[];
+  /** Which of these answers follow from others (`CompileUnit.answersBehind`). */
+  readonly answersBehind: CompileUnit['answersBehind'];
   readonly rootOrder: TemplateOrder;
   readonly sites: readonly RootSite[];
   /** By candidate, for each of its declarations the question whether it applies, or -1 where it always does. */
@@ -68,11 +71,13 @@ export function bindTemplateRoot(
           .map(([, contribution]) => [contribution, bind(contribution)] as const),
       ),
   );
+  const answersBehind = relateAnswers(unit, asked);
   const rootOrder = orderRoots(rootSites, asked);
   return {
     owners: candidates.map((edge, index) => edge.rebind(bindings[index])),
     questions,
     shared,
+    answersBehind,
     rootOrder,
     sites,
     applies: candidates.map(({ contributions }, index) =>
@@ -97,6 +102,7 @@ export function bindTemplateRoot(
             question.isImplied === true,
           ],
       ),
+      answersBehind && [...answersBehind],
       groups,
       rootOrder.isCounted,
       fixedRelations,

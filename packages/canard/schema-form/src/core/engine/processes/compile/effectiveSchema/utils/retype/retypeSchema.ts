@@ -6,7 +6,11 @@ import {
   KEY_JOIN_SEPARATOR,
 } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
-import type { EffectiveSchema, SelectedSchema } from '../../../../../structures/blueprint';
+import type {
+  BlueprintNode,
+  EffectiveSchema,
+  SelectedSchema,
+} from '../../../../../structures/blueprint';
 import type { SchemaTypeName } from '../../../../../foundations/types/schemaType';
 import { readNodeType } from '../../../../../foundations/utils/nodeIdentity/readNodeType';
 import { isSameType } from './retypeSchema/isSameType';
@@ -23,11 +27,14 @@ const retyped = new WeakMap<EffectiveSchema, Map<string, EffectiveSchema>>();
  * @param selected - The merge of the field's schema facets
  * @param kinds - The kinds the field takes. While its types have nothing in common they are without null, which the merge alone
  *   cannot tell.
+ * @param staticType - The type of the node while the types of the field have nothing in common, undefined otherwise. The merge
+ *   cannot tell whether a piece is open outside its branch as well, and then takes the kinds for narrowed ones.
  * @returns The merged envelope or a retyped copy
  */
 export function retypeSchema(
   selected: SelectedSchema,
   kinds: readonly SchemaTypeName[],
+  staticType?: BlueprintNode['schemaType'],
 ): EffectiveSchema {
   const { merged, hasInlineNull, typed } = selected;
   const { schema } = merged;
@@ -35,18 +42,25 @@ export function retypeSchema(
   const nonNull = kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL);
   const nullable = selected.writesNull && kinds.includes(SCHEMA_TYPE_NULL);
   const inline = nullable && hasInlineNull;
-  const sameType = isSameType(schema.type, nonNull);
-  if (isStated(schema, kinds, nullable, inline, sameType, selected.writesNull && typed !== undefined)) return merged;
-  const key = (inline ? 'inline:' : 'split:') + kinds.join(KEY_JOIN_SEPARATOR);
+  const mergedType = staticType ?? schema.type;
+  const sameType = isSameType(mergedType, nonNull);
+  if (
+    mergedType === schema.type &&
+    isStated(schema, kinds, nullable, inline, sameType, selected.writesNull && typed !== undefined)
+  )
+    return merged;
+  const key =
+    (inline ? 'inline:' : staticType ? 'static:' : 'split:') +
+    kinds.join(KEY_JOIN_SEPARATOR);
   let variants = retyped.get(merged);
   if (!variants) retyped.set(merged, (variants = new Map()));
   const held = variants.get(key);
   if (held) return held;
   const { nullable: _nullable, ...facets } = schema;
-  const type = inline ? Object.freeze([...kinds]) : sameType ? schema.type : readNodeType(nonNull).schemaType;
+  const type = inline ? Object.freeze([...kinds]) : sameType ? mergedType : readNodeType(nonNull).schemaType;
   const envelope: EffectiveSchema = Object.freeze({
     ...merged,
-    schema: Object.freeze({ ...facets, type, ...(!inline && nullable && type !== SCHEMA_TYPE_NULL && { nullable: true }) }),
+    schema: Object.freeze({ ...facets, type, ...(!inline && nullable && { nullable: true }) }),
   });
   variants.set(key, envelope);
   return envelope;

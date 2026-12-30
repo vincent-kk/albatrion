@@ -57,7 +57,9 @@ export function createPlaceAnswers(
     ask: (around) => {
       const conditions = readOutsideList(around);
       const index = conditions ? ask([conditions]) : -1;
-      return index < 0 ? [] : [createAnswerGate(index, asked)];
+      if (index < 0) return [];
+      asked.asked.set(index, around);
+      return [createAnswerGate(index, asked)];
     },
     ...(isRegion && {
       askOwn: (gate) => {

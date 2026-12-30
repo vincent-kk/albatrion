@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { FieldNode } from '@/schema-form/core/surface';
+
+import { writeOut } from '../../../../__tests__/fixtures/writeOut';
+import type { AuthoredSchema } from '../../../../foundations/types/jsonSchema';
+
+type Schema = Record<string, unknown>;
+
+const number = { type: 'number' };
+const refer = (name: string) => ({ $ref: `#/$defs/${name}` });
+const when = (active: string, piece: Schema): Schema => ({ ...piece, controls: { active } });
+const field = (p: Schema, active?: string): Schema => ({
+  properties: { p },
+  ...(active && { controls: { active } }),
+});
+
+/** Open the form with the shared definitions and the one with every way written out, and tell the field `p` of each. */
+const readBoth = (form: Schema, value: unknown = {}, write?: readonly [path: string, value: unknown]) => {
+  const schema = { type: 'object', ...form };
+  return [schema, writeOut(schema)].map((jsonSchema) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: jsonSchema as AuthoredSchema,
+      defaultValue: value as never,
+    }) as FieldNode;
+    if (write) root.find(write[0])!.setValue(write[1] as never);
+    const p = root.find('/p');
+    return { type: p?.type, strategy: p?.strategy, value: (root.value as Schema)?.p };
+  });
+};
+
+describe('the kind of a field whose definitions several ways bring', () => {
+  it.each<[string, Schema, Schema, string]>([
+    ['a scalar type beside fields', number, { properties: { k: number } }, 'string'],
+    ['the type null beside fields', { type: 'null' }, { properties: { k: number } }, 'string'],
+    ['a scalar type beside an object', number, { type: 'object', properties: { k: number } }, 'string'],
+  ])('leaves out a structure that a type excludes on each way: %s', (_, T, K, type) => {
+    const p = {
+      allOf: [
+        when('/a === 1', { allOf: [refer('T'), when('/c === 1', refer('K'))] }),
+        when('/b === 1', { allOf: [refer('T'), when('/c === 2', refer('K'))] }),
+        { enum: ['s', 't'] },
+      ],
+    };
+    const [shared, written] = readBoth({
+      properties: { a: number, b: number, c: number, p },
+      $defs: { T, K },
+    });
+    expect(shared).toEqual(written);
+    expect(shared.type).toBe(type);
+  });
+
+  const nested = when('/s === 1', {
+    allOf: ['/x === 1', '/y === 1'].map((active) => when(active, { allOf: [refer('W'), refer('T')] })),
+  });
+  const beside = when('/d === 1', { allOf: [refer('T'), refer('K')] });
+  it.each<[string, Schema, Schema, string]>([
+    ['a number and an object', number, { type: 'object' }, 'string'],
+    ['a number and fields', number, { properties: {} }, 'string'],
+    ['null and fields', { type: 'null' }, { properties: {} }, 'string'],
+  ])('asks a way inside a condition with that condition: %s', (_, T, K, type) => {
+    for (const pieces of [[nested, beside], [beside, nested]]) {
+      const [shared, written] = readBoth({
+        properties: { s: number, x: number, y: number, d: number, p: { allOf: [...pieces, { enum: ['t'] }] } },
+        $defs: { W: refer('K'), T, K },
+      });
+      expect(shared).toEqual(written);
+      expect(shared.type).toBe(type);
+    }
+  });
+
+  it('has a node of null for a piece that stands alone by one way, whatever stands beside it by another', () => {
+    const form = {
+      properties: { a: number },
+      allOf: [
+        field(refer('H'), '/a === 1'),
+        field({ ...refer('G'), properties: {} }, '/b === 1'),
+      ],
+      $defs: { G: { allOf: [when('/c === 1', { type: 'null' })] }, H: refer('G') },
+    };
+    const [shared, written] = readBoth(form, {}, ['/a', 1]);
+    expect(shared).toEqual(written);
+    expect(shared.type).toBe('null');
+  });
+});

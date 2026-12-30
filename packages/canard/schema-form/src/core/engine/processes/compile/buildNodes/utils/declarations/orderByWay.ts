@@ -16,24 +16,34 @@ const REFERENCE_STEP = [-1];
  * all, which can be of another kind.
  * @param fragments - The fragments with their ways.
  * @param declarations - The declarations, by their first way.
- * @param counts - Tells whether a way is of the kind. Every way from the root of the form on has to be.
+ * @param follow - Tells for a way to the declaration of a fragment whether it leads into an open alternative, from whether what holds
+ *   the declaration lies in one; undefined for a way that is not of the kind. Every way from the root of the form on has to be.
  * @returns A new list; those without such a way stay last.
  */
 export function orderByWay(
   fragments: readonly Pick<SchemaFragment, 'ways'>[],
   declarations: readonly PropertyDeclaration[],
-  counts: (way: FragmentWay) => boolean,
+  follow: (
+    id: number,
+    way: FragmentWay,
+    isInside: boolean,
+  ) => boolean | undefined,
 ): readonly PropertyDeclaration[] {
-  const known = new Map<number, FirstWay | undefined>();
-  const read = (id: number): FirstWay | undefined => {
-    if (known.has(id)) return known.get(id);
+  const known = [false, true].map(() => new Map<number, FirstWay | undefined>());
+  /** Read the first way that ends inside an open alternative, or the first one that does not. */
+  const read = (id: number, isInside: boolean): FirstWay | undefined => {
+    const met = known[Number(isInside)];
+    if (met.has(id)) return met.get(id);
     // A definition that holds itself is met first where it is not below itself.
-    known.set(id, undefined);
+    met.set(id, undefined);
     const { ways } = fragments[id];
     const [first] = ways
-      .flatMap((way) => {
-        const { holderId, place = REFERENCE_STEP } = way;
-        const holder = counts(way) ? read(holderId) : undefined;
+      .flatMap((way) =>
+        [false, true]
+          .filter((isAround) => follow(id, way, isAround) === isInside)
+          .map((isAround) => ({ way, holder: read(way.holderId, isAround) })),
+      )
+      .flatMap(({ way: { place = REFERENCE_STEP }, holder }) => {
         if (!holder) return [];
         // The declarations of a field are collected in the order of what holds them, wherever the name stands there.
         const isField = place[0] === 0;
@@ -42,12 +52,19 @@ export function orderByWay(
           : [[...holder.slice(0, -1), [...holder[holder.length - 1], ...place]]];
       })
       .sort(compareWays);
-    const way: FirstWay | undefined = ways.length === 0 ? [[]] : first;
-    known.set(id, way);
+    const way: FirstWay | undefined =
+      ways.length === 0 && !isInside ? [[]] : first;
+    met.set(id, way);
     return way;
   };
+  const readFirst = (id: number): FirstWay | undefined => {
+    const [outside, inside] = [read(id, false), read(id, true)];
+    return outside && inside
+      ? [outside, inside].sort(compareWays)[0]
+      : (outside ?? inside);
+  };
   return declarations.slice().sort((one, other) => {
-    const [left, right] = [read(one.fragmentId), read(other.fragmentId)];
+    const [left, right] = [readFirst(one.fragmentId), readFirst(other.fragmentId)];
     if (left && right) return compareWays(left, right);
     return Number(!left) - Number(!right);
   });

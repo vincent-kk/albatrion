@@ -46,7 +46,7 @@ export function bindWalk(
       const occurrence = bindJoinedGate(unit, field, gate, context, true);
       return occurrence === undefined ? [] : [makeGateCoordinate(occurrence, gate)];
     });
-  const { ways, opens, bare, readers } = listWays(
+  const { ways, copies, opens, bare, readers } = listWays(
     unit,
     parent,
     contributions,
@@ -55,6 +55,7 @@ export function bindWalk(
   const roots = ways.flat().flatMap(({ standing }) => (standing ? [standing.root] : []));
   const all = {
     ways,
+    copies,
     count: contributions.length,
     opens,
     bare,

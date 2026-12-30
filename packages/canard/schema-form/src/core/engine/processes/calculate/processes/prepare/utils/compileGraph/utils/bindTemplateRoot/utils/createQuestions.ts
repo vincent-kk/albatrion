@@ -1,3 +1,4 @@
+import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
 import type {
   PlaceCondition,
   PlaceQuestion,
@@ -10,6 +11,8 @@ export interface Questions {
   readonly questions: PlaceQuestion[];
   /** What the questions name (`TemplatePlace.shared`). */
   readonly shared: SharedCondition[];
+  /** The conditions that each question about a declaration stands for, as the enclosing unit writes them. */
+  readonly asked: Map<number, readonly GateInput[]>;
   /**
    * Ask whether every condition of one list holds.
    * @returns The index of the question, shared by equal ones, or -1 where the answer is always yes.
@@ -65,6 +68,7 @@ export function createQuestions(implied: ReadonlySet<string>): Questions {
   return {
     questions,
     shared,
+    asked: new Map(),
     ask: addTo(questions),
     share: addTo(shared),
   };

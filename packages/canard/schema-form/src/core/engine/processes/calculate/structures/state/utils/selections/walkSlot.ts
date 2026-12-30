@@ -41,6 +41,8 @@ export interface WalkedSlot {
   readonly readNames: (
     place: (standing: RootStanding) => Standing,
   ) => ReadonlyMap<number, Standing>;
+  /** Read where each stands by its first way outside of every open alternative; those without such a way are absent. */
+  readonly readOutside: () => ReadonlyMap<number, Standing>;
   /** Read the open alternatives around one by its open ways, undefined for a way that none holds. */
   readonly readWithin: (node: number) => readonly (OpenAlternative | undefined)[];
 }
@@ -54,18 +56,29 @@ export interface WalkedSlot {
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
-  { ways, count, opens, bare, asked }: SlotWalk,
+  { ways, count, copies, opens, bare, asked }: SlotWalk,
   applied: readonly number[],
   holds: (guard: GateCoordinate) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
 ): WalkedSlot {
+  const isApplied = new Set(applied);
+  /** The position that stands for a declaration in the ways. */
+  const firstOf = new Map(
+    [...(copies ?? [])].flatMap(([first, all]) =>
+      all.map((node) => [node, first] as const),
+    ),
+  );
+  /** List the positions of a declaration that apply. */
+  const listCopies = (first: number): readonly number[] =>
+    (copies?.get(first) ?? [first]).filter((node) => isApplied.has(node));
   const passed: (boolean | undefined)[] = ways.map((_, node) =>
     node < count ? false : undefined,
   );
   const lets = (node: number): boolean =>
     !asked?.has(node) || asked.get(node)?.every(holds) === true;
   // Where some ways give no children, one that applies can still come by such ways alone.
-  for (const node of applied) passed[node] = asked ? undefined : true;
+  for (const node of applied)
+    passed[firstOf.get(node) ?? node] = asked ? undefined : true;
   // What a leaf leaves to the validator is no contribution, and leads to some all the same.
   const isPassed = (node: number): boolean =>
     (passed[node] ??=
@@ -74,7 +87,7 @@ export function walkSlot(
   const isOpen = ({ from }: WalkWay): boolean =>
     from === undefined || isPassed(from);
   const open = ways.map((each, node) => {
-    if (!isPassed(node)) return [];
+    if ((firstOf.get(node) ?? node) !== node || !isPassed(node)) return [];
     return each.length === 1
       ? each
       : each.filter((way) => isOpen(way) && way.guards.every(holds));
@@ -146,28 +159,45 @@ export function walkSlot(
   };
   const standings: StandingsByNode = new Map();
   for (const [node, { rank, hops }] of first) {
-    if (node >= count) continue;
     const end = last.get(node)!;
-    standings.set(node, {
+    const standing = {
       first: { rank, depths: hops },
       last: { rank: end.rank, depths: end.hops },
       isSeveral: isSeveral(node),
-    });
+    };
+    for (const copy of listCopies(node)) standings.set(copy, standing);
   }
   return {
     standings,
-    settings: [...last.keys()].filter((node) => node < count),
+    settings: [...last.keys()].flatMap(listCopies),
     written: new Map(
       [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
-        node < count ? [[node, rank] as const] : [],
+        listCopies(node).map((copy) => [copy, rank] as const),
       ),
     ),
     readNames: (express) =>
       new Map(
-        [...walkAuthored(listArrivals(express), graph, true)].map(
-          ([node, { rank, hops }]) => [node, { rank, depths: hops }],
+        [...walkAuthored(listArrivals(express), graph, true)].flatMap(
+          ([node, { rank, hops }]) =>
+            listCopies(node).map((copy) => [copy, { rank, depths: hops }]),
         ),
       ),
-    readWithin: (node) => [...readWithin(node)],
+    readOutside: () =>
+      new Map(
+        [
+          ...walkAuthored(
+            listArrivals((standing) => place(standing, 'first')),
+            {
+              ...graph,
+              readPieces: (node) =>
+                pieces[node].filter((piece) => !opens[piece.node]),
+            },
+            false,
+          ),
+        ].flatMap(([node, { rank, hops }]) =>
+          listCopies(node).map((copy) => [copy, { rank, depths: hops }]),
+        ),
+      ),
+    readWithin: (node) => [...readWithin(firstOf.get(node) ?? node)],
   };
 }

@@ -1,5 +1,5 @@
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
-import { implies } from '../readStrategyCapability/compareStrategyGates';
+import { impliesNeeds } from '../../../../../../foundations/utils/conditions/impliesNeeds';
 import { readStrategyGates } from '../readStrategyCapability/readStrategyGates';
 
 /**
@@ -15,5 +15,5 @@ export function appliesWithin(
   if (each.gates.every((gate) => other.gates.includes(gate))) return true;
   const asked = readStrategyGates(each.gates);
   const known = readStrategyGates(other.gates);
-  return !!asked && !!known && implies(known, asked);
+  return !!asked && !!known && impliesNeeds(known, asked);
 }

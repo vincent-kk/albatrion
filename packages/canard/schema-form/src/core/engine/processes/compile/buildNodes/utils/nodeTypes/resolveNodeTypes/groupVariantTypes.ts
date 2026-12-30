@@ -18,9 +18,9 @@ import type {
 import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
-import { findNullCompanion } from './findNullCompanion';
 import { inferHiddenStructure } from './inferHiddenStructure';
 import { type KindSource, listKindSources } from './listKindSources';
+import { listNullCompanions } from './listNullCompanions';
 import { orderUnconditional } from './orderUnconditional';
 
 /**
@@ -50,13 +50,17 @@ export const groupVariantTypes = (
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
     ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;
-  const readMask = (source: KindSource): number => {
+  /** Read the kinds of the groups that a source belongs to, each once: one for each way that brings a piece of null. */
+  const readMasks = (source: KindSource): readonly number[] => {
     const { allowed = [] } = source;
+    if (!isNullOnlyType(allowed)) return [foldAllowedTypes(allowed)];
     // A branch whose tag is null and one with another tag are one field, which takes null as well.
-    const home = isNullOnlyType(allowed)
-      ? (lifted ?? findNullCompanion(context, source, sources, declarations))
-      : undefined;
-    return foldAllowedTypes(home?.allowed ?? allowed);
+    const homes = lifted
+      ? [lifted]
+      : listNullCompanions(context, source, sources, declarations);
+    return [
+      ...new Set(homes.map((home) => foldAllowedTypes(home?.allowed ?? allowed))),
+    ];
   };
   /** Name the first declaration that always applies and disagrees with those before it. */
   const refuse = (): void => {
@@ -70,8 +74,10 @@ export const groupVariantTypes = (
     const [first, ...others] = orderUnconditional(context.fragments, [
       ...kinds.keys(),
     ]);
-    const mask = readMask(kinds.get(first)!);
-    const excluded = others.find((each) => readMask(kinds.get(each)!) !== mask)!;
+    const [mask] = readMasks(kinds.get(first)!);
+    const excluded = others.find(
+      (each) => readMasks(kinds.get(each)!)[0] !== mask,
+    )!;
     throwBlueprintError(
       FormErrorCode.SharedNodeKindConflict,
       excluded.schemaPath,
@@ -85,16 +91,18 @@ export const groupVariantTypes = (
       typelessOwners.push(declaration.id);
       continue;
     }
-    const mask = readMask(source);
+    const masks = readMasks(source);
     if (!declaration.gates.length) {
-      if (ungatedMask !== undefined && ungatedMask !== mask) refuse();
-      ungatedMask = mask;
+      if (ungatedMask !== undefined && ungatedMask !== masks[0]) refuse();
+      ungatedMask = masks[0];
     }
-    const group = groups.get(mask);
-    if (group) {
-      group.allowed = unionAllowedTypes([group.allowed, allowed]);
-      group.declarations.push(declaration);
-    } else groups.set(mask, { allowed, declarations: [declaration] });
+    for (const mask of masks) {
+      const group = groups.get(mask);
+      if (group) {
+        group.allowed = unionAllowedTypes([group.allowed, allowed]);
+        group.declarations.push(declaration);
+      } else groups.set(mask, { allowed, declarations: [declaration] });
+    }
   }
 
   if (groups.size === 0) return rejectUndetermined();
