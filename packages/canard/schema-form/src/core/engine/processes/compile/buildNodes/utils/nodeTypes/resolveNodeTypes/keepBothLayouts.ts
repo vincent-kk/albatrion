@@ -30,7 +30,8 @@ export const keepBothLayouts = (
   declarations: readonly PropertyDeclaration[],
   readEvidence: () => KindReader,
 ): VariantGroup[] | undefined => {
-  if (fixed.length === 0) return undefined;
+  // One declaration that gives both has one node, and most fields have one declaration.
+  if (fixed.length === 0 || declarations.length < 2) return undefined;
   const [own, other] = CONTAINER_TYPES.map((type) => ({
     type,
     isFixed: fixed.some((each) => gives(each, type)),
