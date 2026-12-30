@@ -193,6 +193,35 @@ describe('what a parent shows is put together when somebody reads it', () => {
     expect(root.find('/implied')!.jsonSchema).toHaveProperty('properties.x', number);
   });
 
+  it('and `properties` without a child where a declaration that applies writes it', () => {
+    const root = open(
+      {
+        properties: {
+          on: number,
+          none: { type: 'object' },
+          empty: { type: 'object', properties: {} },
+          closed: { type: 'object', properties: { x: when('/on === 9', number) } },
+          piece: { type: 'object', allOf: [when('/on === 1', { properties: { x: number } })] },
+          later: {
+            type: 'object',
+            allOf: [when('/on === 1', { properties: { x: when('/on === 9', number) } })],
+          },
+        },
+      },
+      { on: 0 },
+    );
+    const list = () =>
+      ['none', 'empty', 'closed', 'piece', 'later'].map((name) => {
+        const fields = readFields(root, '/' + name) as Schema | undefined;
+        return fields && Object.keys(fields);
+      });
+    expect(list()).toEqual([undefined, [], [], undefined, undefined]);
+    set(root, '/on', 1);
+    expect(list()).toEqual([undefined, [], [], ['x'], []]);
+    set(root, '/on', 0);
+    expect(list()).toEqual([undefined, [], [], undefined, undefined]);
+  });
+
   it('as the object from before once the settings of the parent come back', () => {
     const root = open(
       {
@@ -220,6 +249,35 @@ describe('what a parent shows is put together when somebody reads it', () => {
       });
     set(root, '/on', 1);
     expect(told).toEqual(['/left/a']);
+  });
+
+  it.each([
+    ['writes no field', { properties: {} }],
+    ['writes a field', { properties: { y: number } }],
+    ['writes no `properties`', {}],
+  ])('also where the first child opens, in a parent that %s', (_, own) => {
+    const root = open(
+      {
+        properties: {
+          on: number,
+          p: {
+            type: 'object',
+            ...own,
+            allOf: [when('/on === 1', { properties: { x: number } })],
+          },
+        },
+      },
+      { on: 0 },
+    );
+    const told = vi.fn();
+    root.find('/p')!.subscribe(({ type }) => {
+      if (type & FieldNodeEventType.UpdateJsonSchema) told();
+    });
+    for (const on of [1, 0]) {
+      set(root, '/on', on);
+      expect('x' in (readFields(root, '/p') ?? {})).toBe(on === 1);
+    }
+    expect(told).not.toHaveBeenCalled();
   });
 
   it('also where a piece of the parent changes the child', () => {
