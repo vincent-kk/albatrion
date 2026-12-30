@@ -12,8 +12,6 @@ export interface Slot {
   readonly path: string;
   /** By everything that tells two declarations of one authored address apart (`nameEntry`). */
   readonly entries: Map<string, SlotEntry>;
-  /** By the condition that stands for those of a declaration while its ways are collected. */
-  readonly pending: Map<BlueprintGate, SlotEntry>;
   /** What each authored address states, by the address and whether it stands as a fragment (`checkAuthored`). */
   readonly read: Map<string, AuthoredFacts>;
 }
@@ -30,11 +28,13 @@ export interface SlotEntry {
     -readonly [Key in keyof PropertyDeclaration]: PropertyDeclaration[Key];
   };
   readonly fragment: MutableFragment;
-  /** What the pieces of the declaration inherit until all ways are known. */
+  /** What the pieces of the declaration inherit until all ways are known: the first condition of every way from it. */
   readonly pending: BlueprintGate;
   /** Whether a condition stands on its first way. */
   readonly isGated: boolean;
   readonly ways: SlotWay[];
+  /** Its conditions once all ways are known (`sealSlot`). */
+  gates?: readonly BlueprintGate[];
   /** What its `$ref` refers to. */
   target?: SlotEntry;
   /** Its pieces in the order of the keywords. */
@@ -45,7 +45,10 @@ export interface SlotEntry {
 export interface SlotWay {
   /** What holds it as a piece, declares its field, or refers to it; undefined for the root. */
   readonly holder: SchemaInput['fragment'];
-  /** The declaration of the address that holds it or refers to it; undefined for one of the address itself. */
+  /**
+   * The declaration of the address that holds it or refers to it; undefined for one of the address itself. The first condition of
+   * the way is then its `pending`, and no way without one has such a condition.
+   */
   readonly from?: SlotEntry;
   /** The `$ref` of the holder leads here. */
   readonly isTarget: boolean;

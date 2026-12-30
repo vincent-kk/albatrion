@@ -21,33 +21,27 @@ type DeclarationOwners = Map<number, readonly number[]>;
  */
 export function sealSlot(
   context: AnalysisContext,
-  { entries, pending }: Slot,
+  { entries }: Slot,
 ): readonly PropertyDeclaration[] {
-  const known = new Map<SlotEntry, readonly BlueprintGate[]>();
-  /** Put the conditions of a declaration where what it holds names it. */
-  const expand = (gates: readonly BlueprintGate[]): readonly BlueprintGate[] =>
-    gates.flatMap((gate) => {
-      const holder = pending.get(gate);
-      return holder ? readGates(holder) : [gate];
-    });
-  const readGates = (entry: SlotEntry): readonly BlueprintGate[] => {
-    const gates =
-      known.get(entry) ??
-      joinGates(context.gateWays,
-        entry.declaration.schemaPath,
-        entry.ways.map((way) => expand(way.gates)),
-      );
-    known.set(entry, gates);
-    return gates;
-  };
+  const readGates = (entry: SlotEntry): readonly BlueprintGate[] =>
+    (entry.gates ??= joinGates(
+      context.gateWays,
+      entry.declaration.schemaPath,
+      // The first condition of a way from a declaration stands for all conditions of that one.
+      entry.ways.map(({ from, gates }) =>
+        from ? [...readGates(from), ...gates.slice(1)] : gates,
+      ),
+    ));
   const isMovable = ({ ways }: SlotEntry): boolean =>
     ways.length > 1 ||
     ways.some((way) => way.isMovable || (way.from && isMovable(way.from)));
+  const declarations: PropertyDeclaration[] = [];
   for (const entry of entries.values()) {
     const { declaration, fragment, ways } = entry;
     const gates = readGates(entry);
     fragment.gates = gates.slice();
-    fragment.ways = ways.flatMap((way) => readWay(way, expand));
+    for (const way of ways)
+      if (way.holder) fragment.ways.push(readWay(way, way.holder));
     declaration.gates = gates.slice();
     const childActiveGates = collectFieldActiveGates(declaration);
     if (childActiveGates) declaration.childActiveGates = childActiveGates;
@@ -59,6 +53,7 @@ export function sealSlot(
     if (process.env.NODE_ENV !== 'production')
       for (const list of [fragment.order, fragment.gates, declaration.order, declaration.gates])
         Object.freeze(list);
+    declarations.push(declaration);
   }
-  return [...entries.values()].map(({ declaration }) => declaration);
+  return declarations;
 }

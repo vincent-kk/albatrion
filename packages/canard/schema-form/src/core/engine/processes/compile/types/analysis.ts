@@ -34,7 +34,7 @@ export type MutableFragment = Omit<
   overlays: number[];
   children: number[];
   gates: readonly BlueprintGate[];
-  ways: readonly FragmentWay[];
+  ways: FragmentWay[];
 };
 /** One authored schema contribution before fragment expansion. */
 export interface SchemaInput {

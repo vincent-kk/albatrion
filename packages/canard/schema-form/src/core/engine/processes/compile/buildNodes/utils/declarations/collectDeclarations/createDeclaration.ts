@@ -25,7 +25,7 @@ import type { SchemaTypeName } from '../../../../../../structures/blueprint';
  * Register a declaration of an address: its fragment in the analysis, and the declaration that refers to it. Their conditions and
  * what follows from the ways are written once all ways are known (`sealSlot`).
  * @param context - Construction state owning IDs and fragment tables.
- * @param slot - The declarations of the address; gains this one.
+ * @param slot - The declarations of the address.
  * @param input - Authored contribution and its inherited context.
  * @param priority - Precedence of its single-valued settings within a reference chain.
  * @param ownTypes - Kinds the contribution states or implies by itself.
@@ -34,7 +34,7 @@ import type { SchemaTypeName } from '../../../../../../structures/blueprint';
  */
 export const createDeclaration = (
   context: AnalysisContext,
-  { path, pending }: Slot,
+  { path }: Slot,
   input: SchemaInput,
   priority: SchemaInput['referencePriority'],
   ownTypes: readonly SchemaTypeName[] | undefined,
@@ -87,7 +87,7 @@ export const createDeclaration = (
   if (input.isShapePart)
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_SHAPE_PART, { value: true });
   const condition = Object.freeze({ id: -1, lists: [] });
-  const entry: SlotEntry = {
+  return {
     declaration,
     fragment,
     pending: createBlueprintGate({ kind: 'ways', schemaPath, condition }),
@@ -95,6 +95,4 @@ export const createDeclaration = (
     ways: [],
     pieces: [],
   };
-  pending.set(entry.pending, entry);
-  return entry;
 };
