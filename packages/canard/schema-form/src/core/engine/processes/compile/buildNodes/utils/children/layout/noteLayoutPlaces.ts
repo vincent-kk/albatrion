@@ -26,6 +26,8 @@ export function noteLayoutPlaces(
   { entries }: Slot,
   inputs: readonly PlacedInput[],
 ): void {
+  // A sole declaration has no order, and `readLayoutPlaces` asks for none.
+  if (entries.size < 2) return;
   const placed = new Set<SlotEntry>();
   // What a way inside an open alternative leaves out can still come by one outside, so each is followed once.
   const [outside, inside] = [new Set<SlotEntry>(), new Set<SlotEntry>()];
