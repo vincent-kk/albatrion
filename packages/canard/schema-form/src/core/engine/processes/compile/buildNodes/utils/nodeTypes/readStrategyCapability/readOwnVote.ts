@@ -41,7 +41,10 @@ export function readOwnVote(
     : undefined;
 }
 
-/** Tell whether two ways to a declaration are never open together. Two that differ take other ways of one joined condition. */
+/**
+ * Tell whether two ways to a declaration are never open together. Two that differ take other ways of one joined condition, and two
+ * at a time are enough: three open ways hold two.
+ */
 const hasOneWayAtOnce = ({ joined }: StrategyGates): boolean =>
   joined.every(({ ways }) =>
     ways.every(

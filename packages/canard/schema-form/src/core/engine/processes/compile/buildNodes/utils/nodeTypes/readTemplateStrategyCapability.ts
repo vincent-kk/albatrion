@@ -15,7 +15,7 @@ import {
   type StrategyCapability,
   belongsToShape,
 } from '../../../../../structures/blueprint';
-import { impliesNeeds } from '../../../../../foundations/utils/conditions/impliesNeeds';
+import { impliesOneOf } from '../../../../../foundations/utils/conditions/impliesOneOf';
 import {
   type StrategyGates,
   readStrategyGates,
@@ -51,11 +51,7 @@ export function readTemplateStrategyCapability(
     )
       continue;
     const gates = readStrategyGates(declaration.gates);
-    if (
-      !gates ||
-      prior.some((required) => impliesNeeds(gates, required))
-    )
-      continue;
+    if (!gates || impliesOneOf(gates, prior)) continue;
     const capability =
       rows.get(declaration.id)?.strategyCapability ?? strategyCapability;
     range = combine(range, capability);

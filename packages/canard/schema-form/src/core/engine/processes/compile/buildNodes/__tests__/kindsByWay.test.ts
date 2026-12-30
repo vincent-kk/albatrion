@@ -51,6 +51,23 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared.type).toBe(type);
   });
 
+  it.each<[string, Schema, Schema]>([
+    ['an object', { type: 'object' }, number],
+    ['fields', { properties: { k: number } }, number],
+    ['fields beside null', { properties: { k: number } }, { type: 'null' }],
+  ])('leaves out a structure that another type excludes on each way: %s', (_, K, other) => {
+    const p = {
+      allOf: [
+        when('/a === 1', { allOf: [refer('K'), refer('X')] }),
+        when('/b === 1', { allOf: [refer('K'), refer('T')] }),
+        { enum: ['s'] },
+      ],
+    };
+    const [shared, written] = readBoth({ properties: { a: number, b: number, p }, $defs: { K, X: other, T: other } });
+    expect(shared).toEqual(written);
+    expect(shared.type).toBe('string');
+  });
+
   const nested = when('/s === 1', {
     allOf: ['/x === 1', '/y === 1'].map((active) => when(active, { allOf: [refer('W'), refer('T')] })),
   });
