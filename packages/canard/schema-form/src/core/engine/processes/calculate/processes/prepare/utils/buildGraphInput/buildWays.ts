@@ -1,22 +1,36 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import type { FragmentWay } from '../../../../../../structures/blueprint';
+import { sameList } from '../../../../../../foundations/utils/compute/sameList';
+import type { BlueprintGate, FragmentWay } from '../../../../../../structures/blueprint';
 import type { ContributionWay } from '../../../../structures/contract/types/contributionInput';
 import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
+
+/** The conditions of a declaration by all its ways, and the same ones as they are bound. */
+interface JoinedGates {
+  readonly authored: readonly BlueprintGate[];
+  readonly bound: ContributionWay['gates'];
+}
 
 /**
  * Bind the ways that bring a declaration to its address.
  * @param scope - The build's caches.
  * @param ways - The ways.
+ * @param joined - Conditions that are bound already. A way that asks just these takes them, as the only way of a declaration does.
  */
 export function buildWays(
   scope: BuildScope,
   ways: readonly FragmentWay[],
+  joined?: JoinedGates,
 ): readonly ContributionWay[] {
   return Object.freeze(
     ways.map(({ holderId: parentId, isTarget, place, gates: authored, standing }) => {
-      const gates = authored.length === 0 ? EMPTY_ARRAY : Object.freeze(buildGates(scope, authored));
+      let gates: ContributionWay['gates'] = EMPTY_ARRAY;
+      if (authored.length > 0)
+        gates =
+          joined && sameList(authored, joined.authored)
+            ? joined.bound
+            : Object.freeze(buildGates(scope, authored));
       return Object.freeze({
         parentId,
         ...(isTarget && { isTarget }),

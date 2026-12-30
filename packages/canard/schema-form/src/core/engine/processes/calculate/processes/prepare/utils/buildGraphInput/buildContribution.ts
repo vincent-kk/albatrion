@@ -75,6 +75,10 @@ export function buildContribution(
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
     typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;
+  const gates =
+    declaration.gates.length === 0
+      ? EMPTY_ARRAY
+      : Object.freeze(buildGates(scope, declaration.gates, binding.group));
   // Most fields have few of what follows the fixed ones, and a copy for each that is absent costs more than the rest.
   const contribution: ContributionDraft = {
     authored: Object.freeze({
@@ -84,17 +88,14 @@ export function buildContribution(
     }),
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
-    ways: buildWays(scope, authoredWays),
+    ways: buildWays(scope, authoredWays, gates.length > 0 ? { authored: declaration.gates, bound: gates } : undefined),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
     admissionOnly: declaration.isAdmissionOnly === true,
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
-    gates:
-      declaration.gates.length === 0
-        ? EMPTY_ARRAY
-        : Object.freeze(buildGates(scope, declaration.gates, binding.group)),
+    gates,
   };
   if (referencePriority) contribution.referencePriority = referencePriority;
   if (isBareReference(schema)) contribution.isBareReference = true;
