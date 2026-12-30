@@ -35,3 +35,36 @@ it('lets a formula that reads an object see that a field with an output of its o
   });
   expect(seen).toEqual([0, 1, 0]);
 });
+
+/** A definition that holds itself without an end. While `u` is 1, `Beside` gives the field a type without fields from level 2 on. */
+const openEndless = (type: 'null' | 'string', u: number) =>
+  nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { u: { type: 'number' }, r: { $ref: '#/$defs/Endless' } },
+      $defs: {
+        Endless: {
+          allOf: [
+            { properties: { next: { $ref: '#/$defs/Beside' } } },
+            { properties: { next: { $ref: '#/$defs/Endless' } } },
+          ],
+        },
+        Beside: {
+          properties: {
+            next: { allOf: [{ type, controls: { active: '/u === 1' } }] },
+          },
+        },
+      },
+    } as never,
+    defaultValue: { u },
+  });
+
+it.each(['null', 'string'] as const)(
+  'ends a recursion where a condition gives the field that comes back the type %s',
+  (type) => {
+    const root = openEndless(type, 1);
+    expect(root.value).toEqual({ u: 1 });
+    expect(root.find('/r/next/next')?.children ?? []).toEqual([]);
+    expect(() => openEndless(type, 0)).toThrow('budget exceeded');
+  },
+);
