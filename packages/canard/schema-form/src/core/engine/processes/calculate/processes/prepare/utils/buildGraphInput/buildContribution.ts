@@ -102,12 +102,10 @@ export function buildContribution(
   if (declaration.isUnstatedTag) contribution.isUnstatedTag = true;
   if (gatedBranch) contribution.gatedBranch = gatedBranch;
   if (binding.isOwn) {
+    const explicit = typeof schema === 'object' && schema.type !== undefined;
     if (ownTypes !== undefined)
-      contribution.kinds = Object.freeze({
-        names: ownTypes,
-        explicit: typeof schema === 'object' && schema.type !== undefined,
-      });
-    const children = readChildren(schema);
+      contribution.kinds = Object.freeze({ names: ownTypes, explicit });
+    const children = explicit ? undefined : readChildren(schema);
     if (children) contribution.children = children;
     if (alternatives !== undefined) contribution.alternatives = alternatives;
     if (within !== undefined) contribution.within = within;
