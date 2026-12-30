@@ -118,6 +118,21 @@ it.each(Object.entries(FORMS))('is told as by a definition of its own for each w
   expect(observe(form, value, steps)).toEqual(observe(writeOut(form), value, steps));
 });
 
+it('takes null in a field that a definition narrows by one way beside a number, and by another one alone', () => {
+  const form = {
+    allOf: [
+      field({ allOf: [when('/a === 1', { ...G, properties: { x: number } })] }),
+      field({ allOf: [open] }),
+    ],
+    $defs: { G: { properties: { x: { allOf: [when('/c === 1', { type: 'null' })] } } } },
+  };
+  for (const schema of [form, writeOut(form)])
+    expect(openForm({ type: 'object', ...schema }, {}).find('/p/x')).toMatchObject({
+      type: 'number',
+      isNullable: true,
+    });
+});
+
 it('shows a written null as nullable in every spelling, also where null is all that is left', () => {
   const piece = when('/c === 1', { type: 'null', properties: {} });
   const chosen = { oneOf: [when('/b === 1', G)] };
