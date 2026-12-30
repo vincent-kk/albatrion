@@ -49,6 +49,7 @@ describe('a field that can have rows and names at once', () => {
       'a type decides for one value that brings both and not for another',
       { allOf: [when('./u !== 1', field(rows)), when('./u !== 2', field(names)), when('./u === 3', field({ type: 'array' }))] },
     ],
+    ['a type can be left out, because another alternative needs none', { ...field({ ...rows, ...names }), allOf: [field({ anyOf: [{ type: 'array' }, {}] })] }],
     ['both hold for all values but one', { allOf: [when('./u !== 1', field(rows)), when('./u !== 2', field(names))] }],
     ['the literals of the field say another kind', field({ enum: ['a'], allOf: [rows, names] })],
   ])('is refused by name where %s', (_, form) => {

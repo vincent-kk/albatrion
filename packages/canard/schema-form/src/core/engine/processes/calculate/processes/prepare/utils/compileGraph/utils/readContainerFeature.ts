@@ -9,6 +9,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import { createNeedsReader } from './createSupplyReader/createNeedsReader';
 import { canMeetUncovered } from './readContainerFeature/canMeetUncovered';
 import { createComparisonReader } from './readContainerFeature/createComparisonReader';
+import { createOptionReader } from './readContainerFeature/createOptionReader';
 import { readOfferedKinds } from './readOfferedKinds';
 
 /**
@@ -39,7 +40,10 @@ export function readContainerFeature(
         readNeeds(gates.filter((gate) => !isLiteral(gate))) ?? [],
     );
   const [givers, others] = [own.filter(givesRows), names].map(list);
-  const types = list(own.filter(tellsContainer));
+  const isOptional = createOptionReader(own);
+  const types = list(
+    own.filter((input) => !isOptional(input) && tellsContainer(input)),
+  );
   return givers.some((one) =>
     others.some((other) =>
       canMeetUncovered(one, other, types, comparisons.read),
