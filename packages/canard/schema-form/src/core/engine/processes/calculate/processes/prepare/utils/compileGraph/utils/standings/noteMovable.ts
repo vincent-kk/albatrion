@@ -12,6 +12,7 @@ import { getMovableRoots } from './getMovableRoots';
 import { listAsked } from './listAsked';
 import { listMovable } from './listMovable';
 import { listWays } from './listWays';
+import { placeLate } from './placeLate';
 
 /**
  * Note which declarations of an address several ways bring, themselves or by what leads to them, so that what lies below them
@@ -54,7 +55,8 @@ export function noteMovable(
       () => true,
       readSurroundings({ ...order, read: new Map() }, () => undefined),
     ).standings;
-  const compiled = walk();
+  let compiled: ReturnType<typeof walk> | undefined;
+  const readCompiled = (node: number) => (compiled ??= walk()).get(node)!;
   const fixed = new Map<number, boolean>();
   /** Tell whether every way to a declaration is always open and begins where nothing changes places. Several are open then. */
   const isFixed = (node: number): boolean => {
@@ -89,7 +91,7 @@ export function noteMovable(
     roots.set(input, root);
     if (known.has(name)) return [];
     known.set(name, root);
-    return [{ at, node, compiled: compiled.get(node)!, isFixed: isFixed(node) }];
+    return [{ at, node, compiled: placeLate(() => readCompiled(node)), isFixed: isFixed(node) }];
   });
   for (const { at, compiled, isFixed: fixed } of added) {
     const root = addRoot(unit, at, compiled, fixed);
