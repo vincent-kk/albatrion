@@ -19,11 +19,10 @@ import { recordFlip } from '../../utils/lifetimes/recordFlip';
  * @param state - The state after the data was stored; lists the fields as entering, and for the layout step where
  *   something but the data decides which of them stay.
  * @param id - The root of the subtree, at any of the occurrences of its address.
- * @param shown - The occurrence that shows the root already, because the conditions around it stay as they are.
  */
-export function revealScope(state: State, id: number, shown?: number): void {
+export function revealScope(state: State, id: number): void {
   if (state.kind[id] === VIRTUAL) return void state.work.layoutQueue.add(id);
-  const field = shown ?? pickInitialTwin(state, id);
+  const field = pickInitialTwin(state, id);
   if (
     field === undefined ||
     (state.depth[field] > RECURSION_DEPTH_LIMIT &&
