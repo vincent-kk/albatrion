@@ -64,7 +64,8 @@ export function buildGates(
 
 /**
  * Create the condition that holds while one of several lists does. The lists are bound when something asks for them, because
- * the scan for recursions passes every declaration by all combinations of its ways and asks for none.
+ * the scan for recursions asks for none: a schema that meets without end is refused by it, and binding the lists would take
+ * several times as long.
  */
 function createWaysCondition(
   scope: BuildScope,

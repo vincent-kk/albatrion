@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
 
-import { ANSWERS_LIMIT } from '../processes/prepare/constants/answersLimit';
+import { ANSWERS_LIMIT } from '../../../foundations/constants/answersLimit';
 import type { Calculator } from '../structures/contract/types/calculator';
 import { observeEngineOperations, readEngineState } from './fixtures/engineObservers';
 

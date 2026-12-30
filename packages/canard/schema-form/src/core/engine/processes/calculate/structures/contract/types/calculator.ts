@@ -345,11 +345,10 @@ export interface Calculator {
    */
   readStored(ref: OccurrenceRef, emptyItem: unknown): unknown;
   /**
-   * Read which declarations apply at a lifetime whose template several ways lead to or several places share, as this place
-   * brings them. `Reading.selections` names one way for all of them there.
+   * Read which declarations apply at a lifetime whose template several places share, as this place brings them.
+   * `Reading.selections` names those of the place the template was compiled for.
    * @param ref - A lifetime
-   * @returns The contributions by every way that is open; undefined where `Reading.selections` tells them or the
-   * lifetime is not live
+   * @returns The contributions of the place; undefined where `Reading.selections` tells them or the lifetime is not live
    */
   readPlacedContributions(
     ref: OccurrenceRef,

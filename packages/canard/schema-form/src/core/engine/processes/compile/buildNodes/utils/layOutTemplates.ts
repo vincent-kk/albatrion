@@ -22,11 +22,10 @@ type Turn =
   | { readonly failure: LayoutFailure };
 
 /**
- * Build the templates of a form level by level, so that each is laid out where its shortest way meets it. A template repeats an
- * input for every way that brings it, and the ways multiply with each level; a construction that went down first would lay a
- * definition out from lists that grow without measure. The nodes, and the error that is told of several, come in the
- * authored order nevertheless: each template before what stands below it, and all of that before the next template. Where the
- * first place in that order combines its inputs in another order than the place the levels met first, it is laid out as well.
+ * Build the templates of a form level by level, so that each is laid out where its shortest way meets it. The nodes, and the
+ * error that is told of several, come in the authored order nevertheless: each template before what stands below it, and all of
+ * that before the next template. Where the first place in that order combines its inputs in another order than the place the
+ * levels met first, it is laid out as well.
  * @param context - Construction state; its templates are complete or wait for a reader afterwards.
  * @param roots - The templates of the root, whose layout waits.
  * @throws The first error in the authored order, or that the definitions meet in too many combinations (`createRepeatCounter`).

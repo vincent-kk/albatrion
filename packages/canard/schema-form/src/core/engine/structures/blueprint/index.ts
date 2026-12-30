@@ -16,7 +16,7 @@ export type {
   OpenAlternative,
 } from './types/alternatives';
 export type { SupplierFacts } from './types/supplierFacts';
-export type { ContainerKind, Verdict } from './types/verdict';
+export type { ContainerKind } from './types/verdict';
 export { foldVerdict } from './utils/alternatives/foldVerdict';
 export { judgePlace } from './utils/alternatives/judgePlace';
 export { writesNull } from './utils/declarations/writesNull';

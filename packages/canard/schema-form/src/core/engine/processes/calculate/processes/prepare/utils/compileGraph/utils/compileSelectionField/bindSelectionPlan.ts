@@ -14,7 +14,7 @@ import type {
   SelectionPlan,
 } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
-import { ANSWERS_LIMIT } from '../../../../constants/answersLimit';
+import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import { CONDITION_PROPERTY_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';

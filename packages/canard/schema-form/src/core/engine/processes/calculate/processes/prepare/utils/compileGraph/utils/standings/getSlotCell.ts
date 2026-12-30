@@ -12,7 +12,7 @@ import {
   readMemo,
 } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
-import { ANSWERS_LIMIT } from '../../../../constants/answersLimit';
+import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
 import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readNeeds';

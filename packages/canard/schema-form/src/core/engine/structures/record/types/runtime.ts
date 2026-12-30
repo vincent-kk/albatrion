@@ -369,7 +369,8 @@ export interface FieldNodeRuntime<Self>
    */
   refuseSettlementCallbackWrite?: (path: string) => boolean;
   /**
-   * Read the declarations that apply to a field by every way that is open, where its published selection names one way for all.
+   * Read the declarations that apply to a field as its place brings them, where several places share its template: its published
+   * selection names those of the place the template was built for.
    * @param node - The record of the field.
    * @returns Their authored identities, or undefined where `__selectedDeclarationIds__` tells them.
    */
