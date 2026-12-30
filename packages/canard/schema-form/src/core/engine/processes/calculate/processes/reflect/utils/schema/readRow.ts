@@ -9,6 +9,15 @@ import { readAcceptedKinds } from './readAcceptedKinds';
 import { readFallbackRow } from './readRow/readFallbackRow';
 import { retypeRow } from './readRow/retypeRow';
 
+/** The deciding declaration by the declarations that apply, null for none. A list of these never changes once a field shows it. */
+type TypedBySelections = WeakMap<SchemaSite['selections'], PropertyDeclaration | null>;
+
+/** For fields that one shape describes (`SchemaSite.hasSeveralShapes`). */
+const typedOfSole: TypedBySelections = new WeakMap();
+
+/** For fields that several shapes describe. */
+const typedOfSeveral: TypedBySelections = new WeakMap();
+
 /**
  * Read the behavior row of a live field: the row that the declaration which decides the node (`readTyped`) selects on the edge
  * that carries it, or, when no selected declaration states kinds, the anchor's row retyped to the solved kinds. When the
@@ -49,7 +58,12 @@ const findOnEdge = (
 /** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
 function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
   if (typed !== undefined) return typed?.authored.declaration;
+  const known = hasSeveralShapes ? typedOfSeveral : typedOfSole;
+  const met = known.get(selections);
+  if (met !== undefined) return met ?? undefined;
   const own = readOwnDeclarations(selections);
   const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
-  return findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
+  const found = findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
+  known.set(selections, found ?? null);
+  return found;
 }
