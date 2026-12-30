@@ -9,10 +9,12 @@ import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
 import { holdRow } from '../../../utils/install/holdRow';
+import { installArray } from '../../../utils/install/installValue/installArray';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { joinHeld } from '../install/joinHeld';
 import { isReservedInStep } from './isReservedInStep';
+import { readRest } from './readRest';
 
 /**
  * Let a container that appeared with its original or its default also take what a rule proposed there for names and rows
@@ -37,7 +39,13 @@ export function joinProposal(
     );
     if (changes.length > 0) writeOwnKeys(state, id, changes);
   }
-  if (state.kind[id] !== ARRAY || !isArray(source)) return;
+  if (state.kind[id] !== ARRAY) return;
+  // Without a type a list shows an object whole.
+  if (isPlainObject(source) && isPlainObject(proposed)) {
+    const rest = readRest(state, id, proposed);
+    return installArray(state, id, joinHeld(source, rest), 'entry');
+  }
+  if (!isArray(source)) return;
   for (const [index, row] of state.items[id]!.entries()) {
     if (!state.template[row].isUndeclared) continue;
     const value = isArray(proposed) ? proposed[index] : undefined;

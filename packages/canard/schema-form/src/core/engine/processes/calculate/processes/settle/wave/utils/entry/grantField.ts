@@ -22,6 +22,7 @@ import { isReservedInStep } from './isReservedInStep';
 import { keepPortion } from './keepPortion';
 import { proposeRows } from './proposeRows';
 import { readEntryDefault } from './readEntryDefault';
+import { readRest } from './readRest';
 import { reportCyclicDefault } from './reportCyclicDefault';
 import { storeEntry } from './storeEntry';
 
@@ -66,10 +67,13 @@ export function grantField(
       state.markedAt[id] = state.operation;
     } else {
       if (written)
-        value =
-          isInput || !isObject
-            ? written.value
-            : keepOwnKeys(state, id, written.value, isReservedInStep);
+        value = isInput
+          ? written.value
+          : isObject
+            ? keepOwnKeys(state, id, written.value, isReservedInStep)
+            : readRest(state, id, written.value);
+      else if (!isInput && state.work.cut.holds(state, state.parent[id]))
+        value = undefined;
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))

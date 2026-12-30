@@ -1,15 +1,11 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { clearContents } from '../clearContents';
-import { holdOwnPlace } from '../holdOwnPlace';
 import { parkValue } from '../parkValue';
 import { takesProposal } from '../takesProposal';
 import { installRows } from './installRows';
@@ -31,14 +27,12 @@ export function installAlternateLayouts(
   value: unknown,
   writer: Writer,
 ): void {
-  installRows(state, id, value);
   const isRule = writer === 'rule';
+  installRows(state, id, value, isRule);
   const map = state.instanceMap[id];
   for (const local of state.selectionAt[id]!.twins) {
     const twin = map[local];
     if (twin === id) continue;
-    if (isRule && state.kind[twin] === ARRAY)
-      for (const row of state.items[twin]!) holdOwnPlace(state, row);
     if (state.kind[twin] !== OBJECT) continue;
     if (!isPlainObject(value)) {
       if (!isRule) clearContents(state, twin);

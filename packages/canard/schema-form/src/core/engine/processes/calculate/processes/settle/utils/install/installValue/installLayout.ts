@@ -13,6 +13,7 @@ import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { retireUnionItems } from '../../instances/retireUnionItems';
 import { touchChildren } from '../../queue/touchChildren';
 import { askLayout } from '../askLayout';
+import { keepRest } from '../keepRest';
 import { keepWhole } from '../keepWhole';
 import { parkValue } from '../parkValue';
 import { installAlternateLayouts } from './installAlternateLayouts';
@@ -57,7 +58,12 @@ export function installLayout(
   }
   if (isPlainObject(value) && expandPropertyRegion(state, id))
     touchChildren(state, id);
-  if (kind !== ARRAY) return installObjectValue(state, id, value, writer);
+  if (kind !== ARRAY) {
+    installObjectValue(state, id, value, writer);
+    if (writer === 'rule' && state.selectionAt[id]) keepRest(state, id, value);
+    return;
+  }
   installArray(state, id, value, writer);
+  if (writer === 'rule' && state.selectionAt[id]) keepRest(state, id, value);
   keepWhole(state, id, isReceived);
 }

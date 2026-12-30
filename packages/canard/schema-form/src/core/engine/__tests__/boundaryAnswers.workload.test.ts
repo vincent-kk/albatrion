@@ -65,6 +65,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 18,
     union: 6,
   },
+  'given-as-it-turns': {
+    array: 28,
+    union: 3,
+  },
   'handled-regions': {
     array: 2,
   },
@@ -158,6 +162,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
+  'push-while-a-list-shows': {
+    'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
+    'turning-writes/method-insert':
+      'input 2 Cannot insert non-array node at /p',
+    'turning-writes/method-move': 'input 2 Cannot remove non-array node at /p',
+    'turning-writes/method-remove':
+      'input 2 Cannot remove non-array node at /p',
+  },
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },

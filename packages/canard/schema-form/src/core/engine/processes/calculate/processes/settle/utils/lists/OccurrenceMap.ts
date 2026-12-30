@@ -6,6 +6,10 @@ export class OccurrenceMap<Value>
   extends Map<number, Value>
   implements WorkMap<Value>
 {
+  holds(state: State, id: number): boolean {
+    return this.has(id) && !state.work.ended.has(id);
+  }
+
   /** Let another occurrence wait with the value of one that is about to end. */
   move(from: number, to: number): void {
     // An entry can hold undefined, which the value alone would not tell from none.
