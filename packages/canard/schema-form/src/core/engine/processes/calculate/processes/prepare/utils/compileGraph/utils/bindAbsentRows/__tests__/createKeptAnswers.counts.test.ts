@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest';
 
 import { createKeptAnswers } from '../createKeptAnswers';
 
-const made = vi.hoisted(() => ({ tables: 0 }));
+const made = vi.hoisted(() => ({ tables: 0, comparisons: 0 }));
 vi.mock('@/schema-form/core/engine/foundations/utils/cache/inputMemo', async (load) => {
   const actual = await load<typeof import('@/schema-form/core/engine/foundations/utils/cache/inputMemo')>();
   return {
@@ -14,15 +14,26 @@ vi.mock('@/schema-form/core/engine/foundations/utils/cache/inputMemo', async (lo
   };
 });
 
-it('makes a table with the third answer and gives each answer as one object before and after', () => {
-  for (const count of [1, 2, 3, 8, 300]) {
+vi.mock('@/schema-form/core/engine/foundations/utils/compute/sameList', async (load) => {
+  const actual = await load<typeof import('@/schema-form/core/engine/foundations/utils/compute/sameList')>();
+  return {
+    ...actual,
+    sameList: (...given: Parameters<typeof actual.sameList>) => {
+      made.comparisons++;
+      return actual.sameList(...given);
+    },
+  };
+});
+
+it('makes a table with the fourth answer and gives each answer as one object before and after', () => {
+  for (const count of [1, 2, 3, 4, 8, 300]) {
     made.tables = 0;
     const find = createKeptAnswers<object>({ count: 1 });
     const inner = {};
     const parts = Array.from({ length: count }, () => [{}, undefined, inner]);
     const answers = parts.map((each) => find(each, () => ({})));
     expect(new Set(answers).size).toBe(count);
-    expect(made.tables).toBe(count > 2 ? 1 : 0);
+    expect(made.tables).toBe(count > 3 ? 1 : 0);
     parts.forEach(([own, , last], at) => {
       expect(find([own, undefined, last], () => ({}))).toBe(answers[at]);
     });
@@ -36,4 +47,17 @@ it('tells answers apart by the place of a part and by a part that is absent', ()
   const answers = lists.map((parts) => find(parts, () => ({})));
   expect(new Set(answers).size).toBe(lists.length);
   lists.forEach((parts, at) => expect(find(parts.slice(), () => ({}))).toBe(answers[at]));
+});
+
+it('compares an answer that is asked for again and again once each time, whichever came first', () => {
+  const find = createKeptAnswers<object>({ count: 1 });
+  const lists = Array.from({ length: 3 }, () => [{}, undefined]);
+  const answers = lists.map((parts) => find(parts, () => ({})));
+  for (const at of [0, 2, 1]) {
+    expect(find(lists[at], () => ({}))).toBe(answers[at]);
+    made.comparisons = 0;
+    for (let again = 0; again < 100; again++)
+      expect(find(lists[at], () => ({}))).toBe(answers[at]);
+    expect(made.comparisons).toBe(100);
+  }
 });
