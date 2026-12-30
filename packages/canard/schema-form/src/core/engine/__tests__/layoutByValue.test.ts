@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { FieldNode } from '@/schema-form/core/surface';
+import { type FieldNode, SetValueOption } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
@@ -103,5 +103,60 @@ describe('a field with rows and names whose value chooses the node', () => {
     expect(read()).not.toBe(former);
     former.setValue([3] as never);
     expect(root.outputValue).toEqual({ a: 1, b: 1, k: { e: 9 } });
+  });
+});
+
+describe('a field with rows and names whose conditions stand on the field itself', () => {
+  const on = (active: string, k: object) => ({
+    properties: { k: { ...k, controls: { active } } },
+  });
+  const load = (pieces: object[], value: object) =>
+    nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number, b: number },
+        allOf: pieces,
+      } as AuthoredSchema,
+      defaultValue: value,
+    }) as FieldNode;
+  const both = [on('/a === 1', rows), on('/b === 1', names)];
+
+  it.each<[string, unknown]>([
+    ['names', { e: 7 }],
+    ['rows', [7]],
+  ])('shows the loaded %s', (_, k) => {
+    expect(load(both, { a: 1, b: 1, k }).outputValue).toEqual({
+      a: 1,
+      b: 1,
+      k,
+    });
+  });
+
+  it.each<[string, unknown]>([
+    ['names', { e: 9 }],
+    ['rows', [8]],
+  ])('shows the %s that the input writes as it shows the field', (_, k) => {
+    for (const kept of [{ e: 7 }, [7], undefined]) {
+      const root = load(both, { a: 0, b: 1, ...(kept && { k: kept }) });
+      expect(root.outputValue).toEqual({ a: 0, b: 1 });
+      root.setValue({ a: 1, b: 1, k } as never, SetValueOption.Merge);
+      expect(root.outputValue).toEqual({ a: 1, b: 1, k });
+    }
+  });
+
+  it('goes on with what it kept when the input writes the other kind and the field stays hidden', () => {
+    const root = load(both, { a: 0, b: 1, k: { e: 7 } });
+    root.setValue({ k: [8] } as never, SetValueOption.Merge);
+    root.find('/a')!.setValue(1 as never);
+    expect(root.outputValue).toEqual({ a: 1, b: 1, k: { e: 7 } });
+  });
+
+  it('chooses for a declaration without a condition as well', () => {
+    const root = load([{ properties: { k: rows } }, on('/b === 1', names)], {
+      a: 1,
+      b: 0,
+    });
+    root.setValue({ b: 1, k: { e: 21 } } as never, SetValueOption.Merge);
+    expect(root.outputValue).toEqual({ a: 1, b: 1, k: { e: 21 } });
   });
 });

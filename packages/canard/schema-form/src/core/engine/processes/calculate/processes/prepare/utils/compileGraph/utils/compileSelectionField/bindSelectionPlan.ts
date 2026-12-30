@@ -62,9 +62,11 @@ export function bindSelectionPlan(
   const initial = resolveWhere(() => false);
   const loading = readLoadingFacts(resolveWhere);
   lasting.push(initial, loading);
-  // Declarations that all apply always still change their last one where the place decides their order.
+  // Declarations that all apply always still change their last one where the place decides their order, and their node where the value
+  // chooses it. A condition on the field itself is no condition of its declarations (`bindConjunctionGate`).
   const conditional =
     fixed.length !== contributions.length ||
+    initial.byValue !== undefined ||
     (walk !== undefined &&
       (walk.order.read.size > 0 ||
         walk.ways.some((ways) => ways.some(({ guards }) => guards.length > 0))));
