@@ -127,8 +127,8 @@ export function layOutTemplates(
     const holder = slot.find((node) => layouts.has(node));
     const layout = holder && layouts.get(holder);
     if (!layout) return;
-    const { shape, variant, arrangement } = layout;
-    const way: ConstructionPath = { shape, variant, above };
+    const { shape, variant, containers, arrangement } = layout;
+    const way: ConstructionPath = { shape, variant, containers, above };
     const first = known.get(variant);
     if (isRecurring(context, layout, above)) {
       if (first === slot) postponed.push([slot, way]);
