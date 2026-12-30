@@ -69,7 +69,7 @@ Migrate schema configuration first, component and type imports next, and node st
 
 A failing `if` guard at Form mount throws an error with code `FormErrorCode.GuardFailed` in both development and production builds. The Form reports the failure through `onError`, delivers the error to the host, and remains degraded. If your condition uses custom AJV keywords, register them on the instance before the Form mounts so the guard can compile.
 
-When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks. `node.jsonSchema` shows the setting that applies. With `properties` beside the reference it lists the fields of both: if `D` declares `x`, a field `{ $ref: '#/$defs/D', properties: { q: { type: 'number' } } }` shows `x` and `q`, where it showed `x` alone.
+When you reuse a field with `$ref`, a single-valued setting beside the reference takes precedence over the same setting on its target, regardless of key order. This also holds when the target's `prefixItems` and the local `items` apply to the same position. You can override a default, `controls.inject`, `options.omitEmpty`, `options.omitTrailingEmpty`, or `controls.derived` independently at each use. An `undefined` setting inherits the target's value. Set `derived: ''` to turn off a formula. Switching from a blank formula to another formula runs the new one even when the field already holds a value. Both declarations still contribute their `required` names, visibility conditions and locks. `node.jsonSchema` shows the setting that applies, and its `$ref` leads to the definition that setting comes from: with `{ $ref: '#/$defs/list', items: { $ref: '#/$defs/A' } }` over a list of `B`, a row shows the title and the `$ref` of `A`. With `properties` beside the reference it lists the fields of both: if `D` declares `x`, a field `{ $ref: '#/$defs/D', properties: { q: { type: 'number' } } }` shows `x` and `q`, where it showed `x` alone.
 
 Properties beside a `$ref` add fields to its target. The target's fields come first, in the target's own order, and the added fields follow, both on the screen and in the keys of the form value. With `a` and `b` in the target and `c` beside the reference, the form shows `a`, `b`, `c`. A field declared in both places stays where the target has it, and names that look like whole numbers, such as `1`, still come before all others, as in every JavaScript object.
 
@@ -145,6 +145,19 @@ $defs: {
 ```
 
 Recursion through a property or the `items` of a list stays as it is.
+
+Breaking change: a `$ref` to or through a definition named exactly `%2A`, `%2E`, `%2E%2E` or `%40` is refused with `FormErrorCode.ReservedPropertyName` when the form is built. The form writes the names `*`, `.`, `..` and `@` with these spellings, so it could take such a definition for the one with the short name. A property with such a name is refused in the same way. Rename the definition and every reference to it. In a `$ref` the percent sign of the old name is written `%25`:
+
+```typescript
+// Before
+properties: { price: { $ref: '#/$defs/%252E' } },
+$defs: { '%2E': { type: 'number' } },
+// After
+properties: { price: { $ref: '#/$defs/price' } },
+$defs: { price: { type: 'number' } },
+```
+
+The names `*`, `.`, `..` and `@` themselves, other names with a percent sign such as `100%`, and a definition nothing refers to stay allowed.
 
 Conditions work inside a definition that refers to itself, on every level. `next: { $ref: '#/$defs/node', controls: { active: '../open === true' } }` shows one more level for each `open` that turns true, and a fragment or a discriminator branch can bring the reference as well. A form may show 512 levels. Only levels that show count: data below a level whose condition is off stays in the form however deep it is, and a write that would show a field past the limit is discarded.
 

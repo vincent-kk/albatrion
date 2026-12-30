@@ -4,6 +4,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { createPieceCounter } from '@/schema-form/core/engine/foundations/utils/repeats/createPieceCounter';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+import { EVIDENCE_KEY_LAST_REFERENCE } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_CONTEXT_DECLARATION,
@@ -118,6 +119,8 @@ export const collectDeclarations = (
     input.isFragment && gates.length > input.gates.length
       ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
       : input;
+  // The stack begins with the end of the chain, and the definition before it states the last reference.
+  const last = targets && targets.length > 1 ? readSchemaObject(targets[1].schema) : undefined;
   const referenceTarget = targets?.pop();
   // Only what a declaration of the field leads to can come in several ways.
   if (ownerId !== undefined)
@@ -135,6 +138,8 @@ export const collectDeclarations = (
     priority,
     ownTypes,
   );
+  if (last)
+    Object.defineProperty(declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
   if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
   result.push(declaration);
   const owner = ownerId ?? declaration.id;

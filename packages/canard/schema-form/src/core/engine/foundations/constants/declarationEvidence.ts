@@ -13,6 +13,9 @@ export const EVIDENCE_KEY_WITHIN = 'within';
 /** Non-enumerable declaration property storing the innermost open alternative around a declaration, which it can state itself. */
 export const EVIDENCE_KEY_BRANCH = 'branch';
 
+/** Non-enumerable declaration property storing the last `$ref` of a chain that the declaration's own one begins. */
+export const EVIDENCE_KEY_LAST_REFERENCE = 'lastReference';
+
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
 

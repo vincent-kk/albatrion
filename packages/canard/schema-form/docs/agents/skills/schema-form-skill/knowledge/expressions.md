@@ -203,6 +203,8 @@ const amountSchema = {
 
 Do not create derivation cycles (`a` derived from `b`, `b` derived from `a`). A cycle that keeps producing new values, through `derived`, `inject` or conditions, makes the write throw `Settlement budget exceeded at <path>`; the whole write is discarded and the form keeps the values it had before. See [cycles](inject.md#cycles).
 
+## Discriminator
+
 `controls.discriminator` requires an object or nullable-object host (`type: 'object'`, `['object', 'null']`, or `['null', 'object']`) with `oneOf` or `anyOf`; other host types are TypeScript errors.
 
 TypeScript checks the object-host type; union presence is a runtime condition. A valid key without a union is ignored with `DISCRIMINATOR_IGNORED_FOR_FORM` (`reason: 'union'`); a known non-object runtime host ignores it without reading tags (`reason: 'host'`). Invalid or empty keys still throw `INVALID_CONTROL_SHAPE` first. An untyped union host still reads tags and cannot infer its type from discriminator-gated branches.
