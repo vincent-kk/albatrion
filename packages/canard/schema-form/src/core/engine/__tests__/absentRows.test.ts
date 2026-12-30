@@ -115,6 +115,48 @@ describe('a list without rows shows what its next row will show', () => {
     }
   });
 
+  describe('while its types have none in common', () => {
+    const titled = { ...number, allOf: [when('/on === 1', { title: 'one' })] };
+    const object = { type: 'object', properties: { x: titled } };
+    const array = { type: 'array', items: { type: 'object', properties: { y: titled } } };
+    const inField = (n: Schema) => ({ type: 'object', properties: { n } });
+    const outside = (first: Schema, second: Schema): Schema => ({
+      properties: { on: number },
+      allOf: [
+        when('/on !== 0', piece({ type: 'array', items: first })),
+        when('/on === 1', piece({ type: 'array', items: second })),
+      ],
+    });
+    it.each<[string, string, unknown, Schema]>([
+      ['no field of an object', '/p/0/n', {}, outside(inField(object), inField(array))],
+      ['no field of a definition that comes back', '/p/0/n', {}, {
+        ...outside(inField({ $ref: '#/$defs/R' }), inField(array)),
+        $defs: { R: { type: 'object', properties: { x: number, again: { $ref: '#/$defs/R' } } } },
+      }],
+      ['no field of the row itself', '/p/0', {}, outside(object, array)],
+      ['no field where a piece of the row brings the other type', '/p/0', {}, list({ items: { ...object, allOf: [when('/on === 1', { type: 'string' })] } })],
+      ['no `properties` that nobody writes', '/p/0/n', undefined, outside(inField({ type: 'object' }), inField(array))],
+      ['the rows of a list that stays one', '/p/0/n', undefined, outside(inField(array), inField(object))],
+      ['the rows as they are written where it is no list', '/p/0/n', undefined, outside(inField(string), inField(array))],
+    ])('%s', (_, path, properties, schema) => {
+      const root = open(schema, { on: 1, p: [] });
+      const { items } = readRows(root);
+      expect(() => findList(root).push()).toThrow('Active declarations conflict at ' + path);
+      expect(items).toEqual(root.find('/p/0')!.jsonSchema);
+      expect((root.find(path)!.jsonSchema as Schema).properties).toEqual(properties);
+    });
+
+    it('and the fields again once they have one', () => {
+      const root = open(outside(inField(object), inField(array)), { on: 2, p: [] });
+      const before = readRows(root);
+      expect(before).toHaveProperty('items.properties.n.properties.x');
+      root.find('/on')!.setValue(1 as never);
+      expect(readRows(root)).toHaveProperty('items.properties.n.properties', {});
+      root.find('/on')!.setValue(2 as never);
+      expect(readRows(root)).toBe(before);
+    });
+  });
+
   it('at the places of a tuple and after them, in the keywords the list writes', () => {
     const first = { ...string, title: 'first' };
     const rest = { ...number, title: 'rest' };
