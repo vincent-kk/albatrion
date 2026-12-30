@@ -128,13 +128,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'recursive-reads': {
     array: 2,
   },
-  'returning-field-of-several-kinds': {
-    arrayProperties: 8,
-  },
   'review-shared-ref': {
     array: 69,
     derivedContainer: 13,
     derivedItemRoot: 91,
+  },
+  'rows-or-names': {
+    array: 12,
+    arrayProperties: 12,
   },
   'several-ways': {
     array: 27,

@@ -6,7 +6,7 @@ import {
 } from '../../../../constants/gateCondition';
 
 /** A condition that holds for some values of one place, or for all values but these. */
-interface Comparison {
+export interface Comparison {
   /** Names the place: equal for two that read the same one. */
   readonly place: string;
   readonly values: readonly unknown[];
@@ -14,31 +14,22 @@ interface Comparison {
 }
 
 /** What is known of the conditions that were met, by their names. */
-interface ExclusionReader {
+interface ComparisonReader {
   /** Keep a condition that compares one place with values. */
   note(name: string, gate: GateInput, climbSteps: number): void;
-  /** Tell whether two conditions compare one place so that no value of it lets both hold. */
-  excludes(one: string, other: string): boolean;
+  /** Read what a condition compares; undefined for one that says something else. */
+  read(name: string): Comparison | undefined;
 }
 
-/** Create what tells two conditions that never hold at once: two values of a tag or of a field, or one value and all others. */
-export function createExclusionReader(): ExclusionReader {
+/** Create what tells which conditions compare one place with values. */
+export function createComparisonReader(): ComparisonReader {
   const known = new Map<string, Comparison>();
   return {
     note(name, gate, climbSteps) {
       const comparison = readComparison(gate, climbSteps);
       if (comparison) known.set(name, comparison);
     },
-    excludes(one, other) {
-      const [left, right] = [known.get(one), known.get(other)];
-      return (
-        left !== undefined &&
-        right !== undefined &&
-        left.place === right.place &&
-        !(left.isOutside && right.isOutside) &&
-        (left.isOutside || right.isOutside ? isWithin(left, right) : !sharesValue(left, right))
-      );
-    },
+    read: (name) => known.get(name),
   };
 }
 
@@ -65,16 +56,6 @@ function readComparison(
     ...(differsFrom && { isOutside: true }),
   };
 }
-
-/** Tell whether two conditions hold for some value both. */
-const sharesValue = (left: Comparison, right: Comparison): boolean =>
-  left.values.some((value) => right.values.includes(value));
-
-/** Tell whether every value for which one of two holds is among those for which the other one fails. */
-const isWithin = (left: Comparison, right: Comparison): boolean => {
-  const [inside, outside] = left.isOutside ? [right, left] : [left, right];
-  return inside.values.every((value) => outside.values.includes(value));
-};
 
 /** Stands for the steps out of a place that is told from the root. */
 const FROM_ROOT = '#';
