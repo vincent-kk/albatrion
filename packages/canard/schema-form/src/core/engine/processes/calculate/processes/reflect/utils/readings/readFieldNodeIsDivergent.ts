@@ -1,8 +1,8 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
 import type { FieldNodeRecord } from '../../../../../../structures/record';
-import { sameValue } from '../../../../../../foundations/utils/compute/sameValue';
 import { verifyTrace } from '../../../../../../foundations/utils/trace/verifyTrace';
+import { sameModelValue } from '../../../../structures/contract/utils/readings/sameModelValue';
 import { getLoadValue } from './getLoadValue';
 import { readLoadProperty } from './readLoadProperty';
 import { readLoadSegments } from './readLoadSegments';
@@ -10,7 +10,7 @@ import { readLoadSegments } from './readLoadSegments';
 /**
  * Compare the form output at one occurrence's path with its last root load output.
  * @param node - Occurrence with constructor-initialized memo fields and cached path syntax
- * @returns False before a root load or after detach; otherwise the memoized ordered-value difference
+ * @returns False before a root load or after detach; otherwise the memoized difference of content (`sameModelValue`), to which the order of keys does not count
  */
 export const readFieldNodeIsDivergent = <Self extends FieldNodeRecord<Self>>(
   node: Self,
@@ -28,7 +28,7 @@ export const readFieldNodeIsDivergent = <Self extends FieldNodeRecord<Self>>(
       const base = getLoadValue(baseline.value, node.__parent__.path);
       return (node.blueprintNode.fields ?? []).some(
         (name) =>
-          !sameValue(
+          !sameModelValue(
             readLoadProperty(current, name),
             readLoadProperty(base, name),
           ),
@@ -51,7 +51,7 @@ export const readFieldNodeIsDivergent = <Self extends FieldNodeRecord<Self>>(
     )
   )
     return node.__isDivergent__;
-  const result = !sameValue(current, base);
+  const result = !sameModelValue(current, base);
   node.__divergenceCurrent__ = current;
   node.__divergenceBase__ = base;
   node.__isDivergent__ = result;

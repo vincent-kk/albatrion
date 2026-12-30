@@ -117,7 +117,7 @@ export interface NodeSurface<
   readonly isTouched: boolean;
   /**
    * Whether current form output differs from the last root load at this path or any constituent storage address of a virtual group.
-   * False before the first load and after detach. Array positions and key order matter.
+   * False before the first load and after detach. Array positions matter; the order of an object's keys does not.
    * Re-read on the root node's UpdateValue, UpdateState or RequestRefresh and this node's UpdatePath; rebind when the root or node changes. Both root-load paths deliver RequestRefresh, including a same-output reset. Detached references do not gain new events.
    */
   readonly isDivergent: boolean;
