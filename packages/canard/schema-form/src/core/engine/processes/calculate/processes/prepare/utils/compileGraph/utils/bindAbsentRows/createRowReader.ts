@@ -37,6 +37,8 @@ export interface AbsentRowReader extends RowReader {
   readonly readRootStanding: (occurrence: number) => ReadStanding;
   /** Read whether a condition stands as a declaration needs it. The `active` of a field around it always does. */
   readonly readGuard: (gate: GateCoordinate) => Guard;
+  /** Read the same with a third answer: undefined while the condition waits for one that asks the row. */
+  readonly readHeld: (gate: GateCoordinate) => Decision;
   /** Read a decision of the template of the row. */
   readonly decide: (occurrence: number) => Decision;
   /**
@@ -149,12 +151,8 @@ export function createRowReader(
     };
   };
   const readGuard = (gate: GateCoordinate): Guard => {
-    if (isOfField(gate)) return () => true;
-    const decision = decide(gate.occurrence);
-    return (facts) => {
-      const decided = decision(facts);
-      return decided !== undefined && passesGate(decided, gate);
-    };
+    const held = readHeld(gate);
+    return (facts) => held(facts) === true;
   };
   const readRootStanding = (occurrence: number): ReadStanding =>
     readAsked(graph.answers!.get(occurrence)!);
@@ -171,6 +169,7 @@ export function createRowReader(
     decide,
     readRootStanding,
     readGuard,
+    readHeld,
     decideCondition,
     readArgument,
     conditions: around.conditions,

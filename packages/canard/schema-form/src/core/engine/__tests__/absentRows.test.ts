@@ -304,6 +304,54 @@ describe('a list leaves out what depends on the row', () => {
     expect(Object.keys(properties)).toEqual(['k', 'x', 'y']);
   });
 
+  describe('a field that only some rows have, because a piece that asks the row carries its `active`', () => {
+    const on = (active: string) => ({ controls: { active } });
+    const row = (more: Schema): Schema => ({ type: 'object', properties: { r: number, b: number }, ...more });
+    const D = { properties: { b: on('/on === 1') } };
+    /** The rows, the fields all of them have while `on` is 0, and while it is 1. */
+    const ROWS: Readonly<Record<string, readonly [items: Schema, closed: string[], open: string[]]>> = {
+      'closed from outside': [row({ allOf: [when('./r === 1', D)] }), ['r'], ['r', 'b']],
+      'by the tag of a branch': [
+        {
+          type: 'object',
+          controls: { discriminator: 'r' },
+          properties: { b: number },
+          oneOf: [{ properties: { r: { const: 1 }, ...D.properties } }, { properties: { r: { const: 2 } } }],
+        },
+        ['r'],
+        ['b', 'r'],
+      ],
+      'which asks the row itself': [row({ allOf: [when('./r === 1', { properties: { b: on('../r !== 1') } })] }), ['r'], ['r']],
+      'on an object': [
+        {
+          type: 'object',
+          properties: { r: number, b: { type: 'object', properties: { x: number } } },
+          allOf: [when('./r === 1', D)],
+        },
+        ['r'],
+        ['r', 'b'],
+      ],
+      'in a definition that two of them bring': [
+        row({ allOf: [when('./r === 1', { $ref: '#/$defs/D' }), when('./r === 2', { $ref: '#/$defs/D' })] }),
+        ['r'],
+        ['r', 'b'],
+      ],
+      'in a piece that is closed from outside as well': [
+        row({ allOf: [when('/on === 2', { allOf: [when('./r === 1', D)] })] }),
+        ['r', 'b'],
+        ['r', 'b'],
+      ],
+    };
+    it.each(Object.entries(ROWS))('%s', (_, [items, closed, opened]) => {
+      for (const [on, names] of [[0, closed], [1, opened]] as const) {
+        const read = (shown: unknown) => Object.keys((shown as { properties: Schema }).properties);
+        const openRows = (p: Schema) => readRows(open({ ...list(p), $defs: { D } }, { on }));
+        expect(read(openRows({ items }).items)).toEqual(names);
+        expect(read((openRows({ prefixItems: [items] }).prefixItems as Schema[])[0])).toEqual(names);
+      }
+    });
+  });
+
   it.each([
     ['asks the row', './x === 6'],
     ['throws', '(/none).x === 1'],
@@ -374,17 +422,25 @@ describe('a list leaves out what depends on the row', () => {
     const own = { ...number, title: 'own', default: 4 };
     const field = (p: Schema, more: Schema = {}) => ({ ...more, properties: { p } });
     // Both uses of `D` have one condition. In the first piece it is the `active` of `p`, in the second one that of a piece.
-    const pieces = [
-      field({ $ref: '#/$defs/D' }, { controls: { active: './b === 1' } }),
+    const pieces = (active: string) => [
+      field({ $ref: '#/$defs/D' }, { controls: { active } }),
       field({ ...own, allOf: [{ $ref: '#/$defs/D' }] }),
     ];
-    for (const allOf of [pieces, [...pieces].reverse()]) {
+    const openRow = (allOf: readonly Schema[], row?: Schema) => {
       const items = { type: 'object', properties: { a: number, b: number }, allOf };
-      const root = open({ ...list({ items }), $defs: { D } }, { p: [] });
+      return open({ ...list({ items }), $defs: { D } }, { on: 0, p: row ? [row] : [] });
+    };
+    for (const order of [(each: Schema[]) => each, (each: Schema[]) => each.reverse()]) {
+      const root = openRow(order(pieces('/on === 1')));
       expect(readRows(root).items).toHaveProperty('properties.p', expect.objectContaining({ title: 'own', default: 4 }));
       findList(root).push({} as never);
       expect(root.find('/p/0/p')!.jsonSchema).toMatchObject({ title: 'own', default: 4 });
       expect(root.find('/p/0/p')!.value).toBe(4);
+      // A row that opens the first piece hides `p`, so not every row has it.
+      const asking = order(pieces('./b === 1'));
+      expect(readRows(openRow(asking)).items).not.toHaveProperty('properties.p');
+      expect(openRow(asking, {}).find('/p/0/p')!.value).toBe(4);
+      expect(openRow(asking, { b: 1 }).find('/p/0/p')).toBeNull();
     }
   });
 

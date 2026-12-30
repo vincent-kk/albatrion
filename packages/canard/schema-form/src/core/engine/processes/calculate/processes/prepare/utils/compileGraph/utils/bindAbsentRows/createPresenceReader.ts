@@ -5,7 +5,7 @@ import type { AbsentRowReader } from './createRowReader';
 
 /**
  * Create what tells whether every row that is not there has a field. The `active` of the field has to hold, and one that asks the
- * row does not for some rows.
+ * row does not for some rows. One in a piece that asks the row counts as well, because the piece applies to some of them.
  * @param unit - The unit of the field.
  * @param id - The first occurrence at its address.
  * @param reader - Reads in the row.
@@ -14,7 +14,7 @@ import type { AbsentRowReader } from './createRowReader';
 export function createPresenceReader(
   { graph, drafts }: CompileUnit,
   id: number,
-  { decide, decideCondition }: AbsentRowReader,
+  { decide, decideCondition, readHeld }: AbsentRowReader,
 ): (facts: readonly unknown[], site: AbsentSite) => boolean {
   const plan = graph.selections?.get(id);
   if (!plan) {
@@ -38,18 +38,18 @@ export function createPresenceReader(
       fails: (facts: readonly unknown[]) => decision(facts) === negated,
     };
   };
-  const conditions = plan.contributions.flatMap(({ input, conditions: own }) =>
+  const conditions = plan.contributions.flatMap(({ guards, conditions: own }) =>
     own.map(({ gate, appliesWhen }) => ({
-      input,
+      guards: guards.map(readHeld),
       gate: bind(gate),
       owners: appliesWhen.map(bind),
     })),
   );
   return (facts, { selections }) =>
     conditions.every(
-      ({ input, gate, owners }) =>
-        !selections.includes(input) ||
+      ({ guards, gate, owners }) =>
         gate.holds(facts) ||
+        guards.some((held) => held(facts) === false) ||
         owners.some(({ fails }) => fails(facts)),
     ) && isDeclared(selections);
 }
