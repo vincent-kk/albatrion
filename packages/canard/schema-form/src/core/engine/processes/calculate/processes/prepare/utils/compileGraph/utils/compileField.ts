@@ -24,6 +24,7 @@ import { noteMovable } from './standings/noteMovable';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
+import { readContainerFeature } from './readContainerFeature';
 import { readKindBits } from './readKindBits';
 import { readStaticFlags } from './readStaticFlags';
 import { readStorageKind } from './readStorageKind';
@@ -112,6 +113,10 @@ export function compileField(
   const bits = readKindBits(solved.kinds, opensSourceRoutes);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
+  const split = solved.isStated
+    ? undefined
+    : readContainerFeature(unit, candidates);
+  if (split) return split;
   const kind =
     FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);
   const parentDraft = drafts[parent];

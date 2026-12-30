@@ -65,6 +65,8 @@ export interface BlueprintExpression {
   readonly dependencies: readonly string[];
   /** Whole-expression strict comparisons proven without executing authored code. */
   readonly equality?: { readonly literals: readonly EqualityLiteral[] };
+  /** The one value of its dependency for which the expression fails, where it says `!==` and nothing else. */
+  readonly differsFrom?: readonly EqualityLiteral[];
   /** Pure compiled callable; execution belongs to settlement, never blueprint. */
   readonly evaluate: Fn<[dependencies: any[]], any>;
   /** Set where the call can change a list or an object among its dependencies; the caller gives it copies. */

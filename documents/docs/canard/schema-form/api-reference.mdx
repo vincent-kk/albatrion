@@ -200,7 +200,7 @@ Public guards include isFieldNode (unknown input) and isArrayNode, isBooleanNode
 
 ## Divergence from the load baseline {#divergence}
 
-`isDivergent` compares current emitted output with the final output of the last successful root load at the same path. It is false before first load and after detach. Array positions and key order matter.
+`isDivergent` compares current emitted output with the final output of the last successful root load at the same path. It is false before first load and after detach. Array positions matter; the order of an object's keys does not.
 
 Writes do not perform extra divergence comparisons. A root load keeps one baseline output reference until the next load, retaining changed output fragments for that period. A getter reads its path in O(depth) and caches the two values/result with Object.is; unchanged values, including NaN, avoid repeated deep comparison. Each node memo holds only those two path values and the result.
 

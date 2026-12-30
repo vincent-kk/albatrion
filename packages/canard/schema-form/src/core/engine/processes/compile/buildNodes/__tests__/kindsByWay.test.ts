@@ -143,7 +143,8 @@ describe('the kind of a field whose definitions several ways bring', () => {
     const form = {
       properties: { a: number },
       allOf: [put(refer('T'), '/a === 1'), put(refer('X')), put(refer('T'))],
-      $defs: { X: { properties: { x: number } }, T: { items: number } },
+      // Without a name in it, because a field that has rows and names at once is refused.
+      $defs: { X: { properties: {} }, T: { items: number } },
     };
     const [shared, written] = readBoth(form, { p: { x: 2 } });
     expect(shared).toEqual(written);

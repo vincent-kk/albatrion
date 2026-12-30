@@ -128,6 +128,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'recursive-reads': {
     array: 2,
   },
+  'returning-field-of-several-kinds': {
+    arrayProperties: 8,
+  },
   'review-shared-ref': {
     array: 69,
     derivedContainer: 13,
@@ -171,6 +174,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'type-changes': {
     array: 2,
     arrayProperties: 4,
+  },
+  'untyped-null': {
+    arrayProperties: 8,
   },
   'wake-review': {
     array: 11,
