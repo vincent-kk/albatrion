@@ -72,18 +72,19 @@ export interface TemplateIdentity {
   readonly shape: string;
   /** The shape with the inputs that have no gate told apart, because only those can contradict each other in the analysis. */
   readonly variant: string;
-  /** The variant in the order its inputs are collected in, with how they stand to each other. */
+  /**
+   * The variant in the order its inputs are collected in, with how they stand to each other. In a waiting layout the containers among
+   * the kinds of its nodes follow.
+   */
   readonly arrangement: string;
 }
 /** The way from the root to a template under construction, from the inside out. */
 export interface ConstructionPath extends Pick<TemplateIdentity, 'shape' | 'variant'> {
-  /** The containers among the kinds of its nodes, as bits (`CONTAINER_KIND_MASK`). Each has children of its own. */
-  readonly containers: number;
   /** The template that holds it; absent for the root. */
   readonly above?: ConstructionPath;
 }
 /** The layout of a template, which has its turn after every template met before it. */
-export interface WaitingLayout extends Omit<TemplateIdentity, 'key'>, Pick<ConstructionPath, 'containers'> {
+export interface WaitingLayout extends Omit<TemplateIdentity, 'key'> {
   /** Its shape is on the way it was met on already, so its turn comes only if it stands on another way in the authored order. */
   readonly isRecurring: boolean;
   /** Fill the child lists of a draft of the template. */
@@ -132,6 +133,8 @@ export interface AnalysisContext {
   templateInputs: WeakMap<readonly MutableNode[], readonly SchemaInput[]>;
   /** Templates whose layout waits for its turn, in the order they were met. Empty once the graph is published. */
   layouts: Map<MutableNode, WaitingLayout>;
+  /** The children that some layout has met, by what `nameChildren` calls them. */
+  readonly metChildren: Set<string>;
   /** What the layout under construction has built so far (`WaitingLayout.built`). */
   built?: (readonly MutableNode[])[];
   /** True after the cold graph and its static diagnostics have been published. Templates are still appended, on demand. */

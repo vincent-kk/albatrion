@@ -68,6 +68,7 @@ export const blueprint = (
     admissions: new WeakMap(),
     templateInputs: new WeakMap(),
     layouts: new Map(),
+    metChildren: new Set(),
   };
   const [root] = buildNodes(
     context,

@@ -137,3 +137,34 @@ it('opens a field that comes back below itself with the same declarations and a 
   expect(root.find('/r/x')!.value).toBe(1);
   expect(root.find('/r/next')!.isNullable).toBe(true);
 });
+
+const number = { type: 'number' };
+/** An object whose field stands under a condition, so that whoever builds it needs the compiled expression. */
+const conditioned = { properties: { e: when('/v === 1', number) } };
+
+it.each<[string, object, object]>([
+  ['as a field', { type: 'object', properties: { in: { $ref: '#/$defs/A' } } }, { in: { go: 0 } }],
+  ['as rows', { type: 'array', items: { $ref: '#/$defs/A' } }, [{ go: 0 }]],
+])('binds what a neighbour of the field that comes back has only on the levels below: %s', (_, back, value) => {
+  const k = [{ type: 'object' }, { items: conditioned }].map((piece) => ({ properties: { k: piece } }));
+  const A = { properties: { go: number }, allOf: [...k, next(when('../go === 1', back))] };
+  const jsonSchema = { type: 'object', properties: { v: number, r: refer }, $defs: { A } };
+  const defaultValue = { v: 1, r: { go: 1, next: value } };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: defaultValue as never });
+  expect(root.find('/r/k')!.type).toBe('object');
+  expect(root.outputValue).toStrictEqual(defaultValue);
+});
+
+it('binds what two definitions bring only in the order of the second place that uses them', () => {
+  const P = { properties: { m: { properties: { a: number } } } };
+  const Q = { properties: { m: { items: conditioned } } };
+  const use = (...names: string[]) => ({ allOf: names.map((name) => ({ properties: { k: { $ref: `#/$defs/${name}` } } })) });
+  const open = (properties: object) =>
+    nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { v: number, ...properties }, $defs: { P, Q } } as AuthoredSchema,
+      defaultValue: { v: 1 } as never,
+    });
+  const both = open({ x: use('P', 'Q'), y: use('Q', 'P') });
+  expect(both.find('/x/k/m')!.type).toBe(open({ x: use('P', 'Q') }).find('/x/k/m')!.type);
+  expect(both.find('/y/k/m')!.type).toBe(open({ y: use('Q', 'P') }).find('/y/k/m')!.type);
+});
