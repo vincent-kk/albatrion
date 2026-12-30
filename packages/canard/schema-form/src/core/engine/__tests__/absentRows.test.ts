@@ -86,6 +86,18 @@ describe('a list without rows shows what its next row will show', () => {
     'with a field that waits for a piece whose condition throws': list({
       items: openBranch([when('/on.none.deeper === 1', { type: 'null' })]),
     }),
+    'without the fields of a row that a type outside leaves no object': list({
+      items: {
+        type: ['object', 'null'],
+        allOf: [{ properties: { a: number } }, when('/on === 1', { type: 'null' }), when('/on === 2', { type: ['number', 'null'] })],
+      },
+    }),
+    'without the fields of a field that a type outside leaves no object': list({
+      items: {
+        type: 'object',
+        properties: { q: { type: ['object', 'null'], properties: { a: number }, allOf: [when('/on === 1', { type: 'null' })] } },
+      },
+    }),
     'that is a list itself': list({
       items: {
         type: 'array',

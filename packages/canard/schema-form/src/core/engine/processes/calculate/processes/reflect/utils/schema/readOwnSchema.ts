@@ -1,10 +1,8 @@
-import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
-import { SCHEMA_KEYWORD_PROPERTIES } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
-
 import { mergeSelectedSchema, retypeSchema } from '../../../../../compile';
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import { takesFields } from '../../../../structures/contract/utils/kinds/takesFields';
 import { omitProperties } from './omitProperties';
 import { readAcceptedKinds } from './readAcceptedKinds';
 
@@ -21,13 +19,7 @@ export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings));
   const conflict = site.conflict?.authored.declaration.id;
   const retyped = retypeSchema(selected, readAcceptedKinds(site));
-  // Fields belong to an object: another kind that writes `properties` beside its type never has one.
-  const hasNoFields =
-    typeof retyped.schema === 'object' &&
-    retyped.schema[SCHEMA_KEYWORD_PROPERTIES] !== undefined &&
-    site.kinds.length > 0 &&
-    !site.kinds.includes(SCHEMA_TYPE_OBJECT);
-  const effective = hasNoFields ? omitProperties(retyped) : retyped;
+  const effective = takesFields(site) ? retyped : omitProperties(retyped);
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;
   return Object.freeze({
     schema: effective.schema,

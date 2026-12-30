@@ -1,4 +1,5 @@
 import type { AbsentSite } from '../../../../../../structures/contract/types/calculator';
+import { takesFields } from '../../../../../../structures/contract/utils/kinds/takesFields';
 import {
   ARRAY,
   OBJECT,
@@ -13,7 +14,8 @@ import type { AbsentScope, SelectSite } from './types/absentScope';
 
 /**
  * Create what tells the facts of a row that is not there, or of a field in one: the plan of its address with the conditions read
- * at the list. A list in the row has rows that are not there either, and an object has fields.
+ * at the list. A list in the row has rows that are not there either, and an object has fields while the types that apply leave it
+ * one (`takesFields`).
  * @param unit - The unit of the address.
  * @param id - The first field occurrence at the address.
  * @param reader - Reads in the row.
@@ -44,7 +46,7 @@ export function createSiteSelector(
   return (facts) => {
     const own = selectOwn(facts);
     const absentRows = selectRows?.(facts);
-    const absentFields = selectFields?.(facts);
+    const absentFields = takesFields(own) ? selectFields?.(facts) : undefined;
     return findRecent([own, absentRows, absentFields], () =>
       Object.freeze({
         ...own,
