@@ -1,5 +1,9 @@
 import type { FieldNodeRecord } from '../../../../../../structures/record';
 import { readBoundEngine } from '../../../../structures/binding/utils/readBoundEngine';
+import type { Reading } from '../../../../structures/contract/types/calculator';
+
+/** The answer by the declarations that apply. A write that turns no condition of a field leaves its list, and so its answer. */
+const watching = new WeakMap<Reading['selections'], boolean>();
 
 /**
  * Tell whether a declaration that applies at a field now states a watch. It asks the engine's reading, so the merged
@@ -14,5 +18,10 @@ export const hasSelectedWatch = <Self extends FieldNodeRecord<Self>>(
   const ref = binding?.refs.get(node);
   const selections =
     ref === undefined ? undefined : binding?.readings.get(ref)?.selections;
-  return selections?.some(({ watch }) => watch !== undefined) === true;
+  if (!selections) return false;
+  const met = watching.get(selections);
+  if (met !== undefined) return met;
+  const watches = selections.some(({ watch }) => watch !== undefined);
+  watching.set(selections, watches);
+  return watches;
 };
