@@ -29,7 +29,8 @@ const LEFTOVERS: Record<
   'another selection for the same decisions': [
     ({ compiled }) => {
       const [{ keys }] = compiled.graph.selections!.values();
-      for (const [key, facts] of keys) keys.set(key, { ...facts });
+      const { latest } = keys;
+      for (const [key, facts] of latest) latest.set(key, { ...facts });
     },
     'definition compiled.graph.selections',
   ],
@@ -158,9 +159,9 @@ it('lets a plan of the graph gain a selection that another form reaches', () => 
   const engineState = open();
   const before = captureForm(engineState);
   const plans = [...engineState.compiled.graph.selections!.values()];
-  const reached = plans.map(({ keys }) => keys.size);
+  const reached = plans.map(({ keys }) => keys.latest.size);
   open(engineState.compiled, { on: 0 });
-  expect(plans.map(({ keys }) => keys.size)).not.toEqual(reached);
+  expect(plans.map(({ keys }) => keys.latest.size)).not.toEqual(reached);
   expect(listFormDifferences(engineState, before, isDeepStrictEqual)).toEqual(
     [],
   );

@@ -69,7 +69,7 @@ Errors exist (`getErrors()` shows them) but the UI is silent:
 
 **A nullable object fails validation while `null`** (no warning is printed) — branches without `type` all match `null`, and `oneOf` wants exactly one. Add one `{ type: 'null' }` branch and `type: 'object'` on the object branches, or use `anyOf` (`nullable-branch-nodes.md`).
 
-**Warning `NULL_BRANCH_IGNORED_FOR_FORM`** — a `{ type: 'null' }` branch carries a condition or `properties`. The form reads neither; keep the null branch bare.
+**Warning `NULL_BRANCH_IGNORED_FOR_FORM`** — a `{ type: 'null' }` branch declares `properties`. A branch gives only the children its own type allows, so these make no field; move them to a branch that takes an object. A `controls.active` on the null branch counts as on any other branch: while it holds, the field takes `null` only.
 
 ## Arrays
 

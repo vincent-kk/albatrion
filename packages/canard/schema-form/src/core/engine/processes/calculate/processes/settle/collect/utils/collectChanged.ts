@@ -1,14 +1,15 @@
 import { isSameValueZero } from '@winglet/common-utils/lib';
 
-import { FLAG, VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
+import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
 
 /**
  * Collect the fields whose reading the last operation may have changed, from the computing part's own lists: the
- * occurrences its commit published (a flag stands for its field, found through its template) and the slots whose
+ * occurrences its commit published (a presentation rule stands for its field, found through its template) and the slots whose
  * stored source differs from the value at their first touch (a slot is the first field occurrence at its address).
  * Cost follows those lists.
  * @param state - The core state after the operation.
@@ -19,7 +20,7 @@ export function collectChanged(state: State): Set<number> {
   for (const id of state.readingCandidates)
     seen.add(state.live[id] ? id : readShownTwin(state, id));
   for (const at of state.lastNotify) {
-    const id = state.kind[at] === FLAG ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
+    const id = IS_PRESENTATION[state.kind[at]] ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
     if (hasReading(state.kind[id]))
       seen.add(state.live[id] ? id : readShownTwin(state, id));
   }

@@ -1,3 +1,4 @@
+import type { RecentMap } from '../../../../foundations/utils/cache/recentMap';
 import type {
   BlueprintNode,
   BlueprintOptions,
@@ -17,14 +18,24 @@ export interface EffectiveSchemaOptions {
   readonly collect?: BlueprintOptions['collect'];
 }
 
+/** The latest results of one node and policy. Each part is bounded, because conditions have a multitude of combinations. */
+export interface MergedResults {
+  /** By the ordered merge input. */
+  readonly byInput: RecentMap<string, EffectiveSchema>;
+  /** By outline, so that equal results of different inputs are one object (`outlineSchema`). */
+  readonly byOutline: RecentMap<string, readonly EffectiveSchema[]>;
+  /** The groups of `presentation` in them, by their keys. */
+  readonly presentations: RecentMap<string, readonly object[]>;
+}
+
 /** Separate memo contexts prevent runtime conflicts from bypassing static validation. */
 export interface EffectiveSchemaCacheEntry {
   /** Error behavior belonging to this memo context. */
   readonly mode: EffectiveSchemaMode;
   /** Renderer atomicity predicate identity belonging to this context. */
   readonly isAtomic: BlueprintOptions['isAtomic'];
-  /** Ordered merge inputs mapped to immutable result records. */
-  readonly schemas: Map<string, EffectiveSchema>;
+  /** What was merged lately. */
+  readonly results: MergedResults;
 }
 
 /** Caller-owned effective-schema memo, separated by node and merge inputs. */

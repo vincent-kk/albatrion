@@ -3,10 +3,10 @@ import {
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { holdOwnRow } from '../../../utils/install/holdOwnRow';
 import { divideLoaded } from './divideLoaded';
 import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
 import { holdEntry } from './holdEntry';
-import { holdOwnRow } from '../../../utils/install/holdOwnRow';
 import { isBelowCutList } from './isBelowCutList';
 import { joinProposal } from './joinProposal';
 import { readDecided } from './readDecided';
@@ -17,7 +17,7 @@ import { takePortions } from './takePortions';
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
  * default. A value a rule wrote to the address before the field appeared counts only when there is neither; what it says
  * of names and rows without a field joins the others. Any value but the rule's is protected from the rules until the
- * input settles.
+ * input settles; the empty container a row without a value starts as is not.
  * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
  */
@@ -31,13 +31,15 @@ export function grantEntries(state: State, isInput: boolean): void {
   }
   const read = readDecided(state);
   if (rows.size > 0) rows.takeEach(state, holdOwnRow, read);
-  startInsertedItem(state);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
   if (loaded.size > 0) loaded.takeEach(state, divideLoaded, read);
-  if (!step) return;
-  for (const id of step.claimed) holdEntry(state, id);
-  for (const [id, value] of step.proposed) joinProposal(state, id, value);
-  if (state.work.cutByList.size > 0) endBelowCutLists(state, step);
+  if (step) {
+    for (const id of step.claimed) holdEntry(state, id);
+    for (const [id, value] of step.proposed) joinProposal(state, id, value);
+    if (state.work.cutByList.size > 0) endBelowCutLists(state, step);
+  }
+  // Nobody gave the empty container a new row starts as, so it comes after what is protected.
+  startInsertedItem(state);
 }
 /**
  * Let what does not show inside a container that appeared below a list given anew have what the rule gave it, or nothing:

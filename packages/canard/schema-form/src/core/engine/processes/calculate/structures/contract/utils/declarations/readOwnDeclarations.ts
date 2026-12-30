@@ -11,12 +11,11 @@ import type { ContributionInput } from '../../types/contributionInput';
 export function readOwnDeclarations(
   selections: readonly ContributionInput[],
 ): PropertyDeclaration[] {
-  const own = selections.filter(
-    ({ host }) => host.climbSteps === 0 && host.group === undefined,
-  );
   const byId = new Map<number, PropertyDeclaration>();
-  for (const { authored } of own)
+  for (const { host, authored } of selections) {
+    if (host.climbSteps !== 0 || host.group !== undefined) continue;
     if (!byId.has(authored.declaration.id))
       byId.set(authored.declaration.id, authored.declaration);
+  }
   return [...byId.values()];
 }

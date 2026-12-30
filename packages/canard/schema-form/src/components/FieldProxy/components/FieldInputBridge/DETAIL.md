@@ -32,7 +32,7 @@ InputRenderer는 전용 폼 Context의 Form prop, 자기 위치의 가장 가까
 
 ### REACT-033 — 입력 선택과 표현 경계
 
-인라인 입력, 경로 맵, Form 정의, Provider 정의, 플러그인 순으로 선택하며 인라인 null은 fallback 탐색을 막습니다. preferred 입력은 이 선택 대신 사용합니다. 유효 스키마·경로·입력 공급 설정 변경은 선택에 반영하고 동일 원본 컴포넌트는 [입력 해석 어댑터](../../../../helpers/fieldInputDefinition/DETAIL.md)를 재사용합니다. 무관한 맵 변경이 입력 초안을 지우지 않기 위한 정체성 계약입니다.
+인라인 입력, 경로 맵, Form 정의, Provider 정의, 플러그인 순으로 선택하며 인라인 null은 fallback 탐색을 막습니다. preferred 입력은 이 선택 대신 사용합니다. 필드 자신의 설정·경로·입력 공급 설정 변경은 선택에 반영하고 동일 원본 컴포넌트는 [입력 해석 어댑터](../../../../helpers/fieldInputDefinition/DETAIL.md)를 재사용합니다. 무관한 맵 변경이 입력 초안을 지우지 않기 위한 정체성 계약입니다. 자식의 설정이 바뀐 것만으로는 다시 고르지 않습니다. 입력 시험에 넘기는 `jsonSchema`에는 고를 때의 자식 스키마가 들어 있지만, 자식을 보고 부모의 입력을 고르는 시험은 자식의 변경을 따라가지 않습니다.
 
 CONTROLS-081·REACT-032. presentation의 입력 props는 표현 payload로 전달하고 브리지에서 뜻을 재해석하지 않습니다. props 덮어쓰기 순서는 구현이 정하되 노드 신원과 쓰기 잠금이 임의 표현 props로 바뀌지 않아야 하며, 표현 props의 readOnly·disabled는 아래 CONTROLS-083에 따라 입력과 틀의 prop을 참으로만 바꾸며 잠금을 풀거나 쓰기를 막지 않습니다. Hint의 형·초안·nullable·misfit 의미는 [types](../../../../types/DETAIL.md)가 소유하며 객체 시험의 정규화와 잘못된 키 경고는 입력 해석 어댑터가 소유합니다.
 

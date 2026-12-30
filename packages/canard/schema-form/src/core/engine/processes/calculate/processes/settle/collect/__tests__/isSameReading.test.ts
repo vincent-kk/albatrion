@@ -20,6 +20,7 @@ const COMPARED_MEMBERS = {
   kinds: true,
   hasTypeConflict: true,
   conflict: true,
+  absentRows: true,
   parentRef: true,
   strategy: true,
   value: true,

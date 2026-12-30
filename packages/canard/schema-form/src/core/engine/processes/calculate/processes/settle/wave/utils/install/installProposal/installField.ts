@@ -1,7 +1,8 @@
 import { LEAF } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
+import { editWhole } from '../../../../utils/install/editWhole';
 import { installAt } from '../../../../utils/install/installAt';
-import { installLeaf } from '../../../../utils/install/installValue/installLeaf';
 import { isKept } from '../../../../utils/install/isKept';
 import { CONNECTED } from '../../../constants/connection';
 import type {
@@ -41,8 +42,8 @@ export function installField(
   if (isConnected && state.live[id] && isKept(state, id, value)) return;
   if (isInMade || state.live[id])
     noteTouches(state, node, value, touched, isInMade);
-  // An edit inside what a leaf holds is the leaf's own: the hidden layouts of its address keep what they have.
-  if (edit.isEdited && state.kind[id] === LEAF)
-    return installLeaf(state, id, value);
+  // An edit inside a value that shows whole is that value's own: the hidden layouts of its address keep what they have.
+  if (edit.isEdited && (state.kind[id] === LEAF || closesFields(state, id)))
+    return editWhole(state, id, value);
   installAt(state, id, value, 'rule');
 }
