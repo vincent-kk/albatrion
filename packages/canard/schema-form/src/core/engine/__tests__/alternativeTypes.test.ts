@@ -478,6 +478,45 @@ it.each<[string, Json]>([
     }
 });
 
+it.each<[string, Json, unknown]>([
+  ['an object by its structure', { properties: { x: number } }, { x: 1 }],
+  ['an object by its type', container, { x: 1 }],
+  ['a list', { items: number }, [4]],
+  ['a number', number, 4],
+])('keeps the node of %s under a condition beside a piece that allows null alone, whichever comes first', (_, piece, given) => {
+  const when = (active: string, said: Json) => ({ ...said, controls: { active } });
+  const empty = when('/b === 1', none);
+  const filled = when('/a === 1', piece);
+  const shapes: [Json, Json?][] = [
+    [{ allOf: [empty, filled] }],
+    [{ allOf: [filled, empty] }],
+    [{ allOf: [empty] }, { allOf: [filled] }],
+    [{ allOf: [filled] }, { allOf: [empty] }],
+  ];
+  const { type: kind } = (nodeFromJSONSchema({ jsonSchema: { type: 'object', properties: { p: piece } } as AuthoredSchema }) as FieldNode).find('/p')!;
+  for (const [p, again] of shapes) {
+    const holder = { type: 'object', properties: { p }, ...(again && { allOf: [{ properties: { p: again } }] }) };
+    const forms: [Json, Json, string][] = [
+      [{ q: { ...holder, controls: { active: '../c === 1' } } }, { q: { p: given } }, '/q/p'],
+      [{ q: { $ref: '#/$defs/N' } }, { q: { c: 1, next: { p: given } } }, '/q/next/p'],
+    ];
+    for (const [properties, value, at] of forms) {
+      const next = { $ref: '#/$defs/N', controls: { active: '../c === 1' } };
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: { a: number, b: number, c: number, ...properties },
+          $defs: { N: { ...holder, properties: { p, c: number, next } } },
+        } as AuthoredSchema,
+        defaultValue: { a: 0, b: 0, c: 1, ...value } as never,
+      }) as FieldNode;
+      expect([root.find(at)!.type, root.find(at)!.value]).toEqual([kind, given]);
+      root.find('/b')!.setValue(1 as never);
+      expect([root.find(at)!.type, root.find(at)!.value]).toEqual([kind, undefined]);
+    }
+  }
+});
+
 it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
   const merged = (patch: Json, path: string) => {
     const root = nodeFromJSONSchema({
