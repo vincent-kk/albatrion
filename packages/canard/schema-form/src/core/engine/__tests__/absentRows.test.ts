@@ -285,6 +285,21 @@ describe('a list without rows shows what its next row will show', () => {
         expect(root.find('/p/0/o/k/0')!.jsonSchema).toHaveProperty('title', 'A');
         expect(((written as Schema).allOf as Schema[]).at(-1)).toEqual(refer('A'));
       });
+      it.each<[string, (piece: Schema) => Schema, string]>([
+        ['oneOf, which gives none beside other declarations', (piece) => ({ oneOf: [piece] }), 'B'],
+        ['anyOf, which gives none beside other declarations', (piece) => ({ anyOf: [piece] }), 'B'],
+        ['allOf, which gives them', (piece) => ({ allOf: [piece] }), 'A'],
+      ])('the clauses, where a definition comes again by %s', (_, bring, winner) => {
+        const items = (name: string) => piece({ items: refer(name) });
+        const root = open(
+          { ...list({}), allOf: [items('A'), items('B'), bring(items('A'))], $defs: { A, B } },
+          { p: [{ k: [], n: null }] },
+        );
+        const { k } = (readRows(root).items as Schema).properties as Record<string, Schema>;
+        (root.find('/p/0/k') as ArrayNode).push({ n: null });
+        expect(root.find('/p/0/k/0')!.jsonSchema).toMatchObject({ ...refer(winner), title: winner });
+        expect(((k.items as Schema).allOf as Schema[]).at(-1)).toEqual(refer(winner));
+      });
       it.each(CASES)('the names, as the fields of the row stand: a way that stands %s, open %i', (at, on) => {
         const { fields, field } = read(at, on);
         expect(Object.keys(fields)).toEqual(field.children!.map(({ name }) => name));

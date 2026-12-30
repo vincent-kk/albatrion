@@ -1,10 +1,8 @@
 import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
-import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { orderReferenceSettings } from '../../../../../../foundations/utils/selection/orderReferenceSettings';
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { AbsentSite } from '../../../../structures/contract/types/calculator';
-import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import { listWritten } from './showAbsentContents/listWritten';
 import { readShown } from './showAbsentContents/readShown';
 import { showFields } from './showAbsentContents/showFields';
 import { showRows } from './showAbsentContents/showRows';
@@ -18,10 +16,11 @@ import { showRows } from './showAbsentContents/showRows';
  */
 export function showAbsentContents(
   own: EffectiveSchema,
-  { absentRows, absentFields, selections, settings }: AbsentSite,
+  site: AbsentSite,
   read: (site: AbsentSite) => EffectiveSchema,
 ): EffectiveSchema {
   const { schema } = own;
+  const { absentRows, absentFields, selections, settings } = site;
   if (typeof schema !== 'object' || !(absentRows || absentFields)) return own;
   // Only what is shown as written depends on the declarations beside their merge.
   const isWritten =
@@ -33,17 +32,7 @@ export function showAbsentContents(
     own,
   ]);
   if (held.effective) return held.effective;
-  const declared = isWritten
-    ? readOwnDeclarations(
-        settings ??
-          orderReferenceSettings(
-            selections,
-            ({ referencePriority }) => referencePriority,
-          ),
-      )
-        .map((declaration) => declaration.schema)
-        .filter(isPlainObject<Readonly<Record<string, unknown>>>)
-    : [];
+  const declared = isWritten ? listWritten(site) : [];
   held.effective = Object.freeze({
     ...own,
     schema: Object.freeze({
