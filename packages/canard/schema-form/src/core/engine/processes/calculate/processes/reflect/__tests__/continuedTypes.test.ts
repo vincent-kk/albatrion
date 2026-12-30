@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { type FieldNode, FieldNodeEventType } from '@/schema-form/core/surface';
+import { ValidationMode } from '@/schema-form/core/engine';
+import {
+  type FieldNode,
+  FieldNodeEventType,
+  readFieldNodeRevealBaseline,
+  setContext,
+} from '@/schema-form/core/surface';
 
 /** A field that stays live while the type of its node changes is the same field, so its errors and its state go on. */
 
@@ -130,5 +136,93 @@ describe('a field whose node changes its type', () => {
     expect(root.find('/s')).not.toBe(former);
     expect(root.find('/s')!.errors).toEqual([issue]);
     expect(root.find('/s')!.state).toEqual({});
+  });
+});
+
+describe('a field whose node changes its type while a validation is due', () => {
+  const messages = (node: FieldNode) => node.errors.map(({ message }) => message);
+  /** `s` is a text while `k` of the context is 1, else a number, so the output says nothing of the change. */
+  const openByContext = () => {
+    let message = 'first';
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        allOf: [
+          { controls: { active: '(@).k === 1' }, properties: { s: { type: 'string' } } },
+          { controls: { active: '(@).k !== 1' }, properties: { s: { type: 'number' } } },
+        ],
+      },
+      defaultValue: {},
+      context: { k: 0 },
+      validationMode: ValidationMode.OnChange,
+      validator: {
+        compile: () => () => [{ dataPath: '/s', schemaPath: '#', keyword: 'k', message }],
+        compileGuard: () => () => true,
+      },
+    } as unknown as Parameters<typeof nodeFromJSONSchema>[0]) as unknown as FieldNode;
+    return { root, answer: (next: string) => void (message = next) };
+  };
+
+  it.each<[string, (root: FieldNode, reset: () => void, change: () => void) => void]>([
+    ['in the batch of its reset', (root, reset, change) => root.batch(() => (reset(), change()))],
+    ['after its reset', (_, reset, change) => (reset(), change())],
+  ])('gets the errors of the validation that was asked for it, %s', async (_, run) => {
+    const { root, answer } = openByContext();
+    await root.validate();
+    expect(messages(root.find('/s')!)).toEqual(['first']);
+    answer('second');
+    const output = root.outputValue;
+    run(root, () => root.find('/s')!.resetSubtree(), () => setContext(root, { k: 1 }));
+    expect(root.find('/s')!.type).toBe('string');
+    expect(root.outputValue).toBe(output);
+    await vi.waitFor(() => expect(messages(root.find('/s')!)).toEqual(['second']));
+  });
+
+  it('keeps the errors that lie below it at no field', async () => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        ...object({ a: { type: 'number' } }),
+        allOf: [
+          while1('a', { s: object({ x: { type: 'number' } }) }),
+          { controls: { active: './a !== 1' }, properties: { s: { type: 'string' } } },
+        ],
+      },
+      defaultValue: { a: 1, s: { x: 1 } },
+      validationMode: ValidationMode.OnRequest,
+      validator: {
+        compile: () => () => [{ dataPath: '/s/none', schemaPath: '#', keyword: 'k', message: 'U' }],
+        compileGuard: () => () => true,
+      },
+    } as unknown as Parameters<typeof nodeFromJSONSchema>[0]) as unknown as FieldNode;
+    await root.validate();
+    const held = root.find('/s')!.unboundErrors;
+    expect(held).toHaveLength(1);
+    set(root, '/a', 0);
+    expect(root.find('/s')!.type).toBe('string');
+    expect(root.find('/s')!.unboundErrors).toEqual(held);
+  });
+
+  it('keeps the history by which its error shows', () => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        ...object({ a: { type: 'number' } }),
+        allOf: [
+          while1('a', { s: { type: ['number', 'string'] } }),
+          { controls: { active: './a !== 1' }, properties: { s: { type: 'number' } } },
+        ],
+      },
+      defaultValue: { a: 1, s: 5 },
+      validationMode: ValidationMode.OnChange,
+    } as unknown as Parameters<typeof nodeFromJSONSchema>[0]) as unknown as FieldNode;
+    root.find('/s')!.setState({ touched: true });
+    const former = root.find('/s')!;
+    root.batch(() => {
+      former.setState({ touched: false });
+      set(root, '/a', 0);
+    });
+    const field = root.find('/s')!;
+    expect(field).not.toBe(former);
+    expect(field.state).toEqual({ touched: false });
+    expect(readFieldNodeRevealBaseline(field)?.entries.map(({ state: held }) => held)).toContainEqual({ touched: true });
   });
 });

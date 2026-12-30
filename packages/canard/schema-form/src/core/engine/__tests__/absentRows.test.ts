@@ -387,6 +387,15 @@ describe('a list leaves out what depends on the row', () => {
         ['r'],
         ['r', 'b'],
       ],
+      'in an open branch that waits for two conditions of its piece': [
+        {
+          type: ['object', 'null'],
+          properties: { r: number, b: number },
+          oneOf: [{ ...D, allOf: [when('./r === 1', { allOf: [when('/on !== 2', { type: 'null' })] })] }],
+        },
+        ['r'],
+        ['r', 'b'],
+      ],
       'in a piece that is closed from outside as well': [
         row({ allOf: [when('/on === 2', { allOf: [when('./r === 1', D)] })] }),
         ['r', 'b'],
@@ -401,6 +410,17 @@ describe('a list leaves out what depends on the row', () => {
         expect(read((openRows({ prefixItems: [items] }).prefixItems as Schema[])[0])).toEqual(names);
       }
     });
+  });
+
+  it('but keeps a field of an open branch that waits for a condition which throws', () => {
+    const items = { type: ['object', 'null'], properties: { r: number }, oneOf: [{ properties: { z: number }, allOf: [when('(/none).a.b === 1', { type: 'null' })] }] };
+    const root = open(list({ items }));
+    const read = (shown: unknown) => Object.keys((shown as { properties: Schema }).properties);
+    expect(read(readRows(root).items)).toEqual(['r', 'z']);
+    for (const r of [1, 2]) {
+      expect(() => findList(root).push({ r } as never)).toThrow();
+      expect(read(root.find(`/p/${r - 1}`)!.jsonSchema)).toEqual(['r', 'z']);
+    }
   });
 
   it.each([

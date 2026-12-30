@@ -589,3 +589,30 @@ it('spells `null` in the type list, as it is written, where a type in an open al
   expect(p.jsonSchema).toHaveProperty('type', ['string', 'null']);
   expect(p.jsonSchema).not.toHaveProperty('nullable');
 });
+
+describe('the node of a field whose types stand under conditions', () => {
+  const when = (condition: string, piece: Json) => ({ controls: { active: condition }, ...piece });
+  const openField = (schema: Json, value: Json) =>
+    (nodeFromJSONSchema({ jsonSchema: { type: 'object', ...schema } as AuthoredSchema, defaultValue: value as never }) as FieldNode).find('/p')!;
+
+  it('is that of its literals where types under one condition leave no container', () => {
+    const p = { enum: [6], allOf: [when('/a === 1', { allOf: [{ type: 'object' }, number] })] };
+    const field = openField({ properties: { a: number, p } }, { a: 0, p: 6 });
+    expect([field.type, field.value]).toEqual(['number', 6]);
+  });
+
+  it('is a container where only a type of an open alternative would leave none', () => {
+    const p = { enum: [6], allOf: [when('/a === 1', { oneOf: [{ properties: {} }, none] })] };
+    const field = openField({ properties: { a: number, p } }, { a: 0, p: 6 });
+    expect([field.type, field.value]).toEqual(['object', 6]);
+  });
+
+  it.each([
+    ['object', { type: ['object', 'null'], properties: { x: number } }],
+    ['array', { type: ['array', 'null'], items: number }],
+  ])('is the first one that applies where a later one states an %s', (kind, later) => {
+    const pieces = (['./a === 1', './b === 1'] as const).map((condition, at) => when(condition, open([none, later][at])));
+    const read = (a: number, b: number) => openField({ properties: { a: number, b: number }, allOf: pieces }, { a, b, p: null }).type;
+    expect([read(1, 1), read(1, 0), read(0, 1)]).toEqual(['null', 'null', kind]);
+  });
+});
