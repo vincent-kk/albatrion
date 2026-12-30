@@ -1,5 +1,6 @@
 import { readEffectiveSchema } from '../../../schema/readEffectiveSchema';
 import { readDeclarationIds } from '../../../schema/readDeclarationIds';
+import { sameValue } from '../../../../../../../../foundations/utils/compute/sameValue';
 import { captureFieldNodeChange } from '../../../../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../../../../structures/record';
 import type { Reading } from '../../../../../../structures/contract/types/calculator';
@@ -9,7 +10,7 @@ import { isSameEffectiveSchema } from '../../../record/isSameEffectiveSchema';
 /**
  * Install a reading's schema facts on its record (`readEffectiveSchema` and `readDeclarationIds` of its `SchemaSite`) when
  * its selection differs from the reading installed last (edge, selections or kinds by identity): the effective schema,
- * the held envelope kept while equal in content, and the identities. Both follow the selection, not the
+ * the held envelope kept while equal in content, and at the first reading in the order of its keys as well, and the identities. Both follow the selection, not the
  * reading's values. One memo entry per canonical selection holds both facts until the next form reset.
  * @param node - The record bound to the reading's lifetime.
  * @param reading - The lifetime's reading at the outcome's boundary.
@@ -23,6 +24,8 @@ export function publishSchemaFields<Self extends FieldNodeRecord<Self>>(node: Se
   node.__selectedDeclarationIds__ = declarationIds;
   const schema = held?.schema ?? readEffectiveSchema(reading);
   if (!held) binding.schemas.set(reading.selections, { schema, declarationIds });
-  if (node.__schema__ !== schema && !(node.__schema__ && isSameEffectiveSchema(node.__schema__, schema)))
+  // The schema a record starts with was merged before any condition was asked, so its keys can stand in another order.
+  const isSame = previous ? isSameEffectiveSchema : sameValue;
+  if (node.__schema__ !== schema && !(node.__schema__ && isSame(node.__schema__, schema)))
     node.__schema__ = captureFieldNodeChange(node, '__schema__', schema);
 }

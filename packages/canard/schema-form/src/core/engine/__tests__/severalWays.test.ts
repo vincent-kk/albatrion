@@ -557,6 +557,25 @@ it('reads loaded data with a definition that two ways bring below a field with a
   expect(read('F')).toEqual({ p: { t: 1, x: 7 } });
 });
 
+it('shows the keywords of a field in the order of the ways that are open when it opens', () => {
+  const D = { type: 'object', properties: { x: number } };
+  const rows = { items: { type: 'object', ...refer('D') } };
+  const readKeywords = (...allOf: object[]) =>
+    Object.keys(
+      open(
+        {
+          properties: { a: number, l: { type: 'array', allOf } },
+          $defs: { D, P: rows, Q: rows },
+        },
+        { a: 0, l: [{}] },
+      ).find('/l/0')!.jsonSchema,
+    );
+  const written = ['$ref', 'properties', 'type'];
+  expect(readKeywords(refer('Q'))).toEqual(written);
+  expect(readKeywords(refer('P'), when('/a === 1', refer('Q')))).toEqual(written);
+  expect(readKeywords(when('/a === 1', refer('P')), refer('Q'))).toEqual(written);
+});
+
 describe('a definition that an open branch without its container brings as well', () => {
   const S = { properties: { y: { ...number, default: 2 } } };
   /** Read the default at the load, with and without what narrows a branch. */
