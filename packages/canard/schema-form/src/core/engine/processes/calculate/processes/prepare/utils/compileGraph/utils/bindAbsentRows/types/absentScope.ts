@@ -43,6 +43,8 @@ export interface AbsentScope {
   readonly rows: AbsentContents<AbsentSite>;
   /** The fields of the properties that recur. */
   readonly regions: AbsentContents<AbsentFields>;
+  /** The fields of each template where it comes back to itself, for those asked so far in the form. */
+  readonly written: Map<CompileUnit, AbsentFields>;
   /** Whether each template can come back to itself, for those asked so far in the form. */
   readonly returns: Map<CompileUnit, boolean>;
 }

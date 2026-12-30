@@ -1,42 +1,28 @@
-import type {
-  PlacedWays,
-  StandingSelector,
-} from '../../../graph/types/graphAdmission';
-import type { PlacedStanding } from '../../../graph/types/relation';
-import { pickWay } from './pickWay';
-import { placeStanding } from './placeStanding';
-
-/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
-type StandingsByRoot = Map<PlacedStanding | undefined, PlacedStanding>;
+import type { RootSurroundings } from '../../../graph/types/graphAdmission';
+import type { PlacedStanding, RootStanding } from '../../../graph/types/relation';
+import { extendStanding } from './extendStanding';
 
 /**
- * Create what tells where a declaration stands at a place.
- * @param placed - Its ways and how the declarations around stand.
- * @returns Where none of its ways applies, the last one counts, and nothing asks. The same way below the same standing gives the
- *   same object.
+ * Create what tells where a declaration at the root of a template stands at a place.
+ * @param standing - Where it stands in the enclosing template.
+ * @returns A function of where the declarations around stand. It gives the same object for the same ones, so that nothing below is
+ *   asked again.
  */
-export function createStandingSelector({
-  ways,
-  order,
-  hasSeveralRoots,
-}: PlacedWays): StandingSelector {
-  const known = ways.map((): StandingsByRoot => new Map());
-  return (isOpen, read) => {
-    const open = ways.filter((_, index) => isOpen(index));
-    const way = pickWay(open, order, read) ?? ways[ways.length - 1];
-    const { standing } = way;
-    const occurrence = order.read.get(standing.root);
-    const above =
-      hasSeveralRoots && occurrence !== undefined
-        ? read(occurrence)
-        : undefined;
-    const standings = known[ways.indexOf(way)];
-    const placed =
-      standings.get(above) ??
-      (hasSeveralRoots
-        ? placeStanding(standing, order, read)
-        : { rank: standing.rank, depths: standing.depths });
-    standings.set(above, placed);
+export function createStandingSelector(
+  standing: RootStanding,
+): (surroundings: RootSurroundings) => PlacedStanding {
+  // Where the declarations around stand is dropped with the combination of conditions that led to it.
+  const known = new WeakMap<RootSurroundings, PlacedStanding>();
+  return (surroundings) => {
+    const held = known.get(surroundings);
+    if (held) return held;
+    const around = surroundings.get(standing.root)!;
+    const placed = {
+      first: extendStanding(around.first, standing),
+      last: extendStanding(around.last, standing),
+      isSeveral: around.isSeveral,
+    };
+    known.set(surroundings, placed);
     return placed;
   };
 }

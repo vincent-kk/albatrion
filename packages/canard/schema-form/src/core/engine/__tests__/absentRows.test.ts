@@ -83,6 +83,21 @@ describe('a list without rows shows what its next row will show', () => {
         when('/on !== 0', { properties: { z: number } }),
       ]),
     }),
+    'with a field that waits for a piece whose condition throws': list({
+      items: openBranch([when('/on.none.deeper === 1', { type: 'null' })]),
+    }),
+    'without the fields of a row that a type outside leaves no object': list({
+      items: {
+        type: ['object', 'null'],
+        allOf: [{ properties: { a: number } }, when('/on === 1', { type: 'null' }), when('/on === 2', { type: ['number', 'null'] })],
+      },
+    }),
+    'without the fields of a field that a type outside leaves no object': list({
+      items: {
+        type: 'object',
+        properties: { q: { type: ['object', 'null'], properties: { a: number }, allOf: [when('/on === 1', { type: 'null' })] } },
+      },
+    }),
     'that is a list itself': list({
       items: {
         type: 'array',
@@ -98,6 +113,73 @@ describe('a list without rows shows what its next row will show', () => {
       expect(items).toEqual(root.find('/p/0')!.jsonSchema);
       expect(readRows(root).items).toBe(items);
     }
+  });
+
+  describe('while its types have none in common', () => {
+    const titled = { ...number, allOf: [when('/on === 1', { title: 'one' })] };
+    const object = { type: 'object', properties: { x: titled } };
+    const array = { type: 'array', items: { type: 'object', properties: { y: titled } } };
+    const inField = (n: Schema) => ({ type: 'object', properties: { n } });
+    const outside = (first: Schema, second: Schema): Schema => ({
+      properties: { on: number },
+      allOf: [
+        when('/on !== 0', piece({ type: 'array', items: first })),
+        when('/on === 1', piece({ type: 'array', items: second })),
+      ],
+    });
+    it.each<[string, string, unknown, Schema]>([
+      ['no field of an object', '/p/0/n', {}, outside(inField(object), inField(array))],
+      ['no field of a definition that comes back', '/p/0/n', {}, {
+        ...outside(inField({ $ref: '#/$defs/R' }), inField(array)),
+        $defs: { R: { type: 'object', properties: { x: number, again: { $ref: '#/$defs/R' } } } },
+      }],
+      ['no field of the row itself', '/p/0', {}, outside(object, array)],
+      ['no field where a piece of the row brings the other type', '/p/0', {}, list({ items: { ...object, allOf: [when('/on === 1', { type: 'string' })] } })],
+      ['no `properties` that nobody writes', '/p/0/n', undefined, outside(inField({ type: 'object' }), inField(array))],
+      ['the rows of a list that stays one', '/p/0/n', undefined, outside(inField(array), inField(object))],
+      ['the rows as they are written where it is no list', '/p/0/n', undefined, outside(inField(string), inField(array))],
+    ])('%s', (_, path, properties, schema) => {
+      const root = open(schema, { on: 1, p: [] });
+      const { items } = readRows(root);
+      expect(() => findList(root).push()).toThrow('Active declarations conflict at ' + path);
+      expect(items).toEqual(root.find('/p/0')!.jsonSchema);
+      expect((root.find(path)!.jsonSchema as Schema).properties).toEqual(properties);
+    });
+
+    it('and the fields again once they have one', () => {
+      const root = open(outside(inField(object), inField(array)), { on: 2, p: [] });
+      const before = readRows(root);
+      expect(before).toHaveProperty('items.properties.n.properties.x');
+      root.find('/on')!.setValue(1 as never);
+      expect(readRows(root)).toHaveProperty('items.properties.n.properties', {});
+      root.find('/on')!.setValue(2 as never);
+      expect(readRows(root)).toBe(before);
+    });
+  });
+
+  describe('in the layout that its declarations pick', () => {
+    const titled = { ...number, allOf: [when('/on === 1', { title: 'one' })] };
+    const fields = { properties: { x: titled } };
+    const rows = { items: { type: 'object', properties: { y: titled } } };
+    const inField = (n: Schema) => ({ type: 'array', items: { type: 'object', properties: { n } } });
+    it.each<[string, Schema, Schema, string]>([
+      ['the rows a later piece makes the field a list for', fields, { type: 'array', ...rows }, 'items'],
+      ['the places of a tuple', fields, { type: 'array', prefixItems: [titled] }, 'prefixItems'],
+      ['rows beside an object', { type: 'object', ...fields }, rows, 'items'],
+      ['the fields a later piece makes the field an object for', rows, { type: 'object', ...fields }, 'properties'],
+    ])('and leaves as written %s', (_, first, second, keyword) => {
+      const root = open({
+        properties: { on: number },
+        allOf: [
+          when('/on !== 0', piece(inField(first))),
+          when('/on === 1', piece(inField(second))),
+        ],
+      }, { on: 1, p: [] });
+      const { items } = readRows(root);
+      findList(root).push();
+      expect(items).toEqual(root.find('/p/0')!.jsonSchema);
+      expect(items).toHaveProperty(['properties', 'n', keyword], second[keyword] ?? first[keyword]);
+    });
   });
 
   it('at the places of a tuple and after them, in the keywords the list writes', () => {
@@ -224,6 +306,72 @@ describe('a list without rows shows what its next row will show', () => {
         readT(object(t({ prefixItems: [number, D] }), { allOf: [{ properties: t({ prefixItems: [{ title: 'x' }] }) }] })).prefixItems,
       ).toEqual([{ ...number, title: 'x' }, D]);
     });
+
+    describe('in the order of the ways that are open to them', () => {
+      const refer = (name: string) => ({ $ref: `#/$defs/${name}` });
+      const rows = (items: Schema) => ({ type: 'array', items });
+      const A = object({ k: rows(refer('A')), n: refer('A'), w: number }, { title: 'A', type: ['object', 'null'] });
+      const B = object({ w: number, n: refer('B'), k: rows(refer('B')) }, { title: 'B', type: ['object', 'null'] });
+      /** One of them comes again under a condition: behind the other one it wins, and before it it lays out the fields. */
+      const WAYS = {
+        last: [refer('A'), refer('B'), when('/on === 1', refer('A'))],
+        first: [when('/on === 1', refer('B')), refer('A'), refer('B')],
+      };
+      const CASES = [['last', 0, 'B'], ['last', 1, 'A'], ['first', 0, 'B'], ['first', 1, 'B']] as const;
+      const read = (at: keyof typeof WAYS, on: number) => {
+        const items = { allOf: WAYS[at] };
+        const root = open({ ...list({ items }), $defs: { A, B } }, { on, p: [{ k: [], n: null }] });
+        const { k, n } = (readRows(root).items as Schema).properties as Record<string, Schema>;
+        (root.find('/p/0/k') as ArrayNode).push({ n: { n: { n: null } } });
+        return {
+          written: k.items as Schema,
+          // A field that recurs is followed once, so the one in it is where the definition comes back.
+          fields: ((n.properties as Schema).n as Schema).properties as Schema,
+          row: root.find('/p/0/k/0')!,
+          field: root.find('/p/0/k/0/n/n')!,
+        };
+      };
+      it.each(CASES)('the clauses, where the last one gives the settings: a way that stands %s, open %i', (at, on, winner) => {
+        const { written, row } = read(at, on);
+        expect(row.jsonSchema).toHaveProperty('title', winner);
+        expect((written.allOf as Schema[]).at(-1)).toEqual(refer(winner));
+        expect(written.allOf).toHaveLength(2);
+      });
+      it.each<[string, Schema]>([
+        ['that brings the other one', { $ref: '#/$defs/U', properties: { o: refer('A') } }],
+        [
+          'whose definition brings both',
+          { $ref: '#/$defs/U', allOf: [{ properties: { o: refer('A') } }], properties: { o: refer('A') } },
+        ],
+      ])('the clauses, where a definition stands beside a reference %s', (_, items) => {
+        const U = object({ o: refer('B') });
+        const root = open({ ...list({ items }), $defs: { A, B, U } }, { p: [{ o: { k: [], n: null } }] });
+        const { o } = (readRows(root).items as Schema).properties as Record<string, Schema>;
+        const { items: written } = (o.properties as Record<string, Schema>).k;
+        (root.find('/p/0/o/k') as ArrayNode).push({ n: null });
+        expect(root.find('/p/0/o/k/0')!.jsonSchema).toHaveProperty('title', 'A');
+        expect(((written as Schema).allOf as Schema[]).at(-1)).toEqual(refer('A'));
+      });
+      it.each<[string, (piece: Schema) => Schema, string]>([
+        ['oneOf, which gives none beside other declarations', (piece) => ({ oneOf: [piece] }), 'B'],
+        ['anyOf, which gives none beside other declarations', (piece) => ({ anyOf: [piece] }), 'B'],
+        ['allOf, which gives them', (piece) => ({ allOf: [piece] }), 'A'],
+      ])('the clauses, where a definition comes again by %s', (_, bring, winner) => {
+        const items = (name: string) => piece({ items: refer(name) });
+        const root = open(
+          { ...list({}), allOf: [items('A'), items('B'), bring(items('A'))], $defs: { A, B } },
+          { p: [{ k: [], n: null }] },
+        );
+        const { k } = (readRows(root).items as Schema).properties as Record<string, Schema>;
+        (root.find('/p/0/k') as ArrayNode).push({ n: null });
+        expect(root.find('/p/0/k/0')!.jsonSchema).toMatchObject({ ...refer(winner), title: winner });
+        expect(((k.items as Schema).allOf as Schema[]).at(-1)).toEqual(refer(winner));
+      });
+      it.each(CASES)('the names, as the fields of the row stand: a way that stands %s, open %i', (at, on) => {
+        const { fields, field } = read(at, on);
+        expect(Object.keys(fields)).toEqual(field.children!.map(({ name }) => name));
+      });
+    });
   });
 });
 
@@ -287,6 +435,74 @@ describe('a list leaves out what depends on the row', () => {
     findList(root).push();
     const { properties } = root.find('/p/0')!.jsonSchema as { properties: Schema };
     expect(Object.keys(properties)).toEqual(['k', 'x', 'y']);
+  });
+
+  describe('a field that only some rows have, because a piece that asks the row carries its `active`', () => {
+    const on = (active: string) => ({ controls: { active } });
+    const row = (more: Schema): Schema => ({ type: 'object', properties: { r: number, b: number }, ...more });
+    const D = { properties: { b: on('/on === 1') } };
+    /** The rows, the fields all of them have while `on` is 0, and while it is 1. */
+    const ROWS: Readonly<Record<string, readonly [items: Schema, closed: string[], open: string[]]>> = {
+      'closed from outside': [row({ allOf: [when('./r === 1', D)] }), ['r'], ['r', 'b']],
+      'by the tag of a branch': [
+        {
+          type: 'object',
+          controls: { discriminator: 'r' },
+          properties: { b: number },
+          oneOf: [{ properties: { r: { const: 1 }, ...D.properties } }, { properties: { r: { const: 2 } } }],
+        },
+        ['r'],
+        ['b', 'r'],
+      ],
+      'which asks the row itself': [row({ allOf: [when('./r === 1', { properties: { b: on('../r !== 1') } })] }), ['r'], ['r']],
+      'on an object': [
+        {
+          type: 'object',
+          properties: { r: number, b: { type: 'object', properties: { x: number } } },
+          allOf: [when('./r === 1', D)],
+        },
+        ['r'],
+        ['r', 'b'],
+      ],
+      'in a definition that two of them bring': [
+        row({ allOf: [when('./r === 1', { $ref: '#/$defs/D' }), when('./r === 2', { $ref: '#/$defs/D' })] }),
+        ['r'],
+        ['r', 'b'],
+      ],
+      'in an open branch that waits for two conditions of its piece': [
+        {
+          type: ['object', 'null'],
+          properties: { r: number, b: number },
+          oneOf: [{ ...D, allOf: [when('./r === 1', { allOf: [when('/on !== 2', { type: 'null' })] })] }],
+        },
+        ['r'],
+        ['r', 'b'],
+      ],
+      'in a piece that is closed from outside as well': [
+        row({ allOf: [when('/on === 2', { allOf: [when('./r === 1', D)] })] }),
+        ['r', 'b'],
+        ['r', 'b'],
+      ],
+    };
+    it.each(Object.entries(ROWS))('%s', (_, [items, closed, opened]) => {
+      for (const [on, names] of [[0, closed], [1, opened]] as const) {
+        const read = (shown: unknown) => Object.keys((shown as { properties: Schema }).properties);
+        const openRows = (p: Schema) => readRows(open({ ...list(p), $defs: { D } }, { on }));
+        expect(read(openRows({ items }).items)).toEqual(names);
+        expect(read((openRows({ prefixItems: [items] }).prefixItems as Schema[])[0])).toEqual(names);
+      }
+    });
+  });
+
+  it('but keeps a field of an open branch that waits for a condition which throws', () => {
+    const items = { type: ['object', 'null'], properties: { r: number }, oneOf: [{ properties: { z: number }, allOf: [when('(/none).a.b === 1', { type: 'null' })] }] };
+    const root = open(list({ items }));
+    const read = (shown: unknown) => Object.keys((shown as { properties: Schema }).properties);
+    expect(read(readRows(root).items)).toEqual(['r', 'z']);
+    for (const r of [1, 2]) {
+      expect(() => findList(root).push({ r } as never)).toThrow();
+      expect(read(root.find(`/p/${r - 1}`)!.jsonSchema)).toEqual(['r', 'z']);
+    }
   });
 
   it.each([
@@ -359,17 +575,25 @@ describe('a list leaves out what depends on the row', () => {
     const own = { ...number, title: 'own', default: 4 };
     const field = (p: Schema, more: Schema = {}) => ({ ...more, properties: { p } });
     // Both uses of `D` have one condition. In the first piece it is the `active` of `p`, in the second one that of a piece.
-    const pieces = [
-      field({ $ref: '#/$defs/D' }, { controls: { active: './b === 1' } }),
+    const pieces = (active: string) => [
+      field({ $ref: '#/$defs/D' }, { controls: { active } }),
       field({ ...own, allOf: [{ $ref: '#/$defs/D' }] }),
     ];
-    for (const allOf of [pieces, [...pieces].reverse()]) {
+    const openRow = (allOf: readonly Schema[], row?: Schema) => {
       const items = { type: 'object', properties: { a: number, b: number }, allOf };
-      const root = open({ ...list({ items }), $defs: { D } }, { p: [] });
+      return open({ ...list({ items }), $defs: { D } }, { on: 0, p: row ? [row] : [] });
+    };
+    for (const order of [(each: Schema[]) => each, (each: Schema[]) => each.reverse()]) {
+      const root = openRow(order(pieces('/on === 1')));
       expect(readRows(root).items).toHaveProperty('properties.p', expect.objectContaining({ title: 'own', default: 4 }));
       findList(root).push({} as never);
       expect(root.find('/p/0/p')!.jsonSchema).toMatchObject({ title: 'own', default: 4 });
       expect(root.find('/p/0/p')!.value).toBe(4);
+      // A row that opens the first piece hides `p`, so not every row has it.
+      const asking = order(pieces('./b === 1'));
+      expect(readRows(openRow(asking)).items).not.toHaveProperty('properties.p');
+      expect(openRow(asking, {}).find('/p/0/p')!.value).toBe(4);
+      expect(openRow(asking, { b: 1 }).find('/p/0/p')).toBeNull();
     }
   });
 
@@ -521,6 +745,25 @@ describe('a change of what the next row shows', () => {
     expect(root.diagnostics.status).toBe('degraded');
     expect(readRows(root)).toBe(before);
   });
+
+  it.each([{}, { omitTrailingEmpty: true }])(
+    'asks a place of the list as a row that is pushed does, with options %j',
+    (options) => {
+      const items = {
+        type: 'object',
+        properties: {
+          v: number,
+          x: { ...number, controls: { active: '/p/1/v === undefined' } },
+        },
+      };
+      const root = open(list({ items, options }), { p: [{ v: 1 }, {}] });
+      const { items: next } = findList(root).jsonSchema as { items: Schema };
+      findList(root).push();
+      const names = root.find('/p/2')!.children!.map(({ name }) => name);
+      expect(Object.keys(next.properties as Schema)).toEqual(names);
+      expect(names).toEqual(['v', 'x']);
+    },
+  );
 
   it('reaches a handler of the list in the wave that made it', () => {
     const seen: unknown[] = [];

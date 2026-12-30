@@ -1,10 +1,9 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import { DECLARATION_SCOPE_FRAGMENT } from '@/schema-form/core/engine/foundations/constants/declaration';
-import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
-import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
+import { isBareReference } from '../../../../../../foundations/utils/ranks/isBareReference';
 import { REFERENCE_SETTING_PRIORITY } from '../../../../../../foundations/utils/selection/referenceSettingPriority';
 import {
   readGatedBranch,
@@ -19,6 +18,8 @@ import type {
 } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
+import { buildWays } from './buildWays';
+import { createGivingReader } from './createGivingReader';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
@@ -50,28 +51,35 @@ export function buildContribution(
   declaration: PropertyDeclaration & { readonly [REFERENCE_SETTING_PRIORITY]?: ContributionInput['referencePriority'] },
   binding: ContributionBinding,
 ): ContributionInput {
-  const { schema, ownTypes, alternatives, within, strategyVote } = declaration;
+  const { schema, ownTypes, alternatives, within, opens, strategyVote } = declaration;
   const referencePriority = declaration[REFERENCE_SETTING_PRIORITY];
   // The copy of a tag that only admits its values holds none of its branch's conditions, so no setting may follow it.
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
     ? {}
     : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
-  const { fragments } = scope.blueprint;
-  // One way each: the blueprint writes a fragment out again for every other one.
-  const [way] = fragments[declaration.fragmentId].ways;
+  const authoredWays = binding.isOwn
+    ? (declaration.ways ??
+      scope.blueprint.fragments[declaration.fragmentId].ways)
+    : [];
   const gatedBranch = readGatedBranch(declaration);
+  const readGiving =
+    binding.isOwn && declaration.branch
+      ? createGivingReader(scope, declaration)
+      : undefined;
   const isFragment = declaration.scope === DECLARATION_SCOPE_FRAGMENT;
   const controls: Readonly<Record<string, unknown>> | undefined =
     typeof schema === 'object' && isPlainObject(schema.controls) ? schema.controls : undefined;
   return Object.freeze({
-    authored: Object.freeze({ declaration, node: binding.node }),
+    authored: Object.freeze({
+      declaration,
+      node: binding.node,
+      ways: authoredWays,
+    }),
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
-    ...(way && { parentId: way.holderId }),
-    ...(way?.isTarget && { isTarget: true as const }),
+    ways: buildWays(scope, authoredWays),
     ...(referencePriority && { referencePriority }),
-    ...(typeof schema === 'object' && schema.$ref !== undefined && isBareReference(schema) && { isBareReference: true as const }),
-    ...(typeof schema === 'object' && schema.$ref !== undefined && statesOwnActive(declaration) && { hasActiveReference: true as const }),
+    ...(isBareReference(schema) && { isBareReference: true as const }),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
@@ -80,7 +88,10 @@ export function buildContribution(
     ...(declaration.isUnstatedTag && { isUnstatedTag: true as const }),
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
-    gates: Object.freeze(buildGates(scope, declaration.gates, binding.group)),
+    gates:
+      declaration.gates.length === 0
+        ? EMPTY_ARRAY
+        : Object.freeze(buildGates(scope, declaration.gates, binding.group)),
     ...(gatedBranch && { gatedBranch }),
     ...(binding.isOwn && ownTypes !== undefined && {
       kinds: Object.freeze({
@@ -90,6 +101,8 @@ export function buildContribution(
     }),
     ...(binding.isOwn && alternatives !== undefined && { alternatives }),
     ...(binding.isOwn && within !== undefined && { within }),
+    ...(binding.isOwn && opens !== undefined && { opens }),
+    ...(readGiving && { readGiving }),
     ...(isFragment && controls?.unsetValue !== undefined && { unsetsHost: true }),
     ...(schema === false && { forbidding: true }),
     ...(binding.isOwn && strategyVote !== undefined && { strategy: strategyVote }),
@@ -99,16 +112,3 @@ export function buildContribution(
     }),
   });
 }
-
-/** Tell whether a declaration states an `active` of its own that is a condition. */
-const statesOwnActive = ({ gates, schemaPath }: PropertyDeclaration): boolean => {
-  const activePath = appendSegment(
-    appendSegment(schemaPath, SCHEMA_GROUP.controls),
-    CONTROL_KEY.active,
-  );
-  return gates.some((gate) => gate.schemaPath === activePath);
-};
-
-/** Tell a schema with a reference that says nothing else. */
-const isBareReference = (schema: Exclude<PropertyDeclaration['schema'], boolean>): boolean =>
-  Object.keys(schema).length === 1;

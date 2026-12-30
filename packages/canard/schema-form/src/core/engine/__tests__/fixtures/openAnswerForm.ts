@@ -2,6 +2,7 @@ import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/creat
 import { type FieldNode, buildFieldNodeTree } from '@/schema-form/core/surface';
 import type { FormErrorRecord } from '@/schema-form/errors';
 
+import { isNamedError } from './isNamedError';
 import { type ModelAnswer, createAnswerSchema } from './modelAnswers';
 import { readRefusal } from './readRefusal';
 
@@ -16,11 +17,12 @@ export interface AnswerFormOptions {
 }
 
 /**
- * Build the form of a model answer without mounting it.
+ * Build the form of a model answer without mounting it. Whether a refusal is right is judged with the values, by name and by place
+ * (`boundaryAnswers.workload.test.ts`); here a form that does not open is only left out.
  * @param answer - The form; its schema and initial value are copied.
  * @param options - What the check adds.
- * @returns The root, or the name of the refusal of a form that does not open (`readRefusal`).
- * @throws Any other error.
+ * @returns The root, or the name of the refusal of a form that does not open (`readRefusal`); its code where it has no name.
+ * @throws An error without a code.
  */
 export function openAnswerForm(
   answer: ModelAnswer,
@@ -38,8 +40,7 @@ export function openAnswerForm(
     }) as unknown as FieldNode;
     return root;
   } catch (error) {
-    const refusal = readRefusal(error);
-    if (!refusal) throw error;
-    return refusal;
+    if (!isNamedError(error)) throw error;
+    return readRefusal(error) ?? (error as { code: string }).code;
   }
 }

@@ -5,8 +5,14 @@ import type {
 import type { PlaceAnswer } from '../../../../../../../structures/graph/types/graphAdmission';
 import type { PlacedStanding } from '../../../../../../../structures/graph/types/relation';
 
-/** Tells a decision from what a selection reads; undefined while there is none, which neither polarity accepts. */
-export type Decision = (facts: readonly unknown[]) => boolean | undefined;
+/**
+ * Tells a decision from what a selection reads. Neither polarity accepts the two others: undefined where the condition asks the
+ * row that is not there, so that any answer can come, and null where the expression throws, which chooses nothing in a row
+ * that is there either.
+ */
+export type Decision = (
+  facts: readonly unknown[],
+) => boolean | null | undefined;
 
 /** Tells from what a selection reads whether a condition stands as a declaration needs it. */
 export type Guard = (facts: readonly unknown[]) => boolean;
@@ -40,6 +46,11 @@ export interface RowReader {
     argument: ReadInput,
     depth: number,
   ) => ReadFact | undefined;
+  /**
+   * Read whether a row stands at a place of the list.
+   * @returns Undefined where the list itself lies in a row that is not there.
+   */
+  readonly readRow: (place: number) => ReadFact | undefined;
   /** The conditions already bound for the list that is there, by expression: every row and field below shares them. */
   readonly conditions: Map<ExpressionInput, OutsideCondition[]>;
 }

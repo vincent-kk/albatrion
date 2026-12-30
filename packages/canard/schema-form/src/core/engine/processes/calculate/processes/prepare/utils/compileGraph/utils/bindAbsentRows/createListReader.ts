@@ -1,6 +1,7 @@
 import { isPlacedStanding } from '../../../../../../structures/state/utils/selections/isPlacedStanding';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { resolveArgument } from '../resolveArgument';
+import { resolvePosition } from '../resolveArgument/resolveRead/utils/resolvePosition';
 import type {
   Decision,
   ReadFact,
@@ -45,6 +46,13 @@ export function createListReader(
       },
       readArgument: (argument) => {
         const at = consume(resolveArgument(unit, argument, list, context));
+        return (reads[at] ??= (facts) => facts[at]);
+      },
+      readRow: (place) => {
+        const { compilation, graph } = unit;
+        const at = consume(
+          resolvePosition(compilation, graph, list, [place], true),
+        );
         return (reads[at] ??= (facts) => facts[at]);
       },
       conditions: new Map(),

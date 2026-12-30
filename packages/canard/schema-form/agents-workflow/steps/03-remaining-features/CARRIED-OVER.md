@@ -11,12 +11,18 @@
 
 `array`, `union`, `arrayProperties`로 거부하는 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다([측정](records/inputs/open-containers/report.md)). 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
 
+거부를 풀 때 함께 고칠 것이 하나 있습니다. 숫자, 글자나 배열을 받는 조각이 `properties`를 함께 적으면 불러온 값에서 그 이름은 조각과 함께 떠나야 하는데, 엔진은 남깁니다. 954개 가운데 450개가 다릅니다([측정](records/inputs/names-beside-other-types/report.md)).
+
+- **구조가 말하는 컨테이너와 조건 아래의 컨테이너가 다른 필드는 값이 모델과 다릅니다.** 구조가 둘인 자리의 노드를 정할 때 함께 고칩니다. 가장 작은 폼은 둘입니다.
+  - `p: {allOf: [{type: 'null', items: {type: 'number'}, controls: {active: '/c === 1'}}], properties: {}}`를 `{c: 1, p: [3]}`으로 열고 `c`에 0을 씁니다. 모델에서 `p`는 길이 1의 배열이고 그 행에는 값이 없습니다. 엔진은 `p: [3]`을 통째로 보입니다.
+  - 폼의 조각 둘이 `p`를 줍니다. `/a === 1`의 조각은 `{allOf: [L], properties: {}}`를, `/b === 1`의 조각은 `{oneOf: [{allOf: [L]}]}`를 주고, `L`은 `{type: 'array', items: {type: 'number'}, controls: {active: '/c === 1'}}`입니다. `{b: 1, c: 1, p: [4]}`로 열고 `c`에 0, `a`에 1, `c`에 1을 씁니다. 모델에서 `/p/0`은 4이고 엔진에는 그 행이 없습니다.
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
 - 켜진 채 터미널로 바뀌면 보이던 자식의 원본을 모아 통째 값으로 넘기고, 돌아오면 다시 나눕니다. 나누는 일(`divideRecord`)은 있지만 모아서 상태에 쓰는 단계가 없습니다.
 - 같은 노드가 가지에서 잎으로 바뀌면 자식 목록을 `null`로 바꾸는 곳이 없습니다. `linkOutcomeChildren`이 `childRefs`가 없는 읽기를 건너뛰기 때문입니다. `options.terminal`을 열 때 여기부터 고치고, 배치 하나에서 자식이 끝난 뒤 가지가 잎으로 바뀌는 폼의 알림을 시험으로 남깁니다. 코드를 읽어 안 것이며, 그런 폼은 지금 거부되어 돌려 보지 못했습니다.
-- 계산식을 가진 컨테이너(`derivedContainer`)는 지금의 표로 판정할 수 없습니다. 모델 도구의 계산식이 숫자만 돌려주므로(`Answers.lean`의 `formula`), 객체를 돌려주는 식을 모델 도구가 받아야 합니다.
+- 계산식을 가진 컨테이너(`derivedContainer`)를 판정할 답은 표에 있습니다. 모델 도구의 계산식은 객체와 배열을 통째로 읽고 돌려줍니다. 거부를 풀면 정답표의 `givenObjects`와 경계 표의 `container-handlers/formula/`가 바로 비교합니다.
+- 언제나 하나의 입력인 필드라도, 다른 선언의 표결이 섞이고 한 형상이 길 65개로 오면 고정 터미널임을 증명하지 않습니다(`WAYS_LIMIT`, [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 그래서 타입이 없는 자식을 `UNKNOWN_JSON_SCHEMA`로 거부하고, `readOnly`를 적은 객체에 맞지 않는 `LOCK_ON_NON_TERMINAL_OBJECT`를 경고합니다. 길이 64개일 때는 둘 다 없습니다. `options.terminal`을 열면 소비자가 만나므로, 그때 한도를 없애거나 한도를 넘은 필드에 두 검사를 미룹니다.
 
 `options.terminal`의 원인별 수와 재지 않은 것은 [앞선 측정](records/inputs/kinds-bearing/report.md)에 있습니다. 01단계가 끝나기 전의 엔진으로 잰 수이고 그 커밋은 어느 브랜치에도 없으므로, [푸는 패치](records/inputs/kinds-bearing/switches.patch)를 지금 코드에 맞게 옮겨 다시 잽니다.
 
@@ -53,8 +59,33 @@
 
 ## 여러 타입을 받는 컨테이너를 열 때
 
+- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 다음 둘을 쓸 수 있다고 적지만, 엔진은 아직 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 이 단계 전에 배포하면 적힌 문서에 한계를 적고, 둘을 모두 열면 이 항목을 지웁니다.
+  - `type: ['object', 'string']`처럼 객체와 글자를 함께 받는 필드. `SKILL.md`는 여러 타입의 컨테이너가 자식 필드와 입력기 하나를 오간다고 적습니다. 한계는 `SKILL.md`와 `troubleshooting.md`에 적습니다.
+  - `options.terminal: true`. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 쓰고, 둘 다 열리지 않습니다. 한계는 `knowledge/arrays-and-scale.md`와 `troubleshooting.md`에 적습니다.
+- **리터럴 옆에 객체와 글자가 있는 폼 40개를 엽니다.** 경계 표의 `inferred-kind/const/container-and-string`과 `inferred-kind/enum/container-and-string`입니다. 모델의 답은 표에 있고, 지금은 `union`으로 거부합니다. 리터럴이 컨테이너를 가려서 우연히 열리던 폼이며, 객체에 필드가 있으면 값이 틀렸습니다.
+- **지금 적용된 것의 입력기를 보입니다.** 한 주소에 종류를 하나만 두는 동안에는 컨테이너가 노드로 남습니다. 값은 맞지만, 구조가 적용되지 않거나 스칼라 `type`이 적용된 동안 값을 고칠 입력기가 없습니다. 다음 두 폼을 렌더 시험으로 남깁니다. `x`는 `{type: 'number'}`입니다.
+
+  | 필드 `p` | 입력 | 지금 보이는 것 | 보여야 하는 것 |
+  | --- | --- | --- | --- |
+  | `{enum: [5, 6], allOf: [{properties: {x}, controls: {active: '/h === 1'}}]}` | `p: 5`, `h: 0` | 입력기 없음 | 5가 든 숫자 입력기. `h`가 1이고 `p`가 객체이면 `x`의 입력기 |
+  | `{allOf: [{type: 'number', controls: {active: '/g === 1'}}, {properties: {x}}]}` | `p: 5`, `g: 1` | 입력기 없음 | 5가 든 숫자 입력기. `g`가 1이 아니고 `p`가 객체이면 `x`의 입력기 |
+
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
 - **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
+
+## 어느 표도 아직 묻지 않는 폼
+
+처리기와 계산식이 객체, 배열, 글자와 `null`을 읽는 폼에도 모델 도구가 답합니다. 그런데 다음은 표에 폼이 하나도 없어서, 엔진이 틀려도 알려 주는 것이 없습니다. 해당 기능을 열거나 고치기 전에 폼과 답부터 만듭니다.
+
+- **`controls.fields`가 자식에게 준 처리기, 그리고 글자나 컨테이너를 읽는 계산식.** 표에 있는 `controls.fields`의 계산식은 숫자만 읽고, 처리기는 하나도 없습니다.
+
+다음은 모델 도구(`tools/model-scenes/Answers.lean`)가 받지 못하므로, 폼보다 도구를 먼저 넓힙니다. 모델은 값을 정하고 있습니다.
+
+- **읽기가 둘이거나 조건이 있는 계산식.** 도구의 계산식은 주소 하나를 읽어 그대로 주거나 자연수를 더하고 곱합니다. `../a + ../b`나 `../n > 3 ? 1 : 2`는 거절합니다.
+- **컨테이너의 안을 보고 달리 쓰는 처리기.** 도구의 처리기는 `when`으로 숫자, 글자, 참과 거짓, `null`만 구별합니다. 길이가 3이 될 때까지 행을 더하는 처리기를 적을 수 없습니다.
+- **`reset`.** 도구가 거절합니다. 엔진 안에서만 새로 연 폼과 견줍니다(`resetAnswers.workload.test.ts`).
+- **가상 그룹.** 도구의 값 목록에 그룹이 없습니다.
+- **자연수가 아닌 수.** 음수와 소수를 거절합니다. `"1.5"`처럼 자연수가 아닌 숫자 글자가 있는 폼에서 곱하는 계산식도 거절합니다.
 
 ## `options.propertyOrder`를 열 때
 

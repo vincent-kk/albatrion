@@ -66,7 +66,7 @@ export function installDeclarationRows(
         kind: row.kind,
         hasUnionLayoutChildren,
         declarations: node.declarations,
-      });
+      }, context.declarationOwners);
     capabilities.set(proven, strategyCapability);
     const variant: BlueprintNode = Object.assign(Object.create(node), row, {
       strategyCapability,
@@ -81,6 +81,6 @@ export function installDeclarationRows(
   }
   if (rows) {
     Object.defineProperty(node, 'declarationRows', { value: rows });
-    node.strategyCapability = readTemplateStrategyCapability(node, rows);
+    node.strategyCapability = readTemplateStrategyCapability(context, node, rows);
   }
 }

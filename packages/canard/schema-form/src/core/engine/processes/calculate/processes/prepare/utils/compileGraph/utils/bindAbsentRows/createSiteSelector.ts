@@ -1,4 +1,10 @@
-import type { AbsentSite } from '../../../../../../structures/contract/types/calculator';
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
+import type {
+  AbsentFields,
+  AbsentSite,
+} from '../../../../../../structures/contract/types/calculator';
+import { takesFields } from '../../../../../../structures/contract/utils/kinds/takesFields';
 import {
   ARRAY,
   OBJECT,
@@ -6,14 +12,22 @@ import {
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { createFieldsSelector } from './createFieldsSelector';
 import { createOwnSelector } from './createOwnSelector';
-import { createRecentAnswers } from './createRecentAnswers';
+import { createKeptAnswers } from './createKeptAnswers';
 import type { AbsentRowReader } from './createRowReader';
 import { createRowsSelector } from './createRowsSelector';
 import type { AbsentScope, SelectSite } from './types/absentScope';
 
+/** An object without a field: it shows `properties` where a declaration writes it, and nothing in it. */
+const NO_FIELDS: AbsentFields = Object.freeze({
+  names: EMPTY_ARRAY,
+  sites: EMPTY_ARRAY,
+});
+
 /**
  * Create what tells the facts of a row that is not there, or of a field in one: the plan of its address with the conditions read
- * at the list. A list in the row has rows that are not there either, and an object has fields.
+ * at the list. An address with several layouts shows the contents of the one that the selection picks, as its node does, and what is
+ * written for the others stays as it is written. A list in the row has rows that are not there either, and an object has fields
+ * while the types that apply leave it one (`takesFields`). While the types have none in common an object is there without fields.
  * @param unit - The unit of the address.
  * @param id - The first field occurrence at the address.
  * @param reader - Reads in the row.
@@ -40,12 +54,15 @@ export function createSiteSelector(
     object === undefined
       ? undefined
       : createFieldsSelector(unit, object, reader, scope);
-  const findRecent = createRecentAnswers<AbsentSite>();
+  const findKept = createKeptAnswers<AbsentSite>(unit.compilation.inputs);
   return (facts) => {
     const own = selectOwn(facts);
-    const absentRows = selectRows?.(facts);
-    const absentFields = selectFields?.(facts);
-    return findRecent([own, absentRows, absentFields], () =>
+    const absentRows = own.field === list ? selectRows?.(facts) : undefined;
+    const readFields = () =>
+      own.hasTypeConflict ? NO_FIELDS : selectFields?.(facts);
+    const absentFields =
+      own.field === object && takesFields(own) ? readFields() : undefined;
+    return findKept([own, absentRows, absentFields], () =>
       Object.freeze({
         ...own,
         ...(absentRows && { absentRows }),

@@ -65,7 +65,7 @@ function orderSettings(authored: readonly Copy[]): Copy[] {
   return ordered;
 }
 
-/** Tell both orders of an address: of the settings with each declaration at its last way, and as written at its first. */
+/** Tell the orders of an address: of the settings with each declaration at its last way, and as written at its first and at its last. */
 export function orderWrittenOut(all: ReadonlyMap<string, Written>, start: string) {
   const authored = writeOut(all, start)
     .map((copy, id) => ({ ...copy, id }))
@@ -76,5 +76,6 @@ export function orderWrittenOut(all: ReadonlyMap<string, Written>, start: string
     ways: authored.length,
     settings: settings.filter((name, at) => settings.lastIndexOf(name) === at),
     authored: names.filter((name, at) => names.indexOf(name) === at),
+    written: names.filter((name, at) => names.lastIndexOf(name) === at),
   };
 }

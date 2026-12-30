@@ -129,7 +129,7 @@ it('narrows a number to an integer beside an alternative that states one', () =>
   expect(field.jsonSchema).toMatchObject({ type: 'number' });
   root.find('/a')!.setValue(1 as never);
   expect(field.value).toBe(4);
-  expect(field.jsonSchema).toMatchObject({ type: 'integer' });
+  expect(field.jsonSchema).toMatchObject({ type: ['integer'] });
 });
 
 /** Fields whose own alternatives offer types, beside a piece from the object that states another set of them. */
@@ -353,6 +353,170 @@ it.each<[string, Json]>([
   }
 });
 
+it.each<[string, Json, Json, unknown, unknown]>([
+  ['an object by its fields', { properties: { x: { ...number, default: 1 } } }, { enum: [6] }, { x: 1 }, 6],
+  ['an object by its type', { ...container, default: {} }, { const: null }, {}, undefined],
+  ['a list by its type', { type: 'array', items: number, default: [] }, { const: 'a' }, [], undefined],
+  ['a list by its rows', { items: number, default: [] }, { enum: ['a'] }, [], 6],
+])('gives a field the node of %s, whatever literal stands beside it and whichever comes first', (_, piece, literal, filled, whole) => {
+  const chosen = { ...piece, controls: { active: '../a === 1' } };
+  const { type } = nodeFromJSONSchema({ jsonSchema: { type: 'object', properties: { p: piece } } as AuthoredSchema }).find('/p')!;
+  for (const p of [{ ...literal, allOf: [chosen] }, { allOf: [chosen, literal] }, { allOf: [literal, chosen] }, { $ref: '#/$defs/L', allOf: [chosen] }]) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { a: number, p }, $defs: { L: literal } } as AuthoredSchema,
+      defaultValue: { a: 1 } as never,
+    }) as FieldNode;
+    const read = () => [root.find('/p')!.type, root.find('/p')!.value];
+    expect(read()).toEqual([type, filled]);
+    root.find('/a')!.setValue(0 as never);
+    root.find('/p')!.setValue(6 as never);
+    expect(read()).toEqual([type, 6]);
+    root.find('/a')!.setValue(1 as never);
+    expect(read()).toEqual([type, whole]);
+  }
+});
+
+it.each<[string, Json, unknown]>([
+  ['fields', { properties: { x: number } }, { x: 1 }],
+  ['rows', { items: number }, [4]],
+])('gives the %s of a field their values back when a type with a condition leaves, wherever it was written', (_, structure, given) => {
+  const piece = { ...number, controls: { active: '/a === 1' } };
+  const around = { controls: piece.controls, properties: { p: number } };
+  const forms: Json[] = [
+    { properties: { a: number, p: { allOf: [piece, structure] } } },
+    { properties: { a: number, p: { ...structure, allOf: [piece] } } },
+    { properties: { a: number }, allOf: [around, { properties: { p: structure } }] },
+    { properties: { a: number }, allOf: [{ properties: { p: structure } }, around] },
+  ];
+  for (const form of forms) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', ...form } as AuthoredSchema,
+      defaultValue: { a: 1, p: given } as never,
+    }) as FieldNode;
+    const { type: kind } = root.find('/p')!;
+    expect(root.find('/p')!.value).toBeUndefined();
+    root.find('/a')!.setValue(0 as never);
+    expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual([kind, given]);
+  }
+});
+
+it.each<[string, Json, unknown, unknown]>([
+  ['fields', { properties: { x: number } }, { x: 1 }, {}],
+  ['rows', { items: number }, [4], [undefined]],
+  ['positions', { prefixItems: [number] }, [4], [undefined]],
+])('gives a field the node of the %s that a branch without a type states, whatever a piece with a condition says', (_, branch, given, emptied) => {
+  const own = nodeFromJSONSchema({ jsonSchema: { type: 'object', properties: { p: branch } } as AuthoredSchema }) as FieldNode;
+  const { type: kind } = own.find('/p')!;
+  for (const said of [none, number, { const: 5 }]) {
+    const piece = { ...said, controls: { active: '/a === 1' } };
+    for (const p of [{ anyOf: [{ ...branch, allOf: [piece] }] }, { allOf: [piece], oneOf: [branch] }, { allOf: [{ anyOf: [branch] }, piece] }]) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, r: { type: 'array', items: { type: 'object', properties: { p } } } } } as AuthoredSchema,
+        // The row arrives while the piece applies.
+        defaultValue: { a: 1, r: [{ p: given }] } as never,
+      }) as FieldNode;
+      const isTyped = 'type' in said;
+      expect([root.find('/r/0/p')!.type, root.find('/r/0/p')!.value]).toEqual([kind, isTyped ? undefined : given]);
+      root.find('/a')!.setValue(0 as never);
+      // A type in the branch keeps the branch from declaring the names that arrive with it, so they go with it.
+      const isBarred = isTyped && !('allOf' in p);
+      expect([root.find('/r/0/p')!.type, root.find('/r/0/p')!.value]).toEqual([kind, isBarred ? emptied : given]);
+    }
+  }
+});
+
+it.each<[string, Json, unknown]>([
+  ['an object', { type: ['object', 'null'], properties: { x: number } }, { x: 1 }],
+  ['a list', { type: ['array', 'null'], items: number }, [4]],
+])('keeps the node of %s that only a branch gives while a piece in the branch takes its type away', (_, branch, given) => {
+  for (const type of ['null', 'number']) {
+    const piece = { type, controls: { active: '../a === 1' } };
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { a: number, p: { anyOf: [{ ...branch, allOf: [piece] }] } } } as AuthoredSchema,
+      defaultValue: { a: 0, p: given } as never,
+    }) as FieldNode;
+    const field = root.find('/p')!;
+    const { type: kind } = field;
+    expect(field.value).toEqual(given);
+    if (type === 'null') root.find('/a')!.setValue(1 as never);
+    else expect(() => root.find('/a')!.setValue(1 as never)).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+    expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual([kind, undefined]);
+    root.find('/a')!.setValue(0 as never);
+    expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual([kind, given]);
+  }
+});
+
+it.each<[string, Json]>([
+  ['a type that always applies excludes', { allOf: [both] }],
+  ['the types of the branches exclude', { oneOf: [text, number] }],
+])('gives a field the node of its literal beside a container that %s', (_, { allOf: always = [], ...beside }) => {
+  const when = (active: string, piece: Json) => ({ ...piece, controls: { active } });
+  const literal = { enum: [5] };
+  const fields = { properties: { x: number } };
+  const pieces: Json[] = [
+    { allOf: [literal, when('/a === 1', fields)] },
+    { allOf: [when('/a === 1', fields), literal] },
+    { allOf: [literal, fields] },
+    { allOf: [when('/b === 1', literal), when('/a === 1', fields)] },
+    { ...literal, ...fields },
+    { ...literal, allOf: [{ items: number }] },
+    { ...literal, allOf: [{ anyOf: [when('/a === 1', fields)] }] },
+    // Beside a `oneOf` of scalars the form is refused, because the two keywords share no kind.
+    ...(beside.oneOf ? [] : [{ ...literal, anyOf: [fields] }]),
+  ];
+  for (const { allOf = [], ...own } of pieces)
+    for (const controls of [{}, { controls: { active: '../b === 1' } }]) {
+      // A type before the literal decides the node itself, with a container or without one.
+      const p = { ...own, ...beside, ...controls, allOf: [...(allOf as Json[]), ...(always as Json[])] };
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, b: number, p } } as AuthoredSchema,
+        defaultValue: { a: 0, b: 1, p: '5' } as never,
+      }) as FieldNode;
+      expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', '5']);
+      root.find('/a')!.setValue(1 as never);
+      expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', '5']);
+    }
+});
+
+it.each<[string, Json, unknown]>([
+  ['an object by its structure', { properties: { x: number } }, { x: 1 }],
+  ['an object by its type', container, { x: 1 }],
+  ['a list', { items: number }, [4]],
+  ['a number', number, 4],
+])('keeps the node of %s under a condition beside a piece that allows null alone, whichever comes first', (_, piece, given) => {
+  const when = (active: string, said: Json) => ({ ...said, controls: { active } });
+  const empty = when('/b === 1', none);
+  const filled = when('/a === 1', piece);
+  const shapes: [Json, Json?][] = [
+    [{ allOf: [empty, filled] }],
+    [{ allOf: [filled, empty] }],
+    [{ allOf: [empty] }, { allOf: [filled] }],
+    [{ allOf: [filled] }, { allOf: [empty] }],
+  ];
+  const { type: kind } = (nodeFromJSONSchema({ jsonSchema: { type: 'object', properties: { p: piece } } as AuthoredSchema }) as FieldNode).find('/p')!;
+  for (const [p, again] of shapes) {
+    const holder = { type: 'object', properties: { p }, ...(again && { allOf: [{ properties: { p: again } }] }) };
+    const forms: [Json, Json, string][] = [
+      [{ q: { ...holder, controls: { active: '../c === 1' } } }, { q: { p: given } }, '/q/p'],
+      [{ q: { $ref: '#/$defs/N' } }, { q: { c: 1, next: { p: given } } }, '/q/next/p'],
+    ];
+    for (const [properties, value, at] of forms) {
+      const next = { $ref: '#/$defs/N', controls: { active: '../c === 1' } };
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: { a: number, b: number, c: number, ...properties },
+          $defs: { N: { ...holder, properties: { p, c: number, next } } },
+        } as AuthoredSchema,
+        defaultValue: { a: 0, b: 0, c: 1, ...value } as never,
+      }) as FieldNode;
+      expect([root.find(at)!.type, root.find(at)!.value]).toEqual([kind, given]);
+      root.find('/b')!.setValue(1 as never);
+      expect([root.find(at)!.type, root.find(at)!.value]).toEqual([kind, undefined]);
+    }
+  }
+});
+
 it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
   const merged = (patch: Json, path: string) => {
     const root = nodeFromJSONSchema({
@@ -404,5 +568,134 @@ describe('a branch with a literal `active: true`', () => {
       }) as FieldNode;
       expect(root.find('/p')!.value).toBe(given);
     }
+  });
+});
+
+it('spells `null` in the type list, as it is written, where a type in an open alternative takes no part', () => {
+  const D0 = number;
+  const D1 = { allOf: [{ $ref: '#/$defs/D0', controls: { active: '/b === 1' } }] };
+  const D2 = {
+    type: ['string', 'null'],
+    anyOf: [{ $ref: '#/$defs/D1' }, { $ref: '#/$defs/D1', controls: { active: '/a === 1' } }],
+  };
+  const p = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, b: number, p: { $ref: '#/$defs/D2' } },
+      $defs: { D0, D1, D2 },
+    } as AuthoredSchema,
+    defaultValue: { b: 1 } as never,
+  }).find('/p')!;
+  expect(p.jsonSchema).toHaveProperty('type', ['string', 'null']);
+  expect(p.jsonSchema).not.toHaveProperty('nullable');
+});
+
+describe('the node of a field whose types stand under conditions', () => {
+  const when = (condition: string, piece: Json) => ({ controls: { active: condition }, ...piece });
+  const openField = (schema: Json, value: Json) =>
+    (nodeFromJSONSchema({ jsonSchema: { type: 'object', ...schema } as AuthoredSchema, defaultValue: value as never }) as FieldNode).find('/p')!;
+
+  it('is that of its literals where types under one condition leave no container', () => {
+    const p = { enum: [6], allOf: [when('/a === 1', { allOf: [{ type: 'object' }, number] })] };
+    const field = openField({ properties: { a: number, p } }, { a: 0, p: 6 });
+    expect([field.type, field.value]).toEqual(['number', 6]);
+  });
+
+  it('is a container where only a type of an open alternative would leave none', () => {
+    const p = { enum: [6], allOf: [when('/a === 1', { oneOf: [{ properties: {} }, none] })] };
+    const field = openField({ properties: { a: number, p } }, { a: 0, p: 6 });
+    expect([field.type, field.value]).toEqual(['object', 6]);
+  });
+
+  it.each([
+    ['object', { type: ['object', 'null'], properties: { x: number } }],
+    ['array', { type: ['array', 'null'], items: number }],
+  ])('is the first one that applies where a later one states an %s', (kind, later) => {
+    const pieces = (['./a === 1', './b === 1'] as const).map((condition, at) => when(condition, open([none, later][at])));
+    const read = (a: number, b: number) => openField({ properties: { a: number, b: number }, allOf: pieces }, { a, b, p: null }).type;
+    expect([read(1, 1), read(1, 0), read(0, 1)]).toEqual(['null', 'null', kind]);
+  });
+
+  const closed = (type: Json) => ({ allOf: [when('/c === 1', type)] });
+
+  it.each<[string, Json, unknown]>([
+    ['null', none, null],
+    ['number', number, 5],
+    ['string', text, 't'],
+    ['array', { type: 'array', items: number }, [4]],
+  ])('is that of the declaration that applies, not of one written before it: %s', (kind, type, given) => {
+    const pieces = [
+      when('/a === 1', open({ ...closed(type), ...(kind === 'array' ? { items: number } : { properties: {} }) })),
+      when('/b === 1', open({ oneOf: [closed(type)] })),
+    ];
+    for (const allOf of [pieces, [...pieces].reverse()]) {
+      const field = openField({ properties: { a: number, b: number, c: number }, allOf }, { b: 1, c: 1, p: given });
+      expect([field.type, field.value]).toEqual([kind, given]);
+    }
+  });
+
+  it.each<[string, Json, unknown]>([
+    ['fields', { properties: { t: { const: 'v' } } }, { t: 'v' }],
+    ['rows', { items: number }, [2]],
+    ['a closed number', closed(number), 2],
+  ])('is found where a schema with %s is a part of the field and stands in its open branch as well', (_, shared, given) => {
+    const reference = { $ref: '#/$defs/B' };
+    for (const allOf of [[{ anyOf: [reference] }, reference], [reference, { anyOf: [reference] }]]) {
+      const field = openField({ $defs: { B: shared }, properties: { c: number, p: { allOf } } }, { p: given });
+      expect(field.value).toEqual(given);
+    }
+  });
+
+  it.each<[string, Json]>([
+    ['alone', { oneOf: [closed(number)] }],
+    ['beside an open one', { oneOf: [text, closed(number)] }],
+    ['in each of two keywords', { oneOf: [closed(number)], anyOf: [{ allOf: [when('/d === 1', text)] }] }],
+  ])('is that of its structure where a branch has a type only under a condition, %s', (_, branches) => {
+    const root = openField({ properties: { c: number, p: { ...branches, properties: { x: number } } } }, { p: { x: 2 } }).rootNode!;
+    const read = () => [root.find('/p')!.type, root.find('/p/x')?.value, (root.value as Json).p];
+    expect(read()).toEqual(['object', 2, { x: 2 }]);
+    root.find('/c')!.setValue(1 as never);
+    expect(read()).toEqual(['object', undefined, undefined]);
+    root.find('/c')!.setValue(0 as never);
+    expect(read()).toEqual(['object', 2, { x: 2 }]);
+  });
+
+  const fields = { properties: { x: number } };
+  const branch = { oneOf: [closed(number)] };
+  const state = (...pieces: readonly Json[]) => pieces.map((p) => ({ properties: { p } }));
+  it.each<[string, readonly Json[]]>([
+    ['before it', state(branch, fields)],
+    ['behind it', state(fields, branch)],
+    ['before it with another between', state(branch, { title: 'P' }, fields)],
+    ['before a piece with fields', state(branch, { allOf: [fields] })],
+    ['before one under a condition', [...state(branch), when('./d === 1', state(fields)[0])]],
+    ['in the declaration of a piece under a condition', state({ ...branch, allOf: [when('/d === 1', fields)] })],
+  ])('is that of the structure which another declaration writes, where such a branch stands %s', (_, allOf) => {
+    const form = { properties: { c: number, d: number }, allOf };
+    const root = openField(form, { d: 1, p: { x: 2 } }).rootNode!;
+    const read = () => [root.find('/p')!.type, root.find('/p/x')?.value];
+    expect(read()).toEqual(['object', 2]);
+    root.find('/c')!.setValue(1 as never);
+    expect(read()).toEqual(['object', undefined]);
+    root.find('/c')!.setValue(0 as never);
+    expect(read()).toEqual(['object', 2]);
+  });
+
+  it('is found without asking another declaration for the type of its branch', () => {
+    const literals = { enum: [1, 2] };
+    const allOf = [when('/a === 1', state({ oneOf: [literals] })[0]), ...state({ oneOf: [{ anyOf: [when('/b === 1', literals)] }] })];
+    expect(openField({ properties: { a: number, b: number }, allOf }, { a: 1, b: 1, p: 2 }).value).toBe(2);
+  });
+
+  it('is that of the types stated without a condition, which those under one do not narrow', () => {
+    const p = { anyOf: [number], oneOf: [closed(text)], properties: { x: number } };
+    const field = openField({ properties: { c: number, p } }, { p: 5 });
+    expect([field.type, field.value]).toEqual(['number', 5]);
+  });
+
+  it('takes the types that two keywords state under conditions together', () => {
+    const p = { oneOf: [closed(number)], anyOf: [{ allOf: [when('/d === 1', text)] }] };
+    for (const given of [5, 't'])
+      expect(openField({ properties: { c: number, d: number, p } }, { p: given }).value).toBe(given);
   });
 });

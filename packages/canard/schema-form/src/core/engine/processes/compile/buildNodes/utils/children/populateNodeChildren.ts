@@ -9,6 +9,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { EDGE_KIND_PREFIX } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type {
   AnalysisContext,
   MutableNode,
@@ -25,13 +26,18 @@ import type { ItemInputs } from './utils/collectItemInputs';
 import { collectPropertyInputs } from './utils/collectPropertyInputs';
 import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
 import { listChildGates } from './populateNodeChildren/listChildGates';
+import { nameChildren } from './populateNodeChildren/nameChildren';
+import { orderGivers } from './populateNodeChildren/orderGivers';
 import { populateSoleDeclaration } from './populateNodeChildren/populateSoleDeclaration';
 
 /** What every child of a declaration inherits from it. */
 type InheritedFacts = Pick<
   SchemaInput,
-  'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+  'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
 >;
+
+/** Only what stands in an open alternative asks what holds it. */
+const NO_HOLDERS: ReadonlyMap<number, PropertyDeclaration> = new Map();
 
 /**
  * Bind object properties and array templates without allocating runtime nodes.
@@ -40,6 +46,7 @@ type InheritedFacts = Pick<
  * @param context - Root-local graph and declaration state
  * @param node - Already registered template, allowing recursive back-references
  * @param build - Owner's recursive template constructor
+ * @param readPlaces - Reads the places at which the declarations lay out their fields (`readLayoutPlaces`)
  * @returns Nothing; fills the template's construction-only child lists
  */
 export const populateNodeChildren = (
@@ -49,6 +56,8 @@ export const populateNodeChildren = (
     [context: AnalysisContext, inputs: readonly SchemaInput[], path: string],
     MutableNode[]
   >,
+  readPlaces: Fn<[], ReturnType<typeof readLayoutPlaces>> = () =>
+    readLayoutPlaces(context, node.declarations),
 ): void => {
   if (populateSoleDeclaration(context, node, build)) return;
   const unionKinds = isArray(node.schemaType) ? node.schemaType : [];
@@ -67,14 +76,18 @@ export const populateNodeChildren = (
       ) => ({ entry, gate: owner.childActiveGates?.[index] }),
     ),
   );
-  const places = readLayoutPlaces(context, node.declarations);
-  for (const declaration of node.declarations) {
+  const places = readPlaces();
+  const holders = node.declarations.some(({ branch }) => branch)
+    ? new Map(node.declarations.map((each) => [each.fragmentId, each]))
+    : NO_HOLDERS;
+  for (const declaration of orderGivers(context, holders, node.declarations)) {
     const schema = readSchemaObject(declaration.schema);
     const base: Omit<InheritedFacts, 'gates'> = {
       context: declaration.context,
       fragment: context.fragments[declaration.fragmentId],
       role: DECLARATION_ROLE_DECLARATION,
       ...(places && { layoutPlace: places.get(declaration.id) }),
+      ...(declaration.isMovable && { isMovable: true }),
     };
 
     if (
@@ -82,8 +95,14 @@ export const populateNodeChildren = (
       schema.properties &&
       typeof schema.properties === 'object'
     ) {
-      const gates = listChildGates(context, declaration, SCHEMA_TYPE_OBJECT);
-      if (gates)
+      const gates = listChildGates(
+        context,
+        holders,
+        declaration,
+        SCHEMA_TYPE_OBJECT,
+      );
+      if (gates) {
+        context.metChildren.add(nameChildren(declaration, SCHEMA_TYPE_OBJECT));
         collectPropertyInputs(
           context,
           node.path,
@@ -93,10 +112,17 @@ export const populateNodeChildren = (
           fieldControls,
           properties,
         );
+      }
     }
     if (bindItems) {
-      const gates = listChildGates(context, declaration, SCHEMA_TYPE_ARRAY);
-      if (gates)
+      const gates = listChildGates(
+        context,
+        holders,
+        declaration,
+        SCHEMA_TYPE_ARRAY,
+      );
+      if (gates) {
+        context.metChildren.add(nameChildren(declaration, SCHEMA_TYPE_ARRAY));
         collectItemInputs(
           context,
           declaration,
@@ -105,6 +131,7 @@ export const populateNodeChildren = (
           { ...base, gates, ...(!places && { layoutPlace: declaration.id }) },
           collected,
         );
+      }
     }
   }
   for (const [index, inputs] of tuples)

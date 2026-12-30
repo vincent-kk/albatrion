@@ -5,16 +5,19 @@ import {
   VIRTUAL,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { RECURSION_GROWTH_START } from '../../../constants/structureLimit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { recordFlip } from '../../../utils/lifetimes/recordFlip';
 import { isOutputRead } from '../../../utils/outputs/isOutputRead';
+import { touchChildren } from '../../../utils/queue/touchChildren';
 import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
 import { extendSnapshot } from './extendSnapshot';
 import { isLiveAt } from './isLiveAt';
+import { countOpened } from './relive/countOpened';
 import { reliveGroup } from './relive/reliveGroup';
 
 /** What one layout step changes. */
@@ -43,9 +46,11 @@ export function relive(
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
   if (isOpened) {
+    if (state.stored.length > RECURSION_GROWTH_START)
+      countOpened(state, id, step.isInput);
     extendSnapshot(state, state.contentMap[id], 1);
-    // As a new row does: the step goes on until the conditions of its fields are decided.
-    state.work.layoutQueue.add(id);
+    // The conditions of its fields are decided first. One that would only seem to show could open the next level.
+    touchChildren(state, id);
   }
   if (
     state.kind[id] === ARRAY &&
@@ -66,10 +71,7 @@ export function relive(
     for (const child of locals ?? [])
       relive(state, below[child], step);
   };
-  if (on === state.live[id]) {
-    if (isOpened) reliveAll(layout.children[at]);
-    return reliveTwins();
-  }
+  if (on === state.live[id]) return reliveTwins();
   recordFlip(state, id, on);
   step.flips.push(id);
   if (state.kind[id] === OBJECT) {
@@ -86,6 +88,6 @@ export function relive(
   markChanged(state, id);
   if (state.kind[id] === ARRAY)
     for (const item of state.items[id]!) relive(state, item, step);
-  reliveAll(layout.children[at]);
+  if (!isOpened) reliveAll(layout.children[at]);
   reliveAll(layout.groups[at]);
 }

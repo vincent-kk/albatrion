@@ -1,9 +1,12 @@
+import { findKindSource } from '../../../../../../../structures/blueprint';
 import type { ContributionInput, Kind } from '../../../../../structures/contract/types/graphInput';
 import type { SolvedKinds } from '../../../types/fieldKinds';
 import { readOfferedKinds } from './readOfferedKinds';
 import { solveKinds } from './solveKinds';
 import { listAlternativeTypes } from './solveSelectedKinds/listAlternativeTypes';
 import { listTypeSources } from './solveSelectedKinds/listTypeSources';
+import { isOnlyWithin } from './solveSelectedKinds/isOnlyWithin';
+import type { OpenPlaces } from './solveSelectedKinds/readWithin';
 
 /** The kinds of a field, and what decides its node. */
 interface SelectedKinds extends SolvedKinds {
@@ -13,31 +16,37 @@ interface SelectedKinds extends SolvedKinds {
   readonly nodeKinds: readonly Kind[];
   /** The declaration that has them. */
   readonly typed: ContributionInput | undefined;
+  /** The same one where it states or implies them itself, and not by its alternatives. */
+  readonly stated: ContributionInput | undefined;
 }
 
 /**
  * Solve the kinds of a field from everything that restricts them: the types of the declarations that apply, and each `oneOf`
- * or `anyOf` a field states as one type. The first declaration that writes a type decides the node, and the alternatives do
- * only where none writes one.
- * @param selections - The declarations that apply, in total order.
+ * or `anyOf` a field states as one type. One declaration with kinds decides the node (`findKindSource`), and the alternatives do
+ * only where none has any.
+ * @param selections - The declarations that apply, in the order in which their types narrow the field.
  * @param facets - Those that give settings (`selectFacets`).
  * @param staticKinds - The kinds used when no declaration states any.
+ * @param places - The open alternatives around the pieces by their open ways, where the ways to a piece differ in them.
  * @returns The kinds, the conflicting declaration if any, and what decides the node.
  */
 export function solveSelectedKinds(
   selections: readonly ContributionInput[],
   facets: readonly ContributionInput[],
   staticKinds: readonly Kind[],
+  places?: OpenPlaces,
 ): SelectedKinds {
-  const written = listTypeSources(selections, facets);
-  const sources = [...written, ...listAlternativeTypes(selections)];
+  const written = listTypeSources(selections, facets, places);
+  const sources = [...written, ...listAlternativeTypes(selections, places)];
+  const stated = findKindSource(written, ({ kinds }) => kinds && { names: kinds.names, isStated: kinds.explicit });
   const typed =
-    written.find(({ kinds }) => kinds !== undefined) ??
-    selections.find((input) => !input.within && readOfferedKinds(input));
+    stated ??
+    selections.find((input) => !isOnlyWithin(input, places) && readOfferedKinds(input));
   return {
     ...solveKinds(sources, staticKinds),
     sources,
     nodeKinds: typed?.kinds?.names ?? (typed && readOfferedKinds(typed)) ?? staticKinds,
     typed,
+    stated,
   };
 }

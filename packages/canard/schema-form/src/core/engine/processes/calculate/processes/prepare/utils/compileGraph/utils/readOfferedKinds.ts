@@ -5,7 +5,10 @@ import type {
   ContributionInput,
   Kind,
 } from '../../../../../structures/contract/types/graphInput';
-import { resolveGroup } from './solveSelectedKinds/resolveGroup';
+import {
+  type TypesByAlternative,
+  resolveGroup,
+} from './solveSelectedKinds/resolveGroup';
 
 /**
  * Read the kinds that a declaration without a type gives its node with open alternatives. No condition inside them changes the
@@ -15,8 +18,9 @@ import { resolveGroup } from './solveSelectedKinds/resolveGroup';
 export function readOfferedKinds({
   alternatives = EMPTY_ARRAY,
 }: ContributionInput): readonly Kind[] | undefined {
+  const known: TypesByAlternative = new Map();
   const names = alternatives
-    .map((group) => resolveGroup(group, EMPTY_ARRAY))
+    .map((group) => resolveGroup(group, EMPTY_ARRAY, undefined, known))
     .reduce(intersectAllowedTypes, undefined);
   return names?.length ? names : undefined;
 }

@@ -1,5 +1,6 @@
+import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import type { RootSite, TemplatePlace } from '../../../../types/templatePlace';
+import type { TemplatePlace } from '../../../../types/templatePlace';
 import type { Decision, RowReader } from './types/rowReader';
 
 /** The answer about a declaration that no condition closes. */
@@ -22,20 +23,23 @@ export function bindTupleEnd(
   const here = places.filter(({ id }) => id === list);
   const repeated = here.find(({ position }) => position === length);
   // Every place has the declarations of the repeated row as well. What else stands there is written in the tuple.
-  const isOfTuple = ({ ways }: RootSite) =>
+  const isOfTuple = (declared: ContributionInput) =>
     !repeated?.candidates.some(({ contributions }) =>
-      contributions.some(
-        ({ schemaPath }) => schemaPath === ways[0].contributions[0].schemaPath,
-      ),
+      contributions.some(({ schemaPath }) => schemaPath === declared.schemaPath),
     );
-  const bindDeclared = (place: TemplatePlace, position: number) =>
-    place.applies
-      .filter((_, site) => isOfTuple(place.sites[site]))
-      .map((question) =>
-        question < 0
+  const bindDeclared = (
+    { applies, candidates }: Pick<TemplatePlace, 'applies' | 'candidates'>,
+    position: number,
+  ) =>
+    candidates.flatMap(({ contributions }, candidate) =>
+      contributions.filter(isOfTuple).map((contribution) => {
+        const question =
+          applies[candidate][contributions.indexOf(contribution)];
+        return question < 0
           ? ALWAYS
-          : around.readAnswer(graph.answersAt!.get(list)![position][question]),
-      );
+          : around.readAnswer(graph.answersAt!.get(list)![position][question]);
+      }),
+    );
   const tuple = here
     .flatMap(({ position = length, ...place }) =>
       position < length

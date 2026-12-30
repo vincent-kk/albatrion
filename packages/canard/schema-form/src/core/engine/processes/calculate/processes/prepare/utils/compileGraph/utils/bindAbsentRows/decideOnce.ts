@@ -7,7 +7,7 @@ import type { Decision, ReadFact } from './types/rowReader';
  * Create the decision of an expression that is evaluated once for one selection, however many declarations it chooses.
  * @param expression - The expression of the condition.
  * @param reads - Its arguments in call order.
- * @returns The decision; undefined when the expression throws or an argument names the row that is not there.
+ * @returns The decision; null when the expression throws, and undefined when an argument names the row that is not there.
  */
 export function decideOnce(
   expression: ExpressionInput,
@@ -20,7 +20,7 @@ export function decideOnce(
         ? undefined
         : Boolean(expression.evaluate(values));
     } catch {
-      return undefined;
+      return null;
     }
   });
 }

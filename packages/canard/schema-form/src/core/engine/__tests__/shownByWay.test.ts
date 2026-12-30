@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ArrayNode } from '../../surface';
 import { listShown, openForm } from './fixtures/listShown';
+import { writeOut } from './fixtures/writeOut';
 
 describe('what a field shows of a definition that several ways bring', () => {
   it.each([
@@ -46,6 +47,43 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(show(use, {})[0]).toBe('/p [["properties",["x","q"]]]');
     expect(show({ type: 'array', items: use }, [{}] as never)[1]).toBe('/p/0 [["properties",["x","q"]]]');
     expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["x","q"]]]');
+  });
+
+  it('is the type of its rows as a name, where another way has rows of another type', () => {
+    const G = { $ref: '#/$defs/G' };
+    const root = openForm(
+      {
+        type: 'object',
+        $defs: { G: {} },
+        properties: { c: { type: 'number' } },
+        allOf: [
+          { controls: { active: '/c === 1' }, properties: { p: { items: { ...G, type: 'string' } } } },
+          { properties: { p: { items: { ...G, properties: {} } } } },
+        ],
+      },
+      {},
+    );
+    expect(root.find('/p')!.jsonSchema).toMatchObject({ items: { type: 'object' } });
+  });
+
+  it('is one narrowed type as a list, whichever way of a definition is open', () => {
+    const G = { allOf: [{ type: 'number', properties: { x: { type: 'number' } }, controls: { active: '/c === 1' } }] };
+    const when = (active: string) => ({ $ref: '#/$defs/G', controls: { active } });
+    const field = (p: object) => ({ properties: { p } });
+    const number = { type: 'number' };
+    const schema = {
+      type: 'object',
+      properties: { a: number, b: number, c: number },
+      allOf: [field({ oneOf: [{ anyOf: [when('/a === 1')] }] }), field({ oneOf: [when('/b === 1')] })],
+      $defs: { G },
+    };
+    for (const form of [schema, writeOut(schema)]) {
+      const root = openForm(form, { a: 1, b: 0, c: 1, p: { x: 2 } });
+      root.find('/c')!.setValue(0 as never);
+      root.find('/c')!.setValue(1 as never);
+      const p = root.find('/p')!;
+      expect([p.type, p.jsonSchema]).toMatchObject(['object', { type: ['number'] }]);
+    }
   });
 
   it('opens a list whose rows set something directly beside a reference that a later way brings alone', () => {
@@ -190,5 +228,50 @@ describe('what a field shows of a definition that several ways bring', () => {
     );
     for (const address of ['/p/n/0', '/p/n/0/n/0'])
       expect(root.find(address)!.jsonSchema).toMatchObject({ $ref: `#/$defs/${expected}`, title: expected });
+  });
+
+  const refer = (name: string, more = {}) => ({ $ref: `#/$defs/${name}`, ...more });
+  const define = (title: string) => ({ type: 'number', title });
+  /** Open `p` and read what the field at `path` shows, and what a list says of its next row. */
+  const showReference = (p: object, $defs: object, value: unknown, path: string) => {
+    const root = openForm({ type: 'object', properties: { p }, $defs } as never, { p: value });
+    const read = (schema: unknown) => {
+      const { title, $ref } = schema as Record<string, unknown>;
+      return [title, $ref];
+    };
+    const shown = [read(root.find(path)!.jsonSchema)];
+    const { items } = root.find('/p')!.jsonSchema as { items?: object };
+    if (items) shown.push(read(items));
+    return shown;
+  };
+  const list = (items: object) => ({ type: 'array', items });
+
+  it.each<[string, (use: object, target: object) => [p: object, $defs: object, value: unknown, path: string]]>([
+    ['rows', (use, target) => [refer('L', { items: use }), { L: list(target) }, [5], '/p/0']],
+    ['a field', (use, target) => [refer('O', { properties: { x: use } }), { O: { type: 'object', properties: { x: target } } }, { x: 5 }, '/p/x']],
+    ['a tuple place', (use, target) => [refer('L', { prefixItems: [use] }), { L: { type: 'array', prefixItems: [target] } }, [5], '/p/0']],
+    ['rows of a list that two references bring', (use, target) => [refer('M', { items: use }), { M: refer('L'), L: list(target) }, [5], '/p/0']],
+    ['rows of a piece', (use, target) => [{ ...list(target), allOf: [{ items: use }] }, {}, [5], '/p/0']],
+  ])('is the `$ref` whose definition gives the settings, where %s beside a `$ref` name another one than its target', (_, place) => {
+    for (const [use, target] of [['A', 'B'], ['B', 'A']])
+      for (const more of [{}, { description: 'beside' }]) {
+        const [p, $defs, value, path] = place(refer(use, more), refer(target));
+        for (const shown of showReference(p, { A: define('A'), B: define('B'), ...$defs }, value, path))
+          expect(shown).toEqual([use, `#/$defs/${use}`]);
+      }
+  });
+
+  it.each([
+    ['says nothing itself', refer('E'), 'E', 'E'],
+    ['has a title', refer('E', { title: 'D' }), 'D', 'E'],
+    ['leads there by a third one', refer('F', { title: 'D' }), 'D', 'E'],
+  ])('is the `$ref` to the last definition where one refers to another and %s', (_, D, title, last) => {
+    const $defs = { D, E: define('E'), F: refer('E'), B: define('B') };
+    const expected = `#/$defs/${last}`;
+    expect(showReference(refer('D'), $defs, 5, '/p')).toEqual([[title, expected]]);
+    for (const [use, shownTitle] of [[refer('D'), title], [refer('D', { title: 'use' }), 'use']] as const)
+      for (const p of [list(use), refer('L', { items: use })])
+        for (const shown of showReference(p, { ...$defs, L: list(refer('B')) }, [5], '/p/0'))
+          expect(shown).toEqual([shownTitle, expected]);
   });
 });

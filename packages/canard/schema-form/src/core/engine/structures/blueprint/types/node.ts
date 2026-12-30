@@ -1,6 +1,6 @@
 import type {
   AlternativeGroup,
-  ChosenPiece,
+  BranchWay,
   OpenAlternative,
 } from './alternatives';
 import type {
@@ -11,6 +11,7 @@ import type {
   REFERENCE_SETTING_PRIORITY,
   ReferenceSettingPriority,
 } from '../../../foundations/utils/selection/referenceSettingPriority';
+import type { Standing } from '../../../foundations/utils/ranks/standing';
 import type { Optional } from '@aileron/declare';
 
 import type { NodeStrategy } from '../../../foundations/types/strategy';
@@ -57,6 +58,11 @@ interface BlueprintGateBase {
    * list are asked side by side.
    */
   readonly isAssumed?: true;
+  /**
+   * Present in a joined condition, on the condition of a piece that must not apply: it holds unless the condition chooses the
+   * piece. While the condition throws it chooses none, so this is not the other side of an `if` (`isNegated`), which is off then.
+   */
+  readonly isRefused?: true;
 }
 
 /** Validated tag metadata produced from explicit discriminator branches. */
@@ -117,8 +123,6 @@ export type BlueprintGate = BlueprintGateBase &
 export interface PropertyDeclaration {
   /** Root-local identity used for active declaration selection. */
   readonly id: number;
-  /** Id at whose place it lays out its fields, on a copy that stands for several (`rebind`); its own without one. */
-  readonly layoutId?: number;
   /** Direct child name, or the empty string for the root. */
   readonly name: string;
   /** Data path of this contribution's host property. */
@@ -134,13 +138,23 @@ export interface PropertyDeclaration {
   readonly ownTypes?: readonly SchemaTypeName[];
   /** The open alternatives that a shape, or a piece that a condition chooses in one, states with its reference and `allOf`. */
   readonly alternatives?: readonly AlternativeGroup[];
-  /** The open alternative around a piece that a condition chooses. Its type narrows this alternative, not the field. */
-  readonly within?: OpenAlternative;
   /**
-   * The innermost open alternative, or piece that a condition chooses in one, that the declaration states or belongs to. It gives
-   * children of the types that all around it allow only.
+   * The open alternatives around a piece that a condition chooses, one for each way that differs in it; undefined for a way that no
+   * alternative holds. The type of the piece narrows the alternative that such a way lies in, and not the field.
    */
-  readonly branch?: OpenAlternative | ChosenPiece;
+  readonly within?: readonly (OpenAlternative | undefined)[];
+  /** What it says about types as an open alternative of the field, for the pieces that conditions choose in it. */
+  readonly opens?: OpenAlternative;
+  /**
+   * For each way to the declaration, what the open alternatives around it mean there; present when one leads through such an
+   * alternative. On that way it gives the children of a container only while the alternative takes the container.
+   */
+  readonly branch?: readonly BranchWay[];
+  /**
+   * The `$ref` that leads to the last definition, where the one this declaration states leads to another reference. The field shows
+   * it with the settings of this declaration.
+   */
+  readonly lastReference?: string;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
@@ -168,8 +182,12 @@ export interface PropertyDeclaration {
   readonly gates: readonly BlueprintGate[];
   /** Active controls addressed by fields-group index and relative to this owner. */
   readonly childActiveGates?: readonly (BlueprintGate | undefined)[];
-  /** Lexicographic keyword-rank/index path, independent of object key order. */
+  /** Lexicographic keyword-rank/index path of its first way, independent of object key order. */
   readonly order: readonly number[];
+  /** Several ways bring it, or a declaration around it, so where it stands follows from the ones that are open. */
+  readonly isMovable?: true;
+  /** Its ways in the terms of a template, on a copy made for one (`rebind`); those of its fragment without them. */
+  readonly ways?: readonly FragmentWay[];
   /** Precedence for a single-valued setting within a reference chain. */
   readonly [REFERENCE_SETTING_PRIORITY]?: ReferenceSettingPriority;
 }
@@ -180,6 +198,15 @@ export interface FragmentWay {
   readonly holderId: number;
   /** The `$ref` of that fragment leads here, so both have one rank. */
   readonly isTarget?: true;
+  /**
+   * Its place in that fragment: the rank of the keyword and the position under it. The keyword of a property or of a row is 0, and
+   * the fragment then belongs to the field around. Absent for a target.
+   */
+  readonly place?: readonly [keyword: number, index: number];
+  /** The conditions this way has beside those of that fragment; all of them for a property or a row. */
+  readonly gates: readonly BlueprintGate[];
+  /** Where a property or a row stands this way. */
+  readonly standing?: Standing;
 }
 
 /** A finite authored fragment with its declaration and overlay ownership. */
@@ -223,10 +250,15 @@ export interface BlueprintNode {
   readonly kind: BlueprintNodeKind;
   /** JSON types of this row, with null represented by `isNullable`; absent on virtual nodes. */
   readonly schemaType: Optional<BlueprintSchemaType>;
-  /** Whether the static accepted set contains null. */
+  /** Whether the accepted set of this row contains null: the static one on a template, the one of the types that apply on the row of a live field. */
   readonly isNullable: boolean;
   /** Ordered authored kinds represented by this structural route. */
   readonly authoredTypes?: readonly SchemaTypeName[];
+  /**
+   * The fragments of the shapes that have the kinds of this node, themselves or by a piece with a condition. A shape without a type is
+   * at every node of its address, and this tells which one it has while no type applies. Absent where the address has one node.
+   */
+  readonly kindGivers?: readonly number[];
   /** Possible strategies independently of the values supplied at an occurrence. */
   readonly strategyCapability: StrategyCapability;
   /** Whether this union row has its own authored container routes. */

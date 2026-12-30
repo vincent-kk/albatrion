@@ -42,7 +42,6 @@ export function deferNodeChildren(
           context.fragments.length = fragmentCount;
           for (let id = declarationId; id < context.declarationId; id++) {
             context.declarationOwners?.delete(id);
-            context.targetEnds?.delete(id);
             context.layoutPlaces?.delete(id);
           }
           context.declarationId = declarationId;

@@ -26,7 +26,7 @@ export function showFields(
   read: (site: AbsentSite) => EffectiveSchema,
 ): Settings {
   if (isWritten) {
-    const written = joinProperties(declared);
+    const written = joinProperties(declared, names);
     return written ? { [SCHEMA_KEYWORD_PROPERTIES]: written } : {};
   }
   if (!names.length && !(SCHEMA_KEYWORD_PROPERTIES in schema)) return {};

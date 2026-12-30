@@ -5,7 +5,7 @@ import type { FieldNodeRecord, Publication } from '../../../../../../structures/
 
 /**
  * Drop every pending event, watch entry and error entry of the records that left at the edge, with their subtrees.
- * A departed record receives no further event; its external error contributions are rebuilt at the root.
+ * A departed record receives no further event; the rebuild of the root's external list takes the errors it held out.
  * @param context - Edge facts holding the departed records
  */
 export function releaseDepartedRecords<Self extends FieldNodeRecord<Self>>(
@@ -29,9 +29,8 @@ export function releaseDepartedRecords<Self extends FieldNodeRecord<Self>>(
     runtime.revisionNodes?.delete(node);
     runtime.queuedNonSettleEvents?.delete(node);
     runtime.validationErrors?.delete(node);
-    runtime.nodeErrors?.delete(node);
     runtime.formExternalErrorGroups?.delete(node);
-    if (runtime.externalContributions?.has(node))
+    if (runtime.nodeErrors?.has(node) || runtime.externalContributions?.has(node))
       (runtime.pendingExternalErrorNodes ??= new Set()).add(node);
     runtime.combinedErrors?.delete(node);
     runtime.validationChangedNodes?.delete(node);

@@ -38,9 +38,9 @@ export type Target =
 
 /** The schema facts of one occurrence. Input to the product functions `readEffectiveSchema` and `readRow`. */
 export interface SchemaSite {
-  /** The first live candidate edge at the address, which anchors the schema merge. A candidate is live when it has a selected declaration. */
+  /** The live candidate edge that stands for the address and anchors the schema merge (`findLeadingCandidate`). A candidate is live when it has a selected declaration. */
   readonly edge: EdgeInput;
-  /** The live candidate edge whose selected contributions hold the first typed facet, when it differs from `edge`; the row is read from it. */
+  /** The live candidate edge whose selected contributions hold the first typed facet, when it differs from `edge`. The row is read from it, unless `edge` holds the same declaration. */
   readonly typedEdge?: EdgeInput;
   /** Every selected contribution, in total order (objects of `GraphInput`). The same selection gives the same array. */
   readonly selections: readonly ContributionInput[];
@@ -49,6 +49,18 @@ export interface SchemaSite {
    * Without it the references beside which they stand do.
    */
   readonly settings?: readonly ContributionInput[];
+  /**
+   * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
+   * `$ref` or `items`, is that of the last one, and the shown `allOf` lists their pieces in this order.
+   */
+  readonly written?: readonly ContributionInput[];
+  /** Present when more than one way to a shape among them is open, so that none is the only one. */
+  readonly hasSeveralShapes?: true;
+  /**
+   * The contribution that decides the node, or null where none has kinds. Present where the open ways tell it, because a piece narrows
+   * the field by one way and only an open alternative by another; elsewhere the declarations of the site tell it themselves.
+   */
+  readonly typed?: ContributionInput | null;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */
@@ -72,6 +84,8 @@ export interface ShownSite extends SchemaSite {
   readonly children?: {
     /** Whether they are rows, which a tuple shows at their places. */
     readonly isList: boolean;
+    /** Tell whether there is one, without the facts of any. False once the handler returned. */
+    hasAny(): boolean;
     /**
      * List them in the order in which a node lists its children, each with its name.
      * @returns Undefined once the handler returned, because the form went on.
@@ -88,7 +102,10 @@ export interface AbsentSite extends SchemaSite {
 
 /** The fields of an object in a row that is not there yet. */
 export interface AbsentFields {
-  /** Present where a definition came back to itself: the fields are shown as the declarations that apply write them. */
+  /**
+   * Present where a definition came back to itself: the fields are shown as the declarations that apply write them. `names` tells
+   * then every name the object can have, and no field has facts.
+   */
   readonly isWritten?: true;
   /** The facts of each field, in the order of the layout. */
   readonly sites: readonly AbsentSite[];
@@ -381,15 +398,21 @@ export interface Calculator {
    */
   readStored(ref: OccurrenceRef, emptyItem: unknown): unknown;
   /**
-   * Read which declarations apply at a lifetime whose template several ways lead to or several places share, as this place
-   * brings them. `Reading.selections` names one way for all of them there.
+   * Read which declarations apply at a lifetime whose template several places share, as this place brings them.
+   * `Reading.selections` names those of the place the template was compiled for.
    * @param ref - A lifetime
-   * @returns The contributions by every way that is open; undefined where `Reading.selections` tells them or the
-   * lifetime is not live
+   * @returns The contributions of the place; undefined where `Reading.selections` tells them or the lifetime is not live
    */
   readPlacedContributions(
     ref: OccurrenceRef,
   ): readonly ContributionInput[] | undefined;
+  /**
+   * Read which conditions told from a field hold. A declaration that several ways bring has the conditions of every way, and only
+   * those of the open ones say how it came to apply.
+   * @param ref - A lifetime
+   * @returns Their authored addresses, once for each condition; none where the lifetime is not live
+   */
+  readHeldConditions(ref: OccurrenceRef): readonly string[];
   /**
    * Store an interaction patch.
    * @param ref - A lifetime

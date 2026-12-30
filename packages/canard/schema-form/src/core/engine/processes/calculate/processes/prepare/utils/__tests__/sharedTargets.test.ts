@@ -31,16 +31,13 @@ const countDeclarations = (schema: object): number[] => {
 it.each<[string, (piece: number) => object, number[]]>([
   ['nothing', () => ({}), [1]],
   ['a title', (piece) => ({ title: `row ${piece}` }), [1]],
-  // The references state a structure as well, so the definition also has a declaration at its first way (`repeatSite`).
-  ['a field', (piece) => ({ properties: { [`y${piece}`]: number } }), [2]],
+  ['a field', (piece) => ({ properties: { [`y${piece}`]: number } }), [1]],
   ['an `active` that is no condition', () => ({ controls: { active: true } }), [1]],
-  // Each of these conditions chooses the definition for its own reference.
-  ['a condition of the row', (piece) => ({ controls: { active: `./x !== ${piece}` } }), [8]],
+  ['a condition of the row', (piece) => ({ controls: { active: `./x !== ${piece}` } }), [1]],
 ])(
   'counts a definition once at the root of a template however many references lead there, with %s beside each',
   (_, beside, expected) => {
-    expect(countDeclarations(share(8, beside))).toEqual(expected);
-    if (expected[0] < 8)
-      expect(countDeclarations(share(24, beside))).toEqual(expected);
+    for (const count of [8, 24])
+      expect(countDeclarations(share(count, beside))).toEqual(expected);
   },
 );

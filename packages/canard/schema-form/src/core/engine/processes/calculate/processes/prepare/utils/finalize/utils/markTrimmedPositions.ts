@@ -13,7 +13,7 @@ import { readTwinCoordinates } from './readTwinCoordinates';
 export function markTrimmedPositions(graph: Graph): Place[] {
   const read: Place[] = [];
   graph.position.forEach((address, cell) => {
-    if (!address) return;
+    if (!address || address.asksRow) return;
     let places: Place[] = readTwinCoordinates(graph, address.start).map((id) => [graph, id]);
     let holders: Place[] = [];
     for (const step of address.path) {

@@ -82,26 +82,27 @@ function measure(family: string, size: number) {
 }
 
 /**
- * What the forms cost while the blueprint writes every way out: `[family, size, declarations, stated ones, searched elements]`.
+ * What the forms cost: `[family, size, declarations, stated ones, searched elements]`. A definition is one declaration however many
+ * ways lead to it, so there are as many as are stated.
  * A change that lowers a number lowers its row as well: a row above what its form costs fails like one below it, so the list
  * stays true.
  */
 const ROWS: readonly (readonly [string, number, number, number, number])[] = [
-  ['ancestry', 9, 512, 46, 84_192],
-  ['ancestry', 10, 1_024, 56, 178_023],
-  ['ancestry', 11, 2_048, 67, 379_138],
-  ['roles', 7, 1_148, 66, 223_072],
-  ['roles', 8, 2_300, 75, 469_933],
-  ['roles', 9, 4_604, 84, 990_586],
-  ['mixins', 4, 404, 48, 69_262],
-  ['mixins', 5, 1_214, 60, 220_399],
-  ['mixins', 6, 3_644, 72, 708_658],
-  ['pricing', 3, 176, 18, 18_883],
-  ['pricing', 4, 530, 22, 57_546],
-  ['pricing', 5, 2_122, 27, 244_859],
-  ['two conditions', 9, 2_046, 29, 267_317],
-  ['two conditions', 10, 4_094, 32, 592_162],
-  ['two conditions', 11, 8_190, 35, 1_309_203],
+  ['ancestry', 9, 46, 46, 4_844],
+  ['ancestry', 10, 56, 56, 5_749],
+  ['ancestry', 11, 67, 67, 6_729],
+  ['roles', 7, 66, 66, 9_458],
+  ['roles', 8, 75, 75, 10_910],
+  ['roles', 9, 84, 84, 12_407],
+  ['mixins', 4, 48, 48, 6_113],
+  ['mixins', 5, 60, 60, 7_709],
+  ['mixins', 6, 72, 72, 9_368],
+  ['pricing', 3, 18, 18, 3_606],
+  ['pricing', 4, 22, 22, 4_939],
+  ['pricing', 5, 27, 27, 6_836],
+  ['two conditions', 9, 29, 29, 3_553],
+  ['two conditions', 10, 32, 32, 4_010],
+  ['two conditions', 11, 35, 35, 4_485],
 ];
 
 it.each(ROWS)(
@@ -113,3 +114,54 @@ it.each(ROWS)(
     expect(measured.searches / searches).toBeLessThan(1.1);
   },
 );
+
+/**
+ * Compile a row that takes one definition by every piece, where conditions change the order of the pieces around it.
+ * @param count - How many pieces bring the definition.
+ * @returns How many places each cell reads that tells where declarations at the root of a row stand.
+ */
+function countToldPlaces(count: number): number[] {
+  const flags = Array.from({ length: count }, (_, at) => `c${at}`);
+  const schema = {
+    type: 'object',
+    properties: {
+      ...Object.fromEntries(flags.map((flag) => [flag, number])),
+      top: refer('piece'),
+    },
+    $defs: {
+      piece: {
+        type: ['object', 'null'],
+        properties: { v: number },
+        allOf: flags.map((flag) => ({
+          controls: { active: `/${flag} === 1` },
+          properties: {
+            next: refer('piece'),
+            rows: { type: 'array', items: refer('piece') },
+          },
+        })),
+      },
+    },
+  };
+  const compiled = compileGraph(buildGraphInput(blueprint(schema as AuthoredSchema)));
+  if (typeof compiled === 'string') throw new Error(compiled);
+  return [...compiled.facts.keys()].flatMap(
+    ({ standingCells, slotReaders, walkedStandings, reads }) =>
+      [...(standingCells ?? [])]
+        .filter((cell) => !slotReaders?.has(cell) && !walkedStandings?.has(cell))
+        .map((cell) => reads[cell].length),
+  );
+}
+
+it('reads where the declarations around a row stand once for a group, and not for each declaration in it', () => {
+  const [few, many] = [12, 24].map((count) => {
+    const told = countToldPlaces(count);
+    return {
+      declarations: told.filter((places) => places === 1).length,
+      groups: told.filter((places) => places > 1).length,
+      places: told.reduce((sum, places) => sum + places, 0),
+    };
+  });
+  expect(few.declarations).toBeGreaterThan(12);
+  expect(many.groups).toBe(few.groups);
+  expect(many.places / few.places).toBeLessThan(2.1);
+});

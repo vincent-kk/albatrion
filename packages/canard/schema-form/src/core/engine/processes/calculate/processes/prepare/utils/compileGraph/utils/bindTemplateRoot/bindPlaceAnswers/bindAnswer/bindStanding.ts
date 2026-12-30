@@ -1,10 +1,9 @@
 import type { PlaceAnswer } from '../../../../../../../../structures/graph/types/graphAdmission';
-import type { GateCoordinate } from '../../../../../../../../structures/graph/types/selection';
 import { createStandingSelector } from '../../../../../../../../structures/state/utils/selections/createStandingSelector';
-import { isPlacedStanding } from '../../../../../../../../structures/state/utils/selections/isPlacedStanding';
+import { isRootSurroundings } from '../../../../../../../../structures/state/utils/selections/isRootSurroundings';
 import type { CompileUnit } from '../../../../../../types/compileUnit';
 import type { StandingQuestion } from '../../../../../../types/templatePlace';
-import { bindPlaceOrder } from '../../bindPlaceOrder';
+import { getSurroundingsCell } from '../../../standings/getSurroundingsCell';
 import { addAnswer } from './addAnswer';
 import { readNeeds } from './readNeeds';
 
@@ -12,36 +11,32 @@ import { readNeeds } from './readNeeds';
  * Bind an occurrence that holds where a declaration stands at a place.
  * @param unit - The unit that answers.
  * @param field - The list or the recursive property that uses the template.
- * @param conditionLists - The bound conditions of each way of the declaration.
- * @param question - Its ways, and the root declarations of the unit that matter for its order.
+ * @param question - Where it stands in the unit, and what matters there for its order.
  */
 export function bindStanding(
   unit: CompileUnit,
   field: number,
-  conditionLists: readonly (readonly GateCoordinate[])[],
-  { ways, roots }: StandingQuestion,
+  { standing, roots }: StandingQuestion,
 ): PlaceAnswer {
-  const order = bindPlaceOrder(unit, roots);
-  const standing = createStandingSelector({
-    ways,
-    order,
-    hasSeveralRoots: roots.length > 1,
-  });
-  const around = [...order.read.values()];
-  const needs = readNeeds([
-    ...conditionLists.flat(),
-    ...around.map((occurrence) => ({ occurrence, negated: false })),
-  ]);
+  const surroundings = getSurroundingsCell(unit, field, roots);
+  const select = createStandingSelector(standing);
   const { graph } = unit;
-  const occurrence = addAnswer(unit, field, needs, (holds, facts) =>
-    standing(
-      (way) => conditionLists[way].every(holds),
-      (read) => {
-        const held = facts[needs.consumed.indexOf(read)];
-        return isPlacedStanding(held) ? held : undefined;
-      },
-    ),
+  const occurrence = addAnswer(
+    unit,
+    field,
+    readNeeds([{ occurrence: surroundings.occurrence, negated: false }]),
+    // Before anything is decided the declarations stand as they were compiled.
+    (_, [held]) =>
+      select(isRootSurroundings(held) ? held : surroundings.read(isUnread)),
   );
-  (graph.standings ??= new Set()).add(occurrence);
-  return { occurrence, conditionLists, standing };
+  (graph.standingCells ??= new Set()).add(occurrence);
+  return {
+    occurrence,
+    conditionLists: [],
+    standing: (read) => select(surroundings.read(read)),
+    around: surroundings.around,
+  };
 }
+
+/** Reads nothing: the order where the unit was compiled. */
+const isUnread = (): undefined => undefined;

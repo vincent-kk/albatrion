@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 
 import { Form, registerPlugin } from '@canard/schema-form';
+import { plugin as ajv8Plugin } from '@canard/schema-form-ajv8-plugin/2020';
 import { plugin } from '@canard/schema-form-antd6-plugin';
 
 import DemoWrapper from '../DemoWrapper';
 
 registerPlugin(plugin);
+registerPlugin(ajv8Plugin);
 
 const schema = {
   type: 'object',
@@ -23,12 +25,15 @@ const schema = {
       presentation: { FieldInputProps: { placeholder: 'e.g. Epic Adventure' } },
       default: 'Stellar Odyssey',
     },
-    details: {
-      type: 'object',
-      title: 'Details',
-      oneOf: [
-        {
-          controls: { active: "../type === 'game'" },
+  },
+  controls: { discriminator: 'type' },
+  oneOf: [
+    {
+      properties: {
+        type: { const: 'game' },
+        details: {
+          type: 'object',
+          title: 'Details',
           properties: {
             stages: {
               type: 'array',
@@ -87,8 +92,22 @@ const schema = {
             },
           },
         },
-        {
-          controls: { active: "../type === 'movie'" },
+        owner: {
+          type: 'string',
+          title: 'Developer',
+          presentation: {
+            FieldInputProps: { placeholder: 'e.g. Studio Name' },
+          },
+          default: 'Nova Interactive',
+        },
+      },
+    },
+    {
+      properties: {
+        type: { const: 'movie' },
+        details: {
+          type: 'object',
+          title: 'Details',
           properties: {
             genres: {
               type: 'array',
@@ -122,32 +141,21 @@ const schema = {
               type: 'array',
               title: 'Main Actors',
               description: 'Add main cast members',
-              items: { type: 'string', presentation: { FieldInputProps: { placeholder: 'Actor name' } } },
+              items: {
+                type: 'string',
+                presentation: {
+                  FieldInputProps: { placeholder: 'Actor name' },
+                },
+              },
             },
           },
         },
-      ],
-    },
-  },
-  oneOf: [
-    {
-      controls: { active: "./type === 'game'" },
-      properties: {
-        owner: {
-          type: 'string',
-          title: 'Developer',
-          presentation: { FieldInputProps: { placeholder: 'e.g. Studio Name' } },
-          default: 'Nova Interactive',
-        },
-      },
-    },
-    {
-      controls: { active: "./type === 'movie'" },
-      properties: {
         owner: {
           type: 'string',
           title: 'Director',
-          presentation: { FieldInputProps: { placeholder: 'e.g. Director Name' } },
+          presentation: {
+            FieldInputProps: { placeholder: 'e.g. Director Name' },
+          },
           default: 'Alex Morgan',
         },
       },

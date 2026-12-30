@@ -1,20 +1,30 @@
 import type { GateInput } from '../../../../../../../structures/contract/types/graphInput';
-import { holdsEnough } from '../../../../../../../structures/state/utils/selections/holdsEnough';
-import type { PlaceQuestion } from '../../../../../types/templatePlace';
+import type {
+  PlaceCondition,
+  PlaceQuestion,
+  SharedCondition,
+} from '../../../../../types/templatePlace';
 import { describeCondition } from './describeCondition';
 
-/** The questions of one template, and the way to add one. */
+/** The questions of one template at one place, and the ways to add to them. */
 export interface Questions {
   readonly questions: PlaceQuestion[];
+  /** What the questions name (`TemplatePlace.shared`). */
+  readonly shared: SharedCondition[];
+  /** The conditions that each question about a declaration stands for, as the enclosing unit writes them. */
+  readonly asked: Map<number, readonly GateInput[]>;
   /**
    * Ask whether every condition of one list holds.
-   * @param needsTwo - Whether two lists have to hold.
    * @returns The index of the question, shared by equal ones, or -1 where the answer is always yes.
    */
   readonly ask: (
-    conditionLists: readonly (readonly GateInput[])[],
-    needsTwo?: boolean,
+    conditionLists: readonly (readonly PlaceCondition[])[],
   ) => number;
+  /**
+   * Decide once whether every condition of one list holds, for the questions that name it.
+   * @returns Its index in `shared`, one for equal ones, or -1 where it always holds.
+   */
+  readonly share: Questions['ask'];
 }
 
 /**
@@ -23,32 +33,43 @@ export interface Questions {
  */
 export function createQuestions(implied: ReadonlySet<string>): Questions {
   const questions: PlaceQuestion[] = [];
-  const indices = new Map<string, number>();
-  const describe = (list: readonly GateInput[]) =>
-    list.map(describeCondition).join();
-  const ask: Questions['ask'] = (conditionLists, needsTwo = false) => {
-    const free = conditionLists.findIndex(({ length }) => length === 0);
-    if (free >= 0)
-      return needsTwo ? ask(conditionLists.filter((_, at) => at !== free)) : -1;
-    const names = conditionLists.map(describe);
-    // Equal lists are one, unless two have to hold: two ways under the same conditions apply together.
-    const asked = {
-      conditionLists: conditionLists.filter(
-        (_, index) => needsTwo || names.indexOf(names[index]) === index,
-      ),
-      ...(needsTwo && { needsTwo: true as const }),
+  const shared: SharedCondition[] = [];
+  const describe = (list: readonly PlaceCondition[]) =>
+    list
+      .map((condition) =>
+        'shared' in condition
+          ? '?' + condition.shared
+          : describeCondition(condition),
+      )
+      .join();
+  const isImplied = (condition: PlaceCondition): boolean =>
+    'shared' in condition
+      ? shared[condition.shared].isImplied
+      : implied.has(describeCondition(condition));
+  /** Add to a list what it does not hold yet. */
+  const addTo = (target: PlaceQuestion[]): Questions['ask'] => {
+    const indices = new Map<string, number>();
+    return (lists) => {
+      if (lists.some(({ length }) => length === 0)) return -1;
+      const conditionLists = [
+        ...new Map(lists.map((list) => [describe(list), list])).values(),
+      ];
+      const text = JSON.stringify(conditionLists.map(describe).sort());
+      const index = indices.get(text) ?? target.length;
+      if (index === target.length)
+        target.push({
+          conditionLists,
+          isImplied: conditionLists.some((list) => list.every(isImplied)),
+        });
+      indices.set(text, index);
+      return index;
     };
-    const text = JSON.stringify([
-      needsTwo,
-      ...asked.conditionLists.map(describe).sort(),
-    ]);
-    const known = indices.get(text);
-    if (known !== undefined) return known;
-    indices.set(text, questions.length);
-    const isImplied = holdsEnough(asked, (gate) =>
-      implied.has(describeCondition(gate)),
-    );
-    return questions.push({ ...asked, isImplied }) - 1;
   };
-  return { questions, ask };
+  return {
+    questions,
+    shared,
+    asked: new Map(),
+    ask: addTo(questions),
+    share: addTo(shared),
+  };
 }

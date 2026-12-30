@@ -15,11 +15,13 @@ import type {
   MutableNode,
   SchemaInput,
 } from '../../../types/analysis';
-import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
+import type { Slot } from '../../types/slot';
 import { collectDeclarations } from '../declarations/collectDeclarations';
+import { createSlot } from '../declarations/createSlot';
+import { sealSlot } from '../declarations/sealSlot';
 import { compareNumberLists } from '../../../../../foundations/utils/compute/compareNumberLists';
 import { sameList } from '../../../../../foundations/utils/compute/sameList';
 import { readVirtualFields } from './populateVirtualNodes/readVirtualFields';
@@ -30,7 +32,7 @@ type VirtualGroup = {
   /** Member names shared by every declaration of the group. */
   fields: readonly string[];
   /** Group declarations in authored order. */
-  declarations: PropertyDeclaration[];
+  readonly slot: Slot;
   /** Where the first declaration in layout order gives the group: the place of the declaration, then the group's own. */
   place: readonly number[];
 };
@@ -85,25 +87,19 @@ export const populateVirtualNodes = (
         ],
         role: DECLARATION_ROLE_DECLARATION,
         fragment: context.fragments[declaration.fragmentId],
+        ...(declaration.isMovable && { isMovable: true }),
       };
-      const declarations = collectDeclarations(
-        context,
-        input,
-        appendSegment(host.path, name),
-      );
       const place = [places?.get(declaration.id) ?? 0, index];
       const owner: VirtualGroup = group ?? {
         fields:
           process.env.NODE_ENV !== 'production'
             ? Object.freeze([...fields])
             : [...fields],
-        declarations: [],
+        slot: createSlot(appendSegment(host.path, name)),
         place,
       };
       if (compareNumberLists(place, owner.place) < 0) owner.place = place;
-      if (process.env.NODE_ENV !== 'production')
-        for (const declaration of declarations) Object.freeze(declaration);
-      owner.declarations.push(...declarations);
+      collectDeclarations(context, owner.slot, input);
       if (!group) groups.set(name, owner);
     }
   }
@@ -112,7 +108,10 @@ export const populateVirtualNodes = (
     arranged.sort(([, left], [, right]) =>
       compareNumberLists(left.place, right.place),
     );
-  for (const [name, group] of arranged) {
-    appendVirtualNode(context, host, name, group.fields, group.declarations);
+  for (const [name, { fields, slot }] of arranged) {
+    const declarations = sealSlot(context, slot);
+    if (process.env.NODE_ENV !== 'production')
+      for (const declaration of declarations) Object.freeze(declaration);
+    appendVirtualNode(context, host, name, fields, declarations);
   }
 };

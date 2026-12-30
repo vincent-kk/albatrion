@@ -2,6 +2,7 @@ import {
   NODE_STRATEGY_TERMINAL,
 } from '@/schema-form/constants/fieldNodeStrategies';
 import { NODE_TYPE_UNION } from '@/schema-form/constants/fieldNodeTypes';
+import { KEY_JOIN_SEPARATOR } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 import {
   SCHEMA_TYPE_ARRAY,
   SCHEMA_TYPE_OBJECT,
@@ -16,6 +17,10 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
+import {
+  CONTAINER_KIND_MASK,
+  foldAllowedTypes,
+} from '../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { readNodeType } from '../../../foundations/utils/nodeIdentity/readNodeType';
 import {
   mergeSchemaContributions,
@@ -31,9 +36,11 @@ import type { PropertyDeclaration } from '../../../structures/blueprint';
 import { deferNodeChildren } from './utils/children/deferNodeChildren';
 import { populateNodeChildren } from './utils/children/populateNodeChildren';
 import { rebindNode } from './utils/children/rebindNode';
-import { noteLayoutPlace } from './utils/children/layout/noteLayoutPlace';
+import { noteLayoutPlaces } from './utils/children/layout/noteLayoutPlaces';
 import { readLayoutPlaces } from './utils/children/layout/readLayoutPlaces';
 import { collectDeclarations } from './utils/declarations/collectDeclarations';
+import { createSlot } from './utils/declarations/createSlot';
+import { sealSlot } from './utils/declarations/sealSlot';
 import { hasUnionChildren } from './utils/nodeTypes/hasUnionChildren';
 import { installDeclarationRows } from './utils/nodeTypes/installDeclarationRows';
 import { readStrategyCapability } from './utils/nodeTypes/readStrategyCapability';
@@ -45,6 +52,7 @@ import { layOutTemplates } from './utils/layOutTemplates';
 import { ownDeclarations } from './utils/declarations/ownDeclarations';
 import { recordAlternatives } from './utils/declarations/recordAlternatives';
 import { retainDefaultSchema } from './utils/declarations/retainDefaultSchema';
+import { settleEvidence } from './utils/declarations/settleEvidence';
 
 /** Static construction has no active gated declaration IDs. */
 const NO_ACTIVE_DECLARATION_IDS: readonly number[] = [];
@@ -64,32 +72,24 @@ export const buildNodes = (
   way?: ConstructionPath,
 ): MutableNode[] => {
   const identity = getTemplateKey(context, inputs);
-  const { key, shape, variant, arrangement } = identity;
+  const { key, shape, variant } = identity;
   const cached = context.templates.get(key);
   if (cached) {
     context.built?.push(cached);
     return cached;
   }
-  const recurring = isRecurring(context, identity, way);
-  const declarations: PropertyDeclaration[] = [];
-  for (let index = 0; index < inputs.length; index++) {
-    const firstId = context.declarationId;
-    const firstIndex = declarations.length;
-    collectDeclarations(
-      context,
-      inputs[index],
-      path,
-      undefined,
-      undefined,
-      declarations,
-    );
-    // A shape on its own has no alternatives.
-    if (declarations.length - firstIndex > 1)
-      recordAlternatives(context, declarations.slice(firstIndex));
-    if (inputs.length > 1)
-      noteLayoutPlace(context, inputs[index].layoutPlace, firstId);
-  }
-  const groups = resolveNodeTypes(context, declarations);
+  const slot = createSlot(path);
+  const collected = inputs.map((input) => ({
+    entry: collectDeclarations(context, slot, input),
+    layoutPlace: input.layoutPlace,
+  }));
+  const declarations = sealSlot(context, slot);
+  recordAlternatives(context, declarations);
+  noteLayoutPlaces(context, slot, collected);
+  const groups = settleEvidence(
+    context,
+    resolveNodeTypes(context, declarations),
+  );
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {
     const group = groups[index];
@@ -97,7 +97,6 @@ export const buildNodes = (
     const bindUnionChildren =
       kind === NODE_TYPE_UNION && hasUnionChildren(group.allowed, group.declarations);
     const { ownedDeclarations, conjunctions } = ownDeclarations(
-      context,
       group,
       kind !== SCHEMA_TYPE_OBJECT &&
         kind !== SCHEMA_TYPE_ARRAY &&
@@ -120,7 +119,7 @@ export const buildNodes = (
         kind,
         hasUnionLayoutChildren: bindUnionChildren,
         declarations: ownedDeclarations,
-      }),
+      }, context.declarationOwners),
       declarations:
         process.env.NODE_ENV !== 'production'
           ? Object.freeze(ownedDeclarations)
@@ -133,6 +132,8 @@ export const buildNodes = (
     Object.defineProperty(node, 'authoredTypes', {
       value: Object.freeze(group.allowed),
     });
+    if (group.givers)
+      Object.defineProperty(node, 'kindGivers', { value: Object.freeze(group.givers) });
     if (kind === NODE_TYPE_UNION)
       Object.defineProperty(node, NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN, {
         value: bindUnionChildren,
@@ -158,16 +159,30 @@ export const buildNodes = (
   context.templates.set(key, nodes);
   context.templateInputs.set(nodes, inputs);
   context.built?.push(nodes);
+  const containers =
+    CONTAINER_KIND_MASK &
+    foldAllowedTypes(groups.flatMap(({ allowed }) => allowed));
+  // Conditions and the order decide which nodes a slot has, and the arrangement tells only whether there are any.
+  const arrangement = [identity.arrangement, containers].join(KEY_JOIN_SEPARATOR);
   const here: ConstructionPath = { shape, variant, above: way };
+  const recurring = isRecurring(context, identity, way);
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
+    let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
+    const readPlaces = () =>
+      (order ??= { places: readLayoutPlaces(context, node.declarations) })
+        .places;
     const populate = (draft: MutableNode) => {
-      populateNodeChildren(context, draft, (owner, entries, location) =>
-        buildNodes(owner, entries, location, here),
+      populateNodeChildren(
+        context,
+        draft,
+        (owner, entries, location) =>
+          buildNodes(owner, entries, location, here),
+        readPlaces,
       );
     };
     Object.defineProperty(node, NODE_PROPERTY_READ_LAYOUT_PLACES, {
-      value: () => readLayoutPlaces(context, node.declarations),
+      value: readPlaces,
     });
     Object.defineProperty(node, NODE_PROPERTY_REBIND, {
       value: (own: readonly PropertyDeclaration[]) =>

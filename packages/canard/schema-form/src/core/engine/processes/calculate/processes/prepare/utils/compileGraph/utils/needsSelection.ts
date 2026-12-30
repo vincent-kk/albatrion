@@ -12,7 +12,7 @@ import type { CompileUnit } from '../../../types/compileUnit';
 import { CONDITION_ANSWER_KEY, CONDITION_EXPRESSION_KEY } from '../../../constants/gateCondition';
 import { inheritsSelectedGate } from './inheritsSelectedGate';
 import { isImpliedAnswer } from './isImpliedAnswer';
-import { isReorderedByPlace } from './needsSelection/isReorderedByPlace';
+import { isOrderedByWays } from './standings/isOrderedByWays';
 import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
 
 /**
@@ -43,7 +43,11 @@ export function needsSelection(
     return (
       isNarrowed ||
       (flags > 1 && FLAG_NAMES.some((name) => readFlagExpression(contributions, name) === null)) ||
-      isReorderedByPlace(unit, parent, candidates[0])
+      isOrderedByWays(
+        unit,
+        parent,
+        contributions.map((input) => ({ edge: candidates[0], input })),
+      )
     );
   }
   if (contributions.length !== 1) return true;

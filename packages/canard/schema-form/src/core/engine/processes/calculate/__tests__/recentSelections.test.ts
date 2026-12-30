@@ -3,17 +3,15 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import type { FieldNode } from '@/schema-form/core/surface';
 
-import { RECENT_LIMIT } from '../../../foundations/constants/recentLimit';
+import { ANSWERS_LIMIT } from '../../../foundations/constants/answersLimit';
 import { FieldNodeEventType } from '../../../structures/record';
-import type { Calculator } from '../structures/contract/types/calculator';
-import { observeEngineOperations, readEngineState } from './fixtures/engineObservers';
 
 type Schema = Record<string, unknown>;
 
 const number = { type: 'number' };
 /** Enough conditions for more combinations than are kept. */
 const FLAGS = Array.from({ length: 11 }, (_, index) => 'c' + index);
-const INPUTS = 2 * RECENT_LIMIT + 50;
+const INPUTS = 3 * ANSWERS_LIMIT;
 const when = (active: string, x: Schema): Schema => ({
   controls: { active },
   properties: { x },
@@ -43,16 +41,6 @@ const turnThrough = (root: FieldNode, inputs: number) => {
     flag.setValue((flag.value === 1 ? 0 : 1) as never);
   }
 };
-/** Open the form and list the selection plans of its engine. */
-const openWithPlans = () => {
-  const engines: Calculator[] = [];
-  const stop = observeEngineOperations((engine) => void engines.push(engine));
-  const root = open();
-  stop();
-  const { selectionAt } = readEngineState(engines[0]).state!;
-  return { root, plans: [...new Set(selectionAt.filter((plan) => plan !== undefined))] };
-};
-
 it('gives a field that did not change the same selection, however many another row went through', () => {
   const root = open();
   const x = root.find('/p/1/x')!;
@@ -94,19 +82,4 @@ it('tells no change where forgotten settings come back in content', () => {
   for (const flag of FLAGS) root.find('/p/0/' + flag)!.setValue(0 as never);
   expect(x.jsonSchema).toEqual(plain);
   expect(events).toBe(0);
-});
-
-it('holds a bounded number of selections, and always those that no condition decides', () => {
-  const { root, plans } = openWithPlans();
-  turnThrough(root, INPUTS);
-  const count = ({ latest, earlier }: { latest: Map<string, unknown>; earlier?: Map<string, unknown> }) =>
-    latest.size + (earlier?.size ?? 0);
-  const held = plans.map(({ facts, keys }) => Math.max(count(facts), count(keys)));
-  expect(Math.max(...held)).toBeGreaterThan(RECENT_LIMIT);
-  expect(Math.max(...held)).toBeLessThanOrEqual(2 * RECENT_LIMIT);
-  for (const { initial, loading, resolve } of plans)
-    for (const lasting of [initial, loading])
-      expect(resolve({ key: lasting.key, contributions: [] })).toBe(
-        [initial, loading].find(({ key }) => key === lasting.key),
-      );
 });

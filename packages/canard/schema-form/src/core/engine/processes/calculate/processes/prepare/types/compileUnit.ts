@@ -1,4 +1,6 @@
+import type { InputCount } from '../../../../../foundations/utils/cache/inputMemo';
 import type {
+  ContributionInput,
   EdgeInput,
   GateInput,
   GraphInput,
@@ -7,13 +9,21 @@ import type {
   ExpressionSite,
   FieldDraft,
 } from '../../../structures/graph/types/compiledGraph';
+import type { ContainerKind } from '../../../../../structures/blueprint';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 import type { Graph } from '../../../structures/graph/types/graph';
+import type { RootSurroundings, WalkedAround } from '../../../structures/graph/types/graphAdmission';
 import type { PlaceOrder } from '../../../structures/graph/types/relation';
 import type { RecursiveRead } from '../../../structures/graph/types/recursiveRead';
-import type { GateCoordinate } from '../../../structures/graph/types/selection';
+import type { GateCoordinate, SlotWalk } from '../../../structures/graph/types/selection';
+import type { StandingReader } from '../../../structures/state/utils/selections/placeStanding';
 import type { Place } from '../utils/listPlacesBelow';
-import type { TemplateOrder, TemplatePlace } from './templatePlace';
+import type { TemplatePlace, UnitOrder } from './templatePlace';
+
+/** The order of a unit while declarations are added to it. */
+type MutableOrder = {
+  readonly [Key in keyof UnitOrder]: UnitOrder[Key][number][];
+};
 
 /** What the compiler has to know of the declarations before it compiles the first. */
 export interface Admission {
@@ -64,12 +74,27 @@ export interface WayStep extends Pick<DecidedGate, 'way'> {
   readonly needed: GateCoordinate;
 }
 
+/** Where a declaration is noted again for its children. */
+export interface GivingRoots extends Partial<Record<ContainerKind, number>> {
+  /** The depth of its field, which tells its children from itself. */
+  readonly depth: number;
+}
+
 /** What several ranks of root declarations begin with. */
 export interface RankPrefix {
   /** The root declarations whose rank ends here. */
   roots?: number[];
   /** The longer ones, by their next step. */
   readonly next: Map<number, RankPrefix>;
+}
+
+/** What tells the root declarations of a template where those around them stand. */
+export interface SurroundingsCell {
+  /** The occurrence that holds it. */
+  readonly occurrence: number;
+  /** The occurrences it reads. */
+  readonly around: readonly number[];
+  readonly read: (read: StandingReader) => RootSurroundings;
 }
 
 /** All units of one compileRoot call share these lookups. No compilation index reaches a mounted form. */
@@ -82,10 +107,14 @@ export interface ReadCompilation {
   readonly cellsByAddress: Map<Graph, Map<string, number>>;
   /** Templates by what they ask their place (`BoundTemplate.key`), entered before descent so that a back edge finds them. */
   readonly templates: Map<string, CompileUnit>;
+  /** The inputs of the form, which tell its memos what to forget. */
+  readonly inputs: InputCount;
   /** Counts the templates that bring no new declaration and throws at the limit (`createRepeatCounter`). */
   readonly countRepeat: (addresses: readonly string[], questions?: number) => void;
   /** Expresses where a declaration stands one step further out (`GraphInput.placeStanding`). */
   readonly placeStanding: GraphInput['placeStanding'];
+  /** Writes the conditions of contributions in the terms of a template (`GraphInput.createDeclarationBinder`). */
+  readonly createDeclarationBinder: GraphInput['createDeclarationBinder'];
   /** Reads the rank of a declaration in its own template (`GraphInput.readRank`). */
   readonly readRank: GraphInput['readRank'];
   /** listReadOrigins indexes all possible parents once at rule binding, when all template edges are complete. */
@@ -112,17 +141,41 @@ export interface CompileUnit {
   gateWays?: Map<number, GateWays>;
   /** The edges of the root of the template, in the order of the edges every place offers for it. */
   readonly owners?: readonly EdgeInput[];
-  /** Where the declarations at the root of the template stand, by their index in what it asks its place. */
-  readonly rootStandings?: readonly Standing[];
   /**
-   * For each reference at the root that says nothing beside it, by its name there (`readRootAddress`), the index of the
-   * declaration it leads to. It stands where that one does, and only the `$ref` a field shows tells the two apart.
+   * Where the declarations stand that what lies below extends (`RootStanding.root`), in the ranks of the unit: those at the root of
+   * the template, then those that several ways bring, in the order they are compiled (`noteMovable`).
    */
-  readonly referredRoots?: ReadonlyMap<string, number>;
-  /** The same ranks by their steps, once a declaration inside the template asks for its root (`findStanding`). */
+  readonly standings: Standing[];
+  /** How many of them stand at the root. */
+  readonly headCount: number;
+  /** The same ranks by their steps, once a declaration asks what it extends (`findStanding`). */
   rootPrefixes?: RankPrefix;
   /** How those declarations stand to each other. */
-  readonly rootOrder?: TemplateOrder;
+  readonly order: MutableOrder;
+  /** The question where a declaration at the root stands, for each one whose order can change. */
+  readonly standingQuestions: ReadonlyMap<number, number>;
+  /** What tells where each one stands that several ways bring, once its address is bound (`bindWalk`). */
+  readonly walked: Map<number, WalkedAround>;
+  /** Where the declarations below each field are noted that several ways bring (`getMovableRoots`). */
+  readonly movableRoots: Map<number, Map<ContributionInput, number>>;
+  /**
+   * Of a declaration that several ways bring, by index: where it is noted again for those who ask by which ways it gives children,
+   * by the container (`SlotWalk.giving`). Present where these are not all ways.
+   */
+  readonly givingRoots: Map<number, GivingRoots>;
+  /** The occurrences that hold where one of those stands, by its index. */
+  readonly standingCells: Map<number, number>;
+  /** The fields without a selection to whose declaration several ways lead. */
+  movableFields?: number[];
+  /** What tells where the declarations stand that a group at the root of a template extends, by their list (`getSurroundingsCell`). */
+  readonly surroundingsCells: Map<readonly number[], SurroundingsCell>;
+  /** The occurrences that hold where the declarations of an address stand, by its ways (`getSlotCell`). */
+  readonly slotCells: Map<SlotWalk, number>;
+  /**
+   * By question, the ones whose answer is never yes without this one's. Only a question over several ways has any: the template
+   * knows their conditions no more, and without this it takes the declaration for one that can be missing.
+   */
+  readonly answersBehind?: ReadonlyMap<number, readonly number[]>;
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];
   /** The places in this unit that use a template. */

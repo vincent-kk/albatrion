@@ -1,12 +1,14 @@
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../types/compileUnit';
 import { readBindingDeclaration } from './readBindingDeclaration';
-import { readBindingKey } from './readBindingKey';
+import { readScanKey } from './readAdmissionFeatures/readScanKey';
 
 /**
  * Assert that an edge does not come back below itself inside its own unit, where it would expand without end. Every property
  * on a cycle leaves its children to a region (`readAdmissionFeatures`), and an edge that comes back in another unit has a
- * region or a row that takes over the expansion, so a failure here is a cycle the scan missed.
+ * region or a row that takes over the expansion, so a failure here is a cycle the scan missed. Both name an edge alike
+ * (`readScanKey`): one that comes back as another kind of node, such as null alone, is another one and has an end of its own. The root of a region stands for the
+ * property that left its children to it, and carries all edges of the address, also one of another kind that is on no cycle.
  * @param unit - The unit the field is compiled in.
  * @param parent - The field's parent occurrence in `unit`, -1 for the unit's root.
  * @param edge - The edge that binds the field.
@@ -28,9 +30,10 @@ export function assertExpandable(
         ancestor === edge ||
         (edge.holder !== undefined &&
           ancestor.holder === edge.holder &&
-          readBindingKey([ancestor]) === readBindingKey([edge]))
+          readScanKey(ancestor) === readScanKey(edge))
       ) {
-        if (index !== unit) return;
+        if (index !== unit || (index.isPropertyRegion && innerIndex === 0))
+          return;
         throw new Error(
           `internal: ${readBindingDeclaration(edge)} comes back inside its own template`,
         );

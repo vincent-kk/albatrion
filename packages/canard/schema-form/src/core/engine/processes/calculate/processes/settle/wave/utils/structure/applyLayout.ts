@@ -30,7 +30,8 @@ export function applyLayout(
     // A list that shows can bring rows no condition has seen, and so can a recursive property that opens bring fields.
     // They are decided by the same snapshot, in the same step.
     evaluateStructure(state);
-    all.push(...storeSelections(state));
+    // One by one: a step can store more selections than a call takes arguments.
+    for (const change of storeSelections(state)) all.push(change);
   }
   settleFlips(state, step.flips);
   // A copy of the selections, whose rows this step may have ended.

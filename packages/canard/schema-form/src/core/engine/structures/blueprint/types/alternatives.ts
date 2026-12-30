@@ -9,15 +9,25 @@ export interface OpenAlternative {
   readonly groups: readonly AlternativeGroup[];
   /** The pieces that a condition chooses inside it (`PropertyDeclaration.within`), which narrow it while they apply. */
   readonly pieces: readonly ChosenPiece[];
-  /** The open alternative, or the piece in one, that holds it, when one does. */
-  readonly around?: OpenAlternative | ChosenPiece;
 }
 
-/** A piece that a condition chooses inside an open alternative. It has no pieces: each is one of that alternative. */
-export interface ChosenPiece extends OpenAlternative {
-  /** The conditions that choose it, outermost first, without those that the alternative around it stands under itself. */
+/** A way to a piece that a condition chooses inside an open alternative. */
+export interface ChosenPiece {
+  /** The conditions of the way, behind those of what holds the piece. */
   readonly gates: readonly BlueprintGate[];
+  /** What the piece says about the types of the alternative while they hold. */
+  readonly place: OpenAlternative;
 }
 
 /** The open branches of one `oneOf` or `anyOf`. A value has a type of one of them. */
 export type AlternativeGroup = readonly OpenAlternative[];
+
+/** What one way to a declaration (`SchemaFragment.ways`) means for the children the declaration gives. */
+export interface BranchWay {
+  /** A declaration of the same field holds the declaration on this way. */
+  readonly isHeld: boolean;
+  /** What the declaration says about types where the way makes it an open alternative that can leave a type out. */
+  readonly opens?: OpenAlternative;
+  /** What it says about types where a condition of the way chooses it inside an open alternative. */
+  readonly chosen?: OpenAlternative;
+}

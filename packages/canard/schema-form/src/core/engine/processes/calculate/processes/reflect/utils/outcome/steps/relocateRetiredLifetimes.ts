@@ -9,5 +9,5 @@ import { relocateRetiredRecords } from '../../record/relocateRetiredRecords';
  * @param scope - The outcome's publication scope, after the departures and relocations steps.
  */
 export function relocateRetiredLifetimes<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
-  if (scope.retired.length && scope.outcome.relocations.length) relocateRetiredRecords(scope.retired);
+  if (scope.retired.size && scope.outcome.relocations.length) relocateRetiredRecords(scope.retired.values());
 }

@@ -30,7 +30,7 @@ export const appendVirtualNode = (
   host: MutableNode,
   name: string,
   fields: readonly string[],
-  declarations: PropertyDeclaration[],
+  declarations: readonly PropertyDeclaration[],
 ): void => {
   const childEntries: BlueprintChildEntry[] = [];
   for (let field = 0; field < fields.length; field++) {

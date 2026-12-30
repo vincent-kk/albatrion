@@ -206,20 +206,22 @@ describe('what a parent shows is put together when somebody reads it', () => {
             type: 'object',
             allOf: [when('/on === 1', { properties: { x: when('/on === 9', number) } })],
           },
+          // Nothing chooses the branch, so it gives the child and none of its settings.
+          branch: { type: 'object', anyOf: [{ properties: { x: when('/on === 1', number) } }] },
         },
       },
       { on: 0 },
     );
     const list = () =>
-      ['none', 'empty', 'closed', 'piece', 'later'].map((name) => {
+      ['none', 'empty', 'closed', 'piece', 'later', 'branch'].map((name) => {
         const fields = readFields(root, '/' + name) as Schema | undefined;
         return fields && Object.keys(fields);
       });
-    expect(list()).toEqual([undefined, [], [], undefined, undefined]);
+    expect(list()).toEqual([undefined, [], [], undefined, undefined, undefined]);
     set(root, '/on', 1);
-    expect(list()).toEqual([undefined, [], [], ['x'], []]);
+    expect(list()).toEqual([undefined, [], [], ['x'], [], ['x']]);
     set(root, '/on', 0);
-    expect(list()).toEqual([undefined, [], [], undefined, undefined]);
+    expect(list()).toEqual([undefined, [], [], undefined, undefined, undefined]);
   });
 
   it('as the object from before once the settings of the parent come back', () => {

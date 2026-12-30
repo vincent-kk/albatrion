@@ -31,5 +31,5 @@ export function openOutcomeScope<Self extends FieldNodeRecord<Self>>(target: Sel
   if (outcome.emission) recordInputEmission(target, outcome.emission.value, lifetime);
   const delivery = createRecordDelivery(target, kind);
   if ((input.kind === OPERATION_KIND_LOAD || input.kind === OPERATION_KIND_RESET) && outcome.boundary !== OUTCOME_BOUNDARY_NONE) delivery.loadScopes.add(target);
-  return { target, engine, input, outcome, binding, kind, lifetime, delivery, retired: [], published: { nodes: [], readings: [], relinked: [] }, commitNumber: 0 };
+  return { target, engine, input, outcome, binding, kind, lifetime, delivery, retired: new Map(), published: { nodes: [], readings: [], relinked: [] }, commitNumber: 0 };
 }

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import { SetValueOption } from '@/schema-form/core/surface';
+import { type ArrayNode, SetValueOption } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { blueprint } from '../processes/compile';
 
 /** One definition reaches an address by several declarations, and each of them keeps what it says there. */
 const number = { type: 'number' };
@@ -215,7 +216,8 @@ describe('the shown schema of a row that several references bring', () => {
   });
 
   it('has a reference before its target where the first of two ways alone is left out', () => {
-    // `a` refers to `d`. The first way to `d` is by the first `a`, so the lists begin with what `a` states.
+    // `a` refers to `d`. The first way to `d` is by the first `a`, so the lists begin with what `a` states. A clause that two
+    // ways bring stands there once.
     const $defs = {
       d: { type: 'object', allOf: [{ title: 'd' }], required: ['d'] },
       a: { ...refer('d'), allOf: [{ title: 'a' }], required: ['a'] },
@@ -235,7 +237,7 @@ describe('the shown schema of a row that several references bring', () => {
     );
     expect(root.find('/x/0/0')?.jsonSchema).toMatchObject({
       required: ['a', 'd'],
-      allOf: [{ title: 'a' }, { title: 'd' }, { title: 'd' }],
+      allOf: [{ title: 'a' }, { title: 'd' }],
     });
   });
 
@@ -328,4 +330,339 @@ it.each<[string, object, readonly [unknown, unknown]]>([
     );
     expect(root.find('/r/0/x')?.value).toBe(2);
   }
+});
+
+it('puts the declared names of an inserted row first, also where another list uses the same definitions', () => {
+  // The condition is closed, so nothing gives the row a field `c`. Its name is declared all the same.
+  const holds = (items: object) => ({
+    type: 'object',
+    properties: { mode: number, values: { type: 'array' } },
+    allOf: [when('./mode === 0', { properties: { values: { type: 'array', ...items } } })],
+  });
+  const $defs = {
+    Row: { type: 'object', properties: { c: number } },
+    Part: { type: 'object', properties: { z: { type: 'array', prefixItems: [refer('Row')] } } },
+    P: holds({ prefixItems: [refer('Part')] }),
+    Q: holds({ items: refer('Part') }),
+  };
+  const left = { type: 'array', prefixItems: [refer('P')] };
+  const right = { type: 'array', items: refer('Q') };
+  for (const properties of [{ left }, { right, left }]) {
+    const root = open({ properties, $defs }, { left: [{ values: [] }] });
+    const values = root.find('/left/0/values') as ArrayNode;
+    values.insert(0, { z: [{ b: 1, c: 2 }] } as never);
+    expect(JSON.stringify(values.value)).toBe('[{"z":[{"c":2,"b":1}]}]');
+  }
+});
+
+it('narrows by the type of a definition only the alternatives in which it is chosen now', () => {
+  const chosen = (key: string) => when(`/${key} === 1`, refer('T'));
+  const root = open(
+    {
+      properties: {
+        a: number,
+        b: number,
+        p: {
+          type: ['string', 'number', 'null'],
+          anyOf: [
+            { type: ['string', 'number'], allOf: [chosen('a')] },
+            { type: ['string', 'null'], allOf: [chosen('b')] },
+          ],
+        },
+      },
+      $defs: { T: number },
+    },
+    { a: 0, b: 0 },
+  );
+  const readTypes = (a: number, b: number) => {
+    root.setValue({ a, b } as never, SetValueOption.Merge);
+    return Object(root.find('/p')?.jsonSchema).type as unknown;
+  };
+  expect(readTypes(0, 0)).toEqual(['string', 'number', 'null']);
+  expect(readTypes(1, 0)).toEqual(['string', 'number', 'null']);
+  expect(readTypes(0, 1)).toEqual(['string', 'number']);
+});
+
+it('counts no reference for a piece that says nothing but `$ref`, so that neighbours keep their order', () => {
+  const D = { type: 'object', properties: { m: { type: ['number', 'null'] } } };
+  const holding = (first: string, second: string) => ({
+    type: 'object',
+    properties: { m: { type: ['number', 'string', 'null'] } },
+    oneOf: [
+      { ...refer(first), properties: { m: { type: 'string' } } },
+      { ...refer(second), properties: { m: { type: ['number', 'string'] } } },
+    ],
+  });
+  /** Load the form, whose types contradict each other, and read which declaration ends what they have in common. */
+  const readConflict = (first: string, second: string) => {
+    const $defs = { D, E: D, C: holding(first, second) };
+    try {
+      open({ allOf: [refer('C')], $defs }, { m: 5 });
+    } catch (error) {
+      return Object(Object(error).details).schemaPath as unknown;
+    }
+    return undefined;
+  };
+  expect(readConflict('D', 'E')).toBe('#/$defs/D/properties/m');
+  expect(readConflict('D', 'D')).toBe('#/$defs/D/properties/m');
+});
+
+it('takes the first type at one rank from the kinds that come first, as the form written out does', () => {
+  const piece = (name: string, type: unknown) => ({
+    ...refer(name),
+    properties: { m: { type } },
+  });
+  const $defs = {
+    D: when('/a !== 2', { properties: { m: { type: ['string', 'null'] } } }),
+    E: when('/a !== 2', { properties: { m: { type: ['string', 'null'] } } }),
+    B: { allOf: [piece('D', 'number'), when('/a !== 0', refer('D'))] },
+    C: { allOf: [piece('D', 'number'), when('/a !== 0', refer('E'))] },
+  };
+  /** A branch states a text before the pieces that state a number. */
+  const readConflict = (name: string) => {
+    try {
+      open(
+        {
+          properties: { a: number },
+          $defs,
+          oneOf: [piece(name, 'string'), when('/a !== 0', refer(name))],
+        },
+        { a: 1, m: 5 },
+      );
+    } catch (error) {
+      return Object(Object(error).details).schemaPath as unknown;
+    }
+    return undefined;
+  };
+  expect(readConflict('C')).toBe('#/$defs/C/allOf/0/properties/m');
+  expect(readConflict('B')).toBe('#/$defs/B/allOf/0/properties/m');
+});
+
+it('reports a condition that throws where the open way of its definition stands', () => {
+  const failing = (name: string) => ({
+    allOf: [
+      when('/go !== 1 || JSON.parse("{")', { properties: { [name]: number } }),
+    ],
+  });
+  const root = open(
+    {
+      properties: { g: number, go: number },
+      allOf: [when('/g !== 0', refer('A')), refer('E'), refer('A')],
+      $defs: { A: failing('y'), E: failing('z') },
+    },
+    { g: 0, go: 0 },
+  );
+  const read = (): unknown[] => {
+    try {
+      root.setValue({ go: 1 } as never, SetValueOption.Merge);
+    } catch (error) {
+      return Object(Object(error).details).errors.map(
+        ({ details }: { details: { schemaPath: string } }) =>
+          details.schemaPath,
+      );
+    }
+    return [];
+  };
+  expect(read()).toEqual([
+    '#/$defs/E/allOf/0/controls/active',
+    '#/$defs/A/allOf/0/controls/active',
+  ]);
+});
+
+it('keeps a definition apart from the piece that says nothing but the reference to it', () => {
+  const deriving = (by: number) => ({
+    properties: { z: { ...number, controls: { derived: `../s + ${by}` } } },
+  });
+  const nested = { allOf: [{ allOf: [refer('F')] }] };
+  const root = open(
+    {
+      properties: {
+        a: number,
+        p: {
+          ...refer('A'),
+          allOf: [refer('B'), when('/a !== 1', { allOf: [refer('A')] })],
+        },
+      },
+      $defs: {
+        A: { properties: { k: { type: 'array', items: nested } } },
+        B: {
+          properties: {
+            k: { type: 'array', items: { ...refer('D'), allOf: [refer('F')] } },
+          },
+        },
+        D: deriving(0),
+        F: deriving(2),
+      },
+    },
+    { a: 1, p: { k: [{ s: 3 }] } },
+  );
+  // `F` comes last by the piece beside the reference to `D`; the piece below `A` that leads to it as well stays behind.
+  expect(root.value).toEqual({ a: 1, p: { k: [{ s: 3, z: 5 }] } });
+});
+
+it('refuses contradicting types at the declaration that comes later without a condition', () => {
+  const p = (first: string) => ({
+    allOf: [
+      when('../a === 1', refer(first)),
+      { type: 'string' },
+      refer('N'),
+    ],
+  });
+  const refuse = (first: string) => () =>
+    open({ properties: { a: number, p: p(first) }, $defs: { N: number, M: number } }, {});
+  // `N` comes first under a condition, and always only after the text.
+  for (const first of ['M', 'N'])
+    expect(refuse(first)).toThrow(
+      expect.objectContaining({
+        code: 'JSON_SCHEMA_ERROR.ALL_OF_TYPE_REDEFINITION',
+        details: expect.objectContaining({ schemaPath: '#/$defs/N' }),
+      }),
+    );
+});
+
+it('names the branch that contradicts a field first without a condition', () => {
+  const N = { properties: { m: number } };
+  const p = {
+    type: 'object',
+    properties: { m: { type: 'string' } },
+    allOf: [when('../a === 1', refer('E'))],
+    // `E` brings `N` under a condition before this branch, and always only within it.
+    oneOf: [{ anyOf: [{ ...refer('E'), ...N }] }],
+  };
+  const $defs = { N, E: { oneOf: [refer('N')] } };
+  expect(() => open({ properties: { a: number, p }, $defs }, {})).toThrow(
+    expect.objectContaining({
+      code: 'JSON_SCHEMA_ERROR.SHARED_NODE_KIND_CONFLICT',
+      details: expect.objectContaining({
+        schemaPath: '#/properties/p/oneOf/0/anyOf/0/properties/m',
+      }),
+    }),
+  );
+});
+
+it('reads loaded data with a definition that two ways bring below a field with a condition', () => {
+  const F = { type: 'object', properties: { x: { ...number, default: 7 } } };
+  const start = { properties: { t: { ...number, default: 1 } } };
+  const read = (other: string) => {
+    const p = {
+      type: 'object',
+      controls: { active: '../c !== 1' },
+      properties: { t: number },
+      allOf: [refer('F'), when('./x === undefined', start)],
+      oneOf: [when('./t === 1', refer(other))],
+    };
+    const form = { properties: { p }, $defs: { F, G: F } };
+    return open(form, { p: { x: null } }).value;
+  };
+  expect(read('G')).toEqual({ p: { t: 1, x: 7 } });
+  expect(read('F')).toEqual({ p: { t: 1, x: 7 } });
+});
+
+it('shows the keywords of a field in the order of the ways that are open when it opens', () => {
+  const D = { type: 'object', title: 'D', properties: { x: number } };
+  const rows = { items: { type: 'object', ...refer('D') } };
+  const readKeywords = (...allOf: object[]) =>
+    Object.keys(
+      open(
+        {
+          properties: { a: number, l: { type: 'array', allOf } },
+          $defs: { D, P: rows, Q: rows },
+        },
+        { a: 0, l: [{}] },
+      ).find('/l/0')!.jsonSchema,
+    );
+  const written = ['$ref', 'title', 'type', 'properties'];
+  expect(readKeywords(refer('Q'))).toEqual(written);
+  expect(readKeywords(refer('P'), when('/a === 1', refer('Q')))).toEqual(written);
+  expect(readKeywords(when('/a === 1', refer('P')), refer('Q'))).toEqual(written);
+});
+
+it('lists what two ways bring once, where the last open one stands, so that the list ends with the shown title', () => {
+  const allOf = [refer('One'), refer('B'), when('/a !== 1', refer('Two'))];
+  const root = open(
+    {
+      properties: { a: number, p: { type: 'string', allOf } },
+      $defs: {
+        A: { allOf: [{ title: 'A' }] },
+        B: { allOf: [{ title: 'B' }] },
+        One: { allOf: [refer('A')] },
+        Two: { allOf: [refer('A')] },
+      },
+    },
+    { a: 0 },
+  );
+  const p = root.find('/p')!;
+  expect(p.jsonSchema).toMatchObject({
+    title: 'A',
+    allOf: [...allOf, refer('A'), { title: 'B' }, refer('A'), { title: 'A' }],
+  });
+  root.find('/a')!.setValue(1 as never);
+  expect(p.jsonSchema).toMatchObject({
+    title: 'B',
+    allOf: [...allOf, refer('A'), { title: 'A' }, { title: 'B' }],
+  });
+});
+
+describe('a definition that an open branch without its container brings as well', () => {
+  const S = { properties: { y: { ...number, default: 2 } } };
+  /** Read the default at the load, with and without what narrows a branch. */
+  const readDefaults = (...branches: object[]) =>
+    [0, 1].map((a) => {
+      const p = { type: ['object', 'null'], anyOf: branches };
+      const form = { properties: { a: number, p }, $defs: { S, T: S } };
+      return open(form, { a, p: {} }).find('/p/y')?.value as unknown;
+    });
+  const barred = (name: string) => ({ ...refer(name), type: 'null' });
+  const narrowed = (name: string) => ({
+    ...refer(name),
+    allOf: [when('/a === 1', { type: 'null' })],
+  });
+
+  it('gives its fields as the only shape where the other branch takes no object', () => {
+    expect(readDefaults(refer('S'), barred('T'))).toEqual([2, 2]);
+    expect(readDefaults(refer('S'), barred('S'))).toEqual([2, 2]);
+  });
+
+  it('gives them as the only shape while a condition keeps the other branch from taking an object', () => {
+    expect(readDefaults(refer('S'), narrowed('T'))).toEqual([undefined, 2]);
+    expect(readDefaults(refer('S'), narrowed('S'))).toEqual([undefined, 2]);
+  });
+
+  it('brings its rows where a branch first gives them, which the warnings follow', () => {
+    const rows = { items: { type: 'object', controls: { readOnly: true } } };
+    const listWarnings = (...anyOf: object[]) => {
+      const paths: string[] = [];
+      const p = { type: ['array', 'null'], anyOf };
+      const form = {
+        type: 'object',
+        properties: { p },
+        $defs: { D: rows, E: rows },
+      };
+      blueprint(form as Parameters<typeof blueprint>[0], {
+        collect: ({ schemaPath }) => paths.push(schemaPath),
+      });
+      return paths;
+    };
+    const [D, E] = ['#/$defs/D/items', '#/$defs/E/items'];
+    expect(listWarnings(refer('D'), refer('E'))).toEqual([D, E]);
+    expect(listWarnings(barred('D'), refer('E'), refer('D'))).toEqual([E, D]);
+  });
+
+  it('gives them as the only shape below a recursive property as well', () => {
+    const next = { ...refer('H'), controls: { active: '../more === 1' } };
+    const D = {
+      properties: { x: { ...number, default: 7 }, more: number, next },
+    };
+    const H = { type: ['object', 'null'], anyOf: [refer('D'), barred('D')] };
+    const more = { more: 1, next: { more: 1, next: { more: 0 } } };
+    const root = open(
+      { properties: { p: refer('H') }, $defs: { D, H } },
+      { p: more },
+    );
+    expect(
+      ['/p/x', '/p/next/x', '/p/next/next/x'].map(
+        (path) => root.find(path)?.value,
+      ),
+    ).toEqual([7, 7, 7]);
+  });
 });

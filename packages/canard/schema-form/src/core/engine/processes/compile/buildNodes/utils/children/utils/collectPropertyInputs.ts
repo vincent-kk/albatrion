@@ -1,4 +1,3 @@
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
   DECLARATION_CONTEXT_DECLARATION,
   DECLARATION_SCOPE_FRAGMENT,
@@ -20,6 +19,7 @@ import type {
 import { descendGateHosts } from '../../../../utils/children/descendGateHosts';
 import { appendGate } from '../../gates/appendGate';
 import { assertAddressableName } from '../assertAddressableName';
+import { readTagWays } from './collectPropertyInputs/readTagWays';
 import { inheritReferencePriority } from './inheritReferencePriority';
 
 /** A `controls.fields` entry of some declaration with the gate its `active` control makes. */
@@ -48,7 +48,7 @@ export function collectPropertyInputs(
   authored: Readonly<Record<string, BlueprintSchema>>,
   base: Pick<
     SchemaInput,
-    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace'
+    'context' | 'gates' | 'fragment' | 'role' | 'layoutPlace' | 'isMovable'
   >,
   fieldControls: readonly FieldControl[],
   properties: Map<string, { path: string; inputs: SchemaInput[] }>,
@@ -83,38 +83,22 @@ export function collectPropertyInputs(
     for (const { entry, gate } of fieldControls)
       if (gate !== undefined && entry.targets.includes(name))
         appendGate(gates, gate);
-    input.gates = gates;
-    const discriminatorIndex = input.gates.findIndex(
-      (gate) =>
-        gate.kind === CONTROL_KEY.discriminator &&
-        gate.hostEdges.length === 0 &&
-        gate.condition.propertyName === name,
-    );
-    const discriminator = input.gates[discriminatorIndex];
-    if (
-      discriminator?.kind === CONTROL_KEY.discriminator &&
-      discriminator.condition.isKindUnreachable
-    )
-      continue;
+    const tags = readTagWays(context, input.schemaPath, name, gates);
     const entry = existing ?? { path, inputs: [] };
-    if (!existing) properties.set(name, entry);
-    entry.inputs.push({
-      ...input,
-      gates: descendGateHosts(input.gates, EDGE_KIND_PROPERTY),
-    });
-    if (discriminator?.kind === CONTROL_KEY.discriminator)
+    const add = (each: SchemaInput) =>
       entry.inputs.push({
+        ...each,
+        gates: descendGateHosts(each.gates, EDGE_KIND_PROPERTY),
+      });
+    if (tags.gates) add({ ...input, gates: tags.gates });
+    for (const { gates: admitted, isTagStated } of tags.lifted)
+      add({
         ...input,
-        gates: descendGateHosts(
-          input.gates.filter(
-            // What an open branch asks stands behind the tag and holds for its children, whatever the tag is.
-            ({ isAssumed }, at) => at < discriminatorIndex || isAssumed,
-          ),
-          EDGE_KIND_PROPERTY,
-        ),
+        gates: admitted,
         context: DECLARATION_CONTEXT_DECLARATION,
         isAdmissionOnly: true,
-        ...(!discriminator.condition.isTagStated && { isUnstatedTag: true }),
+        ...(!isTagStated && { isUnstatedTag: true }),
       });
+    if (entry.inputs.length > 0) properties.set(name, entry);
   }
 }

@@ -5,12 +5,14 @@ import { copyDeclarationEvidence, type PropertyDeclaration, readHolder } from '.
 import type { BoundDeclaration, ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
-import { bindGates } from './bindGates';
 import { compareAuthoredOrder } from './compareAuthoredOrder';
 import { buildContribution } from './buildContribution';
 import { buildGates } from './buildGates';
+import { buildWays } from './buildWays';
+import { createGivingReader } from './createGivingReader';
 import { buildShape } from './buildShape';
 import { indexLayoutPlaces } from './indexLayoutPlaces';
+import { isBareReference } from '../../../../../../foundations/utils/ranks/isBareReference';
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
@@ -38,6 +40,18 @@ export function buildEdge(
     }))
     .concat(addressed)
     .sort(compareAuthoredOrder);
+  const leads = (contributions.length < own.length + addressed.length ? own : [])
+    .filter(({ isValidationOnly }) => isValidationOnly)
+    .map((declaration) => ({
+      id: declaration.fragmentId,
+      readGiving: declaration.branch && createGivingReader(scope, declaration),
+      ...(declaration.opens && { opens: declaration.opens }),
+      ...(isBareReference(declaration.schema) && { isBareReference: true as const }),
+      ways: buildWays(
+        scope,
+        scope.blueprint.fragments[declaration.fragmentId].ways,
+      ),
+    }));
   const holder = readHolder(scope.blueprint.schema, own, node.schemaPath, child.entry !== undefined);
   const isConstant = contributions.every(({ gates }) => gates.length === 0);
   let layout: LayoutInput | undefined;
@@ -48,13 +62,14 @@ export function buildEdge(
       blueprint: scope.blueprint,
       ...(child.entry && { entry: child.entry }),
       ...(child.host && { host: child.host }),
-      ...(isConstant && { schema: mergeSelectedSchema(node, scope.blueprint.isAtomic, readOwnDeclarations(contributions), true) }),
+      ...(isConstant && { schema: mergeSelectedSchema(node, scope.blueprint, readOwnDeclarations(contributions), true) }),
     }),
     name: child.name,
     ...(child.firstIndex !== undefined && { firstIndex: child.firstIndex }),
     kind: child.kind,
     shape: buildShape(node),
     contributions: Object.freeze(contributions),
+    ...(leads.length > 0 && { leads: Object.freeze(leads) }),
     ...(node.kind === NODE_TYPE_VIRTUAL && node.fields && { members: node.fields }),
     ...(holder !== undefined && { holder }),
     layout: () => (layout ??= readLayout(child)),
@@ -66,37 +81,29 @@ export function buildEdge(
         contributions.indexOf(contribution)
       );
     },
-    rebind: (kept: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
+    rebind: (bindings: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
       const byDeclaration = new Map(
-        [...kept].map(([contribution, bound]) => [
+        [...bindings].map(([contribution, bound]) => [
           contribution.authored.declaration,
-          { gates: bindGates(contribution, bound), layoutPlace: bound.layoutPlace },
+          bound,
         ]),
       );
       /** The declarations of the edge and those of its template are two copies of one list. */
       const bind = (declarations: readonly PropertyDeclaration[]) =>
-        declarations.flatMap((declaration, index) => {
+        declarations.map((declaration, index) => {
           const bound = byDeclaration.get(own[index]);
-          if (!bound) return declaration.isValidationOnly ? [declaration] : [];
-          const { id, layoutId = id } = bound.layoutPlace.authored.declaration;
-          const copy = { ...declaration, gates: bound.gates, layoutId };
+          if (!bound) return declaration;
+          const copy = { ...declaration, ...bound };
           copyDeclarationEvidence(declaration, copy);
-          return [copy];
+          return copy;
         });
       const addressedHere = contributions
-        .filter(
-          (contribution) =>
-            kept.has(contribution) &&
-            !own.includes(contribution.authored.declaration),
-        )
+        .filter(({ authored: { declaration } }) => !own.includes(declaration))
         .map(
           (contribution): ContributionInput =>
             Object.freeze({
               ...contribution,
-              gates: buildGates(
-                scope,
-                byDeclaration.get(contribution.authored.declaration)!.gates,
-              ),
+              gates: buildGates(scope, bindings.get(contribution)!.gates),
             }),
         );
       const bound = buildEdge(

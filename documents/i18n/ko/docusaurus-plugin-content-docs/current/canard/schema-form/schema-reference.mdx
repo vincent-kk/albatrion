@@ -72,7 +72,7 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 ### 필드가 나타날 때의 기본값 {#appearance-defaults}
 
-필드가 나타날 때 값이 없거나 저장 값을 읽을 수 없으면 기본값을 채웁니다. 로드나 reset, 필드 활성화, 새 배열 항목 생성, 다른 노드 종류로 교체되는 경우가 이에 해당합니다. 기본값을 채우면 읽을 수 없던 저장 값이 교체됩니다. 계속 활성 상태로 같은 노드 종류를 유지하는 필드는 지우거나 다른 기본값이 선택되어도 다시 채워지지 않습니다. 다른 필드의 변경을 따라가야 하는 값에는 `controls.derived`를 사용하십시오. 식이 `undefined`나 `NaN`을 반환하면 변경을 요청하지 않은 것이므로 필드는 가진 값을 유지합니다.
+필드가 나타날 때 값이 없거나 저장 값을 읽을 수 없으면 기본값을 채웁니다. 로드나 reset, 필드 활성화, 새 배열 항목 생성이 이에 해당합니다. 기본값을 채우면 읽을 수 없던 저장 값이 교체됩니다. 계속 활성 상태인 필드는 지우거나, 다른 기본값이 선택되거나, 타입이 바뀌어도 다시 채워지지 않습니다. 새 타입이 읽을 수 없는 값은 읽히지 않은 채 저장되어 있습니다. 타입이 객체로 바뀌면 자식이 나타나면서 각자의 기본값을 받습니다. 다른 필드의 변경을 따라가야 하는 값에는 `controls.derived`를 사용하십시오. 식이 `undefined`나 `NaN`을 반환하면 변경을 요청하지 않은 것이므로 필드는 가진 값을 유지합니다.
 
 로드는 각 필드가 읽을 수 있는 데이터 부분을 보호합니다. 기본값, 수식, 주입은 보호되지 않는 자리를 채울 수 있습니다. 허용되는 배열은 데이터가 정한 범위도 유지합니다. 대기 중인 기본값에 따라 다른 기본값의 적용 여부나 내용이 달라지면, 의존하는 쪽은 먼저 적용될 기본값을 기다립니다. 두 기본값의 의존 관계에 순환이 없으면 선언 순서가 이 대기를 결정하지 않습니다.
 
@@ -135,7 +135,40 @@ object의 virtual 그룹은 `options.virtual: { groupName: { fields: ['first', '
 
 `if`는 호스트 값으로 동기 판정하여 `then` 또는 `else`를 선택합니다. 검증기가 없으면 둘 다 꺼집니다. 가드 컴파일·평가 실패도 둘 다 끄고 `GuardFailed`를 기록하며 false 판정과 다릅니다. 값이 없거나 호스트가 비객체이면 `{}`로 검사하므로 값이 필요한 조건에는 `required`를 함께 두십시오. object를 허용하지 않는 호스트는 `IfOnNonObjectHost`로 경고하며 조건을 object 호스트로 옮겨야 합니다.
 
-nullable `oneOf`에는 null 분기 하나를 두고 object 분기에 `type: 'object'`를 명시하여 null이 정확히 하나에 일치하도록 하십시오. null 분기는 검증 전용이며 그 안의 필드와 active는 폼 형상을 만들지 않습니다. 값은 null 여부를, 게이트는 표시할 object 분기를 정합니다. nullable `oneOf`가 null 검증에 실패한다고 폼이 경고하지는 않으므로 스키마를 직접 점검하십시오. `anyOf`에는 정확히 하나 조건이 없습니다.
+nullable `oneOf`에는 null 분기 하나를 두고 object 분기에 `type: 'object'`를 명시하여 null이 정확히 하나에 일치하도록 하십시오. null 분기의 `properties`는 필드를 만들지 않습니다. null 분기의 `active`는 다른 분기에서와 같이 적용되어, 참인 동안 필드는 `null`만 받습니다. 선택된 분기가 `null`을 제외하지 않는 한 값이 null 여부를 정하고, 게이트는 표시할 object 분기를 정합니다. nullable `oneOf`가 null 검증에 실패한다고 폼이 경고하지는 않으므로 스키마를 직접 점검하십시오. `anyOf`에는 정확히 하나 조건이 없습니다.
+
+### 검증기가 적용하는 범위 {#validator-fragments}
+
+`controls.active`는 폼이 어떤 필드를 표시하고 값을 어떻게 읽을지 정합니다. 검증기는 이 설정을 읽지 않습니다. 폼에서 꺼진 프래그먼트를 포함하여 모든 프래그먼트를 JSON Schema 규칙대로 폼 값에 적용합니다.
+
+- **`allOf`**: 모든 항목을 만족해야 합니다. 두 항목이 한 필드에 공통된 값이 없는 type을 주면 어느 항목이 켜져 있든 그 필드에는 유효한 값이 없습니다. 항목이 필수로 정한 필드는 그 항목이 꺼져 있는 동안에도 누락으로 보고됩니다.
+- **`oneOf`와 `anyOf`**: 검증기는 값만 보고 일치하는 분기를 찾습니다. `oneOf`는 정확히 하나, `anyOf`는 하나 이상이 일치해야 합니다. 폼이 표시하지 않는 분기에 일치하는 값도 받아들이므로, 표시된 분기의 필수 필드가 없어도 오류가 나지 않을 수 있습니다. 값이 `oneOf` 분기 두 개에 일치하면 `oneOf`를 보고합니다.
+- **객체의 `required`**: 객체의 `required`에 적은 필드는 자신의 `controls.active`로 꺼져 있는 동안 누락으로 보고됩니다. 그 이름은 같은 조건을 쓴 `if`의 `then` 안에 있는 `required`에 적으십시오.
+
+`controls.active`만 쓰는 방식은 선택 필드를 더하는 `allOf` 항목처럼, 꺼져 있을 때도 값이 만족하는 프래그먼트에만 사용하십시오. 그 밖에는 검증기도 읽는 자리에 조건을 쓰십시오. 속성 하나가 분기를 고르면 [`controls.discriminator`](#discriminator)와 함께 `const`나 `enum` 태그로 쓰고, 다른 조건은 `if`와 `then`으로 쓰십시오. 태그와 `if`는 `context`를 읽지 못합니다. `@`로 이런 type 가운데 하나를 골라야 하면 조건을 `controls.derived`로 필드에 복사하고 `if`에서 그 필드를 검사하십시오. 복사한 값은 폼 값에 포함됩니다. 다음 스키마에서 반복은 정해진 횟수 뒤에 끝나거나 정해진 날짜에 끝나며, 태그가 `limit`의 type을 폼과 검증기 모두에 알려 줍니다.
+
+```ts
+const schema = {
+  type: 'object',
+  properties: {
+    ends: { type: 'string', enum: ['after', 'on'], default: 'after' },
+  },
+  controls: { discriminator: 'ends' },
+  oneOf: [
+    {
+      properties: { ends: { const: 'after' }, limit: { type: 'number' } },
+      required: ['limit'],
+    },
+    {
+      properties: { ends: { const: 'on' }, limit: { type: 'string' } },
+      required: ['limit'],
+    },
+  ],
+} satisfies JSONSchema;
+// 유효한 값: { ends: 'after', limit: 5 }, { ends: 'on', limit: '2027-01-31' }
+```
+
+태그 대신 `controls.active`를 가진 `allOf` 항목 두 개로 쓰면 폼은 같은 필드를 표시하지만, 검증은 두 값 모두에서 `limit`의 `type`을 보고합니다.
 
 ## discriminator 선택과 한계 {#discriminator}
 
@@ -212,7 +245,7 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 
 일치하지 않는 키는 진단 없이 무시합니다. 오타, 이름이 바뀐 속성, 아직 렌더되지 않는 노드(빈 배열이나 비활성 분기) 모두 같습니다. 입력이 단위·마스크·정규화로 저장 값을 바꾼다면 키를 테스트로 검증하십시오. 컴파일할 수 없는 `^` 패턴만 `FormErrorCode.FieldInputMap`을 만듭니다. 이때 새 맵 전체가 거부되며 기존 트리는 마지막으로 커밋된 유효 맵과 기존 입력을 유지합니다. 최초 로드에는 유효 맵이 없어 load 폴백을 표시합니다. 유효한 새 맵 참조로 교체하면 복구합니다. [구성 실패](./error-reference#occurrences)와 [이전 표](./migration-from-0x#input-map-keys)를 참조하십시오.
 
-`FieldInputTestObject`의 `type`, `schemaType`, `path`, `format`, `inputType`은 단일값 또는 목록을 받고 `required`, `nullable`은 boolean입니다. 생략한 조건은 제한하지 않습니다. virtual 노드는 `type: 'virtual'`, `schemaType: undefined`이며 `schemaType: 'virtual'`로 매칭하지 않습니다.
+`FieldInputTestObject`의 `type`, `schemaType`, `path`, `format`, `inputType`은 단일값 또는 목록을 받고 `required`, `nullable`은 boolean입니다. `nullable`은 `node.isNullable`과 같으며, 지금 적용되는 타입이 `null`을 받는지를 뜻합니다. `type: ['number', 'null']`인 필드에 조건이 `type: 'number'`를 더하는 동안에는 거짓이고, 이 값을 읽는 시험은 조건이 끝날 때까지 다른 입력을 고를 수 있습니다. 생략한 조건은 제한하지 않습니다. virtual 노드는 `type: 'virtual'`, `schemaType: undefined`이며 `schemaType: 'virtual'`로 매칭하지 않습니다.
 
 입력별 설정은 실제 입력으로 전달하는 `presentation.FieldInputProps`를 권장합니다. `lazy`, `protocols`, `minRows` 등을 `options`에 둘 수 있지만 입력이 노드 스키마에서 명시적으로 읽어야 합니다. 스키마 최상위의 `inputType`, `FieldInput`은 presentation 그룹을 대체하지 않습니다.
 

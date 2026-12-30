@@ -1,5 +1,3 @@
-import { isArray } from '@winglet/common-utils/filter';
-
 import type { Optional } from '@aileron/declare';
 
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
@@ -13,7 +11,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaState } from '../../types/state';
 import { freezeEffectiveSchema } from './freezeEffectiveSchema';
-import { sameList } from '../../../../../foundations/utils/compute/sameList';
+import { spellType } from '../spelling/spellType';
 import { applyPatterns } from './finalizeEffectiveSchema/applyPatterns';
 
 /**
@@ -21,7 +19,7 @@ import { applyPatterns } from './finalizeEffectiveSchema/applyPatterns';
  * @param state - Completed private accumulation state.
  * @param node - Static kind and shared schemaType identity.
  * @param preserveSelectedOrder - Preserve an explicit null position in the runtime intersection.
- * @returns A public frozen schema in a development-protected envelope; static type identity survives when not narrowed or in conflict, and static nullable stays on conflict, and an
+ * @returns A public frozen schema in a development-protected envelope; static type identity survives when not narrowed or in conflict. A conflict takes null away like a type without it, and an
  * empty type intersection is reported by `hasTypeConflict` instead of an enum. A virtual node's schema carries the internal type `virtual`.
  */
 export const finalizeEffectiveSchema = (
@@ -37,10 +35,6 @@ export const finalizeEffectiveSchema = (
     for (const type of state.allowedTypes)
       if (type !== SCHEMA_TYPE_NULL) types.push(type);
   }
-  const staticTypes = isArray(node.schemaType)
-    ? node.schemaType
-    : [node.schemaType];
-  const unchanged = types !== undefined && sameList(types, staticTypes);
   const orderedType =
     preserveSelectedOrder &&
     !state.hasConflictingType &&
@@ -53,17 +47,15 @@ export const finalizeEffectiveSchema = (
       ? NODE_TYPE_VIRTUAL
       : orderedType !== undefined
         ? orderedType
-        : state.hasConflictingType || unchanged || types === undefined
+        : state.hasConflictingType || types === undefined
           ? node.schemaType
-          : types?.length === 0
-            ? SCHEMA_TYPE_NULL
-            : types;
+          : spellType(types, node.schemaType);
   if (schema.type === types && types !== undefined)
     ownedSchemaValues.add(types);
   if (schema.type === orderedType && orderedType !== undefined)
     ownedSchemaValues.add(orderedType);
   if (state.hasConflictingType) {
-    if (node.isNullable) schema.nullable = true;
+    if (node.isNullable) schema.nullable = false;
   } else if (node.isNullable || state.allowedTypes?.includes(SCHEMA_TYPE_NULL))
     schema.nullable = state.allowedTypes?.includes(SCHEMA_TYPE_NULL) ?? node.isNullable;
   if (state.hasConflictingConst) {

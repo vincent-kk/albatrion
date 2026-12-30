@@ -4,7 +4,8 @@ import type { ContributionInput } from '../../types/contributionInput';
 /**
  * Read the declarations a field makes itself. Controls other fields address to it and group elements are declarations
  * too, but they change the field's rules and never its schema. A declaration without a type belongs to every layout of the field
- * and is selected with each; it is one declaration.
+ * and is selected with each; it is one declaration. So is one whose structure gives a layout its kind on one way and stands beside a
+ * type of another kind on another one: the copy that has the kind tells what the field is.
  * @param selections - Selected contributions in total order
  * @returns The own declarations in the same order, each once
  */
@@ -14,8 +15,10 @@ export function readOwnDeclarations(
   const byId = new Map<number, PropertyDeclaration>();
   for (const { host, authored } of selections) {
     if (host.climbSteps !== 0 || host.group !== undefined) continue;
-    if (!byId.has(authored.declaration.id))
-      byId.set(authored.declaration.id, authored.declaration);
+    const { declaration } = authored;
+    const known = byId.get(declaration.id);
+    if (!known || (!known.ownTypes && declaration.ownTypes))
+      byId.set(declaration.id, declaration);
   }
   return [...byId.values()];
 }

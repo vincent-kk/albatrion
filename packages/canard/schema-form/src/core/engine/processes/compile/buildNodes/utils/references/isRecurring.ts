@@ -6,7 +6,8 @@ import type {
 
 /**
  * Tell whether the layout of a template waits until a value needs it, because a definition recurs through it: its shape is
- * on the way to it already. Once the graph is published every layout waits, because a reader asks for one level at a time.
+ * on the way to it already. What only a deeper level would bring is asked for apart (`layOutTemplates`). Once the graph is published
+ * every layout waits, because a reader asks for one level at a time.
  * @param context - Construction state.
  * @param identity - The template to build.
  * @param way - The way to it.

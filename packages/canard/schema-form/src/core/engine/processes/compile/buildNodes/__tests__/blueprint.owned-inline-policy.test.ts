@@ -1,5 +1,6 @@
 // filid:contract owned-inline-public
 // filid:contract owned-inline-memberships
+import { createBlueprintGate } from '../../../../structures/blueprint';
 import { createElement } from 'react';
 
 import { describe, expect, it } from 'vitest';
@@ -18,7 +19,6 @@ import {
   mergeEffectiveSchema,
   mergeSchemaContributions,
 } from '../../effectiveSchema';
-import { createBlueprintGate } from '../../../../structures/blueprint';
 
 /** Module selection matches producer environment selection. */
 const DEVELOPMENT = process.env.NODE_ENV !== 'production';

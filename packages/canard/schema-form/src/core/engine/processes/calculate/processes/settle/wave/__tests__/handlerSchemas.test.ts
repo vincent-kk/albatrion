@@ -129,3 +129,78 @@ it('shows a handler every row of a tuple at its own place, beside a closed one',
   expect(told).toEqual(root.find('/t')!.jsonSchema);
   expect(told.prefixItems.map(({ title }: Schema) => title)).toEqual(['A', 'B', 'C']);
 });
+
+it('shows no `properties` of an object whose types leave null alone, to a handler and at the node', () => {
+  const told: Schema[] = [];
+  const inject = (_: unknown, { parentJSONSchema }: Schema) => {
+    told.push(structuredClone(parentJSONSchema.properties.p));
+    return undefined;
+  };
+  const root = open(
+    {
+      properties: {
+        g: { ...number, controls: { inject } },
+        p: {
+          type: ['object', 'null'],
+          properties: { x: number },
+          allOf: [{ controls: { active: '/g === 1' }, type: ['number', 'null'] }],
+        },
+      },
+    },
+    { g: 0, p: null },
+  );
+  for (const [g, type, hasFields] of [
+    [1, ['null'], false],
+    [0, ['object', 'null'], true],
+  ] as const) {
+    root.find('/g')!.setValue(g as never);
+    const shown = root.find('/p')!.jsonSchema as Schema;
+    expect(shown.type).toEqual(type);
+    expect('properties' in shown).toBe(hasFields);
+    expect(told.at(-1)).toEqual(shown);
+  }
+});
+
+it('gives a handler no children of a field that shows a value whole, in the wave in which its type comes back', () => {
+  const told: Schema[] = [];
+  const inject = (_: unknown, { parentValue, parentJSONSchema }: Schema) => {
+    told.push(structuredClone({ value: parentValue.p, properties: parentJSONSchema.properties.p.properties }));
+    return undefined;
+  };
+  const root = open(
+    {
+      properties: {
+        g: { ...number, controls: { inject } },
+        p: {
+          properties: { x: { ...number, default: 9 } },
+          allOf: [{ controls: { active: '/g === 1' }, type: 'null' }],
+        },
+      },
+    },
+    { g: 0, p: 6 },
+  );
+  root.find('/g')!.setValue(1 as never);
+  root.find('/g')!.setValue(0 as never);
+  expect(told.at(-1)).toEqual({ value: 6, properties: {} });
+  expect(root.find('/p')!.jsonSchema).toHaveProperty('properties', {});
+});
+
+it('shows a handler the members of a virtual group and not the group', () => {
+  let told: Schema = {};
+  const inject = (_: unknown, { parentJSONSchema }: Schema) => void (told = structuredClone(parentJSONSchema.properties));
+  const root = open(
+    {
+      properties: {
+        o: {
+          type: 'object',
+          options: { virtual: { group: { fields: ['x', 'y'] } } },
+          properties: { x: number, y: number, ask: { ...number, controls: { inject } } },
+        },
+      },
+    },
+    { o: { x: 1 } },
+  );
+  root.find('/o/ask')!.setValue(1 as never);
+  expect(root.find('/o')!.children!.map(({ name }) => name)).toContain('group');
+  expect(Object.keys(told)).toEqual(['x', 'y', 'ask']);
+});

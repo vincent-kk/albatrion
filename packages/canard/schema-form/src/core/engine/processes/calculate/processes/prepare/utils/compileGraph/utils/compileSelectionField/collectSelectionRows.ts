@@ -16,6 +16,7 @@ import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
 import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readOfferedKinds } from '../readOfferedKinds';
+import { isOnlyWithin } from '../solveSelectedKinds/isOnlyWithin';
 
 /** Group every reachable type's owners, allowing back edges only at reserved property shells. */
 export function collectSelectionRows(
@@ -36,7 +37,7 @@ export function collectSelectionRows(
       const refusal = readContributionFeature(contribution);
       if (refusal) return refusal;
       if (fixed) continue;
-      if (contribution.within) continue;
+      if (isOnlyWithin(contribution)) continue;
       if (contribution.kinds) kinds.push(contribution.kinds.names);
       const offered = contribution.alternatives && readOfferedKinds(contribution);
       if (offered) kinds.push(offered);
@@ -45,7 +46,7 @@ export function collectSelectionRows(
       const facets = selectFacets(edge.contributions);
       kinds.push(solveSelectedKinds(edge.contributions, facets, edge.shape.kinds).kinds);
     } else {
-      if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
+      if (needsStaticKinds(edge.contributions, unit.answersBehind)) kinds.push(edge.shape.kinds);
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
     for (const names of kinds) {

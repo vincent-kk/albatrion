@@ -10,22 +10,23 @@ import type { StandingReader } from './placeStanding';
 
 /**
  * Read which contributions apply at an address: the ones whose guards hold. The `active` conditions they state for the field
- * decide its liveness apart (`Graph.ownGate`).
+ * decide its liveness apart (`Graph.ownGate`). A contribution and the ways to it are asked by one test: with two, one that
+ * applies could have no open way and be lost.
  * @param plan - The address's bound contributions.
  * @param holds - Tells whether a guard holds.
  * @param read - Reads where a root declaration of the template stands at the place.
  * @returns The selected contributions in their orders at the place.
  */
 export function collectApplied(
-  plan: SelectionPlan,
+  plan: Pick<SelectionPlan, 'contributions' | 'candidates' | 'walk'>,
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { contributions, placeOrder } = plan;
+  const { contributions, walk } = plan;
   const indices: number[] = [];
   for (let index = 0; index < contributions.length; index++)
     if (contributions[index].guards.every(holds)) indices.push(index);
-  if (placeOrder) return orderApplied(plan, placeOrder, indices, read);
+  if (walk) return orderApplied(plan, walk, indices, holds, read);
   return {
     key: indices.join(KEY_JOIN_SEPARATOR),
     contributions: indices.map((index) => contributions[index]),

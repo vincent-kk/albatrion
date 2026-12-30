@@ -7,9 +7,8 @@ import type {
   MutableNode,
   WaitingLayout,
 } from '../../types/analysis';
-import { copyNode } from './children/copyNode';
 import { deferNodeChildren } from './children/deferNodeChildren';
-import { keepTwoWays } from './declarations/keepTwoWays';
+import { createUnmetReader } from './layOutTemplates/createUnmetReader';
 import { isRecurring } from './references/isRecurring';
 
 /** The first error of one layout, with what it told the collector. */
@@ -24,11 +23,13 @@ type Turn =
   | { readonly failure: LayoutFailure };
 
 /**
- * Build the templates of a form level by level, so that each is laid out where its shortest way meets it. A template repeats an
- * input for every way that brings it, and the ways multiply with each level; a construction that went down first would lay a
- * definition out from lists that grow without measure. The nodes, and the error that is told of several, come in the
- * authored order nevertheless: each template before what stands below it, and all of that before the next template. Where the
- * first place in that order combines its inputs in another order than the place the levels met first, it is laid out as well.
+ * Build the templates of a form level by level, so that each is laid out where its shortest way meets it. The nodes, and the
+ * error that is told of several, come in the authored order nevertheless: each template before what stands below it, and all of
+ * that before the next template. Where the first place in that order combines its inputs in another order than the place the
+ * levels met first, it is laid out as well.
+ * A slot whose variant is laid out elsewhere waits for a reader. Its fields can have other kinds there, because kinds follow from
+ * the order and from which declarations always apply, and so can bring what no level has met. While something is left unmet, the
+ * slots that wait are laid out as well, each arrangement once.
  * @param context - Construction state; its templates are complete or wait for a reader afterwards.
  * @param roots - The templates of the root, whose layout waits.
  * @throws The first error in the authored order, or that the definitions meet in too many combinations (`createRepeatCounter`).
@@ -50,18 +51,15 @@ export function layOutTemplates(
       collect: (diagnostic) => diagnostics.push(diagnostic),
     };
 
-  /** Build the children of a template from two ways to each declaration at most, and keep the error that ends it. */
-  function layOut(node: MutableNode, { populate, built }: WaitingLayout): void {
-    const declarations = keepTwoWays(node.declarations);
-    let draft = node;
-    if (declarations !== node.declarations) {
-      deferNodeChildren(context, node, populate);
-      draft = copyNode(context, node, declarations);
-      built.push([draft]);
-    }
+  /** Build the children of a template, and keep the error that ends it. */
+  function layOut(
+    node: MutableNode,
+    { populate, built, arrangement }: WaitingLayout,
+  ): void {
+    laidOut.add(arrangement);
     context.built = built;
     try {
-      populate(draft);
+      populate(node);
     } catch (error) {
       failures.set(node, { error, diagnostics });
       diagnostics = [];
@@ -92,6 +90,9 @@ export function layOutTemplates(
   const ordered: MutableNode[] = [];
   const numbered = new Set<MutableNode>();
   const arranged = new Set<string>();
+  const laidOut = new Set<string>();
+  /** The slots that wait for a reader, in the order they came to their turn. */
+  const waitingSlots: [slot: readonly MutableNode[], way: ConstructionPath][] = [];
   const postponed: [slot: readonly MutableNode[], way: ConstructionPath][] = [];
   /** The next turn is the last entry. A list, because a chain of definitions is deeper than the calls a host allows. */
   const turns: Turn[] = [{ slot: roots }];
@@ -106,12 +107,13 @@ export function layOutTemplates(
     return true;
   }
 
-  /** Leave the children of a slot to a reader. */
-  function defer(slot: readonly MutableNode[]): void {
+  /** Lay out all templates of a slot that has its turn already. */
+  function layOutSlot(slot: readonly MutableNode[]): void {
     for (const node of slot) {
       const layout = layouts.get(node);
-      if (layout) deferNodeChildren(context, node, layout.populate);
+      if (layout) layOut(node, layout);
     }
+    layOutLevels();
   }
 
   /** Give what the layout of a slot built the next turns, and after them the error that ended the layout. */
@@ -139,28 +141,25 @@ export function layOutTemplates(
     if (!layout) return;
     const { shape, variant, arrangement } = layout;
     const way: ConstructionPath = { shape, variant, above };
+    const defer = () => void waitingSlots.push([slot, way]);
     const first = known.get(variant);
     if (isRecurring(context, layout, above)) {
       if (first === slot) postponed.push([slot, way]);
-      else defer(slot);
+      else defer();
       return;
     }
     const isArranged = arranged.has(variant);
     arranged.add(variant);
     if (first === slot) return arrangeChildren(slot, way);
-    if (isArranged) return defer(slot);
+    if (isArranged) return defer();
     if (first?.some((node) => layouts.get(node)?.arrangement === arrangement)) {
-      defer(slot);
+      defer();
       // What is checked on complete templates is told at the place of the one that has the children.
       enroll(first);
       return arrangeChildren(first, way);
     }
     if (!first) introduce(holder, layout);
-    for (const node of slot) {
-      const own = layouts.get(node);
-      if (own) layOut(node, own);
-    }
-    layOutLevels();
+    layOutSlot(slot);
     arrangeChildren(slot, way);
   }
 
@@ -179,6 +178,22 @@ export function layOutTemplates(
   layOutLevels();
   takeTurns();
   for (const [slot, way] of postponed) {
+    arrangeChildren(slot, way);
+    takeTurns();
+  }
+  const leavesUnmet = createUnmetReader(context);
+  // The list grows while the slots that are laid out bring others that wait.
+  for (const [slot, way] of waitingSlots) {
+    const layout = layouts.get(slot.find((node) => layouts.has(node))!)!;
+    if (laidOut.has(layout.arrangement) || !leavesUnmet()) {
+      for (const node of slot) {
+        const own = layouts.get(node);
+        if (own) deferNodeChildren(context, node, own.populate);
+      }
+      continue;
+    }
+    countRepeat(slot[0].declarations.map(({ schemaPath }) => schemaPath));
+    layOutSlot(slot);
     arrangeChildren(slot, way);
     takeTurns();
   }

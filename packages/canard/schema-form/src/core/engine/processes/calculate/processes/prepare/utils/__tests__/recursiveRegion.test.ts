@@ -92,3 +92,79 @@ it('ends a recursive binding even when each expansion creates a new layout', () 
   const compiled = compileGraph(input);
   expect(typeof compiled === 'string' ? compiled : compiled.facts.size).toBe(2);
 });
+
+const refer = { $ref: '#/$defs/A' };
+const when = (active: string, piece: object) => ({ ...piece, controls: { active } });
+const next = (schema: object) => ({ properties: { next: schema } });
+it.each<[string, object[]]>([
+  ['null', [when('/u === 1', next({ allOf: [when('/u === 1', { type: 'null' })] })), when('/u === 1', next(refer))]],
+  ['a string', [when('/u !== 1', next({ allOf: [when('/v === 1', { type: 'string' }), when('/v !== 1', refer)] }))]],
+  ['a list', [when('/v !== 1', next({ allOf: [when('/v !== 1', { items: { type: 'number' } }), when('/u !== 1', refer)] }))]],
+])('leaves a property that comes back to a region also where the field can be %s', (_, allOf) => {
+  const number = { type: 'number' };
+  const jsonSchema = { type: 'object', properties: { u: number, v: number, r: refer }, $defs: { A: { allOf } } };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { u: 1, v: 1, r: {} } as never });
+  expect(root.find('/r')!.type).toBe('object');
+});
+
+it.each<[string, object, object]>([
+  ['on the row', { items: { $ref: '#/$defs/B' } }, when('/v === 1', { properties: {} })],
+  ['beside its reference', { items: when('/v === 1', { $ref: '#/$defs/B' }) }, { properties: {} }],
+  ['on the field and on the row', when('/v === 1', { items: { $ref: '#/$defs/B' } }), when('/v === 1', { properties: {} })],
+  ['on a tuple', { prefixItems: [{ $ref: '#/$defs/B' }] }, when('/v === 1', { properties: {} })],
+])('binds a condition of rows that a field has only on the levels below the first: %s', (_, rows, B) => {
+  const number = { type: 'number' };
+  const allOf = [when('../go === 1', refer), { type: 'object' }, rows].map(next);
+  const jsonSchema = { type: 'object', properties: { v: number, r: refer }, $defs: { A: { properties: { go: number }, allOf }, B } };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { v: 1, r: { go: 1, next: { go: 0 } } } as never });
+  expect(root.find('/r/next')!.type).toBe('object');
+  expect(root.find('/r/next/go')!.value).toBe(0);
+});
+
+it('opens a field that comes back below itself with the same declarations and a type without children', () => {
+  const number = { type: 'number' };
+  const [A, B, C] = ['A', 'B', 'C'].map((name) => ({ $ref: `#/$defs/${name}` }));
+  const jsonSchema = {
+    type: 'object',
+    properties: { r: A },
+    $defs: {
+      A: { properties: { x: number, next: when('../x === 1', C) } },
+      B: { allOf: [next(when('../x === 1', B)), when('./x === 1', A)] },
+      C: { type: 'null', allOf: [next(B)] },
+    },
+  };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { r: { x: 1 } } as never });
+  expect(root.find('/r/x')!.value).toBe(1);
+  expect(root.find('/r/next')!.isNullable).toBe(true);
+});
+
+const number = { type: 'number' };
+/** An object whose field stands under a condition, so that whoever builds it needs the compiled expression. */
+const conditioned = { properties: { e: when('/v === 1', number) } };
+
+it.each<[string, object, object]>([
+  ['as a field', { type: 'object', properties: { in: { $ref: '#/$defs/A' } } }, { in: { go: 0 } }],
+  ['as rows', { type: 'array', items: { $ref: '#/$defs/A' } }, [{ go: 0 }]],
+])('binds what a neighbour of the field that comes back has only on the levels below: %s', (_, back, value) => {
+  const k = [{ type: 'object' }, { items: conditioned }].map((piece) => ({ properties: { k: piece } }));
+  const A = { properties: { go: number }, allOf: [...k, next(when('../go === 1', back))] };
+  const jsonSchema = { type: 'object', properties: { v: number, r: refer }, $defs: { A } };
+  const defaultValue = { v: 1, r: { go: 1, next: value } };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: defaultValue as never });
+  expect(root.find('/r/k')!.type).toBe('object');
+  expect(root.outputValue).toStrictEqual(defaultValue);
+});
+
+it('binds what two definitions bring only in the order of the second place that uses them', () => {
+  const P = { properties: { m: { properties: { a: number } } } };
+  const Q = { properties: { m: { items: conditioned } } };
+  const use = (...names: string[]) => ({ allOf: names.map((name) => ({ properties: { k: { $ref: `#/$defs/${name}` } } })) });
+  const open = (properties: object) =>
+    nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { v: number, ...properties }, $defs: { P, Q } } as AuthoredSchema,
+      defaultValue: { v: 1 } as never,
+    });
+  const both = open({ x: use('P', 'Q'), y: use('Q', 'P') });
+  expect(both.find('/x/k/m')!.type).toBe(open({ x: use('P', 'Q') }).find('/x/k/m')!.type);
+  expect(both.find('/y/k/m')!.type).toBe(open({ y: use('Q', 'P') }).find('/y/k/m')!.type);
+});

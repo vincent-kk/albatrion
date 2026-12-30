@@ -1,38 +1,55 @@
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { belongsToShape, decidesKind, selectFacetDeclarations, writesNull } from '../../../../../../structures/blueprint';
+import { belongsToShape, findTypedDeclaration, selectFacetDeclarations } from '../../../../../../structures/blueprint';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import { readAcceptedKinds } from './readAcceptedKinds';
 import { readFallbackRow } from './readRow/readFallbackRow';
+import { retypeRow } from './readRow/retypeRow';
 
 /**
- * Read the behavior row of a live field: the row that the declaration which decides the node (`findTyped`) selects on the edge
+ * Read the behavior row of a live field: the row that the declaration which decides the node (`readTyped`) selects on the edge
  * that carries it, or, when no selected declaration states kinds, the anchor's row retyped to the solved kinds. When the
  * selection is the anchor edge's own contribution list and the edge carries its merged schema, the declaration is the one found
  * there.
- * A row whose kind is only inferred loses its null, never its kind, when an applied type excludes null: the strategy
- * is solved for that kind.
+ * The row allows null exactly while the field takes it (`readAcceptedKinds`), whichever declaration gives the row. Its kind and
+ * its schema type do not follow: the strategy is solved for that kind.
  * @param site - The field's schema facts
- * @returns The row; a retyped row is a new object that inherits the anchor
+ * @returns The row; a retyped row inherits the selected one, one object for the same row and kinds
  */
 export function readRow(site: SchemaSite): BlueprintNode {
   const anchor = site.edge.authored;
+  if (anchor.node.kind === NODE_TYPE_VIRTUAL) return anchor.node;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
-  const typed = constant ? constant.typed : findTyped(readOwnDeclarations(site.selections));
-  const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
-  if (!source) return readFallbackRow(anchor.node, site.kinds);
-  const row = source.node.declarationRows?.get(source.declaration.id) ?? source.node;
-  const { schema, ownTypes } = source.declaration;
-  return ownTypes && row.isNullable && !writesNull(schema) && !site.kinds.includes(SCHEMA_TYPE_NULL)
-    ? readFallbackRow(row, ownTypes.filter((kind) => kind !== SCHEMA_TYPE_NULL))
-    : row;
+  const typed = constant ? constant.typed : readTyped(site);
+  const found = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
+  // Several kinds of node can hold one declaration. The calculation chose the leading edge, so its row counts.
+  const source = found && site.typedEdge ? (findOnEdge(site, found) ?? found) : found;
+  const row = source
+    ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
+    : readFallbackRow(anchor.node, site.kinds);
+  const isNullable = readAcceptedKinds(site).includes(SCHEMA_TYPE_NULL);
+  if (row.isNullable === isNullable) return row;
+  const { kind, schemaType } = row;
+  return retypeRow(row, { kind, schemaType, isNullable });
 }
 
-/** Find the declaration that decides the node: the first one with a type that gives settings, else that of another shape. */
-function findTyped(own: readonly PropertyDeclaration[]): PropertyDeclaration | undefined {
-  return (
-    selectFacetDeclarations(own).find(decidesKind) ??
-    own.find((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration) && decidesKind(declaration))
-  );
+/** Find on the leading edge the contribution of a declaration that another edge holds as well, with its kinds. */
+const findOnEdge = (
+  { edge, selections }: SchemaSite,
+  { declaration: { id } }: SchemaSite['selections'][number]['authored'],
+) =>
+  selections.find(
+    ({ authored: { node, declaration } }) =>
+      node === edge.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
+  )?.authored;
+
+/** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
+function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
+  if (typed !== undefined) return typed?.authored.declaration;
+  const own = readOwnDeclarations(selections);
+  const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
+  return findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
 }

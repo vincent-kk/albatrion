@@ -23,7 +23,7 @@ export function bindEquations(graph: Graph): void {
     if (
       kind === LEAF ||
       kind === ABSENT_ROWS ||
-      graph.standings?.has(local)
+      graph.standingCells?.has(local)
     )
       continue;
     graph.evaluate[local] =

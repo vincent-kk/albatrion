@@ -1,3 +1,4 @@
+import { listGates } from '../../../../../structures/blueprint';
 import {
   JSONPointer as $,
   resolvePointer,
@@ -13,6 +14,8 @@ import type {
 interface DeclarationEvidence {
   /** Parent links from the selected declaration to the gate's host. */
   distance: number;
+  /** The authored address of the gate. */
+  gatePath: string;
   /** Owning branch path, with an active-control suffix removed. */
   schemaPath: string;
 }
@@ -41,11 +44,12 @@ export const prepareDeclarationEvidence = (
   const evidence = new Map<number, readonly DeclarationEvidence[]>();
   for (const declaration of declarations.values()) {
     const bindings: DeclarationEvidence[] = [];
-    for (const gate of declaration.gates) {
-      // The place of a template holds the evidence for the conditions around it, and a joined one chooses no branch.
-      if (gate.answer || gate.kind === 'ways') continue;
+    for (const gate of listGates(declaration.gates)) {
+      // The place of a template holds the evidence for the conditions around it.
+      if (gate.answer) continue;
       bindings.push({
         distance: gate.hostEdges.length,
+        gatePath: gate.schemaPath,
         schemaPath:
           gate.kind === CONTROL_KEY.active
             ? resolvePointer(

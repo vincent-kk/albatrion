@@ -21,8 +21,9 @@ export function finalizeBindings(units: readonly CompileUnit[]): void {
           ...new Set(
             plan.contributions
               .flatMap(({ guards }) => guards)
+              .concat(plan.walk?.ways.flat().flatMap(({ guards }) => guards) ?? [])
               .map(({ occurrence }) => occurrence)
-              .concat([...(plan.placeOrder?.order.read.values() ?? [])]),
+              .concat([...(plan.walk?.order.read.values() ?? [])]),
           ),
         ];
   }

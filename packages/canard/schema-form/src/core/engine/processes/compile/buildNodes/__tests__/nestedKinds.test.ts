@@ -69,3 +69,49 @@ it('refuses a field to which no piece gives a kind', () => {
     expect.objectContaining({ code: FormErrorCode.UnknownJsonSchema }),
   );
 });
+
+/** A field `kind` that a tag reads before the field is built, so that nothing has refused a circle of fragments yet. */
+const byTag = (kind: object, $defs: object) => () =>
+  readKinds({
+    $defs,
+    properties: {
+      p: {
+        type: 'object',
+        controls: { discriminator: 'kind' },
+        oneOf: [
+          { properties: { kind: { const: 'v', ...kind } } },
+          { properties: { kind: { const: 'z' } } },
+        ],
+      },
+    },
+  });
+const refer = (name: string) => ({ $ref: `#/$defs/${name}` });
+
+it.each([
+  {
+    name: 'itself',
+    kind: refer('B'),
+    $defs: { B: { anyOf: [string, refer('B')] } },
+    code: FormErrorCode.CircularFragment,
+  },
+  {
+    name: 'itself alone',
+    kind: refer('B'),
+    $defs: { B: { anyOf: [refer('B')] } },
+    code: FormErrorCode.UnknownJsonSchema,
+  },
+  {
+    name: 'itself through a part beside it',
+    kind: { allOf: [refer('A'), refer('B')] },
+    $defs: { A: { anyOf: [refer('B')] }, B: { anyOf: [refer('A')] } },
+    code: FormErrorCode.UnknownJsonSchema,
+  },
+])('ends at a branch that contains $name', ({ kind, $defs, code }) => {
+  expect(byTag(kind, $defs)).toThrow(expect.objectContaining({ code }));
+});
+
+it('reads a definition in a branch that is a part beside the branch as well', () => {
+  const shared = { anyOf: [string] };
+  const kind = { allOf: [{ anyOf: [refer('B')] }, refer('B')] };
+  expect(byTag(kind, { B: shared })()).toEqual(['object']);
+});

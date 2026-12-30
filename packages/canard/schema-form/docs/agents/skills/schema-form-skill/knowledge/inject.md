@@ -65,6 +65,8 @@ title: {
 },
 ```
 
+A handler runs when its field appears, when the value of the field changes, and when it becomes the applied handler of the field. The last case needs no change of the value: if two fragments declare `inject` for one field, a switch from one to the other runs the second handler at once, and a fragment that turns on again runs its handler again. Each run writes over what the user has entered at the targets. A handler that stays the applied one does not run when another fragment turns on or off, when the same value is written again, or when another value that it reads changes.
+
 The handler also runs when the form mounts, so it must accept an empty source value, as the guard above does. **At the mount, the loaded data wins**: a loaded field keeps its value, and a loaded list keeps its rows and its length. A form that opens with `{ title: 'last', rows: [{ name: 'keep' }] }` still has that one row; the next change of `title` replaces the list.
 
 ## Fields Behind a Condition
@@ -112,7 +114,7 @@ A cycle that does not converge ends soon after 1,024 waves. The whole write is t
 
 Write a list in one return. A handler in a row that adds the next row, one per wave, can fail after 1,024 waves although it would end.
 
-A list or a self-referencing schema that grows without end fails with `exceededBudget: 'structure'`, at 1,000,000 visible fields or 512 levels.
+A list or a self-referencing schema that grows without end fails with `exceededBudget: 'structure'`, at 1,000,000 visible fields or 512 levels. A definition that contains itself more than once doubles with every level and stops earlier, once one input has made more than 500,000 fields and conditions that no data supplied, even if it would end by itself later.
 
 A handler that opens a nullable object which refers to itself fails the same way, although the value ends in `null`: with `node: { type: ['object', 'null'], properties: { v, next: { $ref: node } } }`, a return of `{ '/x': { v: 1, next: null } }` over `x: null`, or of `{ '/rows': [null] }` over an empty list of nodes. The fields below a `null` that a rule gives show for one step, and there the recursion has no end. The input is discarded. Refer to the node through a list (`children: { type: 'array', items: { $ref: node } }`), let the caller write the value with `setValue`, or give the reference a condition on a field beside it (`next: { $ref: node, controls: { active: '../v === 1' } }`); all three settle. A condition on a field outside the node, such as `/on === 1`, does not help while it holds.
 

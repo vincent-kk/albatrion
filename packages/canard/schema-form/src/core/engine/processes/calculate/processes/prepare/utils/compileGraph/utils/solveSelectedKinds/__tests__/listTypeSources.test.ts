@@ -20,7 +20,7 @@ it('lists what gives the settings first, and then the other shapes of the addres
     contribute(),
     contribute(),
     contribute({ admissionOnly: true }),
-    contribute({ within: {} }),
+    contribute({ within: [{}] }),
     contribute({ role: 'overlay', scope: 'fragment' }),
   ];
   expect(

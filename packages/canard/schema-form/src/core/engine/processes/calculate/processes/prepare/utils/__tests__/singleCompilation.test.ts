@@ -327,7 +327,7 @@ it('stops with an internal error at a cycle that the scan did not name', () => {
 
 it.each([
   ['a tag chooses', { controls: { discriminator: 'kind' } }, 3],
-  ['nothing chooses', undefined, 5],
+  ['nothing chooses', undefined, 3],
 ])(
   'compiles an expression whose kind %s into the same graphs however many kinds it has',
   (_, tag, graphCount) => {

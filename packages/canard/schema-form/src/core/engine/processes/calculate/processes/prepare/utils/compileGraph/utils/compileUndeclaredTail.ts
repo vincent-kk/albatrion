@@ -1,3 +1,4 @@
+import { createStandings } from './standings/createStandings';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -30,6 +31,7 @@ export function compileUndeclaredTail(
     parentOccurrence: id,
     sites: new Map(),
     holders: [],
+    ...createStandings(),
     compilation: unit.compilation,
   });
   return graph;

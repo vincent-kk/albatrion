@@ -27,6 +27,8 @@ export interface GateInput {
   readonly isOfField: boolean;
   /** It counts as passed while no condition is decided (`BlueprintGate.isAssumed`). */
   readonly isAssumed?: true;
+  /** It holds unless the condition does with its polarity, so also while there is no decision (`BlueprintGate.isRefused`). */
+  readonly isRefused?: true;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */
@@ -70,7 +72,9 @@ export type GateConditionInput =
     }
   | {
       /** One of several lists of conditions has to hold. Equal for conditions that ask the same lists. */
-      readonly ways: number;
+      readonly ways: string;
+      /** An open alternative asks it before it gives children (`GateWays.after`), so it chooses no declaration. */
+      readonly isAdmission?: true;
       /** The conditions of each list, told from the host of this one. */
       readonly lists: readonly (readonly GateInput[])[];
     };

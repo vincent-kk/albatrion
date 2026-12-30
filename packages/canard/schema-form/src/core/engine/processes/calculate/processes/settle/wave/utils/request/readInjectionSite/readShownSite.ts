@@ -5,6 +5,7 @@ import {
   VIRTUAL,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { readChildren } from '../../../../utils/lifetimes/readChildren';
 import { readDeclaredSite } from './readDeclaredSite';
 
@@ -25,10 +26,15 @@ export function readShownSite(
   // A row that is closed keeps its place, so the place is read before the closed ones are left out.
   const readName = (child: number, at: number) =>
     isList ? String(at) : state.template[child].key[state.local[child]];
+  const isShown = (child: number) =>
+    state.live[child] && state.kind[child] !== VIRTUAL;
+  // What lies below a value that shows whole leaves only with the next step, and the node of this field never has it.
+  const readAll = () => (closesFields(state, id) ? [] : readChildren(state, id));
+  const hasAny = () => isRunning() && readAll().some(isShown);
   const list = () =>
     isRunning()
-      ? readChildren(state, id).flatMap((child, at) =>
-          state.live[child] && state.kind[child] !== VIRTUAL
+      ? readAll().flatMap((child, at) =>
+          isShown(child)
             ? [
                 [
                   readName(child, at),
@@ -40,7 +46,7 @@ export function readShownSite(
       : undefined;
   return {
     ...site,
-    ...(hasChildren && { children: { isList, list } }),
+    ...(hasChildren && { children: { isList, hasAny, list } }),
     get absentRows() {
       return readRows?.();
     },

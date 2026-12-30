@@ -4,10 +4,12 @@ import type {
 } from '../../../../../../structures/contract/types/graphInput';
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
+import { passesGate } from '../../../../../../structures/state/utils/selections/passesGate';
 import { CONDITION_ANSWER_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
 import { bindAbsentAnswer } from './bindAbsentAnswer';
+import { bindAbsentSlot } from './bindAbsentSlot';
 import { bindAbsentStanding } from './bindAbsentStanding';
 import { bindOutsideCondition } from './bindOutsideCondition';
 import { bindTupleEnd } from './bindTupleEnd';
@@ -23,19 +25,18 @@ import type {
   RowReader,
 } from './types/rowReader';
 
-/** The list of a row, by a climb that begins there. */
-const OWN_LIST: ReadInput = { climbSteps: 0, steps: [] };
-
 /** Reads in a row that is not there. */
 export interface AbsentRowReader extends RowReader {
   /** What the row asked its place so far, by name. */
   readonly needs: ReadonlyMap<string, MetNeed>;
   /** Ask the place of the row for something. */
   readonly meet: (need: OutsideNeed) => unknown;
-  /** Read where a declaration at the root of the row stands, by the occurrence that would hold it. */
-  readonly readRootStanding: (occurrence: number) => ReadStanding;
+  /** Read where a declaration stands that others in the row are compared by, by the occurrence that would hold it. */
+  readonly readStandingAt: (occurrence: number) => ReadStanding;
   /** Read whether a condition stands as a declaration needs it. The `active` of a field around it always does. */
   readonly readGuard: (gate: GateCoordinate) => Guard;
+  /** Read the same with a third answer: undefined while the condition waits for one that asks the row. */
+  readonly readHeld: (gate: GateCoordinate) => Decision;
   /** Read a decision of the template of the row. */
   readonly decide: (occurrence: number) => Decision;
   /**
@@ -83,14 +84,15 @@ export function createRowReader(
       return place === position ? undefined : read;
     const name = JSON.stringify(argument);
     if (!listReads.has(name)) {
-      const readList = around.readArgument(OWN_LIST, aroundDepth);
+      const hasRow = around.readRow(place);
       listReads.set(
         name,
-        readList &&
+        hasRow &&
           readUnlessNext(
             read,
-            readList,
             place,
+            hasRow,
+            place > 0 ? around.readRow(place - 1) : undefined,
             bindTupleEnd(unit, id, around),
           ),
       );
@@ -144,16 +146,33 @@ export function createRowReader(
     const decision = decide(gate.occurrence);
     return (facts) => {
       const decided = decision(facts);
-      return decided === undefined ? undefined : decided === !gate.negated;
+      return decided === undefined ? undefined : passesGate(decided, gate);
     };
   };
   const readGuard = (gate: GateCoordinate): Guard => {
     if (isOfField(gate)) return () => true;
     const decision = decide(gate.occurrence);
-    return (facts) => decision(facts) === !gate.negated;
+    // Asked apart from `readHeld`: a guard is read for every row and piece, and by way of it each would cost a call more.
+    return (facts) => {
+      const decided = decision(facts);
+      return decided !== undefined && passesGate(decided, gate);
+    };
   };
-  const readRootStanding = (occurrence: number): ReadStanding =>
-    readAsked(graph.answers!.get(occurrence)!);
+  const slots = new Map<number, ReturnType<typeof bindAbsentSlot>>();
+  const readSlot = (slot: number) => {
+    const read =
+      slots.get(slot) ??
+      bindAbsentSlot(graph.slotReaders!.get(slot)!, readGuard, readStandingAt);
+    slots.set(slot, read);
+    return read;
+  };
+  const readStandingAt = (occurrence: number): ReadStanding => {
+    const question = graph.answers?.get(occurrence);
+    if (question !== undefined) return readAsked(question);
+    const { slot, find } = graph.walkedStandings!.get(occurrence)!;
+    const read = readSlot(slot);
+    return (facts) => find(read(facts));
+  };
   const answers = new Map<PlaceAnswer, Decision>();
   const standings = new Map<PlaceAnswer, ReadStanding>();
   return {
@@ -165,10 +184,13 @@ export function createRowReader(
           ? readAsked(need.standing)
           : readArgument(need.argument, need.depth),
     decide,
-    readRootStanding,
+    readStandingAt,
     readGuard,
+    readHeld,
     decideCondition,
     readArgument,
+    // A list in this row has no row yet that could stand anywhere.
+    readRow: () => undefined,
     conditions: around.conditions,
     readAnswer: (answer) => {
       const decision = answers.get(answer) ?? bindAbsentAnswer(answer, readGuard);
@@ -176,20 +198,8 @@ export function createRowReader(
       return decision;
     },
     readStanding: (answer) => {
-      // What a place consumes is known before the first selection, and an answer does not tell which standings it extends.
-      const bind = () =>
-        bindAbsentStanding(
-          answer,
-          readGuard,
-          new Map(
-            [...(graph.answers ?? [])].flatMap(([occurrence, question]) =>
-              answersHere[question].standing
-                ? [[occurrence, readAsked(question)] as const]
-                : [],
-            ),
-          ),
-        );
-      const standing = standings.get(answer) ?? bind();
+      const standing =
+        standings.get(answer) ?? bindAbsentStanding(answer, readStandingAt);
       standings.set(answer, standing);
       return standing;
     },

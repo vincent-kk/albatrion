@@ -114,7 +114,11 @@ describe.each(TABLES)('the %s forms', (_, answers) => {
       for (const answer of part) {
         const { moves } = seen;
         seen.found.length = 0;
-        if (judgeModelAnswer(answer).kind === 'refused') continue;
+        const verdict = judgeModelAnswer(answer);
+        if (verdict.kind === 'refused') continue;
+        // A form that an error stops as it opens moves nothing. Whether it may be stopped is the question of the table's own test.
+        const isStopped = verdict.kind === 'different' && !!verdict.error;
+        if (seen.moves === moves && isStopped) continue;
         if (seen.moves === moves) seen.found.push('the judge was not called');
         if (seen.found.length)
           different[answer.name] = [...new Set(seen.found)];

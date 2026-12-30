@@ -72,4 +72,30 @@ describe('a tag whose branch is not chosen', () => {
     });
     expect(root.outputValue).toEqual({ g: 0, kind: 3 });
   });
+
+  it('asks no `if` of its tag for another branch', () => {
+    const asked: unknown[] = [];
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        controls: { discriminator: 'kind' },
+        oneOf: [
+          { properties: { kind: { ...NUMBER, enum: [1, 2], if: { const: 1 }, then: { title: 'one' }, else: { title: 'two' } } } },
+          { properties: { kind: { ...NUMBER, const: 3 } } },
+        ],
+      } as AuthoredSchema,
+      defaultValue: { kind: 3 } as never,
+      validator: {
+        compile: () => () => null,
+        compileGuard: () => (value: unknown) => {
+          asked.push(value);
+          return value === 1;
+        },
+      } as never,
+    });
+    expect(asked).toEqual([]);
+    root.find('/kind')!.setValue(2 as never);
+    expect(asked).toContain(2);
+    expect(root.find('/kind')!.jsonSchema).toHaveProperty('title', 'two');
+  });
 });

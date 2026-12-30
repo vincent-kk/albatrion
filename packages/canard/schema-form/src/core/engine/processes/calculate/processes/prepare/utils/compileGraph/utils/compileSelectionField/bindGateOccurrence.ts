@@ -44,8 +44,9 @@ export function bindGateOccurrence(
     throw new Error(
       `internal: no host in the template for ${definition.schemaPath}`,
     );
+  // One that is always open takes no part in what waits for it (`joinGates`).
   if (isJoinedGate(definition))
-    return { occurrence: bindJoinedGate(unit, host, definition, context) };
+    return { occurrence: bindJoinedGate(unit, host, definition, context)! };
   const registry = getGateRegistry(unit, host);
   const name = nameGate(definition);
   const at = registry.get(name) ?? addGate(unit, host, definition, context);

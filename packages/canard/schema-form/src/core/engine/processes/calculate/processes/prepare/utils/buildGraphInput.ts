@@ -5,11 +5,15 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
 import type { Blueprint } from '../../../../../structures/blueprint';
-import type { GraphInput } from '../../../structures/contract/types/graphInput';
+import type {
+  GraphInput,
+  PlaceAnswers,
+} from '../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../types/buildScope';
 import { compareAuthoredOrder } from './buildGraphInput/compareAuthoredOrder';
 import { buildEdge } from './buildGraphInput/buildEdge';
 import { buildLayout } from './buildGraphInput/buildLayout';
+import { createDeclarationBinder } from './buildGraphInput/createDeclarationBinder';
 import { orderHandlerNames } from './buildGraphInput/orderHandlerNames';
 import { placeStanding } from './buildGraphInput/placeStanding';
 import { readRank } from './buildGraphInput/readRank';
@@ -38,10 +42,13 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
   const root: ChildBinding = { name: EMPTY_STRING, kind: EDGE_KIND_PROPERTY, node: blueprint.root, own: blueprint.root.declarations };
   const input: GraphInput = Object.freeze({
     root: buildEdge(scope, root, [], (child) => buildLayout(scope, child)),
+    inputs: blueprint.inputs,
     compareContributions: compareAuthoredOrder,
     orderHandlerNames,
     placeStanding,
     readRank,
+    createDeclarationBinder: (answers: PlaceAnswers) =>
+      createDeclarationBinder(scope, answers),
   });
   inputs.set(blueprint, input);
   return input;
