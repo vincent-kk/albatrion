@@ -65,7 +65,10 @@ export interface FieldInputProps<
   id?: never;
   /** Path of field node assigned to FieldInput Component */
   path: Node['path'];
-  /** Whether this field accepts null as a valid value (derived from schema type array including 'null') */
+  /**
+   * Whether the field takes null now, as `node.isNullable`: false while a type that applies excludes null, one under a condition
+   * included. The type parameter of the node says what the declaration allows, this property what applies.
+   */
   nullable: Node['isNullable'];
   /** @deprecated Use useFieldErrors(node). */
   errors?: never;
@@ -243,7 +246,7 @@ export type FieldInputHint = {
   path: string;
   /** FieldNode['isRequired']; the React hint key stays required. */
   required: boolean;
-  /** FieldNode['isNullable'] */
+  /** FieldNode['isNullable']: whether the types that apply now take null. A change asks every test again. */
   nullable: boolean;
   /** JSONSchema */
   jsonSchema: JSONSchema | JSONSchemaWithVirtual;

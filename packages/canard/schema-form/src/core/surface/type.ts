@@ -69,6 +69,11 @@ export interface NodeSurface<
   readonly jsonSchema: BlueprintSchema;
   /** Whether the effective declaration requires this occurrence. */
   readonly isRequired: boolean;
+  /**
+   * Whether the field takes null now. It is false while a type that applies excludes null, one under a condition included, and
+   * true again when that type no longer applies; a change sends `UpdateControlledProperties`. The type parameter says what the
+   * declaration allows, so the literal `true` does not promise it for the present.
+   */
   readonly isNullable: Nullable;
   readonly depth: number;
   readonly isRoot: boolean;

@@ -55,14 +55,14 @@ it.each([false, true])('takes the node and the null of a field from the stated t
 
 it.each([
   // Inferred null: nobody wrote it, so its removal is not published either.
-  { field: { enum: [1, 2] }, on: 'absent', off: 'absent', isNullable: false },
-  { field: { properties: {} }, on: 'absent', off: 'absent', isNullable: false },
-  // Written null: the key follows the applied types, and the row keeps its static identity.
-  { field: { properties: {}, nullable: true }, on: false, off: true, isNullable: true },
-  { field: { type: 'number', nullable: true }, on: false, off: true, isNullable: true },
+  { field: { enum: [1, 2] }, on: 'absent', off: 'absent' },
+  { field: { properties: {} }, on: 'absent', off: 'absent' },
+  // Written null: the key follows the applied types.
+  { field: { properties: {}, nullable: true }, on: false, off: true },
+  { field: { type: 'number', nullable: true }, on: false, off: true },
 ])(
-  'publishes nullable for $field only where an author wrote null',
-  ({ field, on, off, isNullable }) => {
+  'publishes nullable for $field only where an author wrote null, and takes null from the node in both',
+  ({ field, on, off }) => {
     const type = 'enum' in field || 'type' in field ? 'number' : 'object';
     const hints: unknown[] = [];
     const rows: boolean[] = [];
@@ -89,6 +89,6 @@ it.each([
     );
     if (typeof result === 'string') throw new Error(result);
     expect(hints).toEqual([off, on, off]);
-    expect(rows).toEqual([true, isNullable, true]);
+    expect(rows).toEqual([true, false, true]);
   },
 );

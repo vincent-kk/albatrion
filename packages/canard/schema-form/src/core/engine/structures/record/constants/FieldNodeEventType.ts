@@ -37,7 +37,7 @@ export enum FieldNodeEventType {
   UpdateGlobalError = BIT_FLAG_06,
   /** The direct children changed. */
   UpdateChildren = BIT_FLAG_07,
-  /** Calculated state or watched values changed. */
+  /** Calculated state, `isNullable` or watched values changed. */
   UpdateControlledProperties = BIT_FLAG_08,
   /** The input gained focus. */
   Focused = BIT_FLAG_09,

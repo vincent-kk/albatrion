@@ -111,7 +111,10 @@ describe('shared declaration conflicts', () => {
     expect(
       root.children?.filter((child) => child.name === 'shared'),
     ).toHaveLength(1);
-    expect(root.__childrenByName__?.shared?.blueprintNode).toBe(
+    const row = root.__childrenByName__!.shared.blueprintNode;
+    expect(row.isNullable).toBe(false);
+    // The right type takes null from the row, which then inherits the template.
+    expect(left.includes('null') ? Object.getPrototypeOf(row) : row).toBe(
       blueprint.root.childEntries.find((entry) => entry.name === 'shared')
         ?.node,
     );
