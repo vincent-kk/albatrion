@@ -16,8 +16,9 @@ import { describesRoot } from '../inferAllowedTypes/describesRoot';
 import { inferStructureTypes } from '../inferStructureTypes';
 
 /**
- * Find the container whose fields or rows a slot declares although every type it has is null alone. None of them shows, but
- * what a load gives their names goes with the declaration and not with the slot, so the slot has the node of the container.
+ * Find the container whose fields or rows a slot declares although the types that it has first leave them hidden: null alone, or what
+ * only a piece with a condition states. What a load gives their names goes with the declaration and not with the slot, so the
+ * slot has the node of the container.
  * @param context - Keeps what each open alternative was found to ask.
  * @param declarations - Every contribution to the slot. An alternative that takes null alone gives no children, whatever it states.
  * @returns The container with null, of the declaration that is the first to give children (`orderGivers`); undefined where nothing

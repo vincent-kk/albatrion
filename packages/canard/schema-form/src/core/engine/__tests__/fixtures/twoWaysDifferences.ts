@@ -1,11 +1,5 @@
-/** The addresses of the shared definition at the four places at which the forms of `two-ways` bring it. */
-const FIELDS = {
-  field: '/p',
-  row: '/p/0',
-  tuple: '/p/0',
-  below: '/r/next/p',
-} as const;
-type Place = keyof typeof FIELDS;
+/** The places at which the forms of `two-ways` bring the shared definition. */
+type Place = 'field' | 'row' | 'tuple' | 'below';
 const PLACES: readonly Place[] = ['field', 'row', 'tuple', 'below'];
 /** Where a piece of the root, or of the recursion, writes that address. */
 const PIECES: Record<Place, readonly [holder: string, field: string]> = {
@@ -216,25 +210,6 @@ export const TWO_WAYS_DIFFERENCES: Record<string, Readonly<Record<string, string
         'enum/if-tag-open/outer/1066',
       ],
       refuseBranch(2, 'oneOf'),
-    ),
-  },
-  // A field beside a closed piece of a number inside a branch, which the model shows.
-  'child-beside-a-closed-piece': {
-    ...atPlaces(
-      [
-        'number-piece/inner-any-sibling/local/1129',
-        'number-piece/inner-any-sibling/outer/21130',
-      ],
-      (place) => `input 1 ${FIELDS[place]}/x`,
-      ['field', 'row', 'tuple'],
-    ),
-    ...atPlaces(
-      [
-        'number-piece/inner-any-sibling/local/1129',
-        'number-piece/inner-any-sibling/outer/21130',
-      ],
-      () => 'input 1 /r/p',
-      ['below'],
     ),
   },
 };

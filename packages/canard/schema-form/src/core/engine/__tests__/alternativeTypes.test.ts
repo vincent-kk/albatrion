@@ -660,6 +660,33 @@ describe('the node of a field whose types stand under conditions', () => {
     expect(read()).toEqual(['object', 2, { x: 2 }]);
   });
 
+  const fields = { properties: { x: number } };
+  const branch = { oneOf: [closed(number)] };
+  const state = (...pieces: readonly Json[]) => pieces.map((p) => ({ properties: { p } }));
+  it.each<[string, readonly Json[]]>([
+    ['before it', state(branch, fields)],
+    ['behind it', state(fields, branch)],
+    ['before it with another between', state(branch, { title: 'P' }, fields)],
+    ['before a piece with fields', state(branch, { allOf: [fields] })],
+    ['before one under a condition', [...state(branch), when('./d === 1', state(fields)[0])]],
+    ['in the declaration of a piece under a condition', state({ ...branch, allOf: [when('/d === 1', fields)] })],
+  ])('is that of the structure which another declaration writes, where such a branch stands %s', (_, allOf) => {
+    const form = { properties: { c: number, d: number }, allOf };
+    const root = openField(form, { d: 1, p: { x: 2 } }).rootNode!;
+    const read = () => [root.find('/p')!.type, root.find('/p/x')?.value];
+    expect(read()).toEqual(['object', 2]);
+    root.find('/c')!.setValue(1 as never);
+    expect(read()).toEqual(['object', undefined]);
+    root.find('/c')!.setValue(0 as never);
+    expect(read()).toEqual(['object', 2]);
+  });
+
+  it('is found without asking another declaration for the type of its branch', () => {
+    const literals = { enum: [1, 2] };
+    const allOf = [when('/a === 1', state({ oneOf: [literals] })[0]), ...state({ oneOf: [{ anyOf: [when('/b === 1', literals)] }] })];
+    expect(openField({ properties: { a: number, b: number }, allOf }, { a: 1, b: 1, p: 2 }).value).toBe(2);
+  });
+
   it('is that of the types stated without a condition, which those under one do not narrow', () => {
     const p = { anyOf: [number], oneOf: [closed(text)], properties: { x: number } };
     const field = openField({ properties: { c: number, p } }, { p: 5 });
