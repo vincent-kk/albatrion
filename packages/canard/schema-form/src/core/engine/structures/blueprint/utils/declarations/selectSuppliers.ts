@@ -20,22 +20,26 @@ export function selectSuppliers<Declaration>(
 ): readonly Declaration[] {
   let shapes = 0;
   let hasUnstatedTag = false;
-  let isEachConjunction = true;
-  for (const declaration of declarations) {
+  let conjunctions: Declaration[] | undefined;
+  /** The conjunctions, and what the only shape has besides them. */
+  let suppliers: Declaration[] | undefined;
+  for (let index = 0; index < declarations.length; index++) {
+    const declaration = declarations[index];
     const facts = readFacts(declaration);
     if (isShape(facts)) shapes++;
     if (facts.isUnstatedTag) hasUnstatedTag = true;
-    if (!isConjunction(facts)) isEachConjunction = false;
+    if (isConjunction(facts)) {
+      conjunctions?.push(declaration);
+      suppliers?.push(declaration);
+      continue;
+    }
+    conjunctions ??= declarations.slice(0, index);
+    suppliers ??= conjunctions.slice();
+    if (shapes < 2 && !facts.isAdmissionOnly && belongsToShape(facts))
+      suppliers.push(declaration);
   }
-  if (isEachConjunction) return declarations;
   const isSole = shapes === 1 && !hasSeveralShapes && !hasUnstatedTag;
-  return declarations.filter((declaration) => {
-    const facts = readFacts(declaration);
-    return (
-      isConjunction(facts) ||
-      (isSole && !facts.isAdmissionOnly && belongsToShape(facts))
-    );
-  });
+  return (isSole ? suppliers : conjunctions) ?? declarations;
 }
 
 /** Tell a declaration that supplies settings whatever stands beside it. */
