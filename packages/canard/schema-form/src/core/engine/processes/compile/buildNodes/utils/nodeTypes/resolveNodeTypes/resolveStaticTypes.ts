@@ -22,6 +22,7 @@ import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
+import { inferHiddenStructure } from './inferHiddenStructure';
 import { listKindSources } from './listKindSources';
 import { orderUnconditional } from './orderUnconditional';
 
@@ -69,6 +70,8 @@ export const resolveStaticTypes = (
           ({ allowed: kinds }) => (kinds ? [kinds] : []),
         ),
       );
+    if (isNullOnlyType(allowed))
+      allowed = inferHiddenStructure(context, declarations) ?? allowed;
   }
   if (allowed.length === 0) return rejectUndetermined();
   if (context.capabilities.isBranchless) return allowed;

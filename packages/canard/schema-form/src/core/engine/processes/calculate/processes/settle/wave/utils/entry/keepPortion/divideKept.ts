@@ -5,7 +5,7 @@ import {
 import type { State } from '../../../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../../../structures/state/utils/selections/findSourceLayout';
 import { divideRecord } from '../../../../utils/install/divideRecord';
-import { holdOwnRow } from '../../../../utils/install/holdOwnRow';
+import { holdOwnPlace } from '../../../../utils/install/holdOwnPlace';
 import { listFields } from '../../../../utils/install/listFields';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
 import { readDecided } from '../readDecided';
@@ -21,7 +21,7 @@ export function divideKept(state: State, at: number): void {
   if (state.kind[id] === ARRAY)
     for (const row of state.items[id]!.slice(0, state.members[id])) {
       state.work.rows.delete(row);
-      holdOwnRow(state, row, readDecided(state.snapshot));
+      holdOwnPlace(state, row, readDecided(state.snapshot));
       divideKept(state, row);
     }
   if (state.kind[id] !== OBJECT) return;

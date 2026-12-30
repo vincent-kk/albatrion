@@ -48,6 +48,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 36,
     union: 288,
   },
+  'branch-handlers': {
+    SHARED_NODE_KIND_CONFLICT: 181,
+  },
   'conditional-types': {
     union: 24,
   },
@@ -152,6 +155,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'tuple-kinds': {
     array: 21,
     arrayProperties: 31,
+  },
+  'turning-handlers': {
+    array: 35,
+    union: 30,
   },
   'type-changes': {
     array: 2,

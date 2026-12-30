@@ -212,7 +212,7 @@ object·nullable-object 호스트에 `controls.discriminator`를 비어 있지 �
 
 일치하지 않는 키는 진단 없이 무시합니다. 오타, 이름이 바뀐 속성, 아직 렌더되지 않는 노드(빈 배열이나 비활성 분기) 모두 같습니다. 입력이 단위·마스크·정규화로 저장 값을 바꾼다면 키를 테스트로 검증하십시오. 컴파일할 수 없는 `^` 패턴만 `FormErrorCode.FieldInputMap`을 만듭니다. 이때 새 맵 전체가 거부되며 기존 트리는 마지막으로 커밋된 유효 맵과 기존 입력을 유지합니다. 최초 로드에는 유효 맵이 없어 load 폴백을 표시합니다. 유효한 새 맵 참조로 교체하면 복구합니다. [구성 실패](./error-reference#occurrences)와 [이전 표](./migration-from-0x#input-map-keys)를 참조하십시오.
 
-`FieldInputTestObject`의 `type`, `schemaType`, `path`, `format`, `inputType`은 단일값 또는 목록을 받고 `required`, `nullable`은 boolean입니다. 생략한 조건은 제한하지 않습니다. virtual 노드는 `type: 'virtual'`, `schemaType: undefined`이며 `schemaType: 'virtual'`로 매칭하지 않습니다.
+`FieldInputTestObject`의 `type`, `schemaType`, `path`, `format`, `inputType`은 단일값 또는 목록을 받고 `required`, `nullable`은 boolean입니다. `nullable`은 `node.isNullable`과 같으며, 지금 적용되는 타입이 `null`을 받는지를 뜻합니다. `type: ['number', 'null']`인 필드에 조건이 `type: 'number'`를 더하는 동안에는 거짓이고, 이 값을 읽는 시험은 조건이 끝날 때까지 다른 입력을 고를 수 있습니다. 생략한 조건은 제한하지 않습니다. virtual 노드는 `type: 'virtual'`, `schemaType: undefined`이며 `schemaType: 'virtual'`로 매칭하지 않습니다.
 
 입력별 설정은 실제 입력으로 전달하는 `presentation.FieldInputProps`를 권장합니다. `lazy`, `protocols`, `minRows` 등을 `options`에 둘 수 있지만 입력이 노드 스키마에서 명시적으로 읽어야 합니다. 스키마 최상위의 `inputType`, `FieldInput`은 presentation 그룹을 대체하지 않습니다.
 

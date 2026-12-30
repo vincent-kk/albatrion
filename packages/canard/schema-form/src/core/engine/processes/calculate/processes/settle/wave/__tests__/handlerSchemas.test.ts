@@ -160,3 +160,27 @@ it('shows no `properties` of an object whose types leave null alone, to a handle
     expect(told.at(-1)).toEqual(shown);
   }
 });
+
+it('gives a handler no children of a field that shows a value whole, in the wave in which its type comes back', () => {
+  const told: Schema[] = [];
+  const inject = (_: unknown, { parentValue, parentJSONSchema }: Schema) => {
+    told.push(structuredClone({ value: parentValue.p, properties: parentJSONSchema.properties.p.properties }));
+    return undefined;
+  };
+  const root = open(
+    {
+      properties: {
+        g: { ...number, controls: { inject } },
+        p: {
+          properties: { x: { ...number, default: 9 } },
+          allOf: [{ controls: { active: '/g === 1' }, type: 'null' }],
+        },
+      },
+    },
+    { g: 0, p: 6 },
+  );
+  root.find('/g')!.setValue(1 as never);
+  root.find('/g')!.setValue(0 as never);
+  expect(told.at(-1)).toEqual({ value: 6, properties: {} });
+  expect(root.find('/p')!.jsonSchema).toHaveProperty('properties', {});
+});

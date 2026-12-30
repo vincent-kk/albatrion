@@ -17,25 +17,24 @@ const retyped = new WeakMap<EffectiveSchema, Map<string, EffectiveSchema>>();
 
 /**
  * State the solved kinds in a merged schema's `type` and `nullable`. When a selected facet lists `null` inside an
- * array `type` and there is no conflict, the kinds stay inline in `type`; otherwise `type` holds the non-null kinds
+ * array `type` and the field takes it, the kinds stay inline in `type`; otherwise `type` holds the non-null kinds
  * (one kind as a name, none as `null`) and `nullable: true` marks a `null` an author wrote. A merge whose keywords already
  * say this is kept; one without a written `null`, or built from the static kinds, also needs no stray `nullable`.
  * @param selected - The merge of the field's schema facets
- * @param kinds - The solved kinds
- * @param hasTypeConflict - Whether the kinds that apply to the field have nothing in common, which the merge alone cannot tell
+ * @param kinds - The kinds the field takes. While its types have nothing in common they are without null, which the merge alone
+ *   cannot tell.
  * @returns The merged envelope or a retyped copy
  */
 export function retypeSchema(
   selected: SelectedSchema,
   kinds: readonly SchemaTypeName[],
-  hasTypeConflict: boolean,
 ): EffectiveSchema {
   const { merged, hasInlineNull, typed } = selected;
   const { schema } = merged;
   if (typeof schema === 'boolean' || schema.type === NODE_TYPE_VIRTUAL) return merged;
   const nonNull = kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL);
   const nullable = selected.writesNull && kinds.includes(SCHEMA_TYPE_NULL);
-  const inline = nullable && !hasTypeConflict && hasInlineNull;
+  const inline = nullable && hasInlineNull;
   const sameType = isSameType(schema.type, nonNull);
   if (isStated(schema, kinds, nullable, inline, sameType, selected.writesNull && typed !== undefined)) return merged;
   const key = (inline ? 'inline:' : 'split:') + kinds.join(KEY_JOIN_SEPARATOR);

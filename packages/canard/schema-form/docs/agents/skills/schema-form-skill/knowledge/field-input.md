@@ -16,7 +16,7 @@ const definitions: FieldInputDefinition[] = [
 ];
 ```
 
-`FieldInputHint` carries `type`, `format`, `path`, `nullable`, `jsonSchema`, and `inputType` — a **custom discriminator you place under the schema node's `presentation`** (`{ type: 'string', presentation: { inputType: 'markdown' } }`) precisely to target it from `test`. Without knowing `inputType` exists, schema-targeted custom inputs devolve into brittle path matching. A `test` runs again when the settings of the field itself change, not when a child under `jsonSchema.properties` does, so choose an input by the field's own settings.
+`FieldInputHint` carries `type`, `format`, `path`, `nullable`, `jsonSchema`, and `inputType` — a **custom discriminator you place under the schema node's `presentation`** (`{ type: 'string', presentation: { inputType: 'markdown' } }`) precisely to target it from `test`. Without knowing `inputType` exists, schema-targeted custom inputs devolve into brittle path matching. `nullable` says whether the types that apply now take `null`, so a `test` that reads it can choose another input while a condition excludes `null`. A `test` runs again when the settings of the field itself change or its `misfit`, `required` or `nullable` does, not when a child under `jsonSchema.properties` does, so choose an input by the field's own settings.
 
 `properties` beside a `$ref` add fields to its target: the target's fields come first in their own order, the added ones follow, and a field declared in both places stays where the target has it.
 

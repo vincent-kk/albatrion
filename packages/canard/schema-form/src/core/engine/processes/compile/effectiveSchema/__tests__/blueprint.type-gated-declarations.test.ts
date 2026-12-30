@@ -95,7 +95,7 @@ describe('blueprint gated and declaration-only types', () => {
     expect(effective.schema).not.toHaveProperty('enum');
   });
 
-  it('E40 keeps static nullable when the gated type intersection conflicts', () => {
+  it('E40 allows no null while the gated type intersection conflicts', () => {
     const node = blueprint({
       type: 'object',
       properties: { a: { type: ['string', 'number', 'boolean', 'null'] } },
@@ -117,7 +117,7 @@ describe('blueprint gated and declaration-only types', () => {
         .map((declaration) => declaration.id),
     );
     expect(effective.hasTypeConflict).toBe(true);
-    expect(effective.schema).toMatchObject({ nullable: true });
+    expect(effective.schema).toMatchObject({ nullable: false });
     expect(effective.schema).not.toHaveProperty('enum');
   });
   it('E42 keeps an ungated oneOf declaration from narrowing the shared node', () => {

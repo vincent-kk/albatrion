@@ -33,6 +33,7 @@ export const useFieldInput = (
   const path = node.path;
   const misfit = node.isMisfit;
   const required = node.isRequired;
+  const nullable = node.isNullable;
   const inline = schema.presentation?.FieldInput;
   const Inline = useMemo(
     () =>
@@ -50,7 +51,7 @@ export const useFieldInput = (
       misfit,
       path,
       required,
-      nullable: node.isNullable,
+      nullable,
       jsonSchema: node.jsonSchema as JSONSchema,
       format: typeof schema.format === 'string' ? schema.format : undefined,
       inputType: schema.presentation?.inputType,
@@ -70,6 +71,7 @@ export const useFieldInput = (
     path,
     misfit,
     required,
+    nullable,
     disabled,
     inline,
     Inline,

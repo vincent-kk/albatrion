@@ -6,11 +6,12 @@ import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
 import { omitProperties } from './omitProperties';
+import { readAcceptedKinds } from './readAcceptedKinds';
 
 /**
  * State the settings that the declarations of a field give it: when the selection is the anchor edge's own contribution list and that
  * edge carries its merged schema (no contribution has a gate), that one; otherwise the merge of the site's selection.
- * Single-valued settings follow the order the site gives them. Then the solved kinds in its `type`. The type conflict is the site's, not decided again.
+ * Single-valued settings follow the order the site gives them. Then the kinds the field takes (`readAcceptedKinds`) in its `type` and `nullable`. The type conflict is the site's, not decided again.
  * @param site - The field's schema facts
  * @returns The schema, with the site's conflict facts and the rows of a list as its last declaration writes them
  */
@@ -19,7 +20,7 @@ export function readOwnSchema(site: SchemaSite): EffectiveSchema {
   const constant = site.selections === site.edge.contributions ? schema : undefined;
   const selected = constant ?? mergeSelectedSchema(node, blueprint, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes, site.written && readOwnDeclarations(site.written));
   const conflict = site.conflict?.authored.declaration.id;
-  const retyped = retypeSchema(selected, site.kinds, site.hasTypeConflict);
+  const retyped = retypeSchema(selected, readAcceptedKinds(site));
   // Fields belong to an object: another kind that writes `properties` beside its type never has one.
   const hasNoFields =
     typeof retyped.schema === 'object' &&

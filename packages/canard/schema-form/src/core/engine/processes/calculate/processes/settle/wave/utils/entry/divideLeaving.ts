@@ -3,7 +3,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { listLeavingPlaces } from '../structure/listLeavingPlaces';
 import { isLeaving } from './divideLeaving/isLeaving';
 import { divideLoaded } from './divideLoaded';
-import { holdOwnRow } from '../../../utils/install/holdOwnRow';
+import { holdOwnPlace } from '../../../utils/install/holdOwnPlace';
 import { readDecided } from './readDecided';
 
 /**
@@ -21,7 +21,7 @@ export function divideLeaving(state: State): void {
   const known = new Map<number, boolean>();
   const leaves = (id: number) => isLeaving(state, places, known, id);
   const read = readDecided(state.snapshot);
-  rows.takeEach(state, holdOwnRow, read, leaves);
+  rows.takeEach(state, holdOwnPlace, read, leaves);
   loaded.takeEach(state, divideGone, read, leaves);
 }
 /** Divide a value whose place shows no field once the step is done. */

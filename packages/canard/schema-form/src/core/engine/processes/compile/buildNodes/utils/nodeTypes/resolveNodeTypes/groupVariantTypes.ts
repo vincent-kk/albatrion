@@ -19,6 +19,7 @@ import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
 import { findNullCompanion } from './findNullCompanion';
+import { inferHiddenStructure } from './inferHiddenStructure';
 import { type KindSource, listKindSources } from './listKindSources';
 import { orderUnconditional } from './orderUnconditional';
 
@@ -97,6 +98,10 @@ export const groupVariantTypes = (
   }
 
   if (groups.size === 0) return rejectUndetermined();
+  const [only] = groups.values();
+  // Beside a group of another kind the container would be a second node of the address.
+  if (groups.size === 1 && isNullOnlyType(only.allowed))
+    only.allowed = inferHiddenStructure(context, declarations) ?? only.allowed;
   return mapArray([...groups.values()], (group) => {
     const members = new Set(typelessOwners);
     for (const { id } of group.declarations) members.add(id);

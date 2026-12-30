@@ -4,10 +4,10 @@ import type {
 } from '../../../../../../structures/contract/types/graphInput';
 import type { PlaceAnswer } from '../../../../../../structures/graph/types/graphAdmission';
 import type { GateCoordinate } from '../../../../../../structures/graph/types/selection';
+import { passesGate } from '../../../../../../structures/state/utils/selections/passesGate';
 import { CONDITION_ANSWER_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { TemplatePlace } from '../../../../types/templatePlace';
-import { passesGate } from '../../../../../../structures/state/utils/selections/passesGate';
 import { bindAbsentAnswer } from './bindAbsentAnswer';
 import { bindAbsentSlot } from './bindAbsentSlot';
 import { bindAbsentStanding } from './bindAbsentStanding';

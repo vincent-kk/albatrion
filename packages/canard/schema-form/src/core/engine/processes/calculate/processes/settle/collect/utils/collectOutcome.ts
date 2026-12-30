@@ -48,7 +48,8 @@ import { isWrittenAddress } from './collectOutcome/isWrittenAddress';
  */
 export function collectOutcome(engineState: EngineState, state: State, scope: OperationScope): SettledOutcome {
   const inactiveChanges = collectInactiveChanges(engineState, state, scope);
-  const readFormer = indexFormerFields(engineState, state, scope.departures);
+  // Where nothing ended no field goes on, and a load asks nothing for its fields.
+  const readFormer = scope.departures.length ? indexFormerFields(engineState, state, scope.departures) : undefined;
   for (const { ref } of scope.departures) endLifetime(engineState, ref);
   let conflicts: PlacedReport[] | undefined;
   let continuations: SettledOutcome['continuations'][number][] | undefined;
@@ -63,7 +64,7 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
     const previous = scope.entering === ENTERING_KIND_ARRIVAL ? undefined : engineState.readings.get(ref);
     const reading = buildReading(engineState, state, id, ref);
     engineState.readings.set(ref, reading);
-    const former = previous ? undefined : readFormer(id);
+    const former = previous ? undefined : readFormer?.(id);
     if (former) (continuations ??= []).push({ ref, previousRef: former.ref });
     if (reading.hasTypeConflict && !(previous ?? former)?.hasTypeConflict)
       (conflicts ??= []).push({ id, report: { kind: OPERATION_REPORT_TYPE_CONFLICT, ref, schemaPath: reading.conflict?.schemaPath } });

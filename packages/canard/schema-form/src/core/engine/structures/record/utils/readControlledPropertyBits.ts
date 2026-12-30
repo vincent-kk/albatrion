@@ -1,6 +1,7 @@
 import {
   DISABLED_BIT_SHIFT,
   MISFIT_BIT_SHIFT,
+  NULLABLE_BIT_SHIFT,
   READ_ONLY_BIT_SHIFT,
   VISIBLE_BIT_SHIFT,
 } from '../constants/controlledPropertyShift';
@@ -20,4 +21,5 @@ export const readControlledPropertyBits = <Self>(
   (+node.isVisible << VISIBLE_BIT_SHIFT) |
   (+node.isReadOnly << READ_ONLY_BIT_SHIFT) |
   (+node.isDisabled << DISABLED_BIT_SHIFT) |
-  (+isMisfit << MISFIT_BIT_SHIFT);
+  (+isMisfit << MISFIT_BIT_SHIFT) |
+  (+node.isNullable << NULLABLE_BIT_SHIFT);
