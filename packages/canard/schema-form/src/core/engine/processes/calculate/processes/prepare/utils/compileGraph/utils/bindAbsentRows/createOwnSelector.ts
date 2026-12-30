@@ -1,17 +1,10 @@
-import {
-  keepMemo,
-  readMemo,
-} from '../../../../../../../../foundations/utils/cache/inputMemo';
 import type { SchemaSite } from '../../../../../../structures/contract/types/calculator';
 import type { GateCoordinate, SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
-import { createWalkNamer } from '../../../../../../structures/state/utils/selections/createWalkNamer';
 import type { StandingReader } from '../../../../../../structures/state/utils/selections/placeStanding';
+import { selectWalked } from '../../../../../../structures/state/utils/selections/selectWalked';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { AbsentRowReader } from './createRowReader';
-
-/** Begins the name of what a missing row reads. No row that is there has it in the names of its decisions. */
-const ABSENT_MARK = '-';
 
 /** The facts of an address in a row that is not there, with the field that its node would be. */
 type OwnFacts = SchemaSite & Pick<SelectedFacts, 'field'>;
@@ -40,21 +33,12 @@ export function createOwnSelector(
     const standings = new Map(
       [...asked].map((at) => [at, readStandingAt(at)]),
     );
-    const nameWalk =
-      plan.walk &&
-      createWalkNamer({ walk: plan.walk, contributions: plan.contributions });
     return (facts) => {
       const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
       const read: StandingReader = (at) => standings.get(at)?.(facts);
-      const select = () => plan.resolve(collectApplied(plan, holds, read));
-      if (!nameWalk) return select();
-      // Every list around asks for the same row, and a walk costs more than the name of what it depends on.
-      const key = ABSENT_MARK + nameWalk(holds, read);
-      const held = readMemo(plan.keys, key);
-      if (held) return held;
-      const selected = select();
-      keepMemo(plan.keys, key, selected);
-      return selected;
+      return plan.walk
+        ? selectWalked(plan, plan.walk, holds, read)
+        : plan.resolve(collectApplied(plan, holds, read));
     };
   }
   const { edge, selections, kinds } = drafts[id];

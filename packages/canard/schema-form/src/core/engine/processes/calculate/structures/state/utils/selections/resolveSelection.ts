@@ -9,6 +9,7 @@ import {
 } from '../../../../../../foundations/utils/cache/inputMemo';
 import { nameFact } from '../../../../../../foundations/utils/cache/nameFact';
 import type {
+  GateCoordinate,
   SelectedFacts,
   SelectionPlan,
 } from '../../../graph/types/selection';
@@ -17,6 +18,7 @@ import { collectApplied } from './collectApplied';
 import { isSelectedFacts } from './isSelectedFacts';
 import { matchesGate } from './matchesGate';
 import { readStandingAt } from './readStandingAt';
+import { selectWalked } from './selectWalked';
 
 /**
  * Resolve the facts the current decisions select, laid out for the value where it decides that. What the field has now stays the same object while the same contributions apply
@@ -59,14 +61,8 @@ function selectFacts(
 ): SelectedFacts {
   const map = state.instanceMap[id];
   const graph = state.template[id];
-  const resolve = () =>
-    plan.resolve(
-      collectApplied(
-        plan,
-        (guard) => matchesGate(state, map, guard),
-        (occurrence) => readStandingAt(state, map, occurrence),
-      ),
-    );
+  const holds = (guard: GateCoordinate) => matchesGate(state, map, guard);
+  const read = (occurrence: number) => readStandingAt(state, map, occurrence);
   // Where a declaration stands is no yes or no, but the same object while it is the same.
   let key = EMPTY_STRING;
   for (const gate of graph.reads[state.local[id]]) {
@@ -82,7 +78,10 @@ function selectFacts(
   }
   const held = readMemo(plan.keys, key);
   if (held) return held;
-  const facts = resolve();
+  // The decisions are at hand and tell most rows apart. What a walk depends on is less, and a row that is not there has it as well.
+  const facts = plan.walk
+    ? selectWalked(plan, plan.walk, holds, read)
+    : plan.resolve(collectApplied(plan, holds, read));
   keepMemo(plan.keys, key, facts);
   return facts;
 }
