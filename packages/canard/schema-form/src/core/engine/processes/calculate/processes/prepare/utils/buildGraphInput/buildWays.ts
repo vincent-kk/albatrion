@@ -14,16 +14,16 @@ export function buildWays(
   scope: BuildScope,
   ways: readonly FragmentWay[],
 ): readonly ContributionWay[] {
-  const built: ContributionWay[] = [];
-  for (const { holderId, isTarget, place, gates, standing } of ways)
-    built.push(
-      Object.freeze({
-        parentId: holderId,
+  return Object.freeze(
+    ways.map(({ holderId: parentId, isTarget, place, gates: authored, standing }) => {
+      const gates = authored.length === 0 ? EMPTY_ARRAY : Object.freeze(buildGates(scope, authored));
+      return Object.freeze({
+        parentId,
         ...(isTarget && { isTarget }),
         ...(place && { place }),
-        gates: gates.length === 0 ? EMPTY_ARRAY : Object.freeze(buildGates(scope, gates)),
+        gates,
         ...(standing && { standing }),
-      }),
-    );
-  return Object.freeze(built);
+      });
+    }),
+  );
 }

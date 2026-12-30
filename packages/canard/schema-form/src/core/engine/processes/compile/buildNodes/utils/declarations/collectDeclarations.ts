@@ -20,7 +20,7 @@ import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
 import { HOLDER_CONDITIONS } from '../../constants/holderConditions';
 import type { BlueprintGate } from '../../../../../structures/blueprint';
-import type { Slot, SlotEntry } from '../../types/slot';
+import type { Slot, SlotEntry, SlotWay } from '../../types/slot';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
 import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
@@ -31,6 +31,7 @@ import { checkAuthored } from './collectDeclarations/checkAuthored';
 import { createDeclaration } from './collectDeclarations/createDeclaration';
 import { createFragmentInput } from './collectDeclarations/createFragmentInput';
 import { nameEntry } from './collectDeclarations/nameEntry';
+import { readWay } from './collectDeclarations/readWay';
 import { throwCircularFragment } from './collectDeclarations/throwCircularFragment';
 
 /**
@@ -99,19 +100,7 @@ export const collectDeclarations = (
     (targets?.length && !isBareReference(schema)
       ? { holder: schemaPath, rank: input.order, referenceDepths: [0] }
       : undefined);
-  const entry =
-    known ??
-    createDeclaration(
-      context,
-      slot,
-      piece,
-      priority,
-      facts,
-      isGated || gates.length > input.gates.length,
-    );
-  if (input.fragment && !context.isPublished)
-    input.fragment.children.push(entry.fragment.id);
-  entry.ways.push({
+  const way: SlotWay = {
     holder: input.fragment,
     from,
     isTarget: remainingTargets !== undefined,
@@ -121,8 +110,25 @@ export const collectDeclarations = (
     },
     gates,
     isMovable: input.isMovable === true,
-  });
-  if (known) return known;
+  };
+  const entry =
+    known ??
+    createDeclaration(
+      context,
+      slot,
+      piece,
+      priority,
+      facts,
+      isGated || gates.length > input.gates.length,
+      way,
+    );
+  if (input.fragment && !context.isPublished)
+    input.fragment.children.push(entry.fragment.id);
+  if (known) {
+    known.ways.push(way);
+    if (way.holder) known.fragment.ways.push(readWay(way, way.holder));
+    return known;
+  }
   slot.entries.push(entry);
   if (name !== undefined) slot.named?.set(name, entry);
   if (last)

@@ -17,19 +17,21 @@ import type {
   MutableFragment,
   SchemaInput,
 } from '../../../../types/analysis';
-import type { AuthoredFacts, Slot, SlotEntry } from '../../../types/slot';
+import type { AuthoredFacts, Slot, SlotEntry, SlotWay } from '../../../types/slot';
 import { FRAGMENT_PROPERTY_WAYS } from '../../../constants/nodeProperties';
+import { readWay } from './readWay';
 
 /**
  * Register a declaration of an address: its fragment in the analysis, and the declaration that refers to it. Their conditions and
- * what follows from the ways are written once all ways are known (`sealSlot`).
+ * what follows from all ways are written once these are known (`sealSlot`).
  * @param context - Construction state owning IDs and fragment tables.
  * @param slot - The declarations of the address.
  * @param input - Authored contribution and its inherited context.
  * @param priority - Precedence of its single-valued settings within a reference chain.
  * @param facts - What the contribution states or implies by itself.
  * @param isGated - Whether a condition stands on the way that brings it now.
- * @returns The declaration without a way.
+ * @param way - The way that brings it now.
+ * @returns The declaration with this way.
  */
 export const createDeclaration = (
   context: AnalysisContext,
@@ -38,6 +40,7 @@ export const createDeclaration = (
   priority: SchemaInput['referencePriority'],
   facts: AuthoredFacts,
   isGated: boolean,
+  way: SlotWay,
 ): SlotEntry => {
   const declarationId = context.declarationId++;
   const isDeclaration = input.role === DECLARATION_ROLE_DECLARATION;
@@ -54,7 +57,7 @@ export const createDeclaration = (
     overlays: isDeclaration ? [] : [declarationId],
     children: [],
   };
-  addWays(fragment);
+  addWays(fragment, way);
   context.fragments.push(fragment);
   const declaration: SlotEntry['declaration'] = {
     id: declarationId,
@@ -89,14 +92,20 @@ export const createDeclaration = (
     input,
     facts,
     isGated,
-    ways: [],
+    ways: [way],
     pieces: [],
   };
 };
 
-/** Give a fragment its hidden list of ways. Hiding one that is there already costs a second change of the object's shape. */
+/**
+ * Give a fragment its hidden list of ways, which begins with the one that brings it. Hiding a list that is there already costs a
+ * second change of the object's shape, and filling an empty one room for sixteen more.
+ */
 function addWays(
   fragment: Omit<MutableFragment, typeof FRAGMENT_PROPERTY_WAYS>,
+  way: SlotWay,
 ): asserts fragment is MutableFragment {
-  Object.defineProperty(fragment, FRAGMENT_PROPERTY_WAYS, { value: [] });
+  Object.defineProperty(fragment, FRAGMENT_PROPERTY_WAYS, {
+    value: way.holder ? [readWay(way, way.holder)] : [],
+  });
 }
