@@ -31,6 +31,8 @@ export function createKeptAnswers<Answer extends object>(
   let table: InputMemo<Answer> | undefined;
   const keep = (parts: Parts, answer: Answer): Answer => {
     if (!table && direct.length < DIRECT_ANSWERS) {
+      // The newest is asked for most, so it is compared first. The order never follows the use: all forms of a template share it, and
+      // each has to make the same calls for the same input.
       direct.unshift({ parts, answer });
       return answer;
     }
@@ -42,12 +44,10 @@ export function createKeptAnswers<Answer extends object>(
     return answer;
   };
   return (parts, create) => {
-    if (table) return readMemo(table, nameParts(parts)) ?? keep(parts, create());
-    const at = direct.findIndex((met) => sameList(met.parts, parts));
-    if (at < 0) return keep(parts, create());
-    // Rows below one another ask for the same answer in turn, so the last one is compared first.
-    if (at > 0) direct.unshift(...direct.splice(at, 1));
-    return direct[0].answer;
+    const held = table
+      ? readMemo(table, nameParts(parts))
+      : direct.find((met) => sameList(met.parts, parts))?.answer;
+    return held ?? keep(parts, create());
   };
 }
 

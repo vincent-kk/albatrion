@@ -49,15 +49,31 @@ it('tells answers apart by the place of a part and by a part that is absent', ()
   lists.forEach((parts, at) => expect(find(parts.slice(), () => ({}))).toBe(answers[at]));
 });
 
-it('compares an answer that is asked for again and again once each time, whichever came first', () => {
+it('compares the newest answer first', () => {
   const find = createKeptAnswers<object>({ count: 1 });
-  const lists = Array.from({ length: 3 }, () => [{}, undefined]);
-  const answers = lists.map((parts) => find(parts, () => ({})));
-  for (const at of [0, 2, 1]) {
-    expect(find(lists[at], () => ({}))).toBe(answers[at]);
+  for (let count = 1; count <= 3; count++) {
+    const parts = [{}, undefined];
+    const answer = find(parts, () => ({}));
     made.comparisons = 0;
-    for (let again = 0; again < 100; again++)
-      expect(find(lists[at], () => ({}))).toBe(answers[at]);
+    for (let again = 0; again < 100; again++) expect(find(parts, () => ({}))).toBe(answer);
     expect(made.comparisons).toBe(100);
   }
+});
+
+it('makes the same comparisons for the same input, whatever was asked before it', () => {
+  const inputs = { count: 1 };
+  const find = createKeptAnswers<object>(inputs);
+  const lists = Array.from({ length: 3 }, () => [{}, undefined]);
+  for (const parts of lists) find(parts, () => ({}));
+  const countInput = () => {
+    inputs.count++;
+    made.comparisons = 0;
+    for (const at of [1, 1, 2]) find(lists[at], () => ({}));
+    return made.comparisons;
+  };
+  const counts = [0, 1, 2].map((before) => {
+    find(lists[before], () => ({}));
+    return countInput();
+  });
+  expect(new Set(counts).size).toBe(1);
 });
