@@ -150,15 +150,16 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared).toMatchObject({ type: 'object', value: { x: 2 } });
   });
 
-  it('can change its strategy where a definition stands before another one on its first way only', () => {
-    const p = {
-      allOf: [when('/c === 1', refer('X')), when('/d === 1', { type: 'object' }), refer('X'), { enum: ['s'] }],
-    };
-    const schema = { type: 'object', properties: { c: number, d: number, p: { allOf: [when('/b !== 1', p)] } }, $defs: { X: number } };
+  const X = refer('X');
+  it.each<[string, string, Schema, readonly Schema[]]>([
+    ['can change where a definition stands before another one on its first way only', 'switchable', number, [when('/c === 1', X), when('/d === 1', { type: 'object' }), X, { enum: ['s'] }]],
+    ['is one input where a later way without a condition still stands before the others', 'terminal', { type: ['object', 'string'] }, [when('/c === 1', X), X, { properties: { k: number } }]],
+  ])('has a strategy that %s', (_, kind, definition, allOf) => {
+    const schema = { type: 'object', properties: { c: number, d: number, p: { allOf } }, $defs: { X: definition } };
     const [shared, written] = [schema, writeOut(schema)].map(
       (each) => blueprint(each as AuthoredSchema).nodes.find(({ path }) => path === '/p')!.strategyCapability,
     );
     expect(shared).toEqual(written);
-    expect(shared.kind).toBe('switchable');
+    expect(shared.kind).toBe(kind);
   });
 });

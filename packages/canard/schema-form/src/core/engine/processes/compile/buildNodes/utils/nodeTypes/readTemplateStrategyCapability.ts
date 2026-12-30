@@ -16,12 +16,12 @@ import {
   belongsToShape,
 } from '../../../../../structures/blueprint';
 import { impliesOneOf } from '../../../../../foundations/utils/conditions/impliesOneOf';
-import type { AnalysisContext } from '../../types/analysis';
+import type { AnalysisContext } from '../../../types/analysis';
 import {
   type StrategyGates,
   readStrategyGates,
 } from './readStrategyCapability/readStrategyGates';
-import { readFirstWay } from './readTemplateStrategyCapability/readFirstWay';
+import { orderWays } from './readTemplateStrategyCapability/orderWays';
 
 /** A template can offer more than one behavior when a different type row is selected. */
 const SWITCHABLE = Object.freeze({
@@ -30,8 +30,8 @@ const SWITCHABLE = Object.freeze({
 
 /**
  * Combine the strategy capabilities of every row that can supply a template's kind. The first declaration that applies supplies it,
- * so one that never applies without another one before it supplies none. The declarations are listed by their first way, so of one
- * that several ways bring only this way stands before the others for certain (`readFirstWay`).
+ * so one that never applies without another one before it supplies none. One that several ways bring stands at another place on each,
+ * so the ways are asked one after the other (`orderWays`).
  * @param context - The fragments with their ways.
  * @param node - Canonical authored row, including its ordered contributions
  * @param rows - Specialized type rows indexed by their authored contribution
@@ -48,7 +48,7 @@ export function readTemplateStrategyCapability(
     return strategyCapability;
   const prior: StrategyGates[] = [];
   let range: StrategyCapability | undefined;
-  for (const declaration of declarations) {
+  for (const { declaration, gates: needed, isPlaced } of orderWays(fragments, declarations)) {
     if (
       declaration.isValidationOnly ||
       declaration.ownTypes === undefined ||
@@ -56,18 +56,15 @@ export function readTemplateStrategyCapability(
       (declaration.context === DECLARATION_CONTEXT_DECLARATION && !belongsToShape(declaration))
     )
       continue;
-    const gates = readStrategyGates(declaration.gates);
+    const gates = readStrategyGates(needed);
     if (!gates || impliesOneOf(gates, prior)) continue;
     const capability =
       rows.get(declaration.id)?.strategyCapability ?? strategyCapability;
     range = combine(range, capability);
     if (range.kind === STRATEGY_CAPABILITY_SWITCHABLE) return range;
-    if (declaration.context !== DECLARATION_CONTEXT_CONJUNCTION) continue;
-    const first = readFirstWay(fragments, declaration.fragmentId);
-    const before = first && readStrategyGates(first);
-    if (!before) continue;
-    if (before.fixed.size === 0 && before.joined.length === 0) return range;
-    prior.push(before);
+    if (declaration.context !== DECLARATION_CONTEXT_CONJUNCTION || !isPlaced) continue;
+    if (gates.fixed.size === 0 && gates.joined.length === 0) return range;
+    prior.push(gates);
   }
   return combine(range, strategyCapability);
 }
