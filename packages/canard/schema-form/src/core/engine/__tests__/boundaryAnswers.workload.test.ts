@@ -78,7 +78,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'inferred-kind': {
     array: 160,
     arrayProperties: 60,
-    union: 20,
+    union: 60,
   },
   'mixed-kinds': {
     array: 7,
