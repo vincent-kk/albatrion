@@ -58,7 +58,9 @@
 
 ## 여러 타입을 받는 컨테이너를 열 때
 
-- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** `type: ['object', 'string']`처럼 객체와 글자를 함께 받는 필드는 아직 `UNKNOWN_JSON_SCHEMA`로 거부하는데, 패키지의 지침은 1.0.0을 설명하므로 `SKILL.md`에 여러 타입의 컨테이너가 자식 필드와 입력기 하나를 오간다고 적습니다. 이 단계 전에 배포하면 `SKILL.md`와 `troubleshooting.md`에 이 한계를 적고, 열면 이 항목을 지웁니다.
+- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 다음 둘을 쓸 수 있다고 적지만, 엔진은 아직 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 이 단계 전에 배포하면 적힌 문서에 한계를 적고, 둘을 모두 열면 이 항목을 지웁니다.
+  - `type: ['object', 'string']`처럼 객체와 글자를 함께 받는 필드. `SKILL.md`는 여러 타입의 컨테이너가 자식 필드와 입력기 하나를 오간다고 적습니다. 한계는 `SKILL.md`와 `troubleshooting.md`에 적습니다.
+  - `options.terminal: true`. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 쓰고, 둘 다 열리지 않습니다. 한계는 `knowledge/arrays-and-scale.md`와 `troubleshooting.md`에 적습니다.
 - **리터럴 옆에 객체와 글자가 있는 폼 40개를 엽니다.** 경계 표의 `inferred-kind/const/container-and-string`과 `inferred-kind/enum/container-and-string`입니다. 모델의 답은 표에 있고, 지금은 `union`으로 거부합니다. 리터럴이 컨테이너를 가려서 우연히 열리던 폼이며, 객체에 필드가 있으면 값이 틀렸습니다.
 - **지금 적용된 것의 입력기를 보입니다.** 한 주소에 종류를 하나만 두는 동안에는 컨테이너가 노드로 남습니다. 값은 맞지만, 구조가 적용되지 않거나 스칼라 `type`이 적용된 동안 값을 고칠 입력기가 없습니다. 다음 두 폼을 렌더 시험으로 남깁니다. `x`는 `{type: 'number'}`입니다.
 
