@@ -9,6 +9,7 @@ type GateDescriptor = readonly [
   owners: readonly GateDescriptor[] | undefined,
   isOfFragment: boolean,
   isAssumed: boolean,
+  isRefused: boolean,
 ];
 
 /**
@@ -16,8 +17,8 @@ type GateDescriptor = readonly [
  * question, and a joined condition by its number. The `active` of a definition stands at one address where the definition is a field and where it is a piece of one,
  * and the two are read differently, so the role is part of the description.
  * @param gate - Any constructed gate
- * @returns Kind, authored location, negation, relative owner prerequisites, whether a fragment states it and whether it counts
- *   as passed while nothing is decided
+ * @returns Kind, authored location, negation, relative owner prerequisites, whether a fragment states it, whether it counts as
+ *   passed while nothing is decided and whether the piece it chooses must not apply
  */
 export const describeGate = (gate: BlueprintGate): GateDescriptor => [
   gate.kind,
@@ -31,4 +32,5 @@ export const describeGate = (gate: BlueprintGate): GateDescriptor => [
   gate.appliesWhen?.map(describeGate),
   gate.isFragmentActive === true,
   gate.isAssumed === true,
+  gate.isRefused === true,
 ];

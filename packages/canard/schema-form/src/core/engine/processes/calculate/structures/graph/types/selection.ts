@@ -14,6 +14,8 @@ export interface GateCoordinate {
   readonly isOfField?: true;
   /** Present on a condition that counts as passed while none is decided (`GateInput.isAssumed`). */
   readonly isAssumed?: true;
+  /** Present where admission requires anything but the decision `negated` asks for (`GateInput.isRefused`). */
+  readonly isRefused?: true;
 }
 
 /** A control bound at compilation time, with arguments in authored order. */
