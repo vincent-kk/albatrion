@@ -41,4 +41,9 @@ export interface PlaceOrder extends RootOrder {
    * read there: a rank that a place tells compares only with others that it tells.
    */
   readonly counted?: ReadonlySet<number>;
+  /**
+   * The questions about declarations that the reader does not compare with another one, by declaration. It leaves them unread, so its
+   * ranks compare with each other alone; who tells others the ranks has to read them. Undefined where nothing is left out.
+   */
+  readonly unread?: ReadonlyMap<number, number>;
 }
