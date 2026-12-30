@@ -14,8 +14,7 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import { hasBranchLayout } from '../../../../../foundations/utils/nodeIdentity/hasBranchLayout';
-import { impliesNeeds } from '../../../../../foundations/utils/conditions/impliesNeeds';
-import { readStrategyVote } from '../../../../../foundations/utils/nodeIdentity/readStrategyVote';
+import { impliesOneOf } from '../../../../../foundations/utils/conditions/impliesOneOf';
 import {
   type BlueprintNode,
   type StrategyCapability,
@@ -91,14 +90,16 @@ export function readStrategyCapability(
   let canBeBranch = false;
   let requiresSoleLayout = false;
   for (const shape of shapes) {
+    const isAccompanied = impliesOneOf(
+      shape.gates,
+      shapes.filter((other) => other !== shape).map(({ gates }) => gates),
+    );
     const applicable = voters.filter(
       (vote) =>
         allowsTogether(shape.gates, vote.gates) &&
         (vote.declaration.context === DECLARATION_CONTEXT_CONJUNCTION ||
           (isPartOf(vote.declaration, shape.declaration, owners) &&
-            !shapes.some(
-              (other) => other !== shape && impliesNeeds(shape.gates, other.gates),
-            ))),
+            !isAccompanied)),
     );
     const vetoes = applicable.filter(
       ({ declaration }) => declaration.strategyVote === NODE_STRATEGY_BRANCH,
@@ -106,36 +107,29 @@ export function readStrategyCapability(
     const terminals = applicable.filter(
       ({ declaration }) => declaration.strategyVote === NODE_STRATEGY_TERMINAL,
     );
-    for (const terminal of terminals) {
-      const selectedGates = joinStrategyGates(shape.gates, terminal.gates);
-      const forced = vetoes.filter(({ gates }) =>
-        impliesNeeds(selectedGates, gates),
-      );
-      if (
-        readStrategyVote([
-          terminal.declaration,
-          ...forced.map(({ declaration }) => declaration),
-        ]) === NODE_STRATEGY_TERMINAL
-      )
-        canBeTerminal = true;
-    }
-    const guaranteed = terminals.filter(({ gates }) =>
-      impliesNeeds(shape.gates, gates),
+    // One vote for a branch outweighs every other one, so the field is one input where on some way none applies.
+    canBeTerminal ||= terminals.some(
+      ({ gates }) =>
+        !impliesOneOf(
+          joinStrategyGates(shape.gates, gates),
+          vetoes.map((veto) => veto.gates),
+        ),
+    );
+    const isGuaranteedByAll = impliesOneOf(
+      shape.gates,
+      terminals
+        .filter(({ declaration }) => declaration.context === DECLARATION_CONTEXT_CONJUNCTION)
+        .map(({ gates }) => gates),
     );
     const isGuaranteed =
-      guaranteed.some(
-        ({ declaration }) => declaration.context === DECLARATION_CONTEXT_CONJUNCTION,
-      ) ||
-      (guaranteed.length > 0 &&
+      isGuaranteedByAll ||
+      (impliesOneOf(shape.gates, terminals.map(({ gates }) => gates)) &&
+        // Two shapes at a time are enough: any one beside the shape takes the vote from it.
         !shapes.some(
           (other) =>
             other !== shape && allowsTogether(shape.gates, other.gates),
         ));
-    requiresSoleLayout ||=
-      isGuaranteed &&
-      guaranteed.every(
-        ({ declaration }) => declaration.context !== DECLARATION_CONTEXT_CONJUNCTION,
-      );
+    requiresSoleLayout ||= isGuaranteed && !isGuaranteedByAll;
     canBeBranch ||= !isGuaranteed || vetoes.length > 0;
     if (canBeTerminal && canBeBranch) return SWITCHABLE;
   }

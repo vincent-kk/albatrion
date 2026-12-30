@@ -82,8 +82,10 @@ export const buildNodes = (
   const declarations = sealSlot(context, slot);
   recordAlternatives(context, declarations);
   noteLayoutPlaces(context, slot, collected);
-  const groups = resolveNodeTypes(context, declarations);
-  settleEvidence(context, groups);
+  const groups = settleEvidence(
+    context,
+    resolveNodeTypes(context, declarations),
+  );
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {
     const group = groups[index];

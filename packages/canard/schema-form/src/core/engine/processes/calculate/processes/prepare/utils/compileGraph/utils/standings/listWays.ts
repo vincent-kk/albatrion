@@ -15,7 +15,7 @@ import type { Standing } from '../../../../../../../../foundations/utils/ranks/s
 import { findStanding } from '../findStanding';
 
 /** The ways to the declarations of an address, with what each declaration says about them. */
-interface ListedWays extends Pick<SlotWalk, 'ways' | 'copies' | 'opens' | 'bare'> {
+interface ListedWays extends Pick<SlotWalk, 'ways' | 'copies' | 'holders' | 'opens' | 'bare'> {
   /** What reads what each asks before it lets anything in it give children; absent where none asks. */
   readonly readers?: readonly ContributionInput['readGiving'][];
 }
@@ -85,9 +85,21 @@ export function listWays(
     );
   }
   const several = [...copies].filter(([, all]) => all.length > 1);
+  const holders = several.flatMap(([, all]) =>
+    all.map((node) => {
+      const { edge, input } = nodes[node];
+      const held = input.ways.map(({ parentId }) =>
+        copies.get(firstOf.get(parentId) ?? -1)?.find((at) => nodes[at].edge === edge),
+      );
+      return [node, held] as const;
+    }),
+  );
   return {
     ways,
-    ...(several.length > 0 && { copies: new Map(several) }),
+    ...(several.length > 0 && {
+      copies: new Map(several),
+      holders: new Map(holders),
+    }),
     opens: nodes.map(({ input }) => input.opens),
     ...(hasReader && { readers: nodes.map(({ input }) => input.readGiving) }),
     bare: new Set(

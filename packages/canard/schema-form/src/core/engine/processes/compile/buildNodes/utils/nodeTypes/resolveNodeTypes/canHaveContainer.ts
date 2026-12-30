@@ -1,35 +1,42 @@
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
 import { DECLARATION_CONTEXT_CONJUNCTION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import {
-  CONTAINER_KIND_MASK,
-  foldAllowedTypes,
-} from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
-import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
+import type {
+  ContainerKind,
+  PropertyDeclaration,
+} from '../../../../../../structures/blueprint';
 import { statesType } from '../../declarations/recordAlternatives/statesType';
 import { givesContainer } from '../givesContainer';
-import { appliesWithin } from './appliesWithin';
+import { appliesWithOneOf } from './appliesWithOneOf';
+
+/** The kinds that have children. */
+const CONTAINERS: readonly ContainerKind[] = [
+  SCHEMA_TYPE_OBJECT,
+  SCHEMA_TYPE_ARRAY,
+];
 
 /**
- * Tell whether a field can be an object or a list that one of its declarations gives (`givesContainer`): the types that apply
- * whenever that declaration does have to leave it. Only a container the field can have hides the kinds of its literals.
+ * Tell whether a field can be an object or a list that one of its declarations gives (`givesContainer`): on some way to that
+ * declaration no type that applies with it leaves the container out. Only a container the field can have hides the kinds of its
+ * literals.
  * @param declarations - Every contribution to the slot.
  */
 export const canHaveContainer = (
   declarations: readonly PropertyDeclaration[],
 ): boolean =>
-  declarations.some((container) => {
-    if (!givesContainer(container)) return false;
-    let mask = foldAllowedTypes(container.ownTypes) & CONTAINER_KIND_MASK;
-    for (const each of declarations)
-      if (restricts(each, container)) mask &= foldAllowedTypes(each.ownTypes);
-    return mask !== 0;
+  CONTAINERS.some((container) => {
+    const givers = declarations.filter(
+      (each) => givesContainer(each) && each.ownTypes?.includes(container),
+    );
+    if (givers.length === 0) return false;
+    const excluding = declarations.filter(
+      (each) =>
+        statesType(each) &&
+        each.context === DECLARATION_CONTEXT_CONJUNCTION &&
+        !each.ownTypes?.includes(container),
+    );
+    return givers.some((each) => !appliesWithOneOf(each, excluding));
   });
-
-/** Tell whether a declaration states a type that applies whenever another one does. */
-const restricts = (
-  each: PropertyDeclaration,
-  other: PropertyDeclaration,
-): boolean =>
-  statesType(each) &&
-  each.context === DECLARATION_CONTEXT_CONJUNCTION &&
-  appliesWithin(each, other);

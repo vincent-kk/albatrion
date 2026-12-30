@@ -16,13 +16,15 @@ import type { PropertyDeclaration } from '../../types/node';
  * Preserve hidden authored evidence when binding a declaration to another occurrence.
  * @param source - Declaration whose authored evidence is already captured.
  * @param target - Fresh binding that owns its own path and gate context.
+ * @param settings - `hasKinds` is false for a binding whose node has none of the kinds the source implies.
  */
 export function copyDeclarationEvidence(
   source: PropertyDeclaration,
   target: PropertyDeclaration,
+  { hasKinds = true }: { readonly hasKinds?: boolean } = {},
 ): void {
   const { ownTypes, alternatives, branch, lastReference, strategyVote, isDeclaredInFragment, isShapePart, within, opens } = source;
-  if (ownTypes !== undefined)
+  if (hasKinds && ownTypes !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_OWN_TYPES, { value: ownTypes });
   if (alternatives !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_ALTERNATIVES, { value: alternatives });

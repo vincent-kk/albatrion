@@ -97,6 +97,11 @@ export interface SlotWalk {
    */
   readonly copies?: ReadonlyMap<number, readonly number[]>;
   /**
+   * For each of these positions, by way, the position at which its candidate has what brings the declaration; undefined for a
+   * candidate that lacks it. A candidate counts a declaration only where an open way to it lies in the candidate.
+   */
+  readonly holders?: ReadonlyMap<number, readonly (number | undefined)[]>;
+  /**
    * How many of them are contributions. What stands behind these supplies nothing and only leads to others: a branch that a leaf
    * leaves to the validator.
    */

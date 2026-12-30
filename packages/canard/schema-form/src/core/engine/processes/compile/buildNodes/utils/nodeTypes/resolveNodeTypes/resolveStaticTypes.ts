@@ -65,8 +65,11 @@ export const resolveStaticTypes = (
     );
   }
   if (!allowed) {
+    // A definition can come under a condition first and without one behind the others.
+    const [first] =
+      fixed.length > 1 ? orderUnconditional(context.fragments, fixed) : fixed;
     allowed =
-      readFirstKinds(context, fixed[0], declarations, evidence) ??
+      readFirstKinds(context, first, declarations, evidence) ??
       unionAllowedTypes(
         listKindSources(context, declarations, readKinds).flatMap(
           ({ allowed: kinds }) => (kinds ? [kinds] : []),

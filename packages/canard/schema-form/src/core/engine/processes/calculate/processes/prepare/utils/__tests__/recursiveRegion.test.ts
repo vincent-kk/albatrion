@@ -92,3 +92,17 @@ it('ends a recursive binding even when each expansion creates a new layout', () 
   const compiled = compileGraph(input);
   expect(typeof compiled === 'string' ? compiled : compiled.facts.size).toBe(2);
 });
+
+const refer = { $ref: '#/$defs/A' };
+const when = (active: string, piece: object) => ({ ...piece, controls: { active } });
+const next = (schema: object) => ({ properties: { next: schema } });
+it.each<[string, object[]]>([
+  ['null', [when('/u === 1', next({ allOf: [when('/u === 1', { type: 'null' })] })), when('/u === 1', next(refer))]],
+  ['a string', [when('/u !== 1', next({ allOf: [when('/v === 1', { type: 'string' }), when('/v !== 1', refer)] }))]],
+  ['a list', [when('/v !== 1', next({ allOf: [when('/v !== 1', { items: { type: 'number' } }), when('/u !== 1', refer)] }))]],
+])('leaves a property that comes back to a region also where the field can be %s', (_, allOf) => {
+  const number = { type: 'number' };
+  const jsonSchema = { type: 'object', properties: { u: number, v: number, r: refer }, $defs: { A: { allOf } } };
+  const root = nodeFromJSONSchema({ jsonSchema: jsonSchema as AuthoredSchema, defaultValue: { u: 1, v: 1, r: {} } as never });
+  expect(root.find('/r')!.type).toBe('object');
+});

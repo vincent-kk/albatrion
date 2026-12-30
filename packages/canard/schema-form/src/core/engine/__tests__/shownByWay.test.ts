@@ -48,6 +48,23 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(show({ allOf: [{ $ref: '#/$defs/D' }, use] }, {})[0]).toBe('/p [["properties",["x","q"]]]');
   });
 
+  it('is the type of its rows as a name, where another way has rows of another type', () => {
+    const G = { $ref: '#/$defs/G' };
+    const root = openForm(
+      {
+        type: 'object',
+        $defs: { G: {} },
+        properties: { c: { type: 'number' } },
+        allOf: [
+          { controls: { active: '/c === 1' }, properties: { p: { items: { ...G, type: 'string' } } } },
+          { properties: { p: { items: { ...G, properties: {} } } } },
+        ],
+      },
+      {},
+    );
+    expect(root.find('/p')!.jsonSchema).toMatchObject({ items: { type: 'object' } });
+  });
+
   it('opens a list whose rows set something directly beside a reference that a later way brings alone', () => {
     const [D, F] = ['D', 'F'].map((name) => ({ $ref: `#/$defs/${name}` }));
     const list = (items: object) => ({ properties: { p: { type: 'array', items } } });
