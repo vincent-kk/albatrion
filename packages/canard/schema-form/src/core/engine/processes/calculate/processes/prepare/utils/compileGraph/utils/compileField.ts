@@ -115,7 +115,7 @@ export function compileField(
   const { mask, rest } = bits;
   const split = solved.isStated
     ? undefined
-    : readContainerFeature(unit, candidates);
+    : readContainerFeature(candidates);
   if (split) return split;
   const kind =
     FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);

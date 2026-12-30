@@ -8,6 +8,7 @@ import {
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { createKindReader } from './resolveNodeTypes/createKindReader';
+import { keepBothLayouts } from './resolveNodeTypes/keepBothLayouts';
 import { resolveStaticTypes } from './resolveNodeTypes/resolveStaticTypes';
 import { groupVariantTypes, type VariantGroup } from './resolveNodeTypes/groupVariantTypes';
 
@@ -29,12 +30,14 @@ export const resolveNodeTypes = (
           declaration.context === DECLARATION_CONTEXT_CONJUNCTION && !declaration.gates.length,
       );
   const evidence = createKindReader(context, declarations);
-  return fixed.some(({ role }) => role === DECLARATION_ROLE_DECLARATION)
-    ? [
-        {
-          allowed: resolveStaticTypes(context, fixed, declarations, evidence),
-          declarations,
-        },
-      ]
-    : groupVariantTypes(context, declarations, evidence);
+  // Types that contradict each other are reported before anything is laid out.
+  const allowed = fixed.some(({ role }) => role === DECLARATION_ROLE_DECLARATION)
+    ? resolveStaticTypes(context, fixed, declarations, evidence)
+    : undefined;
+  return (
+    keepBothLayouts(context, fixed, declarations, evidence) ??
+    (allowed
+      ? [{ allowed, declarations }]
+      : groupVariantTypes(context, declarations, evidence))
+  );
 };
