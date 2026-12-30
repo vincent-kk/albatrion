@@ -18,4 +18,4 @@ Everything here was run on `4ac358f46`, before such a form was refused by name (
 
 `a condition brings the names` is the form for what a condition takes away. Beside these, [recursion.answers.jsonl](recursion.answers.jsonl) holds a recursion of three definitions that bring each other back by names and by rows.
 
-**How often.** 38 of 59 drawn recursions that differed from the model had this cause: 32 of 2,873 with several kinds and 6 with one reference. The other 21 had a stated `type: 'object'` beside the rows. They were another defect and are repaired (`6e95553eb`).
+**How often.** 38 of 59 drawn recursions that differed from the model had this cause: 32 of the 2,873 forms with several kinds and 6 of a second set. The other 21 had a stated `type: 'object'` beside the rows. They were another defect and are repaired (`6e95553eb`).
