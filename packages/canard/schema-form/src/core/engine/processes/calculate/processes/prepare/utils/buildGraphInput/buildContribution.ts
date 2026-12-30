@@ -1,3 +1,4 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { DECLARATION_SCOPE_FRAGMENT } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -87,7 +88,10 @@ export function buildContribution(
     ...(declaration.isUnstatedTag && { isUnstatedTag: true as const }),
     inFragment: isFragment || declaration.isDeclaredInFragment === true,
     host: Object.freeze(binding.host),
-    gates: Object.freeze(buildGates(scope, declaration.gates, binding.group)),
+    gates:
+      declaration.gates.length === 0
+        ? EMPTY_ARRAY
+        : Object.freeze(buildGates(scope, declaration.gates, binding.group)),
     ...(gatedBranch && { gatedBranch }),
     ...(binding.isOwn && ownTypes !== undefined && {
       kinds: Object.freeze({
