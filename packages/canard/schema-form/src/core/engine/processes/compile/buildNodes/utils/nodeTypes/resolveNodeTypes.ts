@@ -6,13 +6,10 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type { AnalysisContext } from '../../../types/analysis';
-import type {
-  PropertyDeclaration,
-  SchemaTypeName,
-} from '../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { createKindReader } from './resolveNodeTypes/createKindReader';
 import { resolveStaticTypes } from './resolveNodeTypes/resolveStaticTypes';
-import { groupVariantTypes } from './resolveNodeTypes/groupVariantTypes';
+import { groupVariantTypes, type VariantGroup } from './resolveNodeTypes/groupVariantTypes';
 
 /**
  * Resolve the static restriction and dynamic-only kind groups for one property.
@@ -23,10 +20,7 @@ import { groupVariantTypes } from './resolveNodeTypes/groupVariantTypes';
 export const resolveNodeTypes = (
   context: AnalysisContext,
   declarations: readonly PropertyDeclaration[],
-): {
-  allowed: readonly SchemaTypeName[];
-  declarations: readonly PropertyDeclaration[];
-}[] => {
+): VariantGroup[] => {
   const fixed = context.capabilities.isBranchless
     ? declarations
     : filterArray(

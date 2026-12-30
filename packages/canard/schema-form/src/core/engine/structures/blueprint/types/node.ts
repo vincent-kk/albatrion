@@ -254,6 +254,11 @@ export interface BlueprintNode {
   readonly isNullable: boolean;
   /** Ordered authored kinds represented by this structural route. */
   readonly authoredTypes?: readonly SchemaTypeName[];
+  /**
+   * The fragments of the shapes that have the kinds of this node, themselves or by a piece with a condition. A shape without a type is
+   * at every node of its address, and this tells which one it has while no type applies. Absent where the address has one node.
+   */
+  readonly kindGivers?: readonly number[];
   /** Possible strategies independently of the values supplied at an occurrence. */
   readonly strategyCapability: StrategyCapability;
   /** Whether this union row has its own authored container routes. */

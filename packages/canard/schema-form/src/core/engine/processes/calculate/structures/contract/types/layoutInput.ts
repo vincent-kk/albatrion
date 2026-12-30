@@ -10,6 +10,8 @@ export interface ShapeInput {
   readonly schemaPath: string;
   /** Kinds of the address when no selected contribution states any. */
   readonly kinds: readonly Kind[];
+  /** The contributions that have these kinds, by `ContributionInput.id`; absent where the address has no other ones. */
+  readonly givers?: readonly number[];
 }
 
 /** One binding of a child under a host. Several edges with one name are candidates for one address, in fold order. */

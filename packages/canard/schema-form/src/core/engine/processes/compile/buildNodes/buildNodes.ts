@@ -132,6 +132,8 @@ export const buildNodes = (
     Object.defineProperty(node, 'authoredTypes', {
       value: Object.freeze(group.allowed),
     });
+    if (group.givers)
+      Object.defineProperty(node, 'kindGivers', { value: Object.freeze(group.givers) });
     if (kind === NODE_TYPE_UNION)
       Object.defineProperty(node, NODE_PROPERTY_HAS_UNION_LAYOUT_CHILDREN, {
         value: bindUnionChildren,

@@ -24,7 +24,7 @@ export function readRow(site: SchemaSite): BlueprintNode {
   if (anchor.node.kind === NODE_TYPE_VIRTUAL) return anchor.node;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
   const typed = constant ? constant.typed : readTyped(site);
-  const source = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
+  const source = typed && findSource(site, typed)?.authored;
   const row = source
     ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
     : readFallbackRow(anchor.node, site.kinds);
@@ -33,6 +33,12 @@ export function readRow(site: SchemaSite): BlueprintNode {
   const { kind, schemaType } = row;
   return retypeRow(row, { kind, schemaType, isNullable });
 }
+
+/** Find the contribution of a declaration, that of the leading edge where several kinds of node hold it. */
+const findSource = ({ edge, selections }: SchemaSite, { id }: PropertyDeclaration) => {
+  const all = selections.filter(({ authored }) => authored.declaration.id === id && authored.declaration.ownTypes);
+  return all.find(({ authored }) => authored.node === edge.authored.node) ?? all[0];
+};
 
 /** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
 function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
