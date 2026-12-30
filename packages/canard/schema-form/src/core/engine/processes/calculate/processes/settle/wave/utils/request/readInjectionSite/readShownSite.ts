@@ -28,12 +28,22 @@ export function readShownSite(
     ...(hasChildren && {
       children: {
         isList,
-        hasAny: () => isRunning() && listShown(state, id).length > 0,
+        hasAny: () =>
+          isRunning() &&
+          readPlaces(state, id).some((child) => isShown(state, child)),
         list: () =>
           isRunning()
-            ? listShown(state, id).map(
-                ([name, child]) =>
-                  [name, readShownSite(state, child, isRunning)] as const,
+            ? readPlaces(state, id).flatMap((child, at) =>
+                isShown(state, child)
+                  ? [
+                      [
+                        isList
+                          ? String(at)
+                          : state.template[child].key[state.local[child]],
+                        readShownSite(state, child, isRunning),
+                      ] as const,
+                    ]
+                  : [],
               )
             : undefined,
       },
@@ -44,16 +54,11 @@ export function readShownSite(
   };
 }
 
-/**
- * List the children of a field that are there, each with its name. A row that is closed keeps its place, so the place is read
- * before the closed ones are left out.
- */
-function listShown(state: State, id: number): (readonly [name: string, child: number])[] {
+/** Read the children of a field, also those that are not there: a row that is closed keeps its place. */
+const readPlaces = (state: State, id: number): readonly number[] =>
   // What lies below a value that shows whole leaves only with the next step, and the node of this field never has it.
-  if (closesFields(state, id)) return [];
-  return readChildren(state, id).flatMap((child, at) => {
-    if (!state.live[child] || state.kind[child] === VIRTUAL) return [];
-    const name = state.kind[id] === ARRAY ? String(at) : state.template[child].key[state.local[child]];
-    return [[name, child] as const];
-  });
-}
+  closesFields(state, id) ? [] : readChildren(state, id);
+
+/** Tell whether a child is there for its parent. */
+const isShown = (state: State, child: number): boolean =>
+  state.live[child] && state.kind[child] !== VIRTUAL;
