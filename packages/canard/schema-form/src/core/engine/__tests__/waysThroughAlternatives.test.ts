@@ -153,6 +153,18 @@ describe('a definition of null alone that comes whenever the field shows', () =>
   });
 });
 
+it('shows the default of a field below a branch of null and another branch in the rows that a list can take', () => {
+  const items = (p: Schema, active: string) => field({ type: 'array', items: p }, active);
+  const form = {
+    allOf: [items(ofNull, '/a === 1'), items(open, '/b === 1')],
+    $defs: { G: { properties: { x: { ...number, default: 3 } } } },
+  };
+  for (const schema of [form, writeOut(form)])
+    expect(
+      openForm({ type: 'object', ...schema }, { a: 1, b: 1, p: [] }).find('/p')!.jsonSchema,
+    ).toMatchObject({ items: { properties: { x: { default: 3 } } } });
+});
+
 describe('rows of a definition with a condition, by two ways', () => {
   const list = { allOf: [when('/c === 1', { type: 'array', items: number })] };
   const value = { c: 1, t: 1, b: 1, p: [2, 4] };
