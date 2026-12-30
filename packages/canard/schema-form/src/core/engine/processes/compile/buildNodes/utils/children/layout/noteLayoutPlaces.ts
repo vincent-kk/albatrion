@@ -1,6 +1,7 @@
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { Slot, SlotEntry } from '../../../types/slot';
 import { givesChildren } from '../utils/givesChildren';
+import { isOpenAlternative } from '../utils/isOpenAlternative';
 
 /** Annotates the lazily created map; an argument-less `new Map()` would be `Map<any, any>`. */
 type LayoutPlaces = Map<number, number>;
@@ -26,18 +27,22 @@ export function noteLayoutPlaces(
   inputs: readonly PlacedInput[],
 ): void {
   const placed = new Set<SlotEntry>();
-  const met = new Set<SlotEntry>();
-  const lay = (entry: SlotEntry): void => {
-    if (met.has(entry) || !givesChildren(context.gateWays, entry.declaration)) return;
-    met.add(entry);
-    if (entry.target) lay(entry.target);
+  // What a way inside an open alternative leaves out can still come by one outside, so each is followed once.
+  const [outside, inside] = [new Set<SlotEntry>(), new Set<SlotEntry>()];
+  const lay = (entry: SlotEntry, isAround: boolean): void => {
+    const { declaration, target, pieces } = entry;
+    if (!givesChildren(context.gateWays, declaration, isAround)) return;
+    const isInside = isAround || isOpenAlternative(declaration);
+    if (outside.has(entry) || (isInside && inside.has(entry))) return;
+    (isInside ? inside : outside).add(entry);
+    if (target) lay(target, isInside);
     placed.add(entry);
-    entry.pieces.forEach(lay);
+    pieces.forEach((piece) => lay(piece, isInside));
   };
   inputs
     .map((input, index) => ({ ...input, place: input.layoutPlace ?? index }))
     .sort((left, right) => left.place - right.place)
-    .forEach(({ entry }) => lay(entry));
+    .forEach(({ entry }) => lay(entry, false));
   // What gives no children comes last, where its place says nothing.
   const order = [...new Set([...placed, ...entries.values()])];
   if ([...entries.values()].every((entry, index) => entry === order[index])) return;

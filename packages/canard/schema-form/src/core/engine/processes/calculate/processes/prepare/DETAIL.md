@@ -103,14 +103,14 @@
 | --- | --- | --- |
 | 선언에 붙는 조건은 무엇인가 | `sealSlot`의 `readGates` | 주소 하나를 짓는 동안 선언마다 |
 | 열린 갈래는 무엇을 묻는가 | `judgePlace` | 청사진마다 갈래와 컨테이너별로 |
-| 어느 길이 자식을 주는가 | `admitWays`, `recordPlaces`, `recordBranches` | 선언마다. 갈래를 담은 갈래가 여럿이면 그것마다 |
+| 어느 길이 자식을 주는가 | `admitWays`, `admitOutside`, `recordPlaces`, `recordBranches` | 선언마다. 갈래를 담은 갈래가 여럿이면 그것마다 |
 | 자식은 어디에 놓이는가 | `noteLayoutPlaces` | 주소 하나 동안 선언마다 |
 | 태그가 읽는 속성은 언제 받는가 | `readTagWays` | 속성 하나를 읽는 동안 이은 조건마다. 태그로 가는 길은 늘어놓지 않고 잇습니다(`joinLifted`) |
 | 선언의 종류는 이미 정해졌는가, 어느 선언이 어긋나는가 | `listKindSources`, `orderUnconditional` | 주소 하나 동안 조각마다 |
-| 두 선언이 함께 적용될 수 있는가, 하나가 다른 것을 뜻하는가 | `allowsTogether`, `implies` | 비교 한 번 동안 이은 조건마다 |
+| 두 선언이 함께 적용될 수 있는가, 하나가 다른 것을 뜻하는가 | `allowsTogether`, `implies` | 비교 한 번 동안 이은 조건마다. `implies`는 아는 쪽의 길과 묻는 조건의 짝마다 |
 | 조건이 갈래 안에 적혔는가 | `readGatedBranch` | 선언 하나를 읽는 동안 이은 조건과 남은 단계마다 |
 | 필드의 `active`인가, 정해지기 전에 통과한 것으로 세는가 | `isOfField`, `isAssumed` | 이은 조건마다 |
-| 바깥에서 본 조건은 무엇인가 | `lowerGate`, `buildGates`의 `buildLists` | 조건과 단계마다 |
+| 바깥에서 본 조건은 무엇인가 | `lowerGate`(이은 조건은 그 목록까지 함께 옮깁니다), `buildGates`의 `buildLists` | 조건과 단계마다 |
 | 자리는 무엇을 대신 답하는가 | `createPlaceAnswers`, `createDeclarationBinder` | 틀 하나를 여는 동안 이은 조건마다 |
 | 태그가 모든 길에서 고르는가 | `bindSelectionPlan`의 `waitsForTag` | 이은 조건마다 |
 | 조건은 어느 좌표가 정하고 무엇을 기다리는가 | `bindGateOccurrence`, `bindJoinedGate`, `bindGateWays`, `markPrerequisites`, `waitsFor` | 단위의 등록부, 또는 만난 결정의 집합 |
@@ -119,6 +119,24 @@
 | 길이 열렸는가, 여럿인가, 어느 갈래 안인가 | `walkSlot` | 걷기 한 번 동안 선언마다 |
 | 아직 없는 행에서 조건은 참인가, 선언은 어디에 서는가 | `createRowReader`의 `decide`와 `readSlot`, `readAnswer`와 `readStanding` | 행의 틀을 쓰는 자리마다 조건, 주소와 물음별로. 결과는 읽은 사실 한 벌마다(`readOnce`) |
 | 자리의 답과 서는 곳은 지금 무엇인가 | `matchesGate`, `readStandingAt`, `createRankReader`, `appliesFromAbove` | 결정이 바뀔 때까지 인스턴스마다, 또는 읽기 하나 동안 |
+
+선언에 한 번 적은 사실은 그 선언에 이르는 모든 길에서 참이어야 합니다. 길마다 다를 수 있는 사실은 아래의 자리에 둡니다. 막는 실패: 한 길에서만 참인 답을 모든 길에 쓰면, 정의를 함께 쓴 폼이 풀어 적은 폼과 다른 값을 냅니다. 선언, 조각이나 간선에 사실을 더하면 이 표에 맞는지 먼저 봅니다.
+
+| 길마다 다른 사실 | 두는 곳 |
+| --- | --- |
+| 적용되는가 | 길마다 조건(`FragmentWay.gates`). 선언에는 이은 조건만 있습니다(`joinGates`) |
+| 어디에 서는가, 참조를 몇 번 따라갔는가 | `SlotWalk`의 걷기. `PropertyDeclaration.order`와 `REFERENCE_SETTING_PRIORITY`는 첫 길의 것이고, 순서가 조건에 따라 바뀌지 않는 곳에서만 읽습니다(`isOrderedByWays`) |
+| 열린 길이 여럿인가 | `PlacedStanding.isSeveral`, `AppliedContributions.hasSeveralShapes` |
+| 어느 열린 갈래 안인가 | `PropertyDeclaration.within`, `WalkedSlot.readWithin` |
+| 조각의 타입이 필드를 좁히는가, 갈래만 좁히는가 | 열린 길로 정합니다. 필드를 좁히는 차례는 갈래 밖의 첫 길로 셉니다(`AppliedContributions.types`). 노드를 정한 선언은 화면에도 넘깁니다(`SchemaSite.typed`). 화면이 다시 정하면 닫힌 길까지 세어 노드의 종류와 전략이 어긋나고 코드 없는 오류가 납니다 |
+| 무엇이 데려왔는가 | 한 주소의 후보가 종류마다 있어도 선언마다 한 번 걷습니다(`SlotWalk.copies`). 어떤 종류의 후보는 다른 종류만 받는 조각을 담지 않습니다. 후보마다 걸으면 그 조각으로 오는 길을 늘 열린 길로 세어, `null` 갈래가 닫혀 있어도 정의가 두 길로 온 것이 되고 기본값을 잃습니다 |
+| `null` 조각에 짝이 있는가 | 조각이 오는 형상마다 묻습니다(`findNullCompanion`) |
+| 다른 선언이 적용되면 늘 적용되는가 | 아는 선언의 길마다 묻습니다(`implies`) |
+| 갈래가 자식을 막는가 | `PropertyDeclaration.branch`의 길마다. 고른 조각이 막는지는 그 앞의 길이 열린 갈래를 지났는지와 짝을 이룹니다(`admitWays`, `admitOutside`) |
+| 자식을 어느 차례로 모으고 놓는가 | 갈래를 지난 길과 지나지 않은 길을 따로 걷습니다(`orderGivers`, `noteLayoutPlaces`) |
+| 형상의 일부인가, 결합인가 갈래인가, 조각이 선언했는가, 태그의 사본인가 | 값이 다르면 다른 선언입니다(`nameEntry`) |
+
+선언에 한 번만 적어도 되는 사실은 작성한 내용만 따르는 것입니다. 스스로 말하는 타입(`ownTypes`)과 전략(`strategyVote`), 열린 갈래로서 말하는 것(`opens`, `alternatives`), 마지막 `$ref`(`lastReference`)가 그렇습니다. `ContributionInput.readGiving`은 열린 갈래가 묻는 것만 답합니다. 고른 조각이 막는 경우는 그 조각을 둘러싼 갈래의 물음에 이미 들어 있습니다.
 
 둘은 답을 간직하지 않아도 두 배로 늘지 않습니다. `sealSlot`의 `isMovable`은 길이 둘인 선언에서 멈추므로 한 줄로만 올라갑니다. 필드의 `active`만 잇는 조건은 항상 열려 `bindJoinedGate`가 좌표를 만들지 않는데, 그런 조건은 다른 조건 안에 겹치지 않습니다.
 

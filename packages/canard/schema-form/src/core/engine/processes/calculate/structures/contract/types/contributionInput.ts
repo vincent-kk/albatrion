@@ -40,8 +40,8 @@ export interface ContributionInput {
   /** What brought it, in the order it was met. None for the root and for what a parent addresses to the field. */
   readonly ways: readonly ContributionWay[];
   /**
-   * Read what an open alternative, or a piece that a condition chooses in one, asks before it lets anything in it give children of a
-   * container: nothing where the list is empty, and undefined where it never does. Absent on every other declaration.
+   * Read what an open alternative asks before it lets anything in it give children of a container: nothing where the list is empty,
+   * and undefined where it never does. Absent on every other declaration.
    */
   readonly readGiving?: (
     kind: ContainerKind,

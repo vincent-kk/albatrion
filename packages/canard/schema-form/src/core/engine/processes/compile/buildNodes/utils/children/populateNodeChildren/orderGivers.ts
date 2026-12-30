@@ -2,6 +2,7 @@ import type { PropertyDeclaration } from '../../../../../../structures/blueprint
 import type { AnalysisContext } from '../../../../types/analysis';
 import { orderByWay } from '../../declarations/orderByWay';
 import { givesChildren } from '../utils/givesChildren';
+import { isOpenAlternative } from '../utils/isOpenAlternative';
 
 /**
  * Put the declarations of a node in the order in which they give its children: by their first way that can give any. A way through
@@ -16,11 +17,14 @@ export function orderGivers(
   holders: ReadonlyMap<number, PropertyDeclaration>,
   declarations: readonly PropertyDeclaration[],
 ): readonly PropertyDeclaration[] {
-  const gives = (declaration: PropertyDeclaration): boolean =>
-    !declaration.branch || givesChildren(gateWays, declaration);
-  if (declarations.every(gives)) return declarations;
-  return orderByWay(fragments, declarations, ({ holderId }) => {
-    const holder = holders.get(holderId);
-    return !holder || gives(holder);
+  if (declarations.every((each) => givesChildren(gateWays, each, true)))
+    return declarations;
+  return orderByWay(fragments, declarations, (id, { holderId }, isInside) => {
+    const declaration = holders.get(id);
+    // What holds the field lies at another address, where its own alternatives count.
+    if (!declaration) return false;
+    const isAround = isInside && holders.has(holderId);
+    if (!givesChildren(gateWays, declaration, isAround)) return undefined;
+    return isAround || isOpenAlternative(declaration);
   });
 }

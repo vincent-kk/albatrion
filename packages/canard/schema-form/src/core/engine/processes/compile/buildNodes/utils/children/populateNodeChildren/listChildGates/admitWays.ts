@@ -6,6 +6,7 @@ import {
 } from '../../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../../types/analysis';
 import type { Admission, BroughtDeclaration } from '../../../../../types/verdict';
+import { admitOutside } from './admitWays/admitOutside';
 import { joinAdmissions } from './admitWays/joinAdmissions';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
@@ -44,10 +45,15 @@ export function admitWays(
     if (!isHeld) return [{ held: gates, asked: [] }];
     const holder = holders.get(holderId);
     // A node for some kinds alone lacks what states others, which does not apply while the node does.
-    const outer = holder && admitWays(context, holders, holder, kind);
-    // What a chosen piece asks is part of what the alternative around it asks.
-    if (!outer || (chosen && !judgePlace(gateWays, chosen, kind))) return [];
-    return [{ held: [...outer.held, ...gates], asked: outer.asked }];
+    if (!holder) return [];
+    // What a chosen piece asks is part of what the alternative around it asks, and outside of one it bars nothing.
+    const outer =
+      chosen && !judgePlace(gateWays, chosen, kind)
+        ? admitOutside(context, holders, holder)
+        : admitWays(context, holders, holder, kind);
+    return outer
+      ? [{ held: [...outer.held, ...gates], asked: outer.asked }]
+      : [];
   };
   const join = (each: readonly Admission[]) =>
     joinAdmissions(gateWays, schemaPath, each);

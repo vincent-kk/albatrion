@@ -15,4 +15,6 @@ export const orderUnconditional = (
   fragments: readonly Pick<SchemaFragment, 'ways'>[],
   declarations: readonly PropertyDeclaration[],
 ): readonly PropertyDeclaration[] =>
-  orderByWay(fragments, declarations, ({ gates }) => gates.length === 0);
+  orderByWay(fragments, declarations, (_, { gates }) =>
+    gates.length === 0 ? false : undefined,
+  );
