@@ -35,7 +35,14 @@ export function getSlotCell(
   const { inputs } = unit.compilation;
   const kept = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
+  const guards = listGuards({ walk, contributions });
+  const around = [...order.read.values()];
   const read: SlotReader['walk'] = (holds, readStanding) => {
+    const key =
+      guards.map((guard) => (holds(guard) ? 1 : 0)).join('') +
+      around.map((occurrence) => nameFact(readStanding(occurrence))).join('');
+    const met = readMemo(walked, key);
+    if (met) return met;
     const applied = contributions.flatMap(({ guards }, node) =>
       guards.every(holds) ? [node] : [],
     );
@@ -47,27 +54,20 @@ export function getSlotCell(
     );
     const name = JSON.stringify([...standings]);
     const same = readMemo(kept, name);
-    if (same) return same;
-    keepMemo(kept, name, standings);
-    return standings;
+    if (!same) keepMemo(kept, name, standings);
+    keepMemo(walked, key, same ?? standings);
+    return same ?? standings;
   };
-  const guards = listGuards({ walk, contributions });
-  const around = [...order.read.values()];
   const needs = readNeeds([
     ...guards,
     ...around.map((occurrence) => ({ occurrence, negated: false })),
   ]);
-  const cell = addAnswer(unit, field, needs, (holds, facts) => {
-    const name = facts.map(nameFact).join();
-    const met = readMemo(walked, name);
-    if (met) return met;
-    const standings = read(holds, (occurrence) => {
+  const cell = addAnswer(unit, field, needs, (holds, facts) =>
+    read(holds, (occurrence) => {
       const held = facts[needs.consumed.indexOf(occurrence)];
       return isPlacedStanding(held) ? held : undefined;
-    });
-    keepMemo(walked, name, standings);
-    return standings;
-  });
+    }),
+  );
   const { graph } = unit;
   (graph.standingCells ??= new Set()).add(cell);
   (graph.slotReaders ??= new Map()).set(cell, { guards, around, walk: read });

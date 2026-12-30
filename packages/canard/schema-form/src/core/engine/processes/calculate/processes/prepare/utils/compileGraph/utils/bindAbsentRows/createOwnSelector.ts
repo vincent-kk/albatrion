@@ -1,8 +1,16 @@
+import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
+import {
+  keepMemo,
+  readMemo,
+} from '../../../../../../../../foundations/utils/cache/inputMemo';
 import type { SchemaSite } from '../../../../../../structures/contract/types/calculator';
-import type { GateCoordinate, SelectedFacts } from '../../../../../../structures/graph/types/selection';
+import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { AbsentRowReader } from './createRowReader';
+
+/** Begins the name of what a missing row reads. No row that is there has it in the names of its decisions. */
+const ABSENT_MARK = '-';
 
 /** The facts of an address in a row that is not there, with the field that its node would be. */
 type OwnFacts = SchemaSite & Pick<SelectedFacts, 'field'>;
@@ -31,11 +39,26 @@ export function createOwnSelector(
     const standings = new Map(
       [...asked].map((at) => [at, readStandingAt(at)]),
     );
-    return (facts) => {
-      const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
-      return plan.resolve(
-        collectApplied(plan, holds, (at) => standings.get(at)?.(facts)),
+    const select = (facts: readonly unknown[]): SelectedFacts =>
+      plan.resolve(
+        collectApplied(
+          plan,
+          (gate) => guards.get(gate)!(facts),
+          (at) => standings.get(at)?.(facts),
+        ),
       );
+    if (!plan.walk) return select;
+    // Every list around asks for the same row, and a walk costs more than the name of what it depends on.
+    return (facts) => {
+      const key =
+        ABSENT_MARK +
+        [...guards.values()].map((holds) => (holds(facts) ? 1 : 0)).join('') +
+        [...standings.values()].map((read) => nameFact(read(facts))).join('');
+      const held = readMemo(plan.keys, key);
+      if (held) return held;
+      const selected = select(facts);
+      keepMemo(plan.keys, key, selected);
+      return selected;
     };
   }
   const { edge, selections, kinds } = drafts[id];
