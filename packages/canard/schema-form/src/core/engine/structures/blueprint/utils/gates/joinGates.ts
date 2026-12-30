@@ -19,6 +19,7 @@ export function joinGates(
   schemaPath: string,
   lists: readonly (readonly BlueprintGate[])[],
 ): readonly BlueprintGate[] {
+  if (lists.length === 1) return lists[0];
   const ways = [...new Map(lists.map((list) => [nameList(list), list])).values()];
   if (ways.length === 1) return ways[0];
   const shortest = Math.min(...ways.map(({ length }) => length));
