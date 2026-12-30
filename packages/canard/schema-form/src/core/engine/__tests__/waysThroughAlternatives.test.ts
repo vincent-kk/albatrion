@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest';
+
+import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
+import { type FieldNode, buildFieldNodeTree, mountFieldNode } from '@/schema-form/core/surface';
+import { SchemaFormError } from '@/schema-form/errors';
+
+import { openForm } from './fixtures/listShown';
+import { spellShown, writeOut } from './fixtures/writeOut';
+
+type Schema = Record<string, unknown>;
+type Step = readonly [path: string, value: unknown];
+
+const number = { type: 'number' };
+const refer = (name: string) => ({ $ref: `#/$defs/${name}` });
+const when = (active: string, piece: Schema): Schema => ({ ...piece, controls: { active } });
+/** A piece of the root that states the field `p`. */
+const field = (p: Schema, active?: string): Schema => ({
+  properties: { p },
+  ...(active && { controls: { active } }),
+});
+const G = refer('G');
+const ofNull = { anyOf: [{ type: 'null', allOf: [G] }] };
+const open = { oneOf: [G] };
+
+/** Run something that a type conflict stops, and tell the place that the conflict names; a copy of a definition is named as it is. */
+const readConflict = (run: () => void): string | undefined => {
+  try {
+    run();
+  } catch (error) {
+    if (!(error instanceof SchemaFormError)) throw error;
+    return String(error.details.schemaPath).replace(/__\d+/g, '');
+  }
+  return undefined;
+};
+
+/** Open a form and tell after the load and after each step what `p` is, holds and shows, and where a conflict is told. */
+const observe = (form: Schema, value: Schema, steps: readonly Step[]) => {
+  const root = buildFieldNodeTree({
+    jsonSchema: { type: 'object', ...form } as never,
+    defaultValue: structuredClone(value) as never,
+    validator: createTestValidator(),
+  }) as unknown as FieldNode;
+  const observeAfter = (run: () => void) => {
+    const conflict = readConflict(run);
+    const p = root.find('/p');
+    return {
+      conflict,
+      type: p?.type,
+      strategy: p?.strategy,
+      value: p?.value,
+      shown: p && spellShown(p.jsonSchema as Schema),
+    };
+  };
+  return [
+    observeAfter(() => mountFieldNode(root)),
+    ...steps.map(([path, next]) =>
+      observeAfter(() => root.find(path)!.setValue(next as never)),
+    ),
+  ];
+};
+
+/**
+ * One definition by a way through an open alternative and by another one. What holds the definition is of other kinds than the
+ * candidate of the field, or narrows only the alternative, so the answer belongs to the way and not to the definition.
+ */
+const FORMS: Record<string, readonly [form: Schema, value: Schema, steps?: readonly Step[]]> = {
+  'a default beside a closed branch of null': [
+    {
+      allOf: [field(ofNull, '/a === 1'), field(open, '/b === 1')],
+      $defs: { G: { properties: { y: { ...number, default: 2 } } } },
+    },
+    { b: 1 },
+  ],
+  'the kind and the report of a conflict': [
+    {
+      allOf: [field({ allOf: [ofNull] }, '/a === 1'), field({ allOf: [open] }, '/b === 1')],
+      $defs: { G: { allOf: [when('/c === 1', number)] } },
+    },
+    { a: 1, b: 1, c: 1 },
+  ],
+  'a field that comes while a branch of null is open': [
+    {
+      properties: { a: number, c: number },
+      allOf: [field(ofNull, '/a === 1'), field(open, '/b === 1')],
+      $defs: { G: { allOf: [when('/c === 1', { properties: {} })] } },
+    },
+    {},
+    [['/a', 1], ['/c', 1]],
+  ],
+  'the strategy of a definition that is chosen and not chosen at once': [
+    {
+      allOf: [field(open), field({ oneOf: [when('/b === 1', G)] })],
+      $defs: { G: { type: 'object', allOf: [when('/c === 1', { type: 'null' })] } },
+    },
+    { b: 1, c: 1 },
+  ],
+  'a type inside the open alternative while the way outside is closed': [
+    {
+      properties: { c: number, p: { oneOf: [when('/c === 0', G)], anyOf: [G] } },
+      $defs: { G: { type: 'object', properties: { x: number }, allOf: [when('/c === 1', number)] } },
+    },
+    { c: 0 },
+    [['/c', 1], ['/c', 0]],
+  ],
+  'the clauses of a chain of references': [
+    {
+      allOf: [
+        field({ allOf: [refer('H')] }, '/a === 1'),
+        field({ allOf: [{ ...G, properties: {} }] }, '/b === 1'),
+      ],
+      $defs: { G: { allOf: [when('/c === 1', number)] }, H: G },
+    },
+    { a: 1, b: 1 },
+  ],
+};
+
+it.each(Object.entries(FORMS))('is told as by a definition of its own for each way: %s', (_, [form, value, steps = []]) => {
+  expect(observe(form, value, steps)).toEqual(observe(writeOut(form), value, steps));
+});
+
+describe('rows of a definition with a condition, by two ways', () => {
+  const list = { allOf: [when('/c === 1', { type: 'array', items: number })] };
+  const value = { c: 1, t: 1, b: 1, p: [2, 4] };
+  it.each<[string, readonly Schema[]]>([
+    ['one below a condition of the root, one below a condition of the field', [field(G, './t === 1'), field({ oneOf: [G], controls: { active: '/b === 1' } })]],
+    ['both below conditions of the field, told from it', [field(when('../t === 1', G)), field({ oneOf: [G], controls: { active: '../b === 1' } })]],
+  ])('open and take what was loaded: %s', (_, allOf) => {
+    const form = { properties: { c: number, t: number, b: number }, allOf, $defs: { G: list } };
+    for (const schema of [form, writeOut(form)]) {
+      const root = openForm({ type: 'object', ...schema }, value);
+      expect(root.find('/p')?.value).toEqual([2, 4]);
+      expect(root.find('/p')?.children).toHaveLength(2);
+    }
+  });
+});

@@ -15,7 +15,7 @@ import { lowerGate } from '../lowerGate';
 import { readHost } from './readHost';
 
 /** The condition of a joined gate. */
-type WaysCondition = Extract<GateInput['condition'], { readonly ways: number }>;
+type WaysCondition = Extract<GateInput['condition'], { readonly ways: string }>;
 
 /**
  * Bind a contribution's gates. Each gate's prerequisites are what is asked before it (`indexEarlierGates`) and the conditions of
@@ -76,7 +76,7 @@ function createWaysCondition(
 ): WaysCondition {
   let lists: WaysCondition['lists'] | undefined;
   return Object.freeze({
-    ways: ways.id,
+    ways: String(ways.id),
     ...(ways.after && { isAdmission: true }),
     get lists() {
       return (lists ??= buildLists(
