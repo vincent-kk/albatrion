@@ -5,6 +5,7 @@ import {
   VIRTUAL,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { readChildren } from '../../../../utils/lifetimes/readChildren';
 import { readDeclaredSite } from './readDeclaredSite';
 
@@ -27,10 +28,12 @@ export function readShownSite(
     isList ? String(at) : state.template[child].key[state.local[child]];
   const isShown = (child: number) =>
     state.live[child] && state.kind[child] !== VIRTUAL;
-  const hasAny = () => isRunning() && readChildren(state, id).some(isShown);
+  // What lies below a value that shows whole leaves only with the next step, and the node of this field never has it.
+  const readAll = () => (closesFields(state, id) ? [] : readChildren(state, id));
+  const hasAny = () => isRunning() && readAll().some(isShown);
   const list = () =>
     isRunning()
-      ? readChildren(state, id).flatMap((child, at) =>
+      ? readAll().flatMap((child, at) =>
           isShown(child)
             ? [
                 [
