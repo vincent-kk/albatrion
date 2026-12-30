@@ -16,7 +16,7 @@ const NO_ISSUES: readonly ValidationIssue[] = [];
  * Rebuild the root's external list once from every non-root node changed since the last rebuild.
  * An entry leaves the root list when a changed node contributed that reference before and no node that contributed
  * it holds it any more, whatever address its dataPath names; the root itself is the place of the list, not a holder.
- * An entry of the node's current list already present by reference keeps its place and the rest are appended in
+ * An entry of the node's current list already present by reference keeps its place and the rest are appended once in
  * first-change order. A node detached since its change only retires what it
  * contributed and held. When nothing changes no event is queued, so a form-level apply that placed the
  * same references at the root costs one pass. An empty result removes the root entry.
@@ -60,6 +60,7 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
     if (list) {
       for (let at = 0; at < list.length; at++)
         if (!present.has(list[at])) {
+          present.add(list[at]);
           next.push(list[at]);
           changed = true;
         }
