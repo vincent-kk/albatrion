@@ -36,7 +36,12 @@ const schema = {
             properties: { type: { enum: ['adult', 'child'] } },
           },
           then: {
-            required: ['age', 'gender', 'preferences'],
+            required: ['age', 'preferences'],
+            if: {
+              properties: { age: { minimum: 18 } },
+              required: ['age'],
+            },
+            then: { required: ['gender'] },
           },
           properties: {
             type: {
