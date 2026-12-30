@@ -1,11 +1,12 @@
-import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
 import {
   keepMemo,
   readMemo,
 } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import type { SchemaSite } from '../../../../../../structures/contract/types/calculator';
-import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
+import type { GateCoordinate, SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import { collectApplied } from '../../../../../../structures/state/utils/selections/collectApplied';
+import { createWalkNamer } from '../../../../../../structures/state/utils/selections/createWalkNamer';
+import type { StandingReader } from '../../../../../../structures/state/utils/selections/placeStanding';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { AbsentRowReader } from './createRowReader';
 
@@ -39,24 +40,19 @@ export function createOwnSelector(
     const standings = new Map(
       [...asked].map((at) => [at, readStandingAt(at)]),
     );
-    const select = (facts: readonly unknown[]): SelectedFacts =>
-      plan.resolve(
-        collectApplied(
-          plan,
-          (gate) => guards.get(gate)!(facts),
-          (at) => standings.get(at)?.(facts),
-        ),
-      );
-    if (!plan.walk) return select;
-    // Every list around asks for the same row, and a walk costs more than the name of what it depends on.
+    const nameWalk =
+      plan.walk &&
+      createWalkNamer({ walk: plan.walk, contributions: plan.contributions });
     return (facts) => {
-      const key =
-        ABSENT_MARK +
-        [...guards.values()].map((holds) => (holds(facts) ? 1 : 0)).join('') +
-        [...standings.values()].map((read) => nameFact(read(facts))).join('');
+      const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
+      const read: StandingReader = (at) => standings.get(at)?.(facts);
+      const select = () => plan.resolve(collectApplied(plan, holds, read));
+      if (!nameWalk) return select();
+      // Every list around asks for the same row, and a walk costs more than the name of what it depends on.
+      const key = ABSENT_MARK + nameWalk(holds, read);
       const held = readMemo(plan.keys, key);
       if (held) return held;
-      const selected = select(facts);
+      const selected = select();
       keepMemo(plan.keys, key, selected);
       return selected;
     };

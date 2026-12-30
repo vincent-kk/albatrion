@@ -4,6 +4,7 @@ import type {
   WalkedAround,
 } from '../../../../../../structures/graph/types/graphAdmission';
 import { listGuards } from '../../../../../../structures/graph/utils/walks/listGuards';
+import { createWalkNamer } from '../../../../../../structures/state/utils/selections/createWalkNamer';
 import { isPlacedStanding } from '../../../../../../structures/state/utils/selections/isPlacedStanding';
 import { readSurroundings } from '../../../../../../structures/state/utils/selections/readSurroundings';
 import { walkSlot } from '../../../../../../structures/state/utils/selections/walkSlot';
@@ -12,7 +13,6 @@ import {
   keepMemo,
   readMemo,
 } from '../../../../../../../../foundations/utils/cache/inputMemo';
-import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
@@ -37,10 +37,9 @@ export function getSlotCell(
   const walked = createInputMemo<SlotStandings>(ANSWERS_LIMIT, inputs);
   const guards = listGuards({ walk, contributions });
   const around = [...order.read.values()];
+  const nameWalk = createWalkNamer({ walk, contributions });
   const read: SlotReader['walk'] = (holds, readStanding) => {
-    const key =
-      guards.map((guard) => (holds(guard) ? 1 : 0)).join('') +
-      around.map((occurrence) => nameFact(readStanding(occurrence))).join('');
+    const key = nameWalk(holds, readStanding);
     const met = readMemo(walked, key);
     if (met) return met;
     const applied = contributions.flatMap(({ guards }, node) =>
