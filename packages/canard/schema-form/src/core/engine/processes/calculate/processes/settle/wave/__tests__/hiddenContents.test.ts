@@ -136,3 +136,19 @@ describe('an inner list that is open at the position a new row takes', () => {
     expect(outputs[1]).toEqual([{ sub: [{ kind: 1, p: 0 }] }, {}]);
   });
 });
+
+describe('contents that arrive while a type hides the rows or names that another declaration gives', () => {
+  const when = (active: string, k: object) => ({ controls: { active }, properties: { k } });
+  it.each<[string, object, object, unknown]>([
+    ['rows', { items: number }, { type: 'object' }, [7, 8]],
+    ['places', { prefixItems: [number] }, { type: ['object', 'null'] }, [7, 8]],
+    ['names', { properties: { e: number } }, { type: 'array' }, { e: 7, z: 8 }],
+  ])('belong to the fields of these %s once the type leaves', (_, children, type, k) => {
+    const pieces = [when('./on !== 2', children), when('./on === 1', type)];
+    const leave: Input = { set: ['/on', 0] };
+    for (const allOf of [pieces, [...pieces].reverse()]) {
+      const schema = { type: 'object', properties: { on: number }, allOf } as AuthoredSchema;
+      expect(replayInputs(schema, { on: 1, k }, [leave]).outputs).toEqual([{ on: 1 }, { on: 0, k }]);
+    }
+  });
+});
