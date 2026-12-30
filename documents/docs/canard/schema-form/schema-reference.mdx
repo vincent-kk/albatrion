@@ -137,6 +137,38 @@ The parent's type determines the node kind. A branch's different type does not r
 
 For nullable `oneOf`, include one null branch and explicitly declare `type: 'object'` on object branches so null can match exactly one branch. `properties` in the null branch make no fields. An `active` control on it counts as on any other branch: while it holds, the field takes only `null`. The value decides nullness unless the selected branches exclude `null`, and gates decide the displayed object branch. The form does not warn merely because a nullable `oneOf` rejects null, so check that schema yourself; `anyOf` has no exactly-one condition.
 
+### What the validator applies {#validator-fragments}
+
+`controls.active` decides which fields the form shows and how it reads them. The validator does not read it: it applies every fragment to the form value as JSON Schema does, including the fragments that are off in the form.
+
+- **`allOf`**: every entry must hold. When two entries give one field types that have no value in common, no value of that field is valid, whichever entry is on. A field that an entry requires is reported as missing while that entry is off, too.
+- **`oneOf` and `anyOf`**: the validator looks for a matching branch by the value alone, exactly one for `oneOf` and at least one for `anyOf`. It accepts a value that matches a branch the form does not show, so a field that the shown branch requires can be missing without an error. When a value matches two `oneOf` branches, it reports `oneOf`.
+
+Use `controls.active` alone only for a fragment that the value also satisfies while it is off, such as an `allOf` entry that adds an optional field. Otherwise write the condition where the validator reads it too: as `const` or `enum` tags with [`controls.discriminator`](#discriminator) when one property chooses the branch, or as `if` and `then` for other conditions. In this schema, a repetition ends after a number of times or on a date, and the tag tells both the form and the validator which type `limit` has:
+
+```ts
+const schema = {
+  type: 'object',
+  properties: {
+    ends: { type: 'string', enum: ['after', 'on'], default: 'after' },
+  },
+  controls: { discriminator: 'ends' },
+  oneOf: [
+    {
+      properties: { ends: { const: 'after' }, limit: { type: 'number' } },
+      required: ['limit'],
+    },
+    {
+      properties: { ends: { const: 'on' }, limit: { type: 'string' } },
+      required: ['limit'],
+    },
+  ],
+} satisfies JSONSchema;
+// Valid: { ends: 'after', limit: 5 } and { ends: 'on', limit: '2027-01-31' }
+```
+
+With two `allOf` entries that carry `controls.active` instead of the tags, the form shows the same fields, but validation reports the `type` of `limit` for both values.
+
 ## Discriminator selection and limits {#discriminator}
 
 Declare `controls.discriminator` as a nonempty string on an object or nullable-object host. Malformed keys fail with `InvalidControlShape` before host checks; TypeScript rejects other host kinds. Each declaration selects only its own union, so declarations on one node can use different discriminator keys.

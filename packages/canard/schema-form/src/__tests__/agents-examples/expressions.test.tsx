@@ -11,6 +11,7 @@ import {
   FormWarningCode,
   type JSONSchema,
 } from '@/schema-form';
+import { createRenderValidator } from '@/schema-form/__tests__/helpers/createRenderValidator';
 
 afterEach(() => {
   cleanup();
@@ -140,15 +141,10 @@ const schema = {
   properties: {
     type: { type: 'string', enum: ['A', 'B'], default: 'A' },
   },
+  controls: { discriminator: 'type' },
   oneOf: [
-    {
-      controls: { active: "./type === 'A'" },
-      properties: { fieldA: { type: 'string' } },
-    },
-    {
-      controls: { active: "./type === 'B'" },
-      properties: { fieldB: { type: 'number' } },
-    },
+    { properties: { type: { const: 'A' }, fieldA: { type: 'string' } } },
+    { properties: { type: { const: 'B' }, fieldB: { type: 'number' } } },
   ],
 } satisfies JSONSchema;
 // type='A' → { type: 'A', fieldA: … }   (a switch to A takes fieldB out of the value)
@@ -164,6 +160,21 @@ it('keeps only the active oneOf branch values', () => {
   expect(ref.current!.getValue()).toEqual({ type: 'B', fieldB: 5 });
   write('/type', 'A');
   expect(ref.current!.getValue()).toEqual({ type: 'A', fieldA: 'a' });
+});
+
+it('validation accepts the branch that the tag chooses', async () => {
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={{ type: 'A', fieldA: 'a' }}
+      validatorFactory={createRenderValidator('draft7')}
+    />,
+  );
+  expect(await act(() => ref.current!.validate())).toEqual([]);
+  act(() => ref.current!.findNode('/type')!.setValue('B'));
+  expect(await act(() => ref.current!.validate())).toEqual([]);
 });
 
 it('keeps a value for a branch that does not apply as an undeclared key until it does', () => {
@@ -382,25 +393,56 @@ it.each(['Math.max(../a, ../b)', '[../a, ../b].length', '(../a)/2'])(
   },
 );
 
-const p = { allOf: [{ type: 'number', controls: { active: '../on === true' } }] };
+const lateTypeSchema = {
+  type: 'object',
+  properties: { on: { type: 'boolean' }, p: { title: 'Amount' } },
+  if: { properties: { on: { const: true } }, required: ['on'] },
+  then: { properties: { p: { type: 'number' } } },
+};
 // "5" shows as the string "5" while `on` is false, and reads 5 once `on` is true.
 
-it('a field reads its value under a type that a member of its allOf states while the member applies', () => {
+it('a field reads its value under the type of a declaration while that declaration applies', async () => {
   const ref = createRef<FormHandle>();
-  const schema = {
-    type: 'object',
-    properties: { on: { type: 'boolean' }, p },
-  } as unknown as JSONSchema;
   render(
     <Form
       ref={ref}
-      jsonSchema={schema}
+      jsonSchema={lateTypeSchema as unknown as JSONSchema}
       defaultValue={{ on: false, p: '5' }}
+      validatorFactory={createRenderValidator('draft7')}
+    />,
+  );
+  const validate = () => act(() => ref.current!.validate());
+  expect(ref.current!.getValue()).toEqual({ on: false, p: '5' });
+  expect(ref.current!.findNode('/p')!.type).toBe('number');
+  expect(ref.current!.findNode('/p')!.isMisfit).toBe(false);
+  expect(await validate()).toEqual([]);
+  act(() => ref.current!.findNode('/on')!.setValue(true));
+  expect(ref.current!.getValue()).toEqual({ on: true, p: 5 });
+  expect(await validate()).toEqual([]);
+  act(() => ref.current!.findNode('/on')!.setValue(false));
+  expect(ref.current!.getValue()).toEqual({ on: false, p: '5' });
+});
+
+it('validation applies a declaration that controls.active has turned off', async () => {
+  const ref = createRef<FormHandle>();
+  const p = {
+    allOf: [{ type: 'number', controls: { active: '../on === true' } }],
+  };
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={
+        {
+          type: 'object',
+          properties: { on: { type: 'boolean' }, p },
+        } as unknown as JSONSchema
+      }
+      defaultValue={{ on: false, p: '5' }}
+      validatorFactory={createRenderValidator('draft7')}
     />,
   );
   expect(ref.current!.getValue()).toEqual({ on: false, p: '5' });
-  act(() => ref.current!.findNode('/on')!.setValue(true));
-  expect(ref.current!.getValue()).toEqual({ on: true, p: 5 });
-  act(() => ref.current!.findNode('/on')!.setValue(false));
-  expect(ref.current!.getValue()).toEqual({ on: false, p: '5' });
+  expect(await act(() => ref.current!.validate())).toEqual([
+    expect.objectContaining({ dataPath: '/p', keyword: 'type' }),
+  ]);
 });

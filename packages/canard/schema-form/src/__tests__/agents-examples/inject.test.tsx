@@ -189,3 +189,40 @@ it('keeps loaded rows at the mount and replaces them when the source changes lat
   act(() => node('/title').setValue('next'));
   expect(node('/rows').value).toEqual([{ name: 'first' }, { name: 'next' }]);
 });
+
+it('runs a handler when it becomes the applied one, although the value stays', () => {
+  const ref = createRef<FormHandle>();
+  const fragment = (on: number, mark: string) => ({
+    controls: { active: `./on === ${on}` },
+    properties: { code: { controls: { inject: () => ({ '../out': mark }) } } },
+  });
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={
+        {
+          type: 'object',
+          properties: {
+            on: { type: 'number' },
+            code: { type: 'string' },
+            out: { type: 'string' },
+          },
+          allOf: [fragment(1, 'first'), fragment(2, 'second')],
+        } as unknown as JSONSchema
+      }
+      defaultValue={{ on: 1, code: 'c' }}
+    />,
+  );
+  const node = (path: string) => ref.current!.findNode(path)!;
+  expect(node('/out').value).toBe('first');
+  act(() => node('/out').setValue('by hand'));
+  act(() => node('/code').setValue('c'));
+  expect(node('/out').value).toBe('by hand');
+  act(() => node('/on').setValue(2));
+  expect(node('/out').value).toBe('second');
+  act(() => node('/out').setValue('by hand'));
+  act(() => node('/on').setValue(0));
+  expect(node('/out').value).toBe('by hand');
+  act(() => node('/on').setValue(2));
+  expect(node('/out').value).toBe('second');
+});

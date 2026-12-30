@@ -112,22 +112,27 @@ To continue a recursive object only while the current level has `v: 1`, give its
 
 Definitions that refer to themselves and to each other under several conditions can meet in more combinations than a form can hold. Opening such a schema throws `FormErrorCode.BudgetExceeded` with `details.phase: 'compile'` and the `schemaPath` that repeats most. State fewer conditions around the definition, for example one `discriminator` instead of several `active` fragments, or split it. The length of a schema does not count. The same error stops a schema in which fragments and references lead one field to a definition in too many ways: every definition that two fragments refer to doubles the ways of those behind it. Let fewer fragments refer to that definition.
 
-Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). When several applied declarations of one field state `controls.active`, the field exists only while all of them hold; the `active` of a fragment that is not applied does not count. Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. A field takes `default`, `options`, hints and the `controls` other than `active` from such a branch only while no other declaration brings the field. Once `properties`, `allOf` or a second branch declares it too, only what a condition, an `if` or a tag chooses inside the branch still counts, and the branch's `inject` does not run. The `type` always counts: a value has to suit every declaration of the field that applies. Put a setting that must always hold into `properties`. A literal `active: true` is no condition: the branch stays one that nothing chooses. To give its settings beside other declarations, a branch states a real condition, or its content moves to an `allOf` entry. Inside a branch, `./x` resolves against the object that owns the branch.
+Branch membership is driven by a gate: `controls.active` placed **on the branch object**, not on a property, or `controls.discriminator: '<property>'` on the host with `const`/`enum` tags on that property in each branch (compared with `===` and AND-ed with the branch's `controls.active`). The validator reads neither control; see [what it applies](#the-validator-applies-every-fragment). When several applied declarations of one field state `controls.active`, the field exists only while all of them hold; the `active` of a fragment that is not applied does not count. Without a gate, every branch is on: all branches' fields are present, and only the validator decides which branch matches. A field takes `default`, `options`, hints and the `controls` other than `active` from such a branch only while no other declaration brings the field. Once `properties`, `allOf` or a second branch declares it too, only what a condition, an `if` or a tag chooses inside the branch still counts, and the branch's `inject` does not run. The `type` always counts: a value has to suit every declaration of the field that applies. Put a setting that must always hold into `properties`. A literal `active: true` is no condition: the branch stays one that nothing chooses. To give its settings beside other declarations, a branch states a real condition, or its content moves to an `allOf` entry. Inside a branch, `./x` resolves against the object that owns the branch.
 
 A fragment contributes to the schema of the field that contains it. Its `controls.active` determines when the fragment applies. Its other controls govern that field even when the fragment declares children. For example, `controls: { readOnly: true }` sets the object's own lock, and its children stay editable. To lock its child `x`, write the control in `properties.x.controls`. To lock each row, use `items: { type: 'number', controls: { readOnly: true } }` in the fragment. Within a fragment, `controls.default` wins over `default`. Use `derived: ''` to turn off the field's formula. An expression reads a relative path from the field that has the control, so a control moved from the fragment to a child needs one more `../`: `derived: './source'` on the fragment becomes `derived: '../source'` in `properties.x.controls` or `items.controls`, and `'../source'` becomes `'../../source'`.
 
 An explicit `type` sets the field's types, and the field's own `oneOf` and `anyOf` narrow them. While every branch of a keyword is unconditional, a value has to suit the `type` and one of the branches; a branch without a type takes any value. When the schema gives a condition or a tag to any branch of the keyword, only the branches chosen at the moment restrict the type, and the unconditional ones beside them, such as a bare `{ type: 'null' }`, are there for the validator. `{ type: ['string', 'null'], anyOf: [{ type: 'string' }] }` therefore takes no `null`; add `{ type: 'null' }` to the branches to keep it. Without an explicit `type`, each unconditional `oneOf` or `anyOf` alternative must supply a type, directly or through nested alternatives. Without those alternatives, a nested field gets the object type from `properties` or the array type from `items` or `prefixItems`. If none of those keywords decides the type, `const` or `enum` can supply one primitive type with optional `null`. Such a type picks the input and converts no value: beside `enum: [5, 6]` a stored `"5"` stays the string `"5"`, and validation reports it. State `type: 'number'` to read it as 5. A field that is an object by its `properties` or a list by its `items` also shows a string, a number or the other container whole, without its child fields; state `type: 'object'` or `type: 'array'` to refuse them. A mixed or empty `enum` requires an explicit `type` such as `type: ['number', 'string']` when the field has no other type evidence.
 
-A field without a type of its own can leave it to members of its `allOf`, `oneOf` or `anyOf` that `controls.active` or `controls.discriminator` chooses. The types of all these members decide the input. The value is read under the types of the members that apply now, and as it came while none applies:
+A field without a type of its own can leave it to declarations that a condition chooses: members of its own `allOf`, `oneOf` or `anyOf`, or fragments of its object. The types of all these declarations decide the input. The value is read under the types of those that apply now. While none applies, it is read as it came, without misfit:
 
 ```ts
-const p = { allOf: [{ type: 'number', controls: { active: '../on === true' } }] };
+const lateTypeSchema = {
+  type: 'object',
+  properties: { on: { type: 'boolean' }, p: { title: 'Amount' } },
+  if: { properties: { on: { const: true } }, required: ['on'] },
+  then: { properties: { p: { type: 'number' } } },
+};
 // "5" shows as the string "5" while `on` is false, and reads 5 once `on` is true.
 ```
 
-Write `type` on the field itself to read the value as a number at all times. Form construction throws `UNKNOWN_JSON_SCHEMA` when no declaration of the field has a type, with or without a condition. A literal `active: true` is no condition, so a member that states it counts as one without it.
+The validator accepts both readings, because it decides the `if` as well. With `controls.active` on the declaration instead, the form reads the same, but validation reports the `"5"`: [the validator applies every fragment](#the-validator-applies-every-fragment).
 
-A property can leave its `type` to the fragments of its object: `properties: { p: { title: 'Amount' } }` beside an `allOf` entry that has a condition and declares `p` as a number. While no applied declaration states a type, the field shows a stored `"5"` as the string `"5"`, without misfit and in the input of the declared kind; once the entry applies, it reads 5. Write the `type` in `properties` to read the value as a number at all times.
+Write `type` on the field itself to read the value as a number at all times. Form construction throws `UNKNOWN_JSON_SCHEMA` when no declaration of the field has a type, with or without a condition. A literal `active: true` is no condition, so a declaration that states it counts as one without it.
 
 - A field with a `type` list keeps its identity, accepts the whole list without selected fragments and intersects it with selected types, while an [unread scalar](value-acceptance.md#read-the-selected-type) stays stored, reads as `undefined` with misfit and becomes readable again when the selected types allow it.
 - When the applied declarations of one field have no type in common, for example one says `object` and another `array`, the field reads `undefined` with misfit, shows no children and is reported as `SHARED_NODE_CONFLICT`. It is reported once, when the conflict arises: the inputs after it do not throw again while it lasts, and it is reported anew after it was resolved. The order of the declarations has no effect. The stored value stays and is read again when the conflict ends; write `undefined` to the field to clear it.
@@ -139,15 +144,10 @@ const schema = {
   properties: {
     type: { type: 'string', enum: ['A', 'B'], default: 'A' },
   },
+  controls: { discriminator: 'type' },
   oneOf: [
-    {
-      controls: { active: "./type === 'A'" },
-      properties: { fieldA: { type: 'string' } },
-    },
-    {
-      controls: { active: "./type === 'B'" },
-      properties: { fieldB: { type: 'number' } },
-    },
+    { properties: { type: { const: 'A' }, fieldA: { type: 'string' } } },
+    { properties: { type: { const: 'B' }, fieldB: { type: 'number' } } },
   ],
 } satisfies JSONSchema;
 // type='A' → { type: 'A', fieldA: … }   (a switch to A takes fieldB out of the value)
@@ -180,6 +180,18 @@ A write that brings an object where the form had none works like loaded data: wr
 
 - Branches nest: a `oneOf` branch may contain its own `oneOf`.
 - `allOf` + `anyOf`/`oneOf` compose on the same object (common shape: `allOf` for always-on fields, branches for conditional ones).
+
+### The validator applies every fragment
+
+`controls.active` decides what the form shows and reads. No validator reads it: validation applies every fragment to the form value as JSON Schema does, also the fragments that the form has turned off.
+
+- Every `allOf` entry has to hold. If one entry gives a field the type `string` and another gives it `number`, no value of that field is valid, whichever entry applies in the form. A `required` in an entry that does not apply is reported too.
+- `oneOf` needs exactly one matching branch and `anyOf` at least one. The validator finds them by the value alone, so the branch that matches can be another one than the form shows. Two `oneOf` branches that each only add an optional field both match, and validation reports `oneOf`.
+
+`controls.active` alone is enough for a fragment that the value satisfies also while it is off, such as an `allOf` entry that adds an optional field or a lock. In every other case, state the condition in a form that the validator reads as well:
+
+- **`oneOf` with `controls.discriminator`**, when one key chooses the branch. The validator reads the `const` or `enum` tags, so only the chosen branch can match. Without a value for the key, several branches can match; give it a default.
+- **`if` and `then`**, for any other condition on values of the form. An `if` sees only the object it stands in, so put it on an object that contains both the values it tests and the fields it governs.
 
 ## if / then / else
 
