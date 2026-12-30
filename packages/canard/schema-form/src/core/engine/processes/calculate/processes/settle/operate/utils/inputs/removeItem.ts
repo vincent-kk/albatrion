@@ -26,7 +26,7 @@ export function removeItem(state: State, array: number, index: number) {
   if (!(index >= 0 && index < count))
     refuseUnsupported(`remove index ${index}`);
   beginOperation(state);
-  moveShownEnd(state, array, index, -1);
+  moveShownEnd(state, array, index);
   recordArrivals(state, array, index + 1, -1);
   const list = copyItems(state, array);
   retireItem(state, list.splice(index, 1)[0]);
