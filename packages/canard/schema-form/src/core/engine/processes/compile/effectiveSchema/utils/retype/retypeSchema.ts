@@ -22,18 +22,20 @@ const retyped = new WeakMap<EffectiveSchema, Map<string, EffectiveSchema>>();
  * say this is kept; one without a written `null`, or built from the static kinds, also needs no stray `nullable`.
  * @param selected - The merge of the field's schema facets
  * @param kinds - The solved kinds
+ * @param hasTypeConflict - Whether the kinds that apply to the field have nothing in common, which the merge alone cannot tell
  * @returns The merged envelope or a retyped copy
  */
 export function retypeSchema(
   selected: SelectedSchema,
   kinds: readonly SchemaTypeName[],
+  hasTypeConflict: boolean,
 ): EffectiveSchema {
   const { merged, hasInlineNull, typed } = selected;
   const { schema } = merged;
   if (typeof schema === 'boolean' || schema.type === NODE_TYPE_VIRTUAL) return merged;
   const nonNull = kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL);
   const nullable = selected.writesNull && kinds.includes(SCHEMA_TYPE_NULL);
-  const inline = nullable && !merged.hasTypeConflict && hasInlineNull;
+  const inline = nullable && !hasTypeConflict && hasInlineNull;
   const sameType = isSameType(schema.type, nonNull);
   if (isStated(schema, kinds, nullable, inline, sameType, selected.writesNull && typed !== undefined)) return merged;
   const key = (inline ? 'inline:' : 'split:') + kinds.join(KEY_JOIN_SEPARATOR);

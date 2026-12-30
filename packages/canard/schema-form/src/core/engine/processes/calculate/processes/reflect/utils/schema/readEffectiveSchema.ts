@@ -15,7 +15,7 @@ export function readEffectiveSchema(site: SchemaSite): EffectiveSchema {
   const constant = site.selections === site.edge.contributions ? schema : undefined;
   const selected = constant ?? mergeSelectedSchema(node, blueprint.isAtomic, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes, site.written && readOwnDeclarations(site.written));
   const conflict = site.conflict?.authored.declaration.id;
-  const effective = retypeSchema(selected, site.kinds);
+  const effective = retypeSchema(selected, site.kinds, site.hasTypeConflict);
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;
   return Object.freeze({
     schema: effective.schema,

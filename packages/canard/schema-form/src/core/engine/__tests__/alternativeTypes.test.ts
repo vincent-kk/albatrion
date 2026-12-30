@@ -406,3 +406,22 @@ describe('a branch with a literal `active: true`', () => {
     }
   });
 });
+
+it('spells `null` in the type list, as it is written, where a type in an open alternative takes no part', () => {
+  const D0 = number;
+  const D1 = { allOf: [{ $ref: '#/$defs/D0', controls: { active: '/b === 1' } }] };
+  const D2 = {
+    type: ['string', 'null'],
+    anyOf: [{ $ref: '#/$defs/D1' }, { $ref: '#/$defs/D1', controls: { active: '/a === 1' } }],
+  };
+  const p = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: { a: number, b: number, p: { $ref: '#/$defs/D2' } },
+      $defs: { D0, D1, D2 },
+    } as AuthoredSchema,
+    defaultValue: { b: 1 } as never,
+  }).find('/p')!;
+  expect(p.jsonSchema).toHaveProperty('type', ['string', 'null']);
+  expect(p.jsonSchema).not.toHaveProperty('nullable');
+});
