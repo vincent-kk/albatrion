@@ -208,4 +208,38 @@ describe('the kind of a field whose definitions several ways bring', () => {
       expect(shared.type).toBe('null');
     }
   });
+
+  it.each<[string, Schema, string]>([
+    ['fields', { properties: { k: number } }, 'object'],
+    ['an object', { type: 'object' }, 'object'],
+    ['a number', number, 'number'],
+    ['rows', { items: number }, 'array'],
+  ])('is null where a definition only narrows the branch that applies and gives another branch its kinds: %s', (_, kinds, type) => {
+    const $defs = { K: kinds, N: { type: 'null' }, W: { allOf: [when('/c === 1', refer('K'))] } };
+    const narrowed = { allOf: [when('/d === 1', { allOf: [refer('N'), refer('W')] })] };
+    const branches = [{ p: narrowed }, { t: { const: 'v' }, p: refer('W') }];
+    for (const order of [branches, [...branches].reverse()]) {
+      const oneOf = order.map((properties) => ({ properties }));
+      const form = { properties: { c: number, d: number }, controls: { discriminator: 't' }, oneOf, $defs };
+      for (const value of [{}, { d: 1 }, { t: 'v' }]) {
+        const [shared, written] = readBoth(form, value);
+        expect(shared).toEqual(written);
+        expect(shared.type).toBe('t' in value ? type : 'null');
+      }
+    }
+  });
+
+  it('is that of the piece that gives kinds first, where the first way to another one only narrows', () => {
+    const $defs = { K: { type: 'object' }, N: { type: 'null' }, W: { allOf: [when('/c === 1', refer('K'))] } };
+    const p = {
+      allOf: [
+        when('/a === 1', { allOf: [refer('N'), refer('W')] }),
+        when('/d === 1', { allOf: [when('/c === 1', number), refer('W')] }),
+      ],
+    };
+    const form = { properties: { a: number, c: number, d: number, on: number }, allOf: [field(p, '/on === 1')], $defs };
+    const [shared, written] = readBoth(form, { on: 1 });
+    expect(shared).toEqual(written);
+    expect(shared.type).toBe('number');
+  });
 });

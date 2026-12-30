@@ -21,6 +21,9 @@ import type { KindReader } from './createKindReader';
 import { inferHiddenStructure } from './inferHiddenStructure';
 import { type KindSource, listKindSources } from './listKindSources';
 import { listNullCompanions } from './listNullCompanions';
+import { listSettled } from './listSettled';
+import { listShapes } from './listShapes';
+import { orderSources } from './orderSources';
 import { orderUnconditional } from './orderUnconditional';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
@@ -54,7 +57,9 @@ export const groupVariantTypes = (
   const typelessOwners: number[] = [];
   const owners = context.declarationOwners;
   let ungatedMask: Optional<number>;
-  const sources = listKindSources(context, declarations, readKinds);
+  const listed = listKindSources(context, declarations, readKinds);
+  const settled = listSettled(listed);
+  const sources = orderSources(context, listed, declarations, settled);
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
     ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;
@@ -64,12 +69,14 @@ export const groupVariantTypes = (
    */
   const readGroups = (source: KindSource): ReadonlyMap<number, readonly number[]> => {
     const { declaration, allowed = [] } = source;
-    const shapes = owners?.get(declaration.id) ?? [declaration.id];
-    if (!isNullOnlyType(allowed)) return new Map([[foldAllowedTypes(allowed), shapes]]);
+    if (!isNullOnlyType(allowed)) {
+      const shapes = listShapes(context, declaration, declarations, settled);
+      return new Map([[foldAllowedTypes(allowed), shapes.map(({ id }) => id)]]);
+    }
     // A branch whose tag is null and one with another tag are one field, which takes null as well.
     if (lifted) return new Map([[foldAllowedTypes(lifted.allowed), []]]);
     const joined: GiversByKinds = new Map();
-    for (const { shape, companion } of listNullCompanions(context, source, sources, declarations)) {
+    for (const { shape, companion } of listNullCompanions(context, source, sources, declarations, settled)) {
       const mask = foldAllowedTypes(companion?.allowed ?? allowed);
       joined.set(mask, [...(joined.get(mask) ?? []), ...(companion ? [] : [shape.id])]);
     }
