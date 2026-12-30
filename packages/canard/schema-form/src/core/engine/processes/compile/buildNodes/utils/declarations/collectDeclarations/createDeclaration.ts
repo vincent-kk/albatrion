@@ -101,7 +101,7 @@ export const createDeclaration = (
     ...(priority && { [REFERENCE_SETTING_PRIORITY]: priority }),
   };
   if (ownTypes !== undefined)
-    // `dropExcludedKinds` can take them again before the declaration is published.
+    // `settleEvidence` can take them again before the declaration is published.
     Object.defineProperty(declaration, EVIDENCE_KEY_OWN_TYPES, {
       value: Object.freeze(ownTypes),
       configurable: true,
