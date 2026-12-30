@@ -34,12 +34,8 @@ export function orderApplied(
   holds: (guard: GateCoordinate) => boolean,
   read: StandingReader,
 ): AppliedContributions {
-  const { standings, settings, written: last, later, readOutside, readWithin } = walkSlot(
-    walk,
-    applied,
-    holds,
-    readSurroundings(walk.order, read),
-  );
+  const { standings, settings, readWritten, later, readOutside, readWithin } =
+    walkSlot(walk, applied, holds, readSurroundings(walk.order, read));
   /** Of those at one rank the ones of the first kinds of the field come first, as in a field whose order nothing changes. */
   const compareKinds = (left: number, right: number): number =>
     candidates.indexOf(contributions[left].edge) -
@@ -51,6 +47,7 @@ export function orderApplied(
         standings.get(right)!.first.rank,
       ) || compareKinds(left, right),
   );
+  const last = readWritten();
   const written = [...last.keys()].sort(
     (left, right) =>
       compareNumberLists(last.get(left)!, last.get(right)!) ||

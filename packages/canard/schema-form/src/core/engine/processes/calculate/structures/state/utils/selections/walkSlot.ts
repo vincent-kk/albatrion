@@ -44,8 +44,8 @@ export interface WalkedSlot {
   readonly readEntrance: (node: number, end: 'first' | 'last') => Entrance;
   /** In the order in which their settings replace each other. */
   readonly settings: readonly number[];
-  /** The ranks of their last ways as they are written, in this order. */
-  readonly written: ReadonlyMap<number, readonly number[]>;
+  /** Read the ranks of their last ways as they are written, in this order. It takes a walk of its own. */
+  readonly readWritten: () => ReadonlyMap<number, readonly number[]>;
   /**
    * Read where each stands for the order of the names it gives: at its first way, of two at one rank by the one that more references
    * lead to, so that the names of a target come before those beside the reference.
@@ -224,11 +224,12 @@ export function walkSlot(
     later: holders
       ? new Set([...standings.keys()].filter((node) => !isFirstHeld(node)))
       : NONE,
-    written: new Map(
-      [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
-        listCopies(node).map((copy) => [copy, rank] as const),
+    readWritten: () =>
+      new Map(
+        [...walkWritten(latest, graph)].flatMap(([node, { rank }]) =>
+          listCopies(node).map((copy) => [copy, rank] as const),
+        ),
       ),
-    ),
     readNames: (express) =>
       new Map(
         [...walkAuthored(listArrivals(express), graph, true)].flatMap(
