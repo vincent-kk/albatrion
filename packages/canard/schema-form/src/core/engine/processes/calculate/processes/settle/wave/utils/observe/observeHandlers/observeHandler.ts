@@ -41,5 +41,5 @@ export function observeHandler(
   journalWrite(state, 'injectKey', slot);
   state.injectKey[slot] = [rule.declaration, value];
   state.work.restlessHandlers.push(owner);
-  firing.push({ owner, rule, rank: ranks.readRank(owner, rule.edge, rule.contribution), path });
+  firing.push({ owner, rule, rank: ranks.readRank(owner, rule.edge, rule.contribution, 'last'), path });
 }
