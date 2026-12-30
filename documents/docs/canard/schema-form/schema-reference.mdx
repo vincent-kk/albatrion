@@ -143,8 +143,9 @@ For nullable `oneOf`, include one null branch and explicitly declare `type: 'obj
 
 - **`allOf`**: every entry must hold. When two entries give one field types that have no value in common, no value of that field is valid, whichever entry is on. A field that an entry requires is reported as missing while that entry is off, too.
 - **`oneOf` and `anyOf`**: the validator looks for a matching branch by the value alone, exactly one for `oneOf` and at least one for `anyOf`. It accepts a value that matches a branch the form does not show, so a field that the shown branch requires can be missing without an error. When a value matches two `oneOf` branches, it reports `oneOf`.
+- **`required` of the object**: a field that its own `controls.active` turns off is reported as missing while the object's `required` names it. Name it in the `required` of a `then` instead, under an `if` with the same condition.
 
-Use `controls.active` alone only for a fragment that the value also satisfies while it is off, such as an `allOf` entry that adds an optional field. Otherwise write the condition where the validator reads it too: as `const` or `enum` tags with [`controls.discriminator`](#discriminator) when one property chooses the branch, or as `if` and `then` for other conditions. In this schema, a repetition ends after a number of times or on a date, and the tag tells both the form and the validator which type `limit` has:
+Use `controls.active` alone only for a fragment that the value also satisfies while it is off, such as an `allOf` entry that adds an optional field. Otherwise write the condition where the validator reads it too: as `const` or `enum` tags with [`controls.discriminator`](#discriminator) when one property chooses the branch, or as `if` and `then` for other conditions. Neither a tag nor an `if` reads `context`: when `@` has to choose between such types, copy the condition into a field with `controls.derived` and test that field in the `if`. The copy is part of the form value. In this schema, a repetition ends after a number of times or on a date, and the tag tells both the form and the validator which type `limit` has:
 
 ```ts
 const schema = {

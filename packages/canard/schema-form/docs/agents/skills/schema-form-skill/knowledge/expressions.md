@@ -57,6 +57,8 @@ The single most consequential choice in this file:
 
 Choosing wrong causes silent data loss (`active` where `visible` was intended) or phantom values in submits (the reverse).
 
+Neither choice lifts a `required`. For a field that is required only while it is active, put the `required` into a `then`: see [what the validator applies](#the-validator-applies-every-fragment).
+
 The `visible`, `readOnly` and `disabled` expressions of an inactive field do not run, whatever makes it inactive: its own `active`, an object or list around it, or a fragment that does not apply. They run when the field becomes active, and an expression that throws is reported then.
 
 These three only present the field, so one that throws while the form loads does not stop the form: the form opens, the flag reads as if it were not stated, and `onError` receives `EXPRESSION_THREW` with origin `load`. A production form without `onError` stays silent about it. After the load, `setValue` applies the value and throws. An `active`, `derived` or `inject` that throws fails the load.
@@ -187,11 +189,12 @@ A write that brings an object where the form had none works like loaded data: wr
 
 - Every `allOf` entry has to hold. If one entry gives a field the type `string` and another gives it `number`, no value of that field is valid, whichever entry applies in the form. A `required` in an entry that does not apply is reported too.
 - `oneOf` needs exactly one matching branch and `anyOf` at least one. The validator finds them by the value alone, so the branch that matches can be another one than the form shows. Two `oneOf` branches that each only add an optional field both match, and validation reports `oneOf`.
+- A `required` beside `properties` holds whatever the form shows. With `required: ['x']` on the object and `controls: { active: '../on === true' }` on `x`, validation reports `required` for `x` while `on` is false. Leave `x` in `properties` and move its name into a `then` with the same condition: `if: { properties: { on: { const: true } }, required: ['on'] }, then: { required: ['x'] }`.
 
 `controls.active` alone is enough for a fragment that the value satisfies also while it is off, such as an `allOf` entry that adds an optional field or a lock. In every other case, state the condition in a form that the validator reads as well:
 
 - **`oneOf` with `controls.discriminator`**, when one key chooses the branch. The validator reads the `const` or `enum` tags, so only the chosen branch can match. Without a value for the key, several branches can match; give it a default.
-- **`if` and `then`**, for any other condition on values of the form. An `if` sees only the object it stands in, so put it on an object that contains both the values it tests and the fields it governs.
+- **`if` and `then`**, for any other condition on values of the form. An `if` sees only the object it stands in, so put it on an object that contains both the values it tests and the fields it governs. It cannot read `context`, and neither can a tag. When `@` chooses between types that exclude each other in two `allOf` entries, validation reports `type` for every value of the field. Copy the condition into a field, such as `pro: { type: 'boolean', controls: { derived: '@.pro === true', visible: false } }`, and test that field in the `if`; the copy is part of the form value.
 
 ## if / then / else
 
