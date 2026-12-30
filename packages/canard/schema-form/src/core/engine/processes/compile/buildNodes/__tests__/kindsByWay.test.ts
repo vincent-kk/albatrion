@@ -260,4 +260,17 @@ describe('the kind of a field whose definitions several ways bring', () => {
       expect(shared.type).toBe('null');
     }
   });
+
+  it.each<[string, Schema, Schema, unknown, string]>([
+    ['an object beside rows', { items: number }, { type: 'object', properties: { e: number } }, { e: 1 }, 'object'],
+    ['a list beside fields', { properties: { e: number } }, { type: 'array', items: number }, [1], 'array'],
+  ])('is that of the container that a type states, where a structure implies the other one under the same condition: %s', (_, implied, stated, value, type) => {
+    for (const [one, other] of [[implied, stated], [stated, implied]]) {
+      const pieces = { allOf: [field(refer('A')), field(refer('B'))] };
+      const form = { properties: { a: number }, allOf: [when('./a === 1', pieces)], $defs: { A: one, B: other } };
+      const [shared, written] = readBoth(form, { a: 1, p: value });
+      expect(shared).toEqual(written);
+      expect(shared).toMatchObject({ type, value });
+    }
+  });
 });
