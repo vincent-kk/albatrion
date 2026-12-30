@@ -18,8 +18,9 @@ const ONE_OF = '';
  * @param known - What the other one needs.
  * @param list - What each of the declarations needs.
  * @returns False also where the answer takes more combinations than are followed (`CASES_LIMIT`), and where a way is closed only by
- *   conditions that exclude each other and that no declaration of the list names. The order in which ways or conditions are written
- *   changes neither.
+ *   conditions that exclude each other and that no declaration of the list names. The order in which ways or conditions are listed
+ *   changes neither. Which combinations are followed first can depend on the authored locations of the conditions (`chooseNext`),
+ *   and with it the answer near the limit.
  */
 export function impliesOneOf(known: Needs, list: readonly Needs[]): boolean {
   if (list.length === 0) return false;
