@@ -1,8 +1,7 @@
 import {
-  SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_OBJECT,
-} from '@/schema-form/constants/jsonSchemaTypes';
-
+  CONTAINER_KIND_MASK,
+  foldAllowedTypes,
+} from '../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { statesType } from '../declarations/recordAlternatives/statesType';
 import { describesRoot } from './inferAllowedTypes/describesRoot';
@@ -15,8 +14,6 @@ import { describesRoot } from './inferAllowedTypes/describesRoot';
  */
 export const givesContainer = (declaration: PropertyDeclaration): boolean => {
   const { ownTypes, schemaPath } = declaration;
-  const isContainer =
-    ownTypes?.includes(SCHEMA_TYPE_OBJECT) ||
-    ownTypes?.includes(SCHEMA_TYPE_ARRAY);
-  return !!isContainer && (statesType(declaration) || !describesRoot(schemaPath));
+  if (!ownTypes || !(foldAllowedTypes(ownTypes) & CONTAINER_KIND_MASK)) return false;
+  return statesType(declaration) || !describesRoot(schemaPath);
 };

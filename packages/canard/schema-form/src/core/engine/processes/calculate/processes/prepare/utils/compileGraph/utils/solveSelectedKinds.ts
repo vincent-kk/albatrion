@@ -1,3 +1,4 @@
+import { findKindSource } from '../../../../../../../structures/blueprint';
 import type { ContributionInput, Kind } from '../../../../../structures/contract/types/graphInput';
 import type { SolvedKinds } from '../../../types/fieldKinds';
 import { readOfferedKinds } from './readOfferedKinds';
@@ -17,8 +18,8 @@ interface SelectedKinds extends SolvedKinds {
 
 /**
  * Solve the kinds of a field from everything that restricts them: the types of the declarations that apply, and each `oneOf`
- * or `anyOf` a field states as one type. The first declaration that writes a type decides the node, and the alternatives do
- * only where none writes one.
+ * or `anyOf` a field states as one type. One declaration with kinds decides the node (`findKindSource`), and the alternatives do
+ * only where none has any.
  * @param selections - The declarations that apply, in total order.
  * @param facets - Those that give settings (`selectFacets`).
  * @param staticKinds - The kinds used when no declaration states any.
@@ -32,7 +33,7 @@ export function solveSelectedKinds(
   const written = listTypeSources(selections, facets);
   const sources = [...written, ...listAlternativeTypes(selections)];
   const typed =
-    written.find(({ kinds }) => kinds !== undefined) ??
+    findKindSource(written, ({ kinds }) => kinds && { names: kinds.names, isStated: kinds.explicit }) ??
     selections.find((input) => !input.within && readOfferedKinds(input));
   return {
     ...solveKinds(sources, staticKinds),

@@ -17,6 +17,9 @@ import type { SchemaTypeName } from '../../../../../../../foundations/types/sche
 import { foldAllowedTypes } from '../../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { readNodeType } from '../../../../../../../foundations/utils/nodeIdentity/readNodeType';
 
+/** The kinds whose nodes have children. */
+const CONTAINERS = [SCHEMA_TYPE_OBJECT, SCHEMA_TYPE_ARRAY] as const;
+
 /**
  * Retype the anchor's row to the solved kinds when they differ from the row's: the row kind is the single
  * non-null kind (`integer` reads as `number`), `union` for several, `null` for none; a union with no container
@@ -29,8 +32,7 @@ import { readNodeType } from '../../../../../../../foundations/utils/nodeIdentit
 export function readFallbackRow(anchor: BlueprintNode, kinds: readonly SchemaTypeName[]): BlueprintNode {
   if (anchor.kind === NODE_TYPE_VIRTUAL) return anchor;
   const { kind, schemaType, isNullable } = readNodeType(kinds);
-  const isContainer = anchor.kind === SCHEMA_TYPE_OBJECT || anchor.kind === SCHEMA_TYPE_ARRAY;
-  if (isContainer && !kinds.includes(anchor.kind as SchemaTypeName)) return anchor;
+  if (CONTAINERS.some((container) => container === anchor.kind && !kinds.includes(container))) return anchor;
   if (foldAllowedTypes(schemaType) === foldAllowedTypes(anchor.schemaType) && isNullable === anchor.isNullable) return anchor;
   return Object.freeze(Object.create(anchor, {
     kind: { value: kind },

@@ -16,6 +16,7 @@ import {
 
 import { FormErrorCode } from '../../../../../../../errors';
 import {
+  CONTAINER_KIND_MASK,
   TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
@@ -37,9 +38,6 @@ import { inferStructureTypes } from './inferStructureTypes';
 
 /** The keywords whose branches are examined, in the order they are examined. */
 const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
-
-/** Container kinds, which cannot share a node with any other kind. */
-const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
 
 /** What one inference has found for the branches below its slot. */
 interface InferredBranches {

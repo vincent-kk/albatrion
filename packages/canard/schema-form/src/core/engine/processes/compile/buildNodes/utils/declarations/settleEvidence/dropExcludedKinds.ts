@@ -1,12 +1,14 @@
 import { EVIDENCE_KEY_OWN_TYPES } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 
-import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
+import {
+  CONTAINER_KIND_MASK,
+  foldAllowedTypes,
+} from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
 import { givesContainer } from '../../nodeTypes/givesContainer';
-import { inferStructureTypes } from '../../nodeTypes/inferStructureTypes';
 import { statesType } from '../recordAlternatives/statesType';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
@@ -33,10 +35,11 @@ export function dropExcludedKinds(
   }
   const hasContainer = [...kinds.keys()].some(givesContainer);
   for (const [declaration, mask] of kinds) {
-    const { ownTypes, schema, schemaPath } = declaration;
+    const { ownTypes, schemaPath } = declaration;
     if (ownTypes === undefined || statesType(declaration)) continue;
-    const isHidden = hasContainer && !inferStructureTypes(schema);
-    if (!isHidden && (foldAllowedTypes(ownTypes) & mask) !== 0) continue;
+    const implied = foldAllowedTypes(ownTypes);
+    const isLiteral = (implied & CONTAINER_KIND_MASK) === 0;
+    if ((implied & mask) !== 0 && !(isLiteral && hasContainer)) continue;
     const isDropped = Reflect.deleteProperty(declaration, EVIDENCE_KEY_OWN_TYPES);
     if (!isDropped && process.env.NODE_ENV !== 'production')
       throw new Error(`internal: ${schemaPath} is published before its kinds are settled`);

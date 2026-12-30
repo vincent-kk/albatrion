@@ -377,6 +377,30 @@ it.each<[string, Json, Json, unknown, unknown]>([
 });
 
 it.each<[string, Json, unknown]>([
+  ['fields', { properties: { x: number } }, { x: 1 }],
+  ['rows', { items: number }, [4]],
+])('gives the %s of a field their values back when a type with a condition leaves, wherever it was written', (_, structure, given) => {
+  const piece = { ...number, controls: { active: '/a === 1' } };
+  const around = { controls: piece.controls, properties: { p: number } };
+  const forms: Json[] = [
+    { properties: { a: number, p: { allOf: [piece, structure] } } },
+    { properties: { a: number, p: { ...structure, allOf: [piece] } } },
+    { properties: { a: number }, allOf: [around, { properties: { p: structure } }] },
+    { properties: { a: number }, allOf: [{ properties: { p: structure } }, around] },
+  ];
+  for (const form of forms) {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', ...form } as AuthoredSchema,
+      defaultValue: { a: 1, p: given } as never,
+    }) as FieldNode;
+    const { type: kind } = root.find('/p')!;
+    expect(root.find('/p')!.value).toBeUndefined();
+    root.find('/a')!.setValue(0 as never);
+    expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual([kind, given]);
+  }
+});
+
+it.each<[string, Json, unknown]>([
   ['an object', { type: ['object', 'null'], properties: { x: number } }, { x: 1 }],
   ['a list', { type: ['array', 'null'], items: number }, [4]],
 ])('keeps the node of %s that only a branch gives while a piece in the branch takes its type away', (_, branch, given) => {
