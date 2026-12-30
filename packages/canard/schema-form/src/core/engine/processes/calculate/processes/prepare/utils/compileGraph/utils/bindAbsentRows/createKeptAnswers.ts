@@ -1,10 +1,16 @@
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import {
   type InputCount,
+  type InputMemo,
   createInputMemo,
   keepMemo,
   readMemo,
 } from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
+import { sameList } from '../../../../../../../../foundations/utils/compute/sameList';
+
+/** How many answers are compared part by part. Most selectors give one for each side of one condition, and a table costs more. */
+const DIRECT_LIMIT = 2;
 
 /**
  * Create what gives equal facts as one object, for the answers of a selector that are not forgotten yet (`InputMemo`). All lists of
@@ -20,21 +26,29 @@ export function createKeptAnswers<Answer extends object>(
   parts: readonly (object | undefined)[],
   create: () => Answer,
 ) => Answer {
-  const answers = createInputMemo<Answer>(ANSWERS_LIMIT, inputs);
-  const numbers = new WeakMap<object, number>();
-  let count = 0;
-  const readNumber = (part: object | undefined): number => {
-    if (!part) return 0;
-    const number = numbers.get(part) ?? ++count;
-    numbers.set(part, number);
-    return number;
-  };
-  return (parts, create) => {
-    const key = parts.map(readNumber).join();
-    const held = readMemo(answers, key);
-    if (held) return held;
-    const answer = create();
-    keepMemo(answers, key, answer);
+  type Parts = readonly (object | undefined)[];
+  const direct: { readonly parts: Parts; readonly answer: Answer }[] = [];
+  let table: InputMemo<Answer> | undefined;
+  const keep = (parts: Parts, answer: Answer): Answer => {
+    if (!table && direct.length < DIRECT_LIMIT) {
+      direct.push({ parts, answer });
+      return answer;
+    }
+    if (!table) {
+      table = createInputMemo<Answer>(ANSWERS_LIMIT, inputs);
+      for (const met of direct) keepMemo(table, nameParts(met.parts), met.answer);
+    }
+    keepMemo(table, nameParts(parts), answer);
     return answer;
   };
+  return (parts, create) => {
+    const held = table
+      ? readMemo(table, nameParts(parts))
+      : direct.find((met) => sameList(met.parts, parts))?.answer;
+    return held ?? keep(parts, create());
+  };
 }
+
+/** Name an answer by the objects it is made of. */
+const nameParts = (parts: readonly (object | undefined)[]): string =>
+  parts.map(nameFact).join();
