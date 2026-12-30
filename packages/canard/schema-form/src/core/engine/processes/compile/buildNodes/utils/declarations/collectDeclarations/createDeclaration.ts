@@ -1,4 +1,3 @@
-import { createBlueprintGate } from '../../../../../../structures/blueprint';
 import { readFormattedPointerSegment } from '@/schema-form/helpers/jsonPointer';
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 import {
@@ -84,13 +83,11 @@ export const createDeclaration = (
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
   if (input.isShapePart)
     Object.defineProperty(declaration, EVIDENCE_KEY_IS_SHAPE_PART, { value: true });
-  const condition = Object.freeze({ id: -1, lists: [] });
   return {
     declaration,
     fragment,
     input,
     facts,
-    pending: createBlueprintGate({ kind: 'ways', schemaPath, condition }),
     isGated,
     ways: [],
     pieces: [],

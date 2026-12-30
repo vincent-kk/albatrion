@@ -18,6 +18,7 @@ import {
 
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
 import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
+import { HOLDER_CONDITIONS } from '../../constants/holderConditions';
 import type { BlueprintGate } from '../../../../../structures/blueprint';
 import type { Slot, SlotEntry } from '../../types/slot';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
@@ -112,7 +113,7 @@ export const collectDeclarations = (
     input.fragment.children.push(entry.fragment.id);
   entry.ways.push({
     holder: input.fragment,
-    ...(from && { from }),
+    from,
     isTarget: remainingTargets !== undefined,
     standing: {
       rank: input.order,
@@ -126,10 +127,15 @@ export const collectDeclarations = (
   if (name !== undefined) slot.named?.set(name, entry);
   if (last)
     Object.defineProperty(entry.declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
-  const stack = [...visiting, schemaPath];
-  const inherited = [entry.pending];
   const { fragment } = entry;
   const referenceTarget = targets?.pop();
+  const hasPieces =
+    schema.allOf !== undefined ||
+    schema.if !== undefined ||
+    schema.oneOf !== undefined ||
+    schema.anyOf !== undefined;
+  const stack =
+    referenceTarget || hasPieces ? [...visiting, schemaPath] : visiting;
   if (referenceTarget)
     entry.target = collectDeclarations(
       context,
@@ -137,7 +143,7 @@ export const collectDeclarations = (
       {
         ...piece,
         ...referenceTarget,
-        gates: inherited,
+        gates: HOLDER_CONDITIONS,
         fragment,
         role: DECLARATION_ROLE_OVERLAY,
         referencePriority:
@@ -158,13 +164,7 @@ export const collectDeclarations = (
     for (const branchPath of discriminators.keys())
       context.discriminatorBranches.add(branchPath);
   }
-  if (
-    schema.allOf === undefined &&
-    schema.if === undefined &&
-    schema.oneOf === undefined &&
-    schema.anyOf === undefined
-  )
-    return entry;
+  if (!hasPieces) return entry;
   for (
     let keywordIndex = 0;
     keywordIndex < FRAGMENT_KEYWORDS.length;
@@ -201,7 +201,7 @@ export const collectDeclarations = (
           slot,
           createFragmentInput(
             piece,
-            { gates: inherited, priority, fragment, condition: schema.if },
+            { gates: HOLDER_CONDITIONS, priority, fragment, condition: schema.if },
             {
               schema: child,
               schemaPath: childPath,

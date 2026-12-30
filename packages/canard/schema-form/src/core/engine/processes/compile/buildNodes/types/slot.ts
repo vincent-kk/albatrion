@@ -37,8 +37,6 @@ export interface SlotEntry {
   readonly input: SchemaInput;
   /** What it states. */
   readonly facts: AuthoredFacts;
-  /** What the pieces of the declaration inherit until all ways are known: the first condition of every way from it. */
-  readonly pending: BlueprintGate;
   /** Whether a condition stands on its first way. */
   readonly isGated: boolean;
   readonly ways: SlotWay[];
@@ -56,7 +54,7 @@ export interface SlotWay {
   readonly holder: SchemaInput['fragment'];
   /**
    * The declaration of the address that holds it or refers to it; undefined for one of the address itself. The first condition of
-   * the way is then its `pending`, and no way without one has such a condition.
+   * the way then stands for all conditions of that one (`HOLDER_CONDITIONS`), and no way without one has such a condition.
    */
   readonly from?: SlotEntry;
   /** The `$ref` of the holder leads here. */
