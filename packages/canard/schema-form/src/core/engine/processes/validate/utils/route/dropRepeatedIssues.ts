@@ -3,18 +3,17 @@ import { createSafeFingerprint } from '@winglet/common-utils/object';
 import type { Dictionary, Fn, Optional } from '@aileron/declare';
 
 import type { ValidationIssue } from '../../types/issue';
-import { identifyHiddenContent } from './dropRepeatedIssues/identifyHiddenContent';
-import { identifyObject } from './dropRepeatedIssues/identifyObject';
+import { isSameIssue } from './isSameIssue';
 
-/** The issues that share a key: the only one so far, and a finer division once there are two. */
+/** Different issues that share a key, one as long as nothing else shares it, and their finer division from then on. */
 interface IssueGroup {
-  readonly first: ValidationIssue;
+  readonly issues: ValidationIssue[];
   finer?: Map<string, IssueGroup>;
 }
 
 /**
- * What two issues are compared by, from the cheapest to all they hold. `source` can carry the whole value, so it is read
- * only when all the rest is equal; what a fingerprint does not show of it is asked last.
+ * The keys that find the issues worth comparing, from the cheapest to all that a fingerprint shows. `source` can carry the
+ * whole value, so it is read only when all the rest is equal. `isSameIssue` alone decides.
  */
 const DIVISIONS: readonly Fn<[issue: ValidationIssue], string>[] = [
   ({ dataPath, schemaPath, keyword }) =>
@@ -26,8 +25,10 @@ const DIVISIONS: readonly Fn<[issue: ValidationIssue], string>[] = [
     return createSafeFingerprint(rest);
   },
   createSafeFingerprint,
-  identifyHiddenContent,
 ];
+
+/** The key of every issue that cannot be read in a division. */
+const UNREADABLE = '';
 
 /**
  * Keep one of the issues that are equal in everything. A validator reports a definition once for each branch that leads to
@@ -60,18 +61,27 @@ const addIssue = (
 ): boolean => {
   const key = readKey(issue, division);
   const group = groups.get(key);
-  if (!group) groups.set(key, { first: issue });
+  if (!group) {
+    groups.set(key, { issues: [issue] });
+    return true;
+  }
+  const { issues } = group;
   const next = division + 1;
-  if (!group || next === DIVISIONS.length) return !group;
-  group.finer ??= new Map([[readKey(group.first, next), { first: group.first }]]);
+  if (next === DIVISIONS.length) {
+    if (issues.some((other) => isSameIssue(other, issue))) return false;
+    issues.push(issue);
+    return true;
+  }
+  group.finer ??= new Map([
+    [readKey(issues[0], next), { issues: [issues[0]] }],
+  ]);
   return addIssue(group.finer, issue, next);
 };
 
-/** The key of an issue in a division; an issue that cannot be read there equals only itself. */
 const readKey = (issue: ValidationIssue, division: number): string => {
   try {
     return DIVISIONS[division](issue);
   } catch {
-    return identifyObject(issue);
+    return UNREADABLE;
   }
 };

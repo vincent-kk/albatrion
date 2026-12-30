@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { FieldNodeRecord, IssueRuntime } from '../../../../../../structures/record';
 import type { ValidationIssue } from '../../../../../validate';
 
@@ -5,13 +7,15 @@ import type { ValidationIssue } from '../../../../../validate';
 interface ContributionChanges {
   /** Issues the live changed nodes hold now. */
   readonly placed: ReadonlySet<ValidationIssue>;
-  /** Issues a changed node contributed before and no unchanged node holds. */
+  /** Issues a changed node contributed before, or held when it left, and no unchanged node holds. */
   readonly retired: ReadonlySet<ValidationIssue>;
 }
 
 /**
  * Compare what each changed node contributed to the root's external list with what it holds now.
- * @param runtime - Tree that holds the nodes' external issues
+ * A node that left gives up what it holds with what it contributed, since the root can have been given the same
+ * references in the entry it left in.
+ * @param runtime - Tree that holds the nodes' external issues; loses those of a detached node
  * @param nodes - Nodes whose external issues changed since the last rebuild
  * @param contributions - Lists of the last rebuild, with what a node took and gave up since; the entry of a detached node is removed
  * @returns The issues placed and retired, by reference
@@ -29,6 +33,9 @@ export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
     if (previous)
       for (let at = 0; at < previous.length; at++) retired.add(previous[at]);
     if (node.isDetached) {
+      for (const issue of runtime.nodeErrors?.get(node) ?? EMPTY_ARRAY)
+        retired.add(issue);
+      runtime.nodeErrors?.delete(node);
       contributions.delete(node);
       continue;
     }

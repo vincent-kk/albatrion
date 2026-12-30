@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { FieldNodeRecord } from '../../../../structures/record';
 import { assertFieldNodeWritable, disposeFieldNodeTree } from '../../../calculate';
 import { rebuildRootExternalErrors } from '../entry/utils/rebuildRootExternalErrors';
@@ -25,6 +27,10 @@ export const adoptFieldNodeChain = <Self extends FieldNodeRecord<Self>>(
   assertFieldNodeWritable(nextRoot);
   let aggregationFailure: { error: unknown } | undefined;
   try {
+    const { runtime } = previousRoot;
+    // The open batch that would release what left in it is not handed over, and errors are handed over by path.
+    for (const node of runtime.pendingPublication?.exitedNodes ?? EMPTY_ARRAY)
+      (runtime.pendingExternalErrorNodes ??= new Set()).add(node);
     rebuildRootExternalErrors(previousRoot);
   } catch (error) {
     aggregationFailure = { error };

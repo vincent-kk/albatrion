@@ -64,7 +64,7 @@ NODE-044. 같은 경로가 살아나도 옛 구독은 새 노드로 이전하지
 
 ### surface-slot-interaction-epoch — 상호작용과 오류의 새 수명
 
-새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. 보존값 결정은 [슬롯 계약](../engine/processes/calculate/DETAIL.md)이 소유합니다.
+꺼졌다가 다시 켜진 필드의 새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. 켜진 채로 노드 타입이나 행의 틀이 바뀐 필드는 [오류와 상태를 넘겨받습니다](../engine/processes/calculate/processes/reflect/DETAIL.md#게시하는-읽기와-보고). 보존값 결정은 [슬롯 계약](../engine/processes/calculate/DETAIL.md)이 소유합니다.
 
 ### surface-slot-array-keys — 복제된 배열의 신원
 
