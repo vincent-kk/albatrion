@@ -29,7 +29,7 @@ export function findKindSource<Declaration>(
   for (const declaration of declarations) {
     const evidence = readKinds(declaration);
     if (evidence === undefined) continue;
-    const containers = readContainers(evidence);
+    const containers = foldAllowedTypes(evidence.names) & CONTAINER_KIND_MASK;
     if (containers !== 0 && !evidence.isStated)
       return findStatedOther(declarations, readKinds, containers) ?? declaration;
     if (containers !== 0 && first === undefined) return declaration;
@@ -37,10 +37,6 @@ export function findKindSource<Declaration>(
   }
   return first;
 }
-
-/** Read the object and the list among the kinds of a declaration, as a mask. */
-const readContainers = ({ names }: KindEvidence): number =>
-  foldAllowedTypes(names) & CONTAINER_KIND_MASK;
 
 /** Find the first declaration whose `type` says a container and none of those that a structure implies. */
 const findStatedOther = <Declaration>(
@@ -50,6 +46,7 @@ const findStatedOther = <Declaration>(
 ): Declaration | undefined =>
   declarations.find((each) => {
     const evidence = readKinds(each);
-    const stated = evidence?.isStated ? readContainers(evidence) : 0;
+    if (!evidence?.isStated) return false;
+    const stated = foldAllowedTypes(evidence.names) & CONTAINER_KIND_MASK;
     return stated !== 0 && (stated & implied) === 0;
   });
