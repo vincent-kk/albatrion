@@ -26,9 +26,6 @@ export function buildExpression(
     ...(expression.equality && {
       literals: Object.freeze([...expression.equality.literals]),
     }),
-    ...(expression.differsFrom && {
-      differsFrom: Object.freeze([...expression.differsFrom]),
-    }),
   });
   scope.expressionInputs.set(expression, built);
   return built;

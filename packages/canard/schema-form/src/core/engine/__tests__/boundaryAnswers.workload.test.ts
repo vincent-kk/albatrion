@@ -65,6 +65,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 18,
     union: 6,
   },
+  // A piece with only a title always applies, so the field has no type while neither condition holds. Fields of any type open in step 03.
   'given-as-it-turns': {
     array: 28,
     union: 3,
