@@ -213,7 +213,10 @@ describe('a value that reaches a field with rows and names by a write above it',
     ['a list', [7]],
     ['names', { e: 7 }],
   ])('chooses the node of %s in a row that was there', (_, k) => {
-    for (const mode of [SetValueOption.Merge, SetValueOption.Overwrite] as const) {
+    for (const mode of [
+      SetValueOption.Merge,
+      SetValueOption.Overwrite,
+    ] as const) {
       const root = load({ list: [{ b: 1 }] });
       root.setValue({ list: [{ b: 1, k }] } as never, mode);
       expect(root.outputValue).toEqual({ list: [{ b: 1, k }] });
@@ -240,4 +243,27 @@ describe('a value that reaches a field with rows and names by a write above it',
     root.find('/list')!.resetSubtree();
     expect(root.outputValue).toEqual({ list: [{ b: 1, k }], o: { b: 1, k } });
   });
+
+  it.each(['', '/k'])(
+    'shows the loaded rows after a number on a reset of "%s"',
+    (at) => {
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: { a: number },
+          allOf: [
+            {
+              properties: { k: { ...names, controls: { active: '/a === 1' } } },
+            },
+            { properties: { k: rows } },
+          ],
+        } as AuthoredSchema,
+        defaultValue: { a: 1, k: [7] },
+      }) as FieldNode;
+      root.find('/k')!.setValue(5 as never);
+      root.find(at)!.resetSubtree();
+      expect(root.outputValue).toEqual({ a: 1, k: [7] });
+      expect(root.find('/k/0')?.value).toBe(7);
+    },
+  );
 });
