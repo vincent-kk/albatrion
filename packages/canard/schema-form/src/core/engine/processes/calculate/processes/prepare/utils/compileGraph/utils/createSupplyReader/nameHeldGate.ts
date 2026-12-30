@@ -1,5 +1,5 @@
-import type { GateInput } from '../../../../../../../../structures/contract/types/graphInput';
-import { nameGate } from '../../nameGate';
+import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
+import { nameGate } from '../compileSelectionField/nameGate';
 
 /**
  * Name a condition with the side on which it has to hold and the object it is told from. Two are one when they ask the same there.

@@ -171,6 +171,19 @@ describe('a definition of null alone that comes whenever the field shows', () =>
   const shownWhile = (name: string) => ({ ...brought, controls: { active: `/${name} === 1` } });
   const list = (items: Schema) => ({ type: 'array', items });
   const loaded = { x: 2, y: 3 };
+  it('keeps it in a row to which conditions around the list lead as well', () => {
+    const p = [loaded];
+    const pieces = ['./t === 1', './t !== 1'].map((active) =>
+      when(active, { allOf: [field(list(G))] }),
+    );
+    const form = { allOf: [...pieces, field(list(shownWhile('a')))], $defs: { G: ofNull } };
+    for (const schema of [form, writeOut(form)]) {
+      const root = openForm({ type: 'object', ...schema }, { a: 1, t: 1, p });
+      expect(root.find('/p/0')!.source).toEqual(loaded);
+      expect(root.inactiveValues).toEqual([]);
+    }
+  });
+
   it.each<[string, Schema, Schema, unknown, string]>([
     ['a field', shownWhile('a'), shownWhile('b'), loaded, '/p'],
     ['a row', list(shownWhile('a')), list(shownWhile('b')), [loaded], '/p/0'],

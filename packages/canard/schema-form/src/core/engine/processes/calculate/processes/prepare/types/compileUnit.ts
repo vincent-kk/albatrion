@@ -159,6 +159,11 @@ export interface CompileUnit {
   movableFields?: number[];
   /** The occurrences that hold where the declarations of an address stand, by its ways (`getSlotCell`). */
   readonly slotCells: Map<SlotWalk, number>;
+  /**
+   * By question, the ones whose answer is never yes without this one's. Only a question over several ways has any: the template
+   * knows their conditions no more, and without this it takes the declaration for one that can be missing.
+   */
+  readonly answersBehind?: ReadonlyMap<number, readonly number[]>;
   /** Local occurrences that hold the answers of the place, by question. */
   answerGates?: number[];
   /** The places in this unit that use a template. */

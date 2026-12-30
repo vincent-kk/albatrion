@@ -46,7 +46,7 @@ export function collectSelectionRows(
       const facets = selectFacets(edge.contributions);
       kinds.push(solveSelectedKinds(edge.contributions, facets, edge.shape.kinds).kinds);
     } else {
-      if (needsStaticKinds(edge.contributions)) kinds.push(edge.shape.kinds);
+      if (needsStaticKinds(edge.contributions, unit.answersBehind)) kinds.push(edge.shape.kinds);
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
     for (const names of kinds) {

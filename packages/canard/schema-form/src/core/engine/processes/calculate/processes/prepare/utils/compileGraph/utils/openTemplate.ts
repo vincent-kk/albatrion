@@ -27,12 +27,16 @@ export function openTemplate(
 ): OpenedTemplate {
   const { compilation, compareContributions } = unit;
   const { id, position, candidates } = request;
-  const { owners, questions, shared, rootOrder, sites, applies, key } =
-    bindTemplateRoot(
-    unit,
-    request,
-    region !== undefined,
-  );
+  const {
+    owners,
+    questions,
+    shared,
+    answersBehind,
+    rootOrder,
+    sites,
+    applies,
+    key,
+  } = bindTemplateRoot(unit, request, region !== undefined);
   const places = (unit.places ??= []);
   const place = {
     id,
@@ -63,6 +67,7 @@ export function openTemplate(
     parentOccurrence: region ? unit.graph.parent[id] : id,
     ...region,
     owners,
+    answersBehind,
     ...createStandings(
       sites.map(({ own }) => own),
       rootOrder,
