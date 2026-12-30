@@ -18,7 +18,7 @@ import {
   mergeEffectiveSchema,
   mergeSchemaContributions,
 } from '../../effectiveSchema';
-import { createBlueprintGate } from '../utils/gates/createBlueprintGate';
+import { createBlueprintGate } from '../../../../structures/blueprint';
 
 /** Module selection matches producer environment selection. */
 const DEVELOPMENT = process.env.NODE_ENV !== 'production';

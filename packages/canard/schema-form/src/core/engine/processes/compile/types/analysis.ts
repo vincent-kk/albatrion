@@ -1,15 +1,18 @@
 import type { ReferenceSettingPriority } from '../../../foundations/utils/selection/referenceSettingPriority';
 import type { Optional } from '@aileron/declare';
 
+import type { Verdict } from '../buildNodes/types/verdict';
 import type { AuthoredReader } from '../utils/authored/createAuthoredReader';
 
 import type {
   Blueprint,
-  BlueprintChildEntry,
   BlueprintGate,
+  BlueprintChildEntry,
   BlueprintNode,
   BlueprintOptions,
   BlueprintSchema,
+  GateWays,
+  OpenAlternative,
   PropertyDeclaration,
   SchemaFragment,
   SchemaResourceIndex,
@@ -114,6 +117,13 @@ export interface AnalysisContext {
   /** Place of the input that brought a declaration, by id (`SchemaInput.layoutPlace`). */
   layoutPlaces?: Map<number, number>;
   templates: Map<string, MutableNode[]>;
+  /** The joined conditions, by what they ask (`joinGates`). */
+  readonly gateWays: Map<string, GateWays>;
+  /** What each open alternative asks to take a container, by the kind of the container (`judgePlace`). */
+  readonly verdicts: WeakMap<
+    OpenAlternative,
+    Map<string, Verdict | undefined>
+  >;
   /** The inputs each list of templates was built from, for their ranks; a place with others shares the templates. */
   templateInputs: WeakMap<readonly MutableNode[], readonly SchemaInput[]>;
   /** Templates whose layout waits for its turn, in the order they were met. Empty once the graph is published. */

@@ -32,6 +32,7 @@ export function buildGraphInput(blueprint: Blueprint): GraphInput {
     expressionsByPath: new Map(blueprint.expressions.map((expression) => [expression.schemaPath, expression])),
     expressionInputs: new Map(),
     watchLists: new WeakMap(),
+    wayLists: new WeakMap(),
     layouts: new WeakMap(),
   };
   const root: ChildBinding = { name: EMPTY_STRING, kind: EDGE_KIND_PROPERTY, node: blueprint.root, own: blueprint.root.declarations };

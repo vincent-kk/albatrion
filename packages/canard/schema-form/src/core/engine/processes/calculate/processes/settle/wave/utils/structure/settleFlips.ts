@@ -27,7 +27,8 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     left.delete(slot);
     enqueueRules(state, id);
     releaseKey(state, id);
-    if (state.kind[id] !== ARRAY) divideRows(state, id);
+    // Only an address of several types has a list beside this field.
+    if (state.selectionAt[id] && state.kind[id] !== ARRAY) divideRows(state, id);
     const memory = state.work.carried.get(slot);
     if (memory) {
       state.work.carried.delete(slot);

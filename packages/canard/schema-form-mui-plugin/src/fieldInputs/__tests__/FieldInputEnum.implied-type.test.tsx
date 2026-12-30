@@ -35,9 +35,9 @@ const open = (
   definition: FieldInputDefinition,
   inputType?: string,
 ) => {
-  const ref = createRef<FormHandle<JSONSchema, unknown>>();
+  const ref = createRef<FormHandle<JSONSchema>>();
   render(
-    <Form<JSONSchema, unknown>
+    <Form<JSONSchema>
       ref={ref}
       jsonSchema={
         {

@@ -25,7 +25,7 @@ export interface GateInput {
    * condition; any other one belongs to a fragment, which takes no part before it is chosen.
    */
   readonly isOfField: boolean;
-  /** It only asks that a piece is not chosen, so it counts as passed while no condition is decided. */
+  /** It counts as passed while no condition is decided (`BlueprintGate.isAssumed`). */
   readonly isAssumed?: true;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
@@ -67,4 +67,10 @@ export type GateConditionInput =
       readonly isImplied: boolean;
       /** The authored addresses of those conditions. */
       readonly authoredPaths: readonly string[];
+    }
+  | {
+      /** One of several lists of conditions has to hold. Equal for conditions that ask the same lists. */
+      readonly ways: number;
+      /** The conditions of each list, told from the host of this one. */
+      readonly lists: readonly (readonly GateInput[])[];
     };

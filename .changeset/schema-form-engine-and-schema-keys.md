@@ -103,7 +103,7 @@ Recursive arrays can use the same `$ref` for a tuple position and the remaining 
 
 An unconditional `allOf` inside a recursive object definition contributes fields and defaults at each use. A fragment on a single use applies only at the addresses it names.
 
-Breaking change: `node.jsonSchema.items` and `prefixItems` of a list hold the merged settings of a new row, where they held the last declaration as it was written. `items: { $ref: '#/$defs/Color' }` shows the `type` and `enum` of `Color`, so inputs that choose from `items.enum` take such a list, and two `allOf` pieces that each describe the rows both count. A piece under a condition outside the row, such as `active: '/mode === 1'`, appears and disappears with it, and the list receives `FieldNodeEventType.UpdateJsonSchema`. A piece that depends on the row's own value is left out until the row exists. Read it from the row, and a schema as you wrote it from the schema you passed to the form:
+Breaking change: `node.jsonSchema.items` and `prefixItems` of a list hold the merged settings of a new row, where they held the last declaration as it was written. `items: { $ref: '#/$defs/Color' }` shows the `type` and `enum` of `Color`, so inputs that choose from `items.enum` take such a list, and two `allOf` pieces that each describe the rows both count. A piece under a condition outside the row, such as `active: '/mode === 1'`, appears and disappears with it, and the list receives `FieldNodeEventType.UpdateJsonSchema`; at a tuple place that has a row, the row receives it instead. A piece that depends on the row's own value is left out until the row exists. Read it from the row, and a schema as you wrote it from the schema you passed to the form:
 
 ```typescript
 // before: the reference as it is written

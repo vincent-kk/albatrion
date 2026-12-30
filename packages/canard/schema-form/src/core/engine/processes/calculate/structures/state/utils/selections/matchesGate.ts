@@ -1,7 +1,10 @@
+import { isBoolean } from '@winglet/common-utils/filter';
+
 import type { GateCoordinate } from '../../../graph/types/selection';
 import type { FormReading } from '../../types/formReading';
 import type { InstanceMap } from '../../types/occurrenceTable';
 import type { ReadDecision } from '../../types/readDecision';
+import { keepAnswer } from './keepAnswer';
 import { readPlaceAnswer } from './readPlaceAnswer';
 
 /**
@@ -13,7 +16,7 @@ import { readPlaceAnswer } from './readPlaceAnswer';
  * @returns True for a known decision of the required polarity.
  */
 export function matchesGate(
-  state: Pick<FormReading, 'solved'>,
+  state: Pick<FormReading, 'solved' | 'contentTemplate'>,
   instance: InstanceMap,
   coordinate: GateCoordinate,
   read?: ReadDecision,
@@ -24,6 +27,16 @@ export function matchesGate(
   if (question !== undefined)
     return readPlaceAnswer(instance, question, read!, (behind) =>
       matchesGate(state, place!.enclosing, behind, read),
+    );
+  const joined =
+    read && state.contentTemplate[instance[0]]?.joinedGates?.get(occurrence);
+  if (joined)
+    return (
+      keepAnswer(instance, -1 - occurrence, read, isBoolean, () =>
+        joined.some((list) =>
+          list.every((behind) => matchesGate(state, instance, behind, read)),
+        ),
+      ) !== negated
     );
   const gate = instance[occurrence];
   return (read ? read(gate) : state.solved[gate]) === !negated;

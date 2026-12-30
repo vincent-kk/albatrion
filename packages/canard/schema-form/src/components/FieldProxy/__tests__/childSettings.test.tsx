@@ -8,6 +8,7 @@ import { ValidationMode } from '@/schema-form/core';
 import type {
   ErrorMessageRendererProps,
   FieldRendererProps,
+  JSONSchema,
   LabelRendererProps,
 } from '@/schema-form/types';
 
@@ -62,13 +63,32 @@ afterEach(() => {
   counts.clear();
 });
 
-const open = (inputs: string[] = []) => {
+/** The same `x` in the only row of a tuple. */
+const tuple = {
+  type: 'object',
+  properties: {
+    on: { type: 'number' },
+    p: {
+      type: 'array',
+      title: 'P',
+      prefixItems: [
+        {
+          type: 'number',
+          title: 'A',
+          allOf: [{ controls: { active: '/on === 1' }, title: 'B' }],
+        },
+      ],
+    },
+  },
+} as const;
+
+const open = (inputs: string[] = [], jsonSchema: JSONSchema = schema, defaultValue: object = { p: { on: 0, x: 1 } }) => {
   const ref = createRef<FormHandle>();
   const { container } = render(
     <Form
       ref={ref}
-      jsonSchema={schema}
-      defaultValue={{ p: { on: 0, x: 1 } }}
+      jsonSchema={jsonSchema}
+      defaultValue={defaultValue}
       validationMode={ValidationMode.None}
       FieldRenderer={Renderer}
       LabelRenderer={LabelPart}
@@ -86,8 +106,8 @@ const open = (inputs: string[] = []) => {
   );
   const readTitle = (path: string) =>
     container.querySelector(`[data-label="${path}"]`)?.textContent;
-  const set = (on: number) =>
-    act(() => void ref.current!.findNode('/p/on')!.setValue(on));
+  const set = (on: number, path = '/p/on') =>
+    act(() => void ref.current!.findNode(path)!.setValue(on));
   return { ref, readTitle, set };
 };
 
@@ -108,6 +128,22 @@ it('keeps the label and the error part of a parent mounted when a child shows ot
       'render error /p/x': 1,
       'render label /p/x': 1,
     });
+  }
+});
+
+it('keeps the parts and the input of a tuple when the settings change at a place that has a row', () => {
+  const inputs: string[] = [];
+  const { readTitle, set } = open(inputs, tuple, { on: 0, p: [1] });
+  readCounts();
+  for (const [on, title] of [
+    [1, 'B'],
+    [0, 'A'],
+  ] as const) {
+    inputs.length = 0;
+    set(on, '/on');
+    expect(readTitle('/p/0')).toBe(title);
+    expect(inputs).toEqual(['/p/0']);
+    expect(Object.keys(readCounts()).filter((what) => what.endsWith(' /p'))).toEqual([]);
   }
 });
 

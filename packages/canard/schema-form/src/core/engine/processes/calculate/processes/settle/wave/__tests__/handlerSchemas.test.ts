@@ -84,3 +84,48 @@ it('lists the children only for a handler that reads them, and while it runs', (
   expect(kept!.properties).toBeUndefined();
   expect(root.find('/o')!.jsonSchema).toHaveProperty('properties.x', number);
 });
+
+it('gives a handler the children that are there in a recursion, and no `properties` of a null', () => {
+  let told: Schema = {};
+  const inject = (_: unknown, { rootJSONSchema }: Schema) => void (told = structuredClone(rootJSONSchema.properties.top));
+  const N = {
+    type: ['object', 'null'],
+    properties: { v: number, next: { $ref: '#/$defs/N' } },
+    allOf: [{ controls: { active: './v === 1' }, properties: { next: { properties: { w: number } } } }],
+  };
+  const nest = (levels: number): unknown => (levels ? { v: 1, next: nest(levels - 1) } : null);
+  for (const levels of [1, 2, 3, 4]) {
+    const root = open(
+      { properties: { top: { $ref: '#/$defs/N' } }, allOf: [{ properties: { ask: { ...number, controls: { inject } } } }], $defs: { N } },
+      { top: nest(levels) },
+    );
+    root.find('/ask')!.setValue(1 as never);
+    let [read, node] = [told, root.find('/top')!];
+    for (let level = 0; level < levels; level++) {
+      expect(Object.keys(read.properties)).toEqual(node.children!.map(({ name }) => name));
+      expect(read).toEqual(node.jsonSchema);
+      [read, node] = [read.properties.next, node.find('./next')!];
+    }
+    expect(node.value).toBeNull();
+    expect(read).toEqual(node.jsonSchema);
+    expect('properties' in read).toBe('properties' in (node.jsonSchema as Schema));
+  }
+});
+
+it('shows a handler every row of a tuple at its own place, beside a closed one', () => {
+  let told: Schema = {};
+  const inject = (_: unknown, { rootJSONSchema }: Schema) => void (told = structuredClone(rootJSONSchema.properties.t));
+  const place = (title: string, more: Schema = {}) => ({ type: 'number', title, ...more });
+  const root = open(
+    {
+      properties: {
+        t: { type: 'array', prefixItems: [place('A', { controls: { active: false } }), place('B'), place('C')] },
+        ask: { ...number, controls: { inject } },
+      },
+    },
+    { t: [1, 2] },
+  );
+  root.find('/ask')!.setValue(1 as never);
+  expect(told).toEqual(root.find('/t')!.jsonSchema);
+  expect(told.prefixItems.map(({ title }: Schema) => title)).toEqual(['A', 'B', 'C']);
+});

@@ -56,3 +56,10 @@ The group scripts set `SCHEMA_FORM_TEST_GROUP`, which `vitest.testGroups.ts` use
 | Before a pull request, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group, once, with full isolation, including `yarn test:engine --isolate`. |
 
 A commit does not wait for the slow groups, because waiting for them at every commit costs more time than finding a late failure once: commits hold one cause each, so the failing one can be found. The pull request does wait: it opens only after every group passed on its last commit. CI runs every group in every tier.
+
+### Reading a red CI
+
+CI knows no list of expected failures, so a shard is red while the engine still refuses forms that a later step serves. Compare its failures with what is known before you look for a cause; one that is not known is new.
+
+- `@canard/schema-form`: the [expected-failure ledger](packages/canard/schema-form/tools/engine-tests/lists/failing-tests.tsv), by project, file and title.
+- The plugins of antd5 and antd6: one case of `roundFour.rangePanelBrowse.test.tsx` in each, with `virtualGroup at #; not served by the engine yet`. The ledger cannot hold them, because its checker reads the files of one package. No other plugin has a known failure.

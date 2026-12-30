@@ -4,12 +4,16 @@ import { fileURLToPath } from 'node:url';
 
 import { writeConditionsAsIf } from './model-answers/writeConditionsAsIf';
 
-/** What a handler writes to one target: a value, the observed number plus `add`, the object or array `give`, or nothing. */
+/**
+ * What a handler writes to one target: a value, the observed number plus `add`, the object or array `give`, the observed value
+ * itself (`seen`), or nothing.
+ */
 type HandlerWrite =
   | number
   | string
   | { readonly add: number }
   | { readonly give: object }
+  | { readonly seen: 1 }
   | { readonly clear: 1 };
 /** The settled form after one input. */
 interface AnswerReading {
@@ -46,13 +50,13 @@ export interface ModelAnswer {
   readonly missing?: readonly number[];
   /**
    * Handlers by schema pointer: the first row that has no `when` or whose `when` is the observed value applies. An empty
-   * `when` stands for a value that is no number.
+   * text as `when` stands for a value that is no number.
    */
   readonly inject?: Readonly<
     Record<
       string,
       readonly {
-        readonly when?: number | '';
+        readonly when?: number | string | boolean | null;
         readonly write: Readonly<Record<string, HandlerWrite>>;
       }[]
     >
@@ -140,9 +144,7 @@ export function createAnswerSchema({
         const row = rows.find(
           ({ when }) =>
             when === undefined ||
-            (typeof when === 'number'
-              ? when === value
-              : typeof value !== 'number'),
+            (when === '' ? typeof value !== 'number' : when === value),
         );
         return (
           row &&
@@ -167,5 +169,6 @@ function readWrite(write: HandlerWrite, value: unknown): unknown {
   if (typeof write !== 'object') return write;
   if ('clear' in write) return undefined;
   if ('give' in write) return structuredClone(write.give);
+  if ('seen' in write) return value;
   return typeof value === 'number' ? value + write.add : undefined;
 }

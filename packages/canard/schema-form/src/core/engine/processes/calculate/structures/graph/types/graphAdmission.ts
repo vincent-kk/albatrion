@@ -95,6 +95,11 @@ export interface GraphAdmission<T> {
   answerReads?: Map<number, number>;
   /** The occurrences that hold an answer of the place, each with the index of its question. */
   answers?: Map<number, number>;
+  /**
+   * The joined conditions, by occurrence, with those they join. A reading that does not take the decisions in effect asks what
+   * is behind them.
+   */
+  joinedGates?: Map<number, readonly (readonly GateCoordinate[])[]>;
   /** The occurrences that decide where a declaration stands at a place of this graph (`PlacedStanding`). */
   standings?: Set<number>;
   /**

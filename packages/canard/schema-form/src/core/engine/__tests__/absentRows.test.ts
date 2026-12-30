@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
-import type { ArrayNode, FieldNode } from '@/schema-form/core/surface';
+import { type ArrayNode, type FieldNode, readFieldNodeOwnSchema } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 import { FieldNodeEventType } from '../structures/record';
+import { openListsInRows } from './fixtures/absentRows.setup';
 
 type Schema = Record<string, unknown>;
 
@@ -28,6 +29,15 @@ const list = (p: Schema, more: Schema = {}): Schema => ({
   ...more,
 });
 const piece = (p: Schema) => ({ properties: { p } });
+/** An object, or null, whose second alternative brings `y` while its pieces leave the object. Nothing chooses one. */
+const openBranch = (pieces: readonly Schema[]): Schema => ({
+  type: ['object', 'null'],
+  properties: { k: number },
+  anyOf: [
+    { type: 'object', properties: { x: number } },
+    { type: 'object', properties: { y: number }, allOf: pieces },
+  ],
+});
 const readRows = (root: FieldNode) => findList(root).jsonSchema as Schema;
 
 describe('a list without rows shows what its next row will show', () => {
@@ -67,6 +77,12 @@ describe('a list without rows shows what its next row will show', () => {
       ],
       $defs: { D: { title: 'D', allOf: outside } },
     },
+    'with a field that waits for the pieces of an open branch': list({
+      items: openBranch([
+        when('/on === 1', { type: 'null' }),
+        when('/on !== 0', { properties: { z: number } }),
+      ]),
+    }),
     'that is a list itself': list({
       items: {
         type: 'array',
@@ -262,6 +278,17 @@ describe('a list leaves out what depends on the row', () => {
     expect(readRows(root).items).toBe(items);
   });
 
+  it('a field of an open branch that waits for a condition on the row', () => {
+    const root = open(
+      list({ items: openBranch([when('./k === 1', { type: 'null' })]) }),
+    );
+    const { items } = readRows(root) as { items: { properties: Schema } };
+    expect(Object.keys(items.properties)).toEqual(['k', 'x']);
+    findList(root).push();
+    const { properties } = root.find('/p/0')!.jsonSchema as { properties: Schema };
+    expect(Object.keys(properties)).toEqual(['k', 'x', 'y']);
+  });
+
   it.each([
     ['asks the row', './x === 6'],
     ['throws', '(/none).x === 1'],
@@ -297,6 +324,55 @@ describe('a list leaves out what depends on the row', () => {
     expect(readRows(root).items).not.toHaveProperty('title');
   });
 
+  it('and one that reads the place behind the tuple that stands now, not behind a closed one', () => {
+    const row = (address: string): Schema => ({
+      type: 'object',
+      properties: { k: number },
+      allOf: [when(address + '/k === undefined', { title: 'T', default: {} })],
+    });
+    const tuple = (count: number) => ({ prefixItems: Array.from({ length: count }, () => ({ type: 'object', title: 'place' })) });
+    const pieces = (base: number) => [when('/on === 1', tuple(base + 2)), when('/on === 2', tuple(base + 1))];
+    // The number of open places with `on` at 0, 1 and 2.
+    const LISTS: readonly (readonly [readonly number[], (items: Schema) => Schema])[] = [
+      [[0, 2, 1], (items) => list({ items, allOf: pieces(0) })],
+      [[1, 3, 2], (items) => list({ ...tuple(1), items, allOf: pieces(1) })],
+      [[0, 2, 1], (items) => ({ ...list({ $ref: '#/$defs/L' }), $defs: { L: { type: 'array', items, allOf: pieces(0) } } })],
+    ];
+    for (const [ends, create] of LISTS)
+      for (const at of [0, 1, 2, 3])
+        for (const address of [`/p/${at}`, `../${at}`]) {
+          const root = open(create(row(address)), { on: 0, p: [] });
+          for (const length of [0, 1, 2]) {
+            for (const on of [0, 1, 2]) {
+              root.find('/on')!.setValue(on as never);
+              const next = Math.max(length, ends[on]);
+              const { items } = readRows(root) as { items: Schema };
+              expect('title' in items, `${address}, ${length} rows, on ${on}`).toBe(next !== at);
+            }
+            findList(root).push({} as never);
+          }
+        }
+  });
+
+  it('and a piece whose condition is the `active` of a field as well, wherever the other use stands', () => {
+    const D = { ...number, title: 'D', default: 3, controls: { active: '../a === 1' } };
+    const own = { ...number, title: 'own', default: 4 };
+    const field = (p: Schema, more: Schema = {}) => ({ ...more, properties: { p } });
+    // Both uses of `D` have one condition. In the first piece it is the `active` of `p`, in the second one that of a piece.
+    const pieces = [
+      field({ $ref: '#/$defs/D' }, { controls: { active: './b === 1' } }),
+      field({ ...own, allOf: [{ $ref: '#/$defs/D' }] }),
+    ];
+    for (const allOf of [pieces, [...pieces].reverse()]) {
+      const items = { type: 'object', properties: { a: number, b: number }, allOf };
+      const root = open({ ...list({ items }), $defs: { D } }, { p: [] });
+      expect(readRows(root).items).toHaveProperty('properties.p', expect.objectContaining({ title: 'own', default: 4 }));
+      findList(root).push({} as never);
+      expect(root.find('/p/0/p')!.jsonSchema).toMatchObject({ title: 'own', default: 4 });
+      expect(root.find('/p/0/p')!.value).toBe(4);
+    }
+  });
+
   it('and a condition that throws while no row is there, without a report', () => {
     const throws = when('(/on).a.b === 1', { title: 'never' });
     const root = open(
@@ -327,6 +403,46 @@ describe('a change of what the next row shows', () => {
     expect(told).toHaveBeenCalledTimes(1);
   });
 
+  it('is no change of the list at a place that has a row, until the row leaves', () => {
+    const place = (more: Schema = {}) => ({ ...string, title: 'A', allOf: [when('/on === 1', { title: 'on' })], ...more });
+    const closing = place({ controls: { active: '/off !== 1' } });
+    const off = { properties: { off: number } };
+    for (const [keyword, more] of [
+      ['prefixItems', {}],
+      ['items', { additionalItems: false }],
+    ] as const) {
+      const root = open(
+        { ...list({ [keyword]: [closing, place()], ...more }), allOf: [off] },
+        { on: 0, p: ['a'] },
+      );
+      let events = 0;
+      findList(root).subscribe(({ type }) => {
+        if (type & FieldNodeEventType.UpdateJsonSchema) events++;
+      });
+      const set = (path: string, value: number) => root.find(path)!.setValue(value as never);
+      const readTitles = () => (readRows(root)[keyword] as Schema[]).map(({ title }) => title);
+      // The second place has no row, so its change is one of the list. With a row there, nothing is left that could change.
+      set('/on', 1);
+      expect([events, readTitles()]).toEqual([1, ['on', 'on']]);
+      findList(root).push('b' as never);
+      const own = readFieldNodeOwnSchema(findList(root));
+      events = 0;
+      set('/on', 0);
+      expect([events, readTitles()]).toEqual([0, ['A', 'A']]);
+      expect(readFieldNodeOwnSchema(findList(root))).toBe(own);
+      expect((readRows(root)[keyword] as Schema[])[0]).toBe(root.find('/p/0')!.jsonSchema);
+      // What changed meanwhile shows when the place is empty, by a row that is taken out and by one that is closed.
+      findList(root).pop();
+      expect([events, readTitles()]).toEqual([1, ['A', 'A']]);
+      set('/on', 1);
+      events = 0;
+      set('/off', 1);
+      expect([events, readTitles()]).toEqual([0, ['on', 'on']]);
+      set('/on', 0);
+      expect([events, readTitles()]).toEqual([1, ['A', 'A']]);
+    }
+  });
+
   it('keeps the object of the list and of every place that did not change', () => {
     const root = open(schema, { on: 0 });
     const before = readRows(root);
@@ -339,6 +455,16 @@ describe('a change of what the next row shows', () => {
     expect(second).toBe((before.prefixItems as Schema[])[1]);
     root.find('/on')!.setValue(0 as never);
     expect(readRows(root)).toBe(before);
+  });
+
+  it('gives every list its old object when a condition returns, with another answer for each list', () => {
+    const { root, lists } = openListsInRows(12);
+    const before = lists.map(({ jsonSchema }) => jsonSchema);
+    before.forEach((shown, a) => expect(shown).toHaveProperty('items.title', 'T' + a));
+    root.find('/on')!.setValue(1 as never);
+    for (const { jsonSchema } of lists) expect(jsonSchema).toHaveProperty('items.title', 'on');
+    root.find('/on')!.setValue(0 as never);
+    lists.forEach(({ jsonSchema }, a) => expect(jsonSchema).toBe(before[a]));
   });
 
   it('is read from both, the rows and the fields, of a row that can be a list or an object', () => {

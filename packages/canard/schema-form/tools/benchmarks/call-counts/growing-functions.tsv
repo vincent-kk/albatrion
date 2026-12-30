@@ -326,3 +326,5 @@ add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/p
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindAbsentRows/bindAbsentAnswer.ts	2.5
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindAbsentRows/readOnce.ts	5.75
 add-row-below-recurring-pieces	(anonymous)	src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/bindAbsentRows/createOwnSelector.ts	6.06
+load-branch-with-choices	isPlainObject	winglet/common-utils/dist/utils/filter/isPlainObject/isPlainObject.mjs	1380
+load-branch-with-choices	readAddressedDeclarations	src/core/engine/processes/compile/utils/children/readAddressedDeclarations.ts	1298

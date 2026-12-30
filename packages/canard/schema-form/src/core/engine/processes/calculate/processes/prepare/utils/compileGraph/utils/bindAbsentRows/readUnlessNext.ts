@@ -10,17 +10,20 @@ export const NEXT_ROW = Symbol('next row');
  * @param read - Reads the argument.
  * @param readList - Reads the list.
  * @param place - The place it names.
- * @param firstPlace - The place of the first repeated row.
+ * @param readTupleEnd - Tells how many places the tuple has now. A repeated row stands behind them.
  */
 export const readUnlessNext =
   (
     read: ReadFact,
     readList: ReadFact,
     place: number,
-    firstPlace: number,
+    readTupleEnd: (facts: readonly unknown[]) => number,
   ): ReadFact =>
   (facts) => {
     const rows = readList(facts);
-    const next = Math.max(isArray(rows) ? rows.length : 0, firstPlace);
+    const next = Math.max(
+      isArray(rows) ? rows.length : 0,
+      readTupleEnd(facts),
+    );
     return next === place ? NEXT_ROW : read(facts);
   };

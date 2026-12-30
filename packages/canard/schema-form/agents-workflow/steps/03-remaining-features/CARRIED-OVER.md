@@ -5,16 +5,11 @@
 ## 자리의 종류를 고르는 방법을 먼저 설계합니다
 
 - `type` 없이 `properties`·`items`·`prefixItems`만 쓴 루트는 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 모델은 초기값 `null`을 유지합니다. 루트의 종류를 정할 때 `undeterminedKinds.test.ts`의 거부 조건도 함께 검토합니다.
-- 한 필드의 조건 없는 두 선언이 서로 다른 타입을 적으면, 함께 받을 값이 있어도 `SHARED_NODE_KIND_CONFLICT`로 거부합니다. `allOf: [{properties: {p: {type: 'number'}}}]` 옆에 `anyOf: [{properties: {p: {type: ['number', 'string']}}}]`를 적은 폼이 그렇습니다. 모델은 숫자를 받습니다. `active: true`를 적은 선언도 같습니다.
+- 한 필드의 조건 없는 두 선언이 서로 다른 타입을 적으면, 함께 받을 값이 있어도 `SHARED_NODE_KIND_CONFLICT`로 거부합니다. `allOf: [{properties: {p: {type: 'number'}}}]` 옆에 `anyOf: [{properties: {p: {type: ['number', 'string']}}}]`를 적은 폼이 그렇습니다. 모델은 숫자를 받습니다. `active: true`를 적은 선언이나 `properties`의 선언이 그 옆에 있어도, 한 `anyOf`의 두 갈래여도 같습니다. 두 선언이 모두 `allOf`의 조각이면 엽니다.
 
-**코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다. 거부만 풀면 다음과 같습니다.
+**코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다.
 
-| 푼 거부 | 열린 폼 | 틀린 폼 |
-| --- | ---: | ---: |
-| 객체와 배열을 함께 받는 필드 | 33 | 25 |
-| 섞인 타입을 모두 연 것 | 104 | 89 |
-| `options.terminal` | 211 | 115 |
-| `arrayProperties` | 45 | 0 |
+`array`, `union`, `arrayProperties`로 거부하는 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다([측정](records/inputs/open-containers/report.md)). 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
 
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
@@ -23,17 +18,11 @@
 - 같은 노드가 가지에서 잎으로 바뀌면 자식 목록을 `null`로 바꾸는 곳이 없습니다. `linkOutcomeChildren`이 `childRefs`가 없는 읽기를 건너뛰기 때문입니다. `options.terminal`을 열 때 여기부터 고치고, 배치 하나에서 자식이 끝난 뒤 가지가 잎으로 바뀌는 폼의 알림을 시험으로 남깁니다. 코드를 읽어 안 것이며, 그런 폼은 지금 거부되어 돌려 보지 못했습니다.
 - 계산식을 가진 컨테이너(`derivedContainer`)는 지금의 표로 판정할 수 없습니다. 모델 도구의 계산식이 숫자만 돌려주므로(`Answers.lean`의 `formula`), 객체를 돌려주는 식을 모델 도구가 받아야 합니다.
 
-원인별 수와 재지 않은 것은 [측정](records/inputs/kinds-bearing/report.md)에 있습니다. 01단계가 끝나기 전의 엔진으로 잰 수이고 그 커밋은 어느 브랜치에도 없으므로, [푸는 패치](records/inputs/kinds-bearing/switches.patch)를 지금 코드에 맞게 옮겨 다시 잽니다.
-
-## `null` 갈래에 적은 필드를 정합니다
-
-`{type: 'null'}` 갈래에 `properties`나 조건을 함께 적으면 모델과 엔진의 답이 다릅니다. 모델은 조건 없는 다른 갈래처럼 필드를 줍니다. 엔진은 읽지 않고 `NULL_BRANCH_IGNORED_FOR_FORM`으로 알리며, 소비자 문서도 그렇게 적습니다. Vincent가 정할 일이고, 그때까지 엔진을 바꾸지 않습니다.
-
-`p: {type: ['object', 'null'], properties: {k: {type: 'number'}}, oneOf: [{type: 'object', properties: {x: {type: 'number'}}, controls: {active: './k === 1'}}, {type: 'null', properties: {z: {type: 'number', default: 3}}}]}`를 `{p: {k: 1, x: 3}}`으로 열면 모델의 `p`는 `{k: 1, x: 3, z: 3}`이고 엔진의 `p`는 `{k: 1, x: 3}`입니다.
+`options.terminal`의 원인별 수와 재지 않은 것은 [앞선 측정](records/inputs/kinds-bearing/report.md)에 있습니다. 01단계가 끝나기 전의 엔진으로 잰 수이고 그 커밋은 어느 브랜치에도 없으므로, [푸는 패치](records/inputs/kinds-bearing/switches.patch)를 지금 코드에 맞게 옮겨 다시 잽니다.
 
 ## 폼 전체를 보는 물음을 지웁니다
 
-객체와 배열을 함께 받는 필드와 가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.opensSourceRoutes`). 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 잰 결과입니다. 이런 모양이 있는 서로 다른 폼은 484개이고, 거부하던 118개가 새로 열립니다.
+객체와 배열을 함께 받는 필드와 가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.opensSourceRoutes`). 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 잰 결과입니다. 이런 모양이 있는 서로 다른 폼은 484개이고, 거부하던 118개가 새로 열립니다. 적용된 타입이 없는 값을 통째로 보이기(`d9e2ad79f`) 전의 엔진에서 잰 수이므로, 물음을 지울 때 다시 잽니다.
 
 | 모양 | 새로 열린 폼 | 맞은 폼 |
 | --- | ---: | ---: |

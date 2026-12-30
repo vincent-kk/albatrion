@@ -31,6 +31,8 @@ interface BoundTemplate {
   readonly questions: readonly PlaceQuestion[];
   readonly rootOrder: TemplateOrder;
   readonly sites: readonly RootSite[];
+  /** By site, the question whether it applies, or -1 where it always does. */
+  readonly applies: readonly number[];
   /** Equal for two places exactly when they can share the template. */
   readonly key: string;
 }
@@ -58,11 +60,13 @@ export function bindTemplateRoot(
   const boundByCandidate = candidates.map(
     () => new Map<ContributionInput, BoundDeclaration>(),
   );
+  const applies: number[] = [];
   const shape = sites.map((site, index) => {
     const around = ask(
       site.ways.map(({ conditions }) => conditions),
       site.standsFirst,
     );
+    applies.push(around);
     const { candidate, contributions } = readRankedWay(site);
     const head = readStanding(compilation, contributions[0]);
     const first = readFirstWay(site).contributions;
@@ -115,6 +119,7 @@ export function bindTemplateRoot(
     questions,
     rootOrder,
     sites,
+    applies,
     key: JSON.stringify([
       name,
       candidates.map((edge) => [

@@ -2,7 +2,7 @@ import { isSameValueZero } from '@winglet/common-utils/lib';
 
 import { VIRTUAL } from '../../../../structures/graph/constants/occurrenceKinds';
 import { isField } from '../../../../structures/graph/utils/isField';
-import { isPresentation } from '../../../../structures/graph/utils/isPresentation';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { readPayload } from '../../../../structures/state/utils/readings/readPayload';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
@@ -20,7 +20,7 @@ export function collectChanged(state: State): Set<number> {
   for (const id of state.readingCandidates)
     seen.add(state.live[id] ? id : readShownTwin(state, id));
   for (const at of state.lastNotify) {
-    const id = isPresentation(state.kind[at]) ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
+    const id = IS_PRESENTATION[state.kind[at]] ? state.instanceMap[at][state.template[at].owner[state.local[at]]] : at;
     if (hasReading(state.kind[id]))
       seen.add(state.live[id] ? id : readShownTwin(state, id));
   }

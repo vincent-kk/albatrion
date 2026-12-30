@@ -10,6 +10,8 @@ import type { TemplatePlace } from '../../../../types/templatePlace';
 import { bindAbsentAnswer } from './bindAbsentAnswer';
 import { bindAbsentStanding } from './bindAbsentStanding';
 import { bindOutsideCondition } from './bindOutsideCondition';
+import { bindTupleEnd } from './bindTupleEnd';
+import { joinDecisions } from './joinDecisions';
 import { readOwnPlace } from './readOwnPlace';
 import { readUnlessNext } from './readUnlessNext';
 import type { MetNeed, OutsideNeed } from './types/absentScope';
@@ -84,7 +86,13 @@ export function createRowReader(
       const readList = around.readArgument(OWN_LIST, aroundDepth);
       listReads.set(
         name,
-        readList && readUnlessNext(read, readList, place, firstRepeated),
+        readList &&
+          readUnlessNext(
+            read,
+            readList,
+            place,
+            bindTupleEnd(unit, id, around),
+          ),
       );
     }
     return listReads.get(name);
@@ -109,6 +117,8 @@ export function createRowReader(
   const bind = (occurrence: number): Decision => {
     const question = graph.answers?.get(occurrence);
     if (question !== undefined) return readQuestion(question);
+    const joined = graph.joinedGates?.get(occurrence);
+    if (joined) return joinDecisions(joined.map((list) => list.map(readHeld)));
     const bound = graph.boundGates?.get(occurrence);
     if (bound)
       return decideCondition(bound.input.condition, graph.depth[bound.host]);
@@ -120,17 +130,24 @@ export function createRowReader(
     known.set(occurrence, decision);
     return decision;
   };
-  const readGuard = (gate: GateCoordinate): Guard => {
-    const bound = graph.boundGates?.get(gate.occurrence);
+  const readHeld = (gate: GateCoordinate): Decision => {
     const field = sites.get(gate.occurrence)?.field;
-    // What is shown of a field that is there says nothing of whether it is there.
+    // What is shown of a field that is there says nothing of whether it is there. Another use of the same condition is one of a
+    // piece, so the use tells it and not the condition.
     if (
-      bound?.input.isOfField ||
+      gate.isOfField ||
       (field !== undefined && graph.ownGate[field] === gate.occurrence)
     )
       return () => true;
     const decision = decide(gate.occurrence);
-    return (facts) => decision(facts) === !gate.negated;
+    return (facts) => {
+      const decided = decision(facts);
+      return decided === undefined ? undefined : decided === !gate.negated;
+    };
+  };
+  const readGuard = (gate: GateCoordinate): Guard => {
+    const held = readHeld(gate);
+    return (facts) => held(facts) === true;
   };
   const readRootStanding = (occurrence: number): ReadStanding =>
     readAsked(graph.answers!.get(occurrence)!);

@@ -92,7 +92,7 @@ export const FormErrorCode = {
   InvalidControlShape: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.InvalidControlShape}`,
   /** Class: ValidationError; when: schema validation rejects a submission. */
   SchemaValidationFailed: `${FormErrorGroup.Validation}.${ValidationErrorSpecific.SchemaValidationFailed}`,
-  /** Class: JSONSchemaError; when: a property name is exactly `%2A`, `%2E`, `%2E%2E`, or `%40` and cannot round-trip through a form pointer. */
+  /** Class: JSONSchemaError; when: a property, or a definition that a reference leads to, is named exactly `%2A`, `%2E`, `%2E%2E`, or `%40` and cannot round-trip through a form pointer. */
   ReservedPropertyName: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.ReservedPropertyName}`,
   /** Class: JSONSchemaError; when: a virtual group has the name of a real property of its object. */
   VirtualNameConflict: `${FormErrorGroup.JsonSchema}.${JSONSchemaErrorSpecific.VirtualNameConflict}`,
