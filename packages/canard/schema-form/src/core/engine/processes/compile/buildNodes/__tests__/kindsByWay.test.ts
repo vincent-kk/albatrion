@@ -162,4 +162,50 @@ describe('the kind of a field whose definitions several ways bring', () => {
     expect(shared).toEqual(written);
     expect(shared.kind).toBe(kind);
   });
+
+  const text = { type: 'string' };
+  it.each<[string, Schema, string, boolean]>([
+    ['null', { type: 'null' }, 'null', true],
+    ['a string', text, 'string', false],
+    ['fields', { properties: { x: number } }, 'object', true],
+  ])('is that of its own closed piece and none of a neighbour that does not apply: %s', (_, piece, type, isNullable) => {
+    const own = field({ allOf: [when('/d === 1', piece)] }, '/c === 1');
+    const other = field(number, '/a === 1');
+    const branches = [{ t: { const: 'u' }, p: number }, { t: { const: 'v' }, p: { allOf: [when('/d === 1', piece)] } }];
+    const forms: readonly [Schema, unknown][] = [
+      [{ allOf: [own, other] }, { c: 1 }],
+      [{ allOf: [other, own] }, { c: 1 }],
+      [{ controls: { discriminator: 't' }, oneOf: branches.map((properties) => ({ properties })) }, { t: 'v' }],
+    ];
+    for (const [form, value] of forms) {
+      const root = nodeFromJSONSchema({
+        jsonSchema: { type: 'object', properties: { a: number, c: number, d: number }, ...form } as AuthoredSchema,
+        defaultValue: value as never,
+      }) as FieldNode;
+      const read = () => [root.find('/p')!.type, root.find('/p')!.isNullable];
+      expect(read()).toEqual([type, isNullable]);
+      root.find('/d')!.setValue(1 as never);
+      expect(read()).toEqual([type, isNullable]);
+    }
+  });
+
+  it('is that of its own piece on the way that is open, where a neighbour with a type stands on another one', () => {
+    const X = refer('X');
+    const byTag = {
+      properties: { c: number },
+      controls: { discriminator: 't' },
+      oneOf: [{ t: { const: 'u' }, p: { allOf: [X, number] } }, { t: { const: 'v' }, p: X }].map((properties) => ({ properties })),
+      $defs: { X: { allOf: [when('/c === 1', { type: 'null' })] } },
+    };
+    const byPiece = {
+      properties: { a: number, c: number, d: number },
+      allOf: [when('/a === 1', { allOf: [refer('M'), field(number)] }), refer('M')],
+      $defs: { M: { allOf: [when('/c === 1', refer('H'))] }, H: field({ allOf: [when('/d === 1', { type: 'null' })] }) },
+    };
+    for (const [form, value] of [[byTag, { t: 'v' }], [byPiece, { c: 1 }]] as const) {
+      const [shared, written] = readBoth(form, value);
+      expect(shared).toEqual(written);
+      expect(shared.type).toBe('null');
+    }
+  });
 });

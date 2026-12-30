@@ -4,7 +4,8 @@ import { listMentioned } from './listMentioned';
 
 /**
  * Choose the joined condition whose ways are followed next: of those that name something still needed the one with the fewest ways,
- * then with the fewest conditions in them, and what they need settles the rest (`digestWays`). What is written first does not count.
+ * then with the fewest conditions in them. The order in which they are listed does not count. A hash of the names in them settles a tie
+ * (`digestWays`), and a name holds the authored location of its condition, so one that moves to another place can settle it otherwise.
  * @param held - What holds, with the conditions of which no way is chosen.
  * @param unmet - The names of what is still needed.
  */

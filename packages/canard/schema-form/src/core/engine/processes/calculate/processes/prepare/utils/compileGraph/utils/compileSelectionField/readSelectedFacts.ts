@@ -1,13 +1,10 @@
-import {
-  DECLARATION_ROLE_DECLARATION,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
-
 import { keepMemo, readMemo } from '../../../../../../../../foundations/utils/cache/inputMemo';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
+import { findLeadingCandidate } from './findLeadingCandidate';
 import { isFixedConjunction } from './isFixedConjunction';
 import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readAddressKinds } from './readAddressKinds';
@@ -39,7 +36,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
       ? only.contributions
       : Object.freeze(selected.map(({ input }) => input));
   const facets = selectFacets(selections, hasSeveralShapes);
-  const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
+  const leading = findLeadingCandidate(plan.candidates, selected, types ?? selections);
   const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
