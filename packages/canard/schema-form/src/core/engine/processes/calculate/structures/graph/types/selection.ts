@@ -4,6 +4,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, Kind, ReadInput } from '../../contract/types/graphInput';
+import type { RecentMap } from '../../../../../foundations/utils/cache/recentMap';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder, RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';
@@ -129,8 +130,8 @@ export interface SelectionPlan {
   readonly kinds: readonly Kind[];
   /** Address-local interning by the selected contributions in their orders (`AppliedContributions.key`). */
   readonly facts: Map<string, SelectedFacts>;
-  /** Interned decision tuples that have already reached a selection. */
-  readonly keys: Map<string, SelectedFacts>;
+  /** The latest decision tuples that reached a selection. */
+  readonly keys: RecentMap<string, SelectedFacts>;
   /** Selection while no condition is decided. */
   readonly initial: SelectedFacts;
   /** Selection that first reads loaded data: the declarations under no condition but those around the address. */

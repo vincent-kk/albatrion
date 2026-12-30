@@ -6,9 +6,6 @@ import type {
 } from '../../../graph/types/relation';
 import { placeStanding, readAround } from './placeStanding';
 
-/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
-type StandingsByAround = Map<PlacedStanding, PlacedStanding>;
-
 /**
  * Create what tells where a declaration at the root of a template stands at a place.
  * @param standing - Where it stands in the enclosing template.
@@ -19,7 +16,8 @@ export function createStandingSelector(
   standing: RootStanding,
   order: PlaceOrder,
 ): StandingSelector {
-  const known: StandingsByAround = new Map();
+  // Where the declaration around stands is dropped with the combination of conditions that led to it.
+  const known = new WeakMap<PlacedStanding, PlacedStanding>();
   const isAlone = standing.root < 0;
   return (read) => {
     const around = isAlone ? undefined : readAround(standing.root, order, read);

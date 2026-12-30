@@ -172,15 +172,18 @@ const METHODS = [
   'flatMap',
   'filter',
 ] as const;
-/** Far above every form of twenty levels here, and far below what doubling makes of it. */
-const MOST_AT_TWENTY = 3_000_000;
-/** The work of twice as many levels: up to the fourth power of their number, and never their doubling, which is a million. */
+/** Above every form of twenty levels here: the one that comes back to its first level takes four and a half million steps. */
+const MOST_AT_TWENTY = 10_000_000;
+/** Twice as many levels take up to seven times the steps here. Work that doubles with a level takes a million times. */
 const MOST_GROWTH = 20;
+/** An input that reaches none of the ways looks at next to nothing, whose growth tells nothing. */
+const FEWEST_STEPS = 1_000;
 
-/** Expect what is done for forty levels to stay within a power of what is done for twenty. */
+/** Expect what is done for forty levels to stay within a power of what is done for twenty; the count throws at the limit. */
 const expectNoDoubling = (count: (levels: number, limit: number) => number) => {
-  const steps = count(20, MOST_AT_TWENTY);
-  expect(count(40, steps * MOST_GROWTH) / steps).toBeLessThan(MOST_GROWTH);
+  const steps = Math.max(count(20, MOST_AT_TWENTY), FEWEST_STEPS);
+  const most = steps * MOST_GROWTH;
+  expect(count(40, most)).toBeLessThan(most);
 };
 
 it.each(Object.entries(FORMS))(
@@ -218,3 +221,40 @@ it.each(Object.entries(VOTES))(
     );
   },
 );
+
+it('walks the ways once for all rows that get the same answers', () => {
+  const D = (at: number) => ({
+    type: 'object',
+    properties: { x: { ...number, default: at }, [`y${at}`]: number },
+  });
+  const rows = 300;
+  /** Count the steps of one input for a row. */
+  const count = (ways: number) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          k: number,
+          rows: {
+            type: 'array',
+            items: {
+              type: 'object',
+              allOf: listLevels(ways).map((at) =>
+                when(`/k !== ${at}`, refer(`D${at % 2}`)),
+              ),
+            },
+          },
+        },
+        $defs: { D0: D(0), D1: D(1) },
+      } as AuthoredSchema,
+      defaultValue: { k: 0, rows: Array.from({ length: rows }, () => ({})) },
+    });
+    const write = (value: number) => () =>
+      root.find('/k')!.setValue(value as never);
+    write(1)();
+    write(0)();
+    return countListSteps(write(1), METHODS) / rows;
+  };
+  // A row looks at each condition about seven times. A walk of its own takes 36 steps for each.
+  expect((count(24) - count(4)) / 20).toBeLessThan(15);
+});

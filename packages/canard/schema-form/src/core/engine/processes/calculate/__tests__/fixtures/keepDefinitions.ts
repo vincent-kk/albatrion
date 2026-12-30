@@ -106,7 +106,7 @@ export function keepDefinitions(compiled: CompiledGraph): void {
     met.add(value);
     known.add(value);
     for (const { facts, keys } of listSelectionPlans(value))
-      growing.add(facts).add(keys);
+      growing.add(facts).add(keys.latest);
     for (const table of listLateTables(value)) growing.add(table);
     objects.push([path, value, copyMembers(value)]);
     for (const [name, member] of listMembers(value))

@@ -1,5 +1,7 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
+import { RECENT_LIMIT } from '../../../../../../../../foundations/constants/recentLimit';
+import { createRecentMap } from '../../../../../../../../foundations/utils/cache/recentMap';
 import type {
   EdgeInput,
   GateInput,
@@ -80,7 +82,7 @@ export function bindSelectionPlan(
     resolve,
     occurrence,
     contributions,
-    keys: new Map(),
+    keys: createRecentMap(RECENT_LIMIT),
   };
   const selections = (graph.selections ??= new Map());
   if (occurrence >= 0) selections.set(occurrence, plan);

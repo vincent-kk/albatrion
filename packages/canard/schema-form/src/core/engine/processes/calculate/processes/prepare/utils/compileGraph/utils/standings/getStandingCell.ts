@@ -4,13 +4,16 @@ import type {
 } from '../../../../../../structures/graph/types/graphAdmission';
 import type { PlacedStanding } from '../../../../../../structures/graph/types/relation';
 import { isSlotStandings } from '../../../../../../structures/state/utils/selections/isSlotStandings';
+import {
+  createRecentMap,
+  keepRecent,
+  readRecent,
+} from '../../../../../../../../foundations/utils/cache/recentMap';
+import { STANDINGS_LIMIT } from '../../../../constants/standingsLimit';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
 import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readNeeds';
 import { getSlotCell } from './getSlotCell';
-
-/** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
-type StandingsByName = Map<string, PlacedStanding>;
 
 /**
  * Get the occurrence that holds where a declaration stands that several ways bring. What lies below it is asked again only
@@ -23,14 +26,18 @@ export function getStandingCell(unit: CompileUnit, root: number): number {
   if (known !== undefined) return known;
   const around = unit.walked.get(root)!;
   const slot = getSlotCell(unit, around);
-  const kept: StandingsByName = new Map();
+  const kept = createRecentMap<string, PlacedStanding>(STANDINGS_LIMIT);
+  const found = new WeakMap<SlotStandings, PlacedStanding>();
   const find: WalkedStanding['find'] = (standings) => {
+    const met = found.get(standings);
+    if (met) return met;
     const node = around.nodes.find((each) => standings.has(each));
     const standing =
       node === undefined ? unit.order.compiled[root] : standings.get(node)!;
     const name = JSON.stringify(standing);
-    const same = kept.get(name) ?? standing;
-    kept.set(name, same);
+    const same = readRecent(kept, name) ?? standing;
+    keepRecent(kept, name, same);
+    found.set(standings, same);
     return same;
   };
   const cell = addAnswer(
