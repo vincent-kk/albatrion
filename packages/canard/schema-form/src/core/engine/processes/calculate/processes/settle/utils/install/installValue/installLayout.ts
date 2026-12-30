@@ -12,6 +12,7 @@ import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { retireUnionItems } from '../../instances/retireUnionItems';
 import { touchChildren } from '../../queue/touchChildren';
+import { askLayout } from '../askLayout';
 import { keepWhole } from '../keepWhole';
 import { parkValue } from '../parkValue';
 import { installAlternateLayouts } from './installAlternateLayouts';
@@ -35,7 +36,10 @@ export function installLayout(
   if (!state.live[id]) return parkValue(state, id, value, writer);
   const isReceived =
     writer !== 'rule' && !isPlainObject(state.stored[state.slot[id]]);
-  if (state.selectionAt[id]) installAlternateLayouts(state, id, value, writer);
+  if (state.selectionAt[id]) {
+    askLayout(state, id, value);
+    installAlternateLayouts(state, id, value, writer);
+  }
   const current = state.kind[id];
   if (current === LEAF) {
     installLeaf(state, id, value);

@@ -161,24 +161,37 @@ describe('a list without rows shows what its next row will show', () => {
     const titled = { ...number, allOf: [when('/on === 1', { title: 'one' })] };
     const fields = { properties: { x: titled } };
     const rows = { items: { type: 'object', properties: { y: titled } } };
+    const one = { ...titled, title: 'one' };
     const inField = (n: Schema) => ({ type: 'array', items: { type: 'object', properties: { n } } });
-    it.each<[string, Schema, Schema, string]>([
-      ['the rows a later piece makes the field a list for', fields, { type: 'array', ...rows }, 'items'],
-      ['the places of a tuple', fields, { type: 'array', prefixItems: [titled] }, 'prefixItems'],
-      ['rows beside an object', { type: 'object', ...fields }, rows, 'items'],
-      ['the fields a later piece makes the field an object for', rows, { type: 'object', ...fields }, 'properties'],
-    ])('and leaves as written %s', (_, first, second, keyword) => {
-      const root = open({
+    const openBoth = (first: Schema, second: Schema) =>
+      open({
         properties: { on: number },
         allOf: [
           when('/on !== 0', piece(inField(first))),
           when('/on === 1', piece(inField(second))),
         ],
       }, { on: 1, p: [] });
+    it.each<[string, Schema, Schema, string]>([
+      ['rows beside an object', { type: 'object', ...fields }, rows, 'items'],
+      ['the rows of what a later piece makes an object', rows, { type: 'object', ...fields }, 'items'],
+    ])('and leaves as written %s', (_, first, second, keyword) => {
+      const root = openBoth(first, second);
       const { items } = readRows(root);
       findList(root).push();
       expect(items).toEqual(root.find('/p/0')!.jsonSchema);
       expect(items).toHaveProperty(['properties', 'n', keyword], second[keyword] ?? first[keyword]);
+    });
+
+    // The type leaves no object, so the fields of the earlier piece are in no layout.
+    it.each<[string, Schema, Schema]>([
+      ['a list', { type: 'array', ...rows }, { type: 'array', items: { type: 'object', properties: { y: one } } }],
+      ['a tuple', { type: 'array', prefixItems: [titled] }, { type: 'array', prefixItems: [one] }],
+    ])('which is that of %s where the type of a later piece says so', (_, second, shown) => {
+      const root = openBoth(fields, second);
+      const { items } = readRows(root);
+      findList(root).push();
+      expect(items).toEqual(root.find('/p/0')!.jsonSchema);
+      expect(items).toHaveProperty('properties.n', shown);
     });
   });
 

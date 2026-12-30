@@ -1,4 +1,5 @@
 import { K_OBJECT } from '../../../../../structures/contract/utils/kinds/kindBits';
+import { REFUSAL_TWO_CONTAINERS } from '../../../constants/compileRefusal';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
@@ -27,7 +28,7 @@ export function compileTemplates(
     return compilePropertyRegion(unit, id, owners, units, pending);
   const layout = readItemCandidates(owners);
   if (layout.properties.length && (unit.graph.accept[id] & K_OBJECT) === 0)
-    return 'arrayProperties';
+    return REFUSAL_TWO_CONTAINERS;
   const prefix: CompileUnit[] = [];
   for (const [position, candidates] of layout.prefix.entries()) {
     const feature = compileItemTemplate(
