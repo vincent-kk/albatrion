@@ -376,6 +376,27 @@ it.each<[string, Json, Json, unknown, unknown]>([
   }
 });
 
+it.each<[string, Json, unknown]>([
+  ['an object', { type: ['object', 'null'], properties: { x: number } }, { x: 1 }],
+  ['a list', { type: ['array', 'null'], items: number }, [4]],
+])('keeps the node of %s that only a branch gives while a piece in the branch takes its type away', (_, branch, given) => {
+  for (const type of ['null', 'number']) {
+    const piece = { type, controls: { active: '../a === 1' } };
+    const root = nodeFromJSONSchema({
+      jsonSchema: { type: 'object', properties: { a: number, p: { anyOf: [{ ...branch, allOf: [piece] }] } } } as AuthoredSchema,
+      defaultValue: { a: 0, p: given } as never,
+    }) as FieldNode;
+    const field = root.find('/p')!;
+    const { type: kind } = field;
+    expect(field.value).toEqual(given);
+    if (type === 'null') root.find('/a')!.setValue(1 as never);
+    else expect(() => root.find('/a')!.setValue(1 as never)).toThrow(expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }));
+    expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual([kind, undefined]);
+    root.find('/a')!.setValue(0 as never);
+    expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual([kind, given]);
+  }
+});
+
 it('merges an object into the one that a field without a type shows, from the form and at the field alike', () => {
   const merged = (patch: Json, path: string) => {
     const root = nodeFromJSONSchema({
