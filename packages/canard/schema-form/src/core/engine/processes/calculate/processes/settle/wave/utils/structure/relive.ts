@@ -5,6 +5,7 @@ import {
   VIRTUAL,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { RECURSION_GROWTH_START } from '../../../constants/structureLimit';
 import { markChanged } from '../../../utils/cells/markChanged';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { expandPropertyRegion } from '../../../utils/instances/expandPropertyRegion';
@@ -15,6 +16,7 @@ import { parkPortions } from '../entry/parkPortions';
 import { alignRows } from './alignRows';
 import { extendSnapshot } from './extendSnapshot';
 import { isLiveAt } from './isLiveAt';
+import { countOpened } from './relive/countOpened';
 import { reliveGroup } from './relive/reliveGroup';
 
 /** What one layout step changes. */
@@ -43,6 +45,8 @@ export function relive(
   const on = isLiveAt(state, id);
   const isOpened = on && expandPropertyRegion(state, id);
   if (isOpened) {
+    if (state.stored.length > RECURSION_GROWTH_START)
+      countOpened(state, id, step.isInput);
     extendSnapshot(state, state.contentMap[id], 1);
     // As a new row does: the step goes on until the conditions of its fields are decided.
     state.work.layoutQueue.add(id);

@@ -114,7 +114,7 @@ A cycle that does not converge ends soon after 1,024 waves. The whole write is t
 
 Write a list in one return. A handler in a row that adds the next row, one per wave, can fail after 1,024 waves although it would end.
 
-A list or a self-referencing schema that grows without end fails with `exceededBudget: 'structure'`, at 1,000,000 visible fields or 512 levels.
+A list or a self-referencing schema that grows without end fails with `exceededBudget: 'structure'`, at 1,000,000 visible fields or 512 levels. A definition that contains itself more than once doubles with every level and stops earlier, after 500,000 fields and conditions that no data supplied.
 
 A handler that opens a nullable object which refers to itself fails the same way, although the value ends in `null`: with `node: { type: ['object', 'null'], properties: { v, next: { $ref: node } } }`, a return of `{ '/x': { v: 1, next: null } }` over `x: null`, or of `{ '/rows': [null] }` over an empty list of nodes. The fields below a `null` that a rule gives show for one step, and there the recursion has no end. The input is discarded. Refer to the node through a list (`children: { type: 'array', items: { $ref: node } }`), let the caller write the value with `setValue`, or give the reference a condition on a field beside it (`next: { $ref: node, controls: { active: '../v === 1' } }`); all three settle. A condition on a field outside the node, such as `/on === 1`, does not help while it holds.
 

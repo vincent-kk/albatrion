@@ -66,6 +66,13 @@ export interface SettlementWork {
    * (`exceedsDepth`). The input ends when one of them is found to stay once the fields of a step have their values.
    */
   readonly deep: WorkList;
+  /**
+   * How many levels a recursion has gone on without a value of the input, by the root of each instance it made there
+   * (`countGrowth`). Looked up by the instances around a new one, so an ended one is not asked for.
+   */
+  readonly grownLevels: Map<number, number>;
+  /** The occurrences of the instances at the second level and below. */
+  grownCount: number;
   /** Selections decided in the open layout step, applied after every condition of it. */
   readonly selected: WorkMap<SelectedFacts>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
