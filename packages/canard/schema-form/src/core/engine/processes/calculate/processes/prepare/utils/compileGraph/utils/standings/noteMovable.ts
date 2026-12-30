@@ -6,6 +6,7 @@ import type { SlotWalk } from '../../../../../../structures/graph/types/selectio
 import { CONTAINER_KINDS } from '../../../../constants/containerKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { climbToRoot } from '../findStanding';
+import { addRank } from './addRank';
 import { addRoot } from './addRoot';
 import { getMovableRoots } from './getMovableRoots';
 import { listAsked } from './listAsked';
@@ -90,9 +91,10 @@ export function noteMovable(
     known.set(name, root);
     return [{ at, node, compiled: compiled.get(node)!, isFixed: isFixed(node) }];
   });
-  for (const { at, compiled, isFixed: fixed } of added)
-    addRoot(unit, at, compiled, fixed);
-  unit.rootPrefixes = undefined;
+  for (const { at, compiled, isFixed: fixed } of added) {
+    const root = addRoot(unit, at, compiled, fixed);
+    if (unit.rootPrefixes) addRank(unit.rootPrefixes, at.rank, root);
+  }
   if (!readers) return;
   const depth = parent < 0 ? 0 : unit.graph.depth[parent] + 1;
   for (const kind of CONTAINER_KINDS) {

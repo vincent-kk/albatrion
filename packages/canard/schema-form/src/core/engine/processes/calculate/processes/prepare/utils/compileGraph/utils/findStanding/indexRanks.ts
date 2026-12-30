@@ -1,5 +1,6 @@
 import type { Standing } from '../../../../../../../../foundations/utils/ranks/standing';
 import type { RankPrefix } from '../../../../types/compileUnit';
+import { addRank } from '../standings/addRank';
 
 /**
  * Index the ranks of the root declarations of a template step by step, so that a rank below finds its root in one descent.
@@ -14,15 +15,7 @@ export function indexRanks(
 ): RankPrefix {
   const start: RankPrefix = { next: new Map() };
   standings.forEach(({ rank }, index) => {
-    if (repeated.has(index)) return;
-    let at = start;
-    for (const step of rank) {
-      const known = at.next.get(step);
-      const next: RankPrefix = known ?? { next: new Map() };
-      if (!known) at.next.set(step, next);
-      at = next;
-    }
-    (at.roots ??= []).push(index);
+    if (!repeated.has(index)) addRank(start, rank, index);
   });
   return start;
 }
