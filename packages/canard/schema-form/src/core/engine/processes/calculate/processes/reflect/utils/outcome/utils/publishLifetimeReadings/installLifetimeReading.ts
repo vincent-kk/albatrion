@@ -6,6 +6,7 @@ import type { PublishedLifetimes } from '../../../../types/publishedLifetimes';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
 import { bindLifetimeRecord } from '../bindLifetimeRecord';
 import { publishReadingFields } from '../publishReadingFields';
+import { noteStrategy } from './installLifetimeReading/noteStrategy';
 
 /**
  * Install one lifetime's current reading on its record (phases P3 and P4): an entering lifetime's record is
@@ -25,6 +26,8 @@ export function installLifetimeReading<Self extends FieldNodeRecord<Self>>(engin
   const previous = binding.readings.get(ref);
   if (!isEntering && previous === reading) return;
   const node = isEntering ? bindLifetimeRecord(binding, ref, reading, delivery) : binding.records.get(ref)!;
+  if (!isEntering && previous && previous.strategy !== reading.strategy)
+    noteStrategy(delivery, node, previous.strategy);
   if (!isEntering && previous && (previous.edge !== reading.edge || previous.typedEdge !== reading.typedEdge || previous.selections !== reading.selections))
     bindSelectedTemplate(node, readRow(reading), reading.strategy);
   publishReadingFields(node, reading, previous, isEntering, engine, binding, delivery);
