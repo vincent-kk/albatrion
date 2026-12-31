@@ -13,6 +13,7 @@ import { touchChildren } from '../../queue/touchChildren';
 import { endWaiting } from '../endWaiting';
 import { keepRest } from '../keepRest';
 import { keepWhole } from '../keepWhole';
+import { noteTakenData } from '../noteTakenData';
 import { parkValue } from '../parkValue';
 import { installAlternateLayouts } from './installAlternateLayouts';
 import { installArray } from './installArray';
@@ -34,6 +35,7 @@ export function installLayout(
 ): void {
   if (!state.live[id]) return parkValue(state, id, value, writer);
   if (writer === 'input') endWaiting(state, id, value);
+  noteTakenData(state, id, value);
   const isReceived =
     writer !== 'rule' && !isPlainObject(state.stored[state.slot[id]]);
   if (state.selectionAt[id]) {

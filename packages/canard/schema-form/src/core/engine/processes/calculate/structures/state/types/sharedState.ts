@@ -20,6 +20,8 @@ export interface SharedState {
   baselineOp: number;
   /** The load data. Kind: rule state. */
   loadData: ModelValue;
+  /** Whether the form has data or had some that a write took away. Without any it reads as an empty container. Kind: rule state. */
+  wasGiven: boolean;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
   /**

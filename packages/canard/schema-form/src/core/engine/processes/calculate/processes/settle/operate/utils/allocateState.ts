@@ -86,6 +86,7 @@ export function allocateState(
     pending: new Set(),
     baselineOp: 0,
     loadData: undefined,
+    wasGiven: false,
     journalColumn: [],
     journalAt: [],
     journalBefore: [],

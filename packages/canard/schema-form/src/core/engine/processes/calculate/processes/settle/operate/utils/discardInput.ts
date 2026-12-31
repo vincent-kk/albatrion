@@ -2,6 +2,7 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 import { noteStaleOccurrence } from '../../utils/snapshot/noteStaleOccurrence';
 import { advanceSnapshot } from '../../utils/snapshot/advanceSnapshot';
 import { rollback } from '../../utils/journal/rollback';
+import { setGiven } from '../../utils/install/setGiven';
 import type { InputEntry } from '../types/inputEntry';
 import { dropForm } from './discardInput/dropForm';
 import { releaseEnded } from './releaseEnded';
@@ -27,6 +28,7 @@ export function discardInput(
   if (hasBegun && state.baselineOp > state.operation) return releaseEnded(state);
   engineState.context = context;
   state.loadData = state.snapshot.loadData = mounted.loadData;
+  setGiven(state, mounted.wasGiven);
   if (!hasBegun) return;
   // Before the columns are cut. A container without its own copy is built in full when it is repaired next.
   for (const column of ['twin', 'solvedTwin'] as const)

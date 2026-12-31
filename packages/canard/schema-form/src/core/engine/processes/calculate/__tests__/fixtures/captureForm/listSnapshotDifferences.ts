@@ -6,7 +6,6 @@ import { RECORD_NAMES } from './listRecordLeft';
 /** Members of the state that are no objects or are replaced, so the copy the snapshot was made with is out of date. */
 const OUTDATED: readonly (keyof SharedState)[] = [
   'baselineOp',
-  'loadData',
   'revision',
   'observation',
   'containerRevision',

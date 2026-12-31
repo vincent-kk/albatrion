@@ -8,6 +8,7 @@ import { endWaiting } from './endWaiting';
 import { installArray } from './installValue/installArray';
 import { installLeaf } from './installValue/installLeaf';
 import { installObjectValue } from './installValue/installObjectValue';
+import { noteTakenData } from './noteTakenData';
 import { parkValue } from './parkValue';
 
 /**
@@ -25,6 +26,7 @@ export function installValue(
 ): void {
   if (!state.live[id]) return parkValue(state, id, value, writer);
   if (writer === 'input') endWaiting(state, id, value);
+  noteTakenData(state, id, value);
   const kind = state.kind[id];
   if (kind === LEAF) return installLeaf(state, id, value);
   if (kind === ARRAY) return installArray(state, id, value, writer);

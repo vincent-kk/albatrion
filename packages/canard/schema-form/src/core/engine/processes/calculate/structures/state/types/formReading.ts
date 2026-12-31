@@ -19,15 +19,15 @@ type AssignedMember<Type> = {
 
 /**
  * A form as something reads it: the state itself, or the snapshot, which shares the members of the state that are changed in
- * place. A member the state assigns anew is left out, because the snapshot would keep its former value; the load data is
- * set in both (`setLoadData`). Liveness and values cannot be written through it, so a rule that is only being read cannot
+ * place. A member the state assigns anew is left out, because the snapshot would keep its former value; the load data and
+ * whether there was any are set in both (`setLoadData`, `setGiven`). Liveness and values cannot be written through it, so a rule that is only being read cannot
  * change the form.
  */
 export type FormReading = Omit<
   OccurrenceTable & Omit<SharedState, 'snapshot'>,
   AssignedMember<Omit<SharedState, 'snapshot'>> | 'live' | 'solved'
 > &
-  Pick<State, 'graph' | 'instrument' | 'loadData'> & {
+  Pick<State, 'graph' | 'instrument' | 'loadData' | 'wasGiven'> & {
   readonly live: readonly boolean[];
   readonly solved: readonly unknown[];
 };

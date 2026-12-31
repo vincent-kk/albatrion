@@ -3,6 +3,7 @@ import { readOriginal } from '../../../../../structures/state/utils/readings/rea
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { commit } from '../../../commit';
 import { createContainers } from '../../../utils/install/createContainers';
+import { setGiven } from '../../../utils/install/setGiven';
 import { installInitial } from '../../../utils/instances/installInitial';
 import { revealScope, settleWaves } from '../../../wave';
 import { beginOperation } from '../writes/beginOperation';
@@ -27,6 +28,7 @@ export function resetSubtree(
   beginOperation(state);
   if (context) installContext(state, context);
   const original = readOriginal(state, id);
+  if (state.parent[id] < 0) setGiven(state, original !== undefined);
   createContainers(state, id);
   for (const layout of listLayouts(state, id))
     installInitial(state, layout, original, 'take');
