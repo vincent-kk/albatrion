@@ -224,6 +224,8 @@ it.each([
     expect(ref.current!.getValue()).toEqual(initial);
     expect(invalid()).toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).toBeNull();
+    // The second value that cannot be read leaves the reading as it is, so the input stays.
+    if (name === 'DateRange') act(() => ref.current!.setValue('first' as never));
     const dateRangeInput =
       name === 'DateRange' ? getAllByRole('textbox')[0] : undefined;
     const previousReading = ref.current!.node!.value;
@@ -238,9 +240,7 @@ it.each([
       expect(document.activeElement).toBe(dateRangeInput);
     }
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(
-      jsonSchema.type === 'array' ? [] : undefined,
-    );
+    expect(ref.current!.getValue()).toBeUndefined();
     expect(invalid()).not.toBeNull();
     if (supportsErrorStatus) expect(errorStatus()).not.toBeNull();
     act(() => ref.current!.setValue(good as never));

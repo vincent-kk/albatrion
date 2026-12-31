@@ -220,9 +220,7 @@ it.each([
     } else {
       expect(visible()).toBeNull();
     }
-    expect(ref.current!.getValue()).toEqual(
-      jsonSchema.type === 'array' ? [] : undefined,
-    );
+    expect(ref.current!.getValue()).toBeUndefined();
     act(() => ref.current!.setValue(good as never));
     expect(invalid()).toBeNull();
     expect(visible()).toBeNull();

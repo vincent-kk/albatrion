@@ -112,7 +112,7 @@ it.each([
           : start.format(format);
     const expectedRange =
       action === 'clear'
-        ? []
+        ? undefined
         : action === 'both'
           ? [start.format(format), end.format(format)]
           : [previous.format(format), previous.format(format)];
