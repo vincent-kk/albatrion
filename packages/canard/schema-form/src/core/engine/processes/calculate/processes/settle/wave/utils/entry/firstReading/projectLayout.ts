@@ -46,9 +46,12 @@ export function projectLayout(state: State, layout: Layout): void {
     const map = state.instanceMap[id];
     const { twins } = state.template[id].selections!.get(state.local[id])!;
     for (const twin of twins) changed.add(map[twin]);
-    // A value waits at the row for its owner, which a declaration in effect makes a field.
+    // A value that waits at the row for its owner is the field's as well, and a declaration in effect makes it that. What only the list
+    // has stays in sight until a field shows there.
     const slot = state.slot[map[twins[0]]];
     if (shown.selections.length === 0 || ownRows[slot] === undefined) continue;
+    const isShown = (twin: number) => layout.get(map[twin]) ?? live[map[twin]];
+    if (stored[slot] === undefined && !twins.some(isShown)) continue;
     cover(slot);
     ownRows[slot] = undefined;
   }

@@ -108,3 +108,37 @@ describe.each([
     });
   },
 );
+
+/** The row leaves the fixed place, whose declarations keep the layout of what stood there last, and comes back to it. */
+it.each(['/rows/0/p/0 !== 7', '/rows/0/p/0 === undefined'])(
+  'gives a row that comes back its own list while %s decides whether the list has rows',
+  (active) => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          rows: {
+            type: 'array',
+            prefixItems: [
+              {
+                type: 'object',
+                allOf: [
+                  { controls: { active }, properties: { p: rows } },
+                  { properties: { p: names } },
+                ],
+              },
+            ],
+            items: { type: 'object' },
+          },
+        },
+      } as unknown as AuthoredSchema,
+      defaultValue: { rows: [{ p: [7, 8] }] },
+    }) as FieldNode;
+    const list = root.find('/rows') as Listing & {
+      remove(index: number): unknown;
+    };
+    list.insert(0, { p: { e: 1 } });
+    list.remove(0);
+    expect(root.outputValue).toEqual({ rows: [{ p: [7, 8] }] });
+  },
+);
