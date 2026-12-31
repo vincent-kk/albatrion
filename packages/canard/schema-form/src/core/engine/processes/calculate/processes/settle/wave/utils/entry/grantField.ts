@@ -85,13 +85,13 @@ export function grantField(
     proposeRows(state, id, value);
   if (written && !isObject) keepWhole(state, id, isReceived);
   if (!isObject) {
-    if (written && !isClaimed) keepGivenNames(state, id, written);
+    if (written && !isClaimed) keepGivenNames(state, id, written, kept);
     return isClaimed;
   }
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
-  if (!isClaimed) keepHiddenPortions(state, id);
+  if (!isClaimed) keepHiddenPortions(state, id, kept, value);
   return isClaimed;
 }
 /** Tell whether a field had its entrance before it shows, because the value closed its place then. */

@@ -1,20 +1,17 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
-import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
+import { findSourceLayout } from '../../../../../../structures/state/utils/selections/findSourceLayout';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
-import { isContainer } from '../../../../../../structures/state/utils/values/isContainer';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
 import type { ProposalNode } from '../../../types/proposal';
 import { createNode } from './createNode';
 import { findNamedField } from './findNamedField';
 import { makeContainer } from './makeContainer';
+import { isDivided } from './stepInto/isDivided';
 import { openClosedProperty } from './stepInto/openClosedProperty';
+import { readKept } from './stepInto/readKept';
 
 /**
  * Take one step below a field the wave has not given a whole value. A container that stands is divided into the
@@ -36,7 +33,7 @@ export function stepInto(
   if (known) return known;
   const { id } = node;
   const held =
-    node.edit.form === 'made' ? node.edit.container : readHeld(state, id);
+    node.edit.form === 'made' ? node.edit.container : readKept(state, id);
   const isRow = typeof step === 'number';
   if (!(isRow ? isArray(held) : isPlainObject(held)))
     makeContainer(
@@ -45,8 +42,9 @@ export function stepInto(
       isRow,
       node.edit.form === 'stands' && isArray(held),
     );
-  else if (node.edit.form === 'stands' && !isDivided(state, id))
-    node.edit = { form: 'whole', value: held, isEdited: true };
+  // Where nothing shows the edit is no value of the field yet, and waits for the grant with the rest of what the address keeps.
+  else if (node.edit.form === 'stands' && !isDivided(state, id, step))
+    node.edit = { form: 'whole', value: held, isEdited: state.live[id] };
   if (node.edit.form === 'whole') return undefined;
   const container = node.edit.form === 'made' ? node.edit.container : held;
   let next: ProposalNode;
@@ -57,25 +55,6 @@ export function stepInto(
   else next = findRow(state, id, name);
   node.edits.set(name, next);
   return next;
-}
-/**
- * Tell whether the fields of the form divide what a field holds. A row that waits to appear has no fields in effect, a leaf has
- * none at all, and neither shows any while the field shows a value whole (`closesFields`).
- */
-const isDivided = (state: State, id: number): boolean =>
-  state.live[id] &&
-  (state.kind[id] === OBJECT || state.items[id] !== undefined) &&
-  !closesFields(state, id);
-/**
- * Read the container a field holds, also in a row that has its value and appears with the next layout step. A value the list
- * shows there itself is not the field's.
- */
-function readHeld(state: State, id: number): unknown {
-  const parent = state.parent[id];
-  const hasValue =
-    state.live[id] || (state.kind[parent] === ARRAY && state.live[parent]);
-  const held = hasValue ? state.stored[state.slot[id]] : undefined;
-  return isContainer(held) ? held : undefined;
 }
 /**
  * Find who has a name of an object, its field or the object. A closed recursive property has no field to ask before it
@@ -91,7 +70,10 @@ function findNamed(
   const field = findNamedField(state, id, name);
   return field < 0
     ? createNode('container', id, name, getOwnProperty(source, name))
-    : createNode('field', field);
+    : createNode(
+        'field',
+        state.live[field] ? field : findSourceLayout(state, field),
+      );
 }
 /** Find who has a position of a list by the same rule: the field of the row, or the list. */
 function findRow(state: State, id: number, name: string): ProposalNode {

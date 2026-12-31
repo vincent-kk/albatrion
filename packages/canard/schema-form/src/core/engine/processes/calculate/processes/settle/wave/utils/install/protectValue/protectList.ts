@@ -41,8 +41,8 @@ export function protectList(
   const count = state.members[id];
   const rows: unknown[] = [];
   let needed = proposed.length;
-  // A row without a field is the list's own, and the list brought what is protected there. The record can have names of
-  // fields in it, so a row whose field is still to appear takes the proposal alone, and its own original comes first.
+  // A newly declared row may still be the protected list's own until its field appears.
+  // Only a row with its own field original takes the proposal alone.
   const held = readHeldRecord(state, slot);
   const brought: readonly unknown[] = Array.isArray(held) ? held : EMPTY_LIST;
   let isChanged = isHeld && count !== proposed.length;
@@ -56,7 +56,8 @@ export function protectList(
     hasHidden ||= !state.live[item];
     const row = state.live[item]
       ? protect(state, item, proposed[index], below)
-      : wasFieldName(state, item)
+      : wasFieldName(state, item) &&
+          state.ownRows[state.slot[item]] === undefined
         ? proposed[index]
         : joinHeld(brought[index], proposed[index]);
     rows.push(row);

@@ -1,0 +1,99 @@
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { describe, expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types/jsonSchema';
+import type { FieldNode } from '@/schema-form/core/surface';
+
+const number = { type: 'number' };
+const names = { properties: { x: number } };
+const rows = { items: number };
+
+/** Open a form that hides `p`; a handler writes to it as `a` shows its declaration and `b` a number. Then `b` leaves. */
+const write = (layout: object, kept: unknown, given: object) => {
+  const inject = (value: unknown) =>
+    value === 1 ? { ...given, '/a': 1, '/b': 1 } : undefined;
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        a: number,
+        b: number,
+        w: { ...number, controls: { inject } },
+      },
+      allOf: [
+        { properties: { p: { ...layout, controls: { active: '/a === 1' } } } },
+        { controls: { active: '/b === 1' }, properties: { p: number } },
+      ],
+    } as unknown as AuthoredSchema,
+    defaultValue: { b: 0, p: kept },
+  }) as FieldNode;
+  root.find('/w')!.setValue(1 as never);
+  root.find('/b')!.setValue(0 as never);
+  return (root.outputValue as { p?: unknown }).p;
+};
+
+describe('what a rule writes to an address that keeps a value nobody sees', () => {
+  it('goes into the list at a position', () => {
+    expect(write(rows, [7, 8], { '/p/1': 21 })).toEqual([7, 8]);
+  });
+
+  it('goes into the object as a key where the address keeps an object', () => {
+    expect(write(names, { x: 7 }, { '/p/0': 21 })).toEqual({ 0: 21, x: 7 });
+  });
+
+  it('adds the names of an object to those that the address keeps', () => {
+    expect(write(names, { x: 7 }, { '/p': { x: 21, n: 22 } })).toEqual({
+      n: 22,
+      x: 7,
+    });
+  });
+});
+
+/** The files below `settle` whose code matches, by their paths. */
+const listFiles = (pattern: RegExp): string[] => {
+  const settle = join(__dirname, '../..');
+  return readdirSync(settle, { recursive: true, encoding: 'utf8' })
+    .map((name) => join(settle, name))
+    .filter((path) => path.endsWith('.ts') && !path.includes('__tests__'))
+    .filter((path) => pattern.test(readFileSync(path, 'utf8')))
+    .map((path) => relative(settle, path))
+    .sort();
+};
+
+/**
+ * A wave ends the original of a hidden address in one of these ways, and each asks first whether the original goes on: `keepPortion` and
+ * `work.cut` ask whether the container does (`isCut`, `isProtected`, or an object in the place of an object), a field that appears asks
+ * `keepsOriginal`, and the rows of a list that appears are replaced only when the list had no value to read. A new name here has to ask
+ * as well.
+ */
+describe('who can end an original for a rule', () => {
+  it('replaces what a hidden address keeps', () => {
+    expect(listFiles(/(?<!function )\bkeepPortion\(/)).toEqual([
+      'wave/utils/entry/keepHiddenPortions.ts',
+      'wave/utils/entry/keepPortion.ts',
+      'wave/utils/entry/settleCuts.ts',
+      'wave/utils/entry/takePortions.ts',
+    ]);
+  });
+
+  it('lists a container that does not go on', () => {
+    expect(listFiles(/\bwork\.cut\.set\(/)).toEqual([
+      'utils/install/installValue/installRows.ts',
+      'wave/utils/install/protectValue/noteCut.ts',
+    ]);
+  });
+
+  it('replaces what a field keeps as it appears', () => {
+    expect(
+      listFiles(/(?<!function )\bstoreHidden\(/).filter((name) =>
+        name.startsWith('wave/'),
+      ),
+    ).toEqual([
+      'wave/utils/entry/grantEntries/grantEntry.ts',
+      'wave/utils/entry/keepPortion.ts',
+      'wave/utils/entry/proposeRows.ts',
+    ]);
+  });
+});
