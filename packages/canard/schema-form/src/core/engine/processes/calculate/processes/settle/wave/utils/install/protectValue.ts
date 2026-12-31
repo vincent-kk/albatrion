@@ -5,7 +5,7 @@ import { readHeldRecord } from '../../../utils/install/readHeldRecord';
 import { CONNECTED } from '../../constants/connection';
 import type { Standing } from '../../types/standing';
 import { joinHeld } from './joinHeld';
-import { cutOtherLayout } from './protectValue/cutOtherLayout';
+import { cutOtherLayouts } from './protectValue/cutOtherLayouts';
 import { isCut } from './protectValue/isCut';
 import { noteCut } from './protectValue/noteCut';
 import { protectList } from './protectValue/protectList';
@@ -50,7 +50,7 @@ export function protectValue(
       : protectList(state, id, value, standing, protectValue);
   if (state.unplaced[slot] && isCut(state, id, value, standing))
     noteCut(state, id, kept, standing.connection);
-  if (!isObject && state.selectionAt[id])
-    cutOtherLayout(state, id, value, standing, kept);
+  if (state.selectionAt[id])
+    cutOtherLayouts(state, id, value, standing, kept);
   return kept;
 }

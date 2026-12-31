@@ -137,6 +137,14 @@ describe('a value given while the condition of what lies in it turns', () => {
       undefined,
       [[7], [7]],
     ],
+    [
+      'ends what the rows of a hidden list kept once the list around it is given anew',
+      [objectPiece, rowsPiece],
+      [7],
+      turns,
+      { '/r': [{ p: [9] }] },
+      [[9], [undefined]],
+    ],
   ])('%s', (_, pieces, kept, first, second, course) => {
     expect(giveAndTurn(pieces, kept, first, second)).toEqual(course);
   });
