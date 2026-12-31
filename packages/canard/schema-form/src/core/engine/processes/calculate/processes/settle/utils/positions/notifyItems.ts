@@ -3,7 +3,8 @@ import type { FormerItems } from './readWatchedItems';
 
 /**
  * Tell the position cells that an item list changed. Every statement that assigns one calls this once. A cell that watches a changed
- * position is marked for a rebind; the changed positions or the watched ones are visited, whichever are fewer. Both are visited from the
+ * position is marked for a rebind; the changed positions or the watched ones are visited, whichever are fewer, which saves 64 lookups
+ * where a row goes before 64 others and only the first place is watched. Both are visited from the
  * first on, because the marks decide the order of calls, and an undone input puts the watched ones back in another order. Being the one
  * call of every assignment, it also stamps when the list changed (`State.itemsAt`).
  * @param state - The state; stamps `itemsAt` and the cells join `rebinds`.

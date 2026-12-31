@@ -25,7 +25,11 @@ export interface BlueprintDiagnostic {
 
 /** Immutable result of analyzing one authored root. */
 export interface Blueprint {
-  /** Independent absence proofs over every authored position declaration collection reaches. */
+  /**
+   * Independent absence proofs over every authored position declaration collection reaches. Each only saves work for a form of n fields:
+   * `isBranchless` the owners of n + 1 declarations, and the other two together a walk over n + 1 nodes. `hasWatch` saves as many
+   * questions again when the form is published.
+   */
   readonly capabilities: {
     /** No disjunction, if, discriminator or active control was reached. */
     readonly isBranchless: boolean;

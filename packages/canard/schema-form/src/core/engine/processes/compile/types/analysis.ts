@@ -110,7 +110,10 @@ export type ReferenceContext = Pick<
 export interface AnalysisContext {
   /** Local authored resources, initialized when a reference or resource needs the index. */
   resourceIndex?: SchemaResourceIndex;
-  /** Monotonic declaration evidence requiring child-target validation; never published. */
+  /**
+   * Monotonic declaration evidence requiring child-target validation; never published. Without it the check walks the blueprint for
+   * nothing: 65 nodes for a form of 64 fields, and 257 for 256.
+   */
   hasChildTargets: boolean;
   /** Monotonic feature evidence collected together with authored declarations. */
   capabilities: { -readonly [Key in keyof Blueprint['capabilities']]: boolean };

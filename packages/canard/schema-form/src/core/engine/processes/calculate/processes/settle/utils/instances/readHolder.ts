@@ -9,7 +9,7 @@ import type { State } from '../../../../structures/state/types/state';
 import { readInstanceHolder } from './readInstanceHolder';
 
 /** A place in the compiled form with the instance of its graph in the open one. */
-export interface HeldPlace extends TemplateUse {
+interface HeldPlace extends TemplateUse {
   readonly map: InstanceMap;
 }
 

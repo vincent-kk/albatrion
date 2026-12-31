@@ -37,7 +37,8 @@ const READERS: ReadonlySet<string> = new Set(
 /**
  * Tell whether an expression may change a list or an object it reads, as `sort` does. Its text decides: it may when it
  * assigns, calls anything not known to read alone, or names a function that another one can call for it. A string that looks
- * like one of these costs a copy and hides nothing.
+ * like one of these costs a copy and hides nothing. What reads alone gets its arguments uncopied: where each of n rows reads the length
+ * of their list, that saves n copies of n rows.
  * @param code - The expression with its paths replaced.
  * @param readsContext - Whether it reads the form context. A function from there can have the name of any method, so every
  *   call counts.

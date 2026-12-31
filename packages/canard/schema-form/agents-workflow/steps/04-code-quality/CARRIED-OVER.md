@@ -48,14 +48,7 @@
 
 바꿀 때는 `severalWays`, `writtenOut`, `sharedTargets`, `templatePlaces`, `reportOrder`, `absentRows`로 값과 순서를, `levelsOfWays`, `growthOfWays`, `multipliedWays`, `turnedConditions`로 비용을 확인합니다. 순서에 관한 주장은 재귀가 있는 모든 표에서 확인합니다. 결함이 나온 표만 보고 고친 것이 `always-true`와 `open-alternatives`에서 337개를 틀리게 한 적이 있습니다.
 
-## 6. 구조 검토에서 남은 것
-
-02의 [구조 검토](../02-gates-with-injection-and-recursion/records/inputs/reviews/structure.md)에서 고치지 않은 지적입니다. 번호는 그 문서의 것이고, 본문의 줄 번호는 검토한 커밋의 것입니다. 20부터 29까지는 7번에, 31부터 34까지는 [05로 넘어온 일](../05-speed/CARRIED-OVER.md#일을-덜기만-하는-조건에-수와-대조를-남깁니다)에 있습니다.
-
-- **지적 19.** `readHolder.ts`의 `HeldPlace`는 그 파일만 쓰는데 내보냅니다. 같은 지적의 나머지 이름은 정리했습니다.
-- **지적 39와 40.** `settle/DETAIL.md`와 `settle/wave/DETAIL.md`의 설명이 코드와 어긋나거나 같은 결정을 두 번 적습니다. 지적마다 남길 문서와 다른 문서에서 옮길 사실이 있습니다. 02가 두 문서를 여러 번 고쳤으므로, 지적한 문장이 아직 있는지부터 봅니다.
-
-## 7. 한 규칙을 고칠 때 함께 기억할 것이 많은 함수를 나눕니다
+## 6. 한 규칙을 고칠 때 함께 기억할 것이 많은 함수를 나눕니다
 
 02를 닫기 전의 구조 검토가 꼽은 함수입니다. 규칙 하나를 바꾸려는 사람이 머릿속에 두어야 하는 결정의 수로 골랐습니다. 이름이 있는 함수는 일을 차례로 부르는 자리로 남기고, 떼어 낸 것은 그 아래에 둡니다. 나눌 자리는 코드를 읽고 고른 것이라 나누면서 다시 봅니다. 경로는 `calculate/processes/`에서 시작하며, 마지막 줄만 `compile/`에서 시작합니다.
 

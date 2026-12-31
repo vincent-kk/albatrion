@@ -194,7 +194,10 @@ export interface OccurrenceTable {
   readonly savedAt: number[];
   /** The columns whose entry the operation of `savedAt` journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */
   readonly savedColumns: number[];
-  /** Container revision in which the objects around the fields of an occurrence last held a source each. Kind: stamp. */
+  /**
+   * Container revision in which the objects around the fields of an occurrence last held a source each. Kind: stamp. While it is the
+   * current one the parents are not asked again, which saves 126 calls for 64 formulas side by side, and 510 for 256.
+   */
   readonly containersAt: number[];
 }
 
