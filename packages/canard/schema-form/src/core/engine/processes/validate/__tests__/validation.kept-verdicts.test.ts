@@ -434,3 +434,17 @@ it('tells the form of its first verdict although it finds nothing, and of no equ
   await judge('');
   expect(readHeard()).toBe(1);
 });
+
+it.each([
+  ['the one before it is gone', [{ rejectedKey: 'other' }, {}], [{}]],
+  ['the first of its kind is gone', [{ details: 1 }, { details: 2 }], [{ details: 2 }]],
+  ['the two change places', [{ details: 1 }, { details: 2 }], [{ details: 2 }, { details: 1 }]],
+])('gives an equal error as the same object when %s', async (_, before, after) => {
+  const { root, judge } = open({ x: { type: 'array' } }, { x: [] });
+  const say = (members: readonly object[]) =>
+    members.map((member) => ({ ...at('/x', 'same'), ...member }));
+  await judge('/x', ...say(before));
+  const shown = root.find('/x')!.errors.at(-1);
+  await judge('/x', ...say(after));
+  expect(root.find('/x')!.errors[0]).toBe(shown);
+});
