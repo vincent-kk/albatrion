@@ -9,7 +9,7 @@ import { handOverErrors } from '../utils/handOverErrors';
  * @param scope - The outcome's publication scope, after the readings step.
  */
 export function carryContinuations<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
-  const { outcome, retired, binding } = scope;
+  const { outcome, retired, binding, delivery } = scope;
   if (!outcome.continuations.length) return;
   const { runtime } = scope.target.rootNode;
   const successors = new Map<unknown, Self>();
@@ -24,4 +24,7 @@ export function carryContinuations<Self extends FieldNodeRecord<Self>>(scope: Ou
     runtime.revealBaselineNodes.add(node);
   }
   handOverErrors(runtime, successors);
+  // The issues of a value belong to other records where the new one divides it another way (`reassignKeptIssues`).
+  if (runtime.effectiveValidationErrors?.length)
+    delivery.successorNodes = new Set(successors.values());
 }

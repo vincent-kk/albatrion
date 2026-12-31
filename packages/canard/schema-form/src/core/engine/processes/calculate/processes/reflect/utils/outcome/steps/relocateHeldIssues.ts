@@ -26,7 +26,9 @@ export function relocateHeldIssues<Self extends FieldNodeRecord<Self>>(scope: Ou
   if (input.kind !== OPERATION_KIND_ARRAY || input.verb.kind === ARRAY_METHOD_UPDATE) return;
   if (!outcome.relocations.length && !retired.size) return;
   const root = target.rootNode;
-  if (!root.runtime.routedValidationErrors?.length) return;
+  const { routedValidationErrors, effectiveValidationErrors } = root.runtime;
+  if (!routedValidationErrors?.length && !effectiveValidationErrors?.length)
+    return;
   const changes = new Map<string, string | undefined>();
   const inside: Self[] = [];
   for (const { ref, previousSegments } of outcome.relocations) {

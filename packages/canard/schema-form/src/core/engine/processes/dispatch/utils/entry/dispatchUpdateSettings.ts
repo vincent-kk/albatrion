@@ -49,7 +49,8 @@ export const dispatchUpdateSettings = <Self extends FieldNodeRecord<Self>>(
     if (
       runtime.validationErrors?.size ||
       runtime.unboundValidationErrors?.size ||
-      runtime.routedValidationErrors?.length
+      runtime.routedValidationErrors?.length ||
+      runtime.effectiveValidationErrors?.length
     )
       routeValidationIssues([root], EMPTY_ARRAY);
     runtime.validationResult = undefined;

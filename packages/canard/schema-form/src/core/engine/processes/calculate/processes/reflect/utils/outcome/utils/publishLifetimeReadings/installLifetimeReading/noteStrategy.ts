@@ -6,7 +6,7 @@ type StrategyByNode<Self> = Map<Self, NodeStrategy>;
 
 /**
  * Note how a record held its value before it turned to or from one that its children hold, so that the delivery gives the errors it keeps
- * to whoever edits them now (`republishStrategyIssues`).
+ * to whoever edits them now (`reassignKeptIssues`).
  * @param delivery - The publication being assembled; gains the record, with the strategy of its first turn.
  * @param node - The record.
  * @param strategy - The strategy it leaves.

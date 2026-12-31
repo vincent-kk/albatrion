@@ -1,21 +1,30 @@
-import { FieldNodeEventType, queueNonSettleEvent } from '../../../../../../structures/record';
+import {
+  FieldNodeEventType,
+  queueNonSettleEvent,
+} from '../../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../../structures/record';
 import {
+  placeValidationIssues,
   readFieldNodeUnboundErrors,
-  routeValidationIssues,
 } from '../../../../../validate';
 
 /**
- * Reassign a retained validator verdict after a strategy changes the live owners.
- * @param root - Fully bound final tree; its global verdict and issue paths are retained.
+ * Give the validator issues in effect at some records, and below them, to whoever edits their values now. No other record is touched,
+ * and the validator is not asked.
+ * @param root - Fully bound final tree.
+ * @param nodes - Records whose value is held in another way than before; one that has left counts no more.
  */
-export function republishStrategyIssues<Self extends FieldNodeRecord<Self>>(
+export function reassignKeptIssues<Self extends FieldNodeRecord<Self>>(
   root: Self,
+  nodes: Iterable<Self>,
 ): void {
-  const runtime = root.runtime;
-  const issues = runtime.routedValidationErrors;
+  const { runtime } = root;
+  const issues = runtime.effectiveValidationErrors;
   if (!issues?.length) return;
-  routeValidationIssues([root], issues);
+  placeValidationIssues(
+    [...nodes].filter(({ isDetached }) => !isDetached),
+    issues,
+  );
   for (const node of runtime.validationChangedNodes ?? [])
     if (!node.isDetached)
       queueNonSettleEvent(

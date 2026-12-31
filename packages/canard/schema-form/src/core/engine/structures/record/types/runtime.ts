@@ -263,6 +263,11 @@ export interface IssueRuntime<Self> {
   globalErrors?: readonly { dataPath: string }[];
   /** Latest ordered validator issues, including ownerless and hidden issues. */
   routedValidationErrors?: readonly { dataPath: string }[];
+  /**
+   * The verdict in effect at each node: that of the last validation that covered it. The latest one itself while it covered the form.
+   * What a node keeps for others is given out from here, because the latest verdict also tells of nodes it was not asked for.
+   */
+  effectiveValidationErrors?: readonly { dataPath: string }[];
   /** Last displayed validator issues, separate from external errors. */
   validationErrors?: Map<unknown, readonly unknown[]>;
   /** Nodes whose displayed validator issues changed in the last result. */

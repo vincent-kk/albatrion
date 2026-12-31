@@ -178,13 +178,16 @@ describe('a field whose node changes its type while a validation is due', () => 
     await vi.waitFor(() => expect(messages(root.find('/s')!)).toEqual(['second']));
   });
 
-  it('keeps the errors that lie below it at no field', async () => {
+  it.each([
+    ['at no field while it still has fields or rows', { type: 'array', items: { type: 'number' } }, 'unboundErrors'],
+    ['itself once it is edited as one value', { type: 'string' }, 'errors'],
+  ] as const)('keeps the errors that lie below it %s', async (_name, next, list) => {
     const root = nodeFromJSONSchema({
       jsonSchema: {
         ...object({ a: { type: 'number' } }),
         allOf: [
           while1('a', { s: object({ x: { type: 'number' } }) }),
-          { controls: { active: './a !== 1' }, properties: { s: { type: 'string' } } },
+          { controls: { active: './a !== 1' }, properties: { s: next } },
         ],
       },
       defaultValue: { a: 1, s: { x: 1 } },
@@ -198,8 +201,13 @@ describe('a field whose node changes its type while a validation is due', () => 
     const held = root.find('/s')!.unboundErrors;
     expect(held).toHaveLength(1);
     set(root, '/a', 0);
-    expect(root.find('/s')!.type).toBe('string');
-    expect(root.find('/s')!.unboundErrors).toEqual(held);
+    const field = root.find('/s')!;
+    expect(field.type).toBe(next.type);
+    expect({ errors: field.errors, unboundErrors: field.unboundErrors }).toEqual({
+      errors: [],
+      unboundErrors: [],
+      [list]: held,
+    });
   });
 
   it('keeps the history by which its error shows', () => {

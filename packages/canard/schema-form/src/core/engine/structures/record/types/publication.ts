@@ -24,6 +24,8 @@ export interface Publication<Self> {
   readonly changedNodes: Set<Self>;
   /** Strategy before the first changed member, allocated only for records that switch. */
   previousStrategies?: Map<Self, NodeStrategy>;
+  /** Records that took over the errors of a retired one, allocated only while validator issues are in effect. */
+  successorNodes?: Set<Self>;
   /** Records that appeared in this boundary. */
   readonly enteredNodes: Set<Self>;
   /** Existing records visited by an applied reset in this boundary. */

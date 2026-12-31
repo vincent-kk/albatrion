@@ -1,5 +1,5 @@
 import type { FieldNodeRecord, Publication } from '../../../../../../structures/record';
-import { republishStrategyIssues } from '../validation/republishStrategyIssues';
+import { reassignKeptIssues } from '../validation/reassignKeptIssues';
 import { compareEngineEmissions } from './compareEngineEmissions';
 import { queuePublishedChanges } from './queuePublishedChanges';
 
@@ -10,12 +10,14 @@ import { queuePublishedChanges } from './queuePublishedChanges';
 export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
 ): void => {
-  const { previousStrategies } = context;
-  if (previousStrategies?.size) {
-    republishStrategyIssues(context.root);
-    for (const [node, before] of previousStrategies)
-      if (node.isDetached || before === node.behavior.strategy)
-        previousStrategies.delete(node);
-  }
+  const { previousStrategies, successorNodes } = context;
+  if (previousStrategies?.size || successorNodes?.size)
+    reassignKeptIssues(context.root, [
+      ...(previousStrategies?.keys() ?? []),
+      ...(successorNodes ?? []),
+    ]);
+  for (const [node, before] of previousStrategies ?? [])
+    if (node.isDetached || before === node.behavior.strategy)
+      previousStrategies!.delete(node);
   queuePublishedChanges(context, compareEngineEmissions(context));
 };

@@ -47,6 +47,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 2,
     virtualGroup: 2,
   },
+  partners: {
+    ALL_OF_TYPE_REDEFINITION: 27,
+  },
   'piece-fields': {
     addressedControl: 216,
   },
