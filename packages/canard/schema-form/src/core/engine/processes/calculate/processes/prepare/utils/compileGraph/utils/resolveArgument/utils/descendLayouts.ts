@@ -1,6 +1,10 @@
 import { ESCAPED_CONTEXT_SEGMENT } from '@/schema-form/constants/pointerEscape';
 
-import { ARRAY } from '../../../../../../../structures/graph/constants/occurrenceKinds';
+import { K_ARRAY } from '../../../../../../../structures/contract/utils/kinds/kindBits';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import { readAddressStep } from './readAddressStep';
 
@@ -49,7 +53,12 @@ export function descendLayouts(
     const [child] = layouts.flatMap(
       (layout) => graph.childByKey[layout]?.get(String(step))?.[0] ?? [],
     );
-    const hasList = layouts.some((layout) => graph.kind[layout] === ARRAY);
+    // A field that is an object or a list by its value stands as one of them here, and accepts both.
+    const hasList = layouts.some(
+      (layout) =>
+        graph.kind[layout] === ARRAY ||
+        (graph.kind[layout] === OBJECT && (graph.accept[layout] & K_ARRAY) !== 0),
+    );
     const isOpen =
       layouts.some((layout) => graph.propertyRegions?.has(layout)) ||
       (hasList &&
