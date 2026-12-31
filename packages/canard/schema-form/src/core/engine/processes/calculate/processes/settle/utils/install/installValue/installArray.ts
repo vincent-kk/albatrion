@@ -8,6 +8,7 @@ import { copyItems } from '../../instances/copyItems';
 import { setMembers } from '../../instances/setMembers';
 import { trimItems } from '../../instances/trimItems';
 import { notifyItems } from '../../positions/notifyItems';
+import { readWatchedItems } from '../../positions/readWatchedItems';
 import { touchChildren } from '../../queue/touchChildren';
 import { changesVacancy } from '../changesVacancy';
 import { appendItems } from './appendItems';
@@ -31,8 +32,9 @@ export function installArray(
   const vacancy = changesVacancy(state, id, value);
   const source = state.stored[at];
   const wasWhole = closesFields(state, id);
-  const before = state.items[id]!;
+  const former = readWatchedItems(state, id);
   const list = copyItems(state, id);
+  const { length } = list;
   setStored(state, at, value);
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   const old = state.members[id];
@@ -42,7 +44,7 @@ export function installArray(
   for (let index = 0; index < list.length; index++)
     placeItem(state, list[index], next[index], writer);
   appendItems(state, id, list, next, writer);
-  notifyItems(state, id, 0, Math.max(before.length, list.length), before);
+  notifyItems(state, id, 0, Math.max(length, list.length), former);
   // Another type can show there after the step, whose value the list is then (`divideLoaded`).
   if (writer === 'input' && state.selectionAt[id] && Array.isArray(value))
     state.work.loaded.add(id);

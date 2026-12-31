@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import type { FormerItems } from './readWatchedItems';
 
 /**
  * Tell the position cells that an item list changed. Every statement that assigns one calls this once. A cell that watches a changed
@@ -9,15 +10,15 @@ import type { State } from '../../../../structures/state/types/state';
  * @param array - The array occurrence whose items were assigned.
  * @param from - The first position that can have changed.
  * @param to - One past the last such position.
- * @param before - The item list before the assignment, for a whole install, where positions that keep
- *   their item are no change.
+ * @param former - The list before the assignment, for a whole install, where a position that keeps its item is no change, unless the list
+ *   gained or lost its value there: a path ends at a row without one (`takeStep`).
  */
 export function notifyItems(
   state: State,
   array: number,
   from: number,
   to: number,
-  before?: readonly number[],
+  former?: FormerItems,
 ): void {
   state.itemsAt[array] = state.operation;
   const watch = state.watch[state.slot[array]];
@@ -33,7 +34,9 @@ export function notifyItems(
     const cells = watch.get(key);
     if (
       cells === undefined ||
-      (before !== undefined && before[key] === items[key])
+      (former !== undefined &&
+        former.items[key] === items[key] &&
+        key < former.memberCount === key < state.members[array])
     )
       continue;
     for (const cell of cells) state.rebinds.add(cell);

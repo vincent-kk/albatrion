@@ -35,7 +35,7 @@ export function installInitialItems(
   // A non-array source is rejected and admits no items.
   const next = Array.isArray(value) ? value : EMPTY_LIST;
   // An item at a position the data keeps stays with its identity and takes that position's original.
-  const before = readWatchedItems(state, id);
+  const former = readWatchedItems(state, id);
   const list = copyItems(state, id);
   const { length } = list;
   setMembers(state, id, next.length);
@@ -69,5 +69,5 @@ export function installInitialItems(
     // A list can be live before its value arrives; the new row then still has to appear.
     if (state.live[id]) state.work.layoutQueue.add(map[0]);
   }
-  notifyItems(state, id, 0, Math.max(length, list.length), before);
+  notifyItems(state, id, 0, Math.max(length, list.length), former);
 }

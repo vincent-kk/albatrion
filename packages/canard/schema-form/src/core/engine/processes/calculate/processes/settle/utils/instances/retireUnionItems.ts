@@ -16,5 +16,5 @@ export function retireUnionItems(state: State, id: number): void {
   journalWrite(state, 'items', id);
   state.items[id] = [];
   for (const child of before) retireItem(state, child);
-  notifyItems(state, id, 0, before.length, before);
+  notifyItems(state, id, 0, before.length);
 }
