@@ -1,42 +1,44 @@
-import { ARRAY_METHOD_REMOVE, ARRAY_METHOD_UPDATE } from '@/schema-form/core/engine/foundations/constants/arrayMethod';
+import {
+  ARRAY_METHOD_INSERT,
+  ARRAY_METHOD_PUSH,
+  ARRAY_METHOD_UPDATE,
+} from '@/schema-form/core/engine/foundations/constants/arrayMethod';
 import { OPERATION_KIND_ARRAY } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/operation';
+import { OUTCOME_BOUNDARY_NONE } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
-import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import { isWithinPaths } from '../../../../../../validate';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { readArrayLength } from '../../readings/readArrayLength';
-import { queueValidationIssueMoves } from '../../validation/queueValidationIssueMoves';
+import { openIssueChanges } from '../../validation/openIssueChanges';
 import { rekeyHeldIssues } from '../utils/rekeyHeldIssues';
 import { createItemPathMover } from '../utils/rekeyHeldIssues/createItemPathMover';
-import { listHiddenPaths } from '../utils/rekeyHeldIssues/listHiddenPaths';
+import { sortChangedPlaces } from '../utils/rekeyHeldIssues/sortChangedPlaces';
 
 /**
- * Step P3 of the table for `relocations` and `departures`: after an array verb other than `update`, what the form keeps of its
- * verdicts follows the items (`rekeyHeldIssues`), what it keeps of a field that the verb hid ends, and the changed lists are announced.
- * Where an item came under another declaration or past the last one, or back, its issues belong to other nodes, which the delivery finds
- * (`placeKeptIssues`). The array still holds the length it had before the verb. No work before the first validation.
+ * Step P3 of the table for `relocations`, `departures` and `arrivals`: what the form keeps of its verdicts follows the data. An array
+ * verb other than `update` moves it with the items. The verdict of a place ends when its field goes or comes (`sortChangedPlaces`), and
+ * the places that other nodes edit now are noted for the delivery (`queueIssueChanges`). The records still hold what they had before the
+ * operation. No work before the first validation and none for an input that changed nothing.
  * @param scope - The outcome's publication scope, after the relocations step and before the readings are installed.
  */
 export function relocateHeldIssues<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
-  const { engine, input, outcome, retired, target, delivery } = scope;
-  if (input.kind !== OPERATION_KIND_ARRAY || input.verb.kind === ARRAY_METHOD_UPDATE) return;
+  const { engine, binding, input, outcome, target } = scope;
   const root = target.rootNode;
-  if (!root.runtime.validatedPaths) return;
-  const count = readArrayLength(target);
-  const hidden = listHiddenPaths(scope);
-  const moveItemPath = createItemPathMover(target.path, input.verb, count);
-  const movePath = (path: string) => (hidden.size && isWithinPaths(path, hidden) ? null : moveItemPath(path));
-  const moved = rekeyHeldIssues(root, movePath);
-  if (!moved) return;
-  queueValidationIssueMoves(root, moved);
-  const items = target.path + '/';
-  const added = input.verb.kind === ARRAY_METHOD_REMOVE ? undefined : items + ('index' in input.verb ? input.verb.index : count);
-  const isRedeclared =
-    [...retired.values()].some(({ path }) => path.startsWith(items) && movePath(path) !== null) ||
-    outcome.arrivals.some((ref) => {
-      const path = formatPath(engine.read(ref)!.segments);
-      return path.startsWith(items) && path !== added && !path.startsWith(added + '/');
-    });
-  if (isRedeclared) (delivery.reassignedNodes ??= new Set()).add(target);
+  if (outcome.boundary === OUTCOME_BOUNDARY_NONE || !root.runtime.validatedPaths) return;
+  const verb = input.kind === OPERATION_KIND_ARRAY && input.verb.kind !== ARRAY_METHOD_UPDATE ? input.verb : undefined;
+  const count = verb ? readArrayLength(target) : 0;
+  const movePath = verb
+    ? createItemPathMover({ path: target.path, count, nextCount: engine.read(binding.refs.get(target)!)!.itemCount }, verb)
+    : (path: string) => path;
+  const position = verb?.kind === ARRAY_METHOD_INSERT ? verb.index : verb?.kind === ARRAY_METHOD_PUSH ? count : '';
+  const { ended, begun, reassigned } = sortChangedPlaces(scope, movePath, verb && target.path + '/' + position);
+  if (!verb && !ended.size && !begun.size && !reassigned.size) return;
+  rekeyHeldIssues(root, movePath, (path) => {
+    if (isWithinPaths(path, ended)) return null;
+    const next = movePath(path);
+    return next !== null && isWithinPaths(next, begun) ? null : next;
+  });
+  const changes = openIssueChanges(root.runtime);
+  changes.reassignedPaths = new Set([...changes.reassignedPaths, ...reassigned]);
 }

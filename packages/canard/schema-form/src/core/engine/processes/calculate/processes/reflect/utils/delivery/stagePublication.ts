@@ -1,5 +1,3 @@
-import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-
 import type { FieldNodeRecord, Publication } from '../../../../../../structures/record';
 import { publishOperationDiagnostics } from './publishOperationDiagnostics';
 import { queuePublishedDelivery } from './queuePublishedDelivery';
@@ -32,10 +30,6 @@ export function stagePublication<Self extends FieldNodeRecord<Self>>(
     for (const [node, strategy] of member.previousStrategies)
       if (!previous.has(node)) previous.set(node, strategy);
   }
-  if (!edge.reassignedNodes) edge.reassignedNodes = member.reassignedNodes;
-  else
-    for (const node of member.reassignedNodes ?? EMPTY_ARRAY)
-      edge.reassignedNodes.add(node);
   for (const node of member.changedNodes) edge.changedNodes.add(node);
   if (member.resetNodes) {
     if (!edge.resetNodes) edge.resetNodes = member.resetNodes;

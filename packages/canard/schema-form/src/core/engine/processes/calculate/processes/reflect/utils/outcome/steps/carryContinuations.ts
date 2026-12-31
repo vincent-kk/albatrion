@@ -1,5 +1,6 @@
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import type { OutcomeScope } from '../../../types/outcomeScope';
+import { openIssueChanges } from '../../validation/openIssueChanges';
 import { handOverErrors } from '../utils/handOverErrors';
 
 /**
@@ -9,7 +10,7 @@ import { handOverErrors } from '../utils/handOverErrors';
  * @param scope - The outcome's publication scope, after the readings step.
  */
 export function carryContinuations<Self extends FieldNodeRecord<Self>>(scope: OutcomeScope<Self>): void {
-  const { outcome, retired, binding, delivery } = scope;
+  const { outcome, retired, binding } = scope;
   if (!outcome.continuations.length) return;
   const { runtime } = scope.target.rootNode;
   const successors = new Map<unknown, Self>();
@@ -24,8 +25,8 @@ export function carryContinuations<Self extends FieldNodeRecord<Self>>(scope: Ou
     runtime.revealBaselineNodes.add(node);
   }
   handOverErrors(runtime, successors);
-  // The issues of a value belong to other records where the new one divides it another way (`placeKeptIssues`).
+  // The issues of a value belong to other records where the new one divides it another way (`queueIssueChanges`).
   if (!runtime.effectiveValidationErrors?.length) return;
-  delivery.reassignedNodes ??= new Set();
-  for (const node of successors.values()) delivery.reassignedNodes.add(node);
+  const changes = openIssueChanges(runtime);
+  changes.reassignedPaths = new Set([...changes.reassignedPaths, ...[...successors.values()].map(({ path }) => path)]);
 }

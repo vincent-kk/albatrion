@@ -1,51 +1,47 @@
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
-import { type ReplacedIssueLists, isValidationIssue } from '../../../../../../validate';
+import { isValidationIssue } from '../../../../../../validate';
+import { openIssueChanges } from '../../validation/openIssueChanges';
 import { replaceHeldIssues } from './rekeyHeldIssues/replaceHeldIssues';
 import { replaceListedIssues } from './rekeyHeldIssues/replaceListedIssues';
 
-/** What changed when the validator issues of moved places took their new addresses. */
-export interface RekeyedIssues<Self> extends ReplacedIssueLists<Self> {
-  /** Whether the list of the form changed too: the latest verdict need not tell of what an earlier one left at a field. */
-  readonly isGlobal: boolean;
-}
+/** Gives the address of a place after an operation, the same one for a place that stays, or null for one whose issues end. */
+export type PathMove = (path: string) => string | null;
 
 /**
- * Move everything the form keeps of its verdicts to the places where the data is now: the latest verdict, the issues in effect, the
- * places that validations covered and the lists the nodes show. An issue at a place that is gone is dropped. A list without a moved
- * issue is not copied, and an issue that two lists hold stays one.
+ * Move everything the form keeps of its verdicts to the places where the data is now. A list without a moved issue is not copied, an
+ * issue that several lists hold stays one, and one that comes back to its place before the delivery is the same object again.
  * @param root - The form root.
- * @param movePath - Gives the address of a place now, or null when it is gone.
- * @returns What changed, or undefined when no issue moved.
+ * @param movePath - Where the operation took a place of the data.
+ * @param moveIssue - The same for an issue, which ends where a field came or went.
  */
-export function rekeyHeldIssues<Self extends FieldNodeRecord<Self>>(
-  root: Self,
-  movePath: (path: string) => string | null,
-): RekeyedIssues<Self> | undefined {
+export function rekeyHeldIssues<Self extends FieldNodeRecord<Self>>(root: Self, movePath: PathMove, moveIssue: PathMove): void {
   const { runtime } = root;
-  if (runtime.validatedPaths)
-    runtime.validatedPaths = new Set([...runtime.validatedPaths].flatMap((path) => movePath(path) ?? []));
-  const replacements = new Map<unknown, { readonly dataPath: string } | null>();
+  const changes = openIssueChanges(runtime);
+  const move = (paths: ReadonlySet<string>) => new Set([...paths].flatMap((path) => movePath(path) ?? []));
+  if (runtime.validatedPaths) runtime.validatedPaths = move(runtime.validatedPaths);
+  changes.reassignedPaths = move(changes.reassignedPaths);
+  const moved = new Map<unknown, { readonly dataPath: string }>();
   const replace = (issue: { readonly dataPath: string }) => {
-    const known = replacements.get(issue);
-    if (known !== undefined) return known;
-    const path = movePath(issue.dataPath);
+    const known = moved.get(issue);
+    if (known) return known;
+    const path = moveIssue(issue.dataPath);
+    if (path === null) return null;
     if (path === issue.dataPath) return undefined;
-    const replacement = path === null ? null : { ...issue, dataPath: path };
-    replacements.set(issue, replacement);
-    return replacement;
+    const origin = changes.origins.get(issue) ?? issue;
+    const next = origin.dataPath === path ? origin : { ...issue, dataPath: path };
+    moved.set(issue, next);
+    if (next !== origin) changes.origins.set(next, origin);
+    return next;
   };
   const { routedValidationErrors: routed, effectiveValidationErrors: effective } = runtime;
-  const next = routed && replaceHeldIssues(routed, replace);
-  if (next) {
+  const nextRouted = routed && replaceHeldIssues(routed, replace);
+  if (nextRouted) {
     const global = runtime.globalErrors ?? routed;
-    runtime.globalErrors = global === routed ? next : [...global.slice(0, global.length - routed.length), ...next];
-    runtime.routedValidationErrors = next;
+    runtime.globalErrors = global === routed ? nextRouted : [...global.slice(0, global.length - routed.length), ...nextRouted];
+    runtime.routedValidationErrors = nextRouted;
   }
   const nextEffective = effective && replaceHeldIssues(effective, replace);
   if (nextEffective) runtime.effectiveValidationErrors = nextEffective;
-  const own = replaceListedIssues(runtime.validationErrors, (issue) =>
-    isValidationIssue(issue) ? replace(issue) : undefined,
-  );
-  const unbound = replaceListedIssues(runtime.unboundValidationErrors, replace);
-  return replacements.size ? { own, unbound, isGlobal: next !== undefined } : undefined;
+  replaceListedIssues(runtime.validationErrors, (issue) => (isValidationIssue(issue) ? replace(issue) : undefined), changes.own);
+  replaceListedIssues(runtime.unboundValidationErrors, replace, changes.unbound);
 }

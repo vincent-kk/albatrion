@@ -12,6 +12,7 @@ export type {
   IssueRuntime,
   MisfitRecord,
   MisfitRuntime,
+  PendingIssueChanges,
   WarningRuntime,
 } from './types/runtime';
 export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';

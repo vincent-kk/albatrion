@@ -49,6 +49,13 @@ export function createPlaceLedger() {
       });
       open(scope).isJudged = true;
     },
+    /** End what was said of a place and of all below it, because its field went or came. */
+    end(path: string): void {
+      visit(open(path), '', (place) => {
+        place.message = undefined;
+        place.latest = undefined;
+      });
+    },
     /** Follow an array verb: the members from `index` on move, and the removed ones and those past the last item end. */
     splice(path: string, length: number, index: number, removed: number, added: number): void {
       const array = open(path);

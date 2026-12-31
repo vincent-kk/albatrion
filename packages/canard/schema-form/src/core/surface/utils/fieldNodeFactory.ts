@@ -90,6 +90,7 @@ export type FieldNodeRuntimeSeed = PartialBy<
     | 'validationTargets'
     | 'validationChangedNodes'
     | 'unboundValidationErrors'
+    | 'pendingIssueChanges'
     | 'unboundValidationChangedNodes'
     | 'unboundExternalErrors'
     | 'combinedUnboundErrors'

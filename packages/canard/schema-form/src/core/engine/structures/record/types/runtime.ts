@@ -257,6 +257,20 @@ interface RevealRuntime<Self> {
   revealDropTask?: object;
 }
 
+/** What the delivery compares with, kept from the first change after the last delivery on, and what it still has to give out. */
+export interface PendingIssueChanges<Self> {
+  /** Places that another node edits than before, by the address each has now. */
+  reassignedPaths: ReadonlySet<string>;
+  /** The issue that each moved one was at first, so that one that comes back is the same object again. */
+  readonly origins: Map<unknown, { readonly dataPath: string }>;
+  /** What nodes showed at the values they edit. */
+  readonly own: Map<unknown, readonly unknown[]>;
+  /** What nodes showed at places without a field. */
+  readonly unbound: Map<Self, readonly { readonly dataPath: string }[]>;
+  /** The list of the form. */
+  readonly globalErrors: readonly { readonly dataPath: string }[] | undefined;
+}
+
 /** Validator and external issues by the node that shows them, with the form-level lists. */
 export interface IssueRuntime<Self> {
   /** Root external issues followed by the ordered whole-schema validator issues. */
@@ -270,6 +284,8 @@ export interface IssueRuntime<Self> {
   effectiveValidationErrors?: readonly { dataPath: string }[];
   /** Places that validations were asked for since the errors were last cleared, each with everything below it. */
   validatedPaths?: ReadonlySet<string>;
+  /** What became of the shown issues since the last delivery, while the form changed without a validation. */
+  pendingIssueChanges?: PendingIssueChanges<Self>;
   /** Last displayed validator issues, separate from external errors. */
   validationErrors?: Map<unknown, readonly unknown[]>;
   /** Nodes whose displayed validator issues changed in the last result. */
