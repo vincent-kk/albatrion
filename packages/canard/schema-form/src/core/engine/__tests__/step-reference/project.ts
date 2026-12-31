@@ -654,6 +654,15 @@ export function project(
       value = output = [];
       payload = value;
     }
+    // A form that was given what it cannot read, or whose data was taken away, has no value until a field below it gives one.
+    if (
+      !field.parent &&
+      (input !== undefined || field.slot.wasGiven) &&
+      accepted === undefined &&
+      value !== undefined &&
+      Object.keys(Object(value)).length === 0
+    )
+      value = output = payload = undefined;
     if (isClosing)
       projection.closingOutputs.set(
         id,

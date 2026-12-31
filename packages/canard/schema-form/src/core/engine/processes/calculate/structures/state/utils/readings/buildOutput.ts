@@ -6,7 +6,7 @@ import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { FormReading } from '../../types/formReading';
 import { isOpaqueObject } from '../values/isOpaqueObject';
 import { excludesContainer } from './excludesContainer';
-import { lacksOwnReading } from './lacksOwnReading';
+import { hasOwnReading } from './hasOwnReading';
 import { ownsName } from './ownsName';
 import { placeSelectedChild } from './placeChild/placeSelectedChild';
 import { readCachedExtras } from './readCachedExtras';
@@ -43,7 +43,7 @@ export function buildOutput(
           whole,
         );
   if (excludesContainer(state, id)) return undefined;
-  const isVacant = lacksOwnReading(state, id);
+  const isVacant = !hasOwnReading(state, id, stored);
   if (isVacant && state.kind[id] === ARRAY) return undefined;
   const placeChild = state.placeChild;
   if (state.kind[id] === ARRAY) {

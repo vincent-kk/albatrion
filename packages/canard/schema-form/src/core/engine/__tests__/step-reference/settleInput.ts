@@ -182,6 +182,7 @@ export function settleInput(
         undefined,
         'all',
       );
+  sources.wasGiven = loadSnapshot !== undefined;
   const start =
     resetTargets === undefined
       ? (baseline?.committed ?? new Map<string, Reading>())

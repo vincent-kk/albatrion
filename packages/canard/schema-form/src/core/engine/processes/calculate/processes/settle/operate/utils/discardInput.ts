@@ -26,7 +26,7 @@ export function discardInput(
   const hasBegun = state.operation !== mounted.operation;
   if (hasBegun && state.baselineOp > state.operation) return releaseEnded(state);
   engineState.context = context;
-  state.loadData = mounted.loadData;
+  state.loadData = state.snapshot.loadData = mounted.loadData;
   if (!hasBegun) return;
   // Before the columns are cut. A container without its own copy is built in full when it is repaired next.
   for (const column of ['twin', 'solvedTwin'] as const)

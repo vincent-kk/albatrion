@@ -108,7 +108,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
     root.setValue({ note: 'typed', keep: 'K1' });
     const note = root.find('/note');
     root.setValue(null);
-    expect(root.outputValue).toEqual({});
+    expect(root.outputValue).toBeUndefined();
     note?.setValue('Z');
     expect(root.outputValue).toEqual({ note: 'Z' });
     expect(root.find('/keep')?.source).toBeUndefined();
@@ -177,7 +177,7 @@ describe('selfcheck-v5 PR-2 regression', () => {
       root.setValue({ keep: 'OLD' });
       const note = root.find('/note');
       root.setValue(value);
-      expect(root.outputValue).toEqual({});
+      expect(root.outputValue).toBeUndefined();
       note?.setValue('Z');
       expect(root.outputValue).toEqual({ note: 'Z' });
     });

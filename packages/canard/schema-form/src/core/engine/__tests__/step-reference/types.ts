@@ -316,6 +316,8 @@ export interface Slot {
   lineage: Lineage;
   /** An empty structural reservation whose lifetime has yet to be created. */
   birthPending?: true;
+  /** At the root, whether the form was given data; without any it reads as an empty container. */
+  wasGiven?: boolean;
 }
 
 /** Runtime address pairing a source slot and its schema template. */

@@ -1581,8 +1581,8 @@ exports[`static array selection matches the full route > retains full selection 
                   ],
                 },
                 "previous": {
-                  "outputValue": [],
-                  "value": [],
+                  "outputValue": undefined,
+                  "value": undefined,
                 },
               },
             },
@@ -1655,7 +1655,7 @@ exports[`static array selection matches the full route > retains full selection 
               "counts": [
                 ,
                 ,
-                2,
+                1,
                 ,
                 ,
                 ,

@@ -241,7 +241,7 @@ describe('pop admission declines and the general path settles', () => {
       },
       (root) => {
         expect(dispatchPop(root)).toBeUndefined();
-        expect(root.__outputValue__).toEqual([]);
+        expect(root.__outputValue__).toBeUndefined();
       },
       [],
     );

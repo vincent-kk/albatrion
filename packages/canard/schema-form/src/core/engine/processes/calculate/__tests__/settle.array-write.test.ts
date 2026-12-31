@@ -147,7 +147,7 @@ describe('array settlement writes', () => {
     expect(root.value).toEqual(['a', undefined, 'c']);
   });
 
-  it('38C-01 reads an empty root array for a wrong-kind source', () => {
+  it('38C-01 reads no value for a wrong-kind source of a root array', () => {
     const { root } = makeFieldNodeTree({
       type: 'array',
       items: { type: 'string' },
@@ -155,7 +155,7 @@ describe('array settlement writes', () => {
     root.setValue(['old']);
     root.setValue(null);
     expect(root.source).toBeNull();
-    expect(root.outputValue).toEqual([]);
+    expect(root.outputValue).toBeUndefined();
     expect(Reflect.get(root, '__itemCount__')).toBe(0);
     expect(root.children).toEqual([]);
     expect(root.isMisfit).toBe(true);

@@ -14,10 +14,10 @@ import {
 
 afterEach(cleanup);
 
-/** A branch whose empty composition reads as an empty list. */
+/** A branch that reads as an empty list once it is given one. */
 const listSchema = { type: 'array', items: { type: 'string' } } as const;
 
-/** A branch whose empty composition reads as an empty object. */
+/** A branch that reads as an empty object once it is given one. */
 const objectSchema = {
   type: 'object',
   properties: { item: { type: 'string' } },
@@ -83,7 +83,6 @@ function mountProbe(
 }
 
 it.each([
-  ['root branch array', listSchema, '', [], [], 'ab'],
   [
     'nested branch array',
     { type: 'object', properties: { field: listSchema } },
@@ -92,7 +91,14 @@ it.each([
     undefined,
     'ab',
   ],
-  ['branch object', objectSchema, '', {}, {}, 'ab'],
+  [
+    'nested branch object',
+    { type: 'object', properties: { field: objectSchema } },
+    '/field',
+    {},
+    undefined,
+    'ab',
+  ],
   ['absent number', { type: 'number' }, '', undefined, undefined, 'x'],
 ] as const)(
   'delivers a misfit to a mounted %s whose reading stays the same',
@@ -130,6 +136,8 @@ it('gives a nested branch its empty list when a write replaces the rejected sour
 });
 
 it.each([
+  ['branch array of the form itself', listSchema, [], 'ab'],
+  ['branch object of the form itself', objectSchema, {}, 'ab'],
   [
     'terminal array',
     { type: 'array', options: { terminal: true } },

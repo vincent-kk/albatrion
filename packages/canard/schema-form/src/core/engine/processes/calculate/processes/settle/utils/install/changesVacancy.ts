@@ -1,23 +1,19 @@
 import type { State } from '../../../../structures/state/types/state';
-import { matchesContainerKind } from '../../../../structures/state/utils/readings/matchesContainerKind';
+import { hasOwnReading } from '../../../../structures/state/utils/readings/hasOwnReading';
 
 /**
- * Tell whether a new source takes a live container's own reading away or gives it one (`lacksOwnReading`). Its reading then
+ * Tell whether a new source takes a live container's own reading away or gives it one (`hasOwnReading`). Its reading then
  * changes between undefined and an empty container although no child and no extent changes.
  * @param state - The mounted state; read before the source is stored.
  * @param id - The container receiving the source.
  * @param next - The source about to be stored.
- * @returns True when the container can read exactly one of the two sources.
+ * @returns True when the container has a reading of its own with exactly one of the two sources.
  */
-export function changesVacancy(
+export const changesVacancy = (
   state: State,
   id: number,
   next: unknown,
-): boolean {
-  if (!state.live[id] || state.parent[id] < 0) return false;
-  const kind = state.kind[id];
-  return (
-    matchesContainerKind(kind, state.stored[state.slot[id]]) !==
-    matchesContainerKind(kind, next)
-  );
-}
+): boolean =>
+  state.live[id] &&
+  hasOwnReading(state, id, state.stored[state.slot[id]]) !==
+    hasOwnReading(state, id, next);
