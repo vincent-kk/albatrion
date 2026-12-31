@@ -11,6 +11,7 @@ import { VALIDATION_DESTINATION_MISSING_FINAL } from '../../constants/validation
 import { createUnionBranchActivity } from '../route/createUnionBranchActivity';
 import { isOffUnionBranchIssue } from '../route/isOffUnionBranchIssue';
 import { readIssueOwner } from './collectShownIssues/readIssueOwner';
+import { endVerdict } from './endVerdict';
 import { walkVerdict } from './walkVerdict';
 
 /** The issues that each node shows, in their order. */
@@ -28,7 +29,7 @@ export interface ShownIssues<Self> {
  * tree alone, so nothing of what was shown before is read. The verdict of a place that some node edited at the last look and nobody
  * edits now has ended, and so has that of one that nobody edited then and some node edits now.
  * @param root - The form.
- * @param verdict - What the form keeps. The issues that have ended are marked, and `dropEndedIssues` takes them out.
+ * @param verdict - What the form keeps. The verdicts that have ended are marked (`endVerdict`).
  */
 export const collectShownIssues = <Self extends FieldNodeRecord<Self>>(
   root: Self,
@@ -44,8 +45,8 @@ export const collectShownIssues = <Self extends FieldNodeRecord<Self>>(
     onJudgedNode: (node) => judgedNodes.add(node),
     onIssue: (issue, { node, kind }) => {
       editedIssues.add(issue);
-      if (issue.hasEditor === false) issue.isEnded = true;
-      if (issue.isEnded || !issue.isEffective) return;
+      if (issue.hasEditor === false) endVerdict([issue]);
+      if (!issue.isEffective) return;
       const isUnbound = kind === VALIDATION_DESTINATION_UNBOUND;
       const owner = isUnbound ? node : readIssueOwner(issue, node);
       if (!judgedNodes.has(owner)) return;
@@ -63,7 +64,7 @@ export const collectShownIssues = <Self extends FieldNodeRecord<Self>>(
   for (const issues of [effectiveIssues, latestIssues])
     for (const issue of issues) {
       const hasEditor = editedIssues.has(issue);
-      if (issue.hasEditor && !hasEditor) issue.isEnded = true;
+      if (issue.hasEditor && !hasEditor) endVerdict([issue]);
       issue.hasEditor = hasEditor;
     }
   for (const lists of [ownIssues, unboundIssues])

@@ -2,16 +2,16 @@
 export interface HeldIssue {
   /** As the validator gave it. */
   readonly givenIssue: { readonly dataPath: string };
-  /** As it is shown: with the address its place has now. It is `origin` again when the place comes back. */
+  /** As it is shown: with the address its place has now. It is `givenIssue` again when the place comes back. */
   shownIssue: { readonly dataPath: string };
-  /** Whether a validation that gave it was asked for the place. Otherwise only the list of the form tells of it. */
+  /** Whether it is in effect at its place: it is of the last validation that was asked for the place or for one above. */
   isEffective: boolean;
+  /** Whether the latest verdict has it, so that the list of the form tells of it. An issue that is neither has ended. */
+  isLatest: boolean;
   /** Its number among the issues in effect, which every list keeps. */
   effectiveIndex: number;
   /** Whether some node edits the place, as the tree was looked at last. Undefined until the first look after a validation told of it. */
   hasEditor?: boolean;
-  /** The verdict of the place has ended. */
-  isEnded: boolean;
 }
 
 /**
@@ -47,7 +47,7 @@ export interface IssueChanges<Self> {
   isReshaped: boolean;
   /** The lists that have another length since then. */
   readonly resizedNodes: Set<Self>;
-  /** What nodes showed at the values they edit when the last delivery left them. */
+  /** The issues that nodes showed at the values they edit when the last delivery left them. */
   readonly ownErrors: Map<unknown, readonly unknown[]>;
   /** What nodes showed at places without a field then. */
   readonly unboundErrors: Map<Self, readonly { readonly dataPath: string }[]>;

@@ -2,14 +2,14 @@ import type { HeldVerdict, VerdictPlace } from '../../../../structures/record';
 import type { ValidationIssue } from '../../types/issue';
 import { holdIssues } from './judgePlaces/holdIssues';
 import { isWithinPlaces } from './judgePlaces/isWithinPlaces';
-import { replaceEffectiveIssues } from './judgePlaces/replaceEffectiveIssues';
 import { listHeldIssues } from './listHeldIssues';
 import { openVerdictPlace } from './openVerdictPlace';
 import { pruneVerdictPlace } from './pruneVerdictPlace';
 
 /**
  * Take a verdict of the whole form that was asked for some places. It is the verdict of these places and of all below them; every other
- * place keeps the one it has.
+ * place keeps the one it has. The issues of the others keep their order, and the answers stand where the first one stood that they
+ * replace, or at the end, so a node above that shows several places does not reorder what it shows.
  * @param verdict - What the form keeps.
  * @param paths - The addresses the validation was asked for.
  * @param issues - The verdict.
@@ -19,32 +19,42 @@ export const judgePlaces = (
   paths: readonly string[],
   issues: readonly ValidationIssue[],
 ): void => {
-  const { root } = verdict;
-  const places = new Map<string, VerdictPlace>();
+  const { root, effectiveIssues } = verdict;
+  const placeByPath = new Map<string, VerdictPlace>();
   const openPlace = (path: string): VerdictPlace => {
-    const place = places.get(path) ?? openVerdictPlace(root, path);
-    places.set(path, place);
+    const place = placeByPath.get(path) ?? openVerdictPlace(root, path);
+    placeByPath.set(path, place);
     return place;
   };
   const askedPlaces = new Set(paths.map(openPlace));
+  const replacedIssues = [...askedPlaces].map((place) => listHeldIssues(place));
+  const places = issues.map(({ dataPath }) => openPlace(dataPath));
+  const latestIssues = holdIssues(issues, places);
+  for (const issue of verdict.latestIssues) issue.isLatest = false;
+  for (const issue of latestIssues) {
+    issue.isLatest = true;
+    issue.hasEditor = undefined;
+  }
   for (const place of askedPlaces) place.isJudged = true;
-  const replacedIssues = new Set([...askedPlaces].flatMap(listHeldIssues));
-  const latestIssues = holdIssues(
-    issues,
-    openPlace,
-    new Set(verdict.latestIssues),
+  for (const replaced of replacedIssues)
+    for (const issue of replaced) issue.isEffective = false;
+  const others = effectiveIssues.filter(({ isEffective }) => isEffective);
+  const firstReplaced = effectiveIssues.findIndex(
+    ({ isEffective }) => !isEffective,
   );
+  const start = firstReplaced < 0 ? others.length : firstReplaced;
   const answers = latestIssues.filter((_, index) =>
-    isWithinPlaces(openPlace(issues[index].dataPath), askedPlaces),
+    isWithinPlaces(places[index], askedPlaces),
   );
-  for (const issue of latestIssues) issue.hasEditor = undefined;
   for (const answer of answers) answer.isEffective = true;
   verdict.latestIssues = latestIssues;
-  verdict.effectiveIssues = replaceEffectiveIssues(
-    verdict.effectiveIssues,
-    replacedIssues,
-    answers,
+  verdict.effectiveIssues = [
+    ...others.slice(0, start),
+    ...answers,
+    ...others.slice(start),
+  ];
+  verdict.effectiveIssues.forEach(
+    (issue, index) => (issue.effectiveIndex = index),
   );
-  const keptIssues = new Set([...verdict.effectiveIssues, ...latestIssues]);
-  pruneVerdictPlace(root, (issue) => keptIssues.has(issue));
+  pruneVerdictPlace(root);
 };

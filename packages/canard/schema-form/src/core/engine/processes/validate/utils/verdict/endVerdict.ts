@@ -1,10 +1,12 @@
-import type { VerdictPlace } from '../../../../structures/record';
-import { listHeldIssues } from './listHeldIssues';
+import type { HeldIssue } from '../../../../structures/record';
 
 /**
- * End the verdict of a place and of all places below it. That a validation was asked for them stays known.
- * @param place - The place. Its issues are marked, and nobody shows them; `dropEndedIssues` takes them out.
+ * End what was said of some places. That a validation was asked for them stays known.
+ * @param issues - The issues. Nobody shows them any more, and `dropEndedIssues` takes them out.
  */
-export const endVerdict = (place: VerdictPlace): void => {
-  for (const issue of listHeldIssues(place)) issue.isEnded = true;
+export const endVerdict = (issues: Iterable<HeldIssue>): void => {
+  for (const issue of issues) {
+    issue.isEffective = false;
+    issue.isLatest = false;
+  }
 };

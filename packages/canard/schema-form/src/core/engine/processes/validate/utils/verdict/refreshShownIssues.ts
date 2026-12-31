@@ -5,6 +5,7 @@ import type { FieldNodeRecord, VerdictPlace } from '../../../../structures/recor
 import { collectShownIssues } from './collectShownIssues';
 import { dropEndedIssues } from './dropEndedIssues';
 import { endVerdict } from './endVerdict';
+import { listHeldIssues } from './listHeldIssues';
 import { openVerdictPlace } from './openVerdictPlace';
 import { publishLatestIssues } from './publishLatestIssues';
 import { replaceShownLists } from './refreshShownIssues/replaceShownLists';
@@ -49,5 +50,5 @@ const endItemsPastEnd = <Self extends FieldNodeRecord<Self>>(
   if (fields === null && !isArray(source)) return;
   for (const [name, item] of children)
     if (isCanonicalArrayIndex(name) && Number(name) >= itemCount)
-      endVerdict(item);
+      endVerdict(listHeldIssues(item));
 };

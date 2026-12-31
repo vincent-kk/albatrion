@@ -3,6 +3,7 @@ import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import type { HeldVerdict, VerdictPlace } from '../../../../structures/record';
 import { isCanonicalArrayIndex } from '../../../../foundations/utils/paths/isCanonicalArrayIndex';
 import { endVerdict } from './endVerdict';
+import { listHeldIssues } from './listHeldIssues';
 import { openVerdictPlace } from './openVerdictPlace';
 
 /**
@@ -28,7 +29,7 @@ export const moveVerdictItems = (
   for (const { name } of items) list.children.delete(name);
   for (const [item, index] of nextIndexByItem) {
     if (index === undefined) {
-      endVerdict(item);
+      endVerdict(listHeldIssues(item));
       continue;
     }
     const name = String(index);
