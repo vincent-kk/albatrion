@@ -7,35 +7,23 @@ import {
 } from '@/schema-form/helpers/jsonPointer';
 
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { resolveStorageTargets } from '../../../../structures/record';
+import { isWithinPaths } from './isWithinPaths';
 
 /**
  * Index requested identities and strict ancestor paths for one routing pass.
- * @param targets - Same-runtime occurrences, including recorded detached scopes
+ * @param scopes - The records of the request (`listValidationScopes`).
  * @returns Membership predicate that excludes a different node at an equal path
  */
 export const createValidationScope = <Self extends FieldNodeRecord<Self>>(
-  targets: readonly Self[],
+  scopes: readonly Self[],
 ): Fn<[node: Self], boolean> => {
-  const only = targets.length === 1 ? targets[0] : undefined;
-  if (only && resolveStorageTargets(only) === undefined)
+  const [only] = scopes;
+  if (scopes.length === 1)
     return (node) => node === only || isDescendantPath(node.path, only.path);
-  const scopes: Self[] = [];
-  for (const target of targets) {
-    scopes.push(target);
-    const storage = resolveStorageTargets(target);
-    if (storage)
-      for (const field of storage) if (field.node) scopes.push(field.node);
-  }
   const identities = new Set(scopes);
-  const targetPaths = new Set(scopes.map((target) => target.path));
-  return (node) => {
-    if (identities.has(node)) return true;
-    let path = node.path;
-    while (path) {
-      path = resolvePointer(path, $.Parent);
-      if (targetPaths.has(path)) return true;
-    }
-    return false;
-  };
+  const paths = new Set(scopes.map(({ path }) => path));
+  return (node) =>
+    identities.has(node) ||
+    (node.path !== $.Root &&
+      isWithinPaths(resolvePointer(node.path, $.Parent), paths));
 };

@@ -264,10 +264,12 @@ export interface IssueRuntime<Self> {
   /** Latest ordered validator issues, including ownerless and hidden issues. */
   routedValidationErrors?: readonly { dataPath: string }[];
   /**
-   * The verdict in effect at each node: that of the last validation that covered it. The latest one itself while it covered the form.
-   * What a node keeps for others is given out from here, because the latest verdict also tells of nodes it was not asked for.
+   * The verdict in effect at each place of the data: that of the last validation that was asked for the place or one above it. A place
+   * keeps it while no field, or another one, edits it, so what is shown after a change of the tree is given out from here.
    */
   effectiveValidationErrors?: readonly { dataPath: string }[];
+  /** Places that validations were asked for since the errors were last cleared, each with everything below it. */
+  validatedPaths?: ReadonlySet<string>;
   /** Last displayed validator issues, separate from external errors. */
   validationErrors?: Map<unknown, readonly unknown[]>;
   /** Nodes whose displayed validator issues changed in the last result. */

@@ -54,6 +54,7 @@ export const dispatchUpdateSettings = <Self extends FieldNodeRecord<Self>>(
     )
       routeValidationIssues([root], EMPTY_ARRAY);
     runtime.validationResult = undefined;
+    runtime.validatedPaths = undefined;
   }
   onModeChange?.();
   releaseFieldNodeRevealHistory(root);

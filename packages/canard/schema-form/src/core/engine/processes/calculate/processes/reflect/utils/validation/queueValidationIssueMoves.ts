@@ -1,43 +1,35 @@
-import { FieldNodeEventType, queueNonSettleEvent, isTreeRecord } from '../../../../../../structures/record';
+import { FieldNodeEventType, isTreeRecord, queueNonSettleEvent } from '../../../../../../structures/record';
 import type { FieldNodeRecord } from '../../../../../../structures/record';
-import { readFieldNodeUnboundErrors } from '../../../../../validate';
-
-/** Owners whose held issue lists changed when the array shape changed. */
-export interface ValidationIssueMoves<Self> {
-  /** Own-list keys, which may include stale occurrences. */
-  readonly own: ReadonlySet<unknown>;
-  /** Live owners of rewritten unbound validator issues. */
-  readonly unbound?: ReadonlySet<Self>;
-}
+import { type ReplacedIssueLists, readFieldNodeUnboundErrors } from '../../../../../validate';
 
 /**
- * Announce held validator issues that an array move rewrote, so `onValidate` and error readers see the new paths.
- * @param root - Live form root owning the rewritten stores
- * @param owners - Held-list owners from settlement; keys of other trees are skipped
- * @returns Nothing; unbound, own and global error events join the next non-settlement wave
+ * Announce validator issues that changed hands or addresses while the form changed, so `onValidate` and error readers see them.
+ * @param root - Live form root owning the stores
+ * @param lists - The nodes whose lists changed, and whether the list of the form changed too; a record that has left hears nothing
  */
 export const queueValidationIssueMoves = <Self extends FieldNodeRecord<Self>>(
   root: Self,
-  owners: ValidationIssueMoves<Self>,
+  { own, unbound, isGlobal }: ReplacedIssueLists<Self> & { readonly isGlobal?: boolean },
 ): void => {
-  const runtime = root.runtime;
-  for (const owner of owners.own)
-    if (isTreeRecord<Self>(owner, runtime))
+  const { runtime } = root;
+  for (const node of own)
+    if (isTreeRecord<Self>(node, runtime) && !node.isDetached)
       queueNonSettleEvent(
-        owner,
+        node,
         FieldNodeEventType.UpdateError,
-        runtime.validationErrors?.get(owner) ?? [],
+        runtime.validationErrors?.get(node) ?? [],
       );
-  if (owners.unbound)
-    for (const owner of owners.unbound)
+  for (const node of unbound)
+    if (!node.isDetached)
       queueNonSettleEvent(
-        owner,
+        node,
         FieldNodeEventType.UpdateUnboundError,
-        readFieldNodeUnboundErrors(owner),
+        readFieldNodeUnboundErrors(node),
       );
-  queueNonSettleEvent(
-    root,
-    FieldNodeEventType.UpdateGlobalError,
-    runtime.globalErrors ?? [],
-  );
+  if (isGlobal)
+    queueNonSettleEvent(
+      root,
+      FieldNodeEventType.UpdateGlobalError,
+      runtime.globalErrors ?? [],
+    );
 };

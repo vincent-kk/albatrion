@@ -47,6 +47,7 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
     );
   runtime.adoptedExternalErrors = undefined;
   runtime.validationResult = undefined;
+  runtime.validatedPaths = undefined;
   runtime.hasValidationListChanged = undefined;
   if (!isAutomaticValidation(runtime.validationMode)) {
     runtime.validationStamp = (runtime.validationStamp ?? 0) + 1;

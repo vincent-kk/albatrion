@@ -8,7 +8,12 @@ export { runFieldNodeValidation } from './utils/run/runFieldNodeValidation';
 export { failAutomaticValidation } from './utils/run/failAutomaticValidation';
 export { assertValidationRootReady } from './utils/run/assertValidationRootReady';
 export { routeValidationIssues } from './utils/route/routeValidationIssues';
-export { placeValidationIssues } from './utils/route/placeValidationIssues';
+export { isValidationIssue } from './utils/route/isValidationIssue';
+export { isWithinPaths } from './utils/route/isWithinPaths';
+export {
+  type ReplacedIssueLists,
+  placeKeptIssues,
+} from './utils/route/placeKeptIssues';
 export { retainEqualValidationIssues } from './utils/route/retainEqualValidationIssues';
 export { updateFieldNodeGlobalErrors } from './utils/route/updateFieldNodeGlobalErrors';
 export { readFieldNodeErrors } from './utils/read/readFieldNodeErrors';

@@ -24,7 +24,8 @@ export function carryContinuations<Self extends FieldNodeRecord<Self>>(scope: Ou
     runtime.revealBaselineNodes.add(node);
   }
   handOverErrors(runtime, successors);
-  // The issues of a value belong to other records where the new one divides it another way (`reassignKeptIssues`).
-  if (runtime.effectiveValidationErrors?.length)
-    delivery.successorNodes = new Set(successors.values());
+  // The issues of a value belong to other records where the new one divides it another way (`placeKeptIssues`).
+  if (!runtime.effectiveValidationErrors?.length) return;
+  delivery.reassignedNodes ??= new Set();
+  for (const node of successors.values()) delivery.reassignedNodes.add(node);
 }

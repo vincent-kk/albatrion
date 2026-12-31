@@ -14,26 +14,24 @@ export const replaceScopedUnboundValidationIssues = <
   Self extends FieldNodeRecord<Self>,
 >(
   root: Self,
-  groups: ReadonlyMap<Self, readonly ValidationIssue[]> | undefined,
+  groups: ReadonlyMap<Self, readonly ValidationIssue[]>,
   inScope: (node: Self) => boolean,
 ): void => {
   const runtime = root.runtime;
-  if (!groups && !runtime.unboundValidationErrors?.size) return;
+  if (!groups.size && !runtime.unboundValidationErrors?.size) return;
   const lists: Map<Self, readonly ValidationIssue[]> =
     (runtime.unboundValidationErrors ??= new Map());
   for (const node of lists.keys()) {
-    const current = groups?.get(node);
+    const current = groups.get(node);
     if (current || !inScope(node)) continue;
     lists.delete(node);
     runtime.combinedUnboundErrors?.delete(node);
     (runtime.unboundValidationChangedNodes ??= new Set()).add(node);
   }
-  if (groups)
-    for (const [node, current] of groups) {
-      if (primitiveArrayEqual(lists.get(node) ?? EMPTY_ARRAY, current))
-        continue;
-      lists.set(node, current);
-      runtime.combinedUnboundErrors?.delete(node);
-      (runtime.unboundValidationChangedNodes ??= new Set()).add(node);
-    }
+  for (const [node, current] of groups) {
+    if (primitiveArrayEqual(lists.get(node) ?? EMPTY_ARRAY, current)) continue;
+    lists.set(node, current);
+    runtime.combinedUnboundErrors?.delete(node);
+    (runtime.unboundValidationChangedNodes ??= new Set()).add(node);
+  }
 };

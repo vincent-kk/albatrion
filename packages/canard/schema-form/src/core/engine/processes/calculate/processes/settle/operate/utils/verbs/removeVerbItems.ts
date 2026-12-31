@@ -4,7 +4,7 @@ import {
 
 import {
   ARRAY_VERB_CLEAR,
-} from '@/schema-form/core/engine/processes/calculate/processes/settle/operate/constants/arrayVerb';
+} from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/arrayVerb';
 
 import type { Touch } from '../../../../../structures/contract/types/operationOutcome';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';

@@ -10,12 +10,12 @@ import {
   WRITER_KIND_CALLER,
 } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
+import { ARRAY_VERB_CLEAR } from '../../../../../structures/contract/constants/arrayVerb';
 import type { OperationInput } from '../../../../../structures/contract/types/calculator';
 import type { Touch } from '../../../../../structures/contract/types/operationOutcome';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
-import { ARRAY_VERB_CLEAR } from '../../constants/arrayVerb';
 import type { VerbEffect } from '../../types/verbEffect';
 import { write } from '../inputs/write';
 

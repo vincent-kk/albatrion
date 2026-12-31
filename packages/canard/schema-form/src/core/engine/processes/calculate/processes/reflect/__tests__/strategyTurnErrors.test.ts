@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { FieldNode } from '@/schema-form/core/surface';
+import { type FieldNode, FieldNodeEventType } from '@/schema-form/core/surface';
 import { SetValueOption } from '@/schema-form/core/surface/type';
 
 const number = { type: 'number' };
@@ -134,6 +134,38 @@ it.each([
     { '/p/x': ['/p/x'] },
   ],
   [
+    'shows an error that had no field when the validation gave it',
+    { p: { type: ['number', 'array'], items: number } },
+    { p: [] },
+    () => ['/p/0'],
+    [['validate', '/p'], ['merge', { p: 2 }]],
+    { '/p': ['/p/0'] },
+  ],
+  [
+    'shows no error that a later validation of the field took back while it had no field',
+    { p: { type: ['number', 'array'], items: number } },
+    { p: 1 },
+    ({ p }: Record<string, unknown>) => (p === 1 ? ['/p/0'] : []),
+    [['validate', ''], ['merge', { p: [] }], ['validate', '/p'], ['merge', { p: 2 }]],
+    {},
+  ],
+  [
+    'keeps the order of the verdict although one field was judged again',
+    { p: object },
+    { p: { x: 1 } },
+    () => ['/p/x', '/p'],
+    [['validate', ''], ['validate', '/p/x'], ['merge', { p: 2 }]],
+    { '/p': ['/p/x', '/p'] },
+  ],
+  [
+    'shows no error at a field above the only one that was judged',
+    { p: object },
+    { p: { x: 1 } },
+    () => ['/p/x'],
+    [['validate', '/p/x'], ['merge', { p: 2 }]],
+    {},
+  ],
+  [
     'gives the error that a node keeps to a row of the node that replaces it',
     {
       g: number,
@@ -186,4 +218,113 @@ it('keeps with its row an error that a validation of the row alone gave', async 
   rows.remove(0);
   root.find('/rows/0')?.setValue({ x: 3 } as never);
   expect(listShown()).toEqual({ '/rows/0/x': ['/rows/0/x'] });
+});
+
+const tuple = (first: object, rest: object | false) => ({
+  rows: { type: 'array', prefixItems: [first], items: rest },
+});
+
+it.each([
+  [
+    'moves with an item that comes under another declaration without its field',
+    tuple({ type: 'object', properties: {} }, object),
+    [1, { x: 2 }],
+    '/rows/1/x',
+    ['remove', 0],
+    { '/rows/0': ['/rows/0/x'] },
+    ['/rows/0/x'],
+  ],
+  [
+    'moves with an item that comes under another declaration as one value',
+    tuple(number, object),
+    [1, { x: 2 }],
+    '/rows/1/x',
+    ['remove', 0],
+    { '/rows/0': ['/rows/0/x'] },
+    ['/rows/0/x'],
+  ],
+  [
+    'moves with an item that passes the last declared one',
+    tuple(object, false),
+    [{ x: 2 }],
+    '/rows/0/x',
+    ['insert', 0, 3],
+    { '/rows': ['/rows/1/x'] },
+    ['/rows/1/x'],
+  ],
+  [
+    'moves with an item that comes back to a declared position',
+    tuple(object, false),
+    [3, { x: 2 }],
+    '/rows/1/x',
+    ['remove', 0],
+    { '/rows/0/x': ['/rows/0/x'] },
+    ['/rows/0/x'],
+  ],
+  [
+    'moves with an item of a list that has no fields',
+    { rows: { type: ['number', 'array'] } },
+    [1, 2],
+    '/rows/1',
+    ['remove', 0],
+    { '/rows': ['/rows/0'] },
+    ['/rows/0'],
+  ],
+  [
+    'ends with the items of a list that has no fields',
+    { rows: { type: ['number', 'array'] } },
+    [1, 2],
+    '/rows/1',
+    ['clear'],
+    {},
+    [],
+  ],
+] as const)(
+  '%s',
+  async (_name, properties, rows, path, [method, ...args], shown, global) => {
+    const { root, listShown } = openJudged(properties, { rows }, () => [path]);
+    await root.validate();
+    const list = root.find('/rows') as unknown as Record<
+      string,
+      (...given: unknown[]) => unknown
+    >;
+    list[method](...args);
+    expect(listShown()).toEqual(shown);
+    expect(root.globalErrors.map(({ dataPath }) => dataPath)).toEqual(global);
+  },
+);
+
+it('tells the form of a moved error only when its own list changes', async () => {
+  const { root, listShown } = openJudged(
+    { rows: { type: 'array', items: object }, s: number },
+    { rows: [1, 2], s: 1 },
+    ({ s }) => (s === 1 ? ['/rows/1'] : []),
+  );
+  await root.validate();
+  root.find('/s')?.setValue(2 as never);
+  await root.find('/s')?.validate();
+  const heard: number[] = [];
+  root.subscribe(({ type }) => void heard.push(type));
+  (root.find('/rows') as FieldNode & { remove(index: number): unknown }).remove(0);
+  expect(listShown()).toEqual({ '/rows/0': ['/rows/0'] });
+  expect(root.globalErrors).toEqual([]);
+  expect(heard.filter((type) => type & FieldNodeEventType.UpdateGlobalError)).toEqual([]);
+});
+
+it('shows a refused key once, at the object that refuses it or at the one above', async () => {
+  const refused = { dataPath: '/p', message: 'extra', rejectedKey: 'extra' };
+  const root = nodeFromJSONSchema({
+    jsonSchema: { type: 'object', properties: { p: object } },
+    defaultValue: { p: { x: 1 } },
+    validator: { compile: () => () => [refused], compileGuard: () => () => true },
+  } as unknown as Parameters<
+    typeof nodeFromJSONSchema
+  >[0]) as unknown as FieldNode;
+  await root.validate();
+  const read = () => [root.errors, root.find('/p')?.errors];
+  expect(read()).toEqual([[], [refused]]);
+  root.setValue({ p: 1 } as never, SetValueOption.Merge);
+  expect(read()).toEqual([[refused], []]);
+  root.setValue({ p: { x: 1 } } as never, SetValueOption.Merge);
+  expect(read()).toEqual([[], [refused]]);
 });
