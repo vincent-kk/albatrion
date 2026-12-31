@@ -1,6 +1,6 @@
 import { EDGE_KIND_PROPERTY } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
-import type { CompileUnit } from '../../../../types/compileUnit';
+import type { StandingUnit } from '../../../../types/compileUnit';
 import type { DeclarationPlace } from '../findStanding';
 
 /**
@@ -12,7 +12,7 @@ import type { DeclarationPlace } from '../findStanding';
  *   unless it is asked for what lies below it.
  */
 export function readGivingRoot(
-  { givingRoots, graph, drafts }: CompileUnit,
+  { givingRoots, graph, drafts }: StandingUnit,
   { parent, edge, container }: DeclarationPlace,
   root: number,
 ): number {

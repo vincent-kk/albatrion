@@ -86,7 +86,7 @@ export function compileRoot(
     if (typeof bound === 'string') return bound;
     facts.set(unit.graph, bound);
   }
-  for (const unit of units) publishStandings(unit);
+  for (const unit of units) publishStandings(unit, facts.get(unit.graph)!);
   bindAbsentRows(units, contextSlot);
   finalizeBindings(units);
   for (const unit of units) bindNullableContainers(unit);

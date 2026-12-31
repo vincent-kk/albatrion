@@ -228,3 +228,22 @@ export type PendingTemplate = readonly [
   owners?: readonly EdgeInput[],
   isPropertyRegion?: true,
 ];
+
+/**
+ * What tells where a declaration stands in a unit. It is the part of the unit that a mounted form keeps, for what is ordered by rank
+ * across fields (`publishStandings`), so it leads to nothing else of the compilation.
+ */
+export interface StandingUnit
+  extends Pick<
+    CompileUnit,
+    | 'graph'
+    | 'standings'
+    | 'headCount'
+    | 'givingRoots'
+    | 'selectionCandidates'
+    | 'rootPrefixes'
+  > {
+  /** The edges of each field. */
+  readonly drafts: readonly Pick<FieldDraft, 'edge' | 'regionEdges'>[];
+  readonly compilation: Pick<ReadCompilation, 'placeStanding' | 'readRank'>;
+}

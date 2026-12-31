@@ -4,7 +4,7 @@ import type {
   EdgeInput,
 } from '../../../../../structures/contract/types/graphInput';
 import type { RootStanding } from '../../../../../structures/graph/types/relation';
-import type { CompileUnit } from '../../../types/compileUnit';
+import type { StandingUnit } from '../../../types/compileUnit';
 import { readStandingBelow } from '../../../../../../../foundations/utils/ranks/readStandingBelow';
 import type { Standing } from '../../../../../../../foundations/utils/ranks/standing';
 import { findOwner } from '../../../../../structures/graph/utils/ranks/findOwner';
@@ -43,7 +43,7 @@ const NO_ROOT: Standing = { rank: [], depths: [] };
  * @returns Below none (-1) where nothing around it is known to stand at several places.
  */
 export function findStanding(
-  unit: CompileUnit,
+  unit: StandingUnit,
   place: DeclarationPlace,
   contribution: ContributionInput,
   own?: Standing,
@@ -79,7 +79,7 @@ export function findStanding(
 
 /** Express a standing in the ranks of the unit, step by step. */
 export function climbToRoot(
-  unit: CompileUnit,
+  unit: StandingUnit,
   { parent, edge, position = 0 }: DeclarationPlace,
   contribution: ContributionInput,
   own: Standing,
@@ -101,7 +101,7 @@ export function climbToRoot(
 
 /** Read every edge that brings declarations to a field. */
 const readOwners = (
-  { drafts, graph, selectionCandidates }: CompileUnit,
+  { drafts, graph, selectionCandidates }: StandingUnit,
   field: number,
 ): readonly EdgeInput[] =>
   selectionCandidates?.get(graph.slot[field]) ??
