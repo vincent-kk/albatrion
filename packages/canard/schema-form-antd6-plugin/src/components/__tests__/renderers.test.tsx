@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
 import {
@@ -302,4 +302,36 @@ it('retains the empty error root and its existing layout', () => {
   );
   expect(error).not.toBeNull();
   expect(error?.textContent).toBe('');
+});
+
+it('keeps the input of a union while the user turns its value from an object into a text', () => {
+  const view = render(
+    <Form
+      FieldRenderer={FieldRenderer}
+      LabelRenderer={LabelRenderer}
+      ErrorMessageRenderer={ErrorMessageRenderer}
+      jsonSchema={{
+        type: 'object',
+        properties: {
+          Size: { type: ['object', 'string'], properties: { a: { type: 'string' } } },
+        },
+      }}
+      defaultValue={{ Size: { a: 'x' } }}
+      fieldInputDefinitions={[
+        {
+          test: { type: 'union' },
+          Component: ({ onChange }) => (
+            <input aria-label="Own box" onChange={({ target }) => onChange(target.value)} />
+          ),
+        },
+      ]}
+      validationMode={0}
+    />,
+  );
+  const box = view.getByLabelText('Own box');
+  expect(within(view.getByRole('group', { name: 'Size' })).getByLabelText('Own box')).toBe(box);
+  fireEvent.change(box, { target: { value: 'h' } });
+  expect(view.getByLabelText('Own box')).toBe(box);
+  expect(view.queryByRole('group')).toBeNull();
+  expect(view.getByText('Size').closest('label')).not.toBeNull();
 });

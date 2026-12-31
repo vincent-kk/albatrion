@@ -29,6 +29,7 @@ import {
   readCompositionHold,
 } from '../utils/readCompositionHold';
 import { readFieldInputGeneration } from '../utils/readFieldInputGeneration';
+import { readInputStrategy } from '../utils/readInputStrategy';
 
 /** Input props, child lists and applied Refresh share one delivery snapshot. */
 const INPUT_TRACKING_EVENTS =
@@ -105,7 +106,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
     childValueRevision,
   );
   const generation = useRef(refreshRevision);
-  const strategy = node.strategy;
+  const strategy = readInputStrategy(node);
   const generationStrategy = useRef(strategy);
 
   const [, update] = useVersion();
@@ -180,7 +181,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
       controlled === true ? 2 * refreshDeferral.textRevision : 0;
     if (
       refreshDeferral.current !== BIT_MASK_NONE &&
-      node.strategy === generationStrategy.current
+      readInputStrategy(node) === generationStrategy.current
     )
       return (
         2 * node.revision(INPUT_TRACKING_EVENTS_WITHOUT_REFRESH) +

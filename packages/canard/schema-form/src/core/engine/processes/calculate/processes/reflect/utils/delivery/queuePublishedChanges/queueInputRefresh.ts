@@ -28,7 +28,11 @@ export const queueInputRefresh = <Self extends FieldNodeRecord<Self>>(
   if (screen?.unheld)
     for (const emission of screen.unheld)
       releaseHeldInputEmission(runtime.heldInputEmissions, emission);
-  if (node.behavior.strategy === NODE_STRATEGY_BRANCH)
+  // An input that has drawn children leaves such a request aside. One that begins to draw them takes it.
+  if (
+    node.behavior.strategy === NODE_STRATEGY_BRANCH &&
+    !context.previousStrategies?.has(node)
+  )
     engineRefreshRevisions.set(
       node,
       (engineRefreshRevisions.get(node) ?? 0) + 1,

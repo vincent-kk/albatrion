@@ -18,6 +18,8 @@ branch legend는 FieldRendererProps.labelId를 사용하고 입력·라벨은 �
 
 루트 아래에서 전략을 바꿀 수 있는 종류의 폴백은 게시된 전략을 구독합니다. 값이 같거나 같은 노드를 계속 써도 가지의 fieldset과 legend, 말단의 label이 현재 구조를 표시하고 같은 입력 주소를 사용합니다.
 
+여러 종류를 받는 필드는 fieldset을 쓰지 않습니다. 이 필드의 전략은 사용자가 치는 값의 종류를 따라 바뀌므로, 바깥 요소가 달라지면 React가 입력을 새로 만들어 캐럿을 잃습니다. 말단의 요소를 그대로 두고, 자식을 보이는 동안에만 group 역할과 labelId를 가진 제목을 붙입니다.
+
 ## Acceptance Criteria
 
 ### fallback-components-contract — 최소 표시 경계

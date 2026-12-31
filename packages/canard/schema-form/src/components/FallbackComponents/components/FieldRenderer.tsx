@@ -24,7 +24,8 @@ const LABEL_GAP_STYLE: CSSProperties = { marginRight: 5 };
 
 /**
  * Assemble the default group from bound parts while preserving branch accessibility.
- * A branch shows its name in a legend carrying `labelId`. A leaf under a non-array
+ * A branch shows its name in a legend carrying `labelId`; a union that shows its children is a group
+ * with a title carrying `labelId` in the frame it has for a text. A leaf under a non-array
  * parent shows `Label`; an array item leaf instead gets a hidden title carrying
  * `labelId` and its index for the inputs that reference it through `aria-labelledby`.
  * @param props - Bound field parts, node strategy, indentation depth and title address.
@@ -57,7 +58,9 @@ export const FieldRenderer = ({
   const strategy = useSyncExternalStore(subscribe, getStrategy, getStrategy);
   if (depth === 0) return <Input />;
 
-  if (strategy === NODE_STRATEGY_BRANCH) {
+  const isGroup = strategy === NODE_STRATEGY_BRANCH;
+  // The strategy of a union follows the kind of its value. Its frame stays, so that the input in it keeps the caret.
+  if (isGroup && node.type !== NODE_TYPE_UNION) {
     return (
       <fieldset
         style={{
@@ -81,6 +84,8 @@ export const FieldRenderer = ({
   } else {
     return (
       <div
+        role={isGroup ? 'group' : undefined}
+        aria-labelledby={isGroup ? labelId : undefined}
         style={{
           marginBottom: 5,
           marginLeft: 5 * depth,
@@ -88,10 +93,10 @@ export const FieldRenderer = ({
         }}
         className={className}
       >
-        {node.parentNode && isArraySchema(node.parentNode) === false ? (
+        {!isGroup && node.parentNode && isArraySchema(node.parentNode) === false ? (
           <Label style={LABEL_GAP_STYLE} />
         ) : (
-          <span hidden id={labelId}>
+          <span hidden={!isGroup} id={labelId}>
             {node.name}
           </span>
         )}
