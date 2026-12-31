@@ -50,7 +50,7 @@ function offersNames(
   const gate: number | undefined = instance[guard.occurrence];
   const question = instance.place?.questions.get(guard.occurrence);
   if (question !== undefined) {
-    if (!read && gate !== undefined && state.solved[gate] === true) return true;
+    if (!read && isMet(state, gate)) return true;
     const { enclosing, answers } = instance.place!;
     const offered = known.get(instance) ?? new Map<number, boolean>();
     known.set(instance, offered);
@@ -68,7 +68,7 @@ function offersNames(
     guard.occurrence,
   );
   if (ways) {
-    if (!read && gate !== undefined && state.solved[gate] === true) return true;
+    if (!read && isMet(state, gate)) return true;
     const offered = known.get(instance) ?? new Map<number, boolean>();
     known.set(instance, offered);
     const met =
@@ -81,9 +81,22 @@ function offersNames(
   }
   // A condition inside what is not laid out has nothing to read yet, so it chooses no piece.
   if (gate === undefined) return guard.isAssumed === true;
-  const host = state.template[gate].owner[state.local[gate]];
   // Nor has one in a hidden object, whatever was decided before.
-  return findLiveTwin(state, state.instanceMap[gate][host], read) < 0
-    ? guard.isAssumed === true
-    : matchesGate(state, instance, guard, read);
+  return isHostLive(state, gate, read)
+    ? matchesGate(state, instance, guard, read)
+    : guard.isAssumed === true;
 }
+
+/** Tell whether the object shows in which a condition stands. A hidden one leaves its conditions as they were decided before. */
+const isHostLive = (
+  state: FormReading,
+  gate: number,
+  read?: ReadDecision,
+): boolean => {
+  const host = state.template[gate].owner[state.local[gate]];
+  return findLiveTwin(state, state.instanceMap[gate][host], read) >= 0;
+};
+
+/** Tell whether a condition is met now, in an object that shows. */
+const isMet = (state: FormReading, gate: number | undefined): boolean =>
+  gate !== undefined && state.solved[gate] === true && isHostLive(state, gate);

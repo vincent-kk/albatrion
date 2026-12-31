@@ -92,6 +92,24 @@ describe('a value given while the condition of what lies in it turns', () => {
       undefined,
       [[undefined], [9]],
     ],
+    [
+      'gives nothing to a row of a list that was hidden, whatever its condition was',
+      [
+        objectPiece,
+        {
+          properties: {
+            p: {
+              type: 'array',
+              allOf: [{ controls: { active: '/c !== 1' }, items: number }],
+            },
+          },
+        },
+      ],
+      [7],
+      { ...turns, '/r': [{ p: [9] }] },
+      undefined,
+      [[7], [undefined]],
+    ],
   ])('%s', (_, pieces, kept, first, second, course) => {
     expect(giveAndTurn(pieces, kept, first, second)).toEqual(course);
   });
