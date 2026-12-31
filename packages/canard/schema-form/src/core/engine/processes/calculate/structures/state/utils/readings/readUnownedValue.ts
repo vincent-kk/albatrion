@@ -61,8 +61,8 @@ function readBelow(
   let index = passed.length;
   while (index-- > 0 && value !== undefined) {
     const step = readStep(state, state.parent[passed[index]], passed[index]);
-    // A field can be named like a position of the list that shows; a row is never a name of an object.
-    value = readMember(value, isArray(value) ? Number(step) : step);
+    // The value tells what a step is: a field can be named like a position of a list, and an object can have a key with the number of a row.
+    value = readMember(value, isArray(value) ? Number(step) : String(step));
   }
   return value;
 }

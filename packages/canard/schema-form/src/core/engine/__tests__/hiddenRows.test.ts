@@ -73,4 +73,26 @@ describe('the rows of a list while its address shows another kind', () => {
     expect(root.find('/p')!.value).toEqual([7, 8]);
     expect(turn(root, 1)).toEqual([1, 8]);
   });
+
+  it('do not hide a key with the number of a row from what reads it', () => {
+    const inject = (value: unknown) => (value === 1 ? { '../p/0': 4 } : undefined);
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          on: NUMBER,
+          w: { ...NUMBER, controls: { inject } },
+          read: { ...NUMBER, controls: { derived: '../p/0' } },
+        },
+        allOf: [
+          { controls: { active: './on === 1' }, properties: { p: { type: 'array', items: NUMBER } } },
+          { controls: { active: './p/0 === 4' }, properties: { shown: { type: 'string', default: 'yes' } } },
+        ],
+      } as AuthoredSchema,
+      defaultValue: { on: 1, p: [1, 2] } as never,
+    }) as FieldNode;
+    root.find('/on')!.setValue(0 as never);
+    root.find('/w')!.setValue(1 as never);
+    expect(root.value).toEqual({ on: 0, w: 1, read: 4, p: { 0: 4 }, shown: 'yes' });
+  });
 });
