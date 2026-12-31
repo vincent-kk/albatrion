@@ -563,9 +563,17 @@ def advance (known : List String) (a : Model) : Cursor → Cursor
     let next := ofWhole (wave (onWhole known (bindTargets known a t)) (toWhole known t))
     if next.1.1.shape.isSome then some (Memo.saveFor a (Memo.materialize a next),(a.frame t.1.1.shape).keys) else none
 
-/-- The bounded search of the model. -/
-def search (known : List String) (a : Model) (t : State) (past : List String) (limit : Nat) :=
-  Bounded.search (advance known a) (isSettled known a) (some (Memo.saveFor a (Memo.materialize a t),past)) limit
+/-- Record only wave starts, and only on request. The fixed state never starts a wave. -/
+def search (known : List String) (a : Model) (t : State) (past : List String) (limit : Nat) (calls : Bool) :=
+  let start : Cursor := some (Memo.saveFor a (Memo.materialize a t),past)
+  let step := advance known a
+  let stop := isSettled known a
+  if calls then Bounded.search (Scenario.record step) (fun pair => stop pair.1) (start,[]) limit
+  else (Bounded.search step stop start limit).map fun c => (c,[])
+
+theorem search_same (known : List String) (a : Model) (t : State) (past : List String) (limit : Nat) :
+    (search known a t past limit true).map Prod.fst = (search known a t past limit false).map Prod.fst := by
+  simp [search,Scenario.projected,Function.comp_def]
 
 /-! ## Speed. The model keeps the keys no field declares as a function, and every wave wraps the previous one, so
 reading a form's output repeats the reads of all earlier inputs. Store them after each input. -/
@@ -640,27 +648,38 @@ def reading (keys : List String) (a : Model) (t : State) : String :=
     quote ((pointer p).drop 1).toString ++ ":" ++ leaf (Engine.field a t p)
   "{\"own\":{" ++ ",".intercalate own ++ "},\"output\":" ++ whole keys 12 (Engine.root a t) ++ "}"
 
-inductive Ending where
-  | settled (t : State)
-  | waves
-  | structure
+/-- A request with no entries still counts. Read the handler and the root from the same pre-write snapshot. -/
+def waveCalls (known : List String) (a : Model) (cursor : Cursor) : List String := Id.run do
+  let some (t,_) := cursor | return []
+  let m := (onWhole known a).attached t.2
+  let s := (toWhole known t).1.1
+  let f := Tree.evaluator m s.shape
+  let ctx := Tree.context m s
+  let fired := (m.sources s.shape).filter fun k => (Integrated.request f ctx k).isSome
+  if fired.isEmpty then return []
+  let showAt := fun k => whole known 12 ((Integrated.observed f ctx k).bind (decode known))
+  let root := showAt (Address.key [])
+  return fired.map fun k =>
+    "[" ++ quote (pointer (m.addr s.shape k)) ++ "," ++ showAt k ++ "," ++ root ++ "]"
 
-def finish (known : List String) (a : Model) (limit : Nat) (s : Option State) (past : List String) : Ending :=
-  match s with
-  | none => .structure
-  | some s => if s.1.1.shape.isNone then .structure else match search known a s past limit with
-    | none => .waves
-    | some none => .structure
-    | some (some (t,_)) => .settled t
+/-- A successful step in wire order. A requested empty history is distinct from an omitted trace. -/
+def stepJson (keys : List String) (a : Model) (step : Int) (t : State) (history : List Cursor) (calls : Bool) :=
+  let extra := if calls then
+    ",\"calls\":[" ++ ",".intercalate (history.reverse.flatMap (waveCalls keys a)) ++ "]"
+    else ""
+  "{\"step\":" ++ toString step ++ ",\"reads\":" ++ reading keys a t ++ extra ++ "}"
 
 /-- Settle an input or name the limit that ended it. A form that needs more fields or depth than the structure limit has no
 answer here, while an engine can settle it. `model-worker.mjs` tells a long chain from a cycle after the wave limit. -/
-def settle (known : List String) (a : Model) (limit : Nat) (s : Option State) (past : List String) (stage : String) :
-    Except String State :=
-  match finish known a limit s past with
-  | .settled t => .ok t
-  | .waves => throw (stage ++ " does not settle")
-  | .structure => throw (stage ++ " exceeds the structure limit")
+def settle (known : List String) (a : Model) (limit : Nat) (s : Option State) (past : List String) (stage : String)
+    (calls : Bool) : Except String (State × List Cursor) := do
+  let failed := stage ++ " exceeds the structure limit"
+  let some initial := s | throw failed
+  if initial.1.1.shape.isNone then throw failed
+  match search known a initial past limit calls with
+  | none => throw (stage ++ " does not settle")
+  | some (none,_) => throw failed
+  | some (some (t,_),history) => return (t,history)
 
 /-- Root replacements carry the current context. Other inputs retain the undeclared key. -/
 def withContext (context : Option Data) (input : Data) : Except String Data := do
@@ -695,7 +714,7 @@ def multipliesOddNumeral (line : Data) : Bool :=
     | _ => false
 
 /-- Replay a form. An input the adapter refuses, such as a write to a hidden field, is left out of the answer. -/
-def answer (fuel limit : Nat) (line : Data) : Except String String := do
+def answer (fuel limit : Nat) (calls : Bool) (line : Data) : Except String String := do
   let some doc := line.get "schema" | throw "missing schema"
   if usesIf doc then throw "no validator judges an if"
   if multipliesOddNumeral line then throw "a formula multiplies a text that is no row of digits"
@@ -709,11 +728,11 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
   let host := bindings keys line
   let compiled ← compileInput {host with extraKeys := host.extraKeys ++ storage} fuel doc
   let a := compiled.program
-  let start ← settle keys a limit (Commands.start a initial) [] "the first load"
+  let (start,history) ← settle keys a limit (Commands.start a initial) [] "the first load" calls
   let mut paths := [] :: Schema.pathsOf start.1.1.shape
   let mut current := store storage paths start
   checkContext keys a current context "load"
-  let mut out := ["{\"step\":-1,\"reads\":" ++ reading keys a current ++ "}"]
+  let mut out := [stepJson keys a (-1) current history calls]
   for (cmd,i) in steps.zipIdx do
     let .obj [(mode,d)] := cmd | throw "expected one command"
     let (command,payload) ← match mode with
@@ -724,26 +743,29 @@ def answer (fuel limit : Nat) (line : Data) : Except String String := do
     match Commands.submit compiled current doc initial command payload with
     | .error reason => if mode == "context" then throw reason
     | .ok (next,past) =>
-      let t ← settle keys a limit next past ("input " ++ toString i)
+      let (t,waves) ← settle keys a limit next past ("input " ++ toString i) calls
       if mode == "context" then context := some d
       paths := (paths ++ Schema.pathsOf t.1.1.shape).eraseDups
       current := store storage paths t
       checkContext keys a current context ("input " ++ toString i)
-      out := ("{\"step\":" ++ toString i ++ ",\"reads\":" ++ reading keys a current ++ "}") :: out
+      out := stepJson keys a i current waves calls :: out
   return "[" ++ ",".intercalate out.reverse ++ "]"
 
 end Answers
 
-/-- Arguments: the structure limit and the wave limit. Reads forms from standard input, prints one line per form. -/
+/-- Pass the two limits and optionally `calls`. Each input line produces one answer. -/
 def main (args : List String) : IO Unit := do
-  let limits := args.filterMap String.toNat?
-  let [fuel,limit] := limits | throw (IO.userError "usage: answers <structure limit> <wave limit>")
+  let usage := IO.userError "usage: answers <structure limit> <wave limit> [calls]"
+  let first :: second :: flags := args | throw usage
+  let some fuel := first.toNat? | throw usage
+  let some limit := second.toNat? | throw usage
+  unless flags.isEmpty || flags == ["calls"] do throw usage
   let input ← IO.getStdin
   let output ← IO.getStdout
   repeat
     let line ← input.getLine
     if line.isEmpty then break
-    let result := Answers.parse line >>= Answers.answer fuel limit
+    let result := Answers.parse line >>= Answers.answer fuel limit (!flags.isEmpty)
     output.putStrLn (match result with
       | .ok s => "{\"answer\":" ++ s ++ "}"
       | .error e => "{\"error\":" ++ Answers.quote e ++ "}")
