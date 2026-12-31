@@ -6,9 +6,13 @@ import type { AnswerNeeds } from '../../../../../../types/answerNeeds';
  * @param needed - The decisions.
  */
 export function readNeeds(needed: readonly GateCoordinate[]): AnswerNeeds {
-  const consumed = [...new Set(needed.map(({ occurrence }) => occurrence))];
-  const places = new Map(
-    needed.map((gate) => [gate, consumed.indexOf(gate.occurrence)]),
-  );
-  return { consumed, places };
+  const positions = new Map<number, number>();
+  for (const { occurrence } of needed)
+    if (!positions.has(occurrence)) positions.set(occurrence, positions.size);
+  return {
+    consumed: [...positions.keys()],
+    places: new Map(
+      needed.map((gate) => [gate, positions.get(gate.occurrence)!]),
+    ),
+  };
 }

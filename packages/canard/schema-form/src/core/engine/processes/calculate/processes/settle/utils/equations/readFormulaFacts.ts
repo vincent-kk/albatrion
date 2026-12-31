@@ -26,13 +26,14 @@ export function readFormulaFacts(
   const { derived, watch } =
     graph.formulaSites[local] ?? readSelection(state, id)!;
   const instance = state.instanceMap[id];
+  const own = derived!.reads;
+  const watched = watch?.reads ?? EMPTY_LIST;
   const facts: unknown[] = [derived!.expression, watch?.paths, NEVER_THREW];
-  for (const reads of [derived!.reads, watch?.reads ?? EMPTY_LIST])
-    for (const read of reads)
-      facts.push(
-        readArgument
-          ? readArgument(read)
-          : readShownFact(state, instance[read]),
-      );
+  for (let at = 0; at < own.length + watched.length; at++) {
+    const read = at < own.length ? own[at] : watched[at - own.length];
+    facts.push(
+      readArgument ? readArgument(read) : readShownFact(state, instance[read]),
+    );
+  }
   return facts;
 }
