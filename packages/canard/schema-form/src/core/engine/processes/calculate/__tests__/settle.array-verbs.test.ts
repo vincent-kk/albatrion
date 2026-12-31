@@ -9,8 +9,8 @@ import { mountFieldNode } from '@/schema-form/core/surface';
 import { settleFieldNodeItems as arrangeFieldNodeItems } from '../processes/translate';
 import { readRetainedSlotSource } from './fixtures/readRetainedSlotSource';
 
-const makeRecordTree = (...args: Parameters<typeof makeFieldNodeTree>) => {
-  const tree = makeFieldNodeTree(...args);
+const makeRecordTree = (...parameters: Parameters<typeof makeFieldNodeTree>) => {
+  const tree = makeFieldNodeTree(...parameters);
   if (!isTestFieldNode(tree.root))
     throw new Error('Expected a runtime FieldNode');
   const root = tree.root;

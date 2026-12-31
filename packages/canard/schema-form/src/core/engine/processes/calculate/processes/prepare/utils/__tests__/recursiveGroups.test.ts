@@ -31,9 +31,9 @@ function compileGroups(properties: object, definitions: object) {
   const original = selection.needsSelection;
   const calls = vi.spyOn(selection, 'needsSelection');
   try {
-    calls.mockImplementation((...args) => {
+    calls.mockImplementation((...parameters) => {
       if (calls.mock.calls.length > 48) throw Error('Unbounded group expansion');
-      return original(...args);
+      return original(...parameters);
     });
     const compiled = compileRoot(input, admission);
     if (typeof compiled === 'string') throw Error(compiled);

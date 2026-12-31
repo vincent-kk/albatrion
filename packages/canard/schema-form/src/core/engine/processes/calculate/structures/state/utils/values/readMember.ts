@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 /**
@@ -9,6 +9,6 @@ import { getOwnProperty } from '@winglet/common-utils/object';
  */
 export function readMember(value: unknown, step: string | number): unknown {
   if (typeof step === 'number')
-    return Array.isArray(value) ? value[step] : undefined;
+    return isArray(value) ? value[step] : undefined;
   return isPlainObject(value) ? getOwnProperty(value, step) : undefined;
 }

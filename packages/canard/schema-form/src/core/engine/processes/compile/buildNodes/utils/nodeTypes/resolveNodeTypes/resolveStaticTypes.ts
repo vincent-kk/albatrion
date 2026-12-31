@@ -23,7 +23,8 @@ import { listKindSources } from './listKindSources';
 import { narrowToBranch } from './narrowToBranch';
 import { orderUnconditional } from './orderUnconditional';
 import { readFirstKinds } from './readFirstKinds';
-import { findExcluding, narrow } from './resolveStaticTypes/findExcluding';
+import { findExcluding } from './resolveStaticTypes/findExcluding';
+import { intersectStatedTypes } from './resolveStaticTypes/intersectStatedTypes';
 
 /**
  * Resolve the kinds of a slot that always exists: the types that everything in effect without a condition states, else what the slot implies.
@@ -42,7 +43,7 @@ export const resolveStaticTypes = (
 ): readonly SchemaTypeName[] => {
   let allowed: Optional<readonly SchemaTypeName[]>;
   for (const declaration of fixed)
-    allowed = narrow(context, allowed, declaration);
+    allowed = intersectStatedTypes(context, allowed, declaration);
   if (allowed?.length === 0) {
     const written = orderUnconditional(context.fragments, fixed);
     return throwBlueprintError(

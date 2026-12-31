@@ -1,3 +1,4 @@
+import { isArray } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
@@ -28,7 +29,7 @@ export function isReshaping(
     (kind !== LEAF && kind !== OBJECT && kind !== ARRAY)
   )
     return true;
-  if (Array.isArray(twin))
+  if (isArray(twin))
     return (
       state.items[container]![state.pos[state.slot[child]]] !==
       state.slot[child]

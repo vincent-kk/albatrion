@@ -1,8 +1,5 @@
 import type { OpenAlternative } from '../../../../../../structures/blueprint';
-import type {
-  Arrival,
-  WalkGraph,
-} from '../../../../../../foundations/utils/walks/types/walkGraph';
+import type { Arrival } from '../../../../../../foundations/utils/walks/types/walkGraph';
 import { walkAuthored } from '../../../../../../foundations/utils/walks/walkAuthored';
 import { walkWritten } from '../../../../../../foundations/utils/walks/walkWritten';
 import { walkSettings } from '../../../../../../foundations/utils/walks/walkSettings';
@@ -11,8 +8,11 @@ import type { PlacedStanding, RootStanding } from '../../../graph/types/relation
 import type {
   GateCoordinate,
   SlotWalk,
-  WalkWay,
 } from '../../../graph/types/selection';
+import { answerOnce } from './walkSlot/answerOnce';
+import { createWalkGraph } from './walkSlot/createWalkGraph';
+import { createWithinReader } from './walkSlot/createWithinReader';
+import { listOpenWays } from './walkSlot/listOpenWays';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
 type StandingsByNode = Map<number, PlacedStanding>;
@@ -92,30 +92,7 @@ export function walkSlot(
     const reached = all.length > 1 ? all.filter(isReached) : all;
     return reached.length > 0 ? reached : all;
   };
-  const passed: (boolean | undefined)[] = ways.map((_, node) =>
-    node < count ? false : undefined,
-  );
-  const lets = (node: number): boolean => {
-    if (!askedGates?.has(node)) return true;
-    const guards = askedGates.get(node);
-    return guards !== undefined && areHeld(guards);
-  };
-  // Where some ways give no children, one that applies can still come by such ways alone.
-  for (const node of applied)
-    passed[firstOf.get(node) ?? node] = askedGates ? undefined : true;
-  // What a leaf leaves to the validator is no contribution, and leads to some all the same.
-  const isPassed = (node: number): boolean =>
-    (passed[node] ??=
-      lets(node) &&
-      ways[node].some((way) => isOpen(way) && areHeld(way.guards)));
-  const isOpen = ({ from }: WalkWay): boolean =>
-    from === undefined || isPassed(from);
-  const open = ways.map((each, node) => {
-    if ((firstOf.get(node) ?? node) !== node || !isPassed(node)) return [];
-    return each.length === 1
-      ? each
-      : each.filter((way) => isOpen(way) && areHeld(way.guards));
-  });
+  const open = listOpenWays({ ways, count, askedGates }, applied, areHeld, firstOf);
   /** Tell whether an open way to a declaration lies in the candidate that holds it at this position. */
   const isReached = answerOnce((node) => {
     const held = holders?.get(node);
@@ -127,20 +104,7 @@ export function walkSlot(
       return holder !== undefined && isReached(holder);
     });
   });
-  const targets: (number | undefined)[] = ways.map(() => undefined);
-  const pieces = ways.map((): { node: number; place: readonly [number, number] }[] => []);
-  open.forEach((each, node) => {
-    for (const { from, place: at } of each) {
-      if (from === undefined) continue;
-      if (at) pieces[from].push({ node, place: at });
-      else targets[from] = node;
-    }
-  });
-  const graph: WalkGraph<number> = {
-    readTarget: (node) => targets[node],
-    readPieces: (node) => pieces[node],
-    isBareReference: (node) => bare.has(node),
-  };
+  const graph = createWalkGraph(open, bare);
   const entrances = open.flatMap((each, node) =>
     each.flatMap(({ standing }) => (standing ? [{ node, standing }] : [])),
   );
@@ -174,33 +138,14 @@ export function walkSlot(
     ),
     graph,
   );
-  const several = new Map<number, boolean>();
-  const isSeveral = (node: number): boolean => {
-    const knownAnswer = several.get(node);
-    if (knownAnswer !== undefined) return knownAnswer;
+  const isSeveral = answerOnce((node) => {
     const [way, second] = open[node];
-    const hasSeveralWays =
-      second !== undefined ||
-      (way.standing
-        ? way.standing.root >= 0 && isSeveralAround(way.standing.root)
-        : isSeveral(way.from!));
-    several.set(node, hasSeveralWays);
-    return hasSeveralWays;
-  };
-  const around = new Map<number, ReadonlySet<OpenAlternative | undefined>>();
-  const readWithin = (node: number): ReadonlySet<OpenAlternative | undefined> => {
-    const known = around.get(node);
-    if (known) return known;
-    const found = new Set(
-      open[node].flatMap(({ from }) => {
-        if (from === undefined) return [undefined];
-        const alternative = opens[from];
-        return alternative ? [alternative] : [...readWithin(from)];
-      }),
-    );
-    around.set(node, found);
-    return found;
-  };
+    if (second !== undefined) return true;
+    return way.standing
+      ? way.standing.root >= 0 && isSeveralAround(way.standing.root)
+      : isSeveral(way.from!);
+  });
+  const readWithin = createWithinReader(open, opens);
   const standings: StandingsByNode = new Map();
   for (const [node, { rank, hops }] of first) {
     const end = last.get(node)!;
@@ -248,7 +193,7 @@ export function walkSlot(
             {
               ...graph,
               readPieces: (node) =>
-                pieces[node].filter((piece) => !opens[piece.node]),
+                graph.readPieces(node).filter((piece) => !opens[piece.node]),
             },
             false,
           ),
@@ -257,18 +202,5 @@ export function walkSlot(
         ),
       ),
     readWithin: (node) => [...readWithin(firstOf.get(node) ?? node)],
-  };
-}
-
-/**
- * Keep the answers about positions for one walk. Candidates lie in one another, so what is asked of one is asked of all around it.
- * @param ask - Answers for a position; it may ask for others that hold it.
- */
-function answerOnce(ask: (node: number) => boolean): (node: number) => boolean {
-  const known = new Map<number, boolean>();
-  return (node) => {
-    const answer = known.get(node) ?? ask(node);
-    known.set(node, answer);
-    return answer;
   };
 }

@@ -16,7 +16,7 @@ const when = (active: string, k: object) => ({
 type ListNode = FieldNode &
   Record<
     'push' | 'insert' | 'update' | 'remove' | 'clear',
-    (...args: unknown[]) => unknown
+    (...parameters: unknown[]) => unknown
   >;
 
 /** Open a form whose two pieces give `k` rows and names, each under its own condition, and both apply. */

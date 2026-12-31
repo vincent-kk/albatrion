@@ -46,7 +46,7 @@ const write = (
   });
 const chain = (length: number) => {
   let result: object | null = null;
-  for (let i = 0; i < length; i++) result = { next: result };
+  for (let level = 0; level < length; level++) result = { next: result };
   return result;
 };
 const limit = { reports: [{ kind: 'budget', cause: 'structureLimit' }] };
@@ -119,7 +119,7 @@ const box = { type: 'object', properties: { deep: { type: 'object', properties: 
 /** `length` levels, the first of them at depth 1, and what stands below the last one. */
 const levels = (length: number, end: object | null = null) => {
   let result = end;
-  for (let i = 0; i < length; i++) result = { v: 1, next: result };
+  for (let level = 0; level < length; level++) result = { v: 1, next: result };
   return result;
 };
 /** Open levels at `top`. A handler of `go` gives other ones. */

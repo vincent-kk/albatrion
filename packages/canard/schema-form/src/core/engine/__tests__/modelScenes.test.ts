@@ -40,15 +40,15 @@ function applyStep(root: FieldNode, step: Record<string, unknown>): void {
     return void root.setValue(argument, SetValueOption.Merge);
   if (mode === 'overwrite')
     return void root.setValue(argument, SetValueOption.Overwrite);
-  const [target, ...args] = argument as [
+  const [target, ...parameters] = argument as [
     string | (string | number)[],
     ...unknown[],
   ];
   const pointer = '/' + (Array.isArray(target) ? target : [target]).join('/');
   const node: any = root.find(pointer);
-  if (mode === 'set') return void node.setValue(args[0]);
+  if (mode === 'set') return void node.setValue(parameters[0]);
   if (mode === 'delete') return void node.setValue(undefined);
-  node[mode](...args);
+  node[mode](...parameters);
 }
 
 /** Read the watched fields as an input component and as the form output see them. */

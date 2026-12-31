@@ -29,7 +29,7 @@ it.each([
 ] as const)('applies the piece only at depth %i with written object type %s', (depth, typed) => {
   const wrap = (properties: object) => typed ? { type: 'object', properties } : { properties };
   let t = wrap({ x });
-  for (let i = 0; i < depth; i++) t = wrap({ next: t });
+  for (let level = 0; level < depth; level++) t = wrap({ next: t });
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -41,7 +41,7 @@ it.each([
   });
   const expected = structuredClone(initial);
   let current: object = expected.t;
-  for (let i = 0; i < depth; i++) current = (current as { next: object }).next;
+  for (let level = 0; level < depth; level++) current = (current as { next: object }).next;
   Object.assign(current, { x: 3 });
   expect(root.outputValue).toStrictEqual(expected);
 });

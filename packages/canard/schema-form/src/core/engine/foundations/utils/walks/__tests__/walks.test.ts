@@ -159,17 +159,17 @@ describe('the work of a walk follows the declarations and not the ways', () => {
     );
   // Twice the levels cost at most this many times the work: straight, by the square, and by the square of twice the pieces.
   const FAMILIES: Readonly<Record<string, readonly [number, (levels: number) => Record<string, Drawn>]>> = {
-    'two pieces that take one definition': [2.2, (n) => chain(n, (_, next) => ({ allOf: [next(1), next(1)] }))],
-    'a reference and a piece to the next one': [4.2, (n) => chain(n, (_, next) => ({ ...next(1), allOf: [next(1)] }))],
-    'a reference to the next, a piece to the one after': [4.2, (n) => chain(n, (_, next) => ({ ...next(1), allOf: [next(2)] }))],
-    'side by side at one index': [2.2, (n) => ({
+    'two pieces that take one definition': [2.2, (size) => chain(size, (_, next) => ({ allOf: [next(1), next(1)] }))],
+    'a reference and a piece to the next one': [4.2, (size) => chain(size, (_, next) => ({ ...next(1), allOf: [next(1)] }))],
+    'a reference to the next, a piece to the one after': [4.2, (size) => chain(size, (_, next) => ({ ...next(1), allOf: [next(2)] }))],
+    'side by side at one index': [2.2, (size) => ({
       P: { $ref: 'A0' },
-      ...Object.fromEntries(Array.from({ length: n + 1 }, (_, at) => [
-        [`A${at}`, at < n ? { $ref: `B${at}`, allOf: [{ $ref: `A${at + 1}` }] } : { title: 'end' }],
-        [`B${at}`, at < n ? { allOf: [{ $ref: `A${at + 1}` }] } : { title: 'end' }],
+      ...Object.fromEntries(Array.from({ length: size + 1 }, (_, at) => [
+        [`A${at}`, at < size ? { $ref: `B${at}`, allOf: [{ $ref: `A${at + 1}` }] } : { title: 'end' }],
+        [`B${at}`, at < size ? { allOf: [{ $ref: `A${at + 1}` }] } : { title: 'end' }],
       ]).flat()),
     })],
-    'a reference to the next, pieces to all later ones': [8.5, (n) => chain(n, (at, next) => ({ ...next(1), allOf: Array.from({ length: n - at }, (_, by) => next(by + 1)) }))],
+    'a reference to the next, pieces to all later ones': [8.5, (size) => chain(size, (at, next) => ({ ...next(1), allOf: Array.from({ length: size - at }, (_, by) => next(by + 1)) }))],
   };
   it.each(Object.entries(FAMILIES))('%s', (_, [limit, make]) => {
     const [few, many] = [20, 40].map((levels) => walkAll(make(levels)));

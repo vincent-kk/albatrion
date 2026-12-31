@@ -281,14 +281,14 @@ it.each([
   ],
 ] as const)(
   '%s',
-  async (_name, properties, rows, path, [method, ...args], shown, global) => {
+  async (_name, properties, rows, path, [method, ...parameters], shown, global) => {
     const { root, listShown } = openJudged(properties, { rows }, () => [path]);
     await root.validate();
     const list = root.find('/rows') as unknown as Record<
       string,
       (...given: unknown[]) => unknown
     >;
-    list[method](...args);
+    list[method](...parameters);
     expect(listShown()).toEqual(shown);
     expect(root.globalErrors.map(({ dataPath }) => dataPath)).toEqual(global);
   },

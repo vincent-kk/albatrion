@@ -1,4 +1,4 @@
-type Step = (...args: unknown[]) => unknown;
+type Step = (...parameters: unknown[]) => unknown;
 /** Methods that go over a list to search or to compare. */
 const METHODS = ['includes', 'indexOf', 'some', 'every', 'find'] as const;
 
@@ -33,9 +33,9 @@ export function countListSteps(
         steps += this.length;
         return Reflect.apply(original, this, [sought, ...rest]);
       }
-      const visit: Step = (...args) => {
+      const visit: Step = (...parameters) => {
         if (++steps > limit) throw new Error(`more than ${limit} steps`);
-        return Reflect.apply(sought, rest[0], args);
+        return Reflect.apply(sought, rest[0], parameters);
       };
       return Reflect.apply(original, this, [visit]);
     });

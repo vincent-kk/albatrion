@@ -186,11 +186,11 @@ describe('what ended below a parent that turned to another kind', () => {
     );
     for (const [on, value] of [[1, to], [0, from], [1, to]] as const) {
       const before = listLayout(form);
-      const refs = new Map([...form.readings].map(([ref, { segments }]) => [ref, '/' + segments.join('/')]));
+      const pathByRef = new Map([...form.readings].map(([ref, { segments }]) => [ref, '/' + segments.join('/')]));
       // The lists beside it lose their rows in the same input.
       const outcome = run(form, write('', { z: [], box: { on, m: value }, k: [8] }));
       if (outcome.kind !== 'settled') throw new Error(outcome.kind);
-      const told = outcome.departures.map(({ ref, original }) => [refs.get(ref)!, original] as const);
+      const told = outcome.departures.map(({ ref, original }) => [pathByRef.get(ref)!, original] as const);
       const names = new Set(told.map(([path]) => path));
       // An empty list and null hold no field that could end.
       if (on === 1) expect([...names].some((path) => path.startsWith('/box/m/'))).toBe(true);

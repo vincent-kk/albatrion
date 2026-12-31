@@ -30,14 +30,14 @@ const VERBS: readonly (readonly [verb: string, ...args: unknown[]])[] = [
 ];
 
 /** Run one verb at `/p` and read its answer and what the form shows after it. */
-const run = (p: object, [verb, ...args]: (typeof VERBS)[number]) => {
+const run = (p: object, [verb, ...parameters]: (typeof VERBS)[number]) => {
   const root = nodeFromJSONSchema({
     jsonSchema: { type: 'object', properties: { g: number, p } } as AuthoredSchema,
     defaultValue: { g: 0, p: [7, 8] } as never,
   });
   const edit: unknown = Reflect.get(root.find('/p')!, verb);
   if (typeof edit !== 'function') throw new Error('No method ' + verb);
-  const answer: unknown = Reflect.apply(edit, root.find('/p'), args);
+  const answer: unknown = Reflect.apply(edit, root.find('/p'), parameters);
   return { answer, value: root.find('/p')!.value };
 };
 

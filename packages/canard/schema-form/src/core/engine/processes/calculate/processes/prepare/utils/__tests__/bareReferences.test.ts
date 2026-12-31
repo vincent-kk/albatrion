@@ -54,9 +54,9 @@ it.each([
 ] as const)('ends compilation of bare references for %s', (_, schema, value, path) => {
   const compile = templates.compileTemplates;
   const calls = vi.spyOn(templates, 'compileTemplates');
-  calls.mockImplementation((...args) => {
+  calls.mockImplementation((...parameters) => {
     if (calls.mock.calls.length > 32) throw Error('Unbounded template expansion');
-    return compile(...args);
+    return compile(...parameters);
   });
   const form = nodeFromJSONSchema({
     jsonSchema: schema as AuthoredSchema,

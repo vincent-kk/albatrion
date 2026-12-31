@@ -10,7 +10,7 @@ const rows = { items: number };
 const names = { properties: { e: number } };
 const isNoSeven = (path: string) => `${path} !== undefined && ${path} !== 7`;
 
-type Listing = FieldNode & Record<'insert', (...args: unknown[]) => unknown>;
+type Listing = FieldNode & Record<'insert', (...parameters: unknown[]) => unknown>;
 
 /** Open a form with `k` in rows and names and a field `z` below a condition; `openings` counts the times that `z` has shown. */
 const open = (

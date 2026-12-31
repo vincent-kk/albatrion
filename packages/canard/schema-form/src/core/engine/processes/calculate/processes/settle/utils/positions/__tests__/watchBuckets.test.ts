@@ -21,13 +21,13 @@ class WatchProbe extends Map<number, number[]> {
 it.each([false, true])(
   'installs one bucket for different suffixes at a shared position, recursive = %s',
   (recursive) => {
-    const n = 64;
+    const count = 64;
     const number = { type: 'number' } as const;
     const fields = Object.fromEntries(
-      Array.from({ length: n }, (_, index) => ['f' + index, number]),
+      Array.from({ length: count }, (_, index) => ['f' + index, number]),
     );
     const row = Object.fromEntries(
-      Array.from({ length: n }, (_, index) => ['f' + index, index]),
+      Array.from({ length: count }, (_, index) => ['f' + index, index]),
     );
     const r = {
       type: 'array',
@@ -36,7 +36,7 @@ it.each([false, true])(
     const next = { $ref: '#/$defs/node' } as const;
     const path = recursive ? '/top/next/next/r/0/' : '/r/0/';
     const formulas = Object.fromEntries(
-      Array.from({ length: n }, (_, index) => [
+      Array.from({ length: count }, (_, index) => [
         'd' + index,
         { ...number, controls: { derived: path + 'f' + index + ' + 1' } },
       ]),
@@ -77,10 +77,10 @@ it.each([false, true])(
       if (recursive)
         root.find('/top/next')!.setValue({ next: { next: null, r: [row] } });
       expect(root.find('/d0')!.value).toBe(1);
-      expect(root.find('/d63')!.value).toBe(n);
-      const active = probes.filter((p) => p.size > 0);
+      expect(root.find('/d63')!.value).toBe(count);
+      const active = probes.filter((probe) => probe.size > 0);
       expect(active).toHaveLength(1);
-      expect(active[0]!.get(0)).toHaveLength(n);
+      expect(active[0]!.get(0)).toHaveLength(count);
       expect(active[0]!.replaced).toBe(0);
       expect(active[0]!.writes).toBe(1);
     } finally {
@@ -127,10 +127,10 @@ it('watches a position when a second declaration supplies the list', () => {
 });
 
 it('restores the one former bucket when readers both enter and leave the row', () => {
-  const num = { type: 'number' } as const;
+  const number = { type: 'number' } as const;
   const r = {
     type: 'array',
-    items: { type: 'object', properties: { x: num, y: num } },
+    items: { type: 'object', properties: { x: number, y: number } },
   } as const;
   const row = (x: number) => ({ r: [{ x, y: x + 1 }] });
   const root = nodeFromJSONSchema({
@@ -138,9 +138,9 @@ it('restores the one former bucket when readers both enter and leave the row', (
       type: 'object',
       properties: {
         rows: { type: 'array', items: { type: 'object', properties: { r } } },
-        a: { ...num, controls: { derived: '/rows/0/r/0/x + 1' } },
-        b: { ...num, controls: { derived: '/rows/0/r/0/y + 1' } },
-        c: { ...num, controls: { derived: '/rows/1/r/0/x + 1' } },
+        a: { ...number, controls: { derived: '/rows/0/r/0/x + 1' } },
+        b: { ...number, controls: { derived: '/rows/0/r/0/y + 1' } },
+        c: { ...number, controls: { derived: '/rows/1/r/0/x + 1' } },
       },
     },
     defaultValue: { rows: [row(1), row(3)] },
@@ -152,7 +152,7 @@ it('restores the one former bucket when readers both enter and leave the row', (
   const spy = vi
     .spyOn(positions, 'flushRebinds')
     .mockImplementation((state) => {
-      const before = state.watch.map((w) => w?.get(0));
+      const before = state.watch.map((buckets) => buckets?.get(0));
       flush(state);
       const slot = before.findIndex(
         (cells, id) =>

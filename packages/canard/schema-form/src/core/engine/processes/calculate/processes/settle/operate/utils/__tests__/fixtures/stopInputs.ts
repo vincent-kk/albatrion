@@ -57,9 +57,9 @@ export async function countCalculationCalls(): Promise<void> {
     const module = await import(/* @vite-ignore */ resolve(calculate, file));
     for (const [name, member] of Object.entries(module)) {
       if (typeof member !== 'function' || isClass(member)) continue;
-      const counted = function (this: unknown, ...args: unknown[]): unknown {
+      const counted = function (this: unknown, ...parameters: unknown[]): unknown {
         countCall(name);
-        return member.apply(this, args);
+        return member.apply(this, parameters);
       };
       Object.defineProperty(module, name, {
         configurable: true,
