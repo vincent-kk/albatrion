@@ -6,6 +6,7 @@ import type { EdgeInput, Kind } from '../../../../../../../structures/contract/t
 import {
   KIND_BITS,
   K_ARRAY,
+  K_EVERY,
   K_NULL,
   K_OBJECT,
 } from '../../../../../../../structures/contract/utils/kinds/kindBits';
@@ -25,8 +26,8 @@ interface StandingNode {
  * @param leading - The candidate that stands for the address.
  * @param selected - The contributions that apply.
  * @returns For a hidden one, the node of a declaration that applies and takes what the types leave open, whichever is written first; else
- *   the leading node, of which one container at most. Undefined where the deciding kinds stand. The value is asked later where both
- *   containers are open (`layOutByValue`).
+ *   the leading node, of which one container at most. Where open alternatives leave a container and a type without children, the node of the
+ *   container. Undefined where the deciding kinds stand. The value is asked later where several nodes are open (`layOutByValue`).
  */
 export function findStandingNode(
   deciding: readonly Kind[],
@@ -35,6 +36,11 @@ export function findStandingNode(
   selected: AppliedContributions['contributions'],
 ): StandingNode | undefined {
   const open = foldKinds(deciding) & K_CONTAINERS;
+  const scalars = foldKinds(deciding) & accept & ~(K_NULL | K_CONTAINERS);
+  if (open !== 0 && open !== K_CONTAINERS && scalars !== 0 && accept !== K_EVERY) {
+    const { edge } = selected.find((one) => (foldKinds(one.edge.shape.kinds) & open) !== 0) ?? { edge: leading };
+    return { edge, kinds: edge.shape.kinds.filter((kind) => (KIND_BITS[kind] & open) !== 0) };
+  }
   if (open === 0 || (open !== K_CONTAINERS && (accept & K_CONTAINERS) !== 0)) return undefined;
   const { kinds } = leading.shape;
   const own = foldKinds(kinds) & K_CONTAINERS;

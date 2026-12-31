@@ -32,7 +32,7 @@ interface InferenceNotes {
  * @param notes - Gains the locations whose kinds are only implied.
  * @param visiting - Fixed declarations on the current inference path.
  * @returns Inferred kinds, no evidence, or an empty result for a cut recursive route.
- * @throws JSONSchemaError where stated types mix a container with another kind, or have nothing in common.
+ * @throws JSONSchemaError where stated types have nothing in common.
  */
 export function inferKindEvidence(
   source: ReferenceTarget,
@@ -93,8 +93,7 @@ export function inferKindEvidence(
     else offered = [...new Set([...(offered ?? []), ...kinds])];
   }
   if (stated) {
-    const required = stated.filter((kind) => kind !== 'null');
-    if (!stated.length || (required.length > 1 && required.some(isContainer)))
+    if (!stated.length)
       return notes.readAuthoredKinds
         ? undefined
         : unknownKind(source.schemaPath);

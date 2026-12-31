@@ -11,7 +11,6 @@
 | --- | --- | --- | --- |
 | `terminals 53` (정답표의 무작위 폼) | 폼이 열립니다. | `union`으로 거부해야 할 폼에 타입을 적으라는 오류를 냅니다. 객체와 숫자를 함께 받는 `p` 아래에서 조각이 `s`에 `options.terminal`만 적은 모양입니다. | terminals 5,613개 중 21개 |
 | 가상 그룹의 `resetSubtree` (모델에 없습니다. 그룹을 여는 단계에서 시험을 더합니다) | 그룹의 구성원이 불러온 값으로 돌아갑니다. `{a:'x',k:2,z:1}`로 열고 그룹에 `['q',3]`을 쓴 뒤 되돌리면 `['x',2]`입니다. | `['q',3]`이 남고, 되돌렸다는 알림만 갑니다. 그룹의 `children`도 비어 있습니다. | 그룹은 조건이 없고 `inject`나 `$ref`가 있는 폼에서만 열립니다 |
-| `mixed-branch-without-a-type`([폼과 모델의 답](../../../tools/model-scenes/boundary-answers/types-left-out.jsonl)의 `branches/*/number + object/*`처럼 객체나 배열과 다른 종류를 `type`으로 적은 갈래) | `p: {oneOf: [{type: 'number'}, {type: 'object', properties: {x: {type: 'number'}}}]}`에 숫자를 주면 숫자이고 객체를 주면 `x`가 필드입니다. | `UNKNOWN_JSON_SCHEMA`로 거부하며 `type`을 적으라고 합니다. 값이 틀리거나 사라지지는 않습니다. 스칼라와 컨테이너 사이를 값으로 고르는 일과 함께 엽니다. | 갈래의 짝 1,821개 중 42개 |
 
 ## 공유 참조와 함께 이미 열리는 폼
 

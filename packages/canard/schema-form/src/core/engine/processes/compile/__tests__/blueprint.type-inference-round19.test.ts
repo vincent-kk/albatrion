@@ -67,14 +67,10 @@ describe('round 19 untyped host inference', () => {
     ).toBe('object');
   });
 
-  it('rejects an object and array union even without a primitive branch', () => {
-    expect(() =>
-      blueprint({ anyOf: [{ type: 'object' }, { type: 'array' }] }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+  it('takes both containers from an object and an array branch', () => {
+    expect(
+      blueprint({ anyOf: [{ type: 'object' }, { type: 'array' }] }).root.schemaType,
+    ).toEqual(['object', 'array']);
   });
 
   it('takes the kind that one branch states where another takes any value', () => {

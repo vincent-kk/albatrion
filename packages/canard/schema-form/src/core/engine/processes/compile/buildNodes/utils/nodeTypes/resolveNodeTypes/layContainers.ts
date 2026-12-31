@@ -49,7 +49,7 @@ export function layContainers(
     (foldAllowedTypes(groups[0].allowed) & SCALAR_KIND_MASK) === 0
   )
     return dropHiddenContainer(groups, containers[0].type);
-  // Nothing chooses between a leaf and a container of one declaration, and the compiler refuses its union node by name (`readKindBits`).
+  // One type list that names a leaf and a container is one union node, which the compiler refuses by name (`readKindBits`).
   if (declarations.some(isMixed)) return groups;
   const outsiders = findOutsiders(declarations, groups);
   const telling = new Set(containers.flatMap(({ givers }) => givers));
@@ -96,8 +96,9 @@ export function layContainers(
   return [...new Set([...laid, ...nodes, ...leaves])];
 }
 
-/** Tell whether a declaration takes a value without children and a container. */
+/** Tell whether a declaration states a value without children and a container in one type. */
 const isMixed = (declaration: PropertyDeclaration): boolean =>
+  statesType(declaration) &&
   holdsScalar(declaration) &&
   (foldAllowedTypes(declaration.ownTypes) & CONTAINER_KIND_MASK) !== 0;
 

@@ -3,7 +3,6 @@ import { isArray } from '@winglet/common-utils/filter';
 
 import type { Optional } from '@aileron/declare';
 
-import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import {
   UNDETERMINED_SLOT_TYPE_GUIDANCE,
@@ -16,7 +15,6 @@ import {
 import { FormErrorCode } from '../../../../../../../errors';
 import {
   CONTAINER_KIND_MASK,
-  TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
@@ -190,25 +188,7 @@ export const inferAllowedTypes = (
     if (structural && !(foldAllowedTypes(implied) & others)) return structural;
   }
   const inferred = stated ?? implied;
-  if (inferred?.length) {
-    const kindMask = foldAllowedTypes(inferred);
-    if (
-      stated &&
-      (kindMask & CONTAINER_KIND_MASK) !== BIT_MASK_NONE &&
-      kindMask !== TYPE_MASK.object &&
-      kindMask !== TYPE_MASK.array
-    )
-      return throwBlueprintError(
-        FormErrorCode.UnknownJsonSchema,
-        schemaPath,
-        {
-          guidance:
-            'Specify type explicitly for object or array branches mixed with another kind.',
-        },
-        context.options,
-      );
-    return inferred;
-  }
+  if (inferred?.length) return inferred;
   if (!hasUngatedBranch) {
     const types =
       readStructure() ??

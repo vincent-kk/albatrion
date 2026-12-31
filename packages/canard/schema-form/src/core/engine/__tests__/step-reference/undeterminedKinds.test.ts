@@ -73,19 +73,15 @@ it('accepts a typeless overlay when another declaration supplies the kind', () =
   expect(() => compileSchema(schema)).not.toThrow();
 });
 
-it.each([
-  {
-    name: 'an inferred container and primitive union',
-    schema: rootShapes.mixed,
-    path: '#',
-  },
-])('refuses $name at $path', ({ schema, path }) => {
-  const failure = expect.objectContaining({
-    code: FormErrorCode.UnknownJsonSchema,
-    details: expect.objectContaining({ schemaPath: path }),
-  });
-  expect(() => blueprint(schema)).toThrow(failure);
-  expect(() => compileSchema(schema)).toThrow(failure);
+it('refuses by name a form that is a container or a primitive itself, because it has one node', () => {
+  const schema: Schema = rootShapes.mixed;
+  expect(() => compileSchema(schema)).not.toThrow();
+  expect(() => buildFieldNodeTree({ jsonSchema: schema })).toThrow(
+    expect.objectContaining({
+      code: FormErrorCode.UnknownJsonSchema,
+      details: expect.objectContaining({ schemaPath: '#', refusal: 'union' }),
+    }),
+  );
 });
 
 it.each([{ enum: [1, 'text'] }, { enum: [] }, { const: {} }])(
@@ -130,6 +126,7 @@ it.each([
     field: rootShapes.nestedGated,
   },
   { name: 'alternatives of literals', field: rootShapes.literals },
+  { name: 'a container and a primitive alternative', field: rootShapes.mixed },
 ])('takes the kind of a field from $name', ({ field }) => {
   const schema = nestedSchema(field);
   expect(() => blueprint(schema)).not.toThrow();
@@ -162,20 +159,4 @@ it('accepts structural evidence at a nested address as an object', () => {
   }).readings.get('/f');
   expect(reference?.isLive).toBe(true);
   expect(reference?.types).toStrictEqual(['object']);
-});
-
-it.each([
-  {
-    name: 'a container mixed with a primitive',
-    field: rootShapes.mixed,
-    path: '#/properties/f',
-  },
-])('refuses $name at the nested path $path', ({ field, path }) => {
-  const schema = nestedSchema(field);
-  const failure = expect.objectContaining({
-    code: FormErrorCode.UnknownJsonSchema,
-    details: expect.objectContaining({ schemaPath: path }),
-  });
-  expect(() => blueprint(schema)).toThrow(failure);
-  expect(() => compileSchema(schema)).toThrow(failure);
 });

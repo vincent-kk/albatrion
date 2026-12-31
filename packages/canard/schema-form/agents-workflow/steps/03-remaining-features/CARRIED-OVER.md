@@ -4,11 +4,11 @@
 
 ## 자리의 종류를 고르는 방법을 먼저 설계합니다
 
-- 객체와 배열을 겸하는 노드는 조건이 있는 폼에서 `array`로 거부합니다. `type: ['object', 'array']`를 적은 선언 하나뿐인 필드와, 이름과 행을 함께 주는 루트가 그런 노드를 가집니다([계약](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나)). 모델은 엽니다. 필드를 노드 둘로 나누면 값이 모두 맞지만, 값의 모양이 바뀔 때 소비자가 쥔 노드가 끝나고 공개 타입 `UnionNode`와 달라집니다. 루트를 둘로 나누면 배열로 연 루트의 행이 보이지 않습니다. 루트를 처음 노드로만 읽는 곳(`createCalculator`)이 있기 때문입니다. 겸하는 노드를 선택과 함께 쓰게 하거나, 노드의 계약을 바꿀지 Vincent에게 묻습니다.
+- 객체와 배열을 겸하는 노드는 조건이 있는 폼에서 `array`로 거부합니다. `type: ['object', 'array']`를 적은 선언 하나뿐인 필드와, 이름과 행을 함께 주는 루트가 그런 노드를 가집니다([계약](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나)). 모델은 엽니다. 필드를 노드 둘로 나누면 값이 모두 맞지만, 값의 모양이 바뀔 때 소비자가 쥔 노드가 끝나고 공개 타입 `UnionNode`와 달라집니다. 루트를 둘로 나누면 배열로 연 루트의 행이 보이지 않습니다. 루트를 처음 노드로만 읽는 곳(`createCalculator`)이 있기 때문입니다. 루트의 `oneOf`나 `anyOf` 갈래가 서로 다른 종류를 적은 폼(`{oneOf: [{type: 'object'}, {type: 'string'}]}`)도 같은 까닭으로 `union`이나 `array`로 거부합니다. 겸하는 노드를 선택과 함께 쓰게 하거나, 노드의 계약을 바꿀지 Vincent에게 묻습니다.
 
-**코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 앞의 둘을 함께 보고 노드를 고르지만(`SelectedFacts.byValue`), 스칼라와 컨테이너 사이에서는 값으로 고르지 못하고 `options.terminal`은 보지 않습니다.
+**코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 앞의 둘을 함께 보고 노드를 고르지만(`SelectedFacts.byValue`), 한 `type`에 스칼라와 컨테이너를 함께 적은 선언은 노드 하나라서 값으로 고르지 못하고 `options.terminal`은 보지 않습니다.
 
-남은 거부는 한 선언이 스칼라와 컨테이너를 함께 적은 것(`type: ['object', 'number']`)이고 `array`나 `union`으로 거부합니다. 선언이 둘 이상이거나 `type`을 적지 않은 컨테이너끼리는 컨테이너마다 노드가 있고 값이나 적용된 타입이 고르므로 이미 열립니다([노드가 있는 규칙](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나), [고르는 규칙](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 남은 것은 값이 스칼라일 때의 노드를 `SelectedFacts.byValue`에 더하는 일입니다.
+남은 거부는 한 선언이 스칼라와 컨테이너를 함께 적은 것(`type: ['object', 'number']`)이고 `array`나 `union`으로 거부합니다. 선언이 둘 이상이거나 `type`을 적지 않은 컨테이너끼리, 그리고 `oneOf`나 `anyOf`의 갈래마다 따로 적은 스칼라와 컨테이너는 종류마다 노드가 있고 값이나 적용된 타입이 고르므로 이미 열립니다([노드가 있는 규칙](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나), [고르는 규칙](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 값이 스칼라일 때의 노드는 `SelectedFacts.byValue.rest`가 고르므로, 남은 것은 그런 선언의 자리를 노드 둘로 나눌지 정하는 일입니다.
 
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.

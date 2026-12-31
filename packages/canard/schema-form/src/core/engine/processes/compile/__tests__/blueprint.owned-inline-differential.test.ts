@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { default as headFixture } from '@/schema-form/core/engine/__tests__/fixtures/ownedInlineHead.json';
 
 import { expectLiteralConditionCapture } from '../../../__tests__/fixtures/expectLiteralConditionCapture';
+import { expectMixedBranchesCapture } from '../../../__tests__/fixtures/expectMixedBranchesCapture';
 import { expectOpenOptionsCapture } from '../../../__tests__/fixtures/expectOpenOptionsCapture';
 import { expectPieceWatchCapture } from '../../../__tests__/fixtures/expectPieceWatchCapture';
 import { expectRecursiveBlueprint } from './fixtures/expectRecursiveBlueprint';
@@ -32,7 +33,7 @@ const baseline: {
 };
 
 describe('owned-inline HEAD differential', () => {
-  it('preserves pinned graphs and accepts the open-options, literal-condition and fragment-watch cases with collection off and on', () => {
+  it('preserves pinned graphs and accepts the open-options, literal-condition, fragment-watch and mixed-branch cases with collection off and on', () => {
     expect(baseline.head).toBe('baf4cacb647ad3de7dbff7c232efddf55b0bc546');
     expect(baseline.corpus).toBe(14);
     expect(baseline.edges).toBe(45);
@@ -59,6 +60,7 @@ describe('owned-inline HEAD differential', () => {
           if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
           else if (sample.label === '89C-03-edge-13') expectLiteralConditionCapture(actual);
           else if (sample.label === '89C-03-edge-36') expectPieceWatchCapture(actual);
+          else if (sample.label === '89C-03-edge-12') expectMixedBranchesCapture(actual);
           else
             expect(actual, `${sample.label}: collect=${collect}`).toEqual(
               readExpectedBlueprint(sample.label, sample.captures[collect]),

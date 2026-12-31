@@ -82,7 +82,7 @@ $defs·definitions와 prefixItems·items 튜플을 모두 읽습니다. 옛 튜�
 
 ### BLUEPRINT-048 — 형 없는 컨테이너 호스트의 한계
 
-분기 집합에서 null을 뺀 fold가 object 하나 또는 array 하나이면 해당 variant 호스트로 구성하고 같은 자식·전략 규칙을 사용합니다. `type`을 적은 분기들이 object·array와 다른 종류를 섞은 칸은 UNKNOWN_JSON_SCHEMA입니다. 명시적 다중 type의 터미널 union을 이 제한과 혼동하지 않습니다.
+분기 집합에서 null을 뺀 fold가 object 하나 또는 array 하나이면 해당 variant 호스트로 구성하고 같은 자식·전략 규칙을 사용합니다. `type`을 적은 분기들이 object나 array를 다른 종류와 섞으면 종류마다 노드를 두고 값이 고릅니다([prepare](../../calculate/processes/prepare/DETAIL.md#행과-이름)). 리터럴이 암시한 종류는 값을 제한하지 않으므로 그 선언은 모든 노드에 들어갑니다(`findOutsiders`). 막는 실패: `{const: 1, oneOf: [{type: 'number'}, {type: 'object', properties: {x}}]}`에 객체를 넣으면 `x`의 노드가 없는 것. 한 `type`에 둘을 함께 적은 선언은 노드 하나이고 이름으로 거부합니다(`readKindBits`).
 
 ### BLUEPRINT-050 — 분기 없는 원시 리터럴 추론
 

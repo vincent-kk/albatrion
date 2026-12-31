@@ -1,6 +1,7 @@
 import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import {
   SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
@@ -45,7 +46,7 @@ export function collectSelectionRows(
       if (isOnlyWithin(contribution)) continue;
       if (contribution.kinds) kinds.push(contribution.kinds.names);
       const offered = contribution.alternatives && readOfferedKinds(contribution);
-      if (offered) kinds.push(offered);
+      if (offered) kinds.push(cutToNode(offered, edge.shape.kinds));
     }
     if (fixed) {
       const facets = selectFacets(edge.contributions);
@@ -69,6 +70,14 @@ export function collectSelectionRows(
   }
   return coordinates.size ? undefined : REFUSAL_NO_TYPE;
 }
+
+/** Cut the kinds of open alternatives to those of one node, where they mix a container with others: each has a node of its own. */
+const cutToNode = (kinds: readonly Kind[], nodeKinds: readonly Kind[]): readonly Kind[] => {
+  const isMixed =
+    kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL).length > 1 &&
+    (kinds.includes(SCHEMA_TYPE_OBJECT) || kinds.includes(SCHEMA_TYPE_ARRAY));
+  return isMixed ? kinds.filter((kind) => nodeKinds.includes(kind)) : kinds;
+};
 
 /** Tell whether a declaration writes the children that a node of this kind has. */
 const holdsChildren = ({ shape, contributions }: EdgeInput): boolean =>

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { FormErrorCode } from '../../../../../errors';
 import { blueprint } from '../compile';
 
 // filid:contract type-inference
@@ -125,11 +124,8 @@ describe('blueprint untyped primitive branches', () => {
     expect(root.schemaType).toEqual(['string', 'number']);
   });
 
-  it('E15 requires explicit type guidance', () => {
-    expect(() => blueprint({ anyOf: [{ type: 'object' }, { type: 'string' }] })).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-      }),
-    );
+  it('E15 takes the kinds of a container and a primitive branch', () => {
+    const { root } = blueprint({ anyOf: [{ type: 'object' }, { type: 'string' }] });
+    expect(root.schemaType).toEqual(['object', 'string']);
   });
 });

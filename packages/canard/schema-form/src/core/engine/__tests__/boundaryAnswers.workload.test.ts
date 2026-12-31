@@ -125,8 +125,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'types-left-out': {
     ALL_OF_TYPE_REDEFINITION: 26,
     SHARED_NODE_KIND_CONFLICT: 130,
-    array: 21,
-    union: 6,
+    array: 15,
   },
   'wake-review': {
     array: 11,
@@ -138,24 +137,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'mixed-branch-without-a-type': Object.fromEntries(
-    ['oneOf', 'anyOf'].flatMap((keyword) =>
-      [
-        'number + object',
-        'number + list',
-        'text + object',
-        'text + list',
-        'object + list',
-        'object + number or text',
-        'list + number or text',
-      ].flatMap((branches) =>
-        ['nothing', 'names', 'a constant'].map((holder) => [
-          `types-left-out/branches/${keyword}/${branches}/${holder}`,
-          'input 0 UNKNOWN_JSON_SCHEMA at #/properties/p; Specify type explicitly for object or array branches mixed with another kind.',
-        ]),
-      ),
-    ),
-  ),
   'shared-virtual-group': Object.fromEntries([
     ...[
       'policy/plain/group/none/0/load',

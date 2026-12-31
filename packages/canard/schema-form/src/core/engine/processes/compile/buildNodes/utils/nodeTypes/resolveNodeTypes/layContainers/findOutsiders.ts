@@ -4,6 +4,7 @@ import {
   foldAllowedTypes,
 } from '../../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import type { PropertyDeclaration } from '../../../../../../../structures/blueprint';
+import { statesType } from '../../../declarations/recordAlternatives/statesType';
 import type { VariantGroup } from '../groupVariantTypes';
 
 /**
@@ -29,7 +30,11 @@ export function findOutsiders(
       if (holding.length > 0 && !inside.has(each)) return true;
       const own = each.ownTypes ? foldAllowedTypes(each.ownTypes) : 0;
       if (own === 0 || (own & CONTAINER_KIND_MASK) !== 0) return false;
-      return holding.length === 0 || (isMixed && (own & SCALAR_KIND_MASK) !== 0);
+      return (
+        holding.length === 0 ||
+        // Literals restrict nothing, so what they imply stands beside the container as well.
+        (isMixed && statesType(each) && (own & SCALAR_KIND_MASK) !== 0)
+      );
     }),
   );
 }

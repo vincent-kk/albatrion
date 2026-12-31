@@ -146,11 +146,7 @@ const cases = [
   [
     'branch-container-union',
     { anyOf: [{ type: 'object' }, { type: 'array' }] },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#',
-    },
+    { status: 'constructs' },
   ],
   [
     'branch-intersection-empty',
