@@ -69,12 +69,11 @@ def split (s : String) : Option Nat × List String :=
   let down := parts.filter fun x => x ≠ "." && x ≠ ".."
   (if s.startsWith "/" then none else some (parts.filter (· == "..")).length,down)
 
-/-- The step a name of a reading spells. `Route.coordinate` has the rule for writes too: a list takes canonical positions
-only, so `01` is a key, and a list has no value at a key. -/
+/-- Mark a canonical decimal as a possible index. A spelling such as `01` is always a key. -/
 def stepOf (name : String) : Step :=
   (Route.coordinate (N := Nat) (fun (_ : Unit) kind => kind == .array) [()] none name).getD (.key name)
 
-/-- The address a reading names. A relative reference above the root has no value. -/
+/-- The address template of a reading. A relative reference above the root has no value. -/
 def resolve (s : String) (p : Addr) : Option Addr :=
   let step := stepOf
   match split s with
@@ -175,8 +174,24 @@ def typeName : Raw Nat → String
   | some (.boolean _) => "boolean"
   | some _ => "object"
 
-def readOperand (path : String) (root : Raw Nat) (site : Addr) : Raw Nat :=
-  (resolve path site).bind (fun address => (read? root address).join)
+/-- Only handler targets can introduce numeric object keys. They are included in the
+public key vocabulary. Looking up other names would replay uncached reads of earlier waves. -/
+def numericKey (known : List String) : Step → Option Step
+  | .index i => if known.contains (toString i) then some (.key (toString i)) else none
+  | .key _ => none
+
+/-- Resolve each numeric segment at its own receiver in the public snapshot. -/
+def follow (known : List String) (v : Raw Nat) : Addr → Addr × Raw Nat
+  | [] => ([],v)
+  | step :: rest =>
+    let actual := match v with
+      | some (.object _) => (numericKey known step).getD step
+      | _ => step
+    let (tail,value) := follow known (read? v [actual]).join rest
+    (actual :: tail,value)
+
+def readOperand (known : List String) (path : String) (root : Raw Nat) (site : Addr) : Raw Nat :=
+  (resolve path site).bind fun address => (follow known root address).2
 
 section
 open Std.Internal.Parsec Std.Internal.Parsec.String
@@ -222,7 +237,8 @@ def comparison (read : Raw Nat → Addr → Option (Raw Nat)) : Parser Gate := d
   let expected ← literal
   return fun root site => (read root site).any fun actual => same actual expected == wanted
 
-def condition (line : Data) (site : Addr) : Parser Gate := do
+def condition (known : List String) (line : Data) (site : Addr) : Parser Gate := do
+  let read := readOperand known
   if (← attempt (skipString "(@)." *> pure true) <|> (skipString "@." *> pure true) <|> pure false) then
     let name ← identifier
     return ← comparison fun root _ => some (read? root [.key contextKey,.key name]).join
@@ -231,12 +247,12 @@ def condition (line : Data) (site : Addr) : Parser Gate := do
     let wanted ← equality
     let name ← quoted
     unless ["undefined","object","string","number","boolean"].contains name do fail "unknown typeof result"
-    return fun root atSite => (typeName (readOperand path root atSite) == name) == wanted
+    return fun root atSite => (typeName (read path root atSite) == name) == wanted
   if (← peek!) == '(' then
     skip
     let path ← operand
     let kind := declaredType line site path
-    let base := readOperand path
+    let base := read path
     skipString ")"
     if (← peek!) == '[' then
       skip
@@ -245,7 +261,7 @@ def condition (line : Data) (site : Addr) : Parser Gate := do
       unless kind == some "object" && declaredType line site key == some "string" do
         fail "expected object and string key"
       if unsafeKey line key then fail "unsupported dynamic key"
-      return ← comparison fun root atSite => lookupKey (base root atSite) (readOperand key root atSite)
+      return ← comparison fun root atSite => lookupKey (base root atSite) (read key root atSite)
     if (← attempt (skipString ".includes(" *> pure true) <|> pure false) then
       unless kind == some "string" do fail "expected string"
       let needle ← quoted
@@ -269,12 +285,12 @@ def condition (line : Data) (site : Addr) : Parser Gate := do
       | some (.string value) => test (textLength value)
       | _ => false
   let path ← operand
-  comparison fun root atSite => some (readOperand path root atSite)
+  comparison fun root atSite => some (read path root atSite)
 
 /-- Parse every clause before any evaluation, including the short-circuited ones. -/
-def gate (line : Data) (site : Addr) (s : String) : Option Gate := (Parser.run (do
-  let first ← condition line site
-  let rest ← many (skipString " && " *> condition line site)
+def gate (known : List String) (line : Data) (site : Addr) (s : String) : Option Gate := (Parser.run (do
+  let first ← condition known line site
+  let rest ← many (skipString " && " *> condition known line site)
   eof
   return fun root site => first root site && rest.all (fun test => test root site)) s).toOption
 end
@@ -349,8 +365,17 @@ abbrev wholeValues (known : List String) : Engine.Channel Nat :=
 abbrev WholeProgram (known : List String) := Program Nat Site Addr Addr (wholeValues known)
 abbrev WholeState (known : List String) := Engine.Frame Nat Site Addr Addr (wholeValues known)
 
-/-- The compiled program on whole values. A channel only types the input of `expr` and `body`, a number in both. -/
-def onWhole (known : List String) (a : Model) : WholeProgram known where
+/-- Bind a formula's single subscription before comparing observations or computing requests.
+This avoids enumerating key/index combinations and keeps a change of container with the same
+operand value from firing the formula. -/
+def sourceAt (known : List String) (a : Model) (t : State) (key : String) : String :=
+  let path := Address.addr key
+  if path.any (fun step => (numericKey known step).isSome) then
+    Address.key (follow known (Engine.root a t) path).1
+  else key
+
+/-- The compiled program on whole values, with its reads bound at this wave's start. -/
+def onWhole (known : List String) (a : Model) (t : State) : WholeProgram known where
   graph := a.graph
   output := a.output
   fuel := a.fuel
@@ -361,7 +386,9 @@ def onWhole (known : List String) (a : Model) : WholeProgram known where
   fallback := a.fallback
   formula := a.formula
   handler := a.handler
-  expr := a.expr
+  expr k i :=
+    let f := a.expr k i
+    {f with sources := f.sources.map (sourceAt known a t)}
   body := a.body
   permits := a.permits
   destination := a.destination
@@ -497,7 +524,7 @@ def bindings (known : List String) (d : Data) : Host :=
   let handlers := match d.get "inject" with | some (.obj xs) => xs | _ => []
   {Services.host with
     base := fun _ => product
-    active := gate d
+    active := gate known d
     derived := fun _ s => formula known s
     inject := fun p => match handlers.lookup (pointer p) with
       | some (.arr rows) => some (handler known rows)
@@ -531,7 +558,7 @@ def alongNames (g : Form.Schema Nat Site) (x : Layout Site) (names : List String
 
 /-- Bind every target of one wave. A target whose names lead nowhere leads to no declaration, so the wave drops it. -/
 def bindTargets (known : List String) (a : Model) (t : State) : Model :=
-  let m := (onWhole known a).attached t.2
+  let m := (onWhole known a t).attached t.2
   let s := (toWhole known t).1.1
   let entries := (m.sources s.shape).flatMap (Tree.issued m s)
   if entries.isEmpty then a else
@@ -553,14 +580,14 @@ def bindTargets (known : List String) (a : Model) (t : State) : Model :=
 /-- Has the form settled? Every handler and formula has seen what it reads now. -/
 def isSettled (known : List String) (a : Model) : Cursor → Bool
   | none => true
-  | some (t,past) => (onWhole known a).stable (toWhole known t) past
+  | some (t,past) => (onWhole known a t).stable (toWhole known t) past
 
 /-- One wave with its targets bound at its start, as `Scenario.advance` runs one for numbers. The search asks `isSettled`
 before each. -/
 def advance (known : List String) (a : Model) : Cursor → Cursor
   | none => none
   | some (t,_) =>
-    let next := ofWhole (wave (onWhole known (bindTargets known a t)) (toWhole known t))
+    let next := ofWhole (wave (onWhole known (bindTargets known a t) t) (toWhole known t))
     if next.1.1.shape.isSome then some (Memo.saveFor a (Memo.materialize a next),(a.frame t.1.1.shape).keys) else none
 
 /-- Record only wave starts, and only on request. The fixed state never starts a wave. -/
@@ -651,7 +678,7 @@ def reading (keys : List String) (a : Model) (t : State) : String :=
 /-- A request with no entries still counts. Read the handler and the root from the same pre-write snapshot. -/
 def waveCalls (known : List String) (a : Model) (cursor : Cursor) : List String := Id.run do
   let some (t,_) := cursor | return []
-  let m := (onWhole known a).attached t.2
+  let m := (onWhole known a t).attached t.2
   let s := (toWhole known t).1.1
   let f := Tree.evaluator m s.shape
   let ctx := Tree.context m s
