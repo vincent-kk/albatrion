@@ -117,7 +117,7 @@ export const slotOriginals: readonly SlotHistory[] = [
     schema: namedSlotSchema,
     initial: { k: 'a', x: '3' },
     steps: [
-      { path: '/k', value: 'b', reading: { path: '/x', value: 7 } },
+      { path: '/k', value: 'b', reading: { path: '/x', value: 3 } },
       {
         kind: 'batch',
         writes: [
@@ -340,7 +340,7 @@ export const slotOriginals: readonly SlotHistory[] = [
   },
   {
     title:
-      'does not supply the shifted list value when the same removal changes its type',
+      'reads the shifted list value by the type that the same removal selects',
     schema: {
       type: 'array',
       allOf: [
@@ -350,13 +350,13 @@ export const slotOriginals: readonly SlotHistory[] = [
     },
     initial: ['3', '4'],
     steps: [
-      { kind: 'remove', path: '', index: 0, reading: { path: '/0', value: 7 } },
+      { kind: 'remove', path: '', index: 0, reading: { path: '/0', value: 4 } },
       { kind: 'reset', path: '/0', twin: ['4'] },
     ],
   },
   {
     title:
-      'does not supply a shifted value when the same tuple tail template changes type',
+      'reads a shifted value by the type of the tuple tail that the same removal selects',
     schema: {
       type: 'array',
       prefixItems: [{ type: ['string', 'number'] }],
@@ -367,7 +367,7 @@ export const slotOriginals: readonly SlotHistory[] = [
     },
     initial: ['1', '3', '4'],
     steps: [
-      { kind: 'remove', path: '', index: 1, reading: { path: '/1', value: 7 } },
+      { kind: 'remove', path: '', index: 1, reading: { path: '/1', value: 4 } },
       { kind: 'reset', path: '/1', twin: ['1', '4'] },
     ],
   },

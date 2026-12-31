@@ -4,7 +4,7 @@ import { itemFolds } from './itemFolds';
 import { play } from './play';
 import { step } from './step';
 
-it('starts each selected item type with its own source', () => {
+it('reads the source of an item by the type selected for it, in a node of its own', () => {
   const loaded = play(itemFolds, { numeric: true, list: ['7'] });
   expect(loaded.readings.get('/list/0')).toMatchObject({
     types: ['number'],
@@ -16,7 +16,7 @@ it('starts each selected item type with its own source', () => {
   });
   expect(switched.readings.get('/list/0')).toMatchObject({
     types: ['string'],
-    output: null,
+    output: '7',
   });
   expect(switched.readings.get('/list/0')?.instance).not.toBe(
     loaded.readings.get('/list/0')?.instance,
@@ -25,11 +25,11 @@ it('starts each selected item type with its own source', () => {
     path: '/numeric',
     value: true,
   });
-  expect(returned.readings.get('/list/0')?.output).toBeNull();
+  expect(returned.readings.get('/list/0')?.output).toBe(7);
   expect(returned.readings.get('/list/0')?.instance).not.toBe(loaded.readings.get('/list/0')?.instance);
 });
 
-it('forgets inactive item sources inside a reset subtree', () => {
+it('reads the originals of a reset subtree by the type selected after it', () => {
   const changed = play(
     itemFolds,
     { numeric: true, list: ['7', '8'] },
@@ -43,7 +43,7 @@ it('forgets inactive item sources inside a reset subtree', () => {
       { path: '/numeric', value: true },
     ],
   });
-  expect(reset.readings.get('/list')?.output).toEqual([null, null]);
+  expect(reset.readings.get('/list')?.output).toEqual([7, 8]);
 });
 
 it('gives an items tuple fixed positions and additionalItems a list tail', () => {

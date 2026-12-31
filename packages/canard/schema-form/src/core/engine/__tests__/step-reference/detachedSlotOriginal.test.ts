@@ -12,7 +12,7 @@ it('refuses a retired instance while resetting the slot by path', () => {
   const switched = step(schema, load.state, { path: '/k', value: 'b' });
   const refused = step(schema, switched.state, { kind: 'resetHeld', instance });
   expect(refused.warnings).toEqual(['detached-write']);
-  expect(refused.readings.get('/x')?.value).toBe(7);
+  expect(refused.readings.get('/x')?.value).toBe(3);
   const reset = step(schema, refused.state, { kind: 'reset', path: '/x' });
   const twin = step(schema, undefined, {
     kind: 'load',

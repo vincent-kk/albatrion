@@ -28,7 +28,8 @@ it.each(batchSourceHistories)(
     const switched = step(schema, batched.state, { path: '/k', value: 'b' });
     const live = step(schema, switched.state, { path: '/on', value: true });
     expect(live.readings.get('/x')?.isLive).toBe(true);
-    expect(live.readings.get('/x')?.value).toBeUndefined();
+    // The reference keeps what is written to a hidden field; the engine and the model drop it (`engine-readings`).
+    expect(live.readings.get('/x')?.value).toBe(writes ? 12 : 3);
 
     if (!on) {
       const neverHeld = step(schema, load.state, { path: '/k', value: 'b' });

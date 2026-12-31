@@ -702,7 +702,10 @@ export function project(
           ? reading.keptSource
           : inherited || derived
             ? input
-            : field.slot.raw,
+            : // A union narrows its types inside one node and reads its source. A node of one type reads what that takes.
+              canBranch || nodeType === 'union'
+              ? field.slot.raw
+              : accepted,
       );
     if (isLive && !isTerminal && readsItems && Array.isArray(output)) {
       const length = Array.isArray(reading.output) ? reading.output.length : 0;

@@ -132,8 +132,7 @@ function compareHistory(history: History) {
       const reading = readings.get(path);
       const field = root.find(path);
       if (!field) throw new Error('Expected a live field at ' + label);
-      const goesOn = reading?.instance === instance;
-      expect(field === held, label).toBe(goesOn);
+      expect(field === held, label).toBe(reading?.instance === instance);
       held = field;
       instance = reading?.instance;
       expect(reading?.nodeType, label).toBe(history.kinds[index]);
@@ -162,9 +161,8 @@ function compareHistory(history: History) {
         children,
       );
       if (history.values) {
-        expect(field.value, label).toEqual(history.values[index]);
-        // In the reference a node of another type begins without a source.
-        if (goesOn) expect(reading?.value, label).toEqual(history.values[index]);
+        expect(reading?.value, label).toEqual(history.values[index]);
+        expect(field?.value, label).toEqual(reading?.value);
       }
     }
   }
@@ -262,7 +260,6 @@ it('uses a base enum as a number declaration until a string applies, which has t
     declarations: [string],
     value: 5,
     kinds: ['number', 'string', 'number'],
-    // The answers of the model, which keeps the value of the address whatever node shows it.
     values: [5, '5', 5],
   });
 });

@@ -33,7 +33,8 @@ export const transientAlternatives = [
       },
     },
     initial: { numeric: true, list: [4], phase: 0 },
-    intermediate: { numeric: false, list: [null], phase: 3 },
+    intermediate: { numeric: false, list: ['7'], phase: 3 },
+    reopened: [7],
   },
   {
     name: 'container-child-live-only-mid-operation',
@@ -61,6 +62,7 @@ export const transientAlternatives = [
     },
     initial: { numeric: true, value: [4], phase: 0 },
     intermediate: { numeric: false, phase: 3 },
+    reopened: undefined,
   },
 ] satisfies {
   name: string;
@@ -68,4 +70,6 @@ export const transientAlternatives = [
   schema: BlueprintSchema;
   initial: Record<string, unknown>;
   intermediate: Record<string, unknown>;
+  /** What the container shows once the first alternative applies again. */
+  reopened: unknown;
 }[];
