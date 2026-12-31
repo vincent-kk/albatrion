@@ -15,6 +15,7 @@ const REFERENCE_STEP = [-1];
 interface PlacedWay {
   /** The place of the property among those that declare the field, and the steps from there. */
   readonly steps: readonly number[];
+  /** The conditions met on the way. */
   readonly gates: readonly BlueprintGate[];
 }
 

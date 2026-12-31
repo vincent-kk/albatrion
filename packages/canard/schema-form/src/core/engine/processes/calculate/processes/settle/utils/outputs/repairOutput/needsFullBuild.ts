@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { Twin } from '../../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../../structures/state/types/state';
 import { readCachedExtras } from '../../../../../structures/state/utils/readings/readCachedExtras';
@@ -21,7 +23,7 @@ export function needsFullBuild(
   twin: Twin,
   children: Iterable<number>,
 ): boolean {
-  if (Array.isArray(twin)) {
+  if (isArray(twin)) {
     if (twin.length !== state.members[id]) return true;
   } else if (
     readCachedExtras(state, id, state.slot[id]) === undefined

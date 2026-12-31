@@ -41,7 +41,9 @@ export function joinGates(
   return [...start, createBlueprintGate({ kind: 'ways', schemaPath, condition }), ...end];
 }
 
+/** Name a condition so that equal ones have one name. */
 const nameGate = (gate: BlueprintGate): string => JSON.stringify(describeGate(gate));
 
+/** Name a list of conditions in the same way. */
 const nameList = (list: readonly BlueprintGate[]): string =>
   JSON.stringify(list.length === 0 ? EMPTY_ARRAY : list.map(describeGate));

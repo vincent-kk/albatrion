@@ -8,6 +8,7 @@ import { describeCondition } from './describeCondition';
 
 /** The questions of one template at one place, and the ways to add to them. */
 export interface Questions {
+  /** In the order they were first asked, which is their number. */
   readonly questions: PlaceQuestion[];
   /** What the questions name (`TemplatePlace.shared`). */
   readonly shared: SharedCondition[];

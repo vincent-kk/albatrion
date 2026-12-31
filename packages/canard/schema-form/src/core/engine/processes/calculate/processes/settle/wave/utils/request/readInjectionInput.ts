@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { DESCRIPTOR_VALUE_KEY } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/conditions';
 
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
@@ -28,7 +30,7 @@ export function readInjectionInput(
     input: Readonly<Record<string, unknown>>,
     declaration?: InputField,
   ) => {
-    const copy = Array.isArray(input) ? new Array<unknown>(input.length) : {};
+    const copy = isArray(input) ? new Array<unknown>(input.length) : {};
     active.add(input);
     stack.push({
       source: input,
@@ -58,7 +60,7 @@ export function readInjectionInput(
     if (isChildContainer && active.has(child)) return CYCLIC;
     Object.defineProperty(copy, key, {
       value: isChildContainer ? enter(child, declaration) : child,
-      enumerable: !Array.isArray(copy) || descriptor.enumerable,
+      enumerable: !isArray(copy) || descriptor.enumerable,
       writable: true,
       configurable: true,
     });

@@ -2,6 +2,7 @@
 const OBJECT_MARK = '&';
 /** The number of each object that was named. It keeps none of them alive. */
 const numbers = new WeakMap<object, number>();
+/** The number of the last object that got one. */
 let count = 0;
 
 /**

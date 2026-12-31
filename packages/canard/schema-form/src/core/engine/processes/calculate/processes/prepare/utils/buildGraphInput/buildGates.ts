@@ -1,9 +1,6 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
-import type {
-  BlueprintGate,
-  GateWays,
-} from '../../../../../../structures/blueprint';
+import type { BlueprintGate } from '../../../../../../structures/blueprint';
 import type { GateInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
 import { buildGateCondition } from './buildGateCondition';
@@ -11,11 +8,8 @@ import { indexEarlierGates } from './buildGates/indexEarlierGates';
 import { isAssumed } from './isAssumed';
 import { isFieldActive } from './isFieldActive';
 import { isOfField } from './isOfField';
-import { lowerGate } from '../lowerGate';
 import { readHost } from './readHost';
-
-/** The condition of a joined gate. */
-type WaysCondition = Extract<GateInput['condition'], { readonly ways: string }>;
+import { createWaysCondition } from './buildGates/createWaysCondition';
 
 /**
  * Bind a contribution's gates. Each gate's prerequisites are what is asked before it (`indexEarlierGates`) and the conditions of
@@ -63,52 +57,4 @@ export function buildGates(
     return built;
   };
   return gates.map(bind);
-}
-
-/**
- * Create the condition that holds while one of several lists does. The lists are bound when something asks for them, because
- * the scan for recursions asks for none: a schema that meets without end is refused by it, and binding the lists would take
- * several times as long.
- */
-function createWaysCondition(
-  scope: BuildScope,
-  ways: GateWays,
-  earlier: GateInput | undefined,
-  climbSteps: number,
-): WaysCondition {
-  let lists: WaysCondition['lists'] | undefined;
-  return Object.freeze({
-    ways: String(ways.id),
-    ...(ways.after && { isAdmission: true }),
-    get lists() {
-      return (lists ??= buildLists(
-        scope,
-        ways,
-        earlier && lowerGate(earlier, climbSteps),
-      ));
-    },
-  });
-}
-
-/** Bind the lists of a joined condition once for everything they are asked behind. */
-function buildLists(
-  scope: BuildScope,
-  ways: GateWays,
-  earlier: GateInput | undefined,
-): readonly (readonly GateInput[])[] {
-  const { after, lists } = ways;
-  const before = after ? undefined : earlier;
-  const byBefore = scope.wayLists.get(ways) ?? new Map();
-  scope.wayLists.set(ways, byBefore);
-  const bound =
-    byBefore.get(before) ??
-    Object.freeze(
-      lists.map((list) =>
-        after
-          ? buildGates(scope, [...after, ...list]).slice(after.length)
-          : buildGates(scope, list, undefined, before),
-      ),
-    );
-  byBefore.set(before, bound);
-  return bound;
 }

@@ -6,11 +6,9 @@ import type {
 import { listGuards } from '../../../../../../structures/graph/utils/walks/listGuards';
 import { getWalkReader } from '../../../../../../structures/state/utils/selections/getWalkReader';
 import { isPlacedStanding } from '../../../../../../structures/state/utils/selections/isPlacedStanding';
-import {
-  createInputMemo,
-  keepMemo,
-  readMemo,
-} from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { createInputMemo } from '../../../../../../../../foundations/utils/cache/createInputMemo';
+import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import type { PlaceOrder } from '../../../../../../structures/graph/types/relation';
 import type { CompileUnit } from '../../../../types/compileUnit';

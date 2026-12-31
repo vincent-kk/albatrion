@@ -7,7 +7,8 @@ import type {
 import { CONTAINER_KINDS } from '../../../../constants/containerKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { bindPlaceOrder } from '../bindTemplateRoot/bindPlaceOrder';
-import { bindJoinedGate, isJoinedGate } from '../compileSelectionField/bindJoinedGate';
+import { bindJoinedGate } from '../compileSelectionField/bindJoinedGate';
+import { isJoinedGate } from '../compileSelectionField/isJoinedGate';
 import { bindSelectionGate } from '../compileSelectionField/bindSelectionGate';
 import { makeGateCoordinate } from '../compileSelectionField/makeGateCoordinate';
 import { getMovableRoots } from './getMovableRoots';

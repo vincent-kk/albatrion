@@ -129,6 +129,7 @@ export function layOutByValue(
 /** The kinds of a value without children besides null. */
 const K_SCALARS = K_EVERY & ~(K_ARRAY | K_OBJECT | K_NULL);
 
+/** The kind of a value with children. */
 type Container = typeof SCHEMA_TYPE_ARRAY | typeof SCHEMA_TYPE_OBJECT;
 
 /**

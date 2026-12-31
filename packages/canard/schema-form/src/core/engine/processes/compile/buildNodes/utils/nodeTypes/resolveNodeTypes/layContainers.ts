@@ -1,7 +1,4 @@
-import {
-  SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_OBJECT,
-} from '@/schema-form/constants/jsonSchemaTypes';
+import { SCHEMA_TYPE_OBJECT } from '@/schema-form/constants/jsonSchemaTypes';
 
 import {
   CONTAINER_KIND_MASK,
@@ -9,18 +6,15 @@ import {
   TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
-import type {
-  ContainerKind,
-  PropertyDeclaration,
-} from '../../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { VariantGroup } from './groupVariantTypes';
-import { holdsBothContainers } from './holdsBothContainers';
 import { createContainerNodes } from './layContainers/createContainerNodes';
 import { isMixed } from './layContainers/isMixed';
 import { joinByContainer } from './layContainers/joinByContainer';
 import { listConditionalLeaves } from './layContainers/listConditionalLeaves';
 import { listContainers } from './listContainers';
+import { dropHiddenContainer } from './layContainers/dropHiddenContainer';
 
 /**
  * Give a slot one node for each of its containers (`listContainers`), in the place of the nodes that hold them by the types of the
@@ -80,17 +74,3 @@ const leaveSoleGiver = (nodes: VariantGroup[]): VariantGroup[] =>
   nodes.length > 1
     ? nodes
     : nodes.map(({ allowed, declarations }) => ({ allowed, declarations }));
-
-/** Leave a node that would be an object and a list the one of them that it can show; the object stands for neither. */
-const dropHiddenContainer = (
-  groups: VariantGroup[],
-  shown: ContainerKind,
-): VariantGroup[] => {
-  const hidden = shown === SCHEMA_TYPE_OBJECT ? SCHEMA_TYPE_ARRAY : SCHEMA_TYPE_OBJECT;
-  return groups.some(holdsBothContainers)
-    ? groups.map((group) => ({
-        ...group,
-        allowed: group.allowed.filter((type) => type !== hidden),
-      }))
-    : groups;
-};

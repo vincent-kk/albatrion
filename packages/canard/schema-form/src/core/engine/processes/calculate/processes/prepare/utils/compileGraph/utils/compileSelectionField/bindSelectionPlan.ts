@@ -1,6 +1,6 @@
 import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
-import { createInputMemo } from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { createInputMemo } from '../../../../../../../../foundations/utils/cache/createInputMemo';
 import type {
   EdgeInput,
   GateInput,
@@ -21,7 +21,7 @@ import { addOccurrence } from '../addOccurrence';
 import { bindConjunctionGate } from './bindConjunctionGate';
 import { bindContributions } from './bindContributions';
 import { bindWalk } from '../standings/bindWalk';
-import { isJoinedGate } from './bindJoinedGate';
+import { isJoinedGate } from './isJoinedGate';
 import { bindSelectionRules } from './bindSelectionRules';
 import { readSelectedFacts } from './readSelectedFacts';
 import { readStartFacts } from './readStartFacts';

@@ -27,7 +27,9 @@ export type ReadFact = (facts: readonly unknown[]) => unknown;
 
 /** A condition with what it reads outside. */
 export interface OutsideCondition {
+  /** What the decision takes, in its order. */
   readonly reads: readonly ReadFact[];
+  /** Tells from these whether the condition holds. */
   readonly decision: Decision;
 }
 

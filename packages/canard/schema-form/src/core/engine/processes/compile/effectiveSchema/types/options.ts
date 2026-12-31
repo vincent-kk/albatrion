@@ -1,7 +1,4 @@
-import type {
-  InputCount,
-  InputMemo,
-} from '../../../../foundations/utils/cache/inputMemo';
+import type { InputCount, InputMemo } from '../../../../foundations/types/inputMemo';
 import type {
   BlueprintNode,
   BlueprintOptions,

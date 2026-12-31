@@ -1,15 +1,14 @@
 import { ANSWERS_LIMIT } from '../../../../../../foundations/constants/answersLimit';
-import {
-  createInputMemo,
-  type InputCount,
-  keepMemo,
-  readMemo,
-} from '../../../../../../foundations/utils/cache/inputMemo';
+import { type InputCount } from '../../../../../../foundations/types/inputMemo';
+import { createInputMemo } from '../../../../../../foundations/utils/cache/createInputMemo';
+import { keepMemo } from '../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../foundations/utils/cache/readMemo';
 import { nameFact } from '../../../../../../foundations/utils/cache/nameFact';
 import { shortenStandings } from '../../../../../../foundations/utils/ranks/shortenStandings';
 import type { RootSurroundings } from '../../../graph/types/graphAdmission';
 import type { PlacedStanding, PlaceOrder } from '../../../graph/types/relation';
-import { placeStanding, readAround, type StandingReader } from './placeStanding';
+import { placeStanding, type StandingReader } from './placeStanding';
+import { readAround } from './readAround';
 
 /**
  * Create what tells where the declarations stand that those of one group at the root of a template extend. A template compares what its

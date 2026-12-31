@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
 import { sameList } from '../../../../../../foundations/utils/compute/sameList';
@@ -26,6 +28,6 @@ export function isStated(
   mayStateFalse: boolean,
 ): boolean {
   const sameNullable = nullable === (schema.nullable === true || schema.type === SCHEMA_TYPE_NULL);
-  return inline ? schema.nullable === undefined && Array.isArray(schema.type) && sameList(schema.type, kinds)
+  return inline ? schema.nullable === undefined && isArray(schema.type) && sameList(schema.type, kinds)
     : sameType && sameNullable && (mayStateFalse || nullable || schema.nullable === undefined);
 }

@@ -13,6 +13,7 @@ export function settleFlags(state: State): void {
   if (flagQueue.size > 0) flagQueue.takeEach(state, settleRule, undefined);
 }
 
+/** Settle one entry of the queue, which holds flags and the rows that are not there. */
 const settleRule = (state: State, id: number): void =>
   state.kind[id] === ABSENT_ROWS
     ? settleAbsentRows(state, id)

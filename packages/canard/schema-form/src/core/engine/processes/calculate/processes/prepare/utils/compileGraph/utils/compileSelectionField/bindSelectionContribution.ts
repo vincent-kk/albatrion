@@ -17,7 +17,8 @@ import { FAILURE_SUBJECT_FLAG } from '../../../../../../structures/contract/cons
 import { addOccurrence } from '../addOccurrence';
 import { bindControl } from '../bindControl';
 import { bindExpression } from '../bindExpression';
-import { bindJoinedGate, isJoinedGate } from './bindJoinedGate';
+import { bindJoinedGate } from './bindJoinedGate';
+import { isJoinedGate } from './isJoinedGate';
 import { bindSelectionGate } from './bindSelectionGate';
 import { makeGateCoordinate } from './makeGateCoordinate';
 import { FLAG_NAMES } from '../readFlagExpression';

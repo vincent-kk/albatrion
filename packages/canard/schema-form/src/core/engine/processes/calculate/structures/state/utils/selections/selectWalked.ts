@@ -1,7 +1,5 @@
-import {
-  keepMemo,
-  readMemo,
-} from '../../../../../../foundations/utils/cache/inputMemo';
+import { keepMemo } from '../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../foundations/utils/cache/readMemo';
 import type {
   GateCoordinate,
   SelectedFacts,

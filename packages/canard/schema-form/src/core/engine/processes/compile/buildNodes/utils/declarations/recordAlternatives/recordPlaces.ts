@@ -19,7 +19,9 @@ import { statesType } from './statesType';
 
 /** A declaration one way of which leads to another one. */
 export interface Piece {
+  /** The declaration the way starts at. */
   readonly declaration: PropertyDeclaration;
+  /** The way to the other one. */
   readonly way: FragmentWay;
 }
 

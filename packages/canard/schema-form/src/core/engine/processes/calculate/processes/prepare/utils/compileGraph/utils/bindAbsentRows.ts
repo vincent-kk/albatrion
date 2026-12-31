@@ -1,11 +1,6 @@
-import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
-import { ABSENT_ROWS } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { CompileUnit } from '../../../types/compileUnit';
-import { addOccurrence } from './addOccurrence';
-import { createListReader } from './bindAbsentRows/createListReader';
-import { createRowsSelector } from './bindAbsentRows/createRowsSelector';
-import type { AbsentScope } from './bindAbsentRows/types/absentScope';
+import { bindRows } from './bindAbsentRows/bindRows';
 
 /**
  * Bind what each list shows of the rows that are not there yet. A condition around a row is asked as it stands. One that the row
@@ -30,33 +25,8 @@ export function bindAbsentRows(
       });
 }
 
+/** List the templates that some place uses for the rows of a list, by id. */
 const listLists = ({ places = [] }: CompileUnit): ReadonlySet<number> =>
   new Set(
     places.flatMap(({ id, position }) => (position === undefined ? [] : id)),
   );
-
-/** Bind the rows of one list. */
-function bindRows(
-  unit: CompileUnit,
-  list: number,
-  context: number,
-  scope: AbsentScope,
-): void {
-  const { graph, holders } = unit;
-  const { consumed, reader } = createListReader(unit, list, context);
-  const select = createRowsSelector(unit, list, reader, scope);
-  const rows = (graph.absentRows ??= new Map());
-  if (!consumed.length) {
-    rows.set(list, select([]));
-    return;
-  }
-  const pointer = graph.pointer[list];
-  const rule = addOccurrence(graph, ABSENT_ROWS, pointer, $.Root, -1, 0);
-  graph.owner[rule] = list;
-  graph.formula[rule] = select;
-  graph.reads[rule] = consumed;
-  holders.push(consumed);
-  const rules = (graph.fixedFlags ??= new Map());
-  rules.set(list, [...(rules.get(list) ?? []), rule]);
-  rows.set(list, rule);
-}

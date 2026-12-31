@@ -11,7 +11,9 @@ type WayDraft = { -readonly [Key in keyof ContributionWay]: ContributionWay[Key]
 
 /** The conditions of a declaration by all its ways, and the same ones as they are bound. */
 interface JoinedGates {
+  /** As the blueprint states them; a way that asks just these takes `bound`. */
   readonly authored: readonly BlueprintGate[];
+  /** As the graph asks them, from the host of the declaration. */
   readonly bound: ContributionWay['gates'];
 }
 

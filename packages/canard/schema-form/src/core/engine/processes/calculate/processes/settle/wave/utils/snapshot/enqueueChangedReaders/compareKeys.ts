@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { EMPTY } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
@@ -39,7 +39,7 @@ export function compareKeys(
     if (child !== undefined) compare(state.contentMap[id][child]);
   };
   const names = state.staleOccurrences.get(slot);
-  if (Array.isArray(names)) return names.forEach(compareName);
+  if (isArray(names)) return names.forEach(compareName);
   // Only a declared name or one an expression reads has a reader, so the shorter list gives the same answer.
   const held = Object.keys(next);
   if (held.length < declared.size + (keys?.size ?? 0) + (inner?.size ?? 0)) {

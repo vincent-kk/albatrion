@@ -1,5 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 
@@ -37,9 +37,9 @@ export function readAddressedDeclarations(
     const { schema } = owner;
     if (owner.isValidationOnly || typeof schema !== 'object' || !isPlainObject(schema.controls)) continue;
     const { fields } = schema.controls;
-    if (!Array.isArray(fields)) continue;
+    if (!isArray(fields)) continue;
     fields.forEach((group: unknown, index) => {
-      if (!isPlainObject(group) || !Array.isArray(group.targets) || !group.targets.includes(name) || !isPlainObject(group.controls)) return;
+      if (!isPlainObject(group) || !isArray(group.targets) || !group.targets.includes(name) || !isPlainObject(group.controls)) return;
       const extra = owner.childActiveGates?.[index];
       (additions ??= []).push(Object.freeze({
         ...owner, name: target.name, path: target.path,

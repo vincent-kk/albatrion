@@ -8,7 +8,9 @@ import type { StrategyGates } from './readStrategyGates';
 
 /** A declaration with what it needs to apply. */
 export interface StrategyEvidence {
+  /** The declaration that votes. */
   readonly declaration: PropertyDeclaration;
+  /** What has to hold for its vote to count. */
   readonly gates: StrategyGates;
 }
 

@@ -1,5 +1,5 @@
 import type { CompileUnit } from '../../../../../types/compileUnit';
-import { isJoinedGate } from '../../compileSelectionField/bindJoinedGate';
+import { isJoinedGate } from '../../compileSelectionField/isJoinedGate';
 import { createSupplyReader } from '../../createSupplyReader';
 import type { Questions } from './createQuestions';
 

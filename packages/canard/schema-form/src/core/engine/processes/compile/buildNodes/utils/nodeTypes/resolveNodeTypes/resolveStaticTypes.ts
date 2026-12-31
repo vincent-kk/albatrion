@@ -15,9 +15,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
-import { intersectAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
-import { readAllowedTypes } from '../../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
 import { inferHiddenStructure } from './inferHiddenStructure';
@@ -25,6 +23,7 @@ import { listKindSources } from './listKindSources';
 import { narrowToBranch } from './narrowToBranch';
 import { orderUnconditional } from './orderUnconditional';
 import { readFirstKinds } from './readFirstKinds';
+import { findExcluding, narrow } from './resolveStaticTypes/findExcluding';
 
 /**
  * Resolve the kinds of a slot that always exists: the types that everything in effect without a condition states, else what the slot implies.
@@ -107,23 +106,3 @@ const isOpenBranch = ({
   context === DECLARATION_CONTEXT_DECLARATION &&
   gates.length === 0 &&
   role === DECLARATION_ROLE_DECLARATION;
-
-/** Leave of the types so far those that a declaration states as well. */
-const narrow = (
-  { options }: AnalysisContext,
-  allowed: Optional<readonly SchemaTypeName[]>,
-  { schema, schemaPath }: PropertyDeclaration,
-): Optional<readonly SchemaTypeName[]> =>
-  intersectAllowedTypes(allowed, readAllowedTypes(schema, schemaPath, options));
-
-/** Find the first of declarations that exclude each other that leaves no type to those before it. */
-function findExcluding(
-  context: AnalysisContext,
-  excluding: readonly PropertyDeclaration[],
-): PropertyDeclaration {
-  let allowed: Optional<readonly SchemaTypeName[]>;
-  return excluding.find((declaration) => {
-    allowed = narrow(context, allowed, declaration);
-    return allowed?.length === 0;
-  })!;
-}

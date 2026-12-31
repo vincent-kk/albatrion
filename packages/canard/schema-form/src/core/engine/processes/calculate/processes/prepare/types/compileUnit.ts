@@ -1,4 +1,4 @@
-import type { InputCount } from '../../../../../foundations/utils/cache/inputMemo';
+import type { InputCount } from '../../../../../foundations/types/inputMemo';
 import type {
   ContributionInput,
   EdgeInput,
@@ -93,6 +93,7 @@ export interface SurroundingsCell {
   readonly occurrence: number;
   /** The occurrences it reads. */
   readonly around: readonly number[];
+  /** Finds where those around stand from what the occurrences read. */
   readonly read: (read: StandingReader) => RootSurroundings;
 }
 
@@ -213,6 +214,7 @@ export interface CompileUnit {
 
 /** Where a climb over parents ends. */
 export interface Climb {
+  /** The unit that holds the occurrence reached. */
   readonly owner: CompileUnit;
   /** The occurrence reached, or -1 above the root of the form. */
   readonly at: number;
@@ -245,5 +247,6 @@ export interface StandingUnit
   > {
   /** The edges of each field. */
   readonly drafts: readonly Pick<FieldDraft, 'edge' | 'regionEdges'>[];
+  /** What reads ranks across templates. */
   readonly compilation: Pick<ReadCompilation, 'placeStanding' | 'readRank'>;
 }

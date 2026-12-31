@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { copyLoadData } from '../../../../../structures/state/utils/values/copyLoadData';
@@ -33,7 +35,7 @@ export function installInitialItems(
   ) => void,
 ): void {
   // A non-array source is rejected and admits no items.
-  const next = Array.isArray(value) ? value : EMPTY_LIST;
+  const next = isArray(value) ? value : EMPTY_LIST;
   // An item at a position the data keeps stays with its identity and takes that position's original.
   const former = readWatchedItems(state, id);
   const list = copyItems(state, id);

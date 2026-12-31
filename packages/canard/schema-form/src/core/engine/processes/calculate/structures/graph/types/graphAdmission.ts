@@ -49,6 +49,7 @@ export interface SlotReader {
   readonly guards: readonly GateCoordinate[];
   /** The occurrences it reads: where the declarations around the address stand. */
   readonly around: readonly number[];
+  /** Lists what stands at the address when `holds` answers the conditions and `read` tells where those around stand. */
   readonly walk: (
     holds: (guard: GateCoordinate) => boolean,
     read: (occurrence: number) => PlacedStanding | undefined,
@@ -73,6 +74,7 @@ export interface PlacedHeads {
 export interface WalkedAround {
   /** The first field occurrence of its address. */
   readonly field: number;
+  /** Finds the ways of the address that are open. */
   readonly walk: SlotWalk;
   /** The contributions of its address. */
   readonly contributions: readonly Pick<

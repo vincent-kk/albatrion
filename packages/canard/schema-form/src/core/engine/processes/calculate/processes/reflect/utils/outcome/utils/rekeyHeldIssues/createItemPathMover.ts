@@ -11,8 +11,11 @@ import type { ArrayVerb } from '../../../../../../structures/contract/types/calc
 
 /** The array that a verb edits, and how many items it had before and has after the whole operation. */
 export interface EditedArray {
+  /** Its address, which the verb does not change. */
   readonly path: string;
+  /** The items before the verb. */
   readonly count: number;
+  /** The items once the handlers have run too. */
   readonly nextCount: number;
 }
 

@@ -26,5 +26,6 @@ export function outlineSchema({
   return outline.join();
 }
 
+/** Name a simple value. Every object has one name, because deeper content is left out. */
 const outlineValue = (value: unknown): string =>
   typeof value === 'object' && value !== null ? 'object' : String(value);

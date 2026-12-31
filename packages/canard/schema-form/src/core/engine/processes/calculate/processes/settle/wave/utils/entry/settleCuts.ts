@@ -14,6 +14,7 @@ export function settleCuts(state: State): void {
   state.work.cutByList.clear();
   state.work.severed.takeEach(state, keepWritten, undefined);
 }
+/** Keep what was written to a severed field that no other place of its address shows now. */
 function keepWritten(state: State, id: number): void {
   if (findLiveTwin(state, id) < 0)
     keepPortion(state, id, state.work.parked.get(state.slot[id]));

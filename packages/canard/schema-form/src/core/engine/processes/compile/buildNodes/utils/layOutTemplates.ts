@@ -13,7 +13,9 @@ import { isRecurring } from './references/isRecurring';
 
 /** The first error of one layout, with what it told the collector. */
 interface LayoutFailure {
+  /** Thrown when the authored order comes to the layout. */
   readonly error: unknown;
+  /** Reported before it. */
   readonly diagnostics: readonly BlueprintDiagnostic[];
 }
 

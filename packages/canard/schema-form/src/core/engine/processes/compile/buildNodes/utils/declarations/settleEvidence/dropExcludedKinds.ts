@@ -17,7 +17,9 @@ type KindsByDeclaration = Map<PropertyDeclaration, number>;
 
 /** The types and the declarations of one node of a slot. */
 interface KindGroup {
+  /** The types the node takes. */
   readonly allowed: readonly SchemaTypeName[];
+  /** Those that apply to a value of these types. */
   readonly declarations: readonly PropertyDeclaration[];
 }
 

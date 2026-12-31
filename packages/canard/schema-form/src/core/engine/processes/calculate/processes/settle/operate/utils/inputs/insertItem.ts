@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
@@ -55,7 +57,7 @@ export function insertItem(
   const id = createItem(state, array, copied, value, index);
   // An array whose own source is not an array gets an array source here, and its object ancestors get containers as
   // for a write below them.
-  if (!Array.isArray(state.stored[state.slot[array]])) {
+  if (!isArray(state.stored[state.slot[array]])) {
     createContainers(state, array);
     setStored(state, state.slot[array], []);
     if (state.selectionAt[array]) installAlternateLayouts(state, array, [], 'input');

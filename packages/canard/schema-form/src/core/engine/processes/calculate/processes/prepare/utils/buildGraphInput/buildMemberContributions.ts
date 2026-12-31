@@ -1,5 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
@@ -73,9 +73,9 @@ export function buildMemberContributions(
 function readMemberControls(declaration: PropertyDeclaration, index: number): Record<string, unknown> | undefined {
   const { schema } = declaration;
   const controls = typeof schema === 'object' ? schema.controls : undefined;
-  if (typeof controls !== 'object' || controls === null || Array.isArray(controls)) return undefined;
+  if (typeof controls !== 'object' || controls === null || isArray(controls)) return undefined;
   const member: Record<string, unknown> = {};
-  if (CONTROL_KEY.default in controls) member.default = Array.isArray(controls.default) ? controls.default[index] : undefined;
+  if (CONTROL_KEY.default in controls) member.default = isArray(controls.default) ? controls.default[index] : undefined;
   if (CONTROL_KEY.derived in controls) member.derived = controls.derived;
   return Object.keys(member).length > 0 ? member : undefined;
 }

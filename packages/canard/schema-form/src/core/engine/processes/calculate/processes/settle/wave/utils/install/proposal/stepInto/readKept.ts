@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import {
   ARRAY,
   OBJECT,
@@ -22,7 +24,7 @@ export function readKept(state: State, id: number): unknown {
   const kept = hasValue ? state.stored[state.slot[id]] : undefined;
   if (!isContainer(kept)) return undefined;
   const list =
-    !state.live[id] && Array.isArray(kept)
+    !state.live[id] && isArray(kept)
       ? findLayoutTwin(state, id, ARRAY)
       : -1;
   // What a hidden row keeps is its field's, so a part of the list does not bring it along.

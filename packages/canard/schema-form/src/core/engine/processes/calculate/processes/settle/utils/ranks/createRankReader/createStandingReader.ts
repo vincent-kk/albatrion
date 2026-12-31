@@ -34,6 +34,7 @@ type Heads = readonly RootStanding[];
 
 /** What decides the result of a walk. */
 interface Questions {
+  /** The conditions that the walk asks. */
   readonly guards: readonly GateCoordinate[];
   /** The declarations around that ways come from, by index in the template. */
   readonly roots: readonly number[];

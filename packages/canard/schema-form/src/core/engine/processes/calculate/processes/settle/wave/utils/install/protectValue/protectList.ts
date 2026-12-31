@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
@@ -34,7 +36,7 @@ export function protectList(
     fresh: standing.fresh,
     connection: isListCut ? CUT_BY_LIST : CUT,
   };
-  const proposed: readonly unknown[] = Array.isArray(value) ? value : [];
+  const proposed: readonly unknown[] = isArray(value) ? value : [];
   const items = state.items[id]!;
   const count = state.members[id];
   const rows: unknown[] = [];

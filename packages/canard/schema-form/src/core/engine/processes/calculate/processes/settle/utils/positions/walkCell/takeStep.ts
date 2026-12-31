@@ -1,10 +1,7 @@
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
 import { hasSeveralTypes } from '../../../../../structures/state/utils/selections/hasSeveralTypes';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
+import { readField } from './takeStep/readField';
 
 /**
  * Take one step of a path below an address. The type that shows takes it, and where that type offers no field the rest of the
@@ -23,21 +20,4 @@ export function takeStep(
   const live = findLiveTwin(form, id);
   if (live >= 0) return readField(form, live, step);
   return hasSeveralTypes(form, id) ? undefined : readField(form, id, step);
-}
-/** Read the row of a list or the declared field of an object. */
-function readField(
-  form: FormReading,
-  id: number,
-  step: string | number,
-): number | undefined {
-  if (form.kind[id] === ARRAY)
-    return typeof step === 'number' && step < form.members[id]
-      ? form.items[id]?.[step]
-      : undefined;
-  if (form.kind[id] !== OBJECT) return undefined;
-  const [child] =
-    form.contentTemplate[id].childByKey[form.contentLocal[id]]!.get(
-      String(step),
-    ) ?? [];
-  return child === undefined ? undefined : form.contentMap[id][child];
 }

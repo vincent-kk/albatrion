@@ -10,6 +10,7 @@ import { readInstanceHolder } from './readInstanceHolder';
 
 /** A place in the compiled form with the instance of its graph in the open one. */
 interface HeldPlace extends TemplateUse {
+  /** The instance the field belongs to. */
   readonly map: InstanceMap;
 }
 

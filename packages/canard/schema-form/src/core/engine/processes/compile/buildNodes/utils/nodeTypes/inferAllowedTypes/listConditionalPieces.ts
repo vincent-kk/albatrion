@@ -28,12 +28,15 @@ const OUTCOME_KEYWORDS = [
 
 /** A schema with its authored location. */
 interface LocatedSchema {
+  /** The authored schema. */
   readonly schema: BlueprintSchema;
+  /** Its pointer in the document of the form. */
   readonly schemaPath: string;
 }
 
 /** A piece with the location of the part that states it. */
 interface ConditionalPiece extends LocatedSchema {
+  /** The pointer of the part that states the piece. */
   readonly holderPath: string;
 }
 

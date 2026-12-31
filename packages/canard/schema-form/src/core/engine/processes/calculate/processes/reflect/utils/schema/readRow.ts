@@ -1,22 +1,12 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { belongsToShape, findTypedDeclaration, selectFacetDeclarations } from '../../../../../../structures/blueprint';
-import type { BlueprintNode, PropertyDeclaration } from '../../../../../../structures/blueprint';
+import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
-import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
 import { readAcceptedKinds } from './readAcceptedKinds';
 import { readFallbackRow } from './readRow/readFallbackRow';
 import { retypeRow } from './readRow/retypeRow';
-
-/** The deciding declaration by the declarations that apply, null for none. A list of these never changes once a field shows it. */
-type TypedBySelections = WeakMap<SchemaSite['selections'], PropertyDeclaration | null>;
-
-/** For fields that one shape describes (`SchemaSite.hasSeveralShapes`). */
-const typedOfSole: TypedBySelections = new WeakMap();
-
-/** For fields that several shapes describe. */
-const typedOfSeveral: TypedBySelections = new WeakMap();
+import { readTyped } from './readRow/readTyped';
 
 /**
  * Read the behavior row of a live field: the row that the declaration which decides the node (`readTyped`) selects on the edge
@@ -54,18 +44,3 @@ const findOnEdge = (
     ({ authored: { node, declaration } }) =>
       node === typedEdge!.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
   )?.authored;
-
-/** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
-function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
-  if (typed !== undefined) return typed?.authored.declaration;
-  const known = hasSeveralShapes ? typedOfSeveral : typedOfSole;
-  const met = known.get(selections);
-  if (met !== undefined) return met ?? undefined;
-  const own = readOwnDeclarations(selections);
-  const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
-  // Every facet is one of the declarations, so those that are all shapes stand for themselves.
-  const asked = own.length === 1 && shapes.length === 1 ? shapes : [...selectFacetDeclarations(own, hasSeveralShapes), ...shapes];
-  const found = findTypedDeclaration(asked);
-  known.set(selections, found ?? null);
-  return found;
-}

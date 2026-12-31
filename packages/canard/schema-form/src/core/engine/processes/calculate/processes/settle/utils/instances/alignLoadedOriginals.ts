@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
@@ -18,7 +20,7 @@ export function alignLoadedOriginals(state: State, id: number): void {
     const data = readOriginal(state, id);
     for (const [index, item] of state.items[id]!.entries()) {
       journalWrite(state, 'original', item);
-      state.original[item] = copyLoadData(Array.isArray(data) ? data[index] : undefined);
+      state.original[item] = copyLoadData(isArray(data) ? data[index] : undefined);
       alignLoadedOriginals(state, item);
     }
     return;

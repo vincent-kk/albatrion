@@ -4,11 +4,9 @@ import type {
 } from '../../../../../../structures/graph/types/graphAdmission';
 import type { PlacedStanding } from '../../../../../../structures/graph/types/relation';
 import { isSlotStandings } from '../../../../../../structures/state/utils/selections/isSlotStandings';
-import {
-  createInputMemo,
-  keepMemo,
-  readMemo,
-} from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { createInputMemo } from '../../../../../../../../foundations/utils/cache/createInputMemo';
+import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';

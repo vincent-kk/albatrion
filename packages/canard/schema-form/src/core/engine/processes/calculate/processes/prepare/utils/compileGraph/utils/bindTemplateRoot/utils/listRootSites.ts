@@ -15,6 +15,7 @@ import type { Relation } from './relateSites';
 export interface RootSites {
   /** By group; in a group the fixed ones first. */
   readonly sites: readonly RootSite[];
+  /** Where each group lies in `sites`. */
   readonly groups: readonly SiteRange[];
   /** The relations between fixed ones of one group that do not simply stand in this order, by left and right index. */
   readonly fixedRelations: readonly (readonly [
@@ -26,9 +27,11 @@ export interface RootSites {
 
 /** Declarations that lie one behind the other in a list and form a group. */
 interface SiteRange {
+  /** The first one of the group. */
   readonly start: number;
   /** Where those begin whose order conditions can change. */
   readonly changing: number;
+  /** The one behind the last of the group. */
   readonly end: number;
 }
 

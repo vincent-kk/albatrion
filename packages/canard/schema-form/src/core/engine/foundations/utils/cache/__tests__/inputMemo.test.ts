@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 
-import { createInputMemo, keepMemo, readMemo } from '../inputMemo';
+import { createInputMemo } from '../createInputMemo';
+import { keepMemo } from '../keepMemo';
+import { readMemo } from '../readMemo';
 
 it('keeps all that an input used for the two after it, however much it is', () => {
   const inputs = { count: 0 };

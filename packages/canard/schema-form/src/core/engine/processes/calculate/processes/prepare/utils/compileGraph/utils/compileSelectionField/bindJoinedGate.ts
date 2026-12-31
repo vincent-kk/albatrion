@@ -1,4 +1,3 @@
-import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { CONDITION_WAYS_KEY } from '../../../../constants/gateCondition';
 import { addAnswer } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/addAnswer';
@@ -6,15 +5,7 @@ import { readNeeds } from '../bindTemplateRoot/bindPlaceAnswers/bindAnswer/readN
 import { bindSelectionGate } from './bindSelectionGate';
 import { getGateRegistry } from './getGateRegistry';
 import { makeGateCoordinate } from './makeGateCoordinate';
-
-/** The condition of a declaration that several ways bring. */
-type JoinedGate = GateInput & {
-  readonly condition: Extract<GateInput['condition'], { readonly ways: string }>;
-};
-
-/** Tell a condition that holds while one of several ways to a declaration is open. */
-export const isJoinedGate = (gate: GateInput): gate is JoinedGate =>
-  CONDITION_WAYS_KEY in gate.condition;
+import { type JoinedGate, isJoinedGate } from './isJoinedGate';
 
 /**
  * Bind the condition of a declaration that several ways bring to an occurrence that is decided from theirs. Everything that

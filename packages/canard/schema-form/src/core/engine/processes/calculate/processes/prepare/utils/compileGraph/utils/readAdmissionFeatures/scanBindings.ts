@@ -22,8 +22,11 @@ interface BindingScan {
   readonly bindings: readonly Binding[];
   /** Addresses of the declarations of the leaves that come from an alternative nothing chooses. */
   readonly alternativeLeaves: ReadonlySet<string>;
+  /** Whether any declaration has a condition. */
   readonly hasGate: boolean;
+  /** Whether any declaration has a handler. */
   readonly hasInjection: boolean;
+  /** Whether any declaration is reached through a reference. */
   readonly hasReference: boolean;
 }
 

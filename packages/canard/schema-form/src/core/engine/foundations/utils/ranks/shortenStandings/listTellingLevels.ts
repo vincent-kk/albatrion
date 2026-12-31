@@ -2,6 +2,7 @@ import { numberInOrder } from './numberInOrder';
 
 /** A level at which the references tell apart what no level before does. */
 interface TellingLevel {
+  /** Its position in the lists of references. */
   readonly level: number;
   /** The order of each list there among those it was equal to so far. */
   readonly orders: readonly number[];

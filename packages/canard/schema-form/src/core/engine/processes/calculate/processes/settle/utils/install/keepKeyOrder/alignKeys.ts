@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 /**
@@ -9,7 +9,7 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
  */
 export function alignKeys(value: unknown, held: unknown): unknown {
   if (value === held) return value;
-  if (Array.isArray(value) && Array.isArray(held)) {
+  if (isArray(value) && isArray(held)) {
     const items = value.map((item, index) => alignKeys(item, held[index]));
     return items.every((item, index) => item === value[index]) ? value : items;
   }

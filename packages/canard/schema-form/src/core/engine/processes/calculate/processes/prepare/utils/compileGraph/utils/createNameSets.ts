@@ -4,6 +4,7 @@ import { numberNames } from './createNameSets/numberNames';
 interface NameNode {
   /** The names on the path are one of the sets. */
   isSet: boolean;
+  /** The steps to longer sets, by the number of the added name. */
   readonly next: Map<number, NameNode>;
 }
 
@@ -45,6 +46,7 @@ export function createNameSets(
   return { add, hasWithin: (names) => hasBelow(root, arrange(names), 0) };
 }
 
+/** Create the node of a path that no set ends at yet. */
 const createNode = (): NameNode => ({ isSet: false, next: new Map() });
 
 /** Tell whether a path that goes on from a node with numbers of the list, from a position on, ends at a set. */

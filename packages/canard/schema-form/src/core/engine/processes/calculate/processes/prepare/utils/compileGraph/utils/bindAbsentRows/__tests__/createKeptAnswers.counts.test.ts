@@ -3,8 +3,8 @@ import { expect, it, vi } from 'vitest';
 import { createKeptAnswers } from '../createKeptAnswers';
 
 const made = vi.hoisted(() => ({ tables: 0, comparisons: 0 }));
-vi.mock('@/schema-form/core/engine/foundations/utils/cache/inputMemo', async (load) => {
-  const actual = await load<typeof import('@/schema-form/core/engine/foundations/utils/cache/inputMemo')>();
+vi.mock('@/schema-form/core/engine/foundations/utils/cache/createInputMemo', async (load) => {
+  const actual = await load<typeof import('@/schema-form/core/engine/foundations/utils/cache/createInputMemo')>();
   return {
     ...actual,
     createInputMemo: (...given: Parameters<typeof actual.createInputMemo>) => {

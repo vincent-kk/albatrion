@@ -3,6 +3,7 @@ import { compareAlignedRanks } from './compareAlignedRanks';
 import { listTellingLevels } from './shortenStandings/listTellingLevels';
 import { numberInOrder } from './shortenStandings/numberInOrder';
 import type { Standing } from './standing';
+import { measureShared } from './shortenStandings/measureShared';
 
 /**
  * Write standings shorter, so that whatever extends them compares as before: by rank, by rank with the place of a property left out
@@ -63,25 +64,4 @@ function listEqual(numbers: readonly number[]): Iterable<readonly number[]> {
     else equal.set(number, [index]);
   });
   return equal.values();
-}
-
-/**
- * Measure the steps of each rank up to the end of the shortest one that it begins with, itself where there is no shorter one. Behind
- * these steps a longer rank and what extends the shorter one are compared.
- */
-function measureShared(standings: readonly Standing[]): readonly number[] {
-  const order = standings
-    .map((_, index) => index)
-    .sort((left, right) =>
-      compareAlignedRanks(standings[left].rank, standings[right].rank),
-    );
-  const shared: number[] = [];
-  let head: readonly number[] | undefined;
-  for (const index of order) {
-    const { rank } = standings[index];
-    if (!head || compareAlignedRanks(rank.slice(0, head.length), head) !== 0)
-      head = rank;
-    shared[index] = head.length / 2;
-  }
-  return shared;
 }

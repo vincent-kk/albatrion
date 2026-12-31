@@ -1,8 +1,4 @@
-import type {
-  ContributionInput,
-  EdgeInput,
-  GateInput,
-} from '../../../../../../structures/contract/types/graphInput';
+import type { ContributionInput, GateInput } from '../../../../../../structures/contract/types/graphInput';
 import type {
   GateCoordinate,
   SelectionContribution,
@@ -13,6 +9,7 @@ import type { CompileUnit } from '../../../../types/compileUnit';
 import { readStanding } from '../../../../../../structures/contract/utils/declarations/readStanding';
 import type { Standing } from '../../../../../../../../foundations/utils/ranks/standing';
 import { findStanding } from '../findStanding';
+import { listLeads } from './listWays/listLeads';
 
 /** The ways to the declarations of an address, with what each declaration says about them. */
 interface ListedWays extends Pick<SlotWalk, 'ways' | 'copies' | 'holders' | 'opens' | 'bare'> {
@@ -107,16 +104,3 @@ export function listWays(
     ),
   };
 }
-
-/** List what stands between the contributions of an edge. */
-const listLeads = (edge: EdgeInput) =>
-  (edge.leads ?? []).map((lead) => ({
-    edge,
-    input: {
-      ...edge.contributions[0],
-      referencePriority: undefined,
-      isBareReference: undefined,
-      readGiving: undefined,
-      ...lead,
-    },
-  }));

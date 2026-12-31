@@ -4,7 +4,7 @@ import type {
 } from '../../../../../structures/blueprint';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { ContributionInput, EdgeInput, ExpressionInput, GateInput, ReadInput } from '../../contract/types/graphInput';
-import type { InputMemo } from '../../../../../foundations/utils/cache/inputMemo';
+import type { InputMemo } from '../../../../../foundations/types/inputMemo';
 import type { SchemaSite } from '../../contract/types/calculator';
 import type { PlaceOrder, RootStanding } from './relation';
 import type { StaticFlags } from './staticFlags';

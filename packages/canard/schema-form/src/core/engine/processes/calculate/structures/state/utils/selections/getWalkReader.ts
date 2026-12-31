@@ -1,4 +1,4 @@
-import type { InputCount } from '../../../../../../foundations/utils/cache/inputMemo';
+import type { InputCount } from '../../../../../../foundations/types/inputMemo';
 import type { WalkedAround } from '../../../graph/types/graphAdmission';
 import type { SlotWalk } from '../../../graph/types/selection';
 import { type AskedWalk, createWalkNamer } from './createWalkNamer';

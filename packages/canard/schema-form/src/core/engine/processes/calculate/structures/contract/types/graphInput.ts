@@ -3,7 +3,7 @@
  * Every object is frozen and is its own identity. Member names are input vocabulary: prefix-less adjectives.
  * @module
  */
-import type { InputCount } from '../../../../../foundations/utils/cache/inputMemo';
+import type { InputCount } from '../../../../../foundations/types/inputMemo';
 import type { Standing } from '../../../../../foundations/utils/ranks/standing';
 
 import type { ContributionInput } from './contributionInput';

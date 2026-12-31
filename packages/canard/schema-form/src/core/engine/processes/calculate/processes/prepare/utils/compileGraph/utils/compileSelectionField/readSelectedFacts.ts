@@ -1,4 +1,5 @@
-import { keepMemo, readMemo } from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
 import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';

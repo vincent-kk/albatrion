@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { Report } from '../../../../../../structures/contract/types/operationOutcome';
 import { CYCLIC } from '../../../../../../structures/state/constants/cyclic';
 import type { InjectionWrite } from '../../../../../../structures/state/types/injectionState';
@@ -31,7 +33,7 @@ export function collectValidatedWrites(
     const write = { path, below, value, pointer, place, owner, source };
     if (field && field[0].members[field[1]] !== null) {
       const expanded = expandVirtualWrite(write, field);
-      if (Array.isArray(expanded)) writes.push(...expanded);
+      if (isArray(expanded)) writes.push(...expanded);
       else shapeFailure ??= { report: expanded, place };
       continue;
     }

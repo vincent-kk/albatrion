@@ -1,4 +1,4 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { isSameValueZero } from '@winglet/common-utils/lib';
 import { removeUndefined } from '@winglet/common-utils/object';
 
@@ -17,6 +17,7 @@ import { installRows } from '../../../utils/install/installValue/installRows';
 import { keepContents } from '../../../utils/install/keepContents';
 import { receiveObject } from '../../../utils/install/receiveObject';
 import { setObjectSource } from '../../../utils/install/setObjectSource';
+import { endReplacedRows } from './storeEntry/endReplacedRows';
 
 /**
  * Store the value a field appears with and let the field read it. A child that takes a value inside an object without
@@ -58,20 +59,4 @@ export function storeEntry(
     return receiveObject(state, id, value);
   if (state.kind[id] === OBJECT) setObjectSource(state, id, value);
   if (state.kind[id] === ARRAY) installArray(state, id, value, 'entry');
-}
-
-/**
- * End the rows of a list in whose place the value of a child is about to put an object. The rows would come back with the list, while
- * the list itself is gone.
- */
-function endReplacedRows(state: State, id: number): void {
-  for (
-    let up = state.parent[id];
-    up >= 0 && state.kind[up] === OBJECT;
-    up = state.parent[up]
-  ) {
-    const source = state.stored[state.slot[up]];
-    if (isPlainObject(source)) return;
-    if (isArray(source)) installRows(state, up, undefined);
-  }
 }

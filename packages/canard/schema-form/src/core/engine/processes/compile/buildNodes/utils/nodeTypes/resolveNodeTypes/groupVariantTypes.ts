@@ -32,7 +32,9 @@ type GiversByKinds = Map<number, readonly number[]>;
 
 /** The contributions of a slot that share a node. */
 export interface VariantGroup {
+  /** The types the node takes. */
   readonly allowed: readonly SchemaTypeName[];
+  /** The contributions the node merges. */
   readonly declarations: readonly PropertyDeclaration[];
   /** The fragments of the shapes that give the node its kinds (`BlueprintNode.kindGivers`); absent for the only node. */
   readonly givers?: readonly number[];

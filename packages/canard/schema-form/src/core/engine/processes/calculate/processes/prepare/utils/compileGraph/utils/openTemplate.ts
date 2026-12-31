@@ -7,7 +7,9 @@ import { createStandings } from './standings/createStandings';
 
 /** The unit of a template, with the edges its root has to be compiled from when no other place did so before. */
 interface OpenedTemplate {
+  /** New, or the one that another place opened. */
   readonly template: CompileUnit;
+  /** Absent when the root is compiled already. */
   readonly owners?: readonly EdgeInput[];
 }
 

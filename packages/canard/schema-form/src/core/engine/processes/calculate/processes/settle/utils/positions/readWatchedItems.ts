@@ -2,6 +2,7 @@ import type { State } from '../../../../structures/state/types/state';
 
 /** What an array had before a whole install reassigns its items. */
 export interface FormerItems {
+  /** The items by position. */
   readonly items: readonly number[];
   /** How many of the items had a value (`State.members`). */
   readonly memberCount: number;

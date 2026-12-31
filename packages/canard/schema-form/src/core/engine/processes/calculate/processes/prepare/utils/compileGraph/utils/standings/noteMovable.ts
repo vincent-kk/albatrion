@@ -5,7 +5,7 @@ import { walkSlot } from '../../../../../../structures/state/utils/selections/wa
 import type { SlotWalk } from '../../../../../../structures/graph/types/selection';
 import { CONTAINER_KINDS } from '../../../../constants/containerKinds';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { climbToRoot } from '../findStanding';
+import { climbToRoot } from '../findStanding/climbToRoot';
 import { addRank } from './addRank';
 import { addRoot } from './addRoot';
 import { getMovableRoots } from './getMovableRoots';

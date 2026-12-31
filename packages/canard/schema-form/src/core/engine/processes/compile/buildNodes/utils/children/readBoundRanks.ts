@@ -36,7 +36,9 @@ export function readBoundRanks(
   };
 }
 
+/** Read the rank of an input. */
 const readRank = ({ order }: SchemaInput): readonly number[] => order;
 
+/** Read how many references lead to an input at each level; none where no reference does. */
 const readDepths = ({ referencePriority }: SchemaInput): readonly number[] =>
   referencePriority?.referenceDepths ?? EMPTY_ARRAY;

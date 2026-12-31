@@ -17,7 +17,9 @@ import { createKeeper } from './createKeeper';
 
 /** A declaration of a field with the instance that the field belongs to. */
 export interface PlacedDeclaration {
+  /** The instance of the graph the field is in. */
   readonly instance: InstanceMap;
+  /** Where the declaration stands in that graph. */
   readonly standing: RootStanding;
 }
 

@@ -6,7 +6,7 @@ import type {
   JSONSchemaErrorCode,
 } from '@/schema-form/errors';
 
-import type { InputCount } from '../../../foundations/utils/cache/inputMemo';
+import type { InputCount } from '../../../foundations/types/inputMemo';
 import type { GateWays, BlueprintNode, SchemaFragment } from './node';
 import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';

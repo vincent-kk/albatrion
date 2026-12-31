@@ -8,6 +8,7 @@ export interface Piece<Node> {
 
 /** A declaration where one way to it stands. */
 export interface Arrival<Node> {
+  /** The declaration that the way leads to. */
   readonly node: Node;
   /** The rank of the way. The target of a `$ref` has the one of the declaration that refers to it. */
   readonly rank: readonly number[];

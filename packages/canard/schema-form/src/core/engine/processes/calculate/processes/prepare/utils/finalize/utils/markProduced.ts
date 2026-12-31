@@ -7,6 +7,7 @@ import type { Place } from '../../listPlacesBelow';
 import { markReadContainers } from './markReadContainers';
 import { markTrimmedPositions } from './markTrimmedPositions';
 import { readTwinCoordinates } from './readTwinCoordinates';
+import { listRecursiveTargets } from './markProduced/listRecursiveTargets';
 
 /**
  * Mark the containers whose output is kept while the form settles: a container some expression reads, an
@@ -41,17 +42,6 @@ export function markProduced(graphs: readonly Graph[]): void {
       for (const root of readTwinCoordinates(template, 0))
         open.push([template, root]);
   }
-}
-/** List what the arguments of a graph read across a recursion, at every place their climb can end at. */
-function listRecursiveTargets(graph: Graph): Place[] {
-  const reads = [...(graph.recursiveReads?.values() ?? [])];
-  return reads.flatMap(({ targetsByOrigin }) =>
-    [...targetsByOrigin].flatMap(([owner, targets]) =>
-      [...targets.values()].flatMap((target) =>
-        readTwinCoordinates(owner, target).map((id): Place => [owner, id]),
-      ),
-    ),
-  );
 }
 /** Tell a field with children. */
 function isContainer(kind: number): boolean {

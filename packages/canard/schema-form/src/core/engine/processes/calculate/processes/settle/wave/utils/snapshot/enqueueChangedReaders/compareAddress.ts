@@ -5,16 +5,15 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { InstanceMap } from '../../../../../../structures/state/types/occurrenceTable';
 import type { State } from '../../../../../../structures/state/types/state';
-import { excludesContainer } from '../../../../../../structures/state/utils/readings/excludesContainer';
 import { readOutput } from '../../../../../../structures/state/utils/readings/readOutput';
 import { readUnownedValue } from '../../../../../../structures/state/utils/readings/readUnownedValue';
-import { readWhole } from '../../../../../../structures/state/utils/readings/readWhole';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
 import { enqueue } from '../../../../utils/queue/enqueue';
 import { enqueueReaders } from '../../../../utils/queue/enqueueReaders';
 import { compareKeys } from './compareKeys';
 import { compareRows } from './compareRows';
 import { enqueueIfChanged } from './enqueueIfChanged';
+import { staysField } from './compareAddress/staysField';
 
 /**
  * Compare what an address shows with the snapshot, and follow the change down to the fields that stay. Where no field
@@ -82,25 +81,5 @@ function staysUnowned(state: State, slot: number): boolean {
       readUnownedValue(state.snapshot, slot),
       readUnownedValue(state, slot),
     )
-  );
-}
-/**
- * Tell whether the same field shows as in the snapshot and can still read a value of its own kind, or still cannot. One that
- * shows an object or a list whole, before or now, does not stay: what is read below it is a part of that value.
- */
-function staysField(state: State, slot: number, live: number): boolean {
-  const { snapshot } = state;
-  if (live < 0 || live !== findLiveTwin(snapshot, slot)) return false;
-  const isLeaf = state.kind[live] === LEAF;
-  // What `readUndivided` tells of both, read here because every field that a wave reached is compared.
-  const now = isLeaf ? state.solved[live] : readWhole(state, live, state.stored[slot]);
-  const before = isLeaf ? snapshot.solved[live] : readWhole(snapshot, live, snapshot.stored[slot]);
-  const holdsParts =
-    (typeof now === 'object' && now !== null) ||
-    (typeof before === 'object' && before !== null);
-  if (holdsParts) return false;
-  return (
-    isLeaf ||
-    excludesContainer(state, live) === excludesContainer(snapshot, live)
   );
 }

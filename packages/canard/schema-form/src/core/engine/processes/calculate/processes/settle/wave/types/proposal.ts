@@ -4,6 +4,7 @@ import type { InjectionWrite } from '../../../../structures/state/types/injectio
 interface ProposedWrite {
   /** The names from the node to the end of the address, which lie in the value of the node. */
   readonly names: readonly string[];
+  /** What the handler gave, with who gave it. */
   readonly write: InjectionWrite;
 }
 
@@ -46,6 +47,7 @@ export interface ProposedNode {
   readonly id: number;
   /** The key or the position in the container, empty for a field. */
   readonly name: string;
+  /** What becomes of the value at the address. */
   readonly edit: NodeEdit;
   /** The edited addresses below a container that stands or was made. */
   readonly edits: ReadonlyMap<string, ProposedNode>;
@@ -55,13 +57,17 @@ export interface ProposedNode {
 
 /** A node while the wave is folded. */
 export interface ProposalNode extends ProposedNode {
+  /** Changes with every write that ends here or passes through. */
   edit: NodeEdit;
+  /** Grows with the addresses the writes reach. */
   readonly edits: Map<string, ProposalNode>;
+  /** Grows in the order of the wave. */
   readonly writes: ProposedWrite[];
 }
 
 /** The writes of one wave, folded in their order before anything is protected or installed. */
 export interface Proposal {
+  /** The address of the form itself. */
   readonly root: ProposalNode;
   /** The containers this proposal made or copied, which it edits in place. */
   readonly copies: WeakSet<object>;

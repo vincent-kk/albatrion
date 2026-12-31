@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { readInputObjectKeys } from '../../../../../../structures/state/utils/values/readInputObjectKeys';
 import type { InputField } from '../../../types/inputField';
 
@@ -13,7 +15,7 @@ export function* readInjectionInputKeys(
   field?: InputField,
 ): IterableIterator<readonly [string, InputField?]> {
   const [graph, local] = field ?? [undefined, 0];
-  if (Array.isArray(source)) {
+  if (isArray(source)) {
     const items = graph;
     for (const key of Object.getOwnPropertyNames(source)) {
       const index = Number(key);

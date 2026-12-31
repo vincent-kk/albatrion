@@ -30,5 +30,6 @@ export function joinAdmissions(
   };
 }
 
+/** Name a list of conditions so that lists of equal ones in one order have one name. */
 const nameList = (gates: readonly BlueprintGate[]): string =>
   JSON.stringify(gates.map(describeGate));

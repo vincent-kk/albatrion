@@ -3,8 +3,11 @@ import { type Relation, relateSites } from '../relateSites';
 
 /** Two fixed declarations of which the first one does not come before the second one in both orders. */
 export interface RelatedSites {
+  /** The one that comes first by its written order. */
   readonly left: RootSite;
+  /** The other one. */
   readonly right: RootSite;
+  /** How the two stand in the written order and in the order of settings. */
   readonly relation: Relation;
 }
 

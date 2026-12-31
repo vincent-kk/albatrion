@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
@@ -36,7 +38,7 @@ export function installArray(
   const list = copyItems(state, id);
   const { length } = list;
   setStored(state, at, value);
-  const next = Array.isArray(value) ? value : EMPTY_LIST;
+  const next = isArray(value) ? value : EMPTY_LIST;
   const old = state.members[id];
   const extent = old !== next.length;
   setMembers(state, id, next.length);
@@ -46,7 +48,7 @@ export function installArray(
   appendItems(state, id, list, next, writer);
   notifyItems(state, id, 0, Math.max(length, list.length), former);
   // Another type can show there after the step, whose value the list is then (`divideLoaded`).
-  if (writer === 'input' && state.selectionAt[id] && Array.isArray(value))
+  if (writer === 'input' && state.selectionAt[id] && isArray(value))
     state.work.loaded.add(id);
   const isWhole = closesFields(state, id);
   if (wasWhole !== isWhole) touchChildren(state, id);

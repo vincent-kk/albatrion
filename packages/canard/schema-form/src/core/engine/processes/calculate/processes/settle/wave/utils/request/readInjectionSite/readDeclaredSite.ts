@@ -8,6 +8,7 @@ import { readSelection } from '../../../../../../structures/state/utils/selectio
 
 /** The declarations of a field, and what it shows of the rows that are not there. */
 interface DeclaredSite {
+  /** What a handler can read of the declarations. */
   readonly site: SchemaSite;
   /** Present on a list with declared rows. They are selected when the handler reads the schema of the list. */
   readonly readRows?: () => AbsentRows | undefined;

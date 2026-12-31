@@ -21,6 +21,7 @@ type Holders = Map<number, PropertyDeclaration>;
 
 /** A container that a slot has a node for. */
 export interface SlotContainer {
+  /** Whether the node holds names or rows. */
   readonly type: ContainerKind;
   /** The declarations that write its children or give it as a type. */
   readonly givers: readonly PropertyDeclaration[];

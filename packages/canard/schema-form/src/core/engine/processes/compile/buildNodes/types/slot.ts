@@ -29,9 +29,11 @@ export interface AuthoredFacts {
 
 /** A declaration of an address and the ways that bring it. */
 export interface SlotEntry {
+  /** Can still be completed until the slot is sealed (`sealSlot`). */
   readonly declaration: {
     -readonly [Key in keyof PropertyDeclaration]: PropertyDeclaration[Key];
   };
+  /** The fragment of the declaration, completed at the same time. */
   readonly fragment: MutableFragment;
   /** What brought it first, with the context its own conditions give it. */
   readonly input: SchemaInput;
@@ -39,6 +41,7 @@ export interface SlotEntry {
   readonly facts: AuthoredFacts;
   /** Whether a condition stands on its first way. */
   readonly isGated: boolean;
+  /** Every way found so far. */
   readonly ways: SlotWay[];
   /** Its conditions once all ways are known (`sealSlot`). */
   gates?: readonly BlueprintGate[];

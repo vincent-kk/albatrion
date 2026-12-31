@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { VIRTUAL } from '../../../../graph/constants/occurrenceKinds';
@@ -26,7 +26,7 @@ export function isOwnRecord(
     !record &&
     source !== null &&
     typeof source === 'object' &&
-    !Array.isArray(source)
+    !isArray(source)
   )
     return value === source;
   const given = isPlainObject(value) ? value : undefined;

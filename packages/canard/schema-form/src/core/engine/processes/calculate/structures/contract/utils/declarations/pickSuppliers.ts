@@ -3,12 +3,17 @@ import type { ContributionInput } from '../../types/graphInput';
 
 /** Who supplies each setting that takes one value; a setting that nobody states is absent. */
 export interface SettingSuppliers {
+  /** Gives the default value. */
   default?: ContributionInput;
   /** A blank formula supplies as well: it switches off the ones before it. */
   derived?: ContributionInput;
+  /** Gives the whole list of watched addresses. */
   watch?: ContributionInput;
+  /** Gives the handler. */
   inject?: ContributionInput;
+  /** Decides whether an empty value is left out. */
   omitEmpty?: ContributionInput;
+  /** Decides whether empty items at the end are left out. */
   omitTrailingEmpty?: ContributionInput;
 }
 

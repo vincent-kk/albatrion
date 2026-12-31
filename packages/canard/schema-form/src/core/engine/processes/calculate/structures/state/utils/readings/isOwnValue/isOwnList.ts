@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { FormReading } from '../../../types/formReading';
 import { resolveLiveItem } from '../../selections/resolveLiveItem';
 
@@ -16,9 +18,9 @@ export function isOwnList(
   isOwn: (state: FormReading, id: number, value: unknown) => boolean,
 ): boolean {
   const stored = state.stored[state.slot[id]];
-  const source = Array.isArray(stored) ? stored : undefined;
+  const source = isArray(stored) ? stored : undefined;
   const count = state.members[id];
-  if (!Array.isArray(value)) return value === undefined && !source && !count;
+  if (!isArray(value)) return value === undefined && !source && !count;
   if ((!source && !count) || value.length !== count) return false;
   // By index: a hole in a written list is a vacant position, not one to skip.
   for (let index = 0; index < count; index++) {

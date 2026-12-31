@@ -1,5 +1,6 @@
 /** The addresses written so far, as one tree of names. */
 export interface CoveredNames {
+  /** The addresses that go on from here, by their next name. */
   readonly below: Map<string, CoveredNames>;
   /** Whether an address ends here. */
   isWritten: boolean;

@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -31,7 +31,7 @@ export function installInitialContents(
 ): void {
   if (kind === ARRAY) {
     installInitialItems(state, id, value, originals, install);
-    if (state.selectionAt[id] && Array.isArray(value))
+    if (state.selectionAt[id] && isArray(value))
       state.work.loaded.add(id);
     return;
   }

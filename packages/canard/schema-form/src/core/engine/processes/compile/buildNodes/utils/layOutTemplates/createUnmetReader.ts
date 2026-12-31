@@ -1,12 +1,6 @@
-import {
-  SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_OBJECT,
-} from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
-import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { nameChildren } from '../children/populateNodeChildren/nameChildren';
+import { listWritten } from './createUnmetReader/listWritten';
 
 /**
  * Create what tells whether the templates built so far leave something unmet that a declaration in them writes: children that no
@@ -33,20 +27,3 @@ export function createUnmetReader({
     return waiting.size > 0;
   };
 }
-
-/** Name what a declaration writes that some template has to take: its controls and its children. */
-function listWritten(declaration: PropertyDeclaration): readonly string[] {
-  const { controls, properties, prefixItems, items } = readSchemaObject(
-    declaration.schema,
-  );
-  return [
-    ...(controls ? [declaration.schemaPath] : []),
-    ...(isObject(properties) ? [nameChildren(declaration, SCHEMA_TYPE_OBJECT)] : []),
-    ...(isObject(prefixItems) || isObject(items)
-      ? [nameChildren(declaration, SCHEMA_TYPE_ARRAY)]
-      : []),
-  ];
-}
-
-const isObject = (value: unknown): boolean =>
-  typeof value === 'object' && value !== null;

@@ -23,13 +23,17 @@ export type OutsideNeed =
 
 /** What the place gave for one need: a reader, or undefined for something of a row that is not there. */
 export interface MetNeed {
+  /** What the template asked for. */
   readonly need: OutsideNeed;
+  /** What it got, compared by identity. */
   readonly given: unknown;
 }
 
 /** What a template shows at every place that gives it the same. */
 interface KnownContents<Facts> {
+  /** Everything the answer depends on. */
   readonly needs: readonly MetNeed[];
+  /** Gives the contents to every place that meets the needs. */
   readonly select: Select<Facts>;
 }
 

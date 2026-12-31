@@ -3,7 +3,7 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import { ownedSchemaValues } from '../../../../../foundations/utils/cache/valueMemos';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { MergedResults } from '../../types/options';
-import { findPresentation } from './sharePresentation';
+import { findPresentation } from './findPresentation';
 
 /**
  * Fold presentation keys in setting order. The authored reader already removed undefined keys.

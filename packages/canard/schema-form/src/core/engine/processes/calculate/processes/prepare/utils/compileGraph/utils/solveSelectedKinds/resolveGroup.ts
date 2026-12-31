@@ -31,6 +31,7 @@ export function resolveGroup(
   return types.every((one) => one !== undefined) ? unionAllowedTypes(types) : undefined;
 }
 
+/** Find the types that one alternative allows with everything that applies inside it; undefined where nothing states any. */
 function resolveAlternative(
   alternative: OpenAlternative,
   chosen: readonly ContributionInput[],

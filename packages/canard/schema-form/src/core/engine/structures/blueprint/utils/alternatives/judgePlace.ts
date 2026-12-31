@@ -7,6 +7,7 @@ import { judgePiece } from './judgePlace/judgePiece';
 
 /** Annotates the maps; an argument-less `new Map()` would be `Map<any, any>`. */
 type VerdictByKind = Map<ContainerKind, Verdict | undefined>;
+/** The verdicts by the alternative they are about. */
 type VerdictsByPlace = WeakMap<OpenAlternative, VerdictByKind>;
 
 /** The verdicts of each blueprint, found by its joined conditions, which they name. */

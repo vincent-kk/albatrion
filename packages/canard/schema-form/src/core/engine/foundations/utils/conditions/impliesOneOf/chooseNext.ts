@@ -20,6 +20,7 @@ export function chooseNext(
   return useful.sort(compareSizes)[0];
 }
 
+/** Compare two joined conditions by their ways, then by the conditions these mention, and at last by name, so that the order is the same everywhere. */
 const compareSizes = (left: JoinedNeeds, right: JoinedNeeds): number =>
   left.ways.length - right.ways.length ||
   listMentioned(left.ways).size - listMentioned(right.ways).size ||

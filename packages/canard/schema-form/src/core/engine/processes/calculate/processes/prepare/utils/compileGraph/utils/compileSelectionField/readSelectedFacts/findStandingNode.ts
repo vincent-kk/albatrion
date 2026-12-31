@@ -14,7 +14,9 @@ import type { AppliedContributions } from '../../../../../../../structures/graph
 
 /** The node that stands for a field, with the kinds it is chosen by. */
 interface StandingNode {
+  /** The edge whose node shows the field. */
   readonly edge: EdgeInput;
+  /** The kinds of a value for which this node shows. */
   readonly kinds: readonly Kind[];
 }
 
@@ -86,4 +88,5 @@ const foldKinds = (kinds: readonly Kind[]): number =>
 const pickKinds = (kinds: readonly Kind[], mask: number): readonly Kind[] =>
   kinds.filter((kind) => (KIND_BITS[kind] & mask) !== 0);
 
+/** The kinds of a value with children. */
 const K_CONTAINERS = K_OBJECT | K_ARRAY;

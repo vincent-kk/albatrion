@@ -1,8 +1,6 @@
 import type { GateInput } from '../../../structures/contract/types/graphInput';
 import { CONDITION_WAYS_KEY } from '../constants/gateCondition';
-
-/** The condition of a joined gate. */
-type WaysCondition = Extract<GateInput['condition'], { readonly ways: string }>;
+import { lowerWays } from './lowerGate/lowerWays';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */
 type GatesBySteps = Map<number, GateInput>;
@@ -30,22 +28,4 @@ export function lowerGate(gate: GateInput, steps: number): GateInput {
   };
   bySteps.set(steps, known);
   return known;
-}
-
-/** Tell the lists of a joined condition from a host further out. They are bound when something asks for them. */
-function lowerWays(
-  condition: WaysCondition,
-  steps: number,
-): WaysCondition {
-  const { ways, isAdmission } = condition;
-  let lists: WaysCondition['lists'] | undefined;
-  return {
-    ways: `${ways}^${steps}`,
-    ...(isAdmission && { isAdmission }),
-    get lists() {
-      return (lists ??= condition.lists.map((list) =>
-        list.map((each) => lowerGate(each, steps)),
-      ));
-    },
-  };
 }

@@ -5,6 +5,7 @@ import type {
   RootStanding,
 } from '../../../graph/types/relation';
 import { extendStanding } from './extendStanding';
+import { readAround } from './readAround';
 
 /** Reads where a declaration stands at a place, by the occurrence that holds it; undefined while nothing decided it. */
 export type StandingReader = (occurrence: number) => PlacedStanding | undefined;
@@ -39,13 +40,3 @@ export function placeStanding(
 
 /** Where what extends no declaration begins: before every group. */
 const OUTERMOST: Standing = { rank: [0, 0], depths: [0, 0] };
-
-/** Read where a declaration around stands: at the place where conditions can change it, else where the template was compiled. */
-export function readAround(
-  root: number,
-  { compiled, read: occurrences }: PlaceOrder,
-  read: StandingReader,
-): PlacedStanding {
-  const occurrence = occurrences.get(root);
-  return (occurrence !== undefined && read(occurrence)) || compiled[root];
-}

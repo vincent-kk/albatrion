@@ -24,6 +24,7 @@ export interface InjectionRule {
 
 /** One run of a handler, which a report about its entries names. */
 interface InjectionSource {
+  /** The handler with the declaration that states it. */
   readonly rule: InjectionRule;
   /** The field that runs it, as its report names it. */
   readonly host: Extract<Report, { kind: 'injectTarget' }>['host'];

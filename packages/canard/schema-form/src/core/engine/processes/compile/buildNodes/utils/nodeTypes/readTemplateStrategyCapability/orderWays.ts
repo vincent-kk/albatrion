@@ -8,6 +8,7 @@ import { createWayLister } from './orderWays/createWayLister';
 
 /** One way that brings a declaration to its field. */
 interface OrderedWay {
+  /** The declaration that the way brings. */
   readonly declaration: PropertyDeclaration;
   /** The conditions of this way. */
   readonly gates: readonly BlueprintGate[];

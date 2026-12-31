@@ -5,7 +5,7 @@ import type {
 import type { GateInput } from '../../../../../../structures/contract/types/graphInput';
 import { CONDITION_ANSWER_KEY } from '../../../../constants/gateCondition';
 import type { CompileUnit } from '../../../../types/compileUnit';
-import { isJoinedGate } from '../compileSelectionField/bindJoinedGate';
+import { isJoinedGate } from '../compileSelectionField/isJoinedGate';
 import { nameHeldGate } from './nameHeldGate';
 
 /** Annotates the map; an argument-less `new Map()` would be `Map<any, any>`. */

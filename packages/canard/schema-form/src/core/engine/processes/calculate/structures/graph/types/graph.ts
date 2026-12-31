@@ -1,4 +1,4 @@
-import type { InputCount } from '../../../../../foundations/utils/cache/inputMemo';
+import type { InputCount } from '../../../../../foundations/types/inputMemo';
 import type { BudgetDeclaration } from '../../state/types/budgetParticipant';
 import type { FormReading } from '../../state/types/formReading';
 import type { State } from '../../state/types/state';

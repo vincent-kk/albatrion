@@ -10,7 +10,9 @@ import type { FieldNodeRecord } from '../../../../../../../structures/record';
 
 /** The children that a field shows in its settings. */
 interface ShownChildren<Self> {
+  /** Whether they are the items of a list, which its settings show by position. */
   readonly isList: boolean;
+  /** In the order of the field. */
   readonly children: readonly Self[];
 }
 

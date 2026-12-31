@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
 import { changesNothing } from './changesNothing';
@@ -15,7 +17,7 @@ export function writeGroup(state: State, id: number, value: unknown) {
   const names = state.template[id].members[state.local[id]]!;
   if (
     value !== undefined &&
-    !(Array.isArray(value) && value.length === names.length)
+    !(isArray(value) && value.length === names.length)
   ) {
     return;
   }

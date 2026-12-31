@@ -9,10 +9,8 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
 import { getHostDerived } from '../../../../../foundations/utils/cache/derivedRecords';
-import {
-  keepMemo,
-  readMemo,
-} from '../../../../../foundations/utils/cache/inputMemo';
+import { keepMemo } from '../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../foundations/utils/cache/readMemo';
 import type {
   BlueprintNode,
   EffectiveSchema,

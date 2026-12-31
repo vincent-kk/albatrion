@@ -6,7 +6,7 @@ import {
 
 import { ANSWERS_LIMIT } from '../../../../../foundations/constants/answersLimit';
 import { getHostDerived } from '../../../../../foundations/utils/cache/derivedRecords';
-import { createInputMemo } from '../../../../../foundations/utils/cache/inputMemo';
+import { createInputMemo } from '../../../../../foundations/utils/cache/createInputMemo';
 import type { BlueprintNode } from '../../../../../structures/blueprint';
 import type {
   EffectiveSchemaCacheEntry,

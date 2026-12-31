@@ -2,10 +2,13 @@ import type { EffectiveSchema } from '../../../../../../../structures/blueprint'
 
 /** What was shown for a chain of keys, or by one key more. */
 interface Shown {
+  /** What one key more shows; it goes with the key. */
   readonly next: WeakMap<object, Shown>;
+  /** What this chain itself shows; absent until it was asked. */
   effective?: EffectiveSchema;
 }
 
+/** The chains of all forms; each entry goes with the object it is found by. */
 const shown: Shown = { next: new WeakMap() };
 
 /**

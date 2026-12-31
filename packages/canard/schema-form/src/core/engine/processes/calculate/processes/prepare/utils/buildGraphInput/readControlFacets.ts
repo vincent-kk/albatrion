@@ -1,5 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
@@ -69,10 +69,10 @@ export function readControlFacets(
         },
       } : {}),
     ...readOutputOptions(options),
-    ...(Array.isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
-    ...(Array.isArray(schema.required) && { required: schema.required }),
+    ...(isArray(options.propertyOrder) && { propertyOrder: options.propertyOrder }),
+    ...(isArray(schema.required) && { required: schema.required }),
     // A single string supplies no paths, just as in the effective schema's watchValues.
-    ...(Array.isArray(watch) ? { watch: readWatchList(scope, watch) }
+    ...(isArray(watch) ? { watch: readWatchList(scope, watch) }
       : typeof watch === 'string' ? { watch: EMPTY_ARRAY } : {}),
     ...(authored && CONTROL_KEY.resetInteraction in controls && { resetInteraction: readControl(scope, controls, authored, schemaPath, CONTROL_KEY.resetInteraction) }),
     ...(typeof inject === 'function' && {

@@ -44,6 +44,7 @@ export function showRows(
   };
 }
 
+/** Name the keyword that states the rows behind a tuple, which depends on how the schema writes the tuple. */
 const readRestKeyword = (schema: Settings) =>
   readTupleKeyword(schema) === SCHEMA_KEYWORD_ITEMS
     ? SCHEMA_KEYWORD_ADDITIONAL_ITEMS

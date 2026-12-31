@@ -50,6 +50,7 @@ export type PlaceCondition =
 
 /** A condition over others: it holds while every one of some list does. */
 export interface SharedCondition {
+  /** Any of these lists is enough. */
   readonly conditionLists: readonly (readonly PlaceCondition[])[];
   /** Whether it holds whenever the field that uses the template shows. */
   readonly isImplied: boolean;
@@ -90,6 +91,7 @@ export interface TemplateOrder extends UnitOrder {
 /** One place that uses a template. */
 export interface TemplatePlace
   extends Pick<TemplateRequest, 'id' | 'position' | 'candidates'> {
+  /** The unit that every place with the same key shares. */
   readonly template: CompileUnit;
   /** What the place answers, by question of the template. */
   readonly questions: readonly PlaceQuestion[];

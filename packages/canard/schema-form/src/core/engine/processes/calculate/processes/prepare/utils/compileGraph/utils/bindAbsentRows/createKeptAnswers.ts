@@ -1,11 +1,8 @@
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
-import {
-  type InputCount,
-  type InputMemo,
-  createInputMemo,
-  keepMemo,
-  readMemo,
-} from '../../../../../../../../foundations/utils/cache/inputMemo';
+import { type InputCount, type InputMemo } from '../../../../../../../../foundations/types/inputMemo';
+import { createInputMemo } from '../../../../../../../../foundations/utils/cache/createInputMemo';
+import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
 import { sameList } from '../../../../../../../../foundations/utils/compute/sameList';
 

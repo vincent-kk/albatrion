@@ -1,9 +1,6 @@
 import type { PlaceOrder } from '../../../graph/types/relation';
-import {
-  placeStanding,
-  readAround,
-  type StandingReader,
-} from './placeStanding';
+import { placeStanding, type StandingReader } from './placeStanding';
+import { readAround } from './readAround';
 import type { Surroundings } from './walkSlot';
 
 /**

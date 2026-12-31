@@ -1,14 +1,13 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import {
-  keepMemo,
-  readMemo,
-} from '../../../../../foundations/utils/cache/inputMemo';
+import { keepMemo } from '../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../foundations/utils/cache/readMemo';
 import { sameValue } from '../../../../../foundations/utils/compute/sameValue';
 import type { EffectiveSchema } from '../../../../../structures/blueprint';
 import type { MergedResults } from '../../types/options';
 import { outlineSchema } from './outlineSchema';
-import { findPresentation, keepPresentation } from './sharePresentation';
+import { findPresentation } from './findPresentation';
+import { keepPresentation } from './keepPresentation';
 
 /**
  * Give the kept equal result for a new one, and keep the new one where there is none.

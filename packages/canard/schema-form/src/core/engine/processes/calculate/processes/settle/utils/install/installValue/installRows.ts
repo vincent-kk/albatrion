@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { installInitial } from '../../instances/installInitial';
@@ -25,7 +27,7 @@ export function installRows(
   for (const local of state.selectionAt[id]?.twins ?? []) {
     const list = map[local];
     if (list === id || state.kind[list] !== ARRAY) continue;
-    if (isRule && Array.isArray(value)) {
+    if (isRule && isArray(value)) {
       installArray(state, list, value, 'rule');
       if (!isProtected(state, list)) state.work.cut.set(list, value);
     } else installInitial(state, list, value, 'keep');

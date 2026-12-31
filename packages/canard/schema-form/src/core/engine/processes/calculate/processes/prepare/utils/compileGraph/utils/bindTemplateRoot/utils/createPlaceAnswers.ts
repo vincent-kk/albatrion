@@ -3,7 +3,7 @@ import type {
   PlaceAnswers,
 } from '../../../../../../../structures/contract/types/graphInput';
 import type { PlaceCondition } from '../../../../../types/templatePlace';
-import { isJoinedGate } from '../../compileSelectionField/bindJoinedGate';
+import { isJoinedGate } from '../../compileSelectionField/isJoinedGate';
 import { createAnswerGate } from './createAnswerGate';
 import type { Questions } from './createQuestions';
 import { isAssumedAtFirst } from './isAssumedAtFirst';

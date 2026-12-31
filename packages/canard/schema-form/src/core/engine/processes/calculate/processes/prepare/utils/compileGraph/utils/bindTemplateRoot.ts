@@ -22,17 +22,21 @@ import { listRootSites } from './bindTemplateRoot/utils/listRootSites';
 import { orderRoots } from './bindTemplateRoot/utils/orderRoots';
 import { relateAnswers } from './bindTemplateRoot/utils/relateAnswers';
 import { readBindingDeclaration } from './readBindingDeclaration';
+import { listLayout } from './bindTemplateRoot/listLayout';
 
 /** The root of a template in its own terms, with what every place that uses it has to answer. */
 interface BoundTemplate {
   /** The edges of the root. The conditions around the template are answers of the place in them and in all below. */
   readonly owners: readonly EdgeInput[];
+  /** What the template asks its places. */
   readonly questions: readonly PlaceQuestion[];
   /** What the place decides for the questions (`TemplatePlace.shared`). */
   readonly shared: readonly SharedCondition[];
   /** Which of these answers follow from others (`CompileUnit.answersBehind`). */
   readonly answersBehind: CompileUnit['answersBehind'];
+  /** How the root declarations stand to each other wherever the template is used. */
   readonly rootOrder: TemplateOrder;
+  /** The root declarations as the first place brings them. */
   readonly sites: readonly RootSite[];
   /** By candidate, for each of its declarations the question whether it applies, or -1 where it always does. */
   readonly applies: readonly (readonly number[])[];
@@ -125,10 +129,3 @@ const describeBindings = (
     nameContribution(contribution),
     gates.map(describeGate),
   ]);
-
-/** List the declarations of an edge in the order in which they lay out the fields. */
-const listLayout = (edge: EdgeInput): readonly string[] =>
-  edge.contributions
-    .slice()
-    .sort((left, right) => edge.readLayoutPlace(left) - edge.readLayoutPlace(right))
-    .map(nameContribution);

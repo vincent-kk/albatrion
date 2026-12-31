@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { OPERATION_REPORT_VIRTUAL_VALUES } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 
 import type { Report } from '../../../../../../structures/contract/types/operationOutcome';
@@ -24,7 +26,7 @@ export function expandVirtualWrite(
   const address = (name: string) => [...write.path.slice(0, -1), name];
   if (write.value === undefined)
     return names.map((name) => ({ ...write, path: address(name) }));
-  if (!Array.isArray(write.value) || write.value.length !== names.length)
+  if (!isArray(write.value) || write.value.length !== names.length)
     return {
       kind: OPERATION_REPORT_VIRTUAL_VALUES,
       host: write.source.host,
