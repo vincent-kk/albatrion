@@ -1,6 +1,7 @@
 import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { closesFields } from '../../../../../structures/state/utils/readings/closesFields';
+import { readHeldRecord } from '../../../utils/install/readHeldRecord';
 import { CONNECTED } from '../../constants/connection';
 import type { Standing } from '../../types/standing';
 import { joinHeld } from './joinHeld';
@@ -38,7 +39,8 @@ export function protectValue(
   // No field below a value that shows whole protects a part of it.
   if (!hasFields || (isHeld && closesFields(state, id)))
     kept = isHeld
-      ? state.stored[slot] && joinHeld(state.stored[slot], value)
+      ? state.stored[slot] &&
+        joinHeld(readHeldRecord(state, slot) ?? state.stored[slot], value)
       : value;
   else
     kept = isObject

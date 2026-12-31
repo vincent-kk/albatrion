@@ -175,6 +175,36 @@ describe.each([true, false])(
   },
 );
 
+/** The rows of `p` have no type, so the field shows an object whole. It appears with a default, to which a handler adds a name. */
+it.each([
+  ['another object', { y: 21 }, { y: 21 }],
+  ['a list', [21], {}],
+])(
+  'protects the default and not what a handler added to it, from %s',
+  (_, given, expected) => {
+    const write = (entries: object) => ({
+      ...number,
+      controls: {
+        inject: (value: unknown) => (value === 1 ? entries : undefined),
+      },
+    });
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          a: number,
+          w: write({ '/a': 1, '/p/x': 11, '/u': 1 }),
+          u: write({ '/p': given }),
+          p: { ...rows, default: {}, controls: { active: '/a === 1' } },
+        },
+      } as unknown as AuthoredSchema,
+      defaultValue: { a: 0 },
+    }) as FieldNode;
+    root.find('/w')!.setValue(1 as never);
+    expect(root.find('/p')!.value).toEqual(expected);
+  },
+);
+
 /** The files below `settle` whose code matches, by their paths. */
 const listFiles = (pattern: RegExp): string[] => {
   const settle = join(__dirname, '../..');
