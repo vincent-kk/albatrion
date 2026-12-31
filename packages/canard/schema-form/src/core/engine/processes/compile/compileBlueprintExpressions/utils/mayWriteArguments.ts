@@ -2,6 +2,13 @@
 const WRITE =
   /(?:^|[^=!<>])=(?![=>])|<<=|>>=|\+\+|--|\bdelete\b|[\p{ID_Continue}$)\]]\s*`|\/[/*]/u;
 
+/**
+ * A function that can be handed on without a call here: a member of `Object` or `Reflect`, whatever is reached through a prototype, a
+ * constructor or the global object, and the methods that change a list.
+ */
+const HANDED_ON =
+  /\b(?:Object|Reflect)\s*(?:\??\.\s*([\p{ID_Continue}$]+)|(?:\?\.\s*)?\[)|\b(?:globalThis|prototype|constructor|copyWithin|fill|pop|push|reverse|shift|sort|splice|unshift)\b/gu;
+
 /** A parenthesis with the name before it, or with a character after which it can open a call. */
 const CALL =
   /([\p{ID_Continue}$]+|\?\.|[^\s([{,;:?=<>!&|+\-*%~^.])\s*\(/gu;
@@ -29,7 +36,8 @@ const READERS: ReadonlySet<string> = new Set(
 
 /**
  * Tell whether an expression may change a list or an object it reads, as `sort` does. Its text decides: it may when it
- * assigns, or calls anything not known to read alone. A string that looks like either costs a copy and hides nothing.
+ * assigns, calls anything not known to read alone, or names a function that another one can call for it. A string that looks
+ * like one of these costs a copy and hides nothing.
  * @param code - The expression with its paths replaced.
  * @param readsContext - Whether it reads the form context. A function from there can have the name of any method, so every
  *   call counts.
@@ -40,6 +48,8 @@ export const mayWriteArguments = (
   readsContext: boolean,
 ): boolean => {
   if (WRITE.test(code)) return true;
+  for (const [, member] of code.matchAll(HANDED_ON))
+    if (!member || !READERS.has(member)) return true;
   for (const [, callee] of code.matchAll(CALL))
     if (!KEYWORDS.has(callee) && (readsContext || !READERS.has(callee)))
       return true;

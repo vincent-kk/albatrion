@@ -14,6 +14,8 @@ describe('an expression whose text shows that it only reads', () => {
     '(a || []).some((row) => row.x > 3)',
     '(a || []).filter((row) => row.x).map(({ y }) => y).reduce((all, y) => all + y, 0)',
     'Object.keys(a || {}).length',
+    '(a).map(Object.keys).length',
+    '(a).every(Object.is)',
     'Math.max(...(a).map(Number)) .toFixed(2)',
     'new Date(a).getFullYear() > 2000',
     'JSON.parse(JSON.stringify(a))',
@@ -49,6 +51,13 @@ describe('an expression that writes into what it reads, or whose text leaves it 
     'tag`${a}`',
     '(a).map((row) => row.list.push(1))',
     'total(a)',
+    '(a).some(Reflect.deleteProperty)',
+    '(a).forEach(Object["assign"])',
+    '(a).some(Reflect?.["deleteProperty"])',
+    '(a).map(Array.prototype.sort)',
+    '(a).map(({}).constructor.assign)',
+    '(a).some(globalThis.Reflect.deleteProperty)',
+    '[1, 2].forEach(a.push, a)',
   ])('is taken for one: %s', (code) => {
     expect(mayWriteArguments(code, false)).toBe(true);
   });
