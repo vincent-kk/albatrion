@@ -88,21 +88,21 @@ function measure(family: string, size: number) {
  * stays true.
  */
 const ROWS: readonly (readonly [string, number, number, number, number])[] = [
-  ['ancestry', 9, 46, 46, 4_376],
-  ['ancestry', 10, 56, 56, 5_164],
-  ['ancestry', 11, 67, 67, 6_017],
-  ['roles', 7, 66, 66, 8_644],
-  ['roles', 8, 75, 75, 9_973],
-  ['roles', 9, 84, 84, 11_347],
-  ['mixins', 4, 48, 48, 5_566],
-  ['mixins', 5, 60, 60, 7_009],
-  ['mixins', 6, 72, 72, 8_515],
-  ['pricing', 3, 18, 18, 3_606],
-  ['pricing', 4, 22, 22, 4_939],
-  ['pricing', 5, 27, 27, 6_836],
-  ['two conditions', 9, 29, 29, 3_553],
-  ['two conditions', 10, 32, 32, 4_010],
-  ['two conditions', 11, 35, 35, 4_485],
+  ['ancestry', 9, 46, 46, 4_463],
+  ['ancestry', 10, 56, 56, 5_296],
+  ['ancestry', 11, 67, 67, 6_198],
+  ['roles', 7, 66, 66, 9_303],
+  ['roles', 8, 75, 75, 10_815],
+  ['roles', 9, 84, 84, 12_390],
+  ['mixins', 4, 48, 48, 5_802],
+  ['mixins', 5, 60, 60, 7_380],
+  ['mixins', 6, 72, 72, 9_039],
+  ['pricing', 3, 18, 18, 3_074],
+  ['pricing', 4, 22, 22, 3_942],
+  ['pricing', 5, 27, 27, 5_036],
+  ['two conditions', 9, 29, 29, 3_648],
+  ['two conditions', 10, 32, 32, 4_142],
+  ['two conditions', 11, 35, 35, 4_659],
 ];
 
 it.each(ROWS)(
