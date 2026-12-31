@@ -37,7 +37,8 @@ export function solveSelectedKinds(
   places?: OpenPlaces,
 ): SelectedKinds {
   const written = listTypeSources(selections, facets, places);
-  const sources = [...written, ...listAlternativeTypes(selections, places)];
+  const alternatives = listAlternativeTypes(selections, places);
+  const sources = alternatives.length > 0 ? [...written, ...alternatives] : written;
   const stated = findKindSource(written, ({ kinds }) => kinds && { names: kinds.names, isStated: kinds.explicit });
   const offering = stated?.kinds?.explicit
     ? undefined

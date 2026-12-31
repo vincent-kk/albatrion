@@ -47,7 +47,7 @@ export function getTemplateKey(
         : [locations[index], described];
     }),
   );
-  const order = describeInputOrder(inputs);
+  const order = inputs.length > 1 ? describeInputOrder(inputs) : undefined;
   return {
     key: order ? authored + JSON.stringify(order) : authored,
     locations,

@@ -52,7 +52,8 @@ export function installDeclarationRows(
       hasUnionLayoutChildren === node.hasUnionLayoutChildren &&
       row.kind === node.kind &&
       row.isNullable === node.isNullable &&
-      stableEquals(row.schemaType, node.schemaType)
+      (row.schemaType === node.schemaType ||
+        stableEquals(row.schemaType, node.schemaType))
     )
       continue;
     const bindsChildren = hasUnionLayoutChildren === true;

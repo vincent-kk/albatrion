@@ -27,8 +27,8 @@ import { standsInRecursion } from './standsInRecursion';
 export function recordFlip(state: State, id: number, on: boolean): void {
   journalWrite(state, 'live', id);
   state.live[id] = on;
-  for (const cell of state.watch[state.slot[id]]?.get(SHOWN_TYPE) ?? [])
-    state.rebinds.add(cell);
+  const cells = state.watch[state.slot[id]]?.get(SHOWN_TYPE);
+  if (cells) for (const cell of cells) state.rebinds.add(cell);
   if (state.kind[id] !== VIRTUAL) state.liveCount += on ? 1 : -1;
   const { fixedFlags, flagNames } = state.template[id];
   const flags = fixedFlags?.get(state.local[id]);

@@ -20,6 +20,8 @@ export function spellType(
   nodeType: BlueprintNode['schemaType'],
 ): BlueprintNode['schemaType'] {
   if (nonNull.length === 0) return SCHEMA_TYPE_NULL;
-  const own = isArray(nodeType) ? nodeType : [nodeType];
-  return sameList(nonNull, own) ? nodeType : nonNull;
+  const isOwn = isArray(nodeType)
+    ? sameList(nonNull, nodeType)
+    : nonNull.length === 1 && nonNull[0] === nodeType;
+  return isOwn ? nodeType : nonNull;
 }

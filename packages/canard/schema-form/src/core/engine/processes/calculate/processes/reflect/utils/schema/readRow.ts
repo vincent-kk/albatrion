@@ -63,7 +63,9 @@ function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): Propert
   if (met !== undefined) return met ?? undefined;
   const own = readOwnDeclarations(selections);
   const shapes = own.filter((declaration) => !declaration.isAdmissionOnly && belongsToShape(declaration));
-  const found = findTypedDeclaration([...selectFacetDeclarations(own, hasSeveralShapes), ...shapes]);
+  // Every facet is one of the declarations, so those that are all shapes stand for themselves.
+  const asked = own.length === 1 && shapes.length === 1 ? shapes : [...selectFacetDeclarations(own, hasSeveralShapes), ...shapes];
+  const found = findTypedDeclaration(asked);
   known.set(selections, found ?? null);
   return found;
 }

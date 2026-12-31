@@ -22,6 +22,7 @@ export function readBoundRanks(
   const known = context.templateInputs.get(templates);
   if (
     !known ||
+    known === inputs ||
     inputs.every(({ order }, index) => order === known[index].order)
   )
     return undefined;

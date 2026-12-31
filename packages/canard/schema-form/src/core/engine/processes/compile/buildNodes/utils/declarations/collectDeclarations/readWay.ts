@@ -17,8 +17,9 @@ export function readWay(
     return from
       ? { holderId, isTarget, gates: own }
       : { holderId, isTarget, gates: own, standing };
-  const [keyword, index] = standing.rank.slice(-2);
+  const { rank } = standing;
+  const place = [rank[rank.length - 2], rank[rank.length - 1]] as const;
   return from
-    ? { holderId, place: [keyword, index], gates: own }
-    : { holderId, place: [keyword, index], gates: own, standing };
+    ? { holderId, place, gates: own }
+    : { holderId, place, gates: own, standing };
 }

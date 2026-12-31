@@ -21,7 +21,9 @@ export function holdSchema<Self extends FieldNodeRecord<Self>>(
   site: SchemaSite,
   row?: BlueprintNode,
 ): HeldSchema {
-  const held = schemas.get(site.selections) ?? {
+  const known = schemas.get(site.selections);
+  if (known) return known;
+  const held = {
     schema: readOwnSchema(site, row),
     declarationIds: readDeclarationIds(site.selections),
   };

@@ -26,10 +26,12 @@ export function pickSuppliers(
   const suppliers: SettingSuppliers = {};
   const settings =
     ordered ??
-    orderReferenceSettings(
-      facets,
-      ({ referencePriority }) => referencePriority,
-    );
+    (facets.length < 2
+      ? facets
+      : orderReferenceSettings(
+          facets,
+          ({ referencePriority }) => referencePriority,
+        ));
   for (const input of settings) {
     if (input.default) suppliers.default = input;
     if (input.derived) suppliers.derived = input;

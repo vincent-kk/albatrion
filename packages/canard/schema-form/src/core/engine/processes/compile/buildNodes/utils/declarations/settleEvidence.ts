@@ -1,9 +1,11 @@
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../types/analysis';
+import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { recordStrategyVote } from '../nodeTypes/recordStrategyVote';
 import type { resolveNodeTypes } from '../nodeTypes/resolveNodeTypes';
 import { dropExcludedKinds } from './settleEvidence/dropExcludedKinds';
 import { recordHiddenChildren } from './settleEvidence/recordHiddenChildren';
+import { statesType } from './recordAlternatives/statesType';
 
 /**
  * Settle what each declaration of a slot says about kinds and about the strategy, once for all nodes of the slot. One without
@@ -18,8 +20,16 @@ export function settleEvidence(
   declarations: readonly PropertyDeclaration[],
   groups: ReturnType<typeof resolveNodeTypes>,
 ): ReturnType<typeof dropExcludedKinds<(typeof groups)[number]>> {
-  recordHiddenChildren(declarations);
-  const settled = dropExcludedKinds(groups);
+  // Most fields write no children and imply no kinds, and nothing is settled for them.
+  let writesChildren = false;
+  let impliesKinds = false;
+  for (const each of declarations) {
+    const { properties, items, prefixItems } = readSchemaObject(each.schema);
+    writesChildren ||= (properties ?? items ?? prefixItems) !== undefined;
+    impliesKinds ||= each.ownTypes !== undefined && !statesType(each);
+  }
+  if (writesChildren) recordHiddenChildren(declarations);
+  const settled = impliesKinds ? dropExcludedKinds(groups) : groups;
   for (const { declarations, allowed } of settled)
     for (const declaration of declarations)
       recordStrategyVote(context, declaration, allowed);

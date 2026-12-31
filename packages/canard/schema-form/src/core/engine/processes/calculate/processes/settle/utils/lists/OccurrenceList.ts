@@ -27,12 +27,13 @@ export class OccurrenceList extends Set<number> implements WorkList {
   ): void {
     const { depth } = state;
     const { ended } = state.work;
-    const levels: number[][] = [];
-    for (const id of this) (levels[depth[id]] ??= []).push(id);
+    const ids = [...this];
     this.clear();
-    for (const level of levels)
-      // An outer entry can end a row that waits for its turn.
-      for (const id of level ?? []) if (!ended.has(id)) handle(state, id, context);
+    // The sort keeps the order of the entries of one depth, and most lists are in order already.
+    if (ids.some((id, index) => depth[id] < depth[ids[index - 1]]))
+      ids.sort((left, right) => depth[left] - depth[right]);
+    // An outer entry can end a row that waits for its turn.
+    for (const id of ids) if (!ended.has(id)) handle(state, id, context);
   }
 
   /** Show each entry and leave it in the list. */

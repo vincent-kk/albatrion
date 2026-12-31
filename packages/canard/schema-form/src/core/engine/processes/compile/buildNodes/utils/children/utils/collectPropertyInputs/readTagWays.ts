@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 
 import {
@@ -44,6 +46,8 @@ export function readTagWays(
   gates: readonly BlueprintGate[],
   known?: TagsByCondition,
 ): TagWays {
+  if (!gates.some((gate) => readsProperty(gate, name)))
+    return { gates, lifted: EMPTY_ARRAY };
   const passed: BlueprintGate[] = [];
   const lifted: LiftedWays[] = [];
   let read = known;
@@ -86,6 +90,14 @@ export function readTagWays(
   }
   return { gates: passed, lifted: join() };
 }
+
+/** Tell whether a condition is or can hold a tag that reads the property. */
+const readsProperty = (gate: BlueprintGate, name: string): boolean =>
+  gate.hostEdges.length === 0 &&
+  !gate.isAssumed &&
+  (gate.kind === 'ways' ||
+    (gate.kind === CONTROL_KEY.discriminator &&
+      gate.condition.propertyName === name));
 
 /** List what open branches ask behind a condition. */
 const listAssumed = (

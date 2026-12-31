@@ -19,6 +19,13 @@ export function findLeadingCandidate(
   selected: AppliedContributions['contributions'],
   typing: readonly ContributionInput[],
 ): EdgeInput | undefined {
+  if (candidates.length === 1)
+    return candidates.find((candidate) =>
+      selected.some(
+        ({ edge, input }) =>
+          edge === candidate && input.role === DECLARATION_ROLE_DECLARATION,
+      ),
+    );
   const declared = selected.filter(({ input }) => input.role === DECLARATION_ROLE_DECLARATION);
   const applied = candidates.filter((candidate) => declared.some(({ edge }) => edge === candidate));
   if (applied.length < 2) return applied[0];

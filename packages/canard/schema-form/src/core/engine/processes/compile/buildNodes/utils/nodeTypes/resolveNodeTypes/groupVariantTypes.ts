@@ -52,6 +52,12 @@ export const groupVariantTypes = (
   evidence: KindReader,
 ): VariantGroup[] => {
   const { readKinds, rejectUndetermined } = evidence;
+  if (declarations.length === 1) {
+    const allowed = readKinds(declarations[0]);
+    // Null alone can hide a structure, so only another kind settles the group at once.
+    if (allowed?.length && !isNullOnlyType(allowed))
+      return [{ allowed: unionAllowedTypes([allowed]), declarations }];
+  }
   const groups = new Map<
     number,
     { allowed: readonly SchemaTypeName[]; declarations: PropertyDeclaration[]; givers: Set<number> }

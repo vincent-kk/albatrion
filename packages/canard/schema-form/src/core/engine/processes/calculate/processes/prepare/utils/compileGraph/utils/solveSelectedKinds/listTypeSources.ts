@@ -18,6 +18,8 @@ export function listTypeSources(
   facets: readonly ContributionInput[],
   places?: OpenPlaces,
 ): readonly ContributionInput[] {
+  if (facets.length === selections.length)
+    return facets.filter((input) => !isOnlyWithin(input, places));
   const given = new Set(facets);
   const others = selections.filter(
     (input) =>

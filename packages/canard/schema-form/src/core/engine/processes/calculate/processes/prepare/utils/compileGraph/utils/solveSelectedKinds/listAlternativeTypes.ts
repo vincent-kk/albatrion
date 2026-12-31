@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
 import { type TypesByAlternative, resolveGroup } from './resolveGroup';
 import { isOnlyWithin } from './isOnlyWithin';
@@ -14,6 +16,7 @@ export const listAlternativeTypes = (
   selections: readonly ContributionInput[],
   places?: OpenPlaces,
 ): readonly ContributionInput[] => {
+  if (!selections.some(({ alternatives }) => alternatives)) return EMPTY_ARRAY;
   const known: TypesByAlternative = new Map();
   return selections.flatMap((input) => {
     const { alternatives, admissionOnly, host } = input;

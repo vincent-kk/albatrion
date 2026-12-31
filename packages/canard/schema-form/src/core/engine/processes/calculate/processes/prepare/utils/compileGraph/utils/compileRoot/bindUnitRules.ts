@@ -29,7 +29,8 @@ export function bindUnitRules(
       });
       continue;
     }
-    bindDirectGate(unit, draft, id, contextSlot);
+    if (draft.selections[0].gates.length > 0)
+      bindDirectGate(unit, draft, id, contextSlot);
     const facts = bindFieldRules(unit, draft, id, contextSlot);
     if (typeof facts === 'string') return facts;
     fields.push(facts);

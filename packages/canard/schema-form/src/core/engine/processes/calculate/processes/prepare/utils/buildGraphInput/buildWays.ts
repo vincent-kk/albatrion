@@ -6,6 +6,9 @@ import type { ContributionWay } from '../../../../structures/contract/types/cont
 import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
 
+/** A way while it is built. */
+type WayDraft = { -readonly [Key in keyof ContributionWay]: ContributionWay[Key] };
+
 /** The conditions of a declaration by all its ways, and the same ones as they are bound. */
 interface JoinedGates {
   readonly authored: readonly BlueprintGate[];
@@ -31,13 +34,11 @@ export function buildWays(
           joined && sameList(authored, joined.authored)
             ? joined.bound
             : Object.freeze(buildGates(scope, authored));
-      return Object.freeze({
-        parentId,
-        ...(isTarget && { isTarget }),
-        ...(place && { place }),
-        gates,
-        ...(standing && { standing }),
-      });
+      const way: WayDraft = { parentId, gates };
+      if (isTarget) way.isTarget = isTarget;
+      if (place) way.place = place;
+      if (standing) way.standing = standing;
+      return Object.freeze(way);
     }),
   );
 }

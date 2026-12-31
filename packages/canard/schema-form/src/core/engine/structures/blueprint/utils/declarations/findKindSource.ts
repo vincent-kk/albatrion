@@ -27,6 +27,8 @@ export function findKindSource<Declaration>(
   declarations: readonly Declaration[],
   readKinds: (declaration: Declaration) => KindEvidence | undefined,
 ): Declaration | undefined {
+  if (declarations.length === 1)
+    return readKinds(declarations[0]) && declarations[0];
   const findStatedOther = (implied: number, kinds: number) =>
     declarations.find((each) => {
       const evidence = readKinds(each);

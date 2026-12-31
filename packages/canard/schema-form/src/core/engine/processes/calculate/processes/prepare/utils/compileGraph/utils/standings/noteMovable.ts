@@ -27,10 +27,11 @@ export function noteMovable(
   parent: number,
   edges: readonly EdgeInput[],
 ): void {
+  if (edges.every(({ contributions: own }) => own.every(({ ways }) => ways.length < 2)))
+    return;
   const contributions = edges.flatMap((edge) =>
     edge.contributions.map((input) => ({ edge, input })),
   );
-  if (contributions.every(({ input }) => input.ways.length < 2)) return;
   const { order, standings } = unit;
   const { ways, copies, holders, opens, bare, readers } = listWays(
     unit,

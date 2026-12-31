@@ -43,11 +43,14 @@ export function sealSlot(
 
 /** Read the conditions of a declaration. The first condition of a way from another one stands for all conditions of that one. */
 const readGates = (known: AnalysisContext['gateWays'], entry: SlotEntry): readonly BlueprintGate[] =>
-  (entry.gates ??= joinGates(
-    known,
-    entry.declaration.schemaPath,
-    entry.ways.map(({ from, gates }) => (from ? [...readGates(known, from), ...gates.slice(1)] : gates)),
-  ));
+  (entry.gates ??=
+    entry.ways.length === 1 && !entry.ways[0].from
+      ? entry.ways[0].gates
+      : joinGates(
+          known,
+          entry.declaration.schemaPath,
+          entry.ways.map(({ from, gates }) => (from ? [...readGates(known, from), ...gates.slice(1)] : gates)),
+        ));
 
 /** Tell whether a declaration can stand at several places: it has several ways, or what leads to it can. */
 const isMovable = (entry: SlotEntry): boolean =>
