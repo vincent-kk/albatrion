@@ -3,6 +3,7 @@ import type { State } from '../../../../../structures/state/types/state';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { setStored } from '../../../utils/cells/setStored';
 import { createContainers } from '../../../utils/install/createContainers';
+import { endWaiting } from '../../../utils/install/endWaiting';
 import { installAt } from '../../../utils/install/installAt';
 import { findLostList } from '../structure/findLostList';
 import { isBelowHeldWhole } from './isBelowHeldWhole';
@@ -28,6 +29,7 @@ export function installFormula(state: State, id: number, value: unknown): void {
     return installAt(state, id, protectValue(state, id, value), 'rule');
   const slot = state.slot[id];
   if (state.heldAt[slot] === state.operation) return;
+  if (state.unplaced[slot]) endWaiting(state, id, value);
   createContainers(state, id);
   if (!Object.is(value, state.stored[slot])) setStored(state, slot, value);
   setLeaf(state, id, state.readAccepted[id](state, id, value));

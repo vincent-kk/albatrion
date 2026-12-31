@@ -157,6 +157,22 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
       ].map(([value, place]) => [`regions-values/null/true/${by}/${value}`, `input 1 ${place}`]),
     ),
   ]),
+  'nothing-given-around-a-field': Object.fromEntries(
+    ['rows', 'fixed', 'names'].flatMap((first) =>
+      ['always', 'field', 'piece'].flatMap((declared) =>
+        [
+          'field/row without it',
+          'piece/row',
+          'piece/row without it',
+        ].flatMap((given) =>
+          ['same input', 'next input'].map((when, later) => [
+            `originals-of-a-moved-row/${first}/${declared}/number/${given}/once/${when}`,
+            `input ${2 + later + (declared === 'piece' ? 1 : 0)} /r/0/p`,
+          ]),
+        ),
+      ),
+    ),
+  ),
   'push-while-a-list-shows': {
     'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
     'turning-writes/method-insert':

@@ -13,7 +13,8 @@ import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
-import { endObject } from './grantField/endObject';
+import { endKept } from './grantField/endKept';
+import { isBelowCutList } from './isBelowCutList';
 import { isReservedInStep } from './isReservedInStep';
 import { keepGivenNames } from './keepGivenNames';
 import { keepHiddenPortions } from './keepHiddenPortions';
@@ -61,18 +62,24 @@ export function grantField(
     const fallback = isCyclic ? undefined : offered;
     if (isReadable(state, id, fallback)) {
       value = fallback;
-      if (!isReceived && !isPlainObject(fallback)) endObject(state, id);
+      endKept(state, id, kept, fallback);
       journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
+      const isCut =
+        !isInput &&
+        (state.work.cut.holds(state, state.parent[id]) ||
+          isBelowCutList(state, id));
       if (written)
         value = isInput
           ? written.value
           : isObject
             ? keepOwnKeys(state, id, written.value, isReservedInStep)
             : readRest(state, id, written.value);
-      else if (!isInput && state.work.cut.holds(state, state.parent[id]))
-        value = undefined;
+      else if (isCut) value = undefined;
+      // A part that a rule wrote goes into what the address keeps.
+      if (!isInput && (isCut || (written && !written.isPartial)))
+        endKept(state, id, kept, isCut ? undefined : written?.value);
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))

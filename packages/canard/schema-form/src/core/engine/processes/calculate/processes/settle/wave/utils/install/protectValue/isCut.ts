@@ -21,6 +21,7 @@ export function isCut(
   standing: Standing,
 ): boolean {
   return (
+    !standing.isEdited &&
     !goesOn(state, id, value, standing) &&
     (standing.connection === CUT_BY_LIST || !isProtected(state, id))
   );

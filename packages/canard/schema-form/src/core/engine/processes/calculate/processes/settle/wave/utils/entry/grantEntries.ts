@@ -1,7 +1,3 @@
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { holdOwnPlace } from '../../../utils/install/holdOwnPlace';
 import { divideLoaded } from './divideLoaded';
@@ -26,7 +22,13 @@ export function grantEntries(state: State, isInput: boolean): void {
   let step: GrantedStep | undefined;
   // Most steps show no field, so what one needs is made for those that do.
   if (entering.size > 0) {
-    step = { isInput, claimed: [], proposed: [], closed: new Map(), cut: new Map() };
+    step = {
+      isInput,
+      claimed: [],
+      proposed: [],
+      closed: new Map(),
+      cut: new Map(),
+    };
     entering.takeByDepth(state, grantEntry, step);
   }
   const read = readDecided(state);
@@ -43,7 +45,7 @@ export function grantEntries(state: State, isInput: boolean): void {
 }
 /**
  * Let what does not show inside a container that appeared below a list given anew have what the rule gave it, or nothing:
- * the container keeps the value it appeared with, but does not go on.
+ * the container keeps the value it appeared with, but does not go on. The other layouts of its address do not show, so they end as well.
  */
 function endBelowCutLists(
   state: State,
@@ -51,9 +53,7 @@ function endBelowCutLists(
 ): void {
   const given = new Map(proposed);
   for (const id of claimed)
-    if (
-      (state.kind[id] === OBJECT || state.kind[id] === ARRAY) &&
-      isBelowCutList(state, id)
-    )
-      takePortions(state, id, given.get(id)?.value);
+    if (isBelowCutList(state, id))
+      for (const twin of state.selectionAt[id]?.twins ?? [state.local[id]])
+        takePortions(state, state.instanceMap[id][twin], given.get(id)?.value);
 }

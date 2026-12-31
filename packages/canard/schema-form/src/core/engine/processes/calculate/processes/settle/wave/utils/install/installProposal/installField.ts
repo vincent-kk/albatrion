@@ -3,8 +3,8 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { editWhole } from '../../../../utils/install/editWhole';
 import { installAt } from '../../../../utils/install/installAt';
-import { keepKeyOrder } from '../../../../utils/install/keepKeyOrder';
 import { isKept } from '../../../../utils/install/isKept';
+import { keepKeyOrder } from '../../../../utils/install/keepKeyOrder';
 import { CONNECTED } from '../../../constants/connection';
 import type {
   Installation,
@@ -35,10 +35,14 @@ export function installField(
   const { id } = node;
   if (edit.isOwnResult) return installFormula(state, id, edit.value);
   // Where something is cut an equal value has another origin, so its portions are handed out all the same.
+  // An edit inside a value that shows whole is that value's own: the hidden layouts of its address keep what they have.
+  const isInside =
+    edit.isEdited && (state.kind[id] === LEAF || closesFields(state, id));
   const cuts = state.work.cut.size;
   const value = protectValue(state, id, edit.value, {
     fresh,
     connection: CONNECTED,
+    isEdited: isInside,
   });
   const isConnected = !isInMade && state.work.cut.size === cuts;
   if (
@@ -50,8 +54,6 @@ export function installField(
     return;
   if (isInMade || state.live[id])
     noteTouches(state, node, value, touched, isInMade);
-  // An edit inside a value that shows whole is that value's own: the hidden layouts of its address keep what they have.
-  if (edit.isEdited && (state.kind[id] === LEAF || closesFields(state, id)))
-    return editWhole(state, id, value);
+  if (isInside) return editWhole(state, id, value);
   installAt(state, id, keepKeyOrder(state, id, value), 'rule');
 }

@@ -4,6 +4,7 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import type { Writer } from '../../../../structures/state/types/writer';
+import { endWaiting } from './endWaiting';
 import { installArray } from './installValue/installArray';
 import { installLeaf } from './installValue/installLeaf';
 import { installObjectValue } from './installValue/installObjectValue';
@@ -23,6 +24,7 @@ export function installValue(
   writer: Writer,
 ): void {
   if (!state.live[id]) return parkValue(state, id, value, writer);
+  if (writer === 'input') endWaiting(state, id, value);
   const kind = state.kind[id];
   if (kind === LEAF) return installLeaf(state, id, value);
   if (kind === ARRAY) return installArray(state, id, value, writer);

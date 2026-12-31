@@ -11,6 +11,7 @@ import type {
 import type { State } from '../../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
 import { readOwnKeys } from '../readOwnKeys';
+import { joinParts } from './takeRow/joinParts';
 
 /**
  * Take what the place of a row holds: the value of the array and the original of the field apart, and what a reset gives it.
@@ -37,7 +38,7 @@ function takePortion(state: State, item: number): Portion {
   }
   const own = isPlainObject(source) ? source : undefined;
   if (state.kind[id] !== OBJECT || own !== source)
-    return waiting ?? { kind: 'whole', value: source };
+    return joinParts(state, waiting, source);
   const fields = new Map(waiting?.kind === 'object' ? waiting.fields : []);
   for (const [name, [first]] of state.contentTemplate[id].childByKey[
     state.contentLocal[id]

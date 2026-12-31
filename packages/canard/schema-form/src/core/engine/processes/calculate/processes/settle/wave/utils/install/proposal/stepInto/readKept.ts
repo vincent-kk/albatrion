@@ -3,6 +3,7 @@ import {
   OBJECT,
 } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../../structures/state/types/state';
+import { findLayoutTwin } from '../../../../../../../structures/state/utils/selections/findLayoutTwin';
 import { isContainer } from '../../../../../../../structures/state/utils/values/isContainer';
 
 /**
@@ -19,5 +20,15 @@ export function readKept(state: State, id: number): unknown {
     state.kind[parent] === OBJECT ||
     (state.kind[parent] === ARRAY && state.live[parent]);
   const kept = hasValue ? state.stored[state.slot[id]] : undefined;
-  return isContainer(kept) ? kept : undefined;
+  if (!isContainer(kept)) return undefined;
+  const list =
+    !state.live[id] && Array.isArray(kept)
+      ? findLayoutTwin(state, id, ARRAY)
+      : -1;
+  // What a hidden row keeps is its field's, so a part of the list does not bring it along.
+  return list < 0
+    ? kept
+    : state.items[list]!.slice(0, state.members[list]).map(
+        (row) => state.ownRows[state.slot[row]],
+      );
 }

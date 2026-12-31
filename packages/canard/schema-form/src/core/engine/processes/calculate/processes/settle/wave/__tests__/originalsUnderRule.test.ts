@@ -175,6 +175,69 @@ describe.each([true, false])(
   },
 );
 
+/** The rows of `p` have no type, so the field shows an object whole. It appears with a default, to which a handler adds a name. */
+it.each([
+  ['another object', { y: 21 }, { y: 21 }],
+  ['a list', [21], {}],
+])(
+  'protects the default and not what a handler added to it, from %s',
+  (_, given, expected) => {
+    const write = (entries: object) => ({
+      ...number,
+      controls: {
+        inject: (value: unknown) => (value === 1 ? entries : undefined),
+      },
+    });
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: {
+          a: number,
+          w: write({ '/a': 1, '/p/x': 11, '/u': 1 }),
+          u: write({ '/p': given }),
+          p: { ...rows, default: {}, controls: { active: '/a === 1' } },
+        },
+      } as unknown as AuthoredSchema,
+      defaultValue: { a: 0 },
+    }) as FieldNode;
+    root.find('/w')!.setValue(1 as never);
+    expect(root.find('/p')!.value).toEqual(expected);
+  },
+);
+
+/** `p` keeps a list that its condition hides. The rows apply while its first value is 7, so they belonged to fields as the form opened. */
+describe('a list given with the return that shows the kept one', () => {
+  const give = (kept: unknown, given: object) => {
+    const inject = (value: unknown) =>
+      value === 1 ? { '/a': 1, ...given } : undefined;
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number, w: { ...number, controls: { inject } } },
+        allOf: [
+          { controls: { active: '/p/0 === 7' }, properties: { p: rows } },
+          { properties: { p: { ...names, controls: { active: '/a === 1' } } } },
+        ],
+      } as unknown as AuthoredSchema,
+      defaultValue: { a: 0, p: kept },
+    }) as FieldNode;
+    root.find('/w')!.setValue(1 as never);
+    return (root.outputValue as { p?: unknown }).p;
+  };
+
+  it('shows in the rows that are nobody else’s', () => {
+    expect(give([7], { '/p': [9] })).toEqual([9]);
+  });
+
+  it('gives way to what the row kept once the field of the row appears', () => {
+    expect(give([7, 8], { '/p': [7, 10] })).toEqual([7, 8]);
+  });
+
+  it('brings nothing of a kept row along when only one position is given', () => {
+    expect(give([7, 8], { '/p/0': 9 })).toEqual([9, undefined]);
+  });
+});
+
 /** The files below `settle` whose code matches, by their paths. */
 const listFiles = (pattern: RegExp): string[] => {
   const settle = join(__dirname, '../..');
@@ -189,8 +252,8 @@ const listFiles = (pattern: RegExp): string[] => {
 /**
  * A wave ends the original of a hidden address in one of these ways, and each asks first whether the original goes on: `keepPortion` and
  * `work.cut` ask whether the container does (`isCut`, `isProtected`, or an object in the place of an object), a field that appears asks
- * `keepsOriginal`, and the rows of a list that appears are replaced only when the list had no value to read. A new name here has to ask
- * as well.
+ * `keepsOriginal`, and the rows of a list that appears are replaced only when the list had no value to read. What waits at a place without
+ * the field is asked the same (`isCut`, `endWaiting`). A new name here has to ask as well.
  */
 describe('who can end an original for a rule', () => {
   it('replaces what a hidden address keeps', () => {
@@ -218,6 +281,21 @@ describe('who can end an original for a rule', () => {
       'wave/utils/entry/grantEntries/grantEntry.ts',
       'wave/utils/entry/keepPortion.ts',
       'wave/utils/entry/proposeRows.ts',
+    ]);
+  });
+
+  it('ends what waits at a place that has no field for it, whoever writes', () => {
+    expect(
+      listFiles(/(?<!function )\b(?:clearUnplaced|endWaiting|endKept)\(/),
+    ).toEqual([
+      'utils/install/endWaiting.ts',
+      'utils/install/installValue.ts',
+      'utils/install/installValue/installLayout.ts',
+      'utils/instances/installInitial.ts',
+      'wave/utils/entry/grantField.ts',
+      'wave/utils/entry/grantField/endKept.ts',
+      'wave/utils/entry/takePortions.ts',
+      'wave/utils/install/installFormula.ts',
     ]);
   });
 });

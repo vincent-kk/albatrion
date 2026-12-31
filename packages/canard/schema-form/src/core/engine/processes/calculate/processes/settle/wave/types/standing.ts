@@ -7,4 +7,6 @@ export interface Standing {
   readonly fresh?: Proposal['fresh'];
   /** How the container around the address relates to what stood there. */
   readonly connection: Connection;
+  /** Whether the value is what the field shows whole with a part of it changed (`NodeEdit.isEdited`), which replaces nothing. */
+  readonly isEdited?: boolean;
 }
