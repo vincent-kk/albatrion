@@ -12,6 +12,8 @@
  *            beside a condition on the field (`active and overlay`)
  * loaded     the value at first
  *
+ * `untyped` is a field that writes rows and names without a type, beside a piece that states several kinds under a condition.
+ *
  * `root` is the form of one kind, or of open branches, that is given what it cannot read.
  */
 const number = { type: 'number' };
@@ -144,6 +146,24 @@ for (const [names, types] of Object.entries(TYPES))
             ...(beside === 'handler' && { inject: { '#': [{ write: { '/copy': 1 } }] } }),
           });
   }
+
+for (const [names, types] of Object.entries(TYPES))
+  for (const inside of ['form', 'row', 'object'])
+    for (const [loaded, value] of Object.entries(LOADED)) {
+      const { empty, declare, hold } = HOLDERS[inside];
+      const p = {
+        properties: { x: number },
+        items: number,
+        allOf: [{ type: types, ...ACTIVE }],
+      };
+      const turns = TURNS.map((next) => ({ merge: hold(next) }));
+      print({
+        name: ['several-kinds', names, 'untyped', inside, loaded].join('/'),
+        schema: { type: 'object', properties: { g: number, ...declare({ p }) } },
+        initial: { g: 1, ...(value === undefined ? empty : hold(value)) },
+        steps: [...turns, ...HIDE, { set: ['g', 0] }, ...turns.slice(0, 4), { set: ['g', 1] }],
+      });
+    }
 
 const object = { type: 'object', properties: { x: number } };
 const list = { type: 'array', items: number };

@@ -155,6 +155,21 @@ describe('the node of a field that states several kinds in one type', () => {
     expect(root.outputValue).toEqual({ k: { e: 2 } });
   });
 
+  it('has the types of a form loaded with its value, where a condition states them', () => {
+    const form = {
+      properties: {
+        k: { properties: { e: number }, items: number, allOf: [when('/a === 1', { type: ['object', 'number'] })] },
+        a: number,
+      },
+    };
+    const { read, write } = openForm(form, { k: { e: 1 } });
+    expect(show(read())).toEqual(['union', 'e', ['object']]);
+    write('/k', 5);
+    expect(show(read())).toEqual(show(openForm(form, { k: 5 }).read()));
+    write('/k', { e: 2 });
+    expect(show(read())).toEqual(['union', 'e', ['object']]);
+  });
+
   it('is one node for an object and a list, whose children are those of the value', () => {
     const { read, write } = openForm({ properties: { k: both } }, { k: [7, 8] });
     const node = read();
