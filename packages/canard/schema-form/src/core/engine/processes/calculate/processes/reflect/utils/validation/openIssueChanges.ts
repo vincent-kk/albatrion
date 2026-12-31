@@ -11,6 +11,7 @@ export function openIssueChanges<Self>(runtime: Pick<FieldNodeRuntime<Self>, 'is
   return (runtime.issueChanges ??= {
     isReshaped: false,
     resizedNodes: new Set(),
+    movedIssues: new Map(),
     ownErrors: new Map(),
     unboundErrors: new Map(),
     globalErrors: runtime.globalErrors,

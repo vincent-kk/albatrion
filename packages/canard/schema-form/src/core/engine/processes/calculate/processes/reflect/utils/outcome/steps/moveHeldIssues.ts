@@ -6,6 +6,7 @@ import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import { moveVerdictItems } from '../../../../../../validate';
 import type { OutcomeScope } from '../../../types/outcomeScope';
 import { readArrayLength } from '../../readings/readArrayLength';
+import { hasHeldIssues } from '../../validation/hasHeldIssues';
 import { openIssueChanges } from '../../validation/openIssueChanges';
 import { moveItemIndex } from '../utils/moveItemIndex';
 
@@ -21,6 +22,12 @@ export function moveHeldIssues<Self extends FieldNodeRecord<Self>>({ input, outc
   if (input.kind !== OPERATION_KIND_ARRAY || input.verb.kind === ARRAY_METHOD_UPDATE) return;
   const { verb } = input;
   const itemCount = readArrayLength(target);
-  openIssueChanges(runtime).isReshaped = true;
-  moveVerdictItems(runtime.verdict, target.path, (index) => moveItemIndex(verb, itemCount, index));
+  const moveIndex = (index: number) => moveItemIndex(verb, itemCount, index);
+  if (!hasHeldIssues(runtime.verdict)) {
+    moveVerdictItems(runtime.verdict, target.path, moveIndex, new Map());
+    return;
+  }
+  const changes = openIssueChanges(runtime);
+  changes.isReshaped = true;
+  moveVerdictItems(runtime.verdict, target.path, moveIndex, changes.movedIssues);
 }

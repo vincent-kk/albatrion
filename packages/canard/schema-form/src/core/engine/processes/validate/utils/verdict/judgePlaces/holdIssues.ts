@@ -1,11 +1,14 @@
 import type { HeldIssue, VerdictPlace } from '../../../../../structures/record';
 import type { ValidationIssue } from '../../../types/issue';
-import { isSameIssue } from '../../route/isSameIssue';
+import {
+  type FindHeldIssue,
+  createHeldIssueFinder,
+} from './holdIssues/createHeldIssueFinder';
 
 /**
- * Start to keep the issues of a verdict. A place of which the verdict says what the form keeps already goes on with those objects, so
- * that a node whose issues are equal again shows the same list.
- * @param issues - The verdict.
+ * Start to keep the issues of a verdict. One that says what the form keeps of its place already is that object again, so that a node
+ * whose issues are equal shows the same list.
+ * @param issues - The verdict, in which no issue comes twice.
  * @param places - The place of each issue, which gains it.
  * @returns What is kept for each issue, in the order of the verdict.
  */
@@ -13,28 +16,17 @@ export const holdIssues = (
   issues: readonly ValidationIssue[],
   places: readonly VerdictPlace[],
 ): readonly HeldIssue[] => {
-  const indexesByPlace = new Map<VerdictPlace, number[]>();
-  for (const [index, place] of places.entries()) {
-    const indexes = indexesByPlace.get(place);
-    if (indexes) indexes.push(index);
-    else indexesByPlace.set(place, [index]);
-  }
-  const heldIssues = new Array<HeldIssue>(issues.length);
-  for (const [place, indexes] of indexesByPlace) {
-    const isKnown = (known: readonly HeldIssue[]): boolean =>
-      known.length === indexes.length &&
-      known.every(({ shownIssue }, at) =>
-        isSameIssue(shownIssue, issues[indexes[at]]),
-      );
-    const known = [
-      place.issues.filter(({ isEffective }) => isEffective),
-      place.issues.filter(({ isLatest }) => isLatest),
-    ].find(isKnown);
-    const placed = known ?? indexes.map((index) => holdIssue(issues[index]));
-    if (!known) place.issues = [...place.issues, ...placed];
-    for (const [at, index] of indexes.entries()) heldIssues[index] = placed[at];
-  }
-  return heldIssues;
+  const finders = new Map<VerdictPlace, FindHeldIssue>();
+  return issues.map((issue, index) => {
+    const place = places[index];
+    const find = finders.get(place) ?? createHeldIssueFinder([...place.issues]);
+    finders.set(place, find);
+    const known = find(issue);
+    if (known) return known;
+    const held = holdIssue(issue);
+    place.issues.push(held);
+    return held;
+  });
 };
 
 /** Start to keep one issue. */

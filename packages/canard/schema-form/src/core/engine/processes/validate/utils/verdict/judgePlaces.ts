@@ -6,17 +6,25 @@ import { listHeldIssues } from './listHeldIssues';
 import { openVerdictPlace } from './openVerdictPlace';
 import { pruneVerdictPlace } from './pruneVerdictPlace';
 
+/** An address that a validation was asked for. */
+export interface AskedAddress {
+  /** Data pointer. */
+  readonly path: string;
+  /** Whether the data has a place there. A virtual group has only its address, so what is said below it is said of nobody. */
+  readonly isStored: boolean;
+}
+
 /**
  * Take a verdict of the whole form that was asked for some places. It is the verdict of these places and of all below them; every other
  * place keeps the one it has. The issues of the others keep their order, and the answers stand where the first one stood that they
  * replace, or at the end, so a node above that shows several places does not reorder what it shows.
  * @param verdict - What the form keeps.
- * @param paths - The addresses the validation was asked for.
+ * @param addresses - What the validation was asked for.
  * @param issues - The verdict.
  */
 export const judgePlaces = (
   verdict: HeldVerdict,
-  paths: readonly string[],
+  addresses: readonly AskedAddress[],
   issues: readonly ValidationIssue[],
 ): void => {
   const { root, effectiveIssues } = verdict;
@@ -26,7 +34,10 @@ export const judgePlaces = (
     placeByPath.set(path, place);
     return place;
   };
-  const askedPlaces = new Set(paths.map(openPlace));
+  const askedPlaces = new Set(addresses.map(({ path }) => openPlace(path)));
+  const storedPlaces = new Set(
+    addresses.flatMap(({ path, isStored }) => (isStored ? openPlace(path) : [])),
+  );
   const replacedIssues = [...askedPlaces].map((place) => listHeldIssues(place));
   const places = issues.map(({ dataPath }) => openPlace(dataPath));
   const latestIssues = holdIssues(issues, places);
@@ -43,8 +54,10 @@ export const judgePlaces = (
     ({ isEffective }) => !isEffective,
   );
   const start = firstReplaced < 0 ? others.length : firstReplaced;
-  const answers = latestIssues.filter((_, index) =>
-    isWithinPlaces(places[index], askedPlaces),
+  const answers = latestIssues.filter(
+    (_, index) =>
+      askedPlaces.has(places[index]) ||
+      isWithinPlaces(places[index], storedPlaces),
   );
   for (const answer of answers) answer.isEffective = true;
   verdict.latestIssues = latestIssues;

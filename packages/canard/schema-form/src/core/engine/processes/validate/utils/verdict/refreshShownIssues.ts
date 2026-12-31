@@ -5,14 +5,14 @@ import type { FieldNodeRecord, VerdictPlace } from '../../../../structures/recor
 import { collectShownIssues } from './collectShownIssues';
 import { dropEndedIssues } from './dropEndedIssues';
 import { endVerdict } from './endVerdict';
+import { findVerdictPlace } from './findVerdictPlace';
 import { listHeldIssues } from './listHeldIssues';
-import { openVerdictPlace } from './openVerdictPlace';
 import { publishLatestIssues } from './publishLatestIssues';
 import { replaceShownLists } from './refreshShownIssues/replaceShownLists';
 
 /**
  * Find anew what every node shows after the form changed its shape without a validation. The verdicts end that `collectShownIssues`
- * names, and those of the items past the end of a list that got another length.
+ * names, and the places past the end of a list that got another length are forgotten.
  * @param root - The form, with its final tree. Nothing happens before the first validation or while the shape stays.
  */
 export const refreshShownIssues = <Self extends FieldNodeRecord<Self>>(
@@ -20,13 +20,15 @@ export const refreshShownIssues = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   const { runtime } = root;
   const { verdict, issueChanges } = runtime;
-  if (!verdict || !issueChanges?.isReshaped) return;
+  if (!verdict || !issueChanges) return;
   const { resizedNodes, ownErrors, unboundErrors } = issueChanges;
-  for (const node of resizedNodes)
-    if (!node.isDetached)
-      endItemsPastEnd(node, openVerdictPlace(verdict.root, node.path));
-  issueChanges.isReshaped = false;
+  for (const node of resizedNodes) {
+    const place = !node.isDetached && findVerdictPlace(verdict.root, node.path);
+    if (place) dropItemsPastEnd(node, place);
+  }
   resizedNodes.clear();
+  if (!issueChanges.isReshaped) return;
+  issueChanges.isReshaped = false;
   const { ownIssues, unboundIssues } = collectShownIssues(root, verdict);
   dropEndedIssues(verdict);
   publishLatestIssues(root, verdict);
@@ -42,13 +44,15 @@ export const refreshShownIssues = <Self extends FieldNodeRecord<Self>>(
   );
 };
 
-/** End the places of a list that have no item. A value of another kind, which the node edits as one, has none of its own. */
-const endItemsPastEnd = <Self extends FieldNodeRecord<Self>>(
+/** Forget the places of a list that have no item. A value of another kind has no items, whatever its names are. */
+const dropItemsPastEnd = <Self extends FieldNodeRecord<Self>>(
   { __itemCount__: itemCount, __childrenByName__: fields, source }: Self,
   { children }: VerdictPlace,
 ): void => {
-  if (fields === null && !isArray(source)) return;
+  if (!isArray(source) && (fields === null || source != null)) return;
   for (const [name, item] of children)
-    if (isCanonicalArrayIndex(name) && Number(name) >= itemCount)
+    if (isCanonicalArrayIndex(name) && Number(name) >= itemCount) {
       endVerdict(listHeldIssues(item));
+      children.delete(name);
+    }
 };

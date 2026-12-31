@@ -10,7 +10,7 @@ import { listValidationScopes } from './listValidationScopes';
 import { replaceScopedUnboundValidationIssues } from './replaceScopedUnboundValidationIssues';
 import { collectRoutedChanges } from './routeValidationIssues/collectRoutedChanges';
 import { listAncestors } from './routeValidationIssues/listAncestors';
-import { listStoredPaths } from './routeValidationIssues/listStoredPaths';
+import { listAskedAddresses } from './routeValidationIssues/listAskedAddresses';
 
 /** Annotates the lazily created `validationErrors`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ValidationErrors = Map<unknown, readonly unknown[]>;
@@ -35,7 +35,7 @@ export const routeValidationIssues = <Self extends FieldNodeRecord<Self>>(
     effectiveIssues: [],
     latestIssues: [],
   });
-  judgePlaces(verdict, listStoredPaths(scopes), issues);
+  judgePlaces(verdict, listAskedAddresses(scopes), issues);
   const { ownIssues, unboundIssues, judgedNodes } = collectShownIssues(root, verdict);
   const inScope = createValidationScope(scopes);
   const ancestors = listAncestors(scopes);

@@ -9,7 +9,7 @@ import { updateFieldNodeGlobalErrors } from '../route/updateFieldNodeGlobalError
  * @param root - The form. An equal list stays the same object.
  * @param verdict - What the form keeps.
  * @param issues - The list as the validator gave it, which serves where it holds the same objects.
- * @returns Whether the list is another one than before.
+ * @returns Whether the list is another one than before. The first one is, even an empty one: `onValidate` hears by it that a form is valid.
  */
 export const publishLatestIssues = <Self extends FieldNodeRecord<Self>>(
   root: Self,

@@ -17,6 +17,7 @@ export type {
 export type {
   HeldIssue,
   HeldVerdict,
+  IssueChanges,
   VerdictPlace,
 } from './types/heldVerdict';
 export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';

@@ -45,8 +45,10 @@ export interface HeldVerdict {
 export interface IssueChanges<Self> {
   /** Whether the nodes or their selected declarations changed since the shown issues were looked at. */
   isReshaped: boolean;
-  /** The lists that have another length since then. */
+  /** The nodes whose value has another number of items since then, or became a list or stopped to be one. */
   readonly resizedNodes: Set<Self>;
+  /** The issues that moved to another address since the last delivery, each as it was shown then. */
+  readonly movedIssues: Map<HeldIssue, HeldIssue['shownIssue']>;
   /** The issues that nodes showed at the values they edit when the last delivery left them. */
   readonly ownErrors: Map<unknown, readonly unknown[]>;
   /** What nodes showed at places without a field then. */

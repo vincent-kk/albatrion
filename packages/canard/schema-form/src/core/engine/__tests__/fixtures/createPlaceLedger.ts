@@ -46,23 +46,32 @@ export function createPlaceLedger() {
     const assign = (place: Place, editor: FieldNode | undefined) => visit(place, '', (below) => void editors.set(below, editor));
     const walk = (node: FieldNode, place: Place): void => {
       editors.set(place, node);
-      const { children, value } = node as { children: readonly FieldNode[] | null; value: unknown };
-      const count = Array.isArray(value) ? value.length : 0;
+      const { children } = node as { children: readonly FieldNode[] | null };
       for (const [name, below] of place.named) {
         const child = children?.find((each) => each.name === name);
-        const isMissingItem = /^\d+$/.test(name) && Number(name) >= count && (children || Array.isArray(value));
         if (child) walk(child, below);
-        else assign(below, isMissingItem || (children && isDeclared(node.path + '/' + name)) ? undefined : node);
+        else assign(below, children && isDeclared(node.path + '/' + name) ? undefined : node);
       }
     };
     walk(form, root);
     return editors;
   };
+  /** Forget the items past the end of every list, with what is known of them. */
+  const dropMissingItems = (node: FieldNode, place: Place | undefined): void => {
+    if (!place) return;
+    const { value, children } = node as { value: unknown; children: readonly FieldNode[] | null };
+    const count = Array.isArray(value) ? value.length : children && value === undefined ? 0 : Infinity;
+    for (const name of [...place.named.keys()])
+      if (/^\d+$/.test(name) && Number(name) >= count) place.named.delete(name);
+    for (const child of children ?? []) dropMissingItems(child, place.named.get(child.name));
+  };
   return {
     /**
-     * Look at the tree after it changed or a verdict came. A change ends the verdict of a place that lost its editor or got one.
+     * Look at the tree after it changed or a verdict came. A change ends the verdict of a place that lost its editor or got one, and
+     * forgets the items that are gone.
      */
     look(form: FieldNode, isDeclared: (path: string) => boolean, isChange: boolean): void {
+      if (isChange) dropMissingItems(form, root);
       for (const [place, editor] of findEditors(form, isDeclared)) {
         if (isChange && place.isEdited !== (editor !== undefined)) {
           place.message = undefined;
