@@ -64,16 +64,16 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
       : isKept ? undefined : findStandingNode(deciding, accept, leads, selected);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;
-  const decider = standing ? findDecider(selections, typed, standing.kinds, edge) : typed;
+  const decider = standing ? findDecider(selected, typed, standing.kinds, edge) : typed;
   const rowEdge = decider !== typed ? edge : typed && findRowEdge(selected, typed, edge, later);
-  const facts = layOutByValue(graph, plan.twins, plan.candidates, {
+  const facts = layOutByValue(graph, plan, {
     key, field, edge, typedEdge: rowEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(decider !== typed ? { typed: decider ?? null } : within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept,
     emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
     ...readSelectedRules(selected, new Set<ContributionInput>(facets), settings),
-  }, typed);
+  }, selected, typed);
   keepMemo(plan.facts, key, facts);
   return facts;
 }
