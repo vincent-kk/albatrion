@@ -205,6 +205,39 @@ it.each([
   },
 );
 
+/** `p` keeps a list that its condition hides. The rows apply while its first value is 7, so they belonged to fields as the form opened. */
+describe('a list given with the return that shows the kept one', () => {
+  const give = (kept: unknown, given: object) => {
+    const inject = (value: unknown) =>
+      value === 1 ? { '/a': 1, ...given } : undefined;
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { a: number, w: { ...number, controls: { inject } } },
+        allOf: [
+          { controls: { active: '/p/0 === 7' }, properties: { p: rows } },
+          { properties: { p: { ...names, controls: { active: '/a === 1' } } } },
+        ],
+      } as unknown as AuthoredSchema,
+      defaultValue: { a: 0, p: kept },
+    }) as FieldNode;
+    root.find('/w')!.setValue(1 as never);
+    return (root.outputValue as { p?: unknown }).p;
+  };
+
+  it('shows in the rows that are nobody else’s', () => {
+    expect(give([7], { '/p': [9] })).toEqual([9]);
+  });
+
+  it('gives way to what the row kept once the field of the row appears', () => {
+    expect(give([7, 8], { '/p': [7, 10] })).toEqual([7, 8]);
+  });
+
+  it('brings nothing of a kept row along when only one position is given', () => {
+    expect(give([7, 8], { '/p/0': 9 })).toEqual([9, undefined]);
+  });
+});
+
 /** The files below `settle` whose code matches, by their paths. */
 const listFiles = (pattern: RegExp): string[] => {
   const settle = join(__dirname, '../..');

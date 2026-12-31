@@ -8,9 +8,11 @@ import {
 import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
 import { holdRow } from '../../../utils/install/holdRow';
 import { installArray } from '../../../utils/install/installValue/installArray';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
+import { keepOwnRows } from '../../../utils/install/keepOwnRows';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { writeOwnKeys } from '../../../utils/install/writeOwnKeys';
 import { joinHeld } from '../install/joinHeld';
@@ -40,17 +42,23 @@ export function joinProposal(
     );
     if (changes.length > 0) writeOwnKeys(state, id, changes);
   }
-  if (state.kind[id] !== ARRAY) return;
   // Without a type a list shows an object whole.
-  if (isPlainObject(source) && isPlainObject(proposed)) {
+  if (
+    state.kind[id] === ARRAY &&
+    isPlainObject(source) &&
+    isPlainObject(proposed)
+  ) {
     const rest = readRest(state, id, proposed);
     installArray(state, id, joinHeld(source, rest), 'entry');
     return keepWhole(state, id, false);
   }
-  if (!isArray(source)) return;
-  for (const [index, row] of state.items[id]!.entries()) {
-    if (!state.template[row].isUndeclared) continue;
+  const list = isArray(source) ? findLayoutTwin(state, id, ARRAY) : -1;
+  if (list < 0) return;
+  for (const [index, row] of state.items[list]!.entries()) {
+    if (isReservedInStep(state, row)) continue;
     const value = isArray(proposed) ? proposed[index] : undefined;
     holdRow(state, row, joinHeld(state.ownRows[state.slot[row]], value));
   }
+  if (list !== id)
+    keepOwnRows(state, list, (row) => state.ownRows[state.slot[row]]);
 }
