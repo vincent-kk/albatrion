@@ -1,6 +1,5 @@
 import {
   SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
@@ -10,16 +9,14 @@ import {
   TYPE_MASK,
   foldAllowedTypes,
 } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
-import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
 import type {
   ContainerKind,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
-import { statesType } from '../../declarations/recordAlternatives/statesType';
 import type { VariantGroup } from './groupVariantTypes';
 import { holdsBothContainers } from './holdsBothContainers';
-import { findOutsiders } from './layContainers/findOutsiders';
+import { createContainerNodes } from './layContainers/createContainerNodes';
 import { isMixed } from './layContainers/isMixed';
 import { joinByContainer } from './layContainers/joinByContainer';
 import { listConditionalLeaves } from './layContainers/listConditionalLeaves';
@@ -51,36 +48,13 @@ export function layContainers(
     (foldAllowedTypes(groups[0].allowed) & SCALAR_KIND_MASK) === 0
   )
     return dropHiddenContainer(groups, containers[0].type);
-  if (declarations.some(isMixed)) return joinByContainer(declarations, groups, containers);
-  const outsiders = findOutsiders(declarations, groups);
+  if (declarations.some(isMixed)) {
+    const joined = joinByContainer(declarations, groups, containers);
+    const missing = containers.filter(({ type }) => !joined.some(({ allowed }) => allowed.includes(type)));
+    return leaveSoleGiver([...joined, ...createContainerNodes(declarations, joined, containers, missing)]);
+  }
   const telling = new Set(containers.flatMap(({ givers }) => givers));
-  const placed = containers.map(
-    ({ type }) =>
-      new Set(groups.flatMap(({ allowed, declarations: held }) => (allowed.includes(type) ? held : []))),
-  );
-  const nodes = containers.map(({ type, givers }, index): VariantGroup => {
-    const holding = groups.filter(({ allowed }) => allowed.includes(type));
-    const typed = holding.length > 0
-      ? holding.map(({ allowed }) => allowed)
-      : givers.flatMap(({ ownTypes }) => (ownTypes?.includes(type) ? [ownTypes] : []));
-    const own = new Set(givers);
-    // A declaration can tell the other container by its pieces, and the types alone have placed it there.
-    const tellsOther = (each: PropertyDeclaration): boolean =>
-      placed[index].size > 0 && !placed[index].has(each) && placed.some((held) => held.has(each));
-    const kindGivers = holding.flatMap((group) => group.givers ?? []);
-    return {
-      // A declaration that only writes children takes null as well.
-      allowed: typed.length > 0
-        ? unionAllowedTypes(typed).filter((kind) => kind === type || kind === SCHEMA_TYPE_NULL)
-        : [type, SCHEMA_TYPE_NULL],
-      declarations: declarations.filter(
-        (each) =>
-          own.has(each) ||
-          !(outsiders.has(each) || (telling.has(each) && statesType(each)) || tellsOther(each)),
-      ),
-      ...(kindGivers.length > 0 && { givers: kindGivers }),
-    };
-  });
+  const nodes = createContainerNodes(declarations, groups, containers, containers);
   const laid = groups.flatMap((group) => {
     const kinds = foldAllowedTypes(group.allowed);
     if ((kinds & CONTAINER_KIND_MASK) === 0) return [group];
@@ -100,6 +74,12 @@ export function layContainers(
 /** Tell whether a declaration takes a value without children besides null. */
 const holdsScalar = ({ ownTypes }: PropertyDeclaration): boolean =>
   (foldAllowedTypes(ownTypes) & SCALAR_KIND_MASK) !== 0;
+
+/** The only node of a slot needs nobody to give it its kinds. */
+const leaveSoleGiver = (nodes: VariantGroup[]): VariantGroup[] =>
+  nodes.length > 1
+    ? nodes
+    : nodes.map(({ allowed, declarations }) => ({ allowed, declarations }));
 
 /** Leave a node that would be an object and a list the one of them that it can show; the object stands for neither. */
 const dropHiddenContainer = (

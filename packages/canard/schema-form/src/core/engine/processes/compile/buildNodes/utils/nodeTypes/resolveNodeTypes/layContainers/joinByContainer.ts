@@ -42,10 +42,7 @@ export function joinByContainer(
     });
     for (const other of same.slice(1)) joined.splice(joined.indexOf(other), 1);
   }
-  if (joined.length > 1) return joined;
-  // The only node of a slot needs nobody to give it its kinds.
-  const [{ allowed, declarations: held }] = joined;
-  return [{ allowed, declarations: held }];
+  return joined;
 }
 
 /** Let a node be the containers that a list of types in it names. */

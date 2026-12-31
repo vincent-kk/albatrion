@@ -35,7 +35,7 @@ const readNodes = (root: FieldNode) => {
 
 // A handler writes by what it saw before, which a form opened anew has not seen.
 const { parts, names, judged } = divideForms(
-  ['several-kinds', 'mixed-branches']
+  ['several-kinds', 'mixed-branches', 'partners']
     .flatMap((origin) => readBoundaryAnswers(origin))
     .filter(({ inject }) => !inject),
   100,
