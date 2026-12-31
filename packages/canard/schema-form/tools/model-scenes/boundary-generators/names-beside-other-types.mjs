@@ -1,6 +1,6 @@
 /**
- * Print the forms of `names-beside-other-types`, one JSON object a line, without the answers of the model: `node generate.mjs`.
- * Nothing is drawn.
+ * Print the forms of `names-beside-other-types` of the boundary table, one JSON object a line, without the answers of the model:
+ * `node tools/model-scenes/boundary-generators/names-beside-other-types.mjs`. Nothing is drawn.
  *
  * A piece states fields or rows beside a type that takes no such value, at a field that needs a node of several types for it.
  * None of them can show, but what a load, or a new row of a list, gives those names goes with the piece. The names list the

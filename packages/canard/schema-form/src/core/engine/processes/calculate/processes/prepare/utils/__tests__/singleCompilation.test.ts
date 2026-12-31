@@ -226,8 +226,8 @@ it.each([
 );
 
 it('names the properties of a cycle whichever field of the root leads to it first', () => {
-  // `handled-regions/810067`. Below the condition of `p1`, the `next` of `A` parts into a list and an object, and the list leads
-  // back to itself. Below `p0`, where the list stands without a condition, the two are one field.
+  // `handled-regions/810067`. The `next` of `A` is a list wherever `A` stands, so the object that a condition names there never shows and
+  // has no node. The one field is named by the first reference below it, also where `p1` leads to it under a condition.
   const A = nullable(
     { v: number },
     {
@@ -260,7 +260,6 @@ it('names the properties of a cycle whichever field of the root leads to it firs
   const names = read({ on: number, p0, p1 });
   expect(names).toEqual([
     '#/$defs/A/allOf/0/properties/kids',
-    '#/$defs/A/allOf/0/properties/next',
     '#/$defs/A/allOf/1/properties/next',
     '#/$defs/B/properties/next',
   ]);

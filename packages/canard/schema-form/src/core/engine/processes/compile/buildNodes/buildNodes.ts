@@ -88,6 +88,7 @@ export const buildNodes = (
   noteLayoutPlaces(context, slot, brought, inputs);
   const groups = settleEvidence(
     context,
+    declarations,
     resolveNodeTypes(context, declarations),
   );
   const nodes: MutableNode[] = [];

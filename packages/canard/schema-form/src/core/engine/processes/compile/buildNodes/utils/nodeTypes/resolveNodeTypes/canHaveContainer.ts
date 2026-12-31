@@ -2,15 +2,14 @@ import {
   SCHEMA_TYPE_ARRAY,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
-import { DECLARATION_CONTEXT_CONJUNCTION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import type {
   ContainerKind,
   PropertyDeclaration,
 } from '../../../../../../structures/blueprint';
-import { statesType } from '../../declarations/recordAlternatives/statesType';
 import { givesContainer } from '../givesContainer';
-import { appliesWithOneOf } from './appliesWithOneOf';
+import { canShow } from './canShow';
+import { listExcluding } from './listExcluding';
 
 /** The kinds that have children. */
 const CONTAINERS: readonly ContainerKind[] = [
@@ -31,12 +30,5 @@ export const canHaveContainer = (
     const givers = declarations.filter(
       (each) => givesContainer(each) && each.ownTypes?.includes(container),
     );
-    if (givers.length === 0) return false;
-    const excluding = declarations.filter(
-      (each) =>
-        statesType(each) &&
-        each.context === DECLARATION_CONTEXT_CONJUNCTION &&
-        !each.ownTypes?.includes(container),
-    );
-    return givers.some((each) => !appliesWithOneOf(each, excluding));
+    return canShow(givers, listExcluding(declarations, container));
   });

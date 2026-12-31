@@ -1,7 +1,8 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { SelectedFacts } from '../../../graph/types/selection';
 import type { State } from '../../types/state';
+import { isAccepted } from '../values/isAccepted';
 
 /**
  * Take the layout of what an address will hold, where the value decides it. What waits there while nothing shows is the value if the
@@ -23,5 +24,9 @@ export function chooseByValue(
   const parked = state.work.parked.get(slot);
   const source =
     parked && (isInput || kept === undefined) ? parked.value : kept;
-  return isArray(source) ? facts.byValue.rows : facts.byValue.names;
+  if (isArray(source)) return facts.byValue.rows;
+  // What the types that apply do not take is no value of the field (`isAccepted`), whatever waits there for another type.
+  return isPlainObject(source) || !isAccepted(facts.accept, source)
+    ? facts.byValue.names
+    : facts.byValue.rest;
 }

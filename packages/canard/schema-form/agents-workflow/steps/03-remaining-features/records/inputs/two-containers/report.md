@@ -1,4 +1,4 @@
-> 타입 없이 행과 이름을 함께 적은 필드의 자료입니다. 이 단계가 그 필드에 노드를 줄 때 씁니다. 폼과 모델의 답은 [two-containers.answers.jsonl](two-containers.answers.jsonl)에 있습니다.
+> 타입 없이 행과 이름을 함께 적은 필드의 자료입니다. 이 필드는 이제 열립니다. 폼과 모델의 답은 [경계 표](../../../../../../tools/model-scenes/boundary-answers/two-containers.jsonl)에 있습니다.
 
 # A field that can have rows and names at once
 
@@ -16,6 +16,6 @@ Everything here was run on `4ac358f46`, before such a form was refused by name (
 | Two definitions that meet at one place | `two definitions` |
 | The field of a recursion: rows by `items`, names by the definition that comes back or by the piece itself | `the field of a recursion` |
 
-`a condition brings the names` is the form for what a condition takes away. Beside these, [recursion.answers.jsonl](recursion.answers.jsonl) holds a recursion of three definitions that bring each other back by names and by rows.
+`a condition brings the names` is the form for what a condition takes away. Beside these, the form `a recursion of three definitions` of the same table holds three definitions that bring each other back by names and by rows.
 
 **How often.** 38 of 59 drawn recursions that differed from the model had this cause: 32 of the 2,873 forms with several kinds and 6 of a second set. The other 21 had a stated `type: 'object'` beside the rows. They were another defect and are repaired (`6e95553eb`).

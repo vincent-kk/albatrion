@@ -1,5 +1,6 @@
 import { filter as filterArray } from '@winglet/common-utils/array';
 
+
 import {
   DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_ROLE_DECLARATION,
@@ -8,7 +9,7 @@ import {
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import { createKindReader, type KindReader } from './resolveNodeTypes/createKindReader';
-import { keepBothLayouts } from './resolveNodeTypes/keepBothLayouts';
+import { layContainers } from './resolveNodeTypes/layContainers';
 import { resolveStaticTypes } from './resolveNodeTypes/resolveStaticTypes';
 import { groupVariantTypes, type VariantGroup } from './resolveNodeTypes/groupVariantTypes';
 
@@ -36,10 +37,10 @@ export const resolveNodeTypes = (
   const allowed = fixed.some(({ role }) => role === DECLARATION_ROLE_DECLARATION)
     ? resolveStaticTypes(context, fixed, declarations, readEvidence)
     : undefined;
-  return (
-    keepBothLayouts(context, fixed, declarations, readEvidence) ??
-    (allowed
-      ? [{ allowed, declarations }]
-      : groupVariantTypes(context, declarations, readEvidence()))
-  );
+  const groups = allowed
+    ? [{ allowed, declarations }]
+    : groupVariantTypes(context, declarations, readEvidence());
+  return declarations.length > 1
+    ? layContainers(context, declarations, groups)
+    : groups;
 };

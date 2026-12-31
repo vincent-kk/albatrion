@@ -106,7 +106,13 @@ export function buildContribution(
     const explicit = typeof schema === 'object' && schema.type !== undefined;
     if (ownTypes !== undefined)
       contribution.kinds = Object.freeze({ names: ownTypes, explicit });
-    const children = explicit ? undefined : readChildren(schema);
+    // Most declarations are leaves, and they are asked nothing.
+    const children =
+      typeof schema === 'object' &&
+      !declaration.isAlwaysHidden &&
+      (schema.properties !== undefined || schema.items !== undefined || schema.prefixItems !== undefined)
+        ? readChildren(schema)
+        : undefined;
     if (children) contribution.children = children;
     if (alternatives !== undefined) contribution.alternatives = alternatives;
     if (within !== undefined) contribution.within = within;

@@ -16,10 +16,8 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ALL_OF_TYPE_REDEFINITION: 6,
     TERMINAL_OPTION_UNSUPPORTED: 4,
     addressedControl: 6,
-    array: 12,
     derivedContainer: 2,
     'options.terminal': 6,
-    union: 8,
   },
   'drawn-ways': {
     ALL_OF_TYPE_REDEFINITION: 9,
@@ -35,12 +33,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'always-true': {
     ALL_OF_TYPE_REDEFINITION: 23,
     SHARED_NODE_KIND_CONFLICT: 60,
-    array: 4,
-    union: 5,
-  },
-  'alternative-types': {
-    array: 43,
-    union: 31,
   },
   'branch-children': {
     array: 36,
@@ -48,9 +40,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'branch-handlers': {
     SHARED_NODE_KIND_CONFLICT: 181,
-  },
-  'conditional-types': {
-    union: 24,
   },
   'container-handlers': {
     derivedContainer: 42,
@@ -65,25 +54,15 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 18,
     union: 6,
   },
-  'given-as-it-turns': {
-    array: 28,
-    union: 3,
-  },
-  'handled-regions': {
-    array: 2,
-  },
   'handler-originals': {
     array: 2,
   },
   'inferred-kind': {
     array: 40,
-    union: 60,
+    union: 20,
   },
   'mixed-kinds': {
     array: 7,
-  },
-  'nested-kinds': {
-    array: 35,
   },
   'null-by-intersection': {
     SHARED_NODE_KIND_CONFLICT: 54,
@@ -106,7 +85,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 16,
   },
   'position-ownership': {
-    array: 30,
+    array: 10,
     'options.terminal': 4,
     union: 60,
   },
@@ -128,15 +107,15 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     virtualGroup: 31,
   },
   'snapshot-review': {
-    array: 15,
+    array: 8,
   },
   'structure-review': {
-    array: 3,
+    array: 2,
     'options.terminal': 1,
     union: 1,
   },
   'target-names': {
-    array: 72,
+    array: 48,
   },
   'turning-handlers': {
     array: 35,
@@ -145,7 +124,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'two-ways': {
     ALL_OF_TYPE_REDEFINITION: 98,
     addressedControl: 128,
-    arrayProperties: 21,
     derivedItemRoot: 140,
     union: 48,
   },
@@ -184,6 +162,12 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
     'turning-writes/method-remove':
       'input 2 Cannot remove non-array node at /p',
   },
+  'mixed-branch-without-a-type': Object.fromEntries(
+    ['object/rows', 'object/place', 'object/list of objects', 'array/names', 'array/names, default'].map((piece) => [
+      `below-a-type/${piece}/alternative/a string while /b/object/applies`,
+      'input 0 UNKNOWN_JSON_SCHEMA at #/allOf/0/properties/p; Specify type explicitly for object or array branches mixed with another kind.',
+    ]),
+  ),
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },

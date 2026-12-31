@@ -22,6 +22,9 @@ export const EVIDENCE_KEY_LAST_REFERENCE = 'lastReference';
 /** Non-enumerable declaration property storing the declaration's own JSON Schema types. */
 export const EVIDENCE_KEY_OWN_TYPES = 'ownTypes';
 
+/** Non-enumerable declaration property recording that a type hides the rows or names it writes as long as the field shows. */
+export const EVIDENCE_KEY_IS_ALWAYS_HIDDEN = 'isAlwaysHidden';
+
 /** Non-enumerable declaration property storing the declaration's node strategy vote. */
 export const EVIDENCE_KEY_STRATEGY_VOTE = 'strategyVote';
 

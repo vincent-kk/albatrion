@@ -6,6 +6,7 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
+import { cutToContainer } from '../../../../../foundations/utils/nodeIdentity/cutToContainer';
 import { readNodeType } from '../../../../../foundations/utils/nodeIdentity/readNodeType';
 import type {
   BlueprintNode,
@@ -36,9 +37,11 @@ export function installDeclarationRows(
   // Every variant has the same declarations, so what it can publish depends on its kind and its layouts alone.
   let capabilities: Capabilities | undefined;
   for (const declaration of node.declarations) {
-    const { id, ownTypes, isValidationOnly } = declaration;
-    // Null alone has no input. Where another declaration gives the slot a kind, the node keeps that one.
-    if (isValidationOnly || ownTypes === undefined || isNullOnlyType(ownTypes))
+    const { id, isValidationOnly } = declaration;
+    const ownTypes = declaration.ownTypes && cutToContainer(declaration.ownTypes, node.authoredTypes);
+    // Null alone has no input. Where another declaration gives the slot a kind, the node keeps that one, as beside a type of the other
+    // container.
+    if (isValidationOnly || !ownTypes?.length || isNullOnlyType(ownTypes))
       continue;
     const row = readNodeType(ownTypes);
     const hasUnionLayoutChildren =

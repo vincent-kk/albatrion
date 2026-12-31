@@ -75,7 +75,7 @@ export interface ContributionInput {
   };
   /** Kinds, when the contribution states any. */
   readonly kinds?: KindsInput;
-  /** What children its own keywords give the field: rows, names, or both. Absent for none and where it states a `type`. */
+  /** What children its own keywords give the field: rows, names, or both, also where its `type` hides them. Absent for none. */
   readonly children?: { readonly hasRows: boolean; readonly hasNames: boolean };
   /** The open alternatives that it states, on a shape and on a piece that a condition chooses. */
   readonly alternatives?: readonly AlternativeGroup[];

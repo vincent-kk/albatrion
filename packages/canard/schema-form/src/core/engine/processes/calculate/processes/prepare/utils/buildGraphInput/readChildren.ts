@@ -4,16 +4,14 @@ import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 
 /**
- * Read what children a declaration without a `type` gives its field. Only such a one leaves open whether the field is a list or an
- * object (`layOutByValue`), so the others are not asked.
- * @param schema - The authored schema, which states no `type`; `true` and `false` give none.
+ * Read what children a declaration gives its field. Where the types leave open whether the field is a list or an object the value
+ * chooses (`layOutByValue`), and what a type hides keeps its part of a loaded value (`givesContents`).
+ * @param schema - The authored schema of a declaration that writes rows or names.
  * @returns Whether it gives rows and names, or undefined for neither.
  */
 export function readChildren(
-  schema: BlueprintSchema,
+  { items, prefixItems, properties }: Exclude<BlueprintSchema, boolean>,
 ): ContributionInput['children'] {
-  if (typeof schema !== 'object') return undefined;
-  const { items, prefixItems, properties } = schema;
   const hasRows = items !== undefined || prefixItems !== undefined;
   const hasNames =
     isPlainObject(properties) && Object.keys(properties).length > 0;

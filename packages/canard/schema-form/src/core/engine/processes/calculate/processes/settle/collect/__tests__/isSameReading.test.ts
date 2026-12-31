@@ -26,6 +26,7 @@ const COMPARED_MEMBERS = {
   absentRows: true,
   parentRef: true,
   strategy: true,
+  takesRows: true,
   value: true,
   output: true,
   source: true,

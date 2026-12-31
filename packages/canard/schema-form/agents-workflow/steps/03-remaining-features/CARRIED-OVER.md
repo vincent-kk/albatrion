@@ -9,15 +9,11 @@
 
 **코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다.
 
-[측정](records/inputs/open-containers/report.md)에서 `array`, `union`, `arrayProperties`로 거부한 폼은 1,380개입니다. 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 하면 1,210개가 맞고 93개가 다르며 77개는 다른 까닭으로 거부됩니다. 이 항목에 남은 일은 그 93개와, [어떤 노드를 둘지](README.md#결정이-필요한-사항) 정하는 것입니다. 두 선언이 행과 이름을 하나씩 주는 필드는 두 종류의 노드를 다 두고 값이 고르므로 이미 열립니다([계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 배열만 받는 필드에 다른 길로 온 선언이 이름을 주는 폼은 아직 `arrayProperties`로 거부합니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
+남은 거부는 한 선언이 여러 종류를 함께 받는 두 가지입니다. 하나는 스칼라와 컨테이너를 함께 적은 선언(`type: ['object', 'number']`)이고 `array`나 `union`으로 거부합니다. 다른 하나는 조건이 있는 폼에서 선언 하나가 `type: ['object', 'array']`를 적고 행이나 이름을 주는 다른 선언이 없는 필드이며 `array`로 거부합니다. 선언이 둘 이상이면 컨테이너마다 노드가 있고 값이나 적용된 타입이 고르므로 이미 열립니다([노드가 있는 규칙](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나), [고르는 규칙](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 두 번째는 같은 규칙을 그 선언에도 묻게 하면 되고, 첫 번째는 값이 스칼라일 때의 노드를 `SelectedFacts.byValue`에 더하는 일입니다.
 
-거부를 풀 때 함께 고칠 것이 하나 있습니다. 숫자, 글자나 배열을 받는 조각이 `properties`를 함께 적으면 불러온 값에서 그 이름은 조각과 함께 떠나야 하는데, 엔진은 남깁니다. 954개 가운데 450개가 다릅니다([측정](records/inputs/names-beside-other-types/report.md)).
+[측정](records/inputs/open-containers/report.md)에서 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 했을 때는 1,380개 가운데 1,210개가 맞고 93개가 달랐으며 77개는 다른 까닭으로 거부되었습니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
 
-- **구조가 말하는 컨테이너와 조건 아래의 컨테이너가 다른 필드는 값이 모델과 다릅니다.** 구조가 둘인 자리의 노드를 정할 때 함께 고칩니다. 가장 작은 폼은 둘입니다.
-  - `p: {allOf: [{type: 'null', items: {type: 'number'}, controls: {active: '/c === 1'}}], properties: {}}`를 `{c: 1, p: [3]}`으로 열고 `c`에 0을 씁니다. 모델에서 `p`는 길이 1의 배열이고 그 행에는 값이 없습니다. 엔진은 `p: [3]`을 통째로 보입니다.
-  - 폼의 조각 둘이 `p`를 줍니다. `/a === 1`의 조각은 `{allOf: [L], properties: {}}`를, `/b === 1`의 조각은 `{oneOf: [{allOf: [L]}]}`를 주고, `L`은 `{type: 'array', items: {type: 'number'}, controls: {active: '/c === 1'}}`입니다. `{b: 1, c: 1, p: [4]}`로 열고 `c`에 0, `a`에 1, `c`에 1을 씁니다. 모델에서 `/p/0`은 4이고 엔진에는 그 행이 없습니다.
-- **타입 없이 행과 이름을 함께 적은 필드는 `arrayProperties`로 거부합니다.** 한 선언이 둘을 적어도, 두 선언이 나누어 적어도 같습니다. `k: {allOf: [{items: {type: 'number'}}, {properties: {e: {type: 'number'}}}]}`를 `{k: {e: 1}}`로 열면, 모델은 `/k/e`가 1인 필드를 두고 값이 배열이면 행을 둡니다. 거부를 풀고 먼저 적은 컨테이너만 노드로 삼으면 `/k/e`의 입력기가 없고, 거기 쓴 값은 알림 없이 버려집니다. 두 컨테이너가 함께 적용될 수 없는 폼(태그의 두 값, 한 필드의 두 값)은 지금도 엽니다. 모양마다 가장 작은 폼과 모델의 답은 [기록](records/inputs/two-containers/report.md)에 있습니다. 거부하는 폼은 경계 표의 시험(`boundaryAnswers.workload.test.ts`)이 이름으로 고정합니다.
-- **되돌아오는 필드가 이름과 행을 함께 받는 재귀는 `arrayProperties`로 거부합니다.** 모델은 엽니다. 정의 셋이 서로를 `next`의 행과 이름으로 데려오는 폼 하나가 [여기](records/inputs/two-containers/recursion.answers.jsonl)에 있습니다. 거부를 풀 때 이 폼부터 견줍니다.
+- **조건 없이 언제나 있는 필드에서는 조건부 스칼라 `type`에 입력란이 없습니다.** `k: {allOf: [{properties: {e: {type: 'number'}}}, {type: 'number', controls: {active: '/a === 1'}}]}`에서 `a`가 1이면 값은 숫자로 읽지만 노드는 객체입니다. 스칼라 노드는 조건 없는 선언의 종류로만 만들기 때문입니다. 값은 모델과 같습니다.
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.

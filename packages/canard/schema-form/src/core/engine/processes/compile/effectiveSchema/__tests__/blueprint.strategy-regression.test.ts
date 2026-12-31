@@ -140,7 +140,7 @@ describe('declaration-only strategy regression', () => {
     },
   );
 
-  it('compiles a routed union that can select a terminal scalar row', () => {
+  it('gives a field that is an object under one condition and a string under another a node for each', () => {
     const { root } = blueprint({
       type: 'object',
       properties: { choose: { type: 'boolean' }, p: {} },
@@ -157,9 +157,13 @@ describe('declaration-only strategy regression', () => {
         },
       ],
     });
-    const field = root.childEntries.find(({ name }) => name === 'p')?.node;
-    expect(field?.strategyCapability.kind).toBe('switchable');
-    expect(field?.childEntries.map(({ name }) => name)).toEqual(['x']);
+    const nodes = root.childEntries
+      .filter(({ name }) => name === 'p')
+      .map(({ node }) => [node.kind, node.strategyCapability.kind, node.childEntries.map(({ name }) => name)]);
+    expect(nodes).toEqual([
+      ['object', 'branch', ['x']],
+      ['string', 'terminal', []],
+    ]);
   });
 
   it('reuses the strategy blueprint for the same verdict provider', () => {

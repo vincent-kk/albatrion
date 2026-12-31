@@ -42,3 +42,6 @@ export const TYPE_MASK = {
 
 /** The kinds whose nodes have children. */
 export const CONTAINER_KIND_MASK = TYPE_MASK.object | TYPE_MASK.array;
+
+/** The kinds without children besides null, which every node can be. */
+export const SCALAR_KIND_MASK = TYPE_MASK.string | TYPE_MASK.number | TYPE_MASK.boolean;
