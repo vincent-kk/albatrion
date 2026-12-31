@@ -12,7 +12,6 @@ import type {
 } from '../../../../../../structures/blueprint';
 import { listChildGates } from '../../children/populateNodeChildren/listChildGates';
 import { orderGivers } from '../../children/populateNodeChildren/orderGivers';
-import { describesRoot } from '../inferAllowedTypes/describesRoot';
 import { inferStructureTypes } from '../inferStructureTypes';
 
 /**
@@ -22,7 +21,7 @@ import { inferStructureTypes } from '../inferStructureTypes';
  * @param context - Keeps what each open alternative was found to ask.
  * @param declarations - Every contribution to the slot. An alternative that takes null alone gives no children, whatever it states.
  * @returns The container with null, of the declaration that is the first to give children (`orderGivers`); undefined where nothing
- *   gives any, and for the value of the form itself.
+ *   gives any.
  */
 export function inferHiddenStructure(
   context: AnalysisContext,
@@ -30,7 +29,6 @@ export function inferHiddenStructure(
 ): Optional<readonly SchemaTypeName[]> {
   const holders = new Map(declarations.map((each) => [each.fragmentId, each]));
   for (const declaration of orderGivers(context, holders, declarations)) {
-    if (describesRoot(declaration.schemaPath)) continue;
     const kinds = inferStructureTypes(declaration.schema);
     if (!kinds) continue;
     const isList = kinds.includes(SCHEMA_TYPE_ARRAY);

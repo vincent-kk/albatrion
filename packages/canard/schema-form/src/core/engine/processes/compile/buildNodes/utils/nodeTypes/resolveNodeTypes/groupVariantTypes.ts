@@ -18,6 +18,7 @@ import type {
 import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
+import { joinUnconditional } from './groupVariantTypes/joinUnconditional';
 import { inferHiddenStructure } from './inferHiddenStructure';
 import { type KindSource, listKindSources } from './listKindSources';
 import { listNullCompanions } from './listNullCompanions';
@@ -48,8 +49,9 @@ export interface VariantGroup {
 export const groupVariantTypes = (
   context: AnalysisContext,
   declarations: readonly PropertyDeclaration[],
-  { readKinds, rejectUndetermined }: KindReader,
+  evidence: KindReader,
 ): VariantGroup[] => {
+  const { readKinds, rejectUndetermined } = evidence;
   const groups = new Map<
     number,
     { allowed: readonly SchemaTypeName[]; declarations: PropertyDeclaration[]; givers: Set<number> }
@@ -59,7 +61,11 @@ export const groupVariantTypes = (
   let ungatedMask: Optional<number>;
   const listed = listKindSources(context, declarations, readKinds);
   const settled = listSettled(listed);
-  const sources = orderSources(context, listed, declarations, settled);
+  const sources = joinUnconditional(
+    context,
+    orderSources(context, listed, declarations, settled),
+    evidence,
+  );
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
     ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;

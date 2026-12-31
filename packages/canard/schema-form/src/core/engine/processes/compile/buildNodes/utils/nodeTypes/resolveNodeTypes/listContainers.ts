@@ -9,7 +9,9 @@ import type {
 } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
 import { listChildGates } from '../../children/populateNodeChildren/listChildGates';
+import { statesType } from '../../declarations/recordAlternatives/statesType';
 import { givesContainer } from '../givesContainer';
+import { inferStructureTypes } from '../inferStructureTypes';
 import { canShow } from './canShow';
 import { closesContainer } from './listContainers/closesContainer';
 import { listExcluding } from './listExcluding';
@@ -41,7 +43,10 @@ export function listContainers(
   let holders: Holders | undefined;
   for (const each of declarations) {
     const { schema, ownTypes } = each;
-    const isGiver = givesContainer(each);
+    // What a declaration has from its branches alone, these give themselves.
+    const isGiver =
+      givesContainer(each) &&
+      (statesType(each) || inferStructureTypes(schema) !== undefined);
     const gives = (type: ContainerKind, isWritten: boolean): boolean => {
       if (isGiver && ownTypes?.includes(type)) return true;
       if (!isWritten) return false;

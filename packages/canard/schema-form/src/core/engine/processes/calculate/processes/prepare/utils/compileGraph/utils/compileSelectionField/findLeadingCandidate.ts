@@ -25,7 +25,7 @@ export function findLeadingCandidate(
   const isTyped = typing.some((input) => hasInput(input.kinds?.names ?? readOfferedKinds(input)));
   const own = isTyped
     ? applied
-    : applied.filter(({ shape }) => declared.some(({ input }) => shape.givers?.includes(input.id)));
+    : applied.filter(({ shape }) => selected.some(({ input }) => shape.givers?.includes(input.id)));
   return own.find(({ shape }) => hasInput(shape.kinds)) ?? own[0] ?? applied[0];
 }
 

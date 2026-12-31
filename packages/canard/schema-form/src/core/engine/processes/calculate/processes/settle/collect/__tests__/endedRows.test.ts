@@ -21,7 +21,7 @@ function openMixedForm(value: object): FieldNode {
     .spyOn(admission, 'readAdmissionFeatures')
     .mockImplementation((root) => ({
       ...readAdmissionFeatures(root),
-      opensSourceRoutes: true,
+      isUnconditional: true,
     }));
   try {
     const root = buildFieldNodeTree({

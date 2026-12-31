@@ -132,7 +132,8 @@ function compareHistory(history: History) {
       const reading = readings.get(path);
       const field = root.find(path);
       if (!field) throw new Error('Expected a live field at ' + label);
-      expect(field === held, label).toBe(reading?.instance === instance);
+      const goesOn = reading?.instance === instance;
+      expect(field === held, label).toBe(goesOn);
       held = field;
       instance = reading?.instance;
       expect(reading?.nodeType, label).toBe(history.kinds[index]);
@@ -161,8 +162,9 @@ function compareHistory(history: History) {
         children,
       );
       if (history.values) {
-        expect(reading?.value, label).toEqual(history.values[index]);
-        expect(field?.value, label).toEqual(reading?.value);
+        expect(field.value, label).toEqual(history.values[index]);
+        // In the reference a node of another type begins without a source.
+        if (goesOn) expect(reading?.value, label).toEqual(history.values[index]);
       }
     }
   }
@@ -254,12 +256,13 @@ it('admits the child only when the first row is a branch', () => {
   });
 });
 
-it('uses a base enum as a number declaration and reads the value under a string that applies', () => {
+it('uses a base enum as a number declaration until a string applies, which has the node and reads the value', () => {
   compareHistory({
     base: { enum: [3, 5] },
     declarations: [string],
     value: 5,
-    kinds: ['number', 'number', 'number'],
+    kinds: ['number', 'string', 'number'],
+    // The answers of the model, which keeps the value of the address whatever node shows it.
     values: [5, '5', 5],
   });
 });

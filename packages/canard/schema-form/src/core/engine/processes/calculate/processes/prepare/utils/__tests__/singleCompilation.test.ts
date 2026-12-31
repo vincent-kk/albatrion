@@ -54,14 +54,16 @@ it.each([
 ])(
   'finds a condition inside %s, with or without a reference beside it',
   (_, field) => {
-    // A handler, or a reference, asks for the routes; the condition alone keeps them closed.
-    const opened = [
+    // A handler, or a reference, opens a group; the condition alone keeps it closed.
+    const facts = [
       object({ on: number, beside: handler }),
       object({ on: number, beside: handler, field }),
       object({ on: number, beside: ref }, { T: number }),
       object({ on: number, beside: ref, field }, { T: number }),
-    ].map(({ root }) => readAdmissionFeatures(root).opensSourceRoutes);
-    expect(opened).toEqual([true, false, true, false]);
+    ].map(({ root }) => readAdmissionFeatures(root));
+    const answers = [true, false, true, false];
+    expect(facts.map(({ opensVirtualGroups }) => opensVirtualGroups)).toEqual(answers);
+    expect(facts.map(({ isUnconditional }) => isUnconditional)).toEqual(answers);
   },
 );
 
@@ -172,7 +174,8 @@ it('ends below a condition that gives each row an edge of its own', () => {
     },
   );
   expect(readAdmissionFeatures(root)).toEqual({
-    opensSourceRoutes: false,
+    isUnconditional: false,
+    opensVirtualGroups: false,
     recursiveProperties: new Set(['#/$defs/N/allOf/0/properties/rows']),
     alternativeBearers: new Set(),
   });

@@ -8,8 +8,11 @@ import {
 
 import type { AnalysisContext } from '../../../types/analysis';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
+import { statesType } from '../declarations/recordAlternatives/statesType';
 import { createKindReader, type KindReader } from './resolveNodeTypes/createKindReader';
+import { holdsBothContainers } from './resolveNodeTypes/holdsBothContainers';
 import { layContainers } from './resolveNodeTypes/layContainers';
+import { layRoot } from './resolveNodeTypes/layRoot';
 import { resolveStaticTypes } from './resolveNodeTypes/resolveStaticTypes';
 import { groupVariantTypes, type VariantGroup } from './resolveNodeTypes/groupVariantTypes';
 
@@ -17,11 +20,13 @@ import { groupVariantTypes, type VariantGroup } from './resolveNodeTypes/groupVa
  * Resolve the static restriction and dynamic-only kind groups for one property.
  * @param context - Root-local references and diagnostic collector
  * @param declarations - Contributions ordered independently of JSON key order
+ * @param isRoot - Whether the slot is the form itself, which has one node
  * @returns One static group, or same-fold groups for dynamically declared variants
  */
 export const resolveNodeTypes = (
   context: AnalysisContext,
   declarations: readonly PropertyDeclaration[],
+  isRoot: boolean,
 ): VariantGroup[] => {
   const fixed = context.capabilities.isBranchless
     ? declarations
@@ -40,7 +45,9 @@ export const resolveNodeTypes = (
   const groups = allowed
     ? [{ allowed, declarations }]
     : groupVariantTypes(context, declarations, readEvidence());
-  return declarations.length > 1
-    ? layContainers(context, declarations, groups)
-    : groups;
+  if (isRoot) return layRoot(context, declarations, groups);
+  const [first, second] = declarations;
+  // A sole declaration that states both containers has the one union node, which keeps its handle while the value changes between them.
+  const isSole = second === undefined && (statesType(first) || !groups.some(holdsBothContainers));
+  return isSole ? groups : layContainers(context, declarations, groups);
 };

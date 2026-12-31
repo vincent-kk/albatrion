@@ -89,7 +89,7 @@ export const buildNodes = (
   const groups = settleEvidence(
     context,
     declarations,
-    resolveNodeTypes(context, declarations),
+    resolveNodeTypes(context, declarations, way === undefined),
   );
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {

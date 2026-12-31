@@ -10,7 +10,7 @@ import { readBindingDeclaration } from './readBindingDeclaration';
 /**
  * Read what the declarations of a form ask of the compiler, before it compiles them.
  * @param root - The authored root binding.
- * @returns The answer to the one question about the whole form, the declarations that bear an alternative nothing chooses, and
+ * @returns The answers to the two questions about the whole form, the declarations that bear an alternative nothing chooses, and
  *   the authored properties on a cycle.
  */
 export function readAdmissionFeatures(root: EdgeInput): Admission {
@@ -31,7 +31,8 @@ export function readAdmissionFeatures(root: EdgeInput): Admission {
         for (const address of listNames(edge)) recursiveProperties.add(address);
   }
   return {
-    opensSourceRoutes: !found.hasGate && (found.hasInjection || found.hasReference),
+    isUnconditional: !found.hasGate,
+    opensVirtualGroups: !found.hasGate && (found.hasInjection || found.hasReference),
     recursiveProperties,
     alternativeBearers,
   };

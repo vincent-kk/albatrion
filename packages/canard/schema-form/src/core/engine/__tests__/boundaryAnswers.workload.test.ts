@@ -3,7 +3,6 @@ import { expect, it } from 'vitest';
 import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readBoundaryAnswers } from './fixtures/modelAnswers';
-import { TWO_WAYS_DIFFERENCES } from './fixtures/twoWaysDifferences';
 
 /**
  * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
@@ -19,20 +18,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 2,
     'options.terminal': 6,
   },
-  'drawn-ways': {
-    ALL_OF_TYPE_REDEFINITION: 9,
-    SHARED_NODE_KIND_CONFLICT: 16,
-  },
-  'small-ways': {
-    ALL_OF_TYPE_REDEFINITION: 24,
-    SHARED_NODE_KIND_CONFLICT: 49,
-  },
-  'mixed-alternatives': {
-    union: 115,
-  },
   'always-true': {
     ALL_OF_TYPE_REDEFINITION: 23,
-    SHARED_NODE_KIND_CONFLICT: 60,
+    SHARED_NODE_KIND_CONFLICT: 50,
   },
   'branch-children': {
     array: 36,
@@ -43,6 +31,10 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'container-handlers': {
     derivedContainer: 42,
+  },
+  'drawn-ways': {
+    ALL_OF_TYPE_REDEFINITION: 9,
+    SHARED_NODE_KIND_CONFLICT: 7,
   },
   'first-layout-audit': {
     'options.terminal': 40,
@@ -61,14 +53,16 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 40,
     union: 20,
   },
+  'mixed-alternatives': {
+    union: 115,
+  },
   'mixed-kinds': {
     array: 7,
   },
   'null-by-intersection': {
-    SHARED_NODE_KIND_CONFLICT: 54,
+    SHARED_NODE_KIND_CONFLICT: 36,
   },
   'overlay-02': {
-    array: 2,
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
@@ -89,9 +83,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 4,
     union: 60,
   },
-  'recursive-positions': {
-    array: 4,
-  },
   'recursive-reads': {
     array: 2,
   },
@@ -101,10 +92,14 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedItemRoot: 91,
   },
   'shared-02': {
-    array: 31,
+    array: 27,
     derivedContainer: 78,
     derivedItemRoot: 288,
     virtualGroup: 31,
+  },
+  'small-ways': {
+    ALL_OF_TYPE_REDEFINITION: 24,
+    SHARED_NODE_KIND_CONFLICT: 21,
   },
   'snapshot-review': {
     array: 8,
@@ -118,7 +113,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     array: 48,
   },
   'turning-handlers': {
-    array: 35,
+    array: 30,
     union: 30,
   },
   'two-ways': {
@@ -126,6 +121,12 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 128,
     derivedItemRoot: 140,
     union: 48,
+  },
+  'types-left-out': {
+    ALL_OF_TYPE_REDEFINITION: 26,
+    SHARED_NODE_KIND_CONFLICT: 130,
+    array: 21,
+    union: 6,
   },
   'wake-review': {
     array: 11,
@@ -146,14 +147,23 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
       'input 2 Cannot remove non-array node at /p',
   },
   'mixed-branch-without-a-type': Object.fromEntries(
-    ['object/rows', 'object/place', 'object/list of objects', 'array/names', 'array/names, default'].map((piece) => [
-      `below-a-type/${piece}/alternative/a string while /b/object/applies`,
-      'input 0 UNKNOWN_JSON_SCHEMA at #/allOf/0/properties/p; Specify type explicitly for object or array branches mixed with another kind.',
-    ]),
+    ['oneOf', 'anyOf'].flatMap((keyword) =>
+      [
+        'number + object',
+        'number + list',
+        'text + object',
+        'text + list',
+        'object + list',
+        'object + number or text',
+        'list + number or text',
+      ].flatMap((branches) =>
+        ['nothing', 'names', 'a constant'].map((holder) => [
+          `types-left-out/branches/${keyword}/${branches}/${holder}`,
+          'input 0 UNKNOWN_JSON_SCHEMA at #/properties/p; Specify type explicitly for object or array branches mixed with another kind.',
+        ]),
+      ),
+    ),
   ),
-  'mixed-position-formula': {
-    'structure-review/mixed-position-formula': 'input 0 /see',
-  },
   'shared-virtual-group': Object.fromEntries([
     ...[
       'policy/plain/group/none/0/load',
@@ -219,10 +229,9 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
     ['shared-ref/limits/group', 'input 0 /g'],
   ]),
 };
-const DIFFERENT_PLACES = [
-  ...Object.values(DEFERRED),
-  ...Object.values(TWO_WAYS_DIFFERENCES),
-].flatMap(Object.entries<string>);
+const DIFFERENT_PLACES = Object.values(DEFERRED).flatMap(
+  Object.entries<string>,
+);
 
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];

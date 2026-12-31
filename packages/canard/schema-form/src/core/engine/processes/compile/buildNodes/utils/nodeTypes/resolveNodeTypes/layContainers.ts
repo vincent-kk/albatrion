@@ -1,4 +1,8 @@
-import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_NULL,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
 
 import {
   CONTAINER_KIND_MASK,
@@ -7,10 +11,16 @@ import {
   foldAllowedTypes,
 } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
-import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
+import type {
+  ContainerKind,
+  PropertyDeclaration,
+} from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
+import { statesType } from '../../declarations/recordAlternatives/statesType';
 import type { VariantGroup } from './groupVariantTypes';
+import { holdsBothContainers } from './holdsBothContainers';
 import { findOutsiders } from './layContainers/findOutsiders';
+import { listConditionalLeaves } from './layContainers/listConditionalLeaves';
 import { listContainers } from './listContainers';
 
 /**
@@ -29,9 +39,16 @@ export function layContainers(
   groups: VariantGroup[],
 ): VariantGroup[] {
   const containers = listContainers(context, declarations);
-  if (containers.length === 0) return groups;
-  if (containers.length === 1 && groups.length === 1 && (foldAllowedTypes(groups[0].allowed) & SCALAR_KIND_MASK) === 0)
-    return groups;
+  const leaves = listConditionalLeaves(declarations, groups, containers);
+  if (containers.length === 0)
+    return [...dropHiddenContainer(groups, SCHEMA_TYPE_OBJECT), ...leaves];
+  if (
+    containers.length === 1 &&
+    groups.length === 1 &&
+    leaves.length === 0 &&
+    (foldAllowedTypes(groups[0].allowed) & SCALAR_KIND_MASK) === 0
+  )
+    return dropHiddenContainer(groups, containers[0].type);
   // Nothing chooses between a leaf and a container of one declaration, and the compiler refuses its union node by name (`readKindBits`).
   if (declarations.some(isMixed)) return groups;
   const outsiders = findOutsiders(declarations, groups);
@@ -58,7 +75,7 @@ export function layContainers(
       declarations: declarations.filter(
         (each) =>
           own.has(each) ||
-          !(outsiders.has(each) || telling.has(each) || tellsOther(each)),
+          !(outsiders.has(each) || (telling.has(each) && statesType(each)) || tellsOther(each)),
       ),
       ...(kindGivers.length > 0 && { givers: kindGivers }),
     };
@@ -76,7 +93,7 @@ export function layContainers(
       ...((kinds & SCALAR_KIND_MASK) !== 0 ? [rest] : []),
     ];
   });
-  return [...new Set([...laid, ...nodes])];
+  return [...new Set([...laid, ...nodes, ...leaves])];
 }
 
 /** Tell whether a declaration takes a value without children and a container. */
@@ -87,3 +104,17 @@ const isMixed = (declaration: PropertyDeclaration): boolean =>
 /** Tell whether a declaration takes a value without children besides null. */
 const holdsScalar = ({ ownTypes }: PropertyDeclaration): boolean =>
   (foldAllowedTypes(ownTypes) & SCALAR_KIND_MASK) !== 0;
+
+/** Leave a node that would be an object and a list the one of them that it can show; the object stands for neither. */
+const dropHiddenContainer = (
+  groups: VariantGroup[],
+  shown: ContainerKind,
+): VariantGroup[] => {
+  const hidden = shown === SCHEMA_TYPE_OBJECT ? SCHEMA_TYPE_ARRAY : SCHEMA_TYPE_OBJECT;
+  return groups.some(holdsBothContainers)
+    ? groups.map((group) => ({
+        ...group,
+        allowed: group.allowed.filter((type) => type !== hidden),
+      }))
+    : groups;
+};

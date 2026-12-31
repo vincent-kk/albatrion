@@ -1,4 +1,5 @@
 import { map as mapArray } from '@winglet/common-utils/array';
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 
 import type { Optional } from '@aileron/declare';
 
@@ -7,10 +8,7 @@ import {
   DECLARATION_ROLE_DECLARATION,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 
-import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
-
 import { FormErrorCode } from '../../../../../../../../errors';
-import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import { unionAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
 import type { AnalysisContext } from '../../../../types/analysis';
 import type {
@@ -24,17 +22,18 @@ import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprin
 import type { KindReader } from './createKindReader';
 import { inferHiddenStructure } from './inferHiddenStructure';
 import { listKindSources } from './listKindSources';
+import { narrowToBranch } from './narrowToBranch';
 import { orderUnconditional } from './orderUnconditional';
 import { readFirstKinds } from './readFirstKinds';
 
 /**
- * Resolve the kinds of a slot that always exists, and check the ungated declarations of union branches against them.
+ * Resolve the kinds of a slot that always exists: the types that everything in effect without a condition states, else what the slot implies.
  * @param context - Root-local references and diagnostic collector
  * @param fixed - Contributions that always apply, at least one of them a declaration
  * @param declarations - Every contribution to the slot
  * @param readEvidence - Gives the kind reader of the slot, which is made when it is first asked for
  * @returns The admitted kinds in order
- * @throws When the types exclude each other, cannot be determined, or exclude a branch's own kinds
+ * @throws When the types exclude each other or those of an open branch, or when nothing tells a kind
  */
 export const resolveStaticTypes = (
   context: AnalysisContext,
@@ -54,6 +53,34 @@ export const resolveStaticTypes = (
       context.options,
     );
   }
+  const branches = context.capabilities.isBranchless
+    ? EMPTY_ARRAY
+    : declarations.filter(isOpenBranch);
+  const staticTypes = allowed;
+  const excluded = staticTypes
+    ? branches.filter(
+        (branch) =>
+          narrowToBranch(staticTypes, branch, readEvidence())?.length === 0,
+      )
+    : EMPTY_ARRAY;
+  if (excluded.length > 0) {
+    const [branch] = orderUnconditional(context.fragments, excluded);
+    return throwBlueprintError(
+      FormErrorCode.SharedNodeKindConflict,
+      branch.schemaPath,
+      { staticTypes, branchTypes: readEvidence().readKinds(branch)! },
+      context.options,
+    );
+  }
+  // A field that states its types itself keeps them for its node, and a branch only narrows its value. Branches that exclude each
+  // other leave the field without a value, which it reports itself, so they choose the node as if nothing stated a type.
+  if (!allowed) {
+    const shared = branches.reduce<Optional<readonly SchemaTypeName[]>>(
+      (types, branch) => narrowToBranch(types, branch, readEvidence()),
+      undefined,
+    );
+    if (shared?.length) allowed = shared;
+  }
   if (!allowed) {
     // A definition can come under a condition first and without one behind the others.
     const [first] =
@@ -68,44 +95,18 @@ export const resolveStaticTypes = (
     if (isNullOnlyType(allowed))
       allowed = inferHiddenStructure(context, declarations) ?? allowed;
   }
-  if (allowed.length === 0) return readEvidence().rejectUndetermined();
-  if (context.capabilities.isBranchless) return allowed;
-  const staticTypes = allowed;
-  const mask = foldAllowedTypes(staticTypes);
-  /** Read the kinds of a branch without a condition that the slot does not take; undefined where it takes them. */
-  const readExcluded = (
-    declaration: PropertyDeclaration,
-  ): Optional<readonly SchemaTypeName[]> => {
-    if (
-      declaration.context !== DECLARATION_CONTEXT_DECLARATION ||
-      declaration.gates.length ||
-      declaration.role !== DECLARATION_ROLE_DECLARATION
-    )
-      return undefined;
-    const types = readEvidence().readKinds(declaration);
-    // A set of null alone has a bit of its own, which a set with null and another type has not (`TYPE_MASK`).
-    const admitsNull =
-      declaration.isAdmissionOnly &&
-      isNullOnlyType(types) &&
-      staticTypes.includes(SCHEMA_TYPE_NULL);
-    if (!types || admitsNull) return undefined;
-    const branchMask = foldAllowedTypes(types);
-    return (branchMask & mask) !== branchMask ? types : undefined;
-  };
-  if (declarations.some(readExcluded)) {
-    const [excluded] = orderUnconditional(
-      context.fragments,
-      declarations.filter(readExcluded),
-    );
-    throwBlueprintError(
-      FormErrorCode.SharedNodeKindConflict,
-      excluded.schemaPath,
-      { staticTypes, branchTypes: readExcluded(excluded)! },
-      context.options,
-    );
-  }
-  return allowed;
+  return allowed.length > 0 ? allowed : readEvidence().rejectUndetermined();
 };
+
+/** Tell whether a declaration of the field stands in a branch that nothing chooses, below no condition. */
+const isOpenBranch = ({
+  context,
+  gates,
+  role,
+}: PropertyDeclaration): boolean =>
+  context === DECLARATION_CONTEXT_DECLARATION &&
+  gates.length === 0 &&
+  role === DECLARATION_ROLE_DECLARATION;
 
 /** Leave of the types so far those that a declaration states as well. */
 const narrow = (

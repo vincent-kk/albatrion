@@ -12,7 +12,7 @@ import type {
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
-import { type ChosenLocations, inferAllowedTypes } from '../inferAllowedTypes';
+import { type ImpliedLocations, inferAllowedTypes } from '../inferAllowedTypes';
 import type { UnusableLiteral } from '../inferLiteralTypes';
 import { canHaveContainer } from './canHaveContainer';
 
@@ -24,10 +24,10 @@ export interface KindReader {
     readonly SchemaTypeName[] | undefined
   >;
   /**
-   * Tell whether the kinds of a declaration come from pieces with a condition in its open branches alone. They narrow nothing while none
-   * of these applies, so what another declaration states without a condition decides before them, and so does its structure.
+   * Tell whether the kinds of a declaration only choose the node: they come from its structure, its literals, or branches one of which
+   * takes any value. A type that another declaration states decides before them, and so does its structure.
    */
-  readonly isChosen: Fn<[declaration: PropertyDeclaration], boolean>;
+  readonly isImplied: Fn<[declaration: PropertyDeclaration], boolean>;
   /** Throw that the slot's type cannot be determined, naming the first literal pool that supplied no kind. */
   readonly rejectUndetermined: Fn<[], never>;
 }
@@ -46,7 +46,7 @@ export const createKindReader = (
   let inferred:
     | Map<PropertyDeclaration, readonly SchemaTypeName[] | undefined>
     | undefined;
-  const chosen: ChosenLocations = {};
+  const implied: ImpliedLocations = {};
   let unusableLiteral: UnusableLiteral | undefined;
   let hasContainer: boolean | undefined;
   const recordUnusable = (failure: UnusableLiteral) => {
@@ -66,15 +66,15 @@ export const createKindReader = (
           undefined,
           {
             cuts: 0,
-            chosen,
+            implied,
             hasContainer: (hasContainer ??= canHaveContainer(declarations)),
           },
         ),
       );
     return inferred.get(declaration);
   };
-  const isChosen = (declaration: PropertyDeclaration) =>
-    readKinds(declaration) !== undefined && chosen.paths?.has(declaration.schemaPath) === true;
+  const isImplied = (declaration: PropertyDeclaration) =>
+    readKinds(declaration) !== undefined && implied.paths?.has(declaration.schemaPath) === true;
   const rejectUndetermined = () =>
     throwBlueprintError(
       FormErrorCode.UnknownJsonSchema,
@@ -86,5 +86,5 @@ export const createKindReader = (
       },
       context.options,
     );
-  return { readKinds, isChosen, rejectUndetermined };
+  return { readKinds, isImplied, rejectUndetermined };
 };

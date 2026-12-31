@@ -337,15 +337,21 @@ export function project(
     if (!target) continue;
     contributions.sort((left, right) => left.order - right.order);
     const declared = contributions.filter(({ hasDeclaredType }) => hasDeclaredType);
-    // Kinds that literals or a structure imply give the field its node and narrow nothing. Only a type that always applies and
-    // has none of them gives another node.
+    // Kinds that literals or a structure imply give the field its node and narrow nothing. A type that applies and has none of
+    // them gives another node, which can show the value.
     const [implied] = contributions;
     const [first = implied, ...later] = declared;
     const fixed = fixedTypes.get(instance);
     const isExcluded =
       fixed !== undefined &&
       !intersectTypes(implied.types, fixed).some((type) => type !== 'null');
-    layouts.set(instance, isExcluded ? first : implied);
+    const excluding = implied.hasDeclaredType
+      ? undefined
+      : declared.find(
+          ({ types }) =>
+            !intersectTypes(implied.types, types).some((type) => type !== 'null'),
+        );
+    layouts.set(instance, isExcluded ? first : (excluding ?? implied));
     target.types = first.types;
     for (const { types, schemaPath } of later) {
       target.types = intersectTypes(target.types, types);

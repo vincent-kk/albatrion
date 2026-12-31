@@ -30,7 +30,6 @@ import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import { collectStaticSchemas } from '../references/collectStaticSchemas';
 import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
-import { describesRoot } from './inferAllowedTypes/describesRoot';
 import { listConditionalPieces } from './inferAllowedTypes/listConditionalPieces';
 import { type UnusableLiteral, inferLiteralTypes } from './inferLiteralTypes';
 import { inferStructureTypes } from './inferStructureTypes';
@@ -38,8 +37,11 @@ import { inferStructureTypes } from './inferStructureTypes';
 /** The keywords whose branches are examined, in the order they are examined. */
 const BRANCH_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF] as const;
 
-/** The locations whose types come from pieces with a condition alone, so that nothing narrows the slot while none applies. */
-export interface ChosenLocations {
+/**
+ * The locations whose types a structure, literals or pieces with a condition imply. They choose the node of the slot and restrict no value,
+ * as only a stated `type` does.
+ */
+export interface ImpliedLocations {
   /** Absent while there is none. */
   paths?: Set<string>;
 }
@@ -50,7 +52,7 @@ interface InferredBranches {
   types?: Map<string, Optional<readonly SchemaTypeName[]>>;
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
-  readonly chosen: ChosenLocations;
+  readonly implied: ImpliedLocations;
   /** Whether the slot can be an object or a list, beside which literals tell no kind (`canHaveContainer`). */
   readonly hasContainer?: boolean;
 }
@@ -76,7 +78,7 @@ export const inferAllowedTypes = (
   recordUnusable?: (failure: UnusableLiteral) => void,
   visiting: readonly string[] = EMPTY_ARRAY,
   isBranch = false,
-  known: InferredBranches = { cuts: 0, chosen: {} },
+  known: InferredBranches = { cuts: 0, implied: {} },
 ): Optional<readonly SchemaTypeName[]> => {
   if (visiting.includes(schemaPath)) {
     known.cuts++;
@@ -120,13 +122,16 @@ export const inferAllowedTypes = (
   if (allowed) return allowed;
   /** The types of the keywords whose branches all have some while no condition holds. */
   let stated: Optional<readonly SchemaTypeName[]>;
-  /** Those of the other keywords, which leave the slot open to any value meanwhile. */
-  let chosen: Optional<readonly SchemaTypeName[]>;
+  /** Those of the other keywords, one branch of which leaves the slot open to any value. */
+  let implied: Optional<readonly SchemaTypeName[]>;
   let hasUngatedBranch = false;
+  const noteImplied = (): void => {
+    (known.implied.paths ??= new Set()).add(schemaPath);
+  };
   for (const keyword of BRANCH_KEYWORDS) {
     const groups: (readonly SchemaTypeName[])[] = [];
     let hasKeywordBranch = false;
-    let hasChosenBranch = false;
+    let isUnrestricted = false;
     for (const part of parts) {
       if (typeof part.schema === 'boolean') continue;
       const branches = part.schema[keyword];
@@ -159,47 +164,36 @@ export const inferAllowedTypes = (
               known,
             );
         if (cuts === known.cuts) (known.types ??= new Map()).set(path, types);
-        if (!types) {
-          void throwBlueprintError(
-            FormErrorCode.UnknownJsonSchema,
-            path,
-            {
-              guidance: 'Specify type explicitly for an unconstrained branch.',
-            },
-            context.options,
-          );
-          continue;
-        }
-        if (known.chosen.paths?.has(path)) hasChosenBranch = true;
-        if (types.length) groups.push(types);
+        if (!types || known.implied.paths?.has(path)) isUnrestricted = true;
+        if (types?.length) groups.push(types);
       }
     }
-    if (hasKeywordBranch) {
-      hasUngatedBranch = true;
-      const types = unionAllowedTypes(groups);
-      if (hasChosenBranch) chosen = unionAllowedTypes([chosen ?? EMPTY_ARRAY, types]);
-      else stated = intersectAllowedTypes(stated, types);
-    }
+    // Branches that tell nothing leave the types to what stands beside them.
+    if (!hasKeywordBranch || (isUnrestricted && groups.length === 0)) continue;
+    hasUngatedBranch = true;
+    const types = unionAllowedTypes(groups);
+    if (isUnrestricted) implied = unionAllowedTypes([implied ?? EMPTY_ARRAY, types]);
+    else stated = intersectAllowedTypes(stated, types);
   }
   const readStructure = () => {
-    if (describesRoot(schemaPath)) return undefined;
     for (const part of parts) {
       const structural = inferStructureTypes(part.schema);
       if (structural) return structural;
     }
     return undefined;
   };
-  if (chosen && !stated) {
+  if (implied && !stated) {
+    noteImplied();
     const structural = readStructure();
     // Which node a slot of both an object and a list has is not decided here, so the other container keeps it.
     const others = CONTAINER_KIND_MASK & ~foldAllowedTypes(structural);
-    if (structural && !(foldAllowedTypes(chosen) & others)) return structural;
-    (known.chosen.paths ??= new Set()).add(schemaPath);
+    if (structural && !(foldAllowedTypes(implied) & others)) return structural;
   }
-  const inferred = stated ?? chosen;
+  const inferred = stated ?? implied;
   if (inferred?.length) {
     const kindMask = foldAllowedTypes(inferred);
     if (
+      stated &&
       (kindMask & CONTAINER_KIND_MASK) !== BIT_MASK_NONE &&
       kindMask !== TYPE_MASK.object &&
       kindMask !== TYPE_MASK.array
@@ -216,12 +210,15 @@ export const inferAllowedTypes = (
     return inferred;
   }
   if (!hasUngatedBranch) {
-    const structural = readStructure();
-    if (structural) return structural;
-    const literals = isBranch || known.hasContainer
-      ? undefined
-      : inferLiteralTypes(parts, schemaPath, recordUnusable);
-    if (literals) return literals;
+    const types =
+      readStructure() ??
+      (known.hasContainer
+        ? undefined
+        : inferLiteralTypes(parts, schemaPath, recordUnusable));
+    if (types) {
+      noteImplied();
+      return types;
+    }
   }
   if (inferred === undefined) {
     if (!visiting.length) return undefined;
@@ -238,7 +235,7 @@ export const inferAllowedTypes = (
       ) ?? EMPTY_ARRAY,
     );
     if (!pieces.length) return undefined;
-    (known.chosen.paths ??= new Set()).add(schemaPath);
+    noteImplied();
     return unionAllowedTypes([pieces]);
   }
   return throwBlueprintError(

@@ -91,7 +91,7 @@ describe('a form written for one rule', () => {
   /** Counted by the tests above, so it holds only when all of them run. */
   it('is stopped once, whichever it is', () => {
     expect(judged).toEqual(names);
-    expect(total).toEqual({ forms: 118, inputs: 338, closing: 338 });
+    expect(total).toEqual({ forms: 119, inputs: 341, closing: 341 });
   });
 });
 

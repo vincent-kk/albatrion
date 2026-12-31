@@ -10,30 +10,36 @@ import { readDeclarationTypes } from './readDeclarationTypes';
 import { readExplicitKinds } from './readExplicitKinds';
 import { unknownKind } from './unknownKind';
 
+/** What an inference is told, and what it finds beside the kinds. */
+interface InferenceNotes {
+  /** First authored location of an unusable literal pool. */
+  schemaPath?: string;
+  /** Tells to give no evidence where the kinds cannot be used, instead of an error. */
+  readAuthoredKinds?: true;
+  /** Reads the types that a fixed conjunction states. */
+  checkConjunction?: (
+    parts: readonly ReferenceTarget[],
+  ) => readonly Kind[] | undefined;
+  /** The locations whose kinds no `type` states. They choose the node and restrict no value. */
+  implied?: Set<string>;
+}
+
 /**
  * Read kind evidence without applying a gate or using the mounted value.
  * @param source - Declaration whose constrained kind is being inferred.
  * @param resolve - Local reference resolver for nested alternatives.
  * @param discriminated - Alternatives excluded by discriminator gates.
- * @param unusableLiteral - First authored location of an unusable literal pool.
+ * @param notes - Gains the locations whose kinds are only implied.
  * @param visiting - Fixed declarations on the current inference path.
- * @param isAlternative - Whether the source is an unconditional branch, whose structure and literals give no kind.
  * @returns Inferred kinds, no evidence, or an empty result for a cut recursive route.
- * @throws JSONSchemaError for a branch or literal that cannot establish its kind.
+ * @throws JSONSchemaError where stated types mix a container with another kind, or have nothing in common.
  */
 export function inferKindEvidence(
   source: ReferenceTarget,
   resolve: ReturnType<typeof localReferences>,
   discriminated: ReadonlySet<string>,
-  unusableLiteral: {
-    schemaPath?: string;
-    readAuthoredKinds?: true;
-    checkConjunction?: (
-      parts: readonly ReferenceTarget[],
-    ) => readonly Kind[] | undefined;
-  },
+  notes: InferenceNotes,
   visiting: readonly string[] = [],
-  isAlternative = visiting.length > 0,
 ): readonly Kind[] | undefined {
   if (visiting.includes(source.schemaPath)) return [];
   const cycle = visiting.length ? { isFound: false } : undefined;
@@ -43,8 +49,8 @@ export function inferKindEvidence(
     parts.some(({ schemaPath }) => visiting.includes(schemaPath))
   )
     return [];
-  if (unusableLiteral.checkConjunction) {
-    const explicit = unusableLiteral.checkConjunction(parts);
+  if (notes.checkConjunction) {
+    const explicit = notes.checkConjunction(parts);
     if (explicit) return explicit;
   }
   for (const { schema, schemaPath } of parts) {
@@ -52,9 +58,11 @@ export function inferKindEvidence(
     if (explicit) return explicit;
   }
   const stack = [...visiting, ...parts.map(({ schemaPath }) => schemaPath)];
-  let inferred: Kind[] | undefined;
+  let stated: Kind[] | undefined;
+  let offered: Kind[] | undefined;
   for (const keyword of ['oneOf', 'anyOf']) {
     let hasBranch = false;
+    let isRestricting = true;
     const kinds = new Set<Kind>();
     for (const part of parts) {
       const alternatives = part.schema[keyword];
@@ -72,53 +80,73 @@ export function inferKindEvidence(
           { schema, schemaPath: path },
           resolve,
           discriminated,
-          unusableLiteral,
+          notes,
           stack,
         );
-        if (options === undefined)
-          return unusableLiteral.readAuthoredKinds
-            ? undefined
-            : unknownKind(path);
-        for (const kind of options) kinds.add(kind);
+        // One branch that takes any value makes the keyword take any.
+        if (!options || notes.implied?.has(path)) isRestricting = false;
+        for (const kind of options ?? []) kinds.add(kind);
       }
     }
-    if (hasBranch)
-      inferred = inferred ? intersect(inferred, kinds) : [...kinds];
+    if (!hasBranch || (!isRestricting && !kinds.size)) continue;
+    if (isRestricting) stated = stated ? intersect(stated, kinds) : [...kinds];
+    else offered = [...new Set([...(offered ?? []), ...kinds])];
   }
-  if (inferred) {
-    const required = inferred.filter((kind) => kind !== 'null');
-    if (
-      !inferred.length ||
-      (required.length > 1 &&
-        required.some((kind) => kind === 'object' || kind === 'array'))
-    )
-      return unusableLiteral.readAuthoredKinds
+  if (stated) {
+    const required = stated.filter((kind) => kind !== 'null');
+    if (!stated.length || (required.length > 1 && required.some(isContainer)))
+      return notes.readAuthoredKinds
         ? undefined
         : unknownKind(source.schemaPath);
-    return inferred;
+    return stated;
   }
-  if (isAlternative) {
-    // The pieces that a condition chooses inside a branch are its evidence when it has none without one.
-    const chosen = listChosenPieces(parts, resolve, discriminated).flatMap(
-      (piece) =>
-        inferKindEvidence(
-          piece,
-          resolve,
-          discriminated,
-          unusableLiteral,
-          stack,
-          false,
-        ) ?? [],
-    );
-    return chosen.length ? [...new Set(chosen)] : undefined;
-  }
-  if (!isFormPlace(source.schemaPath)) {
-    for (const { schema } of parts) {
-      if (schema.items !== undefined || schema.prefixItems !== undefined)
-        return ['array'];
-      if (schema.properties !== undefined) return ['object'];
-    }
-  }
+  const structure = readStructure(parts);
+  const others = (offered ?? []).filter(
+    (kind) => isContainer(kind) && !structure.includes(kind),
+  );
+  const implied =
+    structure.length && !others.length
+      ? structure
+      : (offered ??
+        readLiterals(source, parts, notes) ??
+        // The pieces that a condition chooses inside a branch are its evidence when it has none without one.
+        (visiting.length
+          ? listChosenPieces(parts, resolve, discriminated).flatMap(
+              (piece) =>
+                inferKindEvidence(piece, resolve, discriminated, notes, stack) ??
+                [],
+            )
+          : []));
+  if (!implied.length) return undefined;
+  (notes.implied ??= new Set()).add(source.schemaPath);
+  return [...new Set(implied)];
+}
+
+const isContainer = (kind: Kind): boolean =>
+  kind === 'object' || kind === 'array';
+
+/** Read the containers whose children a conjunction writes. */
+function readStructure(parts: readonly ReferenceTarget[]): Kind[] {
+  const first = parts.find(
+    ({ schema }) =>
+      schema.properties !== undefined ||
+      schema.items !== undefined ||
+      schema.prefixItems !== undefined,
+  )?.schema;
+  if (!first) return [];
+  const hasRows = first.items !== undefined || first.prefixItems !== undefined;
+  return [
+    ...(first.properties === undefined ? [] : (['object'] as const)),
+    ...(hasRows ? (['array'] as const) : []),
+  ];
+}
+
+/** Read the kinds of the values that `const` and `enum` list, undefined without any or where they are of several. */
+function readLiterals(
+  source: ReferenceTarget,
+  parts: readonly ReferenceTarget[],
+  notes: InferenceNotes,
+): readonly Kind[] | undefined {
   const literals: unknown[] = [];
   let hasLiteral = false;
   for (const { schema, schemaPath } of parts) {
@@ -129,7 +157,7 @@ export function inferKindEvidence(
     if (hasOwnProperty(schema, 'enum')) {
       hasLiteral = true;
       if (!Array.isArray(schema.enum)) {
-        unusableLiteral.schemaPath ??= schemaPath;
+        notes.schemaPath ??= schemaPath;
         return undefined;
       }
       literals.push(...schema.enum);
@@ -137,20 +165,8 @@ export function inferKindEvidence(
   }
   if (!hasLiteral) return undefined;
   const kinds = readDeclarationTypes({ enum: literals });
-  if (!kinds) unusableLiteral.schemaPath ??= source.schemaPath;
+  if (!kinds) notes.schemaPath ??= source.schemaPath;
   return kinds;
-}
-
-/** Tell whether a location is the root or a piece of it in place, where a structure alone gives no kind. */
-function isFormPlace(schemaPath: string): boolean {
-  const segments = schemaPath.split('/').slice(1);
-  while (segments.length) {
-    const keyword = segments.shift()!;
-    if (keyword === 'then' || keyword === 'else') continue;
-    if (!['allOf', 'oneOf', 'anyOf'].includes(keyword)) return false;
-    segments.shift();
-  }
-  return true;
 }
 
 /** Intersect branch evidence with integer as a subset of number. */

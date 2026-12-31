@@ -113,4 +113,4 @@
 | 청사진의 `hasChildTargets`, `hasExpressions`, `hasWatch`, `isBranchless`(`compile.ts`, `collectDeclarations.ts`, `resolveNodeTypes.ts`) | 없는 제어를 찾아 청사진을 한 번 더 돌기 | 제어 하나가 묶이지 않습니다. | `blueprint.child-targets-differential`은 첫째만, `blueprint.branchless-differential`은 나머지 셋을 한꺼번에 켭니다. 하나씩 켜야 `watch`를 빠뜨린 것이 식의 컴파일에 가려지지 않습니다. |
 | 인수를 바꾸지 않는 식(`mayWriteArguments.ts` → `buildExpression.ts`) | 식을 부를 때마다 배열과 객체를 복사하기 | 식이 폼의 값을 바꿉니다. | 읽기만 하는 식에 복사본을 준 것과 견주고, 행마다 길이를 읽는 폼에서 복사하는 항목을 셉니다. |
 
-`opensSourceRoutes`는 열 폼을, `depthLimit`은 받아들일 폼을 바꾸므로 여기에 들지 않습니다.
+`opensVirtualGroups`와 `isUnconditional`은 열 폼을, `depthLimit`은 받아들일 폼을 바꾸므로 여기에 들지 않습니다.

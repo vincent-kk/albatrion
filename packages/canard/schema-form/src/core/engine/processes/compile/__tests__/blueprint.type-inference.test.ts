@@ -120,11 +120,13 @@ describe('blueprint untyped primitive branches', () => {
     expect(chosen.alternatives).toEqual([[leaf(['string'])]]);
   });
 
-  it.each([
-    ['E14', { anyOf: [{ const: 'a' }, { type: 'number' }] }],
-    ['E15', { anyOf: [{ type: 'object' }, { type: 'string' }] }],
-  ] as const)('%s requires explicit type guidance', (_id, schema) => {
-    expect(() => blueprint(schema)).toThrow(
+  it('E14 opens literals of one kind beside a type of another', () => {
+    const { root } = blueprint({ anyOf: [{ const: 'a' }, { type: 'number' }] });
+    expect(root.schemaType).toEqual(['string', 'number']);
+  });
+
+  it('E15 requires explicit type guidance', () => {
+    expect(() => blueprint({ anyOf: [{ type: 'object' }, { type: 'string' }] })).toThrow(
       expect.objectContaining({
         code: FormErrorCode.UnknownJsonSchema,
       }),

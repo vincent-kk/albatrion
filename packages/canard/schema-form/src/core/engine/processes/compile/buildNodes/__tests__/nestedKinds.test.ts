@@ -49,11 +49,11 @@ it.each([
   expect(readKinds(beside(p))).toEqual(['object', 'string']);
 });
 
-it('gives an untyped field the kinds of all its conditional pieces', () => {
+it('gives an untyped field the kinds of all its conditional pieces, and an input for each', () => {
   const p = {
     allOf: [when('../a === 1', number), when('../a === 2', string)],
   };
-  expect(readKinds({ properties: { p } })).toEqual(['union']);
+  expect(readKinds({ properties: { p } })).toEqual(['union', 'number', 'string']);
   expect(readKinds(beside(p))).toEqual(['number', 'string']);
 });
 

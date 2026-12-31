@@ -61,7 +61,7 @@ export function compileField(
   pending: PendingTemplate[],
   candidates: readonly EdgeInput[] = [edge],
 ): string | undefined {
-  const { opensSourceRoutes, recursiveProperties: properties } =
+  const { isUnconditional, recursiveProperties: properties } =
     unit.compilation.admission;
   const shells = parent >= 0 && properties.size
     ? candidates.filter(
@@ -109,7 +109,7 @@ export function compileField(
       compileField,
       shells,
     );
-  const bits = readKindBits(solved.kinds, opensSourceRoutes);
+  const bits = readKindBits(solved.kinds, isUnconditional);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
   const kind =

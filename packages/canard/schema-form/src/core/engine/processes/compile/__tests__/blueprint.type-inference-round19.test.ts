@@ -77,18 +77,9 @@ describe('round 19 untyped host inference', () => {
     );
   });
 
-  it('keeps an unconstrained branch as an error at its authored path', () => {
-    expect(() =>
-      blueprint({ anyOf: [{ const: 'cat' }, { type: 'object' }] }),
-    ).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-        details: expect.objectContaining({
-          schemaPath: '#/anyOf/0',
-          guidance: expect.stringContaining('type'),
-        }),
-      }),
-    );
+  it('takes the kind that one branch states where another takes any value', () => {
+    for (const open of [{ const: 'cat' }, { title: 'anything' }, true])
+      expect(blueprint({ anyOf: [open, { type: 'object' }] }).root.kind).toBe('object');
   });
 
   it('refuses a branch that is the schema itself before its types are inferred, whatever stands beside it', () => {

@@ -141,11 +141,7 @@ const cases = [
   [
     'branch-unconstrained',
     { anyOf: [{ const: 'a' }, { type: 'object' }] },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/anyOf/0',
-    },
+    { status: 'constructs' },
   ],
   [
     'branch-container-union',
@@ -223,11 +219,7 @@ const cases = [
   [
     'root-structure',
     { properties: { a: { type: 'string' } } },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#',
-    },
+    { status: 'constructs' },
   ],
   [
     'structure-items',
@@ -293,11 +285,7 @@ const cases = [
   [
     'boolean-branch-unconstrained',
     { anyOf: [true, { type: 'object' }] },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/anyOf/0',
-    },
+    { status: 'constructs' },
   ],
   [
     'explicit-nullable',

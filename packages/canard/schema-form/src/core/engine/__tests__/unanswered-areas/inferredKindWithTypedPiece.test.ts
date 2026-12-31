@@ -5,7 +5,7 @@ import { playForm } from './fixtures/playForm';
 const number = { type: 'number' };
 const isOn = { active: '/s === 1' };
 
-/** A container whose kind follows from its keywords, with the node facts it keeps while a piece of another type applies. */
+/** A container whose kind follows from its keywords, with the node facts it has while no piece of another type applies. */
 const INFERRED = [
   {
     field: { properties: { a: number } },
@@ -50,11 +50,17 @@ it.each(
     ['string', 'boolean'].map((type) => ({ ...inferred, type })),
   ),
 )(
-  'keeps the $facts.type node of $field without a value while a $type piece applies',
+  'has the input of a $type piece without a value while it applies, and the $facts.type node of $field again after it',
   ({ field, value, facts, type }) => {
     const f = { ...field, allOf: [{ type, controls: isOn }] };
     const off = { ...facts, isNullable: true, value };
-    const on = { ...facts, isNullable: false, value: undefined };
+    const on = {
+      type,
+      strategy: 'terminal',
+      schemaType: type,
+      isNullable: false,
+      value: undefined,
+    };
     expect(
       playField({ f }, {}, { s: 0, f: value }, [{ set: ['s', 1] }, { set: ['s', 0] }]),
     ).toEqual([off, on, off]);
@@ -62,13 +68,13 @@ it.each(
   },
 );
 
-it('keeps the object node of a row, a referenced field and two declarations of one name', () => {
+it('has the input of the piece in a row, a referenced field and two declarations of one name', () => {
   const field = { properties: { a: number } };
   const pieces = [{ type: 'string', controls: isOn }];
   const on = {
-    type: 'object',
-    strategy: 'branch',
-    schemaType: 'object',
+    type: 'string',
+    strategy: 'terminal',
+    schemaType: 'string',
     isNullable: false,
     value: undefined,
   };

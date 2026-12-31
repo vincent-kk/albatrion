@@ -13,7 +13,7 @@ import {
  * Read the accepted kinds and their node type bits. Refuses, by name, no kind at all and a container mixed with
  * another type.
  * @param kinds - The solved kinds.
- * @param containerRoutes - Whether the root supports a container that is an object or a list by its source.
+ * @param containerRoutes - Whether one node can be an object or a list by its source (`Admission.isUnconditional`).
  * @returns The kind bits, or the short name of the unsupported kinds.
  */
 export function readKindBits(kinds: readonly Kind[], containerRoutes = false): FieldKindBits | string {

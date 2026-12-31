@@ -13,24 +13,22 @@ import {
 
 /**
  * Pairs of which one side does not open, or that are refused by two names: `<the form alone> | <with the declaration>`.
- * All come from the one question about the whole form (`Admission.opensSourceRoutes`), which step 03 removes: a condition
- * closes an object-or-list field and a group, and a handler or a reference opens them where no condition stands. The list
- * says which pairs there are and not how many, so that a form added to the tables changes nothing here.
+ * All come from the two questions about the whole form (`Admission.isUnconditional` and `Admission.opensVirtualGroups`), which step 03
+ * removes: a condition closes an object-or-list field and a group. The list says which pairs there are and not how many, so that a form added
+ * to the tables changes nothing here.
  */
 const CLOSED = ['opens | array', 'opens | virtualGroup'];
-const OPENED = ['array | opens'];
 const REFUSED: Record<UnrelatedName, readonly string[]> = {
   'a condition that holds': CLOSED,
   'a condition that does not hold': CLOSED,
   'a condition that reads nothing': CLOSED,
-  'an idle handler': OPENED,
-  'an idle handler of an object': OPENED,
-  'a reference': OPENED,
-  'rows that recur': OPENED,
-  'a property that recurs': OPENED,
+  'an idle handler': [],
+  'an idle handler of an object': [],
+  'a reference': [],
+  'rows that recur': [],
+  'a property that recurs': [],
   // It is refused before a feature the compiler reads after it.
   'a group': [
-    ...OPENED,
     'derivedContainer | virtualGroup',
     'opens | virtualGroup',
     'union | virtualGroup',

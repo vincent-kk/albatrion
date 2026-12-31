@@ -35,6 +35,7 @@ it('compares every form once and leaves out only what is listed', () => {
   const { failed, refused, distinct } = comparison;
   expect(judged).toEqual(names);
   expect(failed).toEqual({});
-  expect(refused).toEqual({});
+  // The added fields have conditions, and beside one no field can be an object or a list by its value (`Admission.isUnconditional`).
+  expect(refused).toEqual({ 'opens | array': 1 });
   expect(distinct.size).toBe(5674);
 });

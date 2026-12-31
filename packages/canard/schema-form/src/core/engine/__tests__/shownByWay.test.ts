@@ -66,7 +66,7 @@ describe('what a field shows of a definition that several ways bring', () => {
     expect(root.find('/p')!.jsonSchema).toMatchObject({ items: { type: 'object' } });
   });
 
-  it('is one narrowed type as a list, whichever way of a definition is open', () => {
+  it('is the type of a piece as a name, whichever way of a definition is open', () => {
     const G = { allOf: [{ type: 'number', properties: { x: { type: 'number' } }, controls: { active: '/c === 1' } }] };
     const when = (active: string) => ({ $ref: '#/$defs/G', controls: { active } });
     const field = (p: object) => ({ properties: { p } });
@@ -82,7 +82,7 @@ describe('what a field shows of a definition that several ways bring', () => {
       root.find('/c')!.setValue(0 as never);
       root.find('/c')!.setValue(1 as never);
       const p = root.find('/p')!;
-      expect([p.type, p.jsonSchema]).toMatchObject(['object', { type: ['number'] }]);
+      expect([p.type, p.jsonSchema]).toMatchObject(['number', { type: 'number' }]);
     }
   });
 

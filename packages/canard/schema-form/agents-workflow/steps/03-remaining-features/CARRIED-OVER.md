@@ -4,16 +4,12 @@
 
 ## 자리의 종류를 고르는 방법을 먼저 설계합니다
 
-- `type` 없이 `properties`·`items`·`prefixItems`만 쓴 루트는 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 모델은 초기값 `null`을 유지합니다. 루트의 종류를 정할 때 `undeterminedKinds.test.ts`의 거부 조건도 함께 검토합니다.
-- 한 필드의 조건 없는 두 선언이 서로 다른 타입을 적으면, 함께 받을 값이 있어도 `SHARED_NODE_KIND_CONFLICT`로 거부합니다. `allOf: [{properties: {p: {type: 'number'}}}]` 옆에 `anyOf: [{properties: {p: {type: ['number', 'string']}}}]`를 적은 폼이 그렇습니다. 모델은 숫자를 받습니다. `active: true`를 적은 선언이나 `properties`의 선언이 그 옆에 있어도, 한 `anyOf`의 두 갈래여도 같습니다. 두 선언이 모두 `allOf`의 조각이면 엽니다.
+- 객체와 배열을 겸하는 노드는 조건이 있는 폼에서 `array`로 거부합니다. `type: ['object', 'array']`를 적은 선언 하나뿐인 필드와, 이름과 행을 함께 주는 루트가 그런 노드를 가집니다([계약](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나)). 모델은 엽니다. 필드를 노드 둘로 나누면 값이 모두 맞지만, 값의 모양이 바뀔 때 소비자가 쥔 노드가 끝나고 공개 타입 `UnionNode`와 달라집니다. 루트를 둘로 나누면 배열로 연 루트의 행이 보이지 않습니다. 루트를 처음 노드로만 읽는 곳(`createCalculator`)이 있기 때문입니다. 겸하는 노드를 선택과 함께 쓰게 하거나, 노드의 계약을 바꿀지 Vincent에게 묻습니다.
 
-**코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 조건이 있는 자리에서는 조건만 보고(`SelectionPlan.twins`, `SelectedFacts.field`), 조건이 없는 자리에서는 값만 보고 종류를 바꾸며, 둘을 함께 쓰는 자리가 없습니다.
+**코어를 다시 세워야 할 가능성이 가장 큰 곳입니다.** 모델에서 자리의 종류는 적용된 선언이 받는 종류, 원본의 종류와 `options.terminal`이 함께 정합니다. 엔진은 앞의 둘을 함께 보고 노드를 고르지만(`SelectedFacts.byValue`), 스칼라와 컨테이너 사이에서는 값으로 고르지 못하고 `options.terminal`은 보지 않습니다.
 
-남은 거부는 한 선언이 여러 종류를 함께 받는 두 가지입니다. 하나는 스칼라와 컨테이너를 함께 적은 선언(`type: ['object', 'number']`)이고 `array`나 `union`으로 거부합니다. 다른 하나는 조건이 있는 폼에서 선언 하나가 `type: ['object', 'array']`를 적고 행이나 이름을 주는 다른 선언이 없는 필드이며 `array`로 거부합니다. 선언이 둘 이상이면 컨테이너마다 노드가 있고 값이나 적용된 타입이 고르므로 이미 열립니다([노드가 있는 규칙](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나), [고르는 규칙](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 두 번째는 같은 규칙을 그 선언에도 묻게 하면 되고, 첫 번째는 값이 스칼라일 때의 노드를 `SelectedFacts.byValue`에 더하는 일입니다.
+남은 거부는 한 선언이 스칼라와 컨테이너를 함께 적은 것(`type: ['object', 'number']`)이고 `array`나 `union`으로 거부합니다. 선언이 둘 이상이거나 `type`을 적지 않은 컨테이너끼리는 컨테이너마다 노드가 있고 값이나 적용된 타입이 고르므로 이미 열립니다([노드가 있는 규칙](../../../src/core/engine/processes/compile/buildNodes/DETAIL.md#컨테이너마다-노드-하나), [고르는 규칙](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#행과-이름)). 남은 것은 값이 스칼라일 때의 노드를 `SelectedFacts.byValue`에 더하는 일입니다.
 
-[측정](records/inputs/open-containers/report.md)에서 거부만 풀고 먼저 적은 컨테이너를 노드의 종류로 했을 때는 1,380개 가운데 1,210개가 맞고 93개가 달랐으며 77개는 다른 까닭으로 거부되었습니다. `options.terminal`의 거부는 여기에 들어 있지 않습니다. 앞선 엔진에서 풀었을 때 211개가 열리고 115개가 틀렸습니다.
-
-- **조건 없이 언제나 있는 필드에서는 조건부 스칼라 `type`에 입력란이 없습니다.** `k: {allOf: [{properties: {e: {type: 'number'}}}, {type: 'number', controls: {active: '/a === 1'}}]}`에서 `a`가 1이면 값은 숫자로 읽지만 노드는 객체입니다. 스칼라 노드는 조건 없는 선언의 종류로만 만들기 때문입니다. 값은 모델과 같습니다.
 - **`SelectionPlan.twins`만 바꿔서는 되지 않습니다.** 식이 읽는 경로는 보이는 타입을 따라가지만(`descendLayouts`), `setWorkingContainerRoute.ts`가 단계 도중에 `kind`를 바꾸는데 스냅숏에는 이 열이 없습니다. 조건과 함께 열면, 앞의 배치를 읽어야 할 조건이 새 종류를 읽습니다. 가장 작은 폼 여덟은 [여기](records/inputs/kinds-with-injection/small-forms.answers.jsonl)에 있습니다.
 - **객체와 배열을 함께 받는 필드와 `inject`가 함께 있는 폼은 정답표에 없습니다.** 열기 전에 묶음을 만듭니다.
 - 여러 타입과 조건에 따른 터미널을 **한 설계**로 다룹니다. 하나씩 열면 같은 코드를 두 번 고칩니다.
@@ -26,14 +22,8 @@
 
 ## 폼 전체를 보는 물음을 지웁니다
 
-객체와 배열을 함께 받는 필드와 가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.opensSourceRoutes`). 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 잰 결과입니다. 이런 모양이 있는 서로 다른 폼은 484개이고, 거부하던 118개가 새로 열립니다. 적용된 타입이 없는 값을 통째로 보이기(`d9e2ad79f`) 전의 엔진에서 잰 수이므로, 물음을 지울 때 다시 잽니다.
+가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.opensVirtualGroups`). 객체와 배열을 겸하는 노드는 조건이 없는 폼에서만 열립니다(`Admission.isUnconditional`). 가상 그룹이 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 재면 그룹이 있는 폼 34개가 새로 열리고 모두 맞습니다. 적용된 타입이 없는 값을 통째로 보이기(`d9e2ad79f`) 전의 엔진에서 잰 수이므로, 물음을 지울 때 다시 잽니다.
 
-| 모양 | 새로 열린 폼 | 맞은 폼 |
-| --- | ---: | ---: |
-| 객체와 배열을 함께 받는 필드 | 84 | 83 |
-| 가상 그룹(구성원과 비교) | 34 | 34 |
-
-- 틀린 하나는 `recursive-positions/route-/r/0/0/v + 1-false`입니다. 배열에서 객체로 바뀌는 행을 지나 읽는 계산식입니다. 지금도 처리기나 `$ref`가 옆에 있으면 틀리며, [미룬 결함](KNOWN-DEFECTS.md)의 `mixed-position-formula`와 함께 봅니다.
 - 02에서 물음을 이렇게 바꾸지 않은 것은 가상 그룹 때문입니다. 그룹의 쓰기, 지우기, 길이 오류와 초기화가 없는데 그룹을 열면, 엔진이 하지 못하는 일을 이름으로 거부하지 못합니다. 그 동작을 먼저 만들고 물음을 지웁니다.
 - 물음을 지우면 `unrelatedDeclarations` 시험 둘에 남은 거부 목록도 비웁니다.
 
@@ -61,13 +51,6 @@
   - `type: ['object', 'string']`처럼 객체와 글자를 함께 받는 필드. `SKILL.md`는 여러 타입의 컨테이너가 자식 필드와 입력기 하나를 오간다고 적습니다. 한계는 `SKILL.md`와 `troubleshooting.md`에 적습니다.
   - `options.terminal: true`. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 쓰고, 둘 다 열리지 않습니다. 한계는 `knowledge/arrays-and-scale.md`와 `troubleshooting.md`에 적습니다.
 - **리터럴 옆에 객체와 글자가 있는 폼 40개를 엽니다.** 경계 표의 `inferred-kind/const/container-and-string`과 `inferred-kind/enum/container-and-string`입니다. 모델의 답은 표에 있고, 지금은 `union`으로 거부합니다. 리터럴이 컨테이너를 가려서 우연히 열리던 폼이며, 객체에 필드가 있으면 값이 틀렸습니다.
-- **지금 적용된 것의 입력기를 보입니다.** 한 주소에 종류를 하나만 두는 동안에는 컨테이너가 노드로 남습니다. 값은 맞지만, 구조가 적용되지 않거나 스칼라 `type`이 적용된 동안 값을 고칠 입력기가 없습니다. 다음 두 폼을 렌더 시험으로 남깁니다. `x`는 `{type: 'number'}`입니다.
-
-  | 필드 `p` | 입력 | 지금 보이는 것 | 보여야 하는 것 |
-  | --- | --- | --- | --- |
-  | `{enum: [5, 6], allOf: [{properties: {x}, controls: {active: '/h === 1'}}]}` | `p: 5`, `h: 0` | 입력기 없음 | 5가 든 숫자 입력기. `h`가 1이고 `p`가 객체이면 `x`의 입력기 |
-  | `{allOf: [{type: 'number', controls: {active: '/g === 1'}}, {properties: {x}}]}` | `p: 5`, `g: 1` | 입력기 없음 | 5가 든 숫자 입력기. `g`가 1이 아니고 `p`가 객체이면 `x`의 입력기 |
-
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
 - **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
 
