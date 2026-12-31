@@ -14,15 +14,15 @@ import { writeGroup } from '../writes/writeGroup';
  * Write a value at an occurrence as one operation that is settled and committed. The input is copied once on entry
  * (each own key read once). A write that changes nothing the field
  * holds is dropped without an operation (`isDroppedWrite`); a virtual group is written member by member.
- * @param state - The mounted state; sets `state.refusedInput` to whether the input was refused as cyclic.
+ * @param state - The mounted state; sets `state.hasRefusedInput` to whether the input was refused as cyclic.
  * @param id - A live occurrence: a leaf, a container or a virtual group.
  * @param value - A value as the caller supplied it, copied on entry here. A container that is its own ancestor
  * along recognized edges (arrays, plain objects) refuses the entire input and keeps the prior sources.
  */
 export function write(state: State, id: number, value: unknown) {
   const copied = copyInput(state, id, value, []);
-  state.refusedInput = copied === CYCLIC;
-  if (state.refusedInput) return;
+  state.hasRefusedInput = copied === CYCLIC;
+  if (state.hasRefusedInput) return;
   value = copied;
   if (state.kind[id] === VIRTUAL) return writeGroup(state, id, value);
   if (isDroppedWrite(state, id, value)) return;

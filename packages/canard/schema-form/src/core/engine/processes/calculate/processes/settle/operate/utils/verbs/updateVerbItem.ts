@@ -31,11 +31,11 @@ import { readVerbItem } from './readVerbItem';
 export function updateVerbItem(state: State, array: number, index: number, value: unknown,
   segments: readonly (string | number)[], touches: Touch[]): VerbEffect {
   const items = state.items[array]!;
-  if (!Number.isInteger(index) || index < 0 || index >= readExtent(state, array)) return { moved: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
+  if (!Number.isInteger(index) || index < 0 || index >= readExtent(state, array)) return { movedOccurrences: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
   const item = resolveLiveItem(state, items[index]);
   if (state.live[item] || isReservedName(state, items[index])) write(state, item, value);
   else updateOwnRow(state, items[index], value);
-  if (state.refusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath([...segments, index]) });
+  if (state.hasRefusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath([...segments, index]) });
   else touches.push({ segments: [...segments, index], isWhole: true, writer: WRITER_KIND_CALLER });
-  return { moved: EMPTY_LIST, relocations: EMPTY_LIST, addressed: [item], verbResult: { value: readVerbItem(state, state.items[array]![index]) } };
+  return { movedOccurrences: EMPTY_LIST, relocations: EMPTY_LIST, addressed: [item], verbResult: { value: readVerbItem(state, state.items[array]![index]) } };
 }

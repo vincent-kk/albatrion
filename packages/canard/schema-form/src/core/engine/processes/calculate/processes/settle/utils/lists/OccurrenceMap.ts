@@ -7,7 +7,7 @@ export class OccurrenceMap<Value>
   implements WorkMap<Value>
 {
   holds(state: State, id: number): boolean {
-    return this.has(id) && !state.work.ended.has(id);
+    return this.has(id) && !state.work.endedOccurrences.has(id);
   }
 
   /** Let another occurrence wait with the value of one that is about to end. */
@@ -23,10 +23,10 @@ export class OccurrenceMap<Value>
     handle: (state: State, id: number, value: Value, context: Context) => void,
     context: Context,
   ): void {
-    const { ended } = state.work;
+    const { endedOccurrences } = state.work;
     for (const [id, value] of this) {
       this.delete(id);
-      if (!ended.has(id)) handle(state, id, value, context);
+      if (!endedOccurrences.has(id)) handle(state, id, value, context);
     }
   }
 }

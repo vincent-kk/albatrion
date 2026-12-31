@@ -11,9 +11,9 @@ import { matchesContainerKind } from './matchesContainerKind';
  * @returns False for a source that is absent or that its kind cannot read.
  */
 export const hasOwnReading = (
-  state: Pick<FormReading, 'parent' | 'kind' | 'wasGiven'>,
+  state: Pick<FormReading, 'parent' | 'kind' | 'hasReceivedData'>,
   id: number,
   source: unknown,
 ): boolean =>
   matchesContainerKind(state.kind[id], source) ||
-  (source === undefined && state.parent[id] < 0 && !state.wasGiven);
+  (source === undefined && state.parent[id] < 0 && !state.hasReceivedData);

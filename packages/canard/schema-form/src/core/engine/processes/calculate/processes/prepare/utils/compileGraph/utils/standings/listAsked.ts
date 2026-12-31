@@ -19,7 +19,7 @@ export function listAsked(
   readers: readonly ContributionInput['readGiving'][],
   kind: ContainerKind,
   bind: (gates: readonly GateInput[]) => readonly GateCoordinate[],
-): SlotWalk['asked'] {
+): SlotWalk['askedGates'] {
   const asked = readers.flatMap((read, position) => {
     const gates = read?.(kind);
     if (!read || gates?.length === 0) return [];

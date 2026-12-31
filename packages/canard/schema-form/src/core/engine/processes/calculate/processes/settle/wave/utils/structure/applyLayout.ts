@@ -21,7 +21,7 @@ export function applyLayout(
   changes: readonly SelectionChange[],
   isInput: boolean,
 ): void {
-  const { ended, layoutQueue } = state.work;
+  const { endedOccurrences, layoutQueue } = state.work;
   const all = [...changes];
   const step: LayoutStep = { isInput, flips: [] };
   for (;;) {
@@ -36,5 +36,5 @@ export function applyLayout(
   settleFlips(state, step.flips);
   // A copy of the selections, whose rows this step may have ended.
   for (const [id, before, after] of all)
-    if (!ended.has(id)) applySelection(state, id, before, after);
+    if (!endedOccurrences.has(id)) applySelection(state, id, before, after);
 }

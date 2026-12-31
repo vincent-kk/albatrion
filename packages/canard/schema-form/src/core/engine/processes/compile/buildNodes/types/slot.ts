@@ -13,7 +13,7 @@ export interface Slot {
   /** In the order they came. */
   readonly entries: SlotEntry[];
   /** By everything that tells two declarations of one authored address apart (`nameEntry`); absent until a second one comes. */
-  named?: Map<string, SlotEntry>;
+  entriesByName?: Map<string, SlotEntry>;
   /**
    * What each authored address states, by the address and whether it stands as a fragment (`checkAuthored`); absent until a second
    * declaration comes.

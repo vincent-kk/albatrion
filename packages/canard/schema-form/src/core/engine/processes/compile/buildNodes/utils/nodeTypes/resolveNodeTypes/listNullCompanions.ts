@@ -39,7 +39,7 @@ export function listNullCompanions(
   const led = listLed(declaration);
   if (led[0] === declaration) return [{ shape: declaration }];
   const candidates = sources
-    .filter(({ allowed }) => allowed?.length && !isNullOnlyType(allowed))
+    .filter(({ allowedTypes }) => allowedTypes?.length && !isNullOnlyType(allowedTypes))
     .map((source) => {
       const shapes = listLed(source.declaration);
       return {

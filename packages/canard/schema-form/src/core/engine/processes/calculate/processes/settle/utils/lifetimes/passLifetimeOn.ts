@@ -13,14 +13,14 @@ import { readSelection } from '../../../../structures/state/utils/selections/rea
  */
 export function passLifetimeOn(engineState: EngineState, state: State, id: number): void {
   const { readings, refOf, refGen, idOf } = engineState;
-  if (state.live[id] || refGen[id] !== state.gen[id]) return;
+  if (state.live[id] || refGen[id] !== state.generation[id]) return;
   const next = findLiveTwin(state, id);
-  if (next < 0 || refGen[next] === state.gen[next]) return;
+  if (next < 0 || refGen[next] === state.generation[next]) return;
   const ref = refOf[id];
   const edge = readings.get(ref)?.edge;
   if (!edge || readSelection(state, next)?.edge !== edge || !hasSeveralPlaces(edge.shape.kinds)) return;
   refOf[next] = ref;
-  refGen[next] = state.gen[next];
+  refGen[next] = state.generation[next];
   idOf.set(ref, next);
   refGen[id] = -1;
   state.itemsAt[next] = state.operation;

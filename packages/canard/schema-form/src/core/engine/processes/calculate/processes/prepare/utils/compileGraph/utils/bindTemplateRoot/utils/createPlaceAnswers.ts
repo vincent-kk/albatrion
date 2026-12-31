@@ -24,7 +24,7 @@ export function createPlaceAnswers(
   asked: Questions,
   isRegion: boolean,
 ): PlaceAnswers {
-  const { questions, shared, ask, share } = asked;
+  const { questions, sharedConditions, ask, share } = asked;
   const outside: ConditionsByWays = new Map();
   /** Read a condition as one the place decides alone, undefined when it reads the row. */
   const readOutside = (gate: GateInput): PlaceCondition | undefined => {
@@ -39,9 +39,9 @@ export function createPlaceAnswers(
       index < 0
         ? undefined
         : {
-            shared: index,
-            isOfField: isDecidedByFields(shared[index]),
-            ...(isAssumedAtFirst(shared[index]) && { isAssumed: true }),
+            sharedIndex: index,
+            isOfField: isDecidedByFields(sharedConditions[index]),
+            ...(isAssumedAtFirst(sharedConditions[index]) && { isAssumed: true }),
           };
     outside.set(lists, condition);
     return condition;
@@ -58,7 +58,7 @@ export function createPlaceAnswers(
       const conditions = readOutsideList(around);
       const index = conditions ? ask([conditions]) : -1;
       if (index < 0) return [];
-      asked.asked.set(index, around);
+      asked.gatesByQuestion.set(index, around);
       return [createAnswerGate(index, asked)];
     },
     ...(isRegion && {

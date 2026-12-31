@@ -30,7 +30,7 @@ interface SiteRange {
   /** The first one of the group. */
   readonly start: number;
   /** Where those begin whose order conditions can change. */
-  readonly changing: number;
+  readonly firstChangingIndex: number;
   /** The one behind the last of the group. */
   readonly end: number;
 }
@@ -79,10 +79,10 @@ export function listRootSites(
           address: JSON.stringify([candidate, nameContribution(contribution), at]),
           own: way ?? readStanding(unit.compilation, contribution),
           standing,
-          placed: {
+          compiledStanding: {
             first: placeStanding(standing, compiled, isUnread, 'first'),
             last: placeStanding(standing, compiled, isUnread, 'last'),
-            isSeveral: order.compiled[root]?.isSeveral === true,
+            isSeveral: order.compiledStandings[root]?.isSeveral === true,
           },
           isCounted:
             hasAlternative &&
@@ -95,13 +95,13 @@ export function listRootSites(
   const sites: RootSite[] = [];
   const groups: SiteRange[] = [];
   const fixedRelations: [number, number, Relation][] = [];
-  for (const { fixed, changing: moved } of groupSites(all, unit)) {
+  for (const { fixedSites, changingSites: moved } of groupSites(all, unit)) {
     const start = sites.length;
-    sites.push(...fixed);
+    sites.push(...fixedSites);
     const changing = sites.length;
     sites.push(...moved);
-    groups.push({ start, changing, end: sites.length });
-    for (const { left, right, relation } of relateFixed(fixed))
+    groups.push({ start, firstChangingIndex: changing, end: sites.length });
+    for (const { left, right, relation } of relateFixed(fixedSites))
       fixedRelations.push([
         sites.indexOf(left, start),
         sites.indexOf(right, start),

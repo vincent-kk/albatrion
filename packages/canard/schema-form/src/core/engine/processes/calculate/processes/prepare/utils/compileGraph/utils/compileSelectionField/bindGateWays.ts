@@ -16,8 +16,8 @@ export function bindGateWays(unit: CompileUnit): void {
     const ways = gateWays.get(occurrence);
     if (!ways || bound.has(occurrence)) return;
     bound.add(occurrence);
-    const { input, host, consumed, lists } = ways;
-    for (const { needed } of lists.flat()) bind(needed.occurrence);
+    const { input, host, consumedOccurrences, lists } = ways;
+    for (const { neededCoordinate } of lists.flat()) bind(neededCoordinate.occurrence);
     const prerequisites = joinWays(unit, host, lists);
     (graph.boundGates ??= new Map()).set(occurrence, {
       input,
@@ -25,8 +25,8 @@ export function bindGateWays(unit: CompileUnit): void {
       prerequisites,
     });
     for (const needed of prerequisites)
-      if (!consumed.includes(needed.occurrence))
-        consumed.push(needed.occurrence);
+      if (!consumedOccurrences.includes(needed.occurrence))
+        consumedOccurrences.push(needed.occurrence);
   };
   for (const occurrence of gateWays.keys()) bind(occurrence);
   gateWays.clear();
@@ -54,11 +54,11 @@ const listConditions = (
   steps: readonly WayStep[],
   taken: Set<string> = new Set(),
 ): readonly GateCoordinate[] =>
-  steps.flatMap(({ needed, way }) => {
-    const lists = unit.gateWays!.get(needed.occurrence)?.lists ?? [];
-    if (lists.length < 2) return [needed];
-    const name = `${nameDecision(needed)} ${way}`;
+  steps.flatMap(({ neededCoordinate, way }) => {
+    const lists = unit.gateWays!.get(neededCoordinate.occurrence)?.lists ?? [];
+    if (lists.length < 2) return [neededCoordinate];
+    const name = `${nameDecision(neededCoordinate)} ${way}`;
     if (taken.has(name)) return [];
     taken.add(name);
-    return [...listConditions(unit, lists[way!], taken), needed];
+    return [...listConditions(unit, lists[way!], taken), neededCoordinate];
   });

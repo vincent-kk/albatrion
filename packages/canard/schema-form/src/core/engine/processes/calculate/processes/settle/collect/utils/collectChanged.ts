@@ -24,10 +24,10 @@ export function collectChanged(state: State): Set<number> {
     if (hasReading(state.kind[id]))
       seen.add(state.live[id] ? id : readShownTwin(state, id));
   }
-  const touched = state.sourceTouched;
+  const touched = state.touchedSlots;
   for (let touchedIndex = 0; touchedIndex < touched.length; touchedIndex++) {
     const slot = touched[touchedIndex];
-    const before = state.sourceBefore[touchedIndex];
+    const before = state.formerSources[touchedIndex];
     const now = readPayload(state, slot);
     if (!isSameValueZero(now, before) && hasReading(state.kind[slot]))
       seen.add(state.live[slot] ? slot : readShownTwin(state, slot));

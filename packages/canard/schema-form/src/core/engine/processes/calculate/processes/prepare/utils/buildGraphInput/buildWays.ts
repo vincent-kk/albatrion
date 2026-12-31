@@ -12,7 +12,7 @@ type WayDraft = { -readonly [Key in keyof ContributionWay]: ContributionWay[Key]
 /** The conditions of a declaration by all its ways, and the same ones as they are bound. */
 interface JoinedGates {
   /** As the blueprint states them; a way that asks just these takes `bound`. */
-  readonly authored: readonly BlueprintGate[];
+  readonly authoredGates: readonly BlueprintGate[];
   /** As the graph asks them, from the host of the declaration. */
   readonly bound: ContributionWay['gates'];
 }
@@ -33,7 +33,7 @@ export function buildWays(
       let gates: ContributionWay['gates'] = EMPTY_ARRAY;
       if (authored.length > 0)
         gates =
-          joined && sameList(authored, joined.authored)
+          joined && sameList(authored, joined.authoredGates)
             ? joined.bound
             : Object.freeze(buildGates(scope, authored));
       const way: WayDraft = { parentId, gates };

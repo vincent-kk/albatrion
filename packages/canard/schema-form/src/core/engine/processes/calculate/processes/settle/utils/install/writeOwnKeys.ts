@@ -25,7 +25,7 @@ export function writeOwnKeys(
     if (value === undefined) delete record[key];
     else setDataProperty(record, key, value);
   if (findLiveTwin(state, id) < 0)
-    return void state.work.parked.set(state.slot[id], {
+    return void state.work.parkedValues.set(state.slot[id], {
       value: record,
       isPartial: true,
     });

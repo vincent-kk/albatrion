@@ -10,12 +10,12 @@ import { settleCell } from './settleCell';
 /**
  * Publish what expressions read besides single fields: the output of every changed container some expression reads,
  * deepest first, then the value at every changed position.
- * @param state - The state; empties `publishQueue`, `changedPlaces`, `cellQueue` and `newlyRead` and queues the readers of
+ * @param state - The state; empties `publishQueue`, `changedPlaces`, `cellQueue` and `newlyReadContainers` and queues the readers of
  *   what changed.
  */
 export function publishWave(state: State): void {
   flushRebinds(state);
-  const { publishQueue, changedPlaces, cellQueue, newlyRead } = state.work;
+  const { publishQueue, changedPlaces, cellQueue, newlyReadContainers } = state.work;
   if (publishQueue.size > 0) {
     drainOutputs(state, publishQueue, (id) => publishOutput(state, id));
     changedPlaces.clear();
@@ -25,6 +25,6 @@ export function publishWave(state: State): void {
   restoreSnapshot(state);
   enqueueChangedReaders(state, state.staleOccurrences.keys());
   if (cellQueue.size > 0) cellQueue.takeEach(state, settleCell, undefined);
-  newlyRead.clear();
+  newlyReadContainers.clear();
   advanceSnapshot(state);
 }

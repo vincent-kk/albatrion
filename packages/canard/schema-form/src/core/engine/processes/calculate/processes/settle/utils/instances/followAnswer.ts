@@ -9,4 +9,4 @@ import type { InstanceMap } from '../../../../structures/state/types/occurrenceT
 export const followAnswer = (
   enclosing: InstanceMap,
   { occurrence }: PlaceAnswer,
-): number => enclosing.forwarded?.get(occurrence) ?? enclosing[occurrence];
+): number => enclosing.forwardedAnswers?.get(occurrence) ?? enclosing[occurrence];

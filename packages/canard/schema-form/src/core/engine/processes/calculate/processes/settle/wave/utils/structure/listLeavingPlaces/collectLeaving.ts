@@ -19,7 +19,7 @@ export function collectLeaving(
   const shown = map[twins.find((twin) => state.live[map[twin]]) ?? -1];
   if (
     shown === undefined ||
-    state.work.entering.has(shown) ||
+    state.work.enteringFields.has(shown) ||
     isLiveAt(state, shown)
   )
     return;

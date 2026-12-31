@@ -18,7 +18,7 @@ type KindsByDeclaration = Map<PropertyDeclaration, number>;
 /** The types and the declarations of one node of a slot. */
 interface KindGroup {
   /** The types the node takes. */
-  readonly allowed: readonly SchemaTypeName[];
+  readonly allowedTypes: readonly SchemaTypeName[];
   /** Those that apply to a value of these types. */
   readonly declarations: readonly PropertyDeclaration[];
 }
@@ -38,8 +38,8 @@ export function dropExcludedKinds<Group extends KindGroup>(
 ): readonly Group[] {
   let implying: KindsByDeclaration | undefined;
   let slotMask = 0;
-  for (const { allowed, declarations } of groups) {
-    const mask = foldAllowedTypes(allowed);
+  for (const { allowedTypes, declarations } of groups) {
+    const mask = foldAllowedTypes(allowedTypes);
     slotMask |= mask;
     for (const declaration of declarations)
       if (declaration.ownTypes !== undefined && !statesType(declaration))
@@ -70,7 +70,7 @@ export function dropExcludedKinds<Group extends KindGroup>(
 
 /** Copy the declarations of a node whose structure implies what the node does not have. */
 const leaveImplied = <Group extends KindGroup>(group: Group): Group => {
-  const mask = foldAllowedTypes(group.allowed);
+  const mask = foldAllowedTypes(group.allowedTypes);
   const isLeft = (each: PropertyDeclaration) =>
     each.ownTypes !== undefined && !statesType(each) && (foldAllowedTypes(each.ownTypes) & mask) === 0;
   return group.declarations.some(isLeft)

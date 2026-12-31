@@ -14,7 +14,7 @@ import { noteCut } from './noteCut';
  * Keep the protected rows of an array, and its length when the array itself is protected. Without that, the proposal
  * decides the length, but no protected row is cut off. A rule always gives a list anew, so its rows go on as fields while
  * what is hidden in them ends, unless the list is protected.
- * @param state - The state; reads the items and `heldAt`. `cut` gains a list that does not go on and has a row, or is about to
+ * @param state - The state; reads the items and `heldAt`. `cutContainers` gains a list that does not go on and has a row, or is about to
  *   get one, that does not show.
  * @param id - A live array.
  * @param value - The proposal.

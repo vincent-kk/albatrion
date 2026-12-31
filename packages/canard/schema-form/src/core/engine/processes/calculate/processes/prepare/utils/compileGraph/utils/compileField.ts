@@ -133,7 +133,7 @@ export function compileField(
     facets,
     typeSources: selected?.sources ?? facets,
     kinds: solved.kinds,
-    takesEveryValue: solved.isStated ? undefined : true,
+    canTakeEveryValue: solved.isStated ? undefined : true,
     strategy: kind === LEAF ? NODE_STRATEGY_TERMINAL : NODE_STRATEGY_BRANCH,
     segments: Object.freeze(segments),
     isRequired: required?.includes(String(edge.name)) === true,

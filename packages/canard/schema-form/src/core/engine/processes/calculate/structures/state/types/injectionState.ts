@@ -54,7 +54,7 @@ export interface InjectionState {
    * The containers in which something changed since the handlers last read them, each with the occurrences it has to be
    * repaired for. One is noted only together with every container around it.
    */
-  readonly unseen: Map<number, Set<number>>;
+  readonly unseenChanges: Map<number, Set<number>>;
   /** The lists among them that can hide a handler behind the end they leave out. */
   readonly trimmedLists: WorkList;
   /**
@@ -63,7 +63,7 @@ export interface InjectionState {
    */
   readonly ends: Map<number, number>;
   /** Effective handler writes in operation order. */
-  readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
+  readonly appliedWrites: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
   touchPaths: ReadonlySet<string> | undefined;
   /** What the last run of each handler failed at, by field and declaration, which survives this operation. */

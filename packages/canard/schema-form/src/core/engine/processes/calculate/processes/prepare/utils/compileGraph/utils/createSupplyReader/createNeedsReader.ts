@@ -40,7 +40,7 @@ export function createNeedsReader(
       if (fixed.get(plain) === gate.negated) return undefined;
       fixed.set(plain, !gate.negated);
     }
-    return { fixed, joined };
+    return { fixedAnswers: fixed, joinedNeeds: joined };
   };
   const readWays = (
     gate: GateInput,
@@ -59,7 +59,7 @@ export function createNeedsReader(
       : behind &&
         behind.map((answer): Needs => {
           const other = { ...gate, condition: { ...condition, answer } };
-          return { fixed: new Map([[nameHeldGate(other, around), true]]), joined: [] };
+          return { fixedAnswers: new Map([[nameHeldGate(other, around), true]]), joinedNeeds: [] };
         });
     if (ways) known.set(name, ways);
     return ways || undefined;

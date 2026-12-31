@@ -13,16 +13,16 @@ type AnswersByWays = Map<readonly Needs[], ReadonlySet<string> | undefined>;
  */
 export function findUnmet(
   held: Held,
-  { fixed, joined }: Needs,
+  { fixedAnswers, joinedNeeds }: Needs,
   met: AnswersByWays = new Map(),
 ): ReadonlySet<string> | undefined {
   const unmet = new Set<string>();
-  for (const [name, polarity] of fixed) {
-    const decided = held.fixed.get(name);
-    if (decided === !polarity) return undefined;
-    if (decided === undefined) unmet.add(name);
+  for (const [name, polarity] of fixedAnswers) {
+    const heldAnswer = held.fixedAnswers.get(name);
+    if (heldAnswer === !polarity) return undefined;
+    if (heldAnswer === undefined) unmet.add(name);
   }
-  for (const { name, ways } of joined) {
+  for (const { name, ways } of joinedNeeds) {
     if (held.names.has(name)) continue;
     if (!met.has(ways)) met.set(ways, joinUnmet(ways.map((way) => findUnmet(held, way, met))));
     const missing = met.get(ways);

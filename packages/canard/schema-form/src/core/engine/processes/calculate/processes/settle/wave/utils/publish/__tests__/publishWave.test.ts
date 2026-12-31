@@ -14,9 +14,9 @@ vi.mock('../publishWave', async (load) => {
   const { publishWave } = await load<typeof publication>();
   return {
     publishWave: (...[state]: Parameters<typeof publishWave>) => {
-      listed.before.push(state.work.newlyRead.size);
+      listed.before.push(state.work.newlyReadContainers.size);
       publishWave(state);
-      listed.after.push(state.work.newlyRead.size);
+      listed.after.push(state.work.newlyReadContainers.size);
     },
   };
 });

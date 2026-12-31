@@ -86,7 +86,7 @@ export const compileBlueprintExpressions = (
         dependencies,
         evaluate,
         ...(key === CONTROL_KEY.active && equality ? { equality } : {}),
-        ...(isWriting ? { mayWriteArguments: true } : {}),
+        ...(isWriting ? { canWriteArguments: true } : {}),
       };
       if (process.env.NODE_ENV !== 'production') {
         Object.freeze(dependencies);

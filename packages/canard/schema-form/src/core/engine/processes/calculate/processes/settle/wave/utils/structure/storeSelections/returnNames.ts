@@ -17,7 +17,7 @@ import type { SelectionChange } from './storeSelection';
  * @param changes - The selections that the step changes; an address that turns gets its new facts.
  */
 export function returnNames(state: State, changes: SelectionChange[]): void {
-  const { cut } = state.work;
+  const { cutContainers } = state.work;
   for (let index = 0; index < changes.length; index++) {
     const [id, before, after] = changes[index];
     if (!after.byValue || after.field !== after.byValue.rows.field) continue;
@@ -25,7 +25,7 @@ export function returnNames(state: State, changes: SelectionChange[]): void {
     const { names } = after.byValue;
     const object = map[names.field];
     const isCut =
-      cut.holds(state, map[after.field]) || cut.holds(state, object);
+      cutContainers.holds(state, map[after.field]) || cutContainers.holds(state, object);
     if (!isCut || readReach(state, object) < 0) continue;
     if (!listFields(state, object).some((field) => returns(state, field)))
       continue;

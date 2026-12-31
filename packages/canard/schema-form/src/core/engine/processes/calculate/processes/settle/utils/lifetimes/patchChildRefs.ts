@@ -26,7 +26,7 @@ export function patchChildRefs(engineState: EngineState, state: State, previous:
     const ref = refs[index];
     const before = ref !== undefined && readPosition(ref) === position ? ref : undefined;
     const child = resolveLiveItem(state, slot);
-    const after = state.live[child] && engineState.refGen[child] === state.gen[child] ? engineState.refOf[child] : undefined;
+    const after = state.live[child] && engineState.refGen[child] === state.generation[child] ? engineState.refOf[child] : undefined;
     if (before === after) continue;
     if (after === undefined) refs.splice(index, 1);
     else refs.splice(index, before === undefined ? 0 : 1, after);

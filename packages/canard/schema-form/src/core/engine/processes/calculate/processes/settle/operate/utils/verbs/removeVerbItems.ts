@@ -39,12 +39,12 @@ export function removeVerbItems(engineState: EngineState, state: State, array: n
   const count = readExtent(state, array);
   const from = kind === ARRAY_VERB_CLEAR ? 0 : kind === 'pop' ? count - 1 : index;
   const to = kind === ARRAY_VERB_CLEAR ? count : from + 1;
-  if (!count || !Number.isInteger(from) || from < 0 || from >= count) return { moved: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
+  if (!count || !Number.isInteger(from) || from < 0 || from >= count) return { movedOccurrences: EMPTY_LIST, relocations: EMPTY_LIST, addressed: EMPTY_LIST, verbResult: undefined };
   const verbResult = kind === ARRAY_VERB_CLEAR ? undefined : { value: readVerbItem(state, items[from]) };
   const moved: number[] = [];
   const relocations = listRelocations(engineState, listShownRefs(engineState, state, items.slice(to, count)), moved);
   if (kind === ARRAY_VERB_CLEAR) clearItems(state, array);
   else removeItem(state, array, from);
   touches.push({ segments, isWhole: false, writer: WRITER_KIND_CALLER });
-  return { moved, relocations, addressed: EMPTY_LIST, verbResult };
+  return { movedOccurrences: moved, relocations, addressed: EMPTY_LIST, verbResult };
 }

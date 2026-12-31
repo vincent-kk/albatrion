@@ -25,11 +25,11 @@ export function retypeRow(
   const key = JSON.stringify([schemaType, isNullable]);
   const held = variants.get(key);
   if (held) return held;
-  const keepsStrategy = row.schemaType === schemaType || kind !== NODE_TYPE_UNION || row.hasUnionLayoutChildren;
+  const canKeepStrategy = row.schemaType === schemaType || kind !== NODE_TYPE_UNION || row.hasUnionLayoutChildren;
   const variant: BlueprintNode = Object.freeze(Object.create(row, {
     kind: { value: kind },
     schemaType: { value: schemaType },
-    strategyCapability: { value: keepsStrategy ? row.strategyCapability : { kind: NODE_STRATEGY_TERMINAL, requiresSoleLayout: true } },
+    strategyCapability: { value: canKeepStrategy ? row.strategyCapability : { kind: NODE_STRATEGY_TERMINAL, requiresSoleLayout: true } },
     isNullable: { value: isNullable },
   }));
   variants.set(key, variant);

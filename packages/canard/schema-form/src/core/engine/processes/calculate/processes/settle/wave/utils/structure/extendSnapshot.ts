@@ -11,8 +11,8 @@ import { renewSnapshot } from './extendSnapshot/renewSnapshot';
  * @param first - Zero for a row. A region begins below its property, which stands at zero.
  */
 export function extendSnapshot(state: State, map: readonly number[], first: 0 | 1): void {
-  const { newlyRead } = state.work;
-  if (newlyRead.size > 0) newlyRead.takeEach(state, renewSnapshot, undefined);
+  const { newlyReadContainers } = state.work;
+  if (newlyReadContainers.size > 0) newlyReadContainers.takeEach(state, renewSnapshot, undefined);
   const graph = state.contentTemplate[map[0]];
   for (let local = first; local < graph.count; local++) {
     copyOccurrence(state, map[local]);

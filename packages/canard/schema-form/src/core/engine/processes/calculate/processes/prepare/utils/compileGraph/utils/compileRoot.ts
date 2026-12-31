@@ -93,7 +93,7 @@ export function compileRoot(
   // The layouts were chosen by the kinds of a field. Without a stated type its value is not bound to them.
   for (const { graph, drafts } of units)
     drafts.forEach((draft, local) => {
-      if (draft?.takesEveryValue) graph.accept[local] = K_EVERY;
+      if (draft?.canTakeEveryValue) graph.accept[local] = K_EVERY;
     });
   finalize(root.graph);
   bindInjectionDeclarations(units, facts, input);

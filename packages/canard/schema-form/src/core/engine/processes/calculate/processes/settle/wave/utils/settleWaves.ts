@@ -35,7 +35,7 @@ export function settleWaves(state: State): void {
       overtime ??= createOvertime(state);
       if (!overtime.isAdvancing()) failSettlement(state, 'waveLimit');
     }
-    state.work.restless.length = 0;
+    state.work.restlessRules.length = 0;
     state.work.restlessHandlers.length = 0;
     if (requests) {
       installRequests(state, requests);

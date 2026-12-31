@@ -31,7 +31,7 @@ export interface Admission {
    * Whether the form has no condition, and a handler or a reference. Only then may a virtual group stand in it. Beside a condition none is
    * built yet, and it is refused by its name. Step 03 opens them in every form and removes the question; no other rule may ask it.
    */
-  readonly opensVirtualGroups: boolean;
+  readonly canHoldVirtualGroups: boolean;
   /** The authored properties on a cycle. Each is asked for by name, since it has to be known before it is expanded. */
   readonly recursiveProperties: ReadonlySet<string>;
   /**
@@ -48,7 +48,7 @@ export interface GateWays {
   /** The field it reads. */
   readonly host: number;
   /** What its rule reads; gains what it waits for. */
-  readonly consumed: number[];
+  readonly consumedOccurrences: number[];
   /** The bound forms of the condition met so far, with what decides each. */
   readonly known: Map<GateInput, DecidedGate>;
   /** The nearest conditions on each way. */
@@ -56,7 +56,7 @@ export interface GateWays {
   /** The position of each way in `lists`, by its conditions and the ways that lead to those. */
   readonly names: Map<string, number>;
   /** The occurrences of the conditions on all the ways, each once. */
-  readonly needed: Set<number>;
+  readonly neededOccurrences: Set<number>;
 }
 
 /** A condition as one declaration states it, bound. */
@@ -70,7 +70,7 @@ export interface DecidedGate {
 /** A condition on the way to another one. */
 export interface WayStep extends Pick<DecidedGate, 'way'> {
   /** The decision the way needs. */
-  readonly needed: GateCoordinate;
+  readonly neededCoordinate: GateCoordinate;
 }
 
 /** Where a declaration is noted again for its children. */
@@ -159,12 +159,12 @@ export interface CompileUnit {
   /** The question where a declaration at the root stands, for each one whose order can change. */
   readonly standingQuestions: ReadonlyMap<number, number>;
   /** What tells where each one stands that several ways bring, once its address is bound (`bindWalk`). */
-  readonly walked: Map<number, WalkedAround>;
+  readonly walkedDeclarations: Map<number, WalkedAround>;
   /** Where the declarations below each field are noted that several ways bring (`getMovableRoots`). */
   readonly movableRoots: Map<number, Map<ContributionInput, number>>;
   /**
    * Of a declaration that several ways bring, by index: where it is noted again for those who ask by which ways it gives children,
-   * by the container (`SlotWalk.giving`). Present where these are not all ways.
+   * by the container (`SlotWalk.givingWalks`). Present where these are not all ways.
    */
   readonly givingRoots: Map<number, GivingRoots>;
   /** The occurrences that hold where one of those stands, by its index. */
@@ -219,7 +219,7 @@ export interface Climb {
   /** The occurrence reached, or -1 above the root of the form. */
   readonly at: number;
   /** Whether it left a template that several places use, so that the actual parents can differ between instances. */
-  readonly crossesRecursion: boolean;
+  readonly hasLeftSharedTemplate: boolean;
 }
 
 /** What is compiled after the unit that holds it: the templates of an array or a recursive property, with its owners in order. */

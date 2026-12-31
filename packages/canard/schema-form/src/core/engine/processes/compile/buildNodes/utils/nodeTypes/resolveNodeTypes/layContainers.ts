@@ -39,26 +39,26 @@ export function layContainers(
     containers.length === 1 &&
     groups.length === 1 &&
     leaves.length === 0 &&
-    (foldAllowedTypes(groups[0].allowed) & SCALAR_KIND_MASK) === 0
+    (foldAllowedTypes(groups[0].allowedTypes) & SCALAR_KIND_MASK) === 0
   )
     return dropHiddenContainer(groups, containers[0].type);
   if (declarations.some(isMixed)) {
     const joined = joinByContainer(declarations, groups, containers);
-    const missing = containers.filter(({ type }) => !joined.some(({ allowed }) => allowed.includes(type)));
+    const missing = containers.filter(({ type }) => !joined.some(({ allowedTypes }) => allowedTypes.includes(type)));
     return leaveSoleGiver([...joined, ...createContainerNodes(declarations, joined, containers, missing)]);
   }
   const telling = new Set(containers.flatMap(({ givers }) => givers));
   const nodes = createContainerNodes(declarations, groups, containers, containers);
   const laid = groups.flatMap((group) => {
-    const kinds = foldAllowedTypes(group.allowed);
+    const kinds = foldAllowedTypes(group.allowedTypes);
     if ((kinds & CONTAINER_KIND_MASK) === 0) return [group];
     const rest = {
       ...group,
-      allowed: group.allowed.filter((type) => (TYPE_MASK[type] & CONTAINER_KIND_MASK) === 0),
+      allowedTypes: group.allowedTypes.filter((type) => (TYPE_MASK[type] & CONTAINER_KIND_MASK) === 0),
       declarations: group.declarations.filter((each) => !telling.has(each) || holdsScalar(each)),
     };
     return [
-      ...nodes.filter((_, index) => group.allowed.includes(containers[index].type)),
+      ...nodes.filter((_, index) => group.allowedTypes.includes(containers[index].type)),
       ...((kinds & SCALAR_KIND_MASK) !== 0 ? [rest] : []),
     ];
   });
@@ -73,4 +73,4 @@ const holdsScalar = ({ ownTypes }: PropertyDeclaration): boolean =>
 const leaveSoleGiver = (nodes: VariantGroup[]): VariantGroup[] =>
   nodes.length > 1
     ? nodes
-    : nodes.map(({ allowed, declarations }) => ({ allowed, declarations }));
+    : nodes.map(({ allowedTypes, declarations }) => ({ allowedTypes, declarations }));

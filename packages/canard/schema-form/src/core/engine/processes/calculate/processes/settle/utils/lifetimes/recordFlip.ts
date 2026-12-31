@@ -17,9 +17,9 @@ import { standsInRecursion } from './standsInRecursion';
  * (`settleLifetimes`). The presentation rules of the field come and go with it. The only place that changes liveness, so no
  * field appears or ends unnoticed, nor does an address of several types show another one without the position cells that
  * pass it.
- * @param state - The mounted state. Journals `live`, counts live fields, appends to `flipped`, queues or rests the rules,
+ * @param state - The mounted state. Journals `live`, counts live fields, appends to `flippedOccurrences`, queues or rests the rules,
  *   marks those cells for a rebind and notes a field past the depth limit that may show for this step
- *   (`SettlementWork.deep`).
+ *   (`SettlementWork.deepFields`).
  * @param id - A field or virtual group whose liveness differs from `on`.
  * @param on - The new liveness.
  * @throws BudgetError when the form shows more fields, or a recursion reaches deeper, than it may.
@@ -38,8 +38,8 @@ export function recordFlip(state: State, id: number, on: boolean): void {
     on && state.depth[id] > RECURSION_DEPTH_LIMIT && standsInRecursion(state, id);
   if (state.liveCount > STRUCTURE_LIMIT || (isDeep && exceedsDepth(state, id)))
     failSettlement(state, 'structureLimit');
-  if (isDeep) state.work.deep.add(id);
+  if (isDeep) state.work.deepFields.add(id);
   if (state.baseFlipAt[id] >= state.baselineOp) return;
   state.baseFlipAt[id] = state.operation;
-  state.flipped.push(id);
+  state.flippedOccurrences.push(id);
 }

@@ -11,14 +11,14 @@ const WAYS_LIMIT = 64;
  * @returns Undefined for more ways than are written out (`WAYS_LIMIT`); then nothing is proved about them.
  */
 export function listStrategyWays({
-  fixed,
-  joined,
+  fixedAnswers,
+  joinedNeeds,
 }: StrategyGates): readonly StrategyGates[] | undefined {
-  const count = joined.reduce((product, { ways }) => product * ways.length, 1);
+  const count = joinedNeeds.reduce((product, { ways }) => product * ways.length, 1);
   if (count > WAYS_LIMIT) return undefined;
-  return joined.reduce<readonly StrategyGates[]>(
+  return joinedNeeds.reduce<readonly StrategyGates[]>(
     (lists, { ways }) =>
       lists.flatMap((list) => ways.map((way) => joinNeeds(list, way))),
-    [{ fixed, joined: [] }],
+    [{ fixedAnswers, joinedNeeds: [] }],
   );
 }

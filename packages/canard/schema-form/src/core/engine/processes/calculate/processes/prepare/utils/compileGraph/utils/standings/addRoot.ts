@@ -17,7 +17,7 @@ export function addRoot(
   isFixed: boolean,
 ): number {
   order.groups.push(-1);
-  order.compiled.push(compiled);
+  order.compiledStandings.push(compiled);
   order.isFixed.push(isFixed);
   order.isCounted.push(false);
   return standings.push(at) - 1;

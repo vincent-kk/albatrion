@@ -9,7 +9,7 @@ import { exceedsDepth } from '../../../utils/lifetimes/exceedsDepth';
  * @throws BudgetError when a field lies deeper than it may.
  */
 export function checkDepth(state: State): void {
-  state.work.deep.showEach(state, checkField, undefined);
+  state.work.deepFields.showEach(state, checkField, undefined);
 }
 /** Check one field that was live past the limit when it appeared. */
 function checkField(state: State, id: number): void {

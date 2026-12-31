@@ -18,7 +18,7 @@ export interface SelectedSchema {
   /** Whether a selected facet authors `null` inside an array `type`. */
   readonly hasInlineNull: boolean;
   /** Whether an author wrote `null` for the field; without that no `nullable` key is published. */
-  readonly writesNull: boolean;
+  readonly hasAuthoredNull: boolean;
   /** The first selected facet that states kinds, whose row is the field's behavior row; absent when the kinds are the template's. */
   readonly typed?: PropertyDeclaration;
 }

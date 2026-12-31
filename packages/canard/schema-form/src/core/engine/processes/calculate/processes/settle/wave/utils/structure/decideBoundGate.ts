@@ -51,6 +51,6 @@ function publishOwn(
   id: number,
   decision: boolean | undefined,
 ): void {
-  if (state.solved[id] !== decision) state.work.restless.push(id);
+  if (state.solved[id] !== decision) state.work.restlessRules.push(id);
   publishDecision(state, id, decision);
 }

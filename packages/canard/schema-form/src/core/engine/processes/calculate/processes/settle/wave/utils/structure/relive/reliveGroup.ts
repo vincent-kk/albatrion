@@ -12,7 +12,7 @@ import { isEligible } from './isEligible';
  */
 export function reliveGroup(state: State, id: number): void {
   const parent = state.parent[id];
-  const on =
+  const isOn =
     state.live[parent] &&
     state.kind[parent] === OBJECT &&
     !closesFields(state, parent) &&
@@ -22,7 +22,7 @@ export function reliveGroup(state: State, id: number): void {
       state.local[id],
       state.instanceMap[id],
     );
-  if (on === state.live[id]) return;
-  recordFlip(state, id, on);
+  if (isOn === state.live[id]) return;
+  recordFlip(state, id, isOn);
   listChanged(state, id);
 }

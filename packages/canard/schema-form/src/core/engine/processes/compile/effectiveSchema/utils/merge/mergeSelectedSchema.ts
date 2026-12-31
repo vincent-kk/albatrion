@@ -43,20 +43,20 @@ export function mergeSelectedSchema(
   const typed =
     decided === undefined ? findTypedDeclaration(facets) : decided && facets.includes(decided) ? decided : undefined;
   // Even a gate compiled away as true is still a gate to the static merge.
-  const useStatic = isConstant && selected.every(({ gates }) => gates.length === 0);
+  const shouldUseStaticMerge = isConstant && selected.every(({ gates }) => gates.length === 0);
   return {
     merged: mergeEffectiveSchema(
       node,
       [],
       { mode: EFFECTIVE_SCHEMA_MODE_RUNTIME, isAtomic, inputs },
       undefined,
-      useStatic ? undefined : facets,
+      shouldUseStaticMerge ? undefined : facets,
       settings?.filter((declaration) => facets.includes(declaration)),
       written?.filter((declaration) => facets.includes(declaration)),
     ),
     hasInlineNull: facets.some(({ schema }) => typeof schema === 'object' && isArray(schema.type) && schema.type.includes(SCHEMA_TYPE_NULL)),
     // With no selected kind the row comes from the whole address, including ungated alternatives.
-    writesNull: (typed ? facets : node.declarations).some(({ schema }) => writesNull(schema)),
+    hasAuthoredNull: (typed ? facets : node.declarations).some(({ schema }) => writesNull(schema)),
     ...(typed && { typed }),
   };
 }

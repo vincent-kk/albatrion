@@ -19,8 +19,8 @@ export function readCoordinate(
   value: unknown,
   name: string,
 ): string | number | undefined {
-  const takesObject = (kinds & K_OBJECT) !== 0;
-  if ((kinds & K_ARRAY) !== 0 && (!takesObject || isArray(value)))
+  const canTakeObject = (kinds & K_OBJECT) !== 0;
+  if ((kinds & K_ARRAY) !== 0 && (!canTakeObject || isArray(value)))
     return isCanonicalArrayIndex(name) ? Number(name) : undefined;
-  return takesObject ? name : undefined;
+  return canTakeObject ? name : undefined;
 }

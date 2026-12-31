@@ -5,8 +5,8 @@ import type { Needs } from '../types/needs';
 
 /** What a declaration needs: conditions by name, a leading `!` for one that must fail, and lists one of which has to hold. */
 const needs = (names: string, ...joined: readonly (readonly Needs[])[]): Needs => ({
-  fixed: new Map(names.split(' ').filter(Boolean).map((name) => [name.replace('!', ''), !name.startsWith('!')])),
-  joined: joined.map((ways) => ({ name: nameWays(ways), ways })),
+  fixedAnswers: new Map(names.split(' ').filter(Boolean).map((name) => [name.replace('!', ''), !name.startsWith('!')])),
+  joinedNeeds: joined.map((ways) => ({ name: nameWays(ways), ways })),
 });
 /** One name for one list. */
 const lists: (readonly Needs[])[] = [];
@@ -73,8 +73,8 @@ it('answers as every way written out, and never yes where these say no', () => {
     return needs(names.join(' '), ways);
   };
   /** Every way through all joined conditions, without those that contradict themselves. */
-  const writeOut = ({ fixed, joined }: Needs): readonly ReadonlyMap<string, boolean>[] =>
-    joined.reduce<readonly ReadonlyMap<string, boolean>[]>(
+  const writeOut = ({ fixedAnswers, joinedNeeds }: Needs): readonly ReadonlyMap<string, boolean>[] =>
+    joinedNeeds.reduce<readonly ReadonlyMap<string, boolean>[]>(
       (all, { ways }) =>
         all.flatMap((held) =>
           ways.flatMap(writeOut).flatMap((way) =>
@@ -83,10 +83,10 @@ it('answers as every way written out, and never yes where these say no', () => {
               : [new Map([...held, ...way])],
           ),
         ),
-      [fixed],
+      [fixedAnswers],
     );
-  const countWays = ({ joined }: Needs): number =>
-    joined.reduce((count, { ways }) => count * ways.reduce((sum, way) => sum + countWays(way), 0), 1);
+  const countWays = ({ joinedNeeds }: Needs): number =>
+    joinedNeeds.reduce((count, { ways }) => count * ways.reduce((sum, way) => sum + countWays(way), 0), 1);
   const answers = { true: 0, false: 0 };
   const wrong: string[] = [];
   let unproved = 0;
@@ -135,11 +135,11 @@ it('answers the same in whatever order conditions are written, also where it fol
     const named = new Map<string, string>();
     const write = (isShuffled: boolean): readonly [Needs, readonly Needs[]] => {
       const order = isShuffled ? shuffle : <Item>(items: readonly Item[]) => items;
-      const read = new Map<readonly Written[], Needs['joined'][number]>();
-      const tell = ({ fixed, joined }: Needs) => JSON.stringify([[...fixed].map(String).sort(), joined.map(({ name }) => name).sort()]);
+      const read = new Map<readonly Written[], Needs['joinedNeeds'][number]>();
+      const tell = ({ fixedAnswers, joinedNeeds }: Needs) => JSON.stringify([[...fixedAnswers].map(String).sort(), joinedNeeds.map(({ name }) => name).sort()]);
       const build = ([names, joined]: Written): Needs => ({
-        fixed: needs(order(names).join(' ')).fixed,
-        joined: order(joined).map((ways) => {
+        fixedAnswers: needs(order(names).join(' ')).fixedAnswers,
+        joinedNeeds: order(joined).map((ways) => {
           const met = read.get(ways);
           if (met) return met;
           const each = order(ways).map(build);

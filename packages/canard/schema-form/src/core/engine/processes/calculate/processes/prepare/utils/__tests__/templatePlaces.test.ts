@@ -256,7 +256,7 @@ it('lets no field of a row be chosen by a condition its list needs itself to sho
 
 /** Whether each template repeats, by the address of its root; the graph of the form comes first. */
 const listRepeating = (...form: Parameters<typeof compileTemplates>) =>
-  compileTemplates(...form).map(({ repeats }) => repeats === true);
+  compileTemplates(...form).map(({ isRecursive }) => isRecursive === true);
 
 it('marks only a template that comes back to itself', () => {
   const Row = nullable({ v: number });

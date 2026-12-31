@@ -36,7 +36,7 @@ export interface EngineState {
   readonly interactions: Map<number, InteractionPair>;
   /** The ref of the lifetime each field occurrence holds, valid while `refGen` equals the occurrence's generation. Kind: instance structure. */
   readonly refOf: OccurrenceRef[];
-  /** The occurrence generation (`State.gen`) at which `refOf` was given. Kind: instance structure. */
+  /** The occurrence generation (`State.generation`) at which `refOf` was given. Kind: instance structure. */
   readonly refGen: number[];
   /** The occurrence of each lifetime, by ref. Kind: instance structure. */
   readonly idOf: Map<number, number>;

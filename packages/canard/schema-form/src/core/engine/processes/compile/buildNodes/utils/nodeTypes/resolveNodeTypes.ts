@@ -39,11 +39,11 @@ export const resolveNodeTypes = (
   // Where the types are stated nothing is inferred, and most fields state theirs.
   const readEvidence = () => (evidence ??= createKindReader(context, declarations));
   // Types that contradict each other are reported before anything is laid out.
-  const allowed = fixed.some(({ role }) => role === DECLARATION_ROLE_DECLARATION)
+  const allowedTypes = fixed.some(({ role }) => role === DECLARATION_ROLE_DECLARATION)
     ? resolveStaticTypes(context, fixed, declarations, readEvidence)
     : undefined;
-  const groups = allowed
-    ? [{ allowed, declarations }]
+  const groups = allowedTypes
+    ? [{ allowedTypes, declarations }]
     : groupVariantTypes(context, declarations, readEvidence());
   if (isRoot) return layRoot(context, declarations, groups);
   const [first, second] = declarations;

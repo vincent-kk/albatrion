@@ -36,11 +36,11 @@ export function divideLoaded(
   const facts = readSelection(state, id);
   const live = findLiveTwin(state, id);
   const isHidden = live >= 0 && live !== id;
-  const sharesType = facts !== undefined && (facts.accept & ~K_NULL) !== 0;
+  const hasSharedType = facts !== undefined && (facts.accept & ~K_NULL) !== 0;
   if (
     !isLeaving &&
     isHidden &&
-    sharesType &&
+    hasSharedType &&
     !givesContents(facts, state.kind[id])
   )
     // A name that showed as the input arrived has its portion and is not in the record, so its field stays as it is.

@@ -30,9 +30,9 @@ export const collectStaticSchemas = (
   /** Whether the walk is still inside a location it has met. */
   const isInside = new Map<string, boolean>();
   const visit = (part: BlueprintSchema, path: string): void => {
-    const known = isInside.get(path);
-    if (known && cycle) cycle.isFound = true;
-    if (known !== undefined) return;
+    const knownAnswer = isInside.get(path);
+    if (knownAnswer && cycle) cycle.isFound = true;
+    if (knownAnswer !== undefined) return;
     isInside.set(path, true);
     result.push({ schema: part, schemaPath: path });
     if (typeof part !== 'boolean') visitParts(part, path);

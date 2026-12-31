@@ -11,8 +11,8 @@ import type { PositionAddress } from '../../../../structures/graph/types/positio
 export function readsOutputAt(
   step: number,
   reached: number,
-  { path, trims, asksRow }: PositionAddress,
+  { path, isTrimmable, isRowQuestion }: PositionAddress,
 ): boolean {
-  if (asksRow) return false;
-  return step === reached - 1 || (trims === true && step === path.length - 1);
+  if (isRowQuestion) return false;
+  return step === reached - 1 || (isTrimmable === true && step === path.length - 1);
 }

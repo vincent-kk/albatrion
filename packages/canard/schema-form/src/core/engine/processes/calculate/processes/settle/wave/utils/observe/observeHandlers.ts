@@ -35,7 +35,7 @@ export function observeHandlers(state: State): HandlerObservation {
   const root = findRoot(state);
   publishUnseen(state, root, read);
   const output = projectOutput(state, root, state.solved[root]);
-  const wave: HandlerWave = { output, firing: [] };
+  const wave: HandlerWave = { output, firings: [] };
   handlerQueue.takeEach(state, observeHandler, wave);
-  return { output: wave.output, firing: orderFirings(state, wave.firing) };
+  return { output: wave.output, firing: orderFirings(state, wave.firings) };
 }

@@ -30,7 +30,7 @@ export function projectLayout(state: State, layout: Layout): void {
   const cover = (id: number) => {
     if (!coveredEntries.has(id))
       coveredEntries.set(id, {
-        live: live[id],
+        isLive: live[id],
         solved: solved[id],
         ownRow: ownRows[id],
         source: stored[id],

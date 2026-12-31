@@ -18,7 +18,7 @@ import type { Reading } from '../../../../structures/contract/types/calculator';
  */
 export function canEditItems(reading: Reading): boolean {
   return (
-    reading.takesRows === true ||
+    reading.canTakeRows === true ||
     isArray(reading.value) ||
     (reading.kinds.includes(SCHEMA_TYPE_ARRAY) &&
       (reading.childRefs !== null || !reading.kinds.includes(SCHEMA_TYPE_OBJECT)))

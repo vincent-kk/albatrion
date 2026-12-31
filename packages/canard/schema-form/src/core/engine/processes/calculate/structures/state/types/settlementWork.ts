@@ -34,13 +34,13 @@ export interface SettlementWork {
    * another step while a list is here, and a step passes over what has ended, so the form would never settle. No
    * `WorkList`, because no reader takes an entry: each wave reads all of them again.
    */
-  readonly overlong: Set<number>;
+  readonly overlongLists: Set<number>;
   /**
    * Every occurrence of a row that ended in this operation (`retireItem`). Its number stays taken until the commit. Each
    * list of work asks here before it gives an entry out. Whoever acts on a copy of an entry, a formula's request among
    * them, asks at that moment itself.
    */
-  readonly ended: Set<number>;
+  readonly endedOccurrences: Set<number>;
   /** Presentation rules to decide once the values have settled. */
   readonly flagQueue: WorkList;
   /** Containers read by some expression whose output is out of date. */
@@ -58,14 +58,14 @@ export interface SettlementWork {
    * made inside a layout step reads them in the snapshot at once and takes them off (`addRow`); a publication reaches the
    * others.
    */
-  readonly newlyRead: WorkList;
+  readonly newlyReadContainers: WorkList;
   /** Fields whose activity the next layout step decides. */
   readonly layoutQueue: WorkList;
   /**
    * Fields past the depth limit that appeared below a value read whole, such as a null, and leave with the next step
    * (`exceedsDepth`). The input ends when one of them is found to stay once the fields of a step have their values.
    */
-  readonly deep: WorkList;
+  readonly deepFields: WorkList;
   /**
    * How many levels a recursion has gone on without a value of the input, by the root of each instance it made there
    * (`countGrowth`). Looked up by the instances around a new one, so an ended one is not asked for.
@@ -74,39 +74,39 @@ export interface SettlementWork {
   /** The occurrences of the instances at the second level and below. */
   grownCount: number;
   /** Selections decided in the open layout step, applied after every condition of it. */
-  readonly selected: WorkMap<SelectedFacts>;
+  readonly selectedFacts: WorkMap<SelectedFacts>;
   /** Fields that appear or start over, whose value the open layout step still has to supply. */
-  readonly entering: WorkList;
+  readonly enteringFields: WorkList;
   /**
    * The fields of a row that moved into another template, by their occurrence in the new row, with what their rules observed.
    * Those that the first layout step shows continue there; the others leave the list with that step.
    */
-  readonly carried: Map<number, RuleMemory>;
+  readonly carriedMemories: Map<number, RuleMemory>;
   /**
    * The address slot that each field of such a row had in its former row, by the one it has now. It stays until the outcome is
    * told, whether the field shows at once or in a later step: the outcome compares the form before the input with the one after it.
    */
   readonly formerSlots: Map<number, number>;
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
-  readonly parked: Map<number, ParkedValue>;
+  readonly parkedValues: Map<number, ParkedValue>;
   /**
    * Containers that do not go on with what stood at their address and that have a place which did not show then, each with
    * what a rule gave it, combined with what is protected in it. What such a place kept ends, but only after the layout step:
    * one that appears in it still takes what it kept (`settleCuts`).
    */
-  readonly cut: WorkMap<unknown>;
+  readonly cutContainers: WorkMap<unknown>;
   /**
-   * Those of `cut` that a list given anew cuts, itself or one around it: what appears inside them does not go on either.
+   * Those of `cutContainers` that a list given anew cuts, itself or one around it: what appears inside them does not go on either.
    * Looked up by the containers around a field that shows, so an ended one is not asked for.
    */
-  readonly cutByList: Set<number>;
+  readonly listCutContainers: Set<number>;
   /** Hidden fields that a wave wrote in an object it made. After the step each keeps what was written, if still hidden. */
-  readonly severed: WorkList;
+  readonly severedFields: WorkList;
   /**
    * Objects and lists stored whole although a condition decides which declarations offer what lies below them, divided
    * once the layout of the step is decided (`divideLoaded`).
    */
-  readonly loaded: WorkList;
+  readonly loadedContainers: WorkList;
   /**
    * Rows, and a part loaded alone, that got a value and that only a condition declares: given to the container around them where the
    * layout of the step offers no field (`holdOwnPlace`).
@@ -137,21 +137,21 @@ export interface SettlementWork {
   /** The object or list a field appeared with, by address slot. Its keys and rows without a field are protected. */
   readonly heldRecords: Map<number, object>;
   /** The rules and conditions that changed in the last wave, which a failed input reports, whether or not their row has ended since. One can be listed twice. */
-  readonly restless: number[];
+  readonly restlessRules: number[];
   /** The fields whose handler ran in the last wave, reported likewise. */
   readonly restlessHandlers: number[];
   /** Whether two objects that conditions and formulas read agree, kept so many readers of them compare once. */
-  compared: ComparedPairs | undefined;
+  comparedPairs: ComparedPairs | undefined;
   /** Waves of an input that went past the wave limit; 0 for any other. */
   waves: number;
   /** The limit that ended the settlement; undefined while none did. */
-  exceeded: 'waveLimit' | 'structureLimit' | undefined;
+  exceededLimit: 'waveLimit' | 'structureLimit' | undefined;
 }
 
 /** What the first layout of an input covers at an occurrence of the snapshot. */
 export interface CoveredEntry {
   /** Whether it was live. */
-  readonly live: boolean;
+  readonly isLive: boolean;
   /** The value it had. */
   readonly solved: unknown;
   /** The value an array had there itself (`OccurrenceTable.ownRows`). */

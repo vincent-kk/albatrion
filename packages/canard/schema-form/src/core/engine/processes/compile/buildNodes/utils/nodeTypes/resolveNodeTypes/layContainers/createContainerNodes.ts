@@ -25,13 +25,13 @@ export function createContainerNodes(
   const outsiders = findOutsiders(declarations, groups);
   const telling = new Set(containers.flatMap(({ givers }) => givers));
   const listHeld = ({ type }: SlotContainer) =>
-    new Set(groups.flatMap(({ allowed, declarations: held }) => (allowed.includes(type) ? held : [])));
+    new Set(groups.flatMap(({ allowedTypes, declarations: held }) => (allowedTypes.includes(type) ? held : [])));
   const placed = containers.map(listHeld);
   return wanted.map((container): VariantGroup => {
     const { type, givers } = container;
-    const holding = groups.filter(({ allowed }) => allowed.includes(type));
+    const holding = groups.filter(({ allowedTypes }) => allowedTypes.includes(type));
     const typed = holding.length > 0
-      ? holding.map(({ allowed }) => allowed)
+      ? holding.map(({ allowedTypes }) => allowedTypes)
       : givers.flatMap(({ ownTypes }) => (ownTypes?.includes(type) ? [ownTypes] : []));
     const own = new Set(givers);
     const here = placed[containers.indexOf(container)];
@@ -41,7 +41,7 @@ export function createContainerNodes(
     const kindGivers = holding.flatMap((group) => group.givers ?? []);
     return {
       // A declaration that only writes children takes null as well.
-      allowed: typed.length > 0
+      allowedTypes: typed.length > 0
         ? unionAllowedTypes(typed).filter((kind) => kind === type || kind === SCHEMA_TYPE_NULL)
         : [type, SCHEMA_TYPE_NULL],
       declarations: declarations.filter(

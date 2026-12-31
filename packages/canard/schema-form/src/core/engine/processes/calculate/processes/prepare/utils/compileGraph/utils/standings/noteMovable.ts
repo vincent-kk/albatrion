@@ -40,7 +40,7 @@ export function noteMovable(
     () => [],
   );
   const nodes = contributions.map((_, node) => node);
-  const walk = (asked?: SlotWalk['asked']) =>
+  const walk = (asked?: SlotWalk['askedGates']) =>
     walkSlot(
       {
         ways,
@@ -48,7 +48,7 @@ export function noteMovable(
         holders,
         opens,
         bare,
-        asked,
+        askedGates: asked,
         count: nodes.length,
         order: { ...order, read: new Map() },
       },

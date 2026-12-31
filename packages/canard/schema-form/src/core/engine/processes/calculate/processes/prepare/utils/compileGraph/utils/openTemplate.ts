@@ -32,7 +32,7 @@ export function openTemplate(
   const {
     owners,
     questions,
-    shared,
+    sharedConditions,
     answersBehind,
     rootOrder,
     sites,
@@ -44,7 +44,7 @@ export function openTemplate(
     id,
     position,
     questions,
-    shared,
+    sharedConditions,
     candidates,
     sites,
     applies,

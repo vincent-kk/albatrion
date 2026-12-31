@@ -173,7 +173,7 @@ describe('an input that cannot settle', () => {
       a: 2,
     });
     const before = captureForm(form);
-    expect(form.state!.pending.size).toBeGreaterThan(0);
+    expect(form.state!.pendingRules.size).toBeGreaterThan(0);
     failure.at = 'end';
     failure.publications = 0;
     run(form, {

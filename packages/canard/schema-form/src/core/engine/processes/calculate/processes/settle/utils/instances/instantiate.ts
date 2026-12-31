@@ -35,9 +35,9 @@ export function instantiate(
 ): number[] {
   // A range freed by an earlier operation's retirement is taken first; the take is undone on abort.
   const free = state.freeRanges.get(graph);
-  const reused = free !== undefined && free.length > 0;
-  const base = reused ? free.at(-1)! : state.stored.length;
-  if (reused) {
+  const isReused = free !== undefined && free.length > 0;
+  const base = isReused ? free.at(-1)! : state.stored.length;
+  if (isReused) {
     const place = free.length - 1;
     journalCall(state, () => {
       free[place] = base;
@@ -52,7 +52,7 @@ export function instantiate(
   for (let externalIndex = 0; externalIndex < graph.externals.length; externalIndex++)
     if (graph.externals[externalIndex] >= 0) map[templateCount + externalIndex] = graph.rootExternals?.get(externalIndex) ?? enclosing![graph.externals[externalIndex]];
   if (enclosing !== null) mountCoordinateColumns(state, graph, map, prefix);
-  initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
+  initializeOccurrences(state, graph, map, prefix, up, depth0, isReused);
   if (graph.answers) connectAnswers(state, graph, map, enclosing!, answers!);
   for (const [external, question] of graph.answerReads ?? [])
     map[templateCount + external] = followAnswer(enclosing!, answers![question]);

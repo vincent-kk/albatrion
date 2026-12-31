@@ -13,7 +13,7 @@ export interface Binding {
   /** The bindings its layout leads to, a repeated one as often as it is met. */
   readonly children: Binding[];
   /** Whether it, or a leaf right below it, comes from an alternative nothing chooses. */
-  bearsAlternative: boolean;
+  hasUnchosenAlternative: boolean;
 }
 
 /** What one scan of the declarations finds. */
@@ -52,11 +52,11 @@ export function scanBindings(root: EdgeInput): BindingScan {
       hasGate ||= gates.length > 0;
       hasInjection ||= inject !== undefined;
     }
-    const bearsAlternative = edge.contributions.some(isAlternative);
+    const hasUnchosenAlternative = edge.contributions.some(isAlternative);
     // The compiler asks no leaf for its layout, so asking here would build one for each.
     if (!mayHoldChildren(edge)) {
-      if (!bearsAlternative) return;
-      if (above) above.bearsAlternative = true;
+      if (!hasUnchosenAlternative) return;
+      if (above) above.hasUnchosenAlternative = true;
       for (const { schemaPath } of edge.contributions)
         alternativeLeaves.add(schemaPath);
       return;
@@ -65,7 +65,7 @@ export function scanBindings(root: EdgeInput): BindingScan {
     // Without a reference only the same edge can come back, so no key is built for it.
     const key = isReferenced ? readScanKey(edge) : edge;
     const met = known.get(key);
-    const binding = met ?? { edge, isReferenced, children: [], bearsAlternative };
+    const binding = met ?? { edge, isReferenced, children: [], hasUnchosenAlternative: hasUnchosenAlternative };
     above?.children.push(binding);
     if (met) return;
     known.set(key, binding);

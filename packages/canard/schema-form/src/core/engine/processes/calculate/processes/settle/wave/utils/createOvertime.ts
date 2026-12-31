@@ -21,7 +21,7 @@ export interface Overtime {
  * @returns The judge of the following waves.
  */
 export function createOvertime(state: State): Overtime {
-  const { restless, restlessHandlers, entering } = state.work;
+  const { restlessRules, restlessHandlers, enteringFields } = state.work;
   const mounted = state.kind.length;
   const reached = new Set<number>();
   const handlers = new Set<number>();
@@ -40,9 +40,9 @@ export function createOvertime(state: State): Overtime {
   };
   let waves = 0;
   return {
-    noteRows: () => entering.showEach(state, noteRow, undefined),
+    noteRows: () => enteringFields.showEach(state, noteRow, undefined),
     isAdvancing: () => {
-      for (const id of restless) reached.add(represent(id));
+      for (const id of restlessRules) reached.add(represent(id));
       for (const id of restlessHandlers) handlers.add(represent(id));
       return ++waves <= reached.size + handlers.size;
     },

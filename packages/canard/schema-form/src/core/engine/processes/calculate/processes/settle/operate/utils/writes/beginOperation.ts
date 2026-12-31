@@ -17,10 +17,10 @@ export function beginOperation(state: State): void {
   if (inputs) inputs.count++;
   if (hasHandlers(state.graph))
     state.injections = {
-      unseen: new Map(),
+      unseenChanges: new Map(),
       trimmedLists: new OccurrenceList(),
       ends: new Map(),
-      applied: [],
+      appliedWrites: [],
       failures: undefined,
       touchPaths: undefined,
       activeHandler: undefined,

@@ -96,7 +96,7 @@ it('decides no condition of a row that has ended, and keeps none of it for the n
   stop();
   // The formula takes the value of `/u` away, so the condition would read the length of nothing after its row ended.
   root.setValue({ on: 1 }, SetValueOption.Merge);
-  expect(readEngineState(engines[0]!).state!.pending.size).toBe(0);
+  expect(readEngineState(engines[0]!).state!.pendingRules.size).toBe(0);
 });
 
 it('reports what a condition threw while its row stood, although it would not throw after the row ended', () => {

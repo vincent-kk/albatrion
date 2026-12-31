@@ -19,14 +19,14 @@ export function joinAdmissions(
   ways: readonly Admission[],
 ): Admission | undefined {
   if (ways.length < 2) return ways[0];
-  const [{ asked }] = ways;
-  const isAlike = ways.every((way) => nameList(way.asked) === nameList(asked));
+  const [{ askedGates }] = ways;
+  const isAlike = ways.every((way) => nameList(way.askedGates) === nameList(askedGates));
   const lists = ways.map((way) =>
-    isAlike ? way.held : [...way.held, ...way.asked],
+    isAlike ? way.held : [...way.held, ...way.askedGates],
   );
   return {
     held: joinGates(known, schemaPath, lists),
-    asked: isAlike ? asked : [],
+    askedGates: isAlike ? askedGates : [],
   };
 }
 

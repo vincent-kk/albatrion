@@ -73,6 +73,6 @@ export function installObjectValue(
       parkValue(state, first, portion, writer);
     // The name was a key of the object as the wave started, so the object gives a field that appears there nothing.
     else if (isRecord && isRule)
-      state.work.parked.set(state.slot[first], ABSENT_PORTION);
+      state.work.parkedValues.set(state.slot[first], ABSENT_PORTION);
   }
 }

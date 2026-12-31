@@ -28,7 +28,7 @@ export function placeStanding(
   if (standing.root < 0) return extendStanding(OUTERMOST, standing);
   const { root } = standing;
   const around = (
-    order.counted?.has(root) ? order.compiled[root] : readAround(root, order, read)
+    order.countedIndexes?.has(root) ? order.compiledStandings[root] : readAround(root, order, read)
   )[end];
   const placed = extendStanding(around, standing);
   const group = order.groups[root];

@@ -7,7 +7,7 @@ const listUsers = ({ parent, users = [] }: CompileUnit): CompileUnit[] =>
 /**
  * Mark every template that comes back to itself: following the units that use it leads to the template again. Each unit and each
  * use is followed once.
- * @param units - Every unit, after every template is opened; sets `repeats` on their graphs.
+ * @param units - Every unit, after every template is opened; sets `isRecursive` on their graphs.
  */
 export function markRepeatingTemplates(units: readonly CompileUnit[]): void {
   /** When a unit was reached; `Infinity` once its circle is complete, so that nothing joins it any more. */
@@ -31,7 +31,7 @@ export function markRepeatingTemplates(units: readonly CompileUnit[]): void {
         users.includes(member) ||
         member.isPropertyRegion
       )
-        member.graph.repeats = true;
+        member.graph.isRecursive = true;
     }
     return Infinity;
   };

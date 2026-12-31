@@ -12,7 +12,7 @@ export const dropHiddenContainer = (
   return groups.some(holdsBothContainers)
     ? groups.map((group) => ({
         ...group,
-        allowed: group.allowed.filter((type) => type !== hidden),
+        allowed: group.allowedTypes.filter((type) => type !== hidden),
       }))
     : groups;
 };

@@ -50,7 +50,7 @@ export function resolveRead(
     const climb = climbUnits(unit, read.climbSteps, host);
     ({ owner, at } = climb);
     // A repeated template can have a longer path to the root than its first occurrence.
-    if (climb.crossesRecursion)
+    if (climb.hasLeftSharedTemplate)
       return bindRecursiveRead(
         unit,
         { host, read, absent: bindAbsence(unit) },

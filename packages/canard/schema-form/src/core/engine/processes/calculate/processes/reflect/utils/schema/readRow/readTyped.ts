@@ -13,8 +13,8 @@ const typedOfSole: TypedBySelections = new WeakMap();
 const typedOfSeveral: TypedBySelections = new WeakMap();
 
 /** Read the declaration that decides the node: those that give settings are asked first, then every other shape. */
-export function readTyped({ selections, hasSeveralShapes, typed }: SchemaSite): PropertyDeclaration | undefined {
-  if (typed !== undefined) return typed?.authored.declaration;
+export function readTyped({ selections, hasSeveralShapes, typedContribution }: SchemaSite): PropertyDeclaration | undefined {
+  if (typedContribution !== undefined) return typedContribution?.authored.declaration;
   const known = hasSeveralShapes ? typedOfSeveral : typedOfSole;
   const met = known.get(selections);
   if (met !== undefined) return met ?? undefined;

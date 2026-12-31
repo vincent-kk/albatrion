@@ -17,7 +17,7 @@ const prepare = (turn: number, ending: number, add: () => void = () => {}) => {
     ended.add(ending);
     add();
   };
-  const state = { depth: [0, 1, 1, 0, 0, 1], work: { ended } };
+  const state = { depth: [0, 1, 1, 0, 0, 1], work: { endedOccurrences: ended } };
   return { state: state as unknown as State, given, read };
 };
 
@@ -123,13 +123,13 @@ it('has a type that no loop and no copy can read', () => {
     // @ts-expect-error A list of work has no iterator.
     for (const _ of work.layoutQueue);
     // @ts-expect-error Neither has a list with values.
-    for (const _ of work.selected);
+    for (const _ of work.selectedFacts);
     // @ts-expect-error Nor the ordered queue.
     for (const _ of work.heap);
     // @ts-expect-error The ordered queue gives nothing out by itself.
     work.heap.pop();
     // @ts-expect-error A value is given out with the question alone.
-    work.selected.get(1);
+    work.selectedFacts.get(1);
     // @ts-expect-error So is the answer whether one waits.
     work.arrivals.has(1);
     // @ts-expect-error A copy would be read without the question.

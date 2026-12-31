@@ -22,7 +22,7 @@ import { getSlotCell } from './getSlotCell';
 export function getStandingCell(unit: CompileUnit, root: number): number {
   const known = unit.standingCells.get(root);
   if (known !== undefined) return known;
-  const around = unit.walked.get(root)!;
+  const around = unit.walkedDeclarations.get(root)!;
   const slot = getSlotCell(unit, around);
   const kept = createInputMemo<PlacedStanding>(
     ANSWERS_LIMIT,
@@ -34,7 +34,7 @@ export function getStandingCell(unit: CompileUnit, root: number): number {
     if (met) return met;
     const node = around.nodes.find((each) => standings.has(each));
     const standing =
-      node === undefined ? unit.order.compiled[root] : standings.get(node)!;
+      node === undefined ? unit.order.compiledStandings[root] : standings.get(node)!;
     const name = JSON.stringify(standing);
     const same = readMemo(kept, name) ?? standing;
     keepMemo(kept, name, same);

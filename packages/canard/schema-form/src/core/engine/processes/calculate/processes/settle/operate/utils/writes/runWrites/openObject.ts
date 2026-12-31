@@ -10,7 +10,7 @@ import { copyOwnKeys } from '../../../../utils/install/copyOwnKeys';
  */
 export function openObject(state: State, id: number): void {
   createContainers(state, id);
-  state.work.parked.set(state.slot[id], {
+  state.work.parkedValues.set(state.slot[id], {
     value: copyOwnKeys(state, id),
     isPartial: true,
   });

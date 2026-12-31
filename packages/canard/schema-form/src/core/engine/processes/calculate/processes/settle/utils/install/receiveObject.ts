@@ -36,7 +36,7 @@ export function receiveObject(
   );
   for (const [child, portion] of hidden) storeHidden(state, child, portion);
   setObjectSource(state, id, keepOwnKeys(state, id, value, belongsToField));
-  state.work.loaded.add(id);
+  state.work.loadedContainers.add(id);
   for (const [child, portion] of hidden)
     if (isPlainObject(portion)) receiveBelow(state, child, portion);
 }

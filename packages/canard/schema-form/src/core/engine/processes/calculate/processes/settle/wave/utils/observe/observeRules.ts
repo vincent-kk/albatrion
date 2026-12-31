@@ -23,7 +23,7 @@ export interface WaveRequests {
  */
 export function observeRules(state: State): WaveRequests | undefined {
   const { ruleQueue } = state.work;
-  const wave: FormulaWave = { derived: [], hasChanged: false };
+  const wave: FormulaWave = { derivedValues: [], hasChanged: false };
   if (ruleQueue.size > 0) {
     state.observation++;
     // An observation writes nothing a formula reads, so none joins the list meanwhile.
@@ -32,7 +32,7 @@ export function observeRules(state: State): WaveRequests | undefined {
   const { output, firing } = observeHandlers(state);
   if (!wave.hasChanged && firing.length === 0) return undefined;
   return {
-    derived: wave.derived,
+    derived: wave.derivedValues,
     injected: invokeHandlers(state, output, firing),
   };
 }

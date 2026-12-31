@@ -24,18 +24,18 @@ export function offersNames(
   const question = instance.place?.questions.get(guard.occurrence);
   if (question !== undefined) {
     if (!read && isMet(state, gate)) return true;
-    const { enclosing, answers } = instance.place!;
+    const { enclosingInstance, answers } = instance.place!;
     const offered = known.get(instance) ?? new Map<number, boolean>();
     known.set(instance, offered);
-    const met =
+    const answer =
       offered.get(question) ??
       answers[question].conditionLists.some((list) =>
         list.every((behind) =>
-          offersNames(state, enclosing, behind, known, read),
+          offersNames(state, enclosingInstance, behind, known, read),
         ),
       );
-    offered.set(question, met);
-    return met;
+    offered.set(question, answer);
+    return answer;
   }
   const ways = state.contentTemplate[instance[0]]?.joinedGates?.get(
     guard.occurrence,
@@ -44,13 +44,13 @@ export function offersNames(
     if (!read && isMet(state, gate)) return true;
     const offered = known.get(instance) ?? new Map<number, boolean>();
     known.set(instance, offered);
-    const met =
+    const answer =
       offered.get(-1 - guard.occurrence) ??
       ways.some((way) =>
         way.every((behind) => offersNames(state, instance, behind, known, read)),
       );
-    offered.set(-1 - guard.occurrence, met);
-    return met;
+    offered.set(-1 - guard.occurrence, answer);
+    return answer;
   }
   // A condition inside what is not laid out has nothing to read yet, so it chooses no piece.
   if (gate === undefined) return guard.isAssumed === true;

@@ -18,11 +18,11 @@ import type {
 export interface PlaceAnswer {
   /** The occurrence in the enclosing graph whose decision is true exactly while the answer is yes. */
   readonly occurrence: number;
-  /** The conditions behind it. The answer is yes while every condition of one list holds. None with `standing`. */
+  /** The conditions behind it. The answer is yes while every condition of one list holds. None with `selectStanding`. */
   readonly conditionLists: readonly (readonly GateCoordinate[])[];
   /** Present when the place is asked where a declaration stands. The answer is that and no yes or no (`PlacedStanding`). */
-  readonly standing?: StandingSelector;
-  /** The occurrences that `standing` reads: where the declarations stand that it is compared by. */
+  readonly selectStanding?: StandingSelector;
+  /** The occurrences that `selectStanding` reads: where the declarations stand that it is compared by. */
   readonly around?: readonly number[];
 }
 
@@ -99,7 +99,7 @@ export interface GraphStandings {
     contribution: ContributionInput,
   ) => RootStanding;
   /** The declarations below the root that several ways bring, by index (`RootStanding.root`). */
-  readonly walked: ReadonlyMap<number, WalkedAround>;
+  readonly walkedDeclarations: ReadonlyMap<number, WalkedAround>;
 }
 
 /** What admission binds for one compiled template. `injectionFacts` alone stands on the graph of the form. */

@@ -4,7 +4,7 @@ import { setDecision } from './setDecision';
 
 /**
  * Keep a decision and wake its readers, when it differs from the last one. A row passes on what its place decided this way,
- * and only the condition itself counts as changed (`SettlementWork.restless`).
+ * and only the condition itself counts as changed (`SettlementWork.restlessRules`).
  * @param state - The state; journals the decision.
  * @param id - The condition, or an answer of the place.
  * @param decision - What it is now; undefined while nothing decides it.

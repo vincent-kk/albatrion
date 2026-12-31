@@ -15,9 +15,9 @@ interface SelectedKinds extends SolvedKinds {
   /** The kinds that decide the node; those of the address where no declaration has any. */
   readonly nodeKinds: readonly Kind[];
   /** The declaration that has them. */
-  readonly typed: ContributionInput | undefined;
+  readonly typedContribution: ContributionInput | undefined;
   /** The same one where it states or implies them itself, and not by its alternatives. */
-  readonly stated: ContributionInput | undefined;
+  readonly statedContribution: ContributionInput | undefined;
 }
 
 /**
@@ -47,7 +47,7 @@ export function solveSelectedKinds(
     ...solveKinds(sources, staticKinds),
     sources,
     nodeKinds: (offering && readOfferedKinds(offering)) ?? stated?.kinds?.names ?? staticKinds,
-    typed: offering ?? stated,
-    stated,
+    typedContribution: offering ?? stated,
+    statedContribution: stated,
   };
 }

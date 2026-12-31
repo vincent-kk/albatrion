@@ -21,7 +21,7 @@ import { alignWatched } from './observeFormula/alignWatched';
 /** What the formulas of a wave found so far. */
 export interface FormulaWave {
   /** The fields whose formula gave a value, each with it. */
-  readonly derived: [id: number, value: unknown][];
+  readonly derivedValues: [id: number, value: unknown][];
   /** Whether some observation changed. */
   hasChanged: boolean;
 }
@@ -68,7 +68,7 @@ export function observeFormula(
     facts[FACT_THREW_AT] = threwAt;
     return;
   }
-  state.work.restless.push(id);
+  state.work.restlessRules.push(id);
   wave.hasChanged = true;
   if (!last && hasOwnReading(state, id)) return;
   const result = keepPending(
@@ -77,5 +77,5 @@ export function observeFormula(
     graph.evaluate![local](state, id, facts, graph, local),
   );
   if (result === THREW) facts[FACT_THREW_AT] = state.operation;
-  else if (isRequest(result)) wave.derived.push([id, result]);
+  else if (isRequest(result)) wave.derivedValues.push([id, result]);
 }

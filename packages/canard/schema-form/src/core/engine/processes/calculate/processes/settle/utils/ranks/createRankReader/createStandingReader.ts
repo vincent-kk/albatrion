@@ -84,7 +84,7 @@ export function createStandingReader(state: State): StandingReader {
   const keepName = createEqualKeeper<Standing>();
 
   const readWalked = (instance: InstanceMap, root: number) =>
-    state.contentTemplate[instance[0]].standings!.walked.get(root);
+    state.contentTemplate[instance[0]].standings!.walkedDeclarations.get(root);
   const readQuestions = (address: Address): Questions =>
     keepQuestions(address.walk, address.contributions, () => ({
       guards: listGuards(address),
@@ -92,9 +92,9 @@ export function createStandingReader(state: State): StandingReader {
     }));
 
   const readHeads = (instance: InstanceMap): readonly PlacedStanding[] => {
-    const { standings, enclosing } = findHeads(state, instance);
+    const { standings, enclosingInstance } = findHeads(state, instance);
     const around = standings.map(({ root }) =>
-      root < 0 ? undefined : readAround(enclosing, root),
+      root < 0 ? undefined : readAround(enclosingInstance, root),
     );
     return keepHeads(standings, around.map(nameFact).join(), () => {
       const [first, last] = (['first', 'last'] as const).map((end) =>
@@ -110,9 +110,9 @@ export function createStandingReader(state: State): StandingReader {
     });
   };
   const readHeadNames = (instance: InstanceMap): readonly Standing[] => {
-    const { standings, enclosing } = findHeads(state, instance);
+    const { standings, enclosingInstance } = findHeads(state, instance);
     const around = standings.map(({ root }) =>
-      root < 0 ? undefined : readNamesAround(enclosing, root),
+      root < 0 ? undefined : readNamesAround(enclosingInstance, root),
     );
     return keepHeadNames(standings, around.map(nameFact).join(), () =>
       shortenHeads(standings, around).map(keepName),
@@ -208,8 +208,8 @@ export function createStandingReader(state: State): StandingReader {
     readOrigin: (instance, root, end) => {
       const walked = readWalked(instance, root);
       if (!walked) {
-        const { standings, enclosing } = findHeads(state, instance);
-        return { instance: enclosing, standing: standings[root], steps: [], end };
+        const { standings, enclosingInstance } = findHeads(state, instance);
+        return { instance: enclosingInstance, standing: standings[root], steps: [], end };
       }
       const found = findApplied(instance, walked);
       return found

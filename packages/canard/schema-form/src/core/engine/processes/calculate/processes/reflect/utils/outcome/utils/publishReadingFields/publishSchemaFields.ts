@@ -36,9 +36,9 @@ export function publishSchemaFields<Self extends FieldNodeRecord<Self>>(node: Se
   node.__selectedDeclarationIds__ = own.declarationIds;
   const effective = reading.absentRows ? readEffectiveSchema(reading, (site) => holdSchema(binding, site).schema) : own.schema;
   const schema = node.behavior.type === SCHEMA_TYPE_OBJECT && reading.strategy === NODE_STRATEGY_BRANCH ? omitProperties(effective) : effective;
-  const writesProperties = schema !== effective;
-  if (writesProperties !== node.__writesProperties__) {
-    node.__writesProperties__ = writesProperties;
+  const hasAuthoredProperties = schema !== effective;
+  if (hasAuthoredProperties !== node.__hasAuthoredProperties__) {
+    node.__hasAuthoredProperties__ = hasAuthoredProperties;
     markJsonSchemaStale(node);
   }
   const compared = previous && isTuple ? keepCoveredPlaces(node.__schema__, schema, listCoveredPlaces(engine, reading)) : schema;

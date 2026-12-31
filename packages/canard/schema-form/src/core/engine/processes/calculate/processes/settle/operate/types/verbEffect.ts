@@ -4,5 +4,5 @@ import type { OperationScope } from '../../../../structures/state/types/operatio
 export interface VerbEffect
   extends Pick<OperationScope, 'relocations' | 'addressed' | 'verbResult'> {
   /** The occurrences whose rows the edit moved, in the order they keep. */
-  readonly moved: readonly number[];
+  readonly movedOccurrences: readonly number[];
 }

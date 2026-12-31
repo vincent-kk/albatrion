@@ -17,9 +17,9 @@ export function bindPlaceAnswers(unit: CompileUnit, context: number): void {
   const { graph, places = [] } = unit;
   const binders = places.map((place) => {
     const bind = createConditionBinder(unit, place, context);
-    for (const { conditionLists } of [...place.shared, ...place.questions])
+    for (const { conditionLists } of [...place.sharedConditions, ...place.questions])
       for (const condition of conditionLists.flat())
-        if (!('shared' in condition)) bind(condition);
+        if (!('sharedIndex' in condition)) bind(condition);
     return bind;
   });
   bindGateWays(unit);
@@ -32,14 +32,14 @@ export function bindPlaceAnswers(unit: CompileUnit, context: number): void {
         id,
         question.conditionLists.map((list) =>
           list.map((condition): GateCoordinate =>
-            'shared' in condition
-              ? { occurrence: shared[condition.shared].occurrence, negated: false }
+            'sharedIndex' in condition
+              ? { occurrence: shared[condition.sharedIndex].occurrence, negated: false }
               : binders[index](condition),
           ),
         ),
         question,
       );
-    for (const condition of place.shared) shared.push(answer(condition));
+    for (const condition of place.sharedConditions) shared.push(answer(condition));
     const answers = questions.map(answer);
     if (answers.length)
       storeAtPlace((graph.answersAt ??= new Map()), id, position, answers);

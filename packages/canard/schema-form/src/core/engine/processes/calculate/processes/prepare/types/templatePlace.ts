@@ -31,7 +31,7 @@ export interface RootSite {
   /** Where it stands in the enclosing template. */
   readonly standing: RootStanding;
   /** Where it stands where the enclosing template was compiled. */
-  readonly placed: PlacedStanding;
+  readonly compiledStanding: PlacedStanding;
   /** Whether the field asks if it is the only shape: a branch that nothing chooses gives settings only then. */
   readonly isCounted: boolean;
 }
@@ -40,8 +40,8 @@ export interface RootSite {
 export type PlaceCondition =
   | GateInput
   | {
-      /** Its index in `TemplatePlace.shared`; an earlier one where that list names it. */
-      readonly shared: number;
+      /** Its index in `TemplatePlace.sharedConditions`; an earlier one where that list names it. */
+      readonly sharedIndex: number;
       /** Whether the `active`s of fields alone can decide it with yes (`isDecidedByFields`). */
       readonly isOfField: boolean;
       /** Whether it counts as passed for another reason while nothing is decided (`isAssumedAtFirst`). */
@@ -99,7 +99,7 @@ export interface TemplatePlace
    * The conditions over others that the questions name. The template does not know them: how the conditions of a place nest tells
    * two places apart and not two templates.
    */
-  readonly shared: readonly SharedCondition[];
+  readonly sharedConditions: readonly SharedCondition[];
   /** The root declarations of the template as this place brings them. */
   readonly sites: readonly RootSite[];
   /** By candidate, for each of its declarations the question whether it applies at this place, or -1 where it always does. */

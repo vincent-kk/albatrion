@@ -74,7 +74,7 @@ export interface WalkedSlot {
  * @returns The contributions that apply, in both orders.
  */
 export function walkSlot(
-  { ways, count, copies, holders, opens, bare, asked }: SlotWalk,
+  { ways, count, copies, holders, opens, bare, askedGates }: SlotWalk,
   applied: readonly number[],
   areHeld: (guards: readonly GateCoordinate[]) => boolean,
   { place, isSeveral: isSeveralAround }: Surroundings,
@@ -96,13 +96,13 @@ export function walkSlot(
     node < count ? false : undefined,
   );
   const lets = (node: number): boolean => {
-    if (!asked?.has(node)) return true;
-    const guards = asked.get(node);
+    if (!askedGates?.has(node)) return true;
+    const guards = askedGates.get(node);
     return guards !== undefined && areHeld(guards);
   };
   // Where some ways give no children, one that applies can still come by such ways alone.
   for (const node of applied)
-    passed[firstOf.get(node) ?? node] = asked ? undefined : true;
+    passed[firstOf.get(node) ?? node] = askedGates ? undefined : true;
   // What a leaf leaves to the validator is no contribution, and leads to some all the same.
   const isPassed = (node: number): boolean =>
     (passed[node] ??=
@@ -176,16 +176,16 @@ export function walkSlot(
   );
   const several = new Map<number, boolean>();
   const isSeveral = (node: number): boolean => {
-    const known = several.get(node);
-    if (known !== undefined) return known;
+    const knownAnswer = several.get(node);
+    if (knownAnswer !== undefined) return knownAnswer;
     const [way, second] = open[node];
-    const found =
+    const hasSeveralWays =
       second !== undefined ||
       (way.standing
         ? way.standing.root >= 0 && isSeveralAround(way.standing.root)
         : isSeveral(way.from!));
-    several.set(node, found);
-    return found;
+    several.set(node, hasSeveralWays);
+    return hasSeveralWays;
   };
   const around = new Map<number, ReadonlySet<OpenAlternative | undefined>>();
   const readWithin = (node: number): ReadonlySet<OpenAlternative | undefined> => {

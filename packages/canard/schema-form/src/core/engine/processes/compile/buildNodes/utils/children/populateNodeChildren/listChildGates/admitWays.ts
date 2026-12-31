@@ -31,7 +31,7 @@ export function admitWays(
   kind: ContainerKind,
 ): Admission | undefined {
   const { branch, gates, schemaPath, fragmentId } = declaration;
-  if (!branch) return { held: gates, asked: [] };
+  if (!branch) return { held: gates, askedGates: [] };
   const { gateWays, admissions, fragments } = context;
   const known: AdmissionByKind = admissions.get(declaration) ?? new Map();
   admissions.set(declaration, known);
@@ -42,7 +42,7 @@ export function admitWays(
     index: number,
   ): readonly Admission[] => {
     const { isHeld, chosen } = branch[index];
-    if (!isHeld) return [{ held: gates, asked: [] }];
+    if (!isHeld) return [{ held: gates, askedGates: [] }];
     const holder = holders.get(holderId);
     // A node for some kinds alone lacks what states others, which does not apply while the node does.
     if (!holder) return [];
@@ -52,7 +52,7 @@ export function admitWays(
         ? admitOutside(context, holders, holder)
         : admitWays(context, holders, holder, kind);
     return outer
-      ? [{ held: [...outer.held, ...gates], asked: outer.asked }]
+      ? [{ held: [...outer.held, ...gates], askedGates: outer.askedGates }]
       : [];
   };
   const join = (each: readonly Admission[]) =>
@@ -72,12 +72,12 @@ export function admitWays(
       ? [
           {
             held: alternative.held,
-            asked: verdict.asked.length
+            askedGates: verdict.askedGates.length
               ? [
                   foldVerdict(gateWays, alternative.held, verdict),
-                  ...alternative.asked,
+                  ...alternative.askedGates,
                 ]
-              : alternative.asked,
+              : alternative.askedGates,
           },
         ]
       : []),

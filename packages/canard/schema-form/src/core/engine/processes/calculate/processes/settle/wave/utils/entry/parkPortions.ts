@@ -11,7 +11,7 @@ import { wasFieldName } from '../../../utils/install/wasFieldName';
  * Hand the portions of a value written to an address that was hidden to the children of the object that appears there.
  * A name a whole value leaves out is handed on as an absence; what another write gave a child stays. A rule wrote to the
  * form the wave started with, so a name no declaration offered then was a key of its object, also when its field appears.
- * @param state - The state; the children's addresses join `parked`.
+ * @param state - The state; the children's addresses join `parkedValues`.
  * @param id - The object that appears.
  * @param written - The value written to its address.
  * @param isInput - Whether the caller wrote it, whose value the new declarations divide.
@@ -31,11 +31,11 @@ export function parkPortions(
     const child = map[first];
     if (
       state.kind[child] === VIRTUAL ||
-      state.work.parked.has(state.slot[child]) ||
+      state.work.parkedValues.has(state.slot[child]) ||
       (!isInput && !wasFieldName(state, child))
     )
       continue;
-    state.work.parked.set(state.slot[child], {
+    state.work.parkedValues.set(state.slot[child], {
       value: getOwnProperty(record, name),
       isPartial: false,
     });

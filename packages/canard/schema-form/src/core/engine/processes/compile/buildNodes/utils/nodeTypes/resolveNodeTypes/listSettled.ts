@@ -6,7 +6,7 @@ import type { KindSource } from './listKindSources';
  */
 export const listSettled = (sources: readonly KindSource[]): ReadonlySet<number> =>
   new Set(
-    sources.flatMap(({ declaration, allowed }) =>
-      allowed?.length ? [declaration.fragmentId] : [],
+    sources.flatMap(({ declaration, allowedTypes }) =>
+      allowedTypes?.length ? [declaration.fragmentId] : [],
     ),
   );

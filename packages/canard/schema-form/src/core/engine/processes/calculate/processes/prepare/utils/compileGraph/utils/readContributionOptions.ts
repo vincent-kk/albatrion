@@ -9,7 +9,7 @@ import { REFUSAL_VIRTUAL_GROUP } from '../../../constants/compileRefusal';
 export function readContributionOptions(contribution: ContributionInput): string | undefined {
   const innerContribution = contribution;
   if (innerContribution.resetInteraction !== undefined) return 'controls.resetInteraction';
-  if (innerContribution.unsetsHost) return 'controls.unsetValue';
+  if (innerContribution.shouldUnsetHost) return 'controls.unsetValue';
   if (innerContribution.propertyOrder) return 'options.propertyOrder';
   if (innerContribution.derived?.element) return REFUSAL_VIRTUAL_GROUP;
   return undefined;

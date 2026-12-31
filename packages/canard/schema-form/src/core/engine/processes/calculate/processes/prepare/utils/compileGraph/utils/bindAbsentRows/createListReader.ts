@@ -21,7 +21,7 @@ export function createListReader(
   unit: CompileUnit,
   list: number,
   context: number,
-): { readonly consumed: number[]; readonly reader: RowReader } {
+): { readonly consumedOccurrences: number[]; readonly reader: RowReader } {
   const consumed: number[] = [];
   const reads: ReadFact[] = [];
   const decisions: Decision[] = [];
@@ -31,7 +31,7 @@ export function createListReader(
     return at < 0 ? consumed.push(occurrence) - 1 : at;
   };
   return {
-    consumed,
+    consumedOccurrences: consumed,
     reader: {
       readAnswer: ({ occurrence }) => {
         const at = consume(occurrence);

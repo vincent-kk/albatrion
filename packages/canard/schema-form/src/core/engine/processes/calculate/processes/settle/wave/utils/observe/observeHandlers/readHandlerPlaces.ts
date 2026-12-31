@@ -45,7 +45,7 @@ export function readHandlerPlaces(
       const { contributions, walk } = plan;
       const standings = ranks.readNames(state.instanceMap[up], {
         // A name comes by the ways that give children, which need not be those that give settings.
-        walk: walk.giving?.object ?? walk,
+        walk: walk.givingWalks?.object ?? walk,
         contributions,
       });
       const numbers = keepNumbers(standings, order!, () =>

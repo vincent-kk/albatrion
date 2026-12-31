@@ -29,7 +29,7 @@ export function listShownChildren<Self extends FieldNodeRecord<Self>>(
   const isList =
     behavior.type === SCHEMA_TYPE_ARRAY ||
     (behavior.type !== SCHEMA_TYPE_OBJECT && isArray(node.__value__));
-  if (!isList && !children.length && !node.__writesProperties__)
+  if (!isList && !children.length && !node.__hasAuthoredProperties__)
     return undefined;
   return {
     isList,

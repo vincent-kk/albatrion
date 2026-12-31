@@ -28,7 +28,7 @@ export function decideGate(state: State, id: number): void {
   const decision = result !== THREW && result === true;
   if (decision === state.solved[id]) return;
   setDecision(state, id, decision);
-  state.work.restless.push(id);
+  state.work.restlessRules.push(id);
   for (const field of graph.gated[local])
     state.work.layoutQueue.add(map[field]);
   enqueueReaders(state, id);

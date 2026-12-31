@@ -22,5 +22,5 @@ export function keepHiddenPortions(
   if (isPlainObject(former) && isPlainObject(value)) return;
   for (const field of listFields(state, id))
     if (findLiveTwin(state, field) < 0)
-      keepPortion(state, field, state.work.parked.get(state.slot[field]));
+      keepPortion(state, field, state.work.parkedValues.get(state.slot[field]));
 }

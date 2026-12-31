@@ -170,8 +170,8 @@ function listColumnDifferences(
     const kept = identities.get(name);
     for (const [id, entry] of entries.entries()) {
       // A later instance resets every column of a free range, and the generation only has to keep growing.
-      const isGrown = name === 'gen' && Number(column[id]) >= Number(entry);
-      if (free.has(id) && (name !== 'gen' || isGrown)) continue;
+      const isGrown = name === 'generation' && Number(column[id]) >= Number(entry);
+      if (free.has(id) && (name !== 'generation' || isGrown)) continue;
       const now = copyColumnEntry(name, column[id]);
       const isHeld = COMPILED.includes(name)
         ? now === entry

@@ -11,13 +11,13 @@ import type { Questions } from './createQuestions';
  */
 export function relateAnswers(
   { answersBehind }: Pick<CompileUnit, 'answersBehind'>,
-  { asked }: Pick<Questions, 'asked'>,
+  { gatesByQuestion }: Pick<Questions, 'gatesByQuestion'>,
 ): CompileUnit['answersBehind'] {
-  const behind = [...asked].flatMap(([question, gates]) => {
+  const behind = [...gatesByQuestion].flatMap(([question, gates]) => {
     if (!gates.some(isJoinedGate)) return [];
     const isSupplied = createSupplyReader([gates], answersBehind);
-    const found = [...asked.keys()].filter(
-      (other) => other !== question && isSupplied(asked.get(other)!),
+    const found = [...gatesByQuestion.keys()].filter(
+      (other) => other !== question && isSupplied(gatesByQuestion.get(other)!),
     );
     return found.length > 0 ? [[question, found] as const] : [];
   });

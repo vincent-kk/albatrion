@@ -27,7 +27,7 @@ export type FormReading = Omit<
   OccurrenceTable & Omit<SharedState, 'snapshot'>,
   AssignedMember<Omit<SharedState, 'snapshot'>> | 'live' | 'solved'
 > &
-  Pick<State, 'graph' | 'instrument' | 'loadData' | 'wasGiven'> & {
+  Pick<State, 'graph' | 'instrument' | 'loadData' | 'hasReceivedData'> & {
   readonly live: readonly boolean[];
   readonly solved: readonly unknown[];
 };

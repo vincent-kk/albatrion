@@ -28,7 +28,7 @@ export function discardInput(
   if (hasBegun && state.baselineOp > state.operation) return releaseEnded(state);
   engineState.context = context;
   state.loadData = state.snapshot.loadData = mounted.loadData;
-  setGiven(state, mounted.wasGiven);
+  setGiven(state, mounted.hasReceivedData);
   if (!hasBegun) return;
   // Before the columns are cut. A container without its own copy is built in full when it is repaired next.
   for (const column of ['twin', 'solvedTwin'] as const)
@@ -36,8 +36,8 @@ export function discardInput(
   for (const id of state.repairedTwins.twin) state.twinEnd[id] = undefined;
   rollback(state, mounted.length);
   state.liveCount = mounted.liveCount;
-  state.pending.clear();
-  for (const id of mounted.pending) state.pending.add(id);
+  state.pendingRules.clear();
+  for (const id of mounted.pendingRules) state.pendingRules.add(id);
   // The next operation compares liveness with the restored form.
   state.baselineOp = state.operation + 1;
   // A stopped input may leave the first layout on the snapshot.

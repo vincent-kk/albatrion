@@ -19,7 +19,7 @@ export function divideRows(state: State, id: number): void {
   if (!isArray(state.stored[state.slot[id]])) return;
   const list = findLayoutTwin(state, id, ARRAY);
   if (list < 0) return;
-  const sharesType = ((readSelection(state, id)?.accept ?? 0) & ~K_NULL) !== 0;
-  if (sharesType && state.work.loaded.has(list)) return;
+  const hasSharedType = ((readSelection(state, id)?.accept ?? 0) & ~K_NULL) !== 0;
+  if (hasSharedType && state.work.loadedContainers.has(list)) return;
   keepOwnRows(state, list, (row) => state.ownRows[state.slot[row]]);
 }

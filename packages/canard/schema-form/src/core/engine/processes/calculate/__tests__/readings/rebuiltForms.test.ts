@@ -250,7 +250,7 @@ it('finds stray readers, cells and watches in a recursive form', () => {
     initial: { rows: [{}] },
     steps: [],
   });
-  expect(state.template.some(({ repeats }) => repeats)).toBe(true);
+  expect(state.template.some(({ isRecursive }) => isRecursive)).toBe(true);
   const tree = readInstanceTree(state);
   expect(listReaderDifferences(state, tree)).toEqual([]);
   state.extReaders[0] = new Set([0]);
@@ -285,16 +285,16 @@ it('finds an answer that an instance took from another occurrence than its place
   });
   const tree = readInstanceTree(state);
   expect(listReaderDifferences(state, tree)).toEqual([]);
-  const holders = tree.maps.filter(({ forwarded }) => forwarded);
+  const holders = tree.maps.filter(({ forwardedAnswers }) => forwardedAnswers);
   expect(holders.length).toBeGreaterThan(1);
   const map = holders.at(-1)!;
-  const [[local, supplier]] = map.forwarded!;
+  const [[local, supplier]] = map.forwardedAnswers!;
   const id = map[local]!;
-  map.forwarded!.set(local, id);
+  map.forwardedAnswers!.set(local, id);
   expect(listReaderDifferences(state, tree)).toEqual([
     expect.stringMatching(new RegExp(`^place that answers ${id}:`)),
   ]);
-  map.forwarded!.set(local, supplier);
+  map.forwardedAnswers!.set(local, supplier);
   state.solved[id] = undefined;
   expect(listReaderDifferences(state, tree)).toEqual([
     expect.stringMatching(new RegExp(`^answer of ${id}:`)),

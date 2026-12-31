@@ -112,14 +112,14 @@ export interface SlotWalk {
   readonly bare: ReadonlySet<number>;
   /**
    * What some of them ask before they let anything in them give children, by position; undefined for one that never does. Present
-   * on a walk of `giving` alone. One that does not let them takes no part in that walk, and neither does what comes by it only.
+   * on a walk of `givingWalks` alone. One that does not let them takes no part in that walk, and neither does what comes by it only.
    */
-  readonly asked?: ReadonlyMap<number, readonly GateCoordinate[] | undefined>;
+  readonly askedGates?: ReadonlyMap<number, readonly GateCoordinate[] | undefined>;
   /**
    * The walks for those who ask which ways give children of a container, and not which give settings. Present where these are not
    * the same ways.
    */
-  readonly giving?: Readonly<Partial<Record<ContainerKind, SlotWalk>>>;
+  readonly givingWalks?: Readonly<Partial<Record<ContainerKind, SlotWalk>>>;
   /** How the declarations around stand to each other. */
   readonly order: PlaceOrder;
 }
@@ -194,8 +194,8 @@ export interface SelectedFacts extends SchemaSite, BoundFormula {
   readonly field: number;
   /** The selection as each kind of value lays it out, where the value decides that (`layOutByValue`); they all share this record. */
   readonly byValue?: ValueLayouts;
-  /** Present where a list is one of those values (`Reading.takesRows`). */
-  readonly takesRows?: true;
+  /** Present where a list is one of those values (`Reading.canTakeRows`). */
+  readonly canTakeRows?: true;
   /** Bit set of the accepted kinds. */
   readonly accept: number;
   /** The empty container (`OBJECT` or `ARRAY`) an item inserted without a value starts as, when its kinds allow only that one. */

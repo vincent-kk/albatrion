@@ -48,7 +48,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : leads.shape.kinds;
   const typing = types ?? inputs;
   const typingFacets = selectFacets(typing, hasSeveralShapes);
-  const { kinds, isStated, conflict, sources, nodeKinds, typed, stated } =
+  const { kinds, isStated, conflict, sources, nodeKinds, typedContribution, statedContribution } =
     solveSelectedKinds(typing, typingFacets, staticKinds, within);
   const deciding = isFixedConjunction(plan.candidates) ? kinds : nodeKinds;
   // Without a stated type nothing restricts the value.
@@ -58,7 +58,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     return plan.twins.find((id) => graph.ntype[id] === type) ?? -1;
   };
   // Types that share nothing are reported, and the node stays that of the first one. A type that something always hides has no node.
-  const isKept = conflict && typed?.kinds?.explicit;
+  const isKept = conflict && typedContribution?.kinds?.explicit;
   const decided = findField(deciding);
   const places = listNodeKinds(leads.shape.kinds);
   const standing =
@@ -68,18 +68,18 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     (decided < 0 ? { edge: leads, kinds: places[0] } : undefined);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;
-  const decider = standing ? findDecider(selected, typed, standing.kinds, edge) : typed;
-  const rowEdge = decider !== typed ? edge : typed && findRowEdge(selected, typed, edge, later);
+  const decider = standing ? findDecider(selected, typedContribution, standing.kinds, edge) : typedContribution;
+  const rowEdge = decider !== typedContribution ? edge : typedContribution && findRowEdge(selected, typedContribution, edge, later);
   const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
   const facets = selections === typing ? typingFacets : selectFacets(selections, hasSeveralShapes);
   const rules = readSelectedRules(selected, facets, settings);
   // Where the ways tell it, the deciding declaration is told, and null stands for none.
-  const told = decider !== typed ? (decider ?? null) : within ? (stated ?? null) : undefined;
+  const told = decider !== typedContribution ? (decider ?? null) : within ? (statedContribution ?? null) : undefined;
   const facts = layOutByValue(graph, plan, {
     key, field, edge, typedEdge: rowEdge, selections,
     settings: settings && Object.freeze(settings),
     written: written && Object.freeze(written),
-    hasSeveralShapes, typed: told, kinds,
+    hasSeveralShapes, typedContribution: told, kinds,
     hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept,
@@ -94,7 +94,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     omitEmpty: rules.omitEmpty,
     omitTrailingEmpty: rules.omitTrailingEmpty,
     requiredNames: rules.requiredNames,
-  }, selected, typed);
+  }, selected, typedContribution);
   keepMemo(plan.facts, key, facts);
   return facts;
 }

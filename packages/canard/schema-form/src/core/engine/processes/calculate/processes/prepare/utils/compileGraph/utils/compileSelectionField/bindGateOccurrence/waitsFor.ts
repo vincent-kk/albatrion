@@ -12,11 +12,11 @@ export function waitsFor(
   steps: readonly WayStep[],
   sought: number,
 ): boolean {
-  const reached = new Set(steps.map(({ needed }) => needed.occurrence));
+  const reached = new Set(steps.map(({ neededCoordinate }) => neededCoordinate.occurrence));
   // The set grows while it is read: a condition reached leads to those it needs.
   for (const occurrence of reached) {
     if (occurrence === sought) return true;
-    for (const needed of gateWays!.get(occurrence)?.needed ?? [])
+    for (const needed of gateWays!.get(occurrence)?.neededOccurrences ?? [])
       reached.add(needed);
     for (const needed of graph.joinedGates?.get(occurrence)?.flat() ?? [])
       reached.add(needed.occurrence);

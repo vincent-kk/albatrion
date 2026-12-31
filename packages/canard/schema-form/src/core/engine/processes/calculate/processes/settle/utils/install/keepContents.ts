@@ -19,7 +19,7 @@ export function keepContents(state: State, id: number): void {
     divideWholeRecord(state, id);
   else if (
     (source !== undefined || state.kind[id] === ARRAY) &&
-    !state.work.cut.holds(state, id)
+    !state.work.cutContainers.holds(state, id)
   )
     clearContents(state, id);
 }

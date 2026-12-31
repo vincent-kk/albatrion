@@ -12,7 +12,7 @@ export interface HandlerWave {
   /** The published root output. */
   readonly output: unknown;
   /** The handlers to run. */
-  readonly firing: HandlerFiring[];
+  readonly firings: HandlerFiring[];
 }
 
 /**
@@ -25,7 +25,7 @@ export interface HandlerWave {
 export function observeHandler(
   state: State,
   owner: number,
-  { output, firing }: HandlerWave,
+  { output, firings }: HandlerWave,
 ): void {
   if (!state.live[owner]) return;
   const slot = state.slot[owner];
@@ -38,5 +38,5 @@ export function observeHandler(
   journalWrite(state, 'injectKey', slot);
   state.injectKey[slot] = [rule.declaration, value];
   state.work.restlessHandlers.push(owner);
-  firing.push({ owner, rule, path });
+  firings.push({ owner, rule, path });
 }

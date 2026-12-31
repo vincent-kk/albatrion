@@ -4,9 +4,9 @@ import type { StandingReader } from './placeStanding';
 /** Read where a declaration around stands: at the place where conditions can change it, else where the template was compiled. */
 export function readAround(
   root: number,
-  { compiled, read: occurrences }: PlaceOrder,
+  { compiledStandings, read: occurrences }: PlaceOrder,
   read: StandingReader,
 ): PlacedStanding {
   const occurrence = occurrences.get(root);
-  return (occurrence !== undefined && read(occurrence)) || compiled[root];
+  return (occurrence !== undefined && read(occurrence)) || compiledStandings[root];
 }

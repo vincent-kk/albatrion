@@ -34,7 +34,7 @@ export function joinByContainer(
     const parts = [...same, group];
     const givers = parts.flatMap((part) => part.givers ?? []);
     joined.splice(joined.indexOf(same[0]), 1, {
-      allowed: unionAllowedTypes(parts.map(({ allowed }) => allowed)),
+      allowedTypes: unionAllowedTypes(parts.map(({ allowedTypes }) => allowedTypes)),
       declarations: declarations.filter((each) =>
         parts.some((part) => part.declarations.includes(each)),
       ),
@@ -52,14 +52,14 @@ const addNamed = (
 ): VariantGroup => {
   const named = containers.filter(
     ({ type, givers }) =>
-      !group.allowed.includes(type) &&
+      !group.allowedTypes.includes(type) &&
       givers.some((each) => isMixed(each) && group.declarations.includes(each)),
   );
   return named.length === 0
     ? group
-    : { ...group, allowed: [...group.allowed, ...named.map(({ type }) => type)] };
+    : { ...group, allowedTypes: [...group.allowedTypes, ...named.map(({ type }) => type)] };
 };
 
 /** The containers that a node can be, as a bit set. */
-const readContainers = ({ allowed }: VariantGroup): number =>
-  foldAllowedTypes(allowed) & CONTAINER_KIND_MASK;
+const readContainers = ({ allowedTypes }: VariantGroup): number =>
+  foldAllowedTypes(allowedTypes) & CONTAINER_KIND_MASK;

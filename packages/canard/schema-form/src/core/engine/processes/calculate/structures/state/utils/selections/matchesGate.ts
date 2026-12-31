@@ -29,7 +29,7 @@ export function matchesGate(
   const question = read && place?.questions.get(occurrence);
   if (question !== undefined)
     return readPlaceAnswer(instance, question, read!, (behind) =>
-      matchesGate(state, place!.enclosing, behind, read),
+      matchesGate(state, place!.enclosingInstance, behind, read),
     );
   const joined =
     read && state.contentTemplate[instance[0]]?.joinedGates?.get(occurrence);

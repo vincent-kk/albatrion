@@ -20,7 +20,7 @@ export function buildExpression(
   const built: ExpressionInput = Object.freeze({
     schemaPath: expression.schemaPath,
     reads,
-    evaluate: expression.mayWriteArguments
+    evaluate: expression.canWriteArguments
       ? lendArguments(expression.evaluate, reads)
       : expression.evaluate,
     ...(expression.equality && {

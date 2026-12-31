@@ -12,7 +12,7 @@ export interface KindSource {
   /** The declaration of the slot, or a conditional piece of one that has no kinds. */
   readonly declaration: PropertyDeclaration;
   /** Its kinds, in order. */
-  readonly allowed: readonly SchemaTypeName[] | undefined;
+  readonly allowedTypes: readonly SchemaTypeName[] | undefined;
 }
 
 /**
@@ -35,8 +35,8 @@ export function listKindSources(
   const settled = new Map<number, boolean>();
   /** Tell whether every way to a declaration leads through one that has kinds, or it has some itself where it gives them. */
   const isSettled = (fragmentId: number): boolean => {
-    const known = settled.get(fragmentId);
-    if (known !== undefined) return known;
+    const knownAnswer = settled.get(fragmentId);
+    if (knownAnswer !== undefined) return knownAnswer;
     const declaration = byFragment.get(fragmentId);
     const isCovered =
       declaration !== undefined &&
@@ -56,9 +56,9 @@ export function listKindSources(
     );
   return declarations.flatMap((declaration) => {
     if (!isSource(declaration)) return [];
-    const allowed = readKinds(declaration);
-    return allowed?.length || declaration.role === DECLARATION_ROLE_DECLARATION
-      ? [{ declaration, allowed }]
+    const allowedTypes = readKinds(declaration);
+    return allowedTypes?.length || declaration.role === DECLARATION_ROLE_DECLARATION
+      ? [{ declaration, allowedTypes }]
       : [];
   });
 }

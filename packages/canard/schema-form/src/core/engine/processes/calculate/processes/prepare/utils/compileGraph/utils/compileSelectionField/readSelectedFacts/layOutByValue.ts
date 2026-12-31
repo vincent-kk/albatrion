@@ -79,7 +79,7 @@ export function layOutByValue(
   const own = Object.freeze({
     ...facts,
     byValue,
-    ...(rows !== undefined && { takesRows: true as const }),
+    ...(rows !== undefined && { canTakeRows: true as const }),
   });
   const layOut = (to: number | undefined, kind: Container): SelectedFacts => {
     if (to === undefined) return own;
@@ -94,7 +94,7 @@ export function layOutByValue(
       selections: listDeclarations(selected, edge),
       // The declaration that gives the node its row is one that gives this container.
       typedEdge: edge,
-      typed: findDecider(selected, typed, [kind], edge) ?? null,
+      typedContribution: findDecider(selected, typed, [kind], edge) ?? null,
       kinds: listKinds(facts.kinds, kind, isStated ? edge.shape.kinds : undefined),
     });
   };
@@ -104,11 +104,11 @@ export function layOutByValue(
   byValue.rows = rows === undefined && isStated ? forNames : forRows;
   byValue.names = names === undefined && isStated ? forRows : forNames;
   const { kinds } = facts.edge.shape;
-  const leadsRows = kinds.includes(SCHEMA_TYPE_ARRAY);
+  const hasRows = kinds.includes(SCHEMA_TYPE_ARRAY);
   byValue.rest =
-    leadsRows === kinds.includes(SCHEMA_TYPE_OBJECT)
+    hasRows === kinds.includes(SCHEMA_TYPE_OBJECT)
       ? own
-      : leadsRows ? byValue.rows : byValue.names;
+      : hasRows ? byValue.rows : byValue.names;
   if (leaf !== undefined) {
     const takes = (kind: Kind) => (KIND_BITS[kind] & scalars) !== 0;
     const edge = candidates.find(({ shape }) => shape.kinds.some(takes)) ?? facts.edge;
@@ -118,7 +118,7 @@ export function layOutByValue(
       edge,
       selections: listDeclarations(selected, edge),
       typedEdge: edge,
-      typed: findDecider(selected, typed, facts.kinds.filter(takes), edge) ?? null,
+      typedContribution: findDecider(selected, typed, facts.kinds.filter(takes), edge) ?? null,
       kinds: cutKinds(facts.kinds, edge.shape.kinds),
     });
   }

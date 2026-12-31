@@ -6,7 +6,7 @@ import { journalCall } from '../journal/journalCall';
 /**
  * Keep a slot's stored source as it was at the operation's first touch, before it is overwritten. The journal entry
  * puts back the stamp, both lists and the undeclared keys listed from that source, which the next write compares with.
- * @param state - The state; appends to `sourceTouched` and `sourceBefore` and stamps `sourceAt`.
+ * @param state - The state; appends to `touchedSlots` and `formerSources` and stamps `sourceAt`.
  * @param at - An address slot about to receive a new stored source. A repeat touch in the same operation only lets the
  *   objects around fields be checked again (`containerRevision`).
  */
@@ -20,12 +20,12 @@ export function markSource(state: State, at: number) {
   const listedExtras = state.extrasList[at];
   journalCall(state, () => {
     state.sourceAt[at] = previous;
-    state.sourceTouched.pop();
-    state.sourceBefore.pop();
+    state.touchedSlots.pop();
+    state.formerSources.pop();
     state.extrasSrc[at] = listedSource;
     state.extrasList[at] = listedExtras;
   });
   state.sourceAt[at] = state.operation;
-  state.sourceTouched.push(at);
-  state.sourceBefore.push(readPayload(state, at));
+  state.touchedSlots.push(at);
+  state.formerSources.push(readPayload(state, at));
 }

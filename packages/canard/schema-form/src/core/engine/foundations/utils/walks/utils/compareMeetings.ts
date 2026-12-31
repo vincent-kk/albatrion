@@ -16,7 +16,7 @@ export function compareMeetings(
   const level = left.findIndex((followed, index) => followed !== right[index]);
   if (level < 0) return 0;
   // The step after a level begins with 0 for a property and with the keyword for a piece.
-  const leadsToPiece =
+  const isPieceNext =
     level === left.length - 1 ? isBeforePieces : rank[2 * level] !== 0;
-  return leadsToPiece ? right[level] - left[level] : left[level] - right[level];
+  return isPieceNext ? right[level] - left[level] : left[level] - right[level];
 }

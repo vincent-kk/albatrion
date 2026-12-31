@@ -18,7 +18,7 @@ export function readLiveChildren(engineState: EngineState, state: State, id: num
     return places ? patchChildRefs(engineState, state, previous, places) : previous;
   }
   const refs: OccurrenceRef[] = [];
-  for (const child of readChildren(state, id)) if (state.live[child] && engineState.refGen[child] === state.gen[child]) refs.push(engineState.refOf[child]);
+  for (const child of readChildren(state, id)) if (state.live[child] && engineState.refGen[child] === state.generation[child]) refs.push(engineState.refOf[child]);
   let isSame = previous?.length === refs.length;
   for (let refIndex = 0; isSame && refIndex < refs.length; refIndex++) isSame = previous![refIndex] === refs[refIndex];
   return isSame ? previous! : Object.freeze(refs);

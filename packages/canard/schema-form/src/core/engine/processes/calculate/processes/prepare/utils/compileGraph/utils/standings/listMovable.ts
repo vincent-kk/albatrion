@@ -13,12 +13,12 @@ export function listMovable(
 ): readonly number[] {
   const known = new Map<number, boolean>();
   const isMovable = (node: number): boolean => {
-    const met =
+    const answer =
       known.get(node) ??
       (ways[node].length > 1 ||
         ways[node].some(({ from }) => from !== undefined && isMovable(from)));
-    known.set(node, met);
-    return met;
+    known.set(node, answer);
+    return answer;
   };
   return ways.flatMap((_, node) =>
     node < count && isMovable(node) ? [node] : [],

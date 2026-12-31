@@ -25,7 +25,7 @@ export function createGivingReader(
   const { gateWays } = scope.blueprint;
   return (kind) => {
     const verdict = judgePlace(gateWays, opens, kind);
-    if (!verdict?.asked.length) return verdict?.asked.length === 0 ? [] : undefined;
+    if (!verdict?.askedGates.length) return verdict?.askedGates.length === 0 ? [] : undefined;
     // The children ask the same condition, behind the ones of the alternative.
     const asked = foldVerdict(gateWays, gates, verdict);
     return buildGates(scope, [...gates, asked]).slice(gates.length);

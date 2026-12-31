@@ -24,7 +24,7 @@ export function collectBudgetParticipants(state: State): BudgetParticipant[] {
     if (!known) byField.set(field, [declaration]);
     else if (!known.includes(declaration)) known.push(declaration);
   };
-  for (const id of state.work.restless) {
+  for (const id of state.work.restlessRules) {
     const graph = state.template[id];
     const local = state.local[id];
     const owner = graph.owner[local];

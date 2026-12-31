@@ -18,7 +18,7 @@ interface Site {
 }
 
 const NOTHING_AROUND: Around = {
-  order: { groups: [], compiled: [], isFixed: [], isCounted: [] },
+  order: { groups: [], compiledStandings: [], isFixed: [], isCounted: [] },
   headCount: 0,
 };
 const listSites = (
@@ -39,7 +39,7 @@ const listSites = (
         address,
         own: standing,
         standing,
-        placed: {
+        compiledStanding: {
           first: place(rank, 'first'),
           last: place(last, 'last'),
           isSeveral: last !== rank,
@@ -52,8 +52,8 @@ const names = (sites: readonly RootSite[]) =>
   sites.map(({ address }) => address).join('');
 const divide = (sites: readonly RootSite[], around = NOTHING_AROUND) =>
   groupSites(sites, around).map(
-    ({ fixed, changing }) =>
-      names(fixed) + (changing.length ? '|' + names(changing) : ''),
+    ({ fixedSites, changingSites }) =>
+      names(fixedSites) + (changingSites.length ? '|' + names(changingSites) : ''),
   );
 
 describe('the groups of the root declarations of a template', () => {
@@ -93,7 +93,7 @@ describe('the groups of the root declarations of a template', () => {
         groups: [0, 0, 1],
         isFixed: [true, isFixed, true],
         isCounted: [false, false, false],
-        compiled: [0, 1, 2].map((index) => {
+        compiledStandings: [0, 1, 2].map((index) => {
           const standing = { rank: [1, index], depths: [0, 0] };
           return { first: standing, last: standing, isSeveral: false };
         }),
@@ -116,7 +116,7 @@ describe('the groups of the root declarations of a template', () => {
         groups: [-1],
         isFixed: [false],
         isCounted: [false],
-        compiled: [{ first: standing, last: standing, isSeveral: true }],
+        compiledStandings: [{ first: standing, last: standing, isSeveral: true }],
       },
       headCount: 0,
     };

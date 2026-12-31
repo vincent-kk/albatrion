@@ -10,6 +10,6 @@ import type { State } from '../../../../structures/state/types/state';
 export function standsInRecursion(state: State, id: number): boolean {
   // Coordinate 0 of an instance is the row it was made for, and the list stands above that.
   for (let at = id; at >= 0; at = state.parent[state.instanceMap[at][0]])
-    if (state.template[at].repeats) return true;
+    if (state.template[at].isRecursive) return true;
   return false;
 }

@@ -91,8 +91,8 @@ export const collectDeclarations = (
   // The first declaration of an address has none to be told from, so names begin with the second one.
   const name = slot.entries.length > 0 ? nameEntry(piece) : undefined;
   if (name !== undefined)
-    slot.named ??= new Map(slot.entries.map((each) => [nameEntry(each.input), each]));
-  const known = name === undefined ? undefined : slot.named?.get(name);
+    slot.entriesByName ??= new Map(slot.entries.map((each) => [nameEntry(each.input), each]));
+  const known = name === undefined ? undefined : slot.entriesByName?.get(name);
   // The stack begins with the end of the chain, and the definition before it states the last reference.
   const last = targets && targets.length > 1 ? readSchemaObject(targets[1].schema) : undefined;
   const priority =
@@ -130,7 +130,7 @@ export const collectDeclarations = (
     return known;
   }
   slot.entries.push(entry);
-  if (name !== undefined) slot.named?.set(name, entry);
+  if (name !== undefined) slot.entriesByName?.set(name, entry);
   if (last)
     Object.defineProperty(entry.declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
   const { fragment } = entry;

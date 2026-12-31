@@ -26,7 +26,7 @@ import { write } from './write';
  * the stored extras of its object, and an object that a leaf or a list shows whole. The writes form one operation in key order, each dropped when equal to the working
  * value and not misfit. Before the form's first operation no field has a reading, so the patch overlays
  * absent data, which contributes no keys: the merge is a whole write of the patch without its `undefined` keys.
- * @param state - The state; sets `state.refusedInput` to whether the patch was refused as cyclic (then no
+ * @param state - The state; sets `state.hasRefusedInput` to whether the patch was refused as cyclic (then no
  * operation runs).
  * @param id - A live occurrence; a virtual group takes the patch as a whole write.
  * @param patch - A value as the caller supplied it, copied on entry here, keeping keys supplied as `undefined`.
@@ -40,8 +40,8 @@ export function merge(
   readCopy?: (copied: unknown) => void,
 ): void {
   const copied = copyInput(state, id, patch, [], WRITE_MODE_MERGE);
-  state.refusedInput = copied === CYCLIC;
-  if (state.refusedInput) return;
+  state.hasRefusedInput = copied === CYCLIC;
+  if (state.hasRefusedInput) return;
   readCopy?.(copied);
   patch = copied;
   if (

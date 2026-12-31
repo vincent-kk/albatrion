@@ -30,7 +30,7 @@ export function installField(
   state: State,
   node: ProposedNode,
   edit: Extract<NodeEdit, { form: 'whole' }>,
-  { touched, fresh }: Installation,
+  { touches, fresh }: Installation,
   isInMade: boolean,
 ): void {
   const { id } = node;
@@ -39,13 +39,13 @@ export function installField(
   // An edit inside a value that shows whole is that value's own: the hidden layouts of its address keep what they have.
   const isInside =
     edit.isEdited && (state.kind[id] === LEAF || closesFields(state, id));
-  const cuts = state.work.cut.size;
+  const cuts = state.work.cutContainers.size;
   const value = protectValue(state, id, edit.value, {
     fresh,
     connection: CONNECTED,
     isEdited: isInside,
   });
-  const isConnected = !isInMade && state.work.cut.size === cuts;
+  const isConnected = !isInMade && state.work.cutContainers.size === cuts;
   if (
     isConnected &&
     state.live[id] &&
@@ -55,7 +55,7 @@ export function installField(
   )
     return;
   if (isInMade || state.live[id])
-    noteTouches(state, node, value, touched, isInMade);
+    noteTouches(state, node, value, touches, isInMade);
   if (isInside) return editWhole(state, id, value);
   installAt(state, id, keepKeyOrder(state, id, value), 'rule');
 }

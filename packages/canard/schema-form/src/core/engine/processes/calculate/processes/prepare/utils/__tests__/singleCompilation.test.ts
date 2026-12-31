@@ -61,7 +61,7 @@ it.each([
       object({ on: number, beside: ref }, { T: number }),
       object({ on: number, beside: ref, field }, { T: number }),
     ].map(({ root }) => readAdmissionFeatures(root));
-    expect(facts.map(({ opensVirtualGroups }) => opensVirtualGroups)).toEqual([
+    expect(facts.map(({ canHoldVirtualGroups }) => canHoldVirtualGroups)).toEqual([
       true,
       false,
       true,
@@ -177,7 +177,7 @@ it('ends below a condition that gives each row an edge of its own', () => {
     },
   );
   expect(readAdmissionFeatures(root)).toEqual({
-    opensVirtualGroups: false,
+    canHoldVirtualGroups: false,
     recursiveProperties: new Set(['#/$defs/N/allOf/0/properties/rows']),
     alternativeBearers: new Set(),
   });

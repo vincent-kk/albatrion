@@ -12,10 +12,10 @@ const known = new WeakMap<readonly Needs[], string>();
 export function digestWays(ways: readonly Needs[]): string {
   const met = known.get(ways);
   if (met) return met;
-  const each = ways.map(({ fixed, joined }) =>
+  const each = ways.map(({ fixedAnswers, joinedNeeds }) =>
     JSON.stringify([
-      [...fixed].map((one) => one.join()).sort(),
-      joined.map((one) => digestWays(one.ways)).sort(),
+      [...fixedAnswers].map((one) => one.join()).sort(),
+      joinedNeeds.map((one) => digestWays(one.ways)).sort(),
     ]),
   );
   const digest = shorten(each.sort().join());

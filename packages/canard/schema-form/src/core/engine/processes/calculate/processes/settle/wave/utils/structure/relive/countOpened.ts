@@ -10,7 +10,7 @@ import { countGrowth } from '../../../../utils/instances/countGrowth';
  */
 export function countOpened(state: State, id: number, isInput: boolean): void {
   const slot = state.slot[id];
-  const written = isInput ? state.work.parked.get(slot)?.value : undefined;
+  const written = isInput ? state.work.parkedValues.get(slot)?.value : undefined;
   if (state.stored[slot] === undefined && written === undefined)
     countGrowth(state, id, state.contentTemplate[id]);
 }

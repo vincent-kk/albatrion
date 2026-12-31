@@ -14,7 +14,7 @@ const CONTAINER_KINDS = [OBJECT, ARRAY] as const;
 /**
  * Note the object and the list of an address that shows another type, where what stood there does not go on. All their fields and rows are
  * hidden.
- * @param state - The state before the value is stored; `cut` gains the layouts.
+ * @param state - The state before the value is stored; `cutContainers` gains the layouts.
  * @param id - A live field.
  * @param value - The proposal for the field.
  * @param standing - What the writes above the field left of what stood there.

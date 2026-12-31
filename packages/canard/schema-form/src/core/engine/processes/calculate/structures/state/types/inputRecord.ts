@@ -33,7 +33,7 @@ export interface InputRecord {
   /** Failures reported by attached direct gates, keyed by occurrence. */
   gateFailures: Map<number, unknown> | undefined;
   /** Set when the written value held a container that is its own ancestor and was refused. */
-  refusedInput: boolean;
+  hasRefusedInput: boolean;
   /**
    * The originals as the current load or reset found them, needed to describe the lifetimes that end. The first entry of
    * a row stays, however often the input installs its data.
@@ -45,9 +45,9 @@ export interface InputRecord {
       }
     | undefined;
   /** The slots whose stored source the operation set, in order of first touch. */
-  readonly sourceTouched: number[];
-  /** The stored source of each touched slot at its first touch, parallel to `sourceTouched`. */
-  readonly sourceBefore: unknown[];
+  readonly touchedSlots: number[];
+  /** The stored source of each touched slot at its first touch, parallel to `touchedSlots`. */
+  readonly formerSources: unknown[];
   /** What the settlement still has to do. */
   readonly work: SettlementWork;
   /** The position cells whose way has to be followed again: new ones, and those a list told of another row. The flush empties it. */
@@ -56,11 +56,11 @@ export interface InputRecord {
    * The fields and groups whose liveness the input changed, those of ended rows included, once each in the order of the
    * first change: a field that appears stands after its parent. The lifetimes of the operation are settled from it (`settleLifetimes`).
    */
-  readonly flipped: number[];
+  readonly flippedOccurrences: number[];
   /** Instances the operation retired, freed at its commit. */
-  readonly retiredNow: [Graph, number][];
+  readonly retiredInstances: [Graph, number][];
   /** Occurrences listed for the commit's rebuild and notification. */
-  readonly changed: number[];
+  readonly changedOccurrences: number[];
   /** The containers whose own copies the input edited, by the column of the copy. An input that is undone gives those up. */
   readonly repairedTwins: Readonly<Record<TwinColumn, Set<number>>>;
   /** What each container had published where the commit replaced it. */

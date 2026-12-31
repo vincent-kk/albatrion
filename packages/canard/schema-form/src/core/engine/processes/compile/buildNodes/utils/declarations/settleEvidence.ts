@@ -21,17 +21,17 @@ export function settleEvidence(
   groups: ReturnType<typeof resolveNodeTypes>,
 ): ReturnType<typeof dropExcludedKinds<(typeof groups)[number]>> {
   // Most fields write no children and imply no kinds, and nothing is settled for them.
-  let writesChildren = false;
-  let impliesKinds = false;
+  let hasAuthoredChildren = false;
+  let hasImpliedKinds = false;
   for (const each of declarations) {
     const { properties, items, prefixItems } = readSchemaObject(each.schema);
-    writesChildren ||= (properties ?? items ?? prefixItems) !== undefined;
-    impliesKinds ||= each.ownTypes !== undefined && !statesType(each);
+    hasAuthoredChildren ||= (properties ?? items ?? prefixItems) !== undefined;
+    hasImpliedKinds ||= each.ownTypes !== undefined && !statesType(each);
   }
-  if (writesChildren) recordHiddenChildren(declarations);
-  const settled = impliesKinds ? dropExcludedKinds(groups) : groups;
-  for (const { declarations, allowed } of settled)
+  if (hasAuthoredChildren) recordHiddenChildren(declarations);
+  const settled = hasImpliedKinds ? dropExcludedKinds(groups) : groups;
+  for (const { declarations, allowedTypes } of settled)
     for (const declaration of declarations)
-      recordStrategyVote(context, declaration, allowed);
+      recordStrategyVote(context, declaration, allowedTypes);
   return settled;
 }

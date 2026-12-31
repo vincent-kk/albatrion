@@ -18,7 +18,7 @@ it('hands an expression that only reads to the calculation as it is', () => {
   const list = [2, 1];
   buildExpression(scope, {
     ...expression,
-    mayWriteArguments: true,
+    canWriteArguments: true,
   }).evaluate([list]);
   expect(evaluate.mock.calls[0][0][0]).toEqual(list);
   expect(evaluate.mock.calls[0][0][0]).not.toBe(list);

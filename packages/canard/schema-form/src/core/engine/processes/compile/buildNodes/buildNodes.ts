@@ -94,9 +94,9 @@ export const buildNodes = (
   const nodes: MutableNode[] = [];
   for (let index = 0; index < groups.length; index++) {
     const group = groups[index];
-    const { kind, schemaType, isNullable } = readNodeType(group.allowed);
+    const { kind, schemaType, isNullable } = readNodeType(group.allowedTypes);
     const bindUnionChildren =
-      kind === NODE_TYPE_UNION && hasUnionChildren(group.allowed, group.declarations);
+      kind === NODE_TYPE_UNION && hasUnionChildren(group.allowedTypes, group.declarations);
     const { ownedDeclarations, conjunctions } = ownDeclarations(
       group,
       kind !== SCHEMA_TYPE_OBJECT &&
@@ -131,7 +131,7 @@ export const buildNodes = (
       enumerable: false,
     });
     Object.defineProperty(node, 'authoredTypes', {
-      value: Object.freeze(group.allowed),
+      value: Object.freeze(group.allowedTypes),
     });
     if (group.givers)
       Object.defineProperty(node, 'kindGivers', { value: Object.freeze(group.givers) });
@@ -175,11 +175,11 @@ export const buildNodes = (
   );
   const containers =
     CONTAINER_KIND_MASK &
-    foldAllowedTypes(groups.flatMap(({ allowed }) => allowed));
+    foldAllowedTypes(groups.flatMap(({ allowedTypes }) => allowedTypes));
   // Conditions and the order decide which nodes a slot has, and the arrangement tells only whether there are any.
   const arrangement = [declared, containers].join(KEY_JOIN_SEPARATOR);
   const here: ConstructionPath = { shape, variant, above: way };
-  const recurring = isRecurring(context, here, way);
+  const isRecursive = isRecurring(context, here, way);
   for (const node of nodes) {
     if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) continue;
     let order: { places: ReturnType<typeof readLayoutPlaces> } | undefined;
@@ -208,7 +208,7 @@ export const buildNodes = (
         shape,
         variant,
         arrangement,
-        isRecurring: recurring,
+        isRecurring: isRecursive,
         populate,
         siblings: nodes,
         built: [],

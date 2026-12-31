@@ -81,5 +81,5 @@ export interface Proposal {
 /** What the installation of a proposal reads and notes. */
 export interface Installation extends Pick<Proposal, 'fresh'> {
   /** Gains every write that changed the value at its address. */
-  readonly touched: Touches;
+  readonly touches: Touches;
 }

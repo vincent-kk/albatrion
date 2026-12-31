@@ -16,7 +16,7 @@ export const createStandings = (
   | 'headCount'
   | 'order'
   | 'standingQuestions'
-  | 'walked'
+  | 'walkedDeclarations'
   | 'movableRoots'
   | 'givingRoots'
   | 'standingCells'
@@ -27,12 +27,12 @@ export const createStandings = (
   headCount: heads.length,
   order: {
     groups: [...(rootOrder?.groups ?? [])],
-    compiled: [...(rootOrder?.compiled ?? [])],
+    compiledStandings: [...(rootOrder?.compiledStandings ?? [])],
     isFixed: [...(rootOrder?.isFixed ?? [])],
     isCounted: [...(rootOrder?.isCounted ?? [])],
   },
   standingQuestions: rootOrder?.questions ?? new Map(),
-  walked: new Map(),
+  walkedDeclarations: new Map(),
   movableRoots: new Map(),
   givingRoots: new Map(),
   standingCells: new Map(),

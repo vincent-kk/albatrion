@@ -24,7 +24,7 @@ it('reads the conditions behind an answer where they are read otherwise than the
     negated,
   });
   instance.place = {
-    enclosing,
+    enclosingInstance: enclosing,
     questions: new Map([[0, 0]]),
     answers: [
       { occurrence: 9, conditionLists: [[gate(0), gate(1)], [gate(2, true)]] },
@@ -46,7 +46,7 @@ it('asks the conditions behind each answer once in one reading', () => {
   const asked: number[] = [];
   const instance: InstanceMap = [5];
   instance.place = {
-    enclosing: [2],
+    enclosingInstance: [2],
     questions: new Map([[0, 0]]),
     answers: [
       { occurrence: 9, conditionLists: [[{ occurrence: 0, negated: false }]] },
@@ -137,7 +137,7 @@ it('forwards an undecided condition of a recursive property to the fields below 
   const graph = state.contentTemplate[held];
   const map = state.contentMap[held];
   const [local] = [...graph.answers!.keys()];
-  const supplier = map.forwarded!.get(local)!;
+  const supplier = map.forwardedAnswers!.get(local)!;
   expect(state.extReaders[supplier]?.has(map[local])).toBe(true);
   for (const decision of [true, undefined, false, undefined, true]) {
     state.solved[supplier] = decision;

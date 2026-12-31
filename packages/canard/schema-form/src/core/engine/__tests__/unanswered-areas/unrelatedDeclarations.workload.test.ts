@@ -14,7 +14,7 @@ import {
 
 /**
  * Pairs of which one side does not open, or that are refused by two names: `<the form alone> | <with the declaration>`.
- * All come from the question about the whole form (`Admission.opensVirtualGroups`), which step 03 removes: a condition closes a group. The
+ * All come from the question about the whole form (`Admission.canHoldVirtualGroups`), which step 03 removes: a condition closes a group. The
  * list says which pairs there are and not how many, so that a form added to the tables changes nothing here.
  */
 const CLOSED = ['opens | virtualGroup'];

@@ -31,7 +31,7 @@ export function getSurroundingsCell(
   );
   const occurrence = addAnswer(unit, field, needs, (_, facts) =>
     read((asked) => {
-      const held = facts[needs.consumed.indexOf(asked)];
+      const held = facts[needs.consumedOccurrences.indexOf(asked)];
       return isPlacedStanding(held) ? held : undefined;
     }),
   );

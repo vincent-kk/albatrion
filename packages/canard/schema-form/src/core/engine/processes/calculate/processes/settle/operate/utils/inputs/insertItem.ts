@@ -25,7 +25,7 @@ import { spliceShownList } from './spliceShownList';
 /**
  * Insert an item into a branch array at `index`: a fresh item instance enters as one operation that is settled and
  * committed, and the other items keep theirs. A field that takes an object too and shows no list becomes one first.
- * @param state - The mounted state; sets `state.refusedInput` to whether the value was refused as cyclic (then nothing
+ * @param state - The mounted state; sets `state.hasRefusedInput` to whether the value was refused as cyclic (then nothing
  *   changes).
  * @param array - An array occurrence, live or hidden with its rows kept, or a live one that takes an object too.
  * @param index - An index inside the extent, `0..length` (the end included).
@@ -46,8 +46,8 @@ export function insertItem(
     refuseUnsupported(`insert index ${index}`);
   // A value holding a container that is its own ancestor refuses the whole input; nothing changes.
   const copied = copyOnEntry(value, []);
-  state.refusedInput = copied === CYCLIC;
-  if (state.refusedInput) return null;
+  state.hasRefusedInput = copied === CYCLIC;
+  if (state.hasRefusedInput) return null;
   beginOperation(state);
   if (state.kind[array] !== ARRAY) installAt(state, array, [], 'input');
   const occupant = index < count ? state.items[array]![index] : undefined;

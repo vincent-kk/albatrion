@@ -251,7 +251,7 @@ const listFiles = (pattern: RegExp): string[] => {
 
 /**
  * A wave ends the original of a hidden address in one of these ways, and each asks first whether the original goes on: `keepPortion` and
- * `work.cut` ask whether the container does (`isCut`, `isProtected`, or an object in the place of an object), a field that appears asks
+ * `work.cutContainers` ask whether the container does (`isCut`, `isProtected`, or an object in the place of an object), a field that appears asks
  * `keepsOriginal`, and the rows of a list that appears are replaced only when the list had no value to read. What waits at a place without
  * the field is asked the same (`isCut`, `endWaiting`). A new name here has to ask as well.
  */
@@ -266,7 +266,7 @@ describe('who can end an original for a rule', () => {
   });
 
   it('lists a container that does not go on', () => {
-    expect(listFiles(/\bwork\.cut\.set\(/)).toEqual([
+    expect(listFiles(/\bwork\.cutContainers\.set\(/)).toEqual([
       'utils/install/installValue/installRows.ts',
       'wave/utils/install/protectValue/noteCut.ts',
     ]);

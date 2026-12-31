@@ -23,7 +23,7 @@ interface TagWays {
   /** The conditions under which the declaration gives the property; undefined where impossible tags leave no way. */
   readonly gates?: readonly BlueprintGate[];
   /** The ways on which the values of a tag are admitted before the tag is decided; those of stated tags are joined, and so are the others. */
-  readonly lifted: readonly LiftedWays[];
+  readonly liftedWays: readonly LiftedWays[];
 }
 
 /** What was read of joined conditions for one property. */
@@ -47,7 +47,7 @@ export function readTagWays(
   known?: TagsByCondition,
 ): TagWays {
   if (!gates.some((gate) => readsProperty(gate, name)))
-    return { gates, lifted: EMPTY_ARRAY };
+    return { gates, liftedWays: EMPTY_ARRAY };
   const passed: BlueprintGate[] = [];
   const lifted: LiftedWays[] = [];
   let read = known;
@@ -66,29 +66,29 @@ export function readTagWays(
         );
       tags.set(condition, ways);
       for (const way of ways)
-        for (const each of way.lifted)
+        for (const each of way.liftedWays)
           lifted.push({
             ...each,
             gates: [...passed, ...each.gates, ...listAssumed(gates, index)],
           });
       const open = ways.flatMap((way) => (way.gates ? [way.gates] : []));
-      if (open.length === 0) return { lifted: join() };
+      if (open.length === 0) return { liftedWays: join() };
       if (open.length === ways.length) passed.push(gate);
       else passed.push(...joinGates(context.gateWays, schemaPath, open));
     } else if (
       gate.kind === CONTROL_KEY.discriminator &&
       gate.condition.propertyName === name
     ) {
-      if (gate.condition.isKindUnreachable) return { lifted: join() };
+      if (gate.condition.isKindUnreachable) return { liftedWays: join() };
       const isTagStated = gate.condition.isTagStated === true;
       lifted.push({
         gates: [...passed, ...listAssumed(gates, index)],
         isTagStated,
       });
-      return { gates: [...passed, ...gates.slice(index)], lifted: join() };
+      return { gates: [...passed, ...gates.slice(index)], liftedWays: join() };
     } else passed.push(gate);
   }
-  return { gates: passed, lifted: join() };
+  return { gates: passed, liftedWays: join() };
 }
 
 /** Tell whether a condition is or can hold a tag that reads the property. */

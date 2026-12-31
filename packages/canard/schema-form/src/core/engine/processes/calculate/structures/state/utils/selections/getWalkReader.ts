@@ -44,10 +44,10 @@ export function getWalkReader(
     share: (inputs) => {
       shared = inputs;
     },
-    walk: ({ name, applied, areHeld }, read) => {
+    walk: ({ name, appliedPositions, areHeld }, read) => {
       if (last?.name === name && last.input === shared?.count) return last.slot;
       const surroundings = readSurroundings(walk.order, read);
-      const slot = walkSlot(walk, applied, areHeld, surroundings);
+      const slot = walkSlot(walk, appliedPositions, areHeld, surroundings);
       if (shared) last = { name, input: shared.count, slot };
       return slot;
     },

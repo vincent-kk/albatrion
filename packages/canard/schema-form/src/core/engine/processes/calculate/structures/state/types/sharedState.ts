@@ -21,7 +21,7 @@ export interface SharedState {
   /** The load data. Kind: rule state. */
   loadData: ModelValue;
   /** Whether the form has data or had some that a write took away. Without any it reads as an empty container. Kind: rule state. */
-  wasGiven: boolean;
+  hasReceivedData: boolean;
   /** The validator condition service supplied at mount. */
   readonly guard?: MountServices['guard'];
   /**
@@ -40,7 +40,7 @@ export interface SharedState {
   /** Journal: the functions of the entries that restore by calling one, in entry order. Kind: operation scratch. */
   readonly journalUndo: (() => void)[];
   /** Rules that threw. Each keeps its value and runs again in the next operation, whatever it reads then. Kind: rule state. */
-  readonly pending: Set<number>;
+  readonly pendingRules: Set<number>;
   /** Revision counter: the conditions queued between two layout decisions share one. Kind: stamp. */
   revision: number;
   /**
@@ -63,7 +63,7 @@ export interface SharedState {
   readonly solvedCopies: WeakMap<object, unknown>;
   /**
    * The stored object records whose every name reads as a key of the object; any other record still holds the portions
-   * of its declared names. Whether a record still has to be divided is what `loaded` says. Holds only records the engine
+   * of its declared names. Whether a record still has to be divided is what `loadedContainers` says. Holds only records the engine
    * made, each marked as it is made: a mark on the caller's data or on a record the form holds already would outlast a
    * rollback, and the first hold at every address that data reaches.
    * Kind: de-duplication mark.

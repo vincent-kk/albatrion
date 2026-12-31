@@ -42,13 +42,13 @@ export function retypeSchema(
   const { schema } = merged;
   if (typeof schema === 'boolean' || schema.type === NODE_TYPE_VIRTUAL) return merged;
   const nonNull = kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL);
-  const nullable = selected.writesNull && kinds.includes(SCHEMA_TYPE_NULL);
+  const nullable = selected.hasAuthoredNull && kinds.includes(SCHEMA_TYPE_NULL);
   const inline = nullable && hasInlineNull;
   const spelled = spellType(nonNull, nodeType);
   const sameType =
     spelled === schema.type ||
     (isArray(spelled) && isArray(schema.type) && sameList(schema.type, spelled));
-  if (isStated(schema, kinds, nullable, inline, sameType, selected.writesNull && typed !== undefined))
+  if (isStated(schema, kinds, nullable, inline, sameType, selected.hasAuthoredNull && typed !== undefined))
     return merged;
   const key =
     (inline ? 'inline:' : 'split:') +

@@ -8,7 +8,7 @@ export interface Admission {
   /** Those of the declaration itself. */
   readonly held: readonly BlueprintGate[];
   /** What the open alternatives around it ask besides, the innermost first. */
-  readonly asked: readonly BlueprintGate[];
+  readonly askedGates: readonly BlueprintGate[];
 }
 
 /** What a declaration of a node tells about the ways that bring it. */

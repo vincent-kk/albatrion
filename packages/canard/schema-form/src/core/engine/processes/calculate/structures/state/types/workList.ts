@@ -4,7 +4,7 @@ import type { State } from './state';
  * Occurrences a step of the settlement has to handle, each once, in the order they were added. A row can end while it
  * waits here. Handled then, it would end twice, or a rule of it would run on values that are gone. So a list has no
  * iterator: it hands its entries to a function of the step, and asks at the turn of each whether it has ended
- * (`SettlementWork.ended`).
+ * (`SettlementWork.endedOccurrences`).
  */
 export interface WorkList {
   /** How many entries wait, those that have ended included. */

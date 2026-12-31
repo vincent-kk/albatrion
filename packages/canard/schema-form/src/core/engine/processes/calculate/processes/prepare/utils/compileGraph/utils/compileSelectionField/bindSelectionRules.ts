@@ -23,13 +23,13 @@ export function bindSelectionRules(
   const { graph } = unit;
   if (!plan.contributions.some(({ derived }) => derived)) return undefined;
   // A blank formula switches off those before it only where nothing decides which formula is the last one.
-  const mayWrite = isFixed
+  const canWrite = isFixed
     ? plan.initial.isDerived
     : plan.contributions.some(({ input }) => canWriteFormula(input));
   const hasContainer = plan.twins.some((twin) => graph.kind[twin] !== LEAF);
-  if (hasContainer && mayWrite) return REFUSAL_DERIVED_CONTAINER;
+  if (hasContainer && canWrite) return REFUSAL_DERIVED_CONTAINER;
   const reads = new Set<number>();
-  if (mayWrite)
+  if (canWrite)
     for (const { derived, watch } of isFixed ? [plan.initial] : plan.contributions) {
       if (derived) for (const read of derived.reads) reads.add(read);
       if (watch) for (const read of watch.reads) reads.add(read);

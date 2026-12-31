@@ -49,7 +49,7 @@ export function installArray(
   notifyItems(state, id, 0, Math.max(length, list.length), former);
   // Another type can show there after the step, whose value the list is then (`divideLoaded`).
   if (writer === 'input' && state.selectionAt[id] && isArray(value))
-    state.work.loaded.add(id);
+    state.work.loadedContainers.add(id);
   const isWhole = closesFields(state, id);
   if (wasWhole !== isWhole) touchChildren(state, id);
   const isReplaced = source !== value && (wasWhole || isWhole);

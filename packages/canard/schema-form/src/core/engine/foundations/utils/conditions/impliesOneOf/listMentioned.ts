@@ -11,9 +11,9 @@ export function listMentioned(ways: readonly Needs[]): ReadonlySet<string> {
   const met = known.get(ways);
   if (met) return met;
   const names = new Set<string>();
-  for (const { fixed, joined } of ways) {
-    for (const name of fixed.keys()) names.add(name);
-    for (const { name, ways: inner } of joined) {
+  for (const { fixedAnswers, joinedNeeds } of ways) {
+    for (const name of fixedAnswers.keys()) names.add(name);
+    for (const { name, ways: inner } of joinedNeeds) {
       names.add(name);
       for (const each of listMentioned(inner)) names.add(each);
     }

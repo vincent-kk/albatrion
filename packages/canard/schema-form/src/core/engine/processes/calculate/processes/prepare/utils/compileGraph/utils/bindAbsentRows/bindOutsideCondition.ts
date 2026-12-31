@@ -33,8 +33,8 @@ export function bindOutsideCondition(
   const bound = known.get(expression) ?? [];
   known.set(expression, bound);
   const held = bound.find((each) => sameList(each.reads, reads));
-  if (held) return held.decision;
+  if (held) return held.decide;
   const decision = decideOnce(expression, reads);
-  bound.push({ reads, decision });
+  bound.push({ reads, decide: decision });
   return decision;
 }

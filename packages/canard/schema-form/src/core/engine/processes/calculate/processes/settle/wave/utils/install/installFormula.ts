@@ -20,7 +20,7 @@ import { protectValue } from './protectValue';
  */
 export function installFormula(state: State, id: number, value: unknown): void {
   // Only a list with more rows than its value has can stop the result, so any other form is not climbed.
-  const lost = state.work.overlong.size > 0 ? findLostList(state, id) : -1;
+  const lost = state.work.overlongLists.size > 0 ? findLostList(state, id) : -1;
   if (lost >= 0) return finishAtList(state, lost);
   const isStored =
     state.containersAt[state.parent[id]] === state.containerRevision;

@@ -38,7 +38,7 @@ export function judgePlace(
     for (const group of groups) {
       const open = group.flatMap((alternative) => {
         const inside = judgePlace(gateWays, alternative, kind);
-        return inside ? [inside.asked] : [];
+        return inside ? [inside.askedGates] : [];
       });
       if (open.length === 0) return undefined;
       if (open.some(({ length }) => length > 0))
@@ -46,10 +46,10 @@ export function judgePlace(
     }
     for (const { gates, place: piece } of pieces) {
       const inside = judgePlace(gateWays, piece, kind);
-      if (inside?.asked.length !== 0)
-        asked.push(...judgePiece(gateWays, gates, inside?.asked));
+      if (inside?.askedGates.length !== 0)
+        asked.push(...judgePiece(gateWays, gates, inside?.askedGates));
     }
-    return { asked, name: JSON.stringify(asked.map(describeGate)) };
+    return { askedGates: asked, name: JSON.stringify(asked.map(describeGate)) };
   };
   const verdict = judge();
   known.set(kind, verdict);

@@ -39,12 +39,12 @@ it.each(['active', 'derived'])(
     const controls = { [rule]: '../v === 2 ? missing.name : 1' };
     const engine = open({ a: { ...NUMBER, controls } });
     const state = engine.state!;
-    const ids = [...state.pending];
+    const ids = [...state.pendingRules];
     expect(ids).toHaveLength(1);
     expect(isAttached(state, ids[0])).toBe(true);
     expect(state.template[ids[0]].pointer[state.local[ids[0]]]).toBe('/a');
     toggle(engine, 1);
-    expect([...state.pending]).toEqual(ids);
+    expect([...state.pendingRules]).toEqual(ids);
   },
 );
 
@@ -52,11 +52,11 @@ it('keeps a failed decision on the shell while its parent stays attached', () =>
   const active = '../v === 1 ? missing.name : false';
   const engine = open({ next: { ...ref, controls: { active } } });
   const state = engine.state!;
-  const ids = [...state.pending];
+  const ids = [...state.pendingRules];
   expect(ids).toHaveLength(1);
   expect(isAttached(state, ids[0])).toBe(true);
   toggle(engine, 1);
-  expect([...state.pending]).toEqual(ids);
+  expect([...state.pendingRules]).toEqual(ids);
 });
 
 it('drops a pending formula when its recursive parent closes', () => {
@@ -65,11 +65,11 @@ it('drops a pending formula when its recursive parent closes', () => {
     { next: { ...ref, ...gate }, a: { ...NUMBER, controls } },
     1,
   );
-  expect(engine.state!.pending.size).toBe(1);
+  expect(engine.state!.pendingRules.size).toBe(1);
   toggle(engine, 0);
-  expect(engine.state!.pending.size).toBe(0);
+  expect(engine.state!.pendingRules.size).toBe(0);
   toggle(engine, 2);
-  expect(engine.state!.pending.size).toBe(0);
+  expect(engine.state!.pendingRules.size).toBe(0);
 });
 
 it('leaves failed decisions below a closed list out of the retry set', () => {
@@ -93,7 +93,7 @@ it('leaves failed decisions below a closed list out of the retry set', () => {
     },
   );
   expect(engine.state!.liveCount).toBe(2);
-  expect(engine.state!.pending.size).toBe(0);
+  expect(engine.state!.pendingRules.size).toBe(0);
 });
 
 it.each([2, 513])(

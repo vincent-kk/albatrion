@@ -28,10 +28,10 @@ const NOTHING = (): void => {};
 /** Something equal in the place of what the form held, or the same things in another order. */
 const REPLACED: Readonly<Record<string, Fault>> = {
   'rules that threw, in another order': [
-    ({ state }) => void state.pending.add(1).add(2),
+    ({ state }) => void state.pendingRules.add(1).add(2),
     ({ state }) => {
-      state.pending.delete(1);
-      state.pending.add(1);
+      state.pendingRules.delete(1);
+      state.pendingRules.add(1);
     },
     'state.pending',
   ],
@@ -188,13 +188,13 @@ const CHANGED: Readonly<Record<string, Fault>> = {
   ],
   'a list of the last input that is still too long': [
     NOTHING,
-    ({ state }) => void state.work.overlong.add(987654),
-    'record work.overlong',
+    ({ state }) => void state.work.overlongLists.add(987654),
+    'record work.overlongLists',
   ],
   'no set for the lists that are too long': [
     NOTHING,
-    ({ state }) => replace(state.work, { overlong: undefined }),
-    'record work.overlong',
+    ({ state }) => replace(state.work, { overlongLists: undefined }),
+    'record work.overlongLists',
   ],
   'a queue the record does not know': [
     NOTHING,

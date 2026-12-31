@@ -14,8 +14,8 @@ export function captureInputEntry({ context, state }: EngineState): InputEntry {
           operation: state.operation,
           length: state.kind.length,
           loadData: state.loadData,
-          wasGiven: state.wasGiven,
-          pending: [...state.pending],
+          hasReceivedData: state.hasReceivedData,
+          pendingRules: [...state.pendingRules],
           liveCount: state.liveCount,
         }
       : undefined,

@@ -94,7 +94,7 @@ it('parks an object for a hidden field in every layout step', () => {
   beginOperation(form);
   for (const _ of [1, 2]) {
     createContainers(form, child);
-    expect([...form.work.parked.keys()]).toEqual([hidden]);
-    form.work.parked.clear();
+    expect([...form.work.parkedValues.keys()]).toEqual([hidden]);
+    form.work.parkedValues.clear();
   }
 });

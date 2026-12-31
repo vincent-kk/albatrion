@@ -11,7 +11,7 @@ export interface AskedWalk {
   /** Names the answers: two walks of one name have one answer, wherever they are asked. */
   readonly name: string;
   /** The positions of the contributions that apply. */
-  readonly applied: readonly number[];
+  readonly appliedPositions: readonly number[];
   /** Tells from the answers whether every condition of a list holds, which is a list of the address. */
   readonly areHeld: (guards: readonly GateCoordinate[]) => boolean;
 }
@@ -49,23 +49,23 @@ export function createWalkNamer(
     if (applied.length === 0) return NOTHING_APPLIES;
     const known = new Map<readonly GateCoordinate[], boolean>();
     const areHeld = (guards: readonly GateCoordinate[]): boolean => {
-      const met = known.get(guards);
-      if (met !== undefined) return met;
-      const all = numbers.get(guards)!.every(answer);
-      known.set(guards, all);
-      return all;
+      const knownAnswer = known.get(guards);
+      if (knownAnswer !== undefined) return knownAnswer;
+      const isHeld = numbers.get(guards)!.every(answer);
+      known.set(guards, isHeld);
+      return isHeld;
     };
     let name = '';
     for (let number = 0; number < distinct.length; number++) name += answer(number) ? '1' : '0';
     for (const { alone, guards, occurrence } of entrances)
       if ((!alone || areHeld(alone)) && areHeld(guards)) name += nameFact(read(occurrence));
-    return { name, applied, areHeld };
+    return { name, appliedPositions: applied, areHeld };
   };
 }
 
 /** Every walk that no contribution applies to. Whatever the other conditions are, it gives nothing. */
 const NOTHING_APPLIES: AskedWalk = Object.freeze({
   name: 'none',
-  applied: EMPTY_ARRAY,
+  appliedPositions: EMPTY_ARRAY,
   areHeld: () => false,
 });

@@ -15,10 +15,10 @@ export function staysField(state: State, slot: number, live: number): boolean {
   // What `readUndivided` tells of both, read here because every field that a wave reached is compared.
   const now = isLeaf ? state.solved[live] : readWhole(state, live, state.stored[slot]);
   const before = isLeaf ? snapshot.solved[live] : readWhole(snapshot, live, snapshot.stored[slot]);
-  const holdsParts =
+  const hasParts =
     (typeof now === 'object' && now !== null) ||
     (typeof before === 'object' && before !== null);
-  if (holdsParts) return false;
+  if (hasParts) return false;
   return (
     isLeaf ||
     excludesContainer(state, live) === excludesContainer(snapshot, live)

@@ -24,10 +24,10 @@ export function readStandingAt(
   const { place } = instance;
   const question = read && place?.questions.get(occurrence);
   if (question !== undefined) {
-    const { standing } = place!.answers[question];
+    const { selectStanding } = place!.answers[question];
     return keepAnswer(instance, question, read!, isPlacedStanding, () =>
-      standing!((around) =>
-        readStandingAt(state, place!.enclosing, around, read),
+      selectStanding!((around) =>
+        readStandingAt(state, place!.enclosingInstance, around, read),
       ),
     );
   }

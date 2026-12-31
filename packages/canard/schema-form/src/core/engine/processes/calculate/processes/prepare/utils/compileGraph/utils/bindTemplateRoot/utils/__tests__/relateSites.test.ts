@@ -12,16 +12,16 @@ const ROOTS: Readonly<
   apart: [
     {
       groups: [0, 1],
-      compiled: [stand([1, 0], [0, 0]), stand([1, 1], [0, 0])],
+      compiledStandings: [stand([1, 0], [0, 0]), stand([1, 1], [0, 0])],
       read: new Map(),
     },
     [0, 1],
   ],
-  one: [{ groups: [0], compiled: [stand([], [0])], read: new Map() }, [0, 0]],
+  one: [{ groups: [0], compiledStandings: [stand([], [0])], read: new Map() }, [0, 0]],
   chain: [
     {
       groups: [0, 0],
-      compiled: [stand([1, 0], [0, 0]), stand([1, 0], [0, 1])],
+      compiledStandings: [stand([1, 0], [0, 0]), stand([1, 0], [0, 1])],
       read: new Map(),
     },
     [0, 1],
@@ -38,7 +38,7 @@ const relate = (roots: string, one: Below, other: Below) => {
     const [first, last] = (['first', 'last'] as const).map((end) =>
       placeStanding(standing, order, () => undefined, end),
     );
-    return { placed: { first, last, isSeveral: false } };
+    return { compiledStanding: { first, last, isSeveral: false } };
   };
   const [first, second] = [place(left, one), place(right, other)];
   const signs = (from: typeof first, to: typeof first) => {

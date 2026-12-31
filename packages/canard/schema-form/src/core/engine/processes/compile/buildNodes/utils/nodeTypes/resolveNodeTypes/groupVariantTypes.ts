@@ -33,7 +33,7 @@ type GiversByKinds = Map<number, readonly number[]>;
 /** The contributions of a slot that share a node. */
 export interface VariantGroup {
   /** The types the node takes. */
-  readonly allowed: readonly SchemaTypeName[];
+  readonly allowedTypes: readonly SchemaTypeName[];
   /** The contributions the node merges. */
   readonly declarations: readonly PropertyDeclaration[];
   /** The fragments of the shapes that give the node its kinds (`BlueprintNode.kindGivers`); absent for the only node. */
@@ -58,11 +58,11 @@ export const groupVariantTypes = (
     const allowed = readKinds(declarations[0]);
     // Null alone can hide a structure, so only another kind settles the group at once.
     if (allowed?.length && !isNullOnlyType(allowed))
-      return [{ allowed: unionAllowedTypes([allowed]), declarations }];
+      return [{ allowedTypes: unionAllowedTypes([allowed]), declarations }];
   }
   const groups = new Map<
     number,
-    { allowed: readonly SchemaTypeName[]; declarations: PropertyDeclaration[]; givers: Set<number> }
+    { allowedTypes: readonly SchemaTypeName[]; declarations: PropertyDeclaration[]; givers: Set<number> }
   >();
   const typelessOwners: number[] = [];
   const owners = context.declarationOwners;
@@ -75,23 +75,23 @@ export const groupVariantTypes = (
     evidence,
   );
   const lifted = declarations.some(({ isAdmissionOnly }) => isAdmissionOnly)
-    ? sources.find(({ allowed }) => allowed?.some((type) => type !== SCHEMA_TYPE_NULL))
+    ? sources.find(({ allowedTypes }) => allowedTypes?.some((type) => type !== SCHEMA_TYPE_NULL))
     : undefined;
   /**
    * Read the groups that a source belongs to, by their kinds, and the shapes that give a group its kinds by it. A piece of null has a
    * group for each way that brings it, and gives none its kinds where another source does.
    */
   const readGroups = (source: KindSource): ReadonlyMap<number, readonly number[]> => {
-    const { declaration, allowed = [] } = source;
-    if (!isNullOnlyType(allowed)) {
+    const { declaration, allowedTypes = [] } = source;
+    if (!isNullOnlyType(allowedTypes)) {
       const shapes = listShapes(context, declaration, declarations, settled);
-      return new Map([[foldAllowedTypes(allowed), shapes.map(({ id }) => id)]]);
+      return new Map([[foldAllowedTypes(allowedTypes), shapes.map(({ id }) => id)]]);
     }
     // A branch whose tag is null and one with another tag are one field, which takes null as well.
-    if (lifted) return new Map([[foldAllowedTypes(lifted.allowed), []]]);
+    if (lifted) return new Map([[foldAllowedTypes(lifted.allowedTypes), []]]);
     const joined: GiversByKinds = new Map();
     for (const { shape, companion } of listNullCompanions(context, source, sources, declarations, settled)) {
-      const mask = foldAllowedTypes(companion?.allowed ?? allowed);
+      const mask = foldAllowedTypes(companion?.allowedTypes ?? allowedTypes);
       joined.set(mask, [...(joined.get(mask) ?? []), ...(companion ? [] : [shape.id])]);
     }
     return joined;
@@ -101,7 +101,7 @@ export const groupVariantTypes = (
   const refuse = (): void => {
     const kinds = new Map(
       sources.flatMap((source) =>
-        source.allowed?.length && !source.declaration.gates.length
+        source.allowedTypes?.length && !source.declaration.gates.length
           ? [[source.declaration, source] as const]
           : [],
       ),
@@ -116,13 +116,13 @@ export const groupVariantTypes = (
     throwBlueprintError(
       FormErrorCode.SharedNodeKindConflict,
       excluded.schemaPath,
-      { types: kinds.get(excluded)!.allowed },
+      { types: kinds.get(excluded)!.allowedTypes },
       context.options,
     );
   };
   for (const source of sources) {
-    const { declaration, allowed } = source;
-    if (!allowed?.length) {
+    const { declaration, allowedTypes } = source;
+    if (!allowedTypes?.length) {
       typelessOwners.push(declaration.id);
       continue;
     }
@@ -133,8 +133,8 @@ export const groupVariantTypes = (
       ungatedMask = masks[0];
     }
     for (const [mask, givers] of joined) {
-      const group = groups.get(mask) ?? { allowed, declarations: [], givers: new Set() };
-      group.allowed = unionAllowedTypes([group.allowed, allowed]);
+      const group = groups.get(mask) ?? { allowedTypes, declarations: [], givers: new Set() };
+      group.allowedTypes = unionAllowedTypes([group.allowedTypes, allowedTypes]);
       group.declarations.push(declaration);
       for (const giver of givers) group.givers.add(giver);
       groups.set(mask, group);
@@ -144,13 +144,14 @@ export const groupVariantTypes = (
   if (groups.size === 0) return rejectUndetermined();
   const [only] = groups.values();
   // Beside a group of another kind the container would be a second node of the address.
-  if (groups.size === 1 && isNullOnlyType(only.allowed))
-    only.allowed = inferHiddenStructure(context, declarations) ?? only.allowed;
+  if (groups.size === 1 && isNullOnlyType(only.allowedTypes))
+    only.allowedTypes =
+      inferHiddenStructure(context, declarations) ?? only.allowedTypes;
   return mapArray([...groups.values()], (group) => {
     const members = new Set(typelessOwners);
     for (const { id } of group.declarations) members.add(id);
     return {
-      allowed: group.allowed,
+      allowedTypes: group.allowedTypes,
       declarations: filterArray(declarations, ({ id }) =>
         (owners?.get(id) ?? [id]).some((owner) => members.has(owner)),
       ),

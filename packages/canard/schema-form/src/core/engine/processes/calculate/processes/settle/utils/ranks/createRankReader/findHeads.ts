@@ -6,7 +6,7 @@ import { readInstanceHolder } from '../../instances/readInstanceHolder';
 /** The declarations at the root of a template where an instance uses it. */
 interface HeadsAtPlace extends PlacedHeads {
   /** The instance that holds the place, in which the standings are told. */
-  readonly enclosing: InstanceMap;
+  readonly enclosingInstance: InstanceMap;
 }
 
 /**
@@ -28,6 +28,6 @@ export function findHeads(state: State, instance: InstanceMap): HeadsAtPlace {
         );
   return {
     ...graph.placedHeads!.get(local)![position],
-    enclosing: state.instanceMap[holder],
+    enclosingInstance: state.instanceMap[holder],
   };
 }

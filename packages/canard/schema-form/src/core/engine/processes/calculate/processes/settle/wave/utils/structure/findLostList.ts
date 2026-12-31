@@ -3,7 +3,7 @@ import type { State } from '../../../../../structures/state/types/state';
 
 /**
  * Find what keeps a value from the place of a field: the outermost list around it that has no value at its position. Only
- * a list in `overlong` has such a row, so a caller asks this while there is one.
+ * a list in `overlongLists` has such a row, so a caller asks this while there is one.
  * @param state - The state; read only.
  * @param id - The field.
  * @returns The list, or -1 when the place has a value or can take one.

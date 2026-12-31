@@ -22,7 +22,7 @@ export function setLeaf(
 ): void {
   if (Object.is(state.solved[id], value)) return;
   // Readers consume the value at the path; a local change that leaves it equal reaches only the commit.
-  const quiet =
+  const isQuiet =
     !hasLeft &&
     Object.is(
       readView(state, id, state.solved[id]),
@@ -33,7 +33,7 @@ export function setLeaf(
   const template = state.template[id];
   const local = state.local[id];
   if (template.injectionRules?.has(local)) state.work.handlerQueue.add(id);
-  if (quiet) {
+  if (isQuiet) {
     if (state.instrument) state.instrument.quietChanges++;
     listChanged(state, id);
     return;

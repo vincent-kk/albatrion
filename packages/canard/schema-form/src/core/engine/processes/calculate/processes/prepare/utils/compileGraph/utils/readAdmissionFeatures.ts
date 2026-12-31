@@ -21,7 +21,7 @@ export function readAdmissionFeatures(root: EdgeInput): Admission {
     // Every binding of a cycle is below every other, and those that a cycle leads to are answered before it.
     if (cycle.some(bears))
       for (const binding of cycle) {
-        binding.bearsAlternative = true;
+        binding.hasUnchosenAlternative = true;
         for (const { schemaPath } of binding.edge.contributions)
           alternativeBearers.add(schemaPath);
       }
@@ -31,7 +31,7 @@ export function readAdmissionFeatures(root: EdgeInput): Admission {
         for (const address of listNames(edge)) recursiveProperties.add(address);
   }
   return {
-    opensVirtualGroups: !found.hasGate && (found.hasInjection || found.hasReference),
+    canHoldVirtualGroups: !found.hasGate && (found.hasInjection || found.hasReference),
     recursiveProperties,
     alternativeBearers,
   };
@@ -50,5 +50,5 @@ function listNames(edge: EdgeInput): readonly string[] {
 }
 
 /** Tell whether a binding or one right below it bears an alternative. */
-const bears = ({ bearsAlternative, children }: Binding): boolean =>
-  bearsAlternative || children.some((child) => child.bearsAlternative);
+const bears = ({ hasUnchosenAlternative, children }: Binding): boolean =>
+  hasUnchosenAlternative || children.some((child) => child.hasUnchosenAlternative);

@@ -42,10 +42,10 @@ export function publishReadingFields<Self extends FieldNodeRecord<Self>>(node: S
   if (previous?.isVisible !== reading.isVisible) node.isVisible = captureFieldNodeChange(node, FIELD_RECORD_IS_VISIBLE, reading.isVisible);
   if (previous?.isReadOnly !== reading.isReadOnly) node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', reading.isReadOnly);
   if (previous?.isDisabled !== reading.isDisabled) node.isDisabled = captureFieldNodeChange(node, 'isDisabled', reading.isDisabled);
-  const requiredChanged = node.isRequired !== reading.isRequired;
-  if (requiredChanged) {
+  const hasRequiredChange = node.isRequired !== reading.isRequired;
+  if (hasRequiredChange) {
     node.isRequired = reading.isRequired;
     if (node.__isDeliveryInitialized__) markFieldNodeEvent(node, FieldNodeEventType.UpdateControlledProperties);
   }
-  if (requiredChanged || node.__deliveryChanges__) delivery.changedNodes.add(node);
+  if (hasRequiredChange || node.__deliveryChanges__) delivery.changedNodes.add(node);
 }

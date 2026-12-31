@@ -37,7 +37,7 @@ import { runArrayVerb } from './verbs/runArrayVerb';
 import { writeTarget } from './writeTarget';
 
 const NO_VERB: VerbEffect = {
-  moved: EMPTY_LIST,
+  movedOccurrences: EMPTY_LIST,
   relocations: EMPTY_LIST,
   addressed: EMPTY_LIST,
   verbResult: undefined,
@@ -120,7 +120,7 @@ export function runOperation(
     ));
     // The rows an edit moved keep their order, so they are not sorted again.
     const kept: number[] = [];
-    for (const id of verb.moved) if (state.live[id]) kept.push(id);
+    for (const id of verb.movedOccurrences) if (state.live[id]) kept.push(id);
     inOrder = kept;
   }
   if (loadScope === 0) loadScope = findRoot(state);

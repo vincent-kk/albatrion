@@ -22,7 +22,7 @@ export function enqueueChangedReaders(
   const seen = new Set<number>();
   for (const id of places) {
     // An ended row is no address of the form, so nothing that read it is asked again.
-    if (id >= state.kind.length || state.work.ended.has(id)) continue;
+    if (id >= state.kind.length || state.work.endedOccurrences.has(id)) continue;
     if (state.kind[id] <= ARRAY) {
       if (state.selectionAt[id]) askLayout(state, id);
       compareAddress(state, id, seen);

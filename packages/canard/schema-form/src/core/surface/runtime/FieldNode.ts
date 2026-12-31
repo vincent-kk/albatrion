@@ -80,7 +80,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** Memo of `jsonSchema`, for a field that shows the schemas of its children. */
   __jsonSchema__: FieldNodeRecord<FieldNode>['__jsonSchema__'];
   /** Whether `jsonSchema` has `properties` without a child too. */
-  __writesProperties__: boolean;
+  __hasAuthoredProperties__: boolean;
   /** Whether `__jsonSchema__` has to be compared with the children again. */
   __isJsonSchemaStale__: boolean;
   /** Current output at this path retained by the divergence read memo. */
@@ -204,7 +204,7 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__outputValue__ = undefined;
     this.__schema__ = schema;
     this.__jsonSchema__ = undefined;
-    this.__writesProperties__ = false;
+    this.__hasAuthoredProperties__ = false;
     this.__isJsonSchemaStale__ = false;
     this.__divergenceCurrent__ = undefined;
     this.__divergencePath__ = undefined;

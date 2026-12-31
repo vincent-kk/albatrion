@@ -16,7 +16,7 @@ export function admitLifetime(engineState: EngineState, state: State, id: number
   const own = state.parent[id] < 0 ? state.slot[id] : id;
   const ref = toOccurrenceRef(isOwn && !engineState.idOf.has(own) ? own : engineState.nextRef++);
   engineState.refOf[id] = ref;
-  engineState.refGen[id] = state.gen[id];
+  engineState.refGen[id] = state.generation[id];
   engineState.idOf.set(ref, id);
   return ref;
 }

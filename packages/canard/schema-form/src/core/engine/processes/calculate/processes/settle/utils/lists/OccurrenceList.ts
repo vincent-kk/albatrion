@@ -10,9 +10,9 @@ export class OccurrenceList extends Set<number> implements WorkList {
     context: Context,
     matches?: (id: number) => boolean,
   ): void {
-    const { ended } = state.work;
+    const { endedOccurrences } = state.work;
     for (const id of this) {
-      const hasEnded = ended.has(id);
+      const hasEnded = endedOccurrences.has(id);
       if (!hasEnded && matches && !matches(id)) continue;
       this.delete(id);
       if (!hasEnded) handle(state, id, context);
@@ -26,14 +26,14 @@ export class OccurrenceList extends Set<number> implements WorkList {
     context: Context,
   ): void {
     const { depth } = state;
-    const { ended } = state.work;
+    const { endedOccurrences } = state.work;
     const ids = [...this];
     this.clear();
     // The sort keeps the order of the entries of one depth, and most lists are in order already.
     if (ids.some((id, index) => depth[id] < depth[ids[index - 1]]))
       ids.sort((left, right) => depth[left] - depth[right]);
     // An outer entry can end a row that waits for its turn.
-    for (const id of ids) if (!ended.has(id)) handle(state, id, context);
+    for (const id of ids) if (!endedOccurrences.has(id)) handle(state, id, context);
   }
 
   /** Show each entry and leave it in the list. */
@@ -42,7 +42,7 @@ export class OccurrenceList extends Set<number> implements WorkList {
     read: (state: State, id: number, context: Context) => void,
     context: Context,
   ): void {
-    const { ended } = state.work;
-    for (const id of this) if (!ended.has(id)) read(state, id, context);
+    const { endedOccurrences } = state.work;
+    for (const id of this) if (!endedOccurrences.has(id)) read(state, id, context);
   }
 }

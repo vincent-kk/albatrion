@@ -8,7 +8,7 @@ import type { State } from '../../../../structures/state/types/state';
  */
 export function releaseEnded(state: State): void {
   const { snapshot } = state;
-  for (const id of state.work.ended) {
+  for (const id of state.work.endedOccurrences) {
     state.stored[id] = snapshot.stored[id] = undefined;
     state.solved[id] = snapshot.solved[id] = undefined;
     state.ownRows[id] = snapshot.ownRows[id] = undefined;

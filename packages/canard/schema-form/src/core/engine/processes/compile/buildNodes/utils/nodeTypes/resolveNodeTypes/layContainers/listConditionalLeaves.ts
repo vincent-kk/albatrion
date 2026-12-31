@@ -18,7 +18,7 @@ import { readLeafTypes } from './listConditionalLeaves/readLeafTypes';
 /** The declarations that ask for a node without children, by the kinds of that node. */
 type AskingByKinds = Map<
   number,
-  { allowed: readonly SchemaTypeName[]; givers: PropertyDeclaration[] }
+  { allowedTypes: readonly SchemaTypeName[]; givers: PropertyDeclaration[] }
 >;
 
 /**
@@ -41,20 +41,20 @@ export function listConditionalLeaves(
     declarations.every((each) => appliesWithOneOf(each, [one]));
   const asking: AskingByKinds = new Map();
   for (const each of declarations) {
-    const allowed = readLeafTypes(each, containers.length > 0);
-    const scalars = foldAllowedTypes(allowed) & SCALAR_KIND_MASK;
+    const allowedTypes = readLeafTypes(each, containers.length > 0);
+    const scalars = foldAllowedTypes(allowedTypes) & SCALAR_KIND_MASK;
     if (
-      !allowed ||
+      !allowedTypes ||
       scalars === 0 ||
       groups.some(
         (group) =>
-          (foldAllowedTypes(group.allowed) & SCALAR_KIND_MASK) === scalars,
+          (foldAllowedTypes(group.allowedTypes) & SCALAR_KIND_MASK) === scalars,
       )
     )
       continue;
     const known = asking.get(scalars);
     asking.set(scalars, {
-      allowed: unionAllowedTypes([known?.allowed ?? [], allowed]),
+      allowedTypes: unionAllowedTypes([known?.allowedTypes ?? [], allowedTypes]),
       givers: [...(known?.givers ?? []), each],
     });
   }
@@ -64,17 +64,17 @@ export function listConditionalLeaves(
     declarations.some((each) => statesType(each) && appliesAlways(each))
   )
     return [];
-  const keepsContainer = containers.some(({ givers }) =>
+  const hasUnconditionalContainer = containers.some(({ givers }) =>
     givers.some(appliesAlways),
   );
-  return [...asking.values()].flatMap(({ allowed, givers }) => {
+  return [...asking.values()].flatMap(({ allowedTypes, givers }) => {
     // Literals ask for a node only where they can apply without a container.
-    const asked = keepsContainer ? givers.filter(statesType) : givers;
+    const asked = hasUnconditionalContainer ? givers.filter(statesType) : givers;
     if (asked.length === 0) return [];
     return {
-      allowed: keepsContainer
+      allowedTypes: hasUnconditionalContainer
         ? unionAllowedTypes(asked.map(({ ownTypes }) => ownTypes ?? []))
-        : allowed,
+        : allowedTypes,
       declarations: declarations.filter(
         (each) =>
           !statesType(each) ||

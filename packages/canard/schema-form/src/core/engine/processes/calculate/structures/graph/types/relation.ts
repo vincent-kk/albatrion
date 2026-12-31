@@ -29,7 +29,7 @@ export interface RootOrder {
    */
   readonly groups: readonly number[];
   /** Where each one stands where the template was compiled, as its place tells it (`PlacedStanding`). */
-  readonly compiled: readonly PlacedStanding[];
+  readonly compiledStandings: readonly PlacedStanding[];
 }
 
 /** The order of some root declarations, as one reader in the template finds it. */
@@ -40,7 +40,7 @@ export interface PlaceOrder extends RootOrder {
    * Those of them that stand to the others as they were compiled at every place. Only whether several of their ways are open is
    * read there: a rank that a place tells compares only with others that it tells.
    */
-  readonly counted?: ReadonlySet<number>;
+  readonly countedIndexes?: ReadonlySet<number>;
   /**
    * The questions about declarations that the reader does not compare with another one, by declaration. It leaves them unread, so its
    * ranks compare with each other alone; who tells others the ranks has to read them. Undefined where nothing is left out.

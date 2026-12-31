@@ -63,7 +63,7 @@ export function readTemplateStrategyCapability(
     range = combine(range, capability);
     if (range.kind === STRATEGY_CAPABILITY_SWITCHABLE) return range;
     if (declaration.context !== DECLARATION_CONTEXT_CONJUNCTION || !isPlaced) continue;
-    if (gates.fixed.size === 0 && gates.joined.length === 0) return range;
+    if (gates.fixedAnswers.size === 0 && gates.joinedNeeds.length === 0) return range;
     prior.push(gates);
   }
   return combine(range, strategyCapability);

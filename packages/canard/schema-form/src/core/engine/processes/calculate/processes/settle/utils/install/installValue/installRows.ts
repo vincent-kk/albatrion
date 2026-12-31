@@ -29,7 +29,7 @@ export function installRows(
     if (list === id || state.kind[list] !== ARRAY) continue;
     if (isRule && isArray(value)) {
       installArray(state, list, value, 'rule');
-      if (!isProtected(state, list)) state.work.cut.set(list, value);
+      if (!isProtected(state, list)) state.work.cutContainers.set(list, value);
     } else installInitial(state, list, value, 'keep');
   }
   // Every layout shares the slot, and the live one still has to see the source it replaces.

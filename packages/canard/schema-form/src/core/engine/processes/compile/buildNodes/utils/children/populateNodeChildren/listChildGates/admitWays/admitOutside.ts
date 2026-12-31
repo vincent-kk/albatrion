@@ -22,7 +22,7 @@ export function admitOutside(
   declaration: BroughtDeclaration,
 ): Admission | undefined {
   const { branch, gates, schemaPath, fragmentId } = declaration;
-  if (!branch) return { held: gates, asked: [] };
+  if (!branch) return { held: gates, askedGates: [] };
   const { gateWays, admissions, fragments } = context;
   const known: AdmissionByKind = admissions.get(declaration) ?? new Map();
   admissions.set(declaration, known);
@@ -35,9 +35,9 @@ export function admitOutside(
       const { isHeld, opens } = branch[index];
       if (opens) return [];
       const holder = isHeld ? holders.get(holderId) : undefined;
-      if (!holder) return isHeld ? [] : [{ held: gates, asked: [] }];
+      if (!holder) return isHeld ? [] : [{ held: gates, askedGates: [] }];
       const outer = admitOutside(context, holders, holder);
-      return outer ? [{ held: [...outer.held, ...gates], asked: [] }] : [];
+      return outer ? [{ held: [...outer.held, ...gates], askedGates: [] }] : [];
     }),
   );
   known.set(OUTSIDE, admission);

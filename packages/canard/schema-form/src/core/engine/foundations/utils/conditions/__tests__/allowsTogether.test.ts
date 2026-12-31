@@ -5,8 +5,8 @@ import type { Needs } from '../types/needs';
 
 /** What a declaration needs: conditions by name, a leading `!` for one that must fail, and lists one of which has to hold. */
 const needs = (names: string, ...joined: readonly (readonly Needs[])[]): Needs => ({
-  fixed: new Map(names.split(' ').filter(Boolean).map((name) => [name.replace('!', ''), !name.startsWith('!')])),
-  joined: joined.map((ways) => ({ name: JSON.stringify(ways.map(({ fixed }) => [...fixed])), ways })),
+  fixedAnswers: new Map(names.split(' ').filter(Boolean).map((name) => [name.replace('!', ''), !name.startsWith('!')])),
+  joinedNeeds: joined.map((ways) => ({ name: JSON.stringify(ways.map(({ fixedAnswers }) => [...fixedAnswers])), ways })),
 });
 
 it.each<[string, Needs, Needs, boolean]>([

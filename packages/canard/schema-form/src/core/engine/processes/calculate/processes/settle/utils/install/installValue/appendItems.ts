@@ -40,7 +40,7 @@ export function appendItems(
     const item = createItem(state, array, value, undefined, index);
     if (isProposal && index in next)
       parkValue(state, item, next[index], writer);
-    if (isGrown && state.template[item].repeats)
+    if (isGrown && state.template[item].isRecursive)
       countGrowth(state, item, state.template[item]);
     list.push(item);
     if (writer === 'input' && value !== undefined) enterRow(state, item);

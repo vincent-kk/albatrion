@@ -33,7 +33,7 @@ export function collectSelectionRows(
   coordinates: Map<number, EdgeInput[]>,
   shells: readonly EdgeInput[] | undefined,
 ): string | undefined {
-  const fixed = isFixedConjunction(edges);
+  const isFixed = isFixedConjunction(edges);
   // Only a declaration that admits and declares nothing asks for them.
   let addressKinds: readonly Kind[] | undefined;
   for (const edge of edges) {
@@ -43,13 +43,13 @@ export function collectSelectionRows(
     for (const contribution of edge.contributions) {
       const refusal = readContributionFeature(contribution);
       if (refusal) return refusal;
-      if (fixed) continue;
+      if (isFixed) continue;
       if (isOnlyWithin(contribution)) continue;
       if (contribution.kinds) kinds.push(contribution.kinds.names);
       const offered = contribution.alternatives && readOfferedKinds(contribution);
       if (offered) kinds.push(offered);
     }
-    if (fixed) {
+    if (isFixed) {
       const facets = selectFacets(edge.contributions);
       kinds.push(solveSelectedKinds(edge.contributions, facets, edge.shape.kinds).kinds);
     } else {
@@ -58,7 +58,7 @@ export function collectSelectionRows(
     }
     // Rows or names that a type hides ask for the node of their container, though no declaration has its kind.
     const places = listNodeKinds(edge.shape.kinds);
-    if ((!fixed || places.length > 1) && holdsChildren(edge)) kinds.push(edge.shape.kinds);
+    if ((!isFixed || places.length > 1) && holdsChildren(edge)) kinds.push(edge.shape.kinds);
     for (const [given, place] of kinds.flatMap((given) => places.map((place) => [given, place] as const))) {
       const names = cutToNode(given, place);
       // Null alone asks for no place where the node has several.

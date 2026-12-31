@@ -19,12 +19,12 @@ export function gaveContents(state: State, id: number): boolean {
   const instance = state.instanceMap[id];
   return plan.contributions.some((contribution) => {
     const { children, kinds } = contribution.input;
-    const gives =
+    const hasContents =
       kind === ARRAY
         ? (children?.hasRows ?? kinds?.names.includes('array'))
         : (children?.hasNames ?? kinds?.names.includes('object'));
     return (
-      gives === true && appliesFromAbove(state.snapshot, instance, contribution)
+      hasContents === true && appliesFromAbove(state.snapshot, instance, contribution)
     );
   });
 }

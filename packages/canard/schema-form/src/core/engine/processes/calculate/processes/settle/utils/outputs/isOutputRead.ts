@@ -15,25 +15,25 @@ export function isOutputRead(
   known?: Map<number, boolean>,
 ): boolean {
   const visited: number[] | undefined = known && [];
-  let read = false;
+  let isRead = false;
   for (
     let at = id;
     at >= 0 && state.template[at].produced[state.local[at]];
     at = state.parent[at]
   ) {
-    const result = known?.get(at);
-    if (result !== undefined) {
-      read = result;
+    const knownAnswer = known?.get(at);
+    if (knownAnswer !== undefined) {
+      isRead = knownAnswer;
       break;
     }
     visited?.push(at);
     if (hasReaders(state, at) || hasReadingCell(state, at)) {
-      read = true;
+      isRead = true;
       break;
     }
   }
-  if (visited) for (const at of visited) known!.set(at, read);
-  return read;
+  if (visited) for (const at of visited) known!.set(at, isRead);
+  return isRead;
 }
 
 /** A cell needs the current output only while some rule reads the cell. */

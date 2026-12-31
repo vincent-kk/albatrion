@@ -24,7 +24,7 @@ export function exceedsDepth(state: State, id: number): boolean {
 /** Tell whether a field reads its source whole, or may once the step has given it what was written to its address. */
 function isReadWhole(state: State, id: number): boolean {
   if (closesFields(state, id)) return true;
-  const written = state.work.parked.get(state.slot[id])?.value;
+  const written = state.work.parkedValues.get(state.slot[id])?.value;
   return (
     written === null ||
     isOpaqueObject(written) ||

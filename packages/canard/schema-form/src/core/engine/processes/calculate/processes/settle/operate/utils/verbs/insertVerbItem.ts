@@ -43,7 +43,7 @@ export function insertVerbItem(
   const count = readExtent(state, array);
   if (!Number.isInteger(index) || index < 0 || index > count)
     return {
-      moved: EMPTY_LIST,
+      movedOccurrences: EMPTY_LIST,
       relocations: EMPTY_LIST,
       addressed: EMPTY_LIST,
       verbResult: { value: count },
@@ -58,7 +58,7 @@ export function insertVerbItem(
       path: formatPath([...segments, index]),
     });
     return {
-      moved: EMPTY_LIST,
+      movedOccurrences: EMPTY_LIST,
       relocations: EMPTY_LIST,
       addressed: EMPTY_LIST,
       verbResult: { value: count },
@@ -73,7 +73,7 @@ export function insertVerbItem(
     },
   );
   return {
-    moved,
+    movedOccurrences: moved,
     relocations,
     addressed: [id],
     verbResult: { value: readExtent(state, array) },

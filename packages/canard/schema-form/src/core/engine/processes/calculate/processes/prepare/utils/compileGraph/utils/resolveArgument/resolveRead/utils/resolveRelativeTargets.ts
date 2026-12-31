@@ -22,9 +22,9 @@ export function resolveRelativeTargets(
 ): RecursiveRead['targetsByOrigin'] {
   const { compilation } = unit;
   const parent = unit.graph.parent[host];
-  const sharesParent = climbSteps > 0 && parent >= 0;
-  const local = sharesParent ? parent : host;
-  const climb = sharesParent ? climbSteps - 1 : climbSteps;
+  const isReadAtParent = climbSteps > 0 && parent >= 0;
+  const local = isReadAtParent ? parent : host;
+  const climb = isReadAtParent ? climbSteps - 1 : climbSteps;
   const key = JSON.stringify([local, climb, steps.map(readAddressStep)]);
   const routes = (compilation.routesByParent ??= new Map());
   const known =

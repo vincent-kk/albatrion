@@ -8,7 +8,7 @@ import type {
 /**
  * Let an authored expression change the lists and objects it is given, as `sort` does. The ones it reads are also what
  * rules compare with, what other expressions read and what handlers get, so it works on a copy made for the call.
- * @param evaluate - An authored expression that may write (`BlueprintExpression.mayWriteArguments`).
+ * @param evaluate - An authored expression that may write (`BlueprintExpression.canWriteArguments`).
  * @param reads - Its arguments. The form context is the author's own object and is passed as it is.
  * @returns The expression, which copies every list and plain object it is given and all in them.
  */

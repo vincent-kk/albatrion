@@ -25,8 +25,8 @@ export interface Relation {
  * @param other - The second one.
  */
 export function relateSites(
-  { placed: one }: Pick<RootSite, 'placed'>,
-  { placed: other }: Pick<RootSite, 'placed'>,
+  { compiledStanding: one }: Pick<RootSite, 'compiledStanding'>,
+  { compiledStanding: other }: Pick<RootSite, 'compiledStanding'>,
 ): Relation {
   const authoredOrder = Math.sign(
     compareNumberLists(one.first.rank, other.first.rank),

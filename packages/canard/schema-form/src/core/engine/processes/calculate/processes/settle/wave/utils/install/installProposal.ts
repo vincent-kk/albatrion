@@ -32,7 +32,7 @@ export function installProposal(
     if (below.ownerKind === 'field') {
       // Nothing stood here, so a hidden field keeps what the write gives it.
       if (isMade && state.live[id] && !state.live[below.id])
-        state.work.severed.add(below.id);
+        state.work.severedFields.add(below.id);
       installProposal(state, below, installation, isMade);
       continue;
     }
@@ -41,7 +41,7 @@ export function installProposal(
       state,
       below,
       below.edit,
-      installation.touched,
+      installation.touches,
       isMade,
     );
     if (!settled) continue;

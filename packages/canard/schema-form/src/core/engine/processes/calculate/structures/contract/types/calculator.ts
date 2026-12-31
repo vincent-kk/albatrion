@@ -60,7 +60,7 @@ export interface SchemaSite {
    * The contribution that decides the node, or null where none has kinds. Present where the open ways tell it, because a piece narrows
    * the field by one way and only an open alternative by another; elsewhere the declarations of the site tell it themselves.
    */
-  readonly typed?: ContributionInput | null;
+  readonly typedContribution?: ContributionInput | null;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */
@@ -166,7 +166,7 @@ export interface Reading extends SchemaSite {
    * Present where the value chooses between a node with rows and one with names. An array verb runs on the field whatever it shows, because
    * the verb makes the value a list.
    */
-  readonly takesRows?: true;
+  readonly canTakeRows?: true;
   /** The field's value. */
   readonly value: unknown;
   /** The field's output; a child's output is the same object as its entry in the parent's output. */

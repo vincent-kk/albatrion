@@ -51,7 +51,7 @@ interface InferredBranches {
   /** How often a branch was cut because it contains itself, which makes the types above it depend on the way. */
   cuts: number;
   /** Where a type is implied and not stated. */
-  readonly implied: ImpliedLocations;
+  readonly impliedLocations: ImpliedLocations;
   /** Whether the slot can be an object or a list, beside which literals tell no kind (`canHaveContainer`). */
   readonly hasContainer?: boolean;
 }
@@ -77,7 +77,7 @@ export const inferAllowedTypes = (
   recordUnusable?: (failure: UnusableLiteral) => void,
   visiting: readonly string[] = EMPTY_ARRAY,
   isBranch = false,
-  known: InferredBranches = { cuts: 0, implied: {} },
+  known: InferredBranches = { cuts: 0, impliedLocations: {} },
 ): Optional<readonly SchemaTypeName[]> => {
   if (visiting.includes(schemaPath)) {
     known.cuts++;
@@ -125,7 +125,7 @@ export const inferAllowedTypes = (
   let implied: Optional<readonly SchemaTypeName[]>;
   let hasUngatedBranch = false;
   const noteImplied = (): void => {
-    (known.implied.paths ??= new Set()).add(schemaPath);
+    (known.impliedLocations.paths ??= new Set()).add(schemaPath);
   };
   for (const keyword of BRANCH_KEYWORDS) {
     const groups: (readonly SchemaTypeName[])[] = [];
@@ -163,7 +163,7 @@ export const inferAllowedTypes = (
               known,
             );
         if (cuts === known.cuts) (known.types ??= new Map()).set(path, types);
-        if (!types || known.implied.paths?.has(path)) isUnrestricted = true;
+        if (!types || known.impliedLocations.paths?.has(path)) isUnrestricted = true;
         if (types?.length) groups.push(types);
       }
     }

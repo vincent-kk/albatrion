@@ -28,6 +28,6 @@ export function installMade(
   }
   createContainers(state, id);
   if (state.live[id]) setObjectSource(state, id, container);
-  else state.work.parked.set(slot, { value: container, isPartial: true });
+  else state.work.parkedValues.set(slot, { value: container, isPartial: true });
   return true;
 }

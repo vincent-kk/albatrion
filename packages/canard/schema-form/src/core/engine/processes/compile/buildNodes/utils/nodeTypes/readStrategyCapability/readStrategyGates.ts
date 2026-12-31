@@ -52,7 +52,7 @@ export function readStrategyGates(
     if (existing === negated) return undefined;
     fixed.set(key, !negated);
   }
-  return { fixed, joined };
+  return { fixedAnswers: fixed, joinedNeeds: joined };
 }
 
 /** Read what each way of a joined condition needs, without those that contradict themselves. */

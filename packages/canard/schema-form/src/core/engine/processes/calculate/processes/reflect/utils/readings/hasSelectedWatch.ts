@@ -19,9 +19,9 @@ export const hasSelectedWatch = <Self extends FieldNodeRecord<Self>>(
   const selections =
     ref === undefined ? undefined : binding?.readings.get(ref)?.selections;
   if (!selections) return false;
-  const met = watching.get(selections);
-  if (met !== undefined) return met;
-  const watches = selections.some(({ watch }) => watch !== undefined);
-  watching.set(selections, watches);
-  return watches;
+  const knownAnswer = watching.get(selections);
+  if (knownAnswer !== undefined) return knownAnswer;
+  const hasWatch = selections.some(({ watch }) => watch !== undefined);
+  watching.set(selections, hasWatch);
+  return hasWatch;
 };

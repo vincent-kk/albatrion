@@ -7,10 +7,10 @@ import type { GateCoordinate } from '../../../types/selection';
  * @param address - The ways and the contributions of the address.
  */
 export const listGuardLists = ({
-  walk: { ways, asked },
+  walk: { ways, askedGates },
   contributions,
 }: Pick<WalkedAround, 'walk' | 'contributions'>): readonly (readonly GateCoordinate[])[] => [
   ...contributions.map(({ guards }) => guards),
   ...ways.flat().map(({ guards }) => guards),
-  ...[...(asked?.values() ?? [])].flatMap((guards) => (guards ? [guards] : [])),
+  ...[...(askedGates?.values() ?? [])].flatMap((guards) => (guards ? [guards] : [])),
 ];

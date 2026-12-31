@@ -58,7 +58,7 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   // Every member is always there: a spread in the literal makes the engine add those after it one by one, for each reading.
   const reading: Reading = {
     edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections, settings: selected?.settings, written: selected?.written,
-    hasSeveralShapes: selected?.hasSeveralShapes, typed: selected?.typed, takesRows: selected?.takesRows,
+    hasSeveralShapes: selected?.hasSeveralShapes, typedContribution: selected?.typedContribution, canTakeRows: selected?.canTakeRows,
     kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
     conflict: selected?.conflict, absentRows: state.template[id].absentRows?.has(state.local[id]) ? readAbsentRows(state, id) : undefined,
     activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,

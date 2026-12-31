@@ -21,7 +21,7 @@ export function chooseByValue(
 ): SelectedFacts {
   if (!facts.byValue) return facts;
   const kept = state.stored[slot];
-  const parked = state.work.parked.get(slot);
+  const parked = state.work.parkedValues.get(slot);
   const source =
     parked && (isInput || kept === undefined) ? parked.value : kept;
   if (isArray(source)) return facts.byValue.rows;

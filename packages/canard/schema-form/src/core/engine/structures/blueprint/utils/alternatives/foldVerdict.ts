@@ -13,16 +13,16 @@ import { describeGate } from '../gates/describeGate';
 export function foldVerdict(
   gateWays: Map<string, GateWays>,
   after: readonly BlueprintGate[],
-  { asked, name: verdict }: Verdict,
+  { askedGates, name: verdict }: Verdict,
 ): BlueprintGate {
   const name = JSON.stringify(after.map(describeGate)) + verdict;
   const condition =
     gateWays.get(name) ??
-    Object.freeze({ id: gateWays.size, lists: [asked], after });
+    Object.freeze({ id: gateWays.size, lists: [askedGates], after });
   gateWays.set(name, condition);
   return createBlueprintGate({
     kind: 'ways',
-    schemaPath: asked[0].schemaPath,
+    schemaPath: askedGates[0].schemaPath,
     condition,
     isAssumed: true,
   });

@@ -91,7 +91,7 @@ export function collectPropertyInputs(
         gates: descendGateHosts(each.gates, EDGE_KIND_PROPERTY),
       });
     if (tags.gates) add({ ...input, gates: tags.gates });
-    for (const { gates: admitted, isTagStated } of tags.lifted)
+    for (const { gates: admitted, isTagStated } of tags.liftedWays)
       add({
         ...input,
         gates: admitted,

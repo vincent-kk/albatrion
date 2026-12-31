@@ -55,7 +55,7 @@ export function getSlotCell(
   ]);
   const cell = addAnswer(unit, field, needs, (holds, facts) =>
     read(holds, (occurrence) => {
-      const held = facts[needs.consumed.indexOf(occurrence)];
+      const held = facts[needs.consumedOccurrences.indexOf(occurrence)];
       return isPlacedStanding(held) ? held : undefined;
     }),
   );

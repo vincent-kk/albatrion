@@ -88,7 +88,7 @@ export function buildContribution(
     }),
     schemaPath: declaration.schemaPath,
     id: declaration.fragmentId,
-    ways: buildWays(scope, authoredWays, gates.length > 0 ? { authored: declaration.gates, bound: gates } : undefined),
+    ways: buildWays(scope, authoredWays, gates.length > 0 ? { authoredGates: declaration.gates, bound: gates } : undefined),
     role: declaration.role,
     declarationContext: declaration.context,
     scope: declaration.scope,
@@ -103,9 +103,9 @@ export function buildContribution(
   if (declaration.isUnstatedTag) contribution.isUnstatedTag = true;
   if (gatedBranch) contribution.gatedBranch = gatedBranch;
   if (binding.isOwn) {
-    const explicit = typeof schema === 'object' && schema.type !== undefined;
+    const isExplicit = typeof schema === 'object' && schema.type !== undefined;
     if (ownTypes !== undefined)
-      contribution.kinds = Object.freeze({ names: ownTypes, explicit });
+      contribution.kinds = Object.freeze({ names: ownTypes, explicit: isExplicit });
     // Most declarations are leaves, and they are asked nothing.
     const children =
       typeof schema === 'object' &&
@@ -121,7 +121,7 @@ export function buildContribution(
   }
   if (readGiving) contribution.readGiving = readGiving;
   if (isFragment && controls?.unsetValue !== undefined)
-    contribution.unsetsHost = true;
+    contribution.shouldUnsetHost = true;
   if (schema === false) contribution.forbidding = true;
   Object.assign(contribution, facets);
   if (facets.derived && binding.element)

@@ -30,7 +30,7 @@ export function proposeRows(
   if (list < 0) return;
   const items = state.items[list]!;
   // The list is divided here, so the declarations of this step do not divide it once more (`divideLoaded`, `holdOwnPlace`).
-  state.work.loaded.delete(list);
+  state.work.loadedContainers.delete(list);
   for (let index = 0; index < value.length; index++) {
     const item = items[index];
     if (state.template[item].isUndeclared) continue;
@@ -47,7 +47,7 @@ export function proposeRows(
     const row = findLiveTwin(state, item);
     if (row < 0) continue;
     storeHidden(state, row, undefined);
-    state.work.parked.set(state.slot[row], {
+    state.work.parkedValues.set(state.slot[row], {
       value: value[index],
       isPartial: false,
     });
@@ -59,7 +59,7 @@ export function proposeRows(
 
 /** Hand the portion of an object to its fields, and on to theirs. */
 function handDown(state: State, id: number): void {
-  const written = state.work.parked.get(state.slot[id]);
+  const written = state.work.parkedValues.get(state.slot[id]);
   if (!written || state.kind[id] !== OBJECT) return;
   parkPortions(state, id, written, false);
   for (const field of listFields(state, id)) {

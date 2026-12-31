@@ -38,9 +38,9 @@ export function resolveCell(
       step === undefined ? undefined : enter(state, at, step, watched);
     if (next !== undefined) places.push(next);
     if (
-      !address.asksRow &&
+      !address.isRowQuestion &&
       (next === undefined ||
-        (address.trims && index === address.path.length - 1))
+        (address.isTrimmable && index === address.path.length - 1))
     )
       read.add(state.slot[at]!);
   }

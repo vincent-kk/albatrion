@@ -19,10 +19,10 @@ export function findOutsiders(
   groups: readonly VariantGroup[],
 ): ReadonlySet<PropertyDeclaration> {
   const holding = groups.filter(
-    ({ allowed }) => (foldAllowedTypes(allowed) & CONTAINER_KIND_MASK) !== 0,
+    ({ allowedTypes }) => (foldAllowedTypes(allowedTypes) & CONTAINER_KIND_MASK) !== 0,
   );
   const isMixed = holding.some(
-    ({ allowed }) => (foldAllowedTypes(allowed) & SCALAR_KIND_MASK) !== 0,
+    ({ allowedTypes }) => (foldAllowedTypes(allowedTypes) & SCALAR_KIND_MASK) !== 0,
   );
   const inside = new Set(holding.flatMap((group) => group.declarations));
   return new Set(

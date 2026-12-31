@@ -32,7 +32,7 @@ export function initializeOccurrences(
     const parentOccurrence = graph.parent[index];
     const at = map[index];
     noteStaleOccurrence(state, at, 'every');
-    state.gen[at] = reused ? state.gen[at] + 1 : 0;
+    state.generation[at] = reused ? state.generation[at] + 1 : 0;
     state.pos[at] = -1;
     state.template[at] = graph;
     state.local[at] = index;

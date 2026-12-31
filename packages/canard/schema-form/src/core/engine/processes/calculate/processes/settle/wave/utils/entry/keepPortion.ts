@@ -17,12 +17,12 @@ export function keepPortion(
   id: number,
   written: ParkedValue | undefined,
 ): void {
-  const { parked } = state.work;
+  const { parkedValues } = state.work;
   storeHidden(state, id, written?.value);
   if (!written) return;
   divideKept(state, id);
   if (!written.isPartial) return;
   for (const field of listFields(state, id))
-    if (parked.has(state.slot[field]))
-      keepPortion(state, field, parked.get(state.slot[field]));
+    if (parkedValues.has(state.slot[field]))
+      keepPortion(state, field, parkedValues.get(state.slot[field]));
 }

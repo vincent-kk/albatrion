@@ -10,10 +10,10 @@ import { describeCondition } from './describeCondition';
 export interface Questions {
   /** In the order they were first asked, which is their number. */
   readonly questions: PlaceQuestion[];
-  /** What the questions name (`TemplatePlace.shared`). */
-  readonly shared: SharedCondition[];
+  /** What the questions name (`TemplatePlace.sharedConditions`). */
+  readonly sharedConditions: SharedCondition[];
   /** The conditions that each question about a declaration stands for, as the enclosing unit writes them. */
-  readonly asked: Map<number, readonly GateInput[]>;
+  readonly gatesByQuestion: Map<number, readonly GateInput[]>;
   /**
    * Ask whether every condition of one list holds.
    * @returns The index of the question, shared by equal ones, or -1 where the answer is always yes.
@@ -23,7 +23,7 @@ export interface Questions {
   ) => number;
   /**
    * Decide once whether every condition of one list holds, for the questions that name it.
-   * @returns Its index in `shared`, one for equal ones, or -1 where it always holds.
+   * @returns Its index in `sharedConditions`, one for equal ones, or -1 where it always holds.
    */
   readonly share: Questions['ask'];
 }
@@ -38,14 +38,14 @@ export function createQuestions(implied: ReadonlySet<string>): Questions {
   const describe = (list: readonly PlaceCondition[]) =>
     list
       .map((condition) =>
-        'shared' in condition
-          ? '?' + condition.shared
+        'sharedIndex' in condition
+          ? '?' + condition.sharedIndex
           : describeCondition(condition),
       )
       .join();
   const isImplied = (condition: PlaceCondition): boolean =>
-    'shared' in condition
-      ? shared[condition.shared].isImplied
+    'sharedIndex' in condition
+      ? shared[condition.sharedIndex].isImplied
       : implied.has(describeCondition(condition));
   /** Add to a list what it does not hold yet. */
   const addTo = (target: PlaceQuestion[]): Questions['ask'] => {
@@ -68,8 +68,8 @@ export function createQuestions(implied: ReadonlySet<string>): Questions {
   };
   return {
     questions,
-    shared,
-    asked: new Map(),
+    sharedConditions: shared,
+    gatesByQuestion: new Map(),
     ask: addTo(questions),
     share: addTo(shared),
   };

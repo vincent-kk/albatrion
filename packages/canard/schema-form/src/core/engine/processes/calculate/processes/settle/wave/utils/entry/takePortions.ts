@@ -40,7 +40,7 @@ export function takePortions(state: State, id: number, value: unknown): void {
       continue;
     // The install has handed out the portion of a place it found hidden.
     const portion =
-      work.parked.get(state.slot[place]) ??
+      work.parkedValues.get(state.slot[place]) ??
       (isList
         ? readRow(state, place, value, index)
         : readField(state, place, value));

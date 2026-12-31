@@ -34,7 +34,7 @@ export function placePortion(
   const slot = state.slot[id];
   const source = state.stored[slot];
   // The portion tells who has each place, so no layout step decides that again.
-  state.work.loaded.delete(id);
+  state.work.loadedContainers.delete(id);
   state.work.rows.delete(item);
   holdRow(state, item, undefined);
   if (state.kind[id] === OBJECT && (!source || isPlainObject(source))) {

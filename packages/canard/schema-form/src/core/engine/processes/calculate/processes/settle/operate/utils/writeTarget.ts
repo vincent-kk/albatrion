@@ -40,9 +40,9 @@ export function writeTarget(engineState: EngineState, state: State, input: Extra
     );
   else {
     write(state, target, value);
-    if (!state.refusedInput) pushCallerTouches(touches, segments, value, false);
+    if (!state.hasRefusedInput) pushCallerTouches(touches, segments, value, false);
   }
-  if (state.refusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath(segments) });
+  if (state.hasRefusedInput) (state.inputReports ??= []).push({ kind: OPERATION_REPORT_VALUE_REFUSED, path: formatPath(segments) });
   if (input.origin !== WRITE_ORIGIN_INPUT) return undefined;
   return { value: input.mode === WRITE_MODE_MERGE ? collectSource(state, target) : value };
 }

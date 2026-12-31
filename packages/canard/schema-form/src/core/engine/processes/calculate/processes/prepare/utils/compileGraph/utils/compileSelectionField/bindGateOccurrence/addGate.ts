@@ -36,11 +36,11 @@ export function addGate(
   (unit.gateWays ??= new Map()).set(at, {
     input: definition,
     host,
-    consumed,
+    consumedOccurrences: consumed,
     known: new Map(),
     lists: [],
     names: new Map(),
-    needed: new Set(),
+    neededOccurrences: new Set(),
   });
   return at;
 }

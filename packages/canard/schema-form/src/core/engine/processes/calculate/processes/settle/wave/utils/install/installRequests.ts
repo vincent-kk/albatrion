@@ -15,5 +15,5 @@ export function installRequests(state: State, requests: WaveRequests): void {
   if (hasHandlers(state.graph)) return proposeWave(state, requests);
   // An earlier request can end the row of a later one.
   for (const [id, value] of requests.derived)
-    if (!state.work.ended.has(id)) installFormula(state, id, value);
+    if (!state.work.endedOccurrences.has(id)) installFormula(state, id, value);
 }

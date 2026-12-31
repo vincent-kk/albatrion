@@ -32,11 +32,11 @@ export function joinUnconditional(
   evidence: KindReader,
 ): readonly KindSource[] {
   const joined = sources.filter(
-    ({ declaration, allowed }) =>
-      allowed !== undefined &&
-      allowed.length > 0 &&
+    ({ declaration, allowedTypes }) =>
+      allowedTypes !== undefined &&
+      allowedTypes.length > 0 &&
       declaration.gates.length === 0 &&
-      !isNullOnlyType(allowed),
+      !isNullOnlyType(allowedTypes),
   );
   if (joined.length < 2) return sources;
   const branches = joined.map(({ declaration }) => declaration);
@@ -55,7 +55,7 @@ export function joinUnconditional(
   }
   const mask = shared && foldAllowedTypes(shared);
   const allowed = unionAllowedTypes(
-    joined.flatMap(({ allowed: kinds }) => (kinds ? [kinds] : [])),
+    joined.flatMap(({ allowedTypes: kinds }) => (kinds ? [kinds] : [])),
   ).filter(
     (type) =>
       mask === undefined ||
@@ -63,6 +63,6 @@ export function joinUnconditional(
       (TYPE_MASK[type] & mask) !== 0,
   );
   return sources.map((source) =>
-    joined.includes(source) ? { ...source, allowed } : source,
+    joined.includes(source) ? { ...source, allowedTypes: allowed } : source,
   );
 }

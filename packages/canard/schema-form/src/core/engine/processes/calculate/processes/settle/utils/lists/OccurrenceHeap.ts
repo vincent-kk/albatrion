@@ -7,8 +7,8 @@ import type { WorkHeap } from '../../../../structures/state/types/workList';
 export class OccurrenceHeap extends RankedIndexHeap implements WorkHeap {
   /** Take every entry off and handle each at its turn, the lowest rank first. */
   takeEach(state: State, handle: (state: State, id: number) => void): void {
-    const { ended } = state.work;
+    const { endedOccurrences } = state.work;
     for (let id = this.pop(); id !== undefined; id = this.pop())
-      if (!ended.has(id)) handle(state, id);
+      if (!endedOccurrences.has(id)) handle(state, id);
   }
 }

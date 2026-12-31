@@ -50,24 +50,24 @@ export function bindGateOccurrence(
   for (const required of definition.prerequisites) {
     const bound = bindGateOccurrence(unit, field, required, context);
     const needed = makeGateCoordinate(bound.occurrence, required);
-    steps.push({ needed, way: bound.way });
+    steps.push({ neededCoordinate: needed, way: bound.way });
   }
   const path = JSON.stringify(steps);
   let occurrence = at;
   // A condition is given out only with a way, so nothing waits for one that has none yet, and a way through conditions that it
   // needs already leads nowhere new.
-  const addsNeed =
+  const hasNewNeed =
     ways.lists.length > 0 &&
-    steps.some((step) => !ways.needed.has(step.needed.occurrence));
-  if (addsNeed && waitsFor(unit, steps, at)) {
+    steps.some((step) => !ways.neededOccurrences.has(step.neededCoordinate.occurrence));
+  if (hasNewNeed && waitsFor(unit, steps, at)) {
     const apart = name + path;
     occurrence = registry.get(apart) ?? addGate(unit, host, definition, context);
     registry.set(apart, occurrence);
   }
-  const { lists, names, needed } = unit.gateWays!.get(occurrence)!;
+  const { lists, names, neededOccurrences } = unit.gateWays!.get(occurrence)!;
   const way = names.get(path) ?? lists.push(steps) - 1;
   names.set(path, way);
-  for (const step of steps) needed.add(step.needed.occurrence);
+  for (const step of steps) neededOccurrences.add(step.neededCoordinate.occurrence);
   const decided = { occurrence, way };
   ways.known.set(definition, decided);
   return decided;

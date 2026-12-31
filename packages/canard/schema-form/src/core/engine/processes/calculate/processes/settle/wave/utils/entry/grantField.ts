@@ -41,8 +41,8 @@ export function grantField(
 ): boolean {
   const slot = state.slot[id];
   const isObject = state.kind[id] === OBJECT;
-  const written = state.work.parked.get(slot);
-  state.work.parked.delete(slot);
+  const written = state.work.parkedValues.get(slot);
+  state.work.parkedValues.delete(slot);
   const kept = state.stored[slot];
   const isReceived = !isPlainObject(kept);
   const isArriving =
@@ -53,7 +53,7 @@ export function grantField(
     value = keepOwnKeys(state, id, value, isShownName);
   if (!isReadable(state, id, value)) {
     // A row without a value takes no default, which would bring the row back.
-    const isLost = state.work.overlong.size > 0 && findLostList(state, id) >= 0;
+    const isLost = state.work.overlongLists.size > 0 && findLostList(state, id) >= 0;
     const offered =
       isLost || hasEntered(state, id) ? undefined : readEntryDefault(state, id);
     // A default that contains itself is no value.
@@ -68,7 +68,7 @@ export function grantField(
     } else {
       const isCut =
         !isInput &&
-        (state.work.cut.holds(state, state.parent[id]) ||
+        (state.work.cutContainers.holds(state, state.parent[id]) ||
           isBelowCutList(state, id));
       if (written)
         value = isInput

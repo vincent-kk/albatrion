@@ -88,7 +88,7 @@ export const resolveStaticTypes = (
       readFirstKinds(context, first, declarations, readEvidence()) ??
       unionAllowedTypes(
         listKindSources(context, declarations, readEvidence().readKinds).flatMap(
-          ({ allowed: kinds }) => (kinds ? [kinds] : []),
+          ({ allowedTypes: kinds }) => (kinds ? [kinds] : []),
         ),
       );
     if (isNullOnlyType(allowed))

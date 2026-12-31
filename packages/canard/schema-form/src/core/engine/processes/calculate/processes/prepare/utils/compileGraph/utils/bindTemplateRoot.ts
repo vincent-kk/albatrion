@@ -30,8 +30,8 @@ interface BoundTemplate {
   readonly owners: readonly EdgeInput[];
   /** What the template asks its places. */
   readonly questions: readonly PlaceQuestion[];
-  /** What the place decides for the questions (`TemplatePlace.shared`). */
-  readonly shared: readonly SharedCondition[];
+  /** What the place decides for the questions (`TemplatePlace.sharedConditions`). */
+  readonly sharedConditions: readonly SharedCondition[];
   /** Which of these answers follow from others (`CompileUnit.answersBehind`). */
   readonly answersBehind: CompileUnit['answersBehind'];
   /** How the root declarations stand to each other wherever the template is used. */
@@ -61,7 +61,7 @@ export function bindTemplateRoot(
   const rootSites = listRootSites(unit, request, isRegion);
   const { sites, groups, fixedRelations } = rootSites;
   const asked = createQuestions(listImpliedConditions(unit, request));
-  const { questions, shared } = asked;
+  const { questions, sharedConditions } = asked;
   const bind = unit.compilation.createDeclarationBinder(
     createPlaceAnswers(asked, isRegion),
   );
@@ -80,7 +80,7 @@ export function bindTemplateRoot(
   return {
     owners: candidates.map((edge, index) => edge.rebind(bindings[index])),
     questions,
-    shared,
+    sharedConditions,
     answersBehind,
     rootOrder,
     sites,

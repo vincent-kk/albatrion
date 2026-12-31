@@ -44,8 +44,8 @@ export function relive(
   step: LayoutStep,
 ): void {
   if (state.kind[id] === VIRTUAL) return reliveGroup(state, id);
-  const on = isLiveAt(state, id);
-  const isOpened = on && expandPropertyRegion(state, id);
+  const isOn = isLiveAt(state, id);
+  const isOpened = isOn && expandPropertyRegion(state, id);
   if (isOpened) {
     if (state.stored.length > RECURSION_GROWTH_START)
       countOpened(state, id, step.isInput);
@@ -55,9 +55,9 @@ export function relive(
   }
   if (
     state.kind[id] === ARRAY &&
-    (on !== state.live[id] || state.work.overlong.has(id))
+    (isOn !== state.live[id] || state.work.overlongLists.has(id))
   )
-    alignRows(state, id, on);
+    alignRows(state, id, isOn);
   const graph = state.template[id];
   const local = state.local[id];
   const map = state.instanceMap[id];
@@ -65,17 +65,17 @@ export function relive(
   const layout = state.contentTemplate[id];
   const at = state.contentLocal[id];
   const below = state.contentMap[id];
-  if (on === state.live[id]) return reliveAll(state, map, twins, step);
-  recordFlip(state, id, on);
+  if (isOn === state.live[id]) return reliveAll(state, map, twins, step);
+  recordFlip(state, id, isOn);
   step.flips.push(id);
   if (state.kind[id] === OBJECT) {
-    const written = on && state.work.parked.get(state.slot[id]);
+    const written = isOn && state.work.parkedValues.get(state.slot[id]);
     if (written) parkPortions(state, id, written, step.isInput);
   }
   reliveAll(state, map, twins, step);
   if (state.kind[id] === LEAF)
-    return on ? undefined : setLeaf(state, id, undefined, true);
-  if (!on && !isOutputRead(state, id)) {
+    return isOn ? undefined : setLeaf(state, id, undefined, true);
+  if (!isOn && !isOutputRead(state, id)) {
     journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
   }

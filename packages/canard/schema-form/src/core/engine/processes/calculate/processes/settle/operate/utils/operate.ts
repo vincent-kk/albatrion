@@ -80,7 +80,7 @@ export function operate(
     const scope = runOperation(engineState, applied, target);
     const state = engineState.state!;
     outcome = collectOutcome(engineState, state, scope);
-    if (state.work.ended.size) releaseEnded(state);
+    if (state.work.endedOccurrences.size) releaseEnded(state);
   } catch (error) {
     let segments: ReturnType<typeof readSegments>;
     let reports: ReturnType<typeof collectDiscardedReports>;

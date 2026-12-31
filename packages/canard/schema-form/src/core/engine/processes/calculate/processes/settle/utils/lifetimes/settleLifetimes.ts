@@ -11,7 +11,7 @@ import { orderPreviousLayout } from './orderPreviousLayout';
 type LifetimeChanges = Pick<SettledOutcome, 'departures' | 'relocations'>;
 
 /**
- * Begin and end the lifetimes of the fields whose liveness the operation changed (`InputRecord.flipped`), wherever they
+ * Begin and end the lifetimes of the fields whose liveness the operation changed (`InputRecord.flippedOccurrences`), wherever they
  * lie. The last published outcome decides: a published field that shows no more ended, one that shows and was not
  * published begins, one that shows again goes on and is only read again, and one that came and went is nothing. No other
  * field is asked, so the work follows what changed.
@@ -29,18 +29,18 @@ export function settleLifetimes(
   changed: Set<number>,
 ): LifetimeChanges {
   const { readings, refOf, refGen, idOf, childLayouts } = engineState;
-  const { live, gen, parent, slot } = state;
+  const { live, generation, parent, slot } = state;
   const ended = new Set<number>();
-  for (const id of state.flipped) passLifetimeOn(engineState, state, id);
-  for (const id of state.flipped) {
-    const wasShown = refGen[id] === gen[id] && readings.has(refOf[id]);
+  for (const id of state.flippedOccurrences) passLifetimeOn(engineState, state, id);
+  for (const id of state.flippedOccurrences) {
+    const wasShown = refGen[id] === generation[id] && readings.has(refOf[id]);
     if (live[id]) changed.add(id);
     if (live[id] === wasShown) continue;
     if (wasShown) ended.add(id);
     else admitLifetime(engineState, state, id);
     const up = parent[id];
     // A parent that begins is read as a whole, and one that ended is not read.
-    if (up < 0 || !live[up] || refGen[up] !== gen[up] || !readings.has(refOf[up])) continue;
+    if (up < 0 || !live[up] || refGen[up] !== generation[up] || !readings.has(refOf[up])) continue;
     changed.add(up);
     const places = childLayouts.get(up);
     if (places) places.add(slot[id]);

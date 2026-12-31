@@ -14,7 +14,7 @@ export function copyOwnKeys(
   id: number,
 ): Record<string, unknown> {
   const slot = state.slot[id];
-  const source = state.work.parked.get(slot)?.value ?? state.stored[slot];
+  const source = state.work.parkedValues.get(slot)?.value ?? state.stored[slot];
   // A divided record holds the object's own keys only, so none of them has to be looked at.
   const isDivided = isPlainObject(source) && state.ownRecords.has(source);
   const record = isDivided ? { ...source } : readOwnKeys(state, id, source);

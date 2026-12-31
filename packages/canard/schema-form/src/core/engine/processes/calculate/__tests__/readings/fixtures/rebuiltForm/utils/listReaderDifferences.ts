@@ -44,7 +44,7 @@ export function listReaderDifferences(
       differences.push(
         ...listDifference(
           'place that answers ' + id,
-          map.forwarded?.get(local),
+          map.forwardedAnswers?.get(local),
           supplier,
         ),
         ...listDifference(
@@ -84,7 +84,7 @@ export function listReaderDifferences(
       differences.push(
         ...listDifference('places of ' + id, state.chain[id], cell.places),
       );
-      if (address.asksRow)
+      if (address.isRowQuestion)
         differences.push(
           ...listDifference(
             'row that ' + id + ' asks for',

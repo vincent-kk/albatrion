@@ -13,11 +13,11 @@ import { readPlace } from './readCell/readPlace';
  */
 export function readCell(form: FormReading, cell: number): unknown {
   const { way, path } = walkCell(form, cell);
-  const { trims, asksRow } =
+  const { isTrimmable, isRowQuestion } =
     form.template[cell].position[form.local[cell]]!;
-  if (asksRow) return way.length > path.length;
+  if (isRowQuestion) return way.length > path.length;
   // The output of a list leaves out its empty end, whoever has the rows.
-  if (trims && isTrimmed(form, way[path.length - 1], path[path.length - 1]))
+  if (isTrimmable && isTrimmed(form, way[path.length - 1], path[path.length - 1]))
     return undefined;
   const at = way[way.length - 1];
   const rest = path.slice(way.length - 1);

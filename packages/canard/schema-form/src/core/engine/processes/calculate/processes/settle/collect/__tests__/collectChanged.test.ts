@@ -21,7 +21,7 @@ it('follows a row selection in first-reach order even when the root has no condi
     live: [true, false, true],
     solved: [],
     lastNotify: [],
-    sourceTouched: [],
+    touchedSlots: [],
   } as unknown as State;
   expect([...collectChanged(state)]).toEqual([2, 0]);
 });

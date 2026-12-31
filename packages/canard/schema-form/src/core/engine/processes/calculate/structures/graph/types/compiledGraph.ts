@@ -54,7 +54,7 @@ export interface FieldDraft extends Omit<FieldFacts, 'flagCells' | 'isDerived'> 
   /** What restricts its types; its facets where it states no alternatives. */
   readonly typeSources: readonly ContributionInput[];
   /** No type that applies restricts the value, so the field takes any; the kinds only lay it out. */
-  readonly takesEveryValue?: true;
+  readonly canTakeEveryValue?: true;
 }
 
 /** What one expression evaluation failure is attached to: the occurrence whose formula threw, and its rule. */

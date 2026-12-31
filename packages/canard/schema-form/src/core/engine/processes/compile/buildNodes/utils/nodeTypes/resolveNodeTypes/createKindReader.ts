@@ -66,7 +66,7 @@ export const createKindReader = (
           undefined,
           {
             cuts: 0,
-            implied,
+            impliedLocations: implied,
             hasContainer: (hasContainer ??= canHaveContainer(declarations)),
           },
         ),

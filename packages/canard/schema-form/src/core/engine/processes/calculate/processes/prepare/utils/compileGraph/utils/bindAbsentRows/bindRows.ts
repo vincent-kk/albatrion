@@ -14,10 +14,10 @@ export function bindRows(
   scope: AbsentScope,
 ): void {
   const { graph, holders } = unit;
-  const { consumed, reader } = createListReader(unit, list, context);
+  const { consumedOccurrences, reader } = createListReader(unit, list, context);
   const select = createRowsSelector(unit, list, reader, scope);
   const rows = (graph.absentRows ??= new Map());
-  if (!consumed.length) {
+  if (!consumedOccurrences.length) {
     rows.set(list, select([]));
     return;
   }
@@ -25,8 +25,8 @@ export function bindRows(
   const rule = addOccurrence(graph, ABSENT_ROWS, pointer, $.Root, -1, 0);
   graph.owner[rule] = list;
   graph.formula[rule] = select;
-  graph.reads[rule] = consumed;
-  holders.push(consumed);
+  graph.reads[rule] = consumedOccurrences;
+  holders.push(consumedOccurrences);
   const rules = (graph.fixedFlags ??= new Map());
   rules.set(list, [...(rules.get(list) ?? []), rule]);
   rows.set(list, rule);

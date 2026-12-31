@@ -48,7 +48,7 @@ export function listTreeDifferences(
     // The next input runs them again, and by then another row can have the number.
     ...listDifference(
       'pending rules outside the form',
-      [...state.pending].filter((id) => !ids.has(id)),
+      [...state.pendingRules].filter((id) => !ids.has(id)),
       [],
     ),
     // Two rows would get the number of an occurrence that is free twice, and no row that of one in neither place.

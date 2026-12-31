@@ -39,15 +39,15 @@ export const queueNodeChanges = <Self extends FieldNodeRecord<Self>>(
   canWatch: boolean,
   screen: DeliveryInputScreen<Self> | undefined,
 ): void => {
-  const initialized = node.__isDeliveryInitialized__;
+  const isInitialized = node.__isDeliveryInitialized__;
   const previousWatchValues = node.__deliveryWatchValues__ ?? EMPTY_ARRAY;
   const hasWatch =
     canWatch && (previousWatchValues.length > 0 || hasSelectedWatch(node));
   const watched = hasWatch ? readFieldNodeWatchValues(node) : EMPTY_ARRAY;
   if (hasWatch) indexWatchedPaths(node, watched);
-  const watchChanged =
-    initialized && hasWatchValueChanged(watched, previousWatchValues);
-  const silent = canOmitFieldNodePayload(node);
+  const hasWatchChange =
+    isInitialized && hasWatchValueChanged(watched, previousWatchValues);
+  const isSilent = canOmitFieldNodePayload(node);
   let silentMask = BIT_MASK_NONE;
   const mark: Fn<
     [
@@ -56,27 +56,27 @@ export const queueNodeChanges = <Self extends FieldNodeRecord<Self>>(
       payload?: unknown,
       options?: unknown,
     ]
-  > = silent
+  > = isSilent
     ? (_node: Self, bit: FieldNodeEventType): void => {
         silentMask |= bit;
       }
     : markFieldNodeEvent;
-  const refreshInput = shouldRequestInputRefresh(node, context, screen);
+  const shouldRefreshInput = shouldRequestInputRefresh(node, context, screen);
   const hasChangedStrategy =
-    initialized && context.previousStrategies?.has(node);
-  queueValueEvent(node, context, mark, silent);
-  if (initialized) {
-    queuePathEvent(node, mark, silent);
+    isInitialized && context.previousStrategies?.has(node);
+  queueValueEvent(node, context, mark, isSilent);
+  if (isInitialized) {
+    queuePathEvent(node, mark, isSilent);
     if (hasChangedStrategy) mark(node, FieldNodeEventType.UpdateChildren);
     else queueChildrenEvent(node, mark);
     queueStateEvent(node, mark);
-    queueControlledPropertiesEvent(node, mark, watchChanged);
-    queueSchemaEvent(node, mark, silent);
+    queueControlledPropertiesEvent(node, mark, hasWatchChange);
+    queueSchemaEvent(node, mark, isSilent);
   }
-  if (refreshInput) queueInputRefresh(node, context, mark, screen);
+  if (shouldRefreshInput) queueInputRefresh(node, context, mark, screen);
   node.__isDeliveryInitialized__ = true;
   if (hasWatch) node.__deliveryWatchValues__ = watched;
   clearFieldNodeChanges(node);
   if (silentMask) node.__pendingRevisionMask__ |= silentMask;
-  if (node.__pendingRevisionMask__) publishPendingRevision(node, silent);
+  if (node.__pendingRevisionMask__) publishPendingRevision(node, isSilent);
 };

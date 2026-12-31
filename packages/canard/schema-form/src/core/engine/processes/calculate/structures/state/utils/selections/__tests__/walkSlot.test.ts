@@ -30,7 +30,7 @@ const walk = (
 ) => {
   const holds = vi.fn(({ occurrence }: GateCoordinate) => open.includes(occurrence));
   const { standings, settings, readWithin } = walkSlot(
-    { ways, count, opens, bare: new Set(), order: { groups: [], compiled: [], read: new Map() } },
+    { ways, count, opens, bare: new Set(), order: { groups: [], compiledStandings: [], read: new Map() } },
     applied ?? Array.from({ length: count }, (_, node) => node),
     (guards) => guards.every(holds),
     { place: (standing) => standing, isSeveral: (root) => several.includes(root) },

@@ -149,7 +149,7 @@ export function listValueDifferences(
   { state: wanted }: EngineState,
   { state: given }: EngineState,
 ): string[] {
-  return (['liveCount', 'pending', ...DECISIVE] as const).flatMap((name) =>
+  return (['liveCount', 'pendingRules', ...DECISIVE] as const).flatMap((name) =>
     isDeepStrictEqual(given?.[name], wanted?.[name])
       ? []
       : [name + ' ' + describeFirst(given![name], wanted![name])],

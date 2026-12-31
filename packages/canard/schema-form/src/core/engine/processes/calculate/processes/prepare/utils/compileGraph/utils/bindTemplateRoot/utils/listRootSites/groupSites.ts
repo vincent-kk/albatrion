@@ -7,9 +7,9 @@ import { findCuts } from './groupSites/findCuts';
 /** Root declarations whose order conditions can change, or which stand beside each other. */
 export interface SiteGroup {
   /** Those that stand the same to each other wherever the template is used, by rank. */
-  readonly fixed: readonly RootSite[];
+  readonly fixedSites: readonly RootSite[];
   /** The others, by address, so that their order tells nothing. */
-  readonly changing: readonly RootSite[];
+  readonly changingSites: readonly RootSite[];
 }
 
 /**
@@ -23,7 +23,7 @@ export function groupSites(
   unit: Pick<CompileUnit, 'order' | 'headCount'>,
 ): readonly SiteGroup[] {
   const sorted = sites.slice().sort(
-    ({ placed: left, standing: one }, { placed: right, standing: other }) =>
+    ({ compiledStanding: left, standing: one }, { compiledStanding: right, standing: other }) =>
       // A template that several places share lists the declarations as the first place does.
       compareNumberLists(left.first.rank, right.first.rank) ||
       one.position - other.position,
@@ -38,8 +38,8 @@ export function groupSites(
       !unsettled.has(root) ||
       (root >= 0 && unit.order.isFixed[root]);
     return {
-      fixed: members.filter(isFixed),
-      changing: members
+      fixedSites: members.filter(isFixed),
+      changingSites: members
         .filter((site) => !isFixed(site))
         .sort((left, right) => (left.address < right.address ? -1 : 1)),
     };

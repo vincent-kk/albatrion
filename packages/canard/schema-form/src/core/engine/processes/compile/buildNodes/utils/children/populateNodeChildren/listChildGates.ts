@@ -27,5 +27,5 @@ export function listChildGates(
 ): readonly BlueprintGate[] | undefined {
   if (!declaration.branch) return declaration.gates;
   const admission = admitWays(context, holders, declaration, kind);
-  return admission && [...admission.held, ...admission.asked];
+  return admission && [...admission.held, ...admission.askedGates];
 }

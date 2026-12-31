@@ -58,8 +58,8 @@ it('names every walk that nothing applies to alike, and asks each contribution f
     for (let refused = 0; refused < levels; refused++) {
       let asked = 0;
       const ask = createWalkNamer(createAddress(levels, 2));
-      const { name, applied } = ask(({ occurrence }) => (asked++, occurrence !== refused), () => undefined);
-      expect(applied).toEqual([]);
+      const { name, appliedPositions } = ask(({ occurrence }) => (asked++, occurrence !== refused), () => undefined);
+      expect(appliedPositions).toEqual([]);
       expect(asked).toBe(levels - refused);
       names.add(name);
     }

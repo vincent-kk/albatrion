@@ -10,7 +10,7 @@ import { findStanding } from '../findStanding';
 export function publishStandings(
   {
     graph,
-    walked,
+    walkedDeclarations,
     standings,
     headCount,
     givingRoots,
@@ -39,6 +39,6 @@ export function publishStandings(
       ),
       position: 0,
     }),
-    walked,
+    walkedDeclarations: walkedDeclarations,
   };
 }

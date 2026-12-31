@@ -10,7 +10,7 @@ import type { Portion } from './portion';
 /** The place an instance stands at. */
 export interface InstancePlace {
   /** The instance that holds the list or the recursive property; the conditions are in its coordinates. */
-  readonly enclosing: InstanceMap;
+  readonly enclosingInstance: InstanceMap;
   /** What it answers, by question. */
   readonly answers: readonly PlaceAnswer[];
   /** The question whose answer each local occurrence holds (`GraphAdmission.answers`). */
@@ -20,7 +20,7 @@ export interface InstancePlace {
 /** A template's coordinates, including the decisions supplied by its enclosing shell. */
 export type InstanceMap = number[] & {
   /** The occurrence that decides each answer of the place, by the local occurrence that holds it. */
-  forwarded?: Map<number, number>;
+  forwardedAnswers?: Map<number, number>;
   /** What the place of the template answers, for a reading in which its conditions differ from those in effect. */
   place?: InstancePlace;
 };
@@ -92,7 +92,7 @@ export interface OccurrenceTable {
   /**
    * Item count of each array occurrence with an item template. The only definition of the array's extent; journaled. It is
    * the length of `items` once an input has settled; until then a list can have more rows than its value
-   * (`SettlementWork.overlong`). Kind: instance structure.
+   * (`SettlementWork.overlongLists`). Kind: instance structure.
    */
   readonly members: number[];
   /**
@@ -136,7 +136,7 @@ export interface OccurrenceTable {
   )[];
   /** Operation in which the value at an address slot became protected, because its field appeared with it; -1 when none. Kind: stamp. */
   readonly heldAt: number[];
-  /** Operation of a field's first liveness flip since the baseline, so `flipped` lists it once. Kind: stamp. */
+  /** Operation of a field's first liveness flip since the baseline, so `flippedOccurrences` lists it once. Kind: stamp. */
   readonly baseFlipAt: number[];
   /**
    * Original data of each item root: the value that created it, undefined for a whole write; after a first operation
@@ -146,7 +146,7 @@ export interface OccurrenceTable {
   /** Operation in which a slot's stored source was last set (the commit publishes `source` and the difference of readings by path). Kind: stamp. */
   readonly sourceAt: number[];
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
-  readonly gen: number[];
+  readonly generation: number[];
   /**
    * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1, and so
    * does every named field. It tells what an occurrence is below its parent, whatever kind the parent has by then: an
@@ -241,7 +241,7 @@ export const OCCURRENCE_COLUMNS = [
   'baseFlipAt',
   'original',
   'sourceAt',
-  'gen',
+  'generation',
   'pos',
   'extrasSrc',
   'unplaced',

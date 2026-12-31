@@ -11,10 +11,10 @@ import { retireItem } from '../retireItem';
 /** End what one instance owns: a row with its root, a recursive region from the first field below its property. */
 export function retireInstance(state: State, map: InstanceMap, first: 0 | 1): void {
   const template = state.contentTemplate[map[0]];
-  if (map.forwarded)
-    for (const [local, supplier] of map.forwarded)
+  if (map.forwardedAnswers)
+    for (const [local, supplier] of map.forwardedAnswers)
       toggleReader(state, supplier, map[local], false);
-  if (template.count > first) state.retiredNow.push([template, map[first]]);
+  if (template.count > first) state.retiredInstances.push([template, map[first]]);
   for (
     let templateOccurrence: number = first;
     templateOccurrence < template.count;
@@ -27,14 +27,14 @@ export function retireInstance(state: State, map: InstanceMap, first: 0 | 1): vo
     }
     if (state.kind[id] === ARRAY) {
       for (const sub of state.items[id]!) retireItem(state, sub);
-      state.work.overlong.delete(id);
+      state.work.overlongLists.delete(id);
     }
     if (state.live[id]) recordFlip(state, id, false);
     journalWrite(state, 'solved', id);
     state.solved[id] = undefined;
-    state.work.ended.add(id);
+    state.work.endedOccurrences.add(id);
     // Unlike the lists of this settlement, this one is read by the next input, whose rows can have the number.
-    state.pending.delete(id);
+    state.pendingRules.delete(id);
     if (
       template.formula[templateOccurrence] ||
       template.kind[templateOccurrence] === SELECTION

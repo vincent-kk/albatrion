@@ -33,7 +33,7 @@ export function bindStanding(
   return {
     occurrence,
     conditionLists: [],
-    standing: (read) => select(surroundings.read(read)),
+    selectStanding: (read) => select(surroundings.read(read)),
     around: surroundings.around,
   };
 }

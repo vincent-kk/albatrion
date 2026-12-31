@@ -47,11 +47,11 @@ export function proposeWave(
   const touched: Touches = new Map(
     listEffective(folded).map((write) => [write, undefined]),
   );
-  installProposal(state, root, { touched, fresh: proposal.fresh });
-  const { applied } = state.injections!;
-  const before = applied.length;
+  installProposal(state, root, { touches: touched, fresh: proposal.fresh });
+  const { appliedWrites } = state.injections!;
+  const before = appliedWrites.length;
   for (const [{ path, below, owner }, count] of touched)
     if (count !== undefined)
-      applied.push({ path: [...path, ...below].slice(0, count), owner });
-  if (state.instrument) state.instrument.injected += applied.length - before;
+      appliedWrites.push({ path: [...path, ...below].slice(0, count), owner });
+  if (state.instrument) state.instrument.injected += appliedWrites.length - before;
 }

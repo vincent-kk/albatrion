@@ -10,13 +10,13 @@ export interface GrantedStep {
   /** Whether the step is the first one of the caller's input. */
   readonly isInput: boolean;
   /** The fields that keep what they appeared with until the input settles, a field after its parent. */
-  readonly claimed: number[];
+  readonly claimedFields: number[];
   /** What a rule proposed for fields that appeared with another value, a field after its parent. */
-  readonly proposed: (readonly [id: number, value: ParkedValue])[];
+  readonly proposedValues: (readonly [id: number, value: ParkedValue])[];
   /** Whether a container closes the fields below it (`closesFields`) or lies in one that does; the step gives them nothing. */
-  readonly closed: Map<number, boolean>;
+  readonly closureByField: Map<number, boolean>;
   /** Whether a rule cut a container in this wave or one above it; what appears below takes no default. */
-  readonly cut: Map<number, boolean>;
+  readonly cutByField: Map<number, boolean>;
 }
 
 /**
@@ -29,22 +29,22 @@ export interface GrantedStep {
 export function grantEntry(
   state: State,
   id: number,
-  { isInput, claimed, proposed, closed, cut }: GrantedStep,
+  { isInput, claimedFields, proposedValues, closureByField, cutByField }: GrantedStep,
 ): void {
   if (!state.live[id]) return;
   const parent = state.parent[id];
-  const written = state.work.parked.get(state.slot[id]);
+  const written = state.work.parkedValues.get(state.slot[id]);
   // What a rule proposed around the field leaves no place for a default, but an original returns before it.
-  const isCut = !isInput && liesCut(state, parent, cut);
-  const returns = isCut && keepsOriginal(state, id);
-  if (returns) closed.set(parent, false);
-  if (returns || !liesClosed(state, parent, closed)) {
+  const isCut = !isInput && liesCut(state, parent, cutByField);
+  const isReturning = isCut && keepsOriginal(state, id);
+  if (isReturning) closureByField.set(parent, false);
+  if (isReturning || !liesClosed(state, parent, closureByField)) {
     if (!grantField(state, id, isInput)) return;
-    claimed.push(id);
-    if (written && !isInput) proposed.push([id, written]);
+    claimedFields.push(id);
+    if (written && !isInput) proposedValues.push([id, written]);
     return;
   }
-  claimed.push(id);
+  claimedFields.push(id);
   if (written || isCut) storeHidden(state, id, written?.value);
 }
 
@@ -52,10 +52,10 @@ export function grantEntry(
 function liesClosed(
   state: State,
   id: number,
-  closed: GrantedStep['closed'],
+  closed: GrantedStep['closureByField'],
 ): boolean {
-  const known = closed.get(id);
-  if (known !== undefined || id < 0) return known === true;
+  const knownAnswer = closed.get(id);
+  if (knownAnswer !== undefined || id < 0) return knownAnswer === true;
   const isClosed =
     closesFields(state, id) || liesClosed(state, state.parent[id], closed);
   closed.set(id, isClosed);
@@ -63,12 +63,12 @@ function liesClosed(
 }
 
 /** Tell whether a rule cut a container in this wave or one above it. */
-function liesCut(state: State, id: number, cut: GrantedStep['cut']): boolean {
-  if (id < 0 || state.work.cut.size === 0) return false;
-  const known = cut.get(id);
-  if (known !== undefined) return known;
+function liesCut(state: State, id: number, cut: GrantedStep['cutByField']): boolean {
+  if (id < 0 || state.work.cutContainers.size === 0) return false;
+  const knownAnswer = cut.get(id);
+  if (knownAnswer !== undefined) return knownAnswer;
   const isCut =
-    state.work.cut.holds(state, id) || liesCut(state, state.parent[id], cut);
+    state.work.cutContainers.holds(state, id) || liesCut(state, state.parent[id], cut);
   cut.set(id, isCut);
   return isCut;
 }

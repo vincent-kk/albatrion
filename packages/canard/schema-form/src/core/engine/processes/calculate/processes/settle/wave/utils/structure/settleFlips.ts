@@ -18,8 +18,8 @@ import { resumeRules } from './settleFlips/resumeRules';
  * Tell fields that appear from fields that only changed their type, by address. A field that appears has yet to take a
  * value. One whose address stays live under another type continues: it reads the same source under the new type, takes
  * no default and keeps what its rules observed. So does one whose row moved into another template, with what they observed at
- * its place before (`SettlementWork.carried`). A field that left forgets its observation and its protection.
- * @param state - The state after every reached field followed its conditions; gains `entering`.
+ * its place before (`SettlementWork.carriedMemories`). A field that left forgets its observation and its protection.
+ * @param state - The state after every reached field followed its conditions; gains `enteringFields`.
  * @param flips - The fields whose liveness changed in this layout step, a parent before its children.
  */
 export function settleFlips(state: State, flips: readonly number[]): void {
@@ -35,19 +35,19 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     // Only an address of several types has a list beside this field.
     if (state.selectionAt[id] && state.kind[id] !== ARRAY)
       divideRows(state, id);
-    const memory = state.work.carried.get(slot);
+    const memory = state.work.carriedMemories.get(slot);
     if (memory) {
-      state.work.carried.delete(slot);
+      state.work.carriedMemories.delete(slot);
       resumeRules(state, id, memory);
     }
-    const continues =
+    const isContinuing =
       memory !== undefined ||
-      (former !== undefined && !state.work.entering.has(former));
+      (former !== undefined && !state.work.enteringFields.has(former));
     // Only an address with a selection can have shown the other container before.
     if (state.selectionAt[id])
       if (state.kind[id] === ARRAY) closeNames(state, id);
       else closeRows(state, id);
-    if (!continues) state.work.entering.add(id);
+    if (!isContinuing) state.work.enteringFields.add(id);
     else continueField(state, id);
   }
   for (const slot of left.keys()) {

@@ -18,7 +18,7 @@ import { noteCut } from './noteCut';
 
 /**
  * Keep the protected children of an object and, when the object itself is protected, the undeclared keys it brought.
- * @param state - The state; reads the children, `heldAt` and `heldRecords`. `cut` gains an object that does not go on and has
+ * @param state - The state; reads the children, `heldAt` and `heldRecords`. `cutContainers` gains an object that does not go on and has
  *   a hidden field.
  * @param id - A live object.
  * @param value - The proposal.

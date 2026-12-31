@@ -11,7 +11,7 @@ vi.mock('../selection/applySelection', async (load) => {
   return {
     applySelection: (...call: Parameters<typeof applySelection>) => {
       const [state, id] = call;
-      applied.push(state.work.ended.has(id));
+      applied.push(state.work.endedOccurrences.has(id));
       applySelection(...call);
     },
   };

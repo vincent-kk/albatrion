@@ -21,8 +21,8 @@ export function connectAnswers(
   answers: readonly PlaceAnswer[],
 ): void {
   const questions = graph.answers!;
-  const forwarded = (map.forwarded = new Map<number, number>());
-  map.place = { enclosing, answers, questions };
+  const forwarded = (map.forwardedAnswers = new Map<number, number>());
+  map.place = { enclosingInstance: enclosing, answers, questions };
   for (const [local, question] of questions) {
     const supplier = followAnswer(enclosing, answers[question]);
     forwarded.set(local, supplier);

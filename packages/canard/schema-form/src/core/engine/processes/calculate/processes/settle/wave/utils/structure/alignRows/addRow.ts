@@ -7,7 +7,7 @@ import { extendSnapshot } from '../extendSnapshot';
  * Make a row without a value. Its conditions read the snapshot of this step, which gets the row as well, and what the row
  * is the first to read.
  * @param state - The state in the layout step; queues the conditions and the layout of the row and empties
- *   `newlyRead`.
+ *   `newlyReadContainers`.
  * @param array - The list.
  * @param position - The position of the row.
  * @returns The root of the row.

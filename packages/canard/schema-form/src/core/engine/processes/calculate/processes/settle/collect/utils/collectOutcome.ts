@@ -79,9 +79,9 @@ export function collectOutcome(engineState: EngineState, state: State, scope: Op
       (sourceChanges ??= []).push(attributeSource(engineState, state, id, scope, ref, reading.segments));
     if (state.work.refusedDefaults.has(id))
       (misfitNotices ??= []).push({ ref, origin: 'fill', refused: { value: state.work.refusedDefaults.get(id) } });
-    const inScope = scope.loadScope >= 0 && isWithin(state, id, scope.loadScope);
-    if (reading.isMisfit && (!previous?.isMisfit || inScope))
-      (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, inScope, reading.segments) });
+    const isInScope = scope.loadScope >= 0 && isWithin(state, id, scope.loadScope);
+    if (reading.isMisfit && (!previous?.isMisfit || isInScope))
+      (misfitNotices ??= []).push({ ref, origin: readMisfitOrigin(state, id, scope, isInScope, reading.segments) });
   }
   return composeSettledOutcome(scope, entering, arrivals, continuations, readingChanges, sourceChanges, misfitNotices, inactiveChanges,
     scope.reports || conflicts ? orderGateReports(engineState, state, scope.reports, conflicts) : EMPTY_LIST);

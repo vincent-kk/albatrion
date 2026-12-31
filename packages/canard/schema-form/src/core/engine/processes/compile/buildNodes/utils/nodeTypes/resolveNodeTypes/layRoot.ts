@@ -23,10 +23,10 @@ export function layRoot(
     ({ type }) => type,
   );
   if (containers.length > 1 && !groups.some(holdsBothContainers))
-    return [{ allowed: [...containers, SCHEMA_TYPE_NULL], declarations }];
+    return [{ allowedTypes: [...containers, SCHEMA_TYPE_NULL], declarations }];
   return [
-    groups.find(({ allowed }) =>
-      containers.every((type) => allowed.includes(type)),
+    groups.find(({ allowedTypes }) =>
+      containers.every((type) => allowedTypes.includes(type)),
     ) ?? groups[0],
   ];
 }

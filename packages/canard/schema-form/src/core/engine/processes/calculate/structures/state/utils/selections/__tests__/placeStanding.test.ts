@@ -25,7 +25,7 @@ const never = () => undefined;
 it('puts the group in front, and joins the references at the level where the root declaration ends', () => {
   const order: PlaceOrder = {
     groups: [0, 1],
-    compiled: [placedAt(at([1, 0])), placedAt(at([1, 2], [0, 3]), at([1, 5]))],
+    compiledStandings: [placedAt(at([1, 0])), placedAt(at([1, 2], [0, 3]), at([1, 5]))],
     read: new Map(),
   };
   const standing = below(1, [3, 4], [2, 5]);
@@ -47,7 +47,7 @@ it('puts the group in front, and joins the references at the level where the roo
 it('compares by the groups, then by where the place says the root declarations stand, then by what lies below', () => {
   const order: PlaceOrder = {
     groups: [0, 1, 1],
-    compiled: [at([1, 9]), at([1, 0]), at([1, 1])].map((each) => placedAt(each)),
+    compiledStandings: [at([1, 9]), at([1, 0]), at([1, 1])].map((each) => placedAt(each)),
     read: new Map([
       [1, 7],
       [2, 8],
@@ -79,9 +79,9 @@ it('keeps the compiled rank of a declaration whose place only tells how many way
   const [compiled, there] = [placedAt(at([1, 0])), placedAt(at([1, 7]), at([1, 9]))];
   const order: PlaceOrder = {
     groups: [0, 0],
-    compiled: [compiled, placedAt(at([1, 1]))],
+    compiledStandings: [compiled, placedAt(at([1, 1]))],
     read: new Map([[0, 7]]),
-    counted: new Set([0]),
+    countedIndexes: new Set([0]),
   };
   const read = () => there;
   expect(placeStanding(below(0), order, read, 'last').rank).toEqual([1, 0, 1, 0]);
@@ -95,7 +95,7 @@ it('keeps the compiled rank of a declaration whose place only tells how many way
 it('tells how declarations stand to each other, in one object while that is the same, however long their ranks are', () => {
   const order: PlaceOrder = {
     groups: [0, 0],
-    compiled: [placedAt(at([1, 0])), placedAt(at([1, 1]))],
+    compiledStandings: [placedAt(at([1, 0])), placedAt(at([1, 1]))],
     read: new Map([
       [0, 7],
       [1, 8],
@@ -121,7 +121,7 @@ it('tells how declarations stand to each other, in one object while that is the 
 it('gives one object for a declaration that stands the same while others of its group change places', () => {
   const order: PlaceOrder = {
     groups: [0, 0, 0],
-    compiled: [0, 1, 2].map((index) => placedAt(at([1, index]))),
+    compiledStandings: [0, 1, 2].map((index) => placedAt(at([1, index]))),
     read: new Map([0, 1, 2].map((root) => [root, root + 7])),
   };
   const read = createSurroundingsReader([0, 1, 2], order, { count: 0 });
@@ -140,7 +140,7 @@ it('gives one object for each that stands the same in a group of more declaratio
   const roots = Array.from({ length: 100 }, (_, root) => root);
   const order: PlaceOrder = {
     groups: roots.map(() => 0),
-    compiled: roots.map((index) => placedAt(at([1, index]))),
+    compiledStandings: roots.map((index) => placedAt(at([1, index]))),
     read: new Map(roots.map((root) => [root, root])),
   };
   const inputs = { count: 0 };

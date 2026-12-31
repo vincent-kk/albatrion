@@ -27,7 +27,7 @@ export function bindPlaceOrder(
   const unread = new Map<number, number>();
   for (const root of asked) {
     if (root >= headCount) {
-      const around = unit.walked.get(root)?.walk.order;
+      const around = unit.walkedDeclarations.get(root)?.walk.order;
       // One that nothing moves still begins with the rank of the one it extends, and the place can tell that.
       if (!order.isFixed[root] || around?.read.size || around?.unread)
         read.set(root, getStandingCell(unit, root));
@@ -52,9 +52,9 @@ export function bindPlaceOrder(
   }
   const bound = {
     groups: order.groups,
-    compiled: order.compiled,
+    compiledStandings: order.compiledStandings,
     read,
-    counted,
+    countedIndexes: counted,
     ...(unread.size > 0 && { unread }),
   };
   known.set(name, bound);

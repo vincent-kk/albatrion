@@ -54,7 +54,7 @@ export function editWholeList(
           ? 0
           : count - 1;
   const answer = (value: unknown): VerbEffect => ({
-    moved: EMPTY_LIST,
+    movedOccurrences: EMPTY_LIST,
     relocations: EMPTY_LIST,
     addressed: EMPTY_LIST,
     verbResult: value === undefined ? undefined : { value },
@@ -68,7 +68,7 @@ export function editWholeList(
     ...('value' in verb ? [verb.value] : []),
   );
   write(state, field, list);
-  if (state.refusedInput) {
+  if (state.hasRefusedInput) {
     (state.inputReports ??= []).push({
       kind: OPERATION_REPORT_VALUE_REFUSED,
       path: formatPath([...segments, index]),

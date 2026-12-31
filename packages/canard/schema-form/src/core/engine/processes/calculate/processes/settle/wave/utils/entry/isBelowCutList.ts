@@ -10,7 +10,7 @@ import { findLiveTwin } from '../../../../../structures/state/utils/selections/f
  */
 export function isBelowCutList(state: State, id: number): boolean {
   for (let up = state.parent[id]; up >= 0; up = state.parent[up]) {
-    if (state.work.cutByList.has(up)) return true;
+    if (state.work.listCutContainers.has(up)) return true;
     if (findLiveTwin(state.snapshot, up) >= 0) return false;
   }
   return false;

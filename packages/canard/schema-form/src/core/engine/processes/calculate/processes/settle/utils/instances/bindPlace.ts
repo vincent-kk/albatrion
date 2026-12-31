@@ -29,8 +29,8 @@ export function bindPlace(
   });
   const questions = graph.answers;
   if (questions) {
-    instance.place = { enclosing, answers, questions };
-    instance.forwarded = new Map(
+    instance.place = { enclosingInstance: enclosing, answers, questions };
+    instance.forwardedAnswers = new Map(
       [...questions].map(([local, question]) => [
         local,
         followAnswer(enclosing, answers[question]),

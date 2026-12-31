@@ -15,9 +15,9 @@ import { formatPath } from '../../../../structures/state/utils/address/formatPat
  */
 export function appendInjectionTouches(state: State, target: number, touches: Touch[]): void {
   const injections = state.injections;
-  if (!injections?.applied.length) return;
+  if (!injections?.appliedWrites.length) return;
   const paths = injections.touchPaths = new Set<string>();
-  for (const { path, owner } of injections.applied) {
+  for (const { path, owner } of injections.appliedWrites) {
     touches.push({ segments: path, isWhole: true, writer: owner === target ? WRITER_KIND_OWN_REACTION : 'foreignReaction' });
     paths.add(formatPath(path));
   }

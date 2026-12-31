@@ -10,7 +10,7 @@ export function readNeeds(needed: readonly GateCoordinate[]): AnswerNeeds {
   for (const { occurrence } of needed)
     if (!positions.has(occurrence)) positions.set(occurrence, positions.size);
   return {
-    consumed: [...positions.keys()],
+    consumedOccurrences: [...positions.keys()],
     places: new Map(
       needed.map((gate) => [gate, positions.get(gate.occurrence)!]),
     ),

@@ -19,7 +19,7 @@ import { readDecided } from '../readDecided';
 export function divideKept(state: State, at: number): void {
   const id = findSourceLayout(state, at);
   // The value is divided here, so no later step divides it once more (`divideLoaded`).
-  state.work.loaded.delete(id);
+  state.work.loadedContainers.delete(id);
   if (state.kind[id] === ARRAY)
     for (const row of state.items[id]!.slice(0, state.members[id])) {
       state.work.rows.delete(row);

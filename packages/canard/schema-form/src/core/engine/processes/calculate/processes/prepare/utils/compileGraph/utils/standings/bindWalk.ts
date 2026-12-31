@@ -65,21 +65,21 @@ export function bindWalk(
   };
   const giving = readers
     ? CONTAINER_KINDS.flatMap((kind) => {
-        const asked = listAsked(readers, kind, bind);
-        return asked ? [[kind, { ...all, asked }] as const] : [];
+        const askedGates = listAsked(readers, kind, bind);
+        return askedGates ? [[kind, { ...all, askedGates }] as const] : [];
       })
     : [];
   const walk: SlotWalk = {
     ...all,
-    ...(giving.length > 0 && { giving: Object.fromEntries(giving) }),
+    ...(giving.length > 0 && { givingWalks: Object.fromEntries(giving) }),
   };
   const noted = getMovableRoots(unit, parent);
   for (const node of listMovable(ways, contributions.length)) {
     const root = noted.get(contributions[node].input);
     if (root === undefined) continue;
     const note = (at: number, walked: SlotWalk): void => {
-      const nodes = [...(unit.walked.get(at)?.nodes ?? []), node];
-      unit.walked.set(at, { field, walk: walked, contributions, nodes });
+      const nodes = [...(unit.walkedDeclarations.get(at)?.nodes ?? []), node];
+      unit.walkedDeclarations.set(at, { field, walk: walked, contributions, nodes });
     };
     note(root, walk);
     for (const [kind, walked] of giving) {

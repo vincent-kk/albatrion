@@ -28,7 +28,7 @@ export function createSupplyReader(
     const known = readNeeds(gates);
     // Without a joined condition on either side the names have told all.
     const isJoined = [known, ...asked].some(
-      (needs) => needs !== undefined && needs.joined.length > 0,
+      (needs) => needs !== undefined && needs.joinedNeeds.length > 0,
     );
     return isJoined && known !== undefined && impliesOneOf(known, asked);
   };

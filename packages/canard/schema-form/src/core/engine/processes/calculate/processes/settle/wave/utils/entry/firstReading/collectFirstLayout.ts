@@ -28,13 +28,13 @@ export function collectFirstLayout(
   const template = state.template[root];
   // No declaration offers the position, so what stands there stays a value of its list.
   if (template.isUndeclared) return;
-  const hadTemplate =
+  const hasSameTemplate =
     occupant !== undefined && state.template[occupant] === template;
-  if (hadTemplate && occupant !== root && hasSameLayout(state, root, occupant))
+  if (hasSameTemplate && occupant !== root && hasSameLayout(state, root, occupant))
     return;
   const arrival: Arrival = {
     map: state.instanceMap[root],
-    former: hadTemplate ? state.instanceMap[occupant] : undefined,
+    former: hasSameTemplate ? state.instanceMap[occupant] : undefined,
   };
   collectAddress(
     state,

@@ -10,15 +10,15 @@ import { journalWrite } from '../../utils/journal/journalWrite';
  * List the changed non-container occurrences whose published value the commit replaces:
  * every presentation rule, and every leaf whose solved value differs from its published one. A value re-copied with equal
  * content keeps its published object and is not listed.
- * @param state - The mounted state at commit. Reads `changed`, `kind` and `published`; sets `solved` of a re-copied equal value
+ * @param state - The mounted state at commit. Reads `changedOccurrences`, `kind` and `published`; sets `solved` of a re-copied equal value
  * back to its published object, and `published` to a zero of the other sign.
- * @returns A new list of the occurrences to publish, in `changed` order.
+ * @returns A new list of the occurrences to publish, in `changedOccurrences` order.
  */
 export function listChangedLeaves(state: State): number[] {
-  const { changed } = state;
+  const { changedOccurrences } = state;
   const notify: number[] = [];
-  for (let index = 0; index < changed.length; index++) {
-    const id = changed[index];
+  for (let index = 0; index < changedOccurrences.length; index++) {
+    const id = changedOccurrences[index];
     if (state.kind[id] === OBJECT || state.kind[id] === ARRAY) continue;
     if (IS_PRESENTATION[state.kind[id]]) notify.push(id);
     else if (!isSameValueZero(state.published[id], state.solved[id])) {

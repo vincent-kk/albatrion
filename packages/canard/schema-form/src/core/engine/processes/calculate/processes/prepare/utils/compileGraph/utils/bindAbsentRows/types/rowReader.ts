@@ -30,7 +30,7 @@ export interface OutsideCondition {
   /** What the decision takes, in its order. */
   readonly reads: readonly ReadFact[];
   /** Tells from these whether the condition holds. */
-  readonly decision: Decision;
+  readonly decide: Decision;
 }
 
 /** Reads for the rows of a list, which can itself lie in a row that is not there. */

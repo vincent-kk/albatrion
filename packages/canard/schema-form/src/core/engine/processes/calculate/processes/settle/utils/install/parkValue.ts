@@ -12,7 +12,7 @@ import { wasFieldName } from './wasFieldName';
  * field that appears there or decides what becomes of it. A row that no declaration gives a field is the list's own at
  * once. So is one that a rule gives while no declaration in effect does: the form the wave started with decides, and what a
  * field that appears later finds there is gone.
- * @param state - The state; the address joins `parked`, replacing what an earlier write parked at or below it.
+ * @param state - The state; the address joins `parkedValues`, replacing what an earlier write parked at or below it.
  * @param id - An occurrence at the address.
  * @param value - The written source.
  * @param writer - Who writes it.
@@ -32,6 +32,6 @@ export function parkValue(
       id,
       removeUndefined(value, COPY_REMOVE_UNDEFINED_OPTIONS),
     );
-  if (state.work.parked.size > 0) forgetParked(state, id);
-  state.work.parked.set(state.slot[id], { value, isPartial: false });
+  if (state.work.parkedValues.size > 0) forgetParked(state, id);
+  state.work.parkedValues.set(state.slot[id], { value, isPartial: false });
 }

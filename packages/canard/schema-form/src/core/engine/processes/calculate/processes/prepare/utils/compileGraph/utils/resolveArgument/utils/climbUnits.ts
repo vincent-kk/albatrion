@@ -18,8 +18,8 @@ export function climbUnits(
   let rest = steps;
   for (; rest > 0 && unit.graph.parent[at] >= 0; rest--)
     at = unit.graph.parent[at];
-  if (rest === 0) return { owner: unit, at, crossesRecursion: false };
-  if (!unit.parent) return { owner: unit, at: -1, crossesRecursion: false };
+  if (rest === 0) return { owner: unit, at, hasLeftSharedTemplate: false };
+  if (!unit.parent) return { owner: unit, at: -1, hasLeftSharedTemplate: false };
   const climbs = (unit.climbs ??= new Map());
   const met = climbs.get(rest);
   if (met) return met;
@@ -27,7 +27,7 @@ export function climbUnits(
   const isRepeated = unit.users !== undefined || unit.isPropertyRegion === true;
   const climb = {
     ...above,
-    crossesRecursion: above.crossesRecursion || isRepeated,
+    hasLeftSharedTemplate: above.hasLeftSharedTemplate || isRepeated,
   };
   climbs.set(rest, climb);
   return climb;

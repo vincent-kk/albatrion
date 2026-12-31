@@ -22,7 +22,7 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
   const { live, kind, parent, selectionAt, itemsAt } = state;
   const { readings, refOf } = engineState;
   const { owners } = engineState.inactive;
-  const { ended } = state.work;
+  const { endedOccurrences } = state.work;
   for (const id of scope.candidates) {
     if (!live[id]) markPath(state, id, work);
     // While nothing is kept, only what this input stored below a hidden field can be, and that is marked below.
@@ -39,10 +39,10 @@ export function readInactiveWork(engineState: EngineState, state: State, scope: 
     }
   }
   // Below another field that left, the outer one keeps the value. A row that ended keeps none.
-  for (const id of state.flipped)
-    if (!live[id] && !ended.has(id) && (live[parent[id]] || selectionAt[parent[id]])) markHidden(state, id, work);
+  for (const id of state.flippedOccurrences)
+    if (!live[id] && !endedOccurrences.has(id) && (live[parent[id]] || selectionAt[parent[id]])) markHidden(state, id, work);
   // The context has a source too, and nothing around it.
-  for (const at of state.sourceTouched) if (!live[at] && parent[at] >= 0) markHidden(state, at, work);
+  for (const at of state.touchedSlots) if (!live[at] && parent[at] >= 0) markHidden(state, at, work);
   if (owners.size)
     for (const { ref } of scope.relocations)
       for (const child of owners.get(ref)?.order ?? []) markPath(state, child, work);

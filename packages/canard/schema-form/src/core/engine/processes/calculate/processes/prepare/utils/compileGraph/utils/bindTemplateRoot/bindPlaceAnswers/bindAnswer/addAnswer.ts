@@ -17,7 +17,7 @@ import { addOccurrence } from '../../../addOccurrence';
 export function addAnswer(
   { graph, holders }: CompileUnit,
   field: number,
-  { consumed, places }: AnswerNeeds,
+  { consumedOccurrences, places }: AnswerNeeds,
   decide: (
     holds: (gate: GateCoordinate) => boolean,
     facts: readonly unknown[],
@@ -32,7 +32,7 @@ export function addAnswer(
     0,
   );
   // The finished form renumbers what each occurrence reads, so each has a list of its own.
-  const reads = consumed.slice();
+  const reads = consumedOccurrences.slice();
   graph.owner[occurrence] = field;
   graph.formula[occurrence] = (facts) =>
     decide((gate) => passesGate(facts[places.get(gate)!], gate), facts);

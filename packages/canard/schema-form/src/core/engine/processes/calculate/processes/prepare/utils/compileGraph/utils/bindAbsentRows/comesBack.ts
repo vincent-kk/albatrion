@@ -9,8 +9,8 @@ export function comesBack(
   template: CompileUnit,
   known: Map<CompileUnit, boolean>,
 ): boolean {
-  const answer = known.get(template);
-  if (answer !== undefined) return answer;
+  const knownAnswer = known.get(template);
+  if (knownAnswer !== undefined) return knownAnswer;
   const seen = new Set<CompileUnit>();
   const pending = [template];
   for (let unit = pending.pop(); unit; unit = pending.pop())
@@ -19,7 +19,7 @@ export function comesBack(
         seen.add(place.template);
         pending.push(place.template);
       }
-  const found = seen.has(template);
-  known.set(template, found);
-  return found;
+  const isRecursive = seen.has(template);
+  known.set(template, isRecursive);
+  return isRecursive;
 }

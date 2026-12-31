@@ -26,7 +26,7 @@ export function impliesOneOf(known: Needs, list: readonly Needs[]): boolean {
   if (list.length === 0) return false;
   // What is known of a list is kept by the list itself, and a caller may add to its own between two questions.
   const ways = [...list];
-  const asked: Needs = { fixed: new Map(), joined: [{ name: ONE_OF, ways }] };
+  const asked: Needs = { fixedAnswers: new Map(), joinedNeeds: [{ name: ONE_OF, ways }] };
   const answers = new Map<string, boolean>();
   let cases = 0;
   const isMet = (held: Held): boolean => {
@@ -47,18 +47,18 @@ export function impliesOneOf(known: Needs, list: readonly Needs[]): boolean {
   };
   const wanted = listMentioned(ways);
   /** Name what can still matter: what the declaration names, and what an open condition can contradict. */
-  const nameRest = ({ fixed, names, open }: Held): string => {
+  const nameRest = ({ fixedAnswers, names, open }: Held): string => {
     const matters = (name: string) =>
       wanted.has(name) || open.some(({ ways }) => listMentioned(ways).has(name));
     return JSON.stringify([
-      [...fixed].filter(([name]) => matters(name)).sort(),
+      [...fixedAnswers].filter(([name]) => matters(name)).sort(),
       [...names].filter((name) => wanted.has(name)).sort(),
       open.map(({ name }) => name).sort(),
     ]);
   };
   return isMet({
-    fixed: known.fixed,
-    names: new Set(known.joined.map(({ name }) => name)),
-    open: known.joined,
+    fixedAnswers: known.fixedAnswers,
+    names: new Set(known.joinedNeeds.map(({ name }) => name)),
+    open: known.joinedNeeds,
   });
 }

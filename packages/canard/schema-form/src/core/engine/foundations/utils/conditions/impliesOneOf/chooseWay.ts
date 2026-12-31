@@ -12,14 +12,14 @@ export function chooseWay(
   joined: JoinedNeeds,
   way: Needs,
 ): Held | undefined {
-  const fixed = new Map(held.fixed);
-  for (const [name, polarity] of way.fixed) {
+  const fixed = new Map(held.fixedAnswers);
+  for (const [name, polarity] of way.fixedAnswers) {
     if (fixed.get(name) === !polarity) return undefined;
     fixed.set(name, polarity);
   }
-  const inner = way.joined.filter(({ name }) => !held.names.has(name));
+  const inner = way.joinedNeeds.filter(({ name }) => !held.names.has(name));
   return {
-    fixed,
+    fixedAnswers: fixed,
     names: new Set([...held.names, ...inner.map(({ name }) => name)]),
     open: [...held.open.filter((each) => each !== joined), ...inner],
   };
