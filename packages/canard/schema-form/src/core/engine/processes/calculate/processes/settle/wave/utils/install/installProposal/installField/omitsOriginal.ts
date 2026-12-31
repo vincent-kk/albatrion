@@ -13,7 +13,7 @@ import { listFields } from '../../../../../utils/install/listFields';
  * @param id - A live field.
  * @param value - What a rule gives it.
  */
-export function leavesOut(state: State, id: number, value: unknown): boolean {
+export function omitsOriginal(state: State, id: number, value: unknown): boolean {
   if (state.kind[id] !== OBJECT || !isPlainObject(value)) return false;
   return listFields(state, id).some((field) => {
     const portion = getOwnProperty(
@@ -21,7 +21,7 @@ export function leavesOut(state: State, id: number, value: unknown): boolean {
       state.template[field].key[state.local[field]],
     );
     const child = findLiveTwin(state, field);
-    if (child >= 0) return leavesOut(state, child, portion);
+    if (child >= 0) return omitsOriginal(state, child, portion);
     const slot = state.slot[field];
     return (
       portion === undefined &&

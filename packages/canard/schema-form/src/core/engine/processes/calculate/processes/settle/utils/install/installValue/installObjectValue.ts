@@ -16,7 +16,7 @@ import { setObjectSource } from '../setObjectSource';
 import { takesProposal } from '../takesProposal';
 
 /** What an object gives a name that it says nothing of. */
-const NOTHING: ParkedValue = { value: undefined, isPartial: false };
+const ABSENT_PORTION: ParkedValue = { value: undefined, isPartial: false };
 
 /**
  * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
@@ -66,6 +66,6 @@ export function installObjectValue(
       parkValue(state, first, portion, writer);
     // The name was a key of the object as the wave started, so the object gives a field that appears there nothing.
     else if (isRecord && isRule)
-      state.work.parked.set(state.slot[first], NOTHING);
+      state.work.parked.set(state.slot[first], ABSENT_PORTION);
   }
 }

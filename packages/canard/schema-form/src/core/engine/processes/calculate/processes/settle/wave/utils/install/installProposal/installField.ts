@@ -14,7 +14,7 @@ import type {
 import { installFormula } from '../installFormula';
 import { protectValue } from '../protectValue';
 import { awaitsRows } from './installField/awaitsRows';
-import { leavesOut } from './installField/leavesOut';
+import { omitsOriginal } from './installField/omitsOriginal';
 import { noteTouches } from './noteTouches';
 
 /**
@@ -51,7 +51,7 @@ export function installField(
     state.live[id] &&
     isKept(state, id, value) &&
     !awaitsRows(state, id, value) &&
-    !leavesOut(state, id, value)
+    !omitsOriginal(state, id, value)
   )
     return;
   if (isInMade || state.live[id])

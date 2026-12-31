@@ -6,7 +6,7 @@ const WRITE =
  * A function that can be handed on without a call here: a member of `Object` or `Reflect`, whatever is reached through a prototype, a
  * constructor or the global object, and the methods that change a list.
  */
-const HANDED_ON =
+const HANDED_FUNCTION =
   /\b(?:Object|Reflect)\s*(?:\??\.\s*([\p{ID_Continue}$]+)|(?:\?\.\s*)?\[)|\b(?:globalThis|prototype|constructor|copyWithin|fill|pop|push|reverse|shift|sort|splice|unshift)\b/gu;
 
 /** A parenthesis with the name before it, or with a character after which it can open a call. */
@@ -48,7 +48,7 @@ export const mayWriteArguments = (
   readsContext: boolean,
 ): boolean => {
   if (WRITE.test(code)) return true;
-  for (const [, member] of code.matchAll(HANDED_ON))
+  for (const [, member] of code.matchAll(HANDED_FUNCTION))
     if (!member || !READERS.has(member)) return true;
   for (const [, callee] of code.matchAll(CALL))
     if (!KEYWORDS.has(callee) && (readsContext || !READERS.has(callee)))
