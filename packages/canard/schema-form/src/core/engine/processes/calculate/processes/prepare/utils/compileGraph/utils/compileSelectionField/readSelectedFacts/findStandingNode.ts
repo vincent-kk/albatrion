@@ -42,9 +42,11 @@ export function findStandingNode(
   const own = foldKinds(kinds) & K_CONTAINERS;
   const open = foldKinds(deciding) & K_CONTAINERS;
   const scalars = foldKinds(deciding) & accept & ~(K_NULL | K_CONTAINERS);
+  const isScalarStated = scalars !== 0 && accept !== K_EVERY;
+  const isScalarAlone = isScalarStated && (accept & K_CONTAINERS) === 0;
   if (
-    scalars !== 0 &&
-    accept !== K_EVERY &&
+    isScalarStated &&
+    !isScalarAlone &&
     (open === K_CONTAINERS ? own === K_CONTAINERS : open !== 0)
   ) {
     const edge =
@@ -57,9 +59,9 @@ export function findStandingNode(
   }
   if (open === 0 || (open !== K_CONTAINERS && (accept & K_CONTAINERS) !== 0))
     return undefined;
-  if (own === K_CONTAINERS && open === K_CONTAINERS)
+  if (!isScalarAlone && own === K_CONTAINERS && open === K_CONTAINERS)
     return { edge: leading, kinds: pickKinds(kinds, K_OBJECT) };
-  if (open === K_CONTAINERS)
+  if (!isScalarAlone && open === K_CONTAINERS)
     return own === 0
       ? undefined
       : { edge: leading, kinds: cutToNode(deciding, kinds) };

@@ -52,6 +52,30 @@ it.each([
   expect(root.find('/p')).toBe(field);
 });
 
+it.each([
+  [['number', 'object'], null],
+  [['object', 'number'], null],
+  [['object', 'number'], undefined],
+  [['object', 'number'], 'text'],
+  [['array', 'number'], null],
+])('leaves the place of a container once the types %j take numbers alone, with the value %j', (type, p) => {
+  const root = open(
+    {
+      type: 'array',
+      items: {
+        type,
+        properties: { x: { type: 'number' } },
+        items: { type: 'number' },
+        allOf: [{ controls: { active: '#/on' }, type: 'number' }],
+      },
+    },
+    { on: false, p: [p] },
+  );
+  root.find('/on')!.setValue(true as never);
+  const { type: kind, strategy, children, isMisfit } = root.find('/p/0')!;
+  expect([kind, strategy, children, isMisfit]).toEqual(['union', 'terminal', null, p === 'text']);
+});
+
 it('keeps an object of a sole kind divided, although it declares no children', () => {
   expect(readLayout(open({ type: ['object', 'null'] }, { p: { a: 1 } }))).toEqual(['object', 'branch', [], { a: 1 }]);
 });
