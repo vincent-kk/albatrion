@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+
+import { buildFieldNodeTree, mountFieldNode } from '../../../../../../surface';
+import type { FieldNode } from '../../../../../../surface';
+
+/** The rule of `prepare/DETAIL.md`: a field of several kinds is edited whole while no declaration that applies gives it children. */
+
+/** Open a form with the field `p`. */
+const open = (p: object, value: object): FieldNode => {
+  const root = buildFieldNodeTree({
+    jsonSchema: { type: 'object', properties: { on: { type: 'boolean' }, p } },
+  } as Parameters<typeof buildFieldNodeTree>[0]) as unknown as FieldNode;
+  mountFieldNode(root as never, value as never);
+  return root;
+};
+
+const readLayout = (root: FieldNode) => {
+  const { type, strategy, children, value } = root.find('/p')!;
+  return [type, strategy, children?.map(({ name }) => name) ?? null, value];
+};
+
+it.each([
+  [['object', 'string'], { a: 1 }],
+  [['object', 'string'], 'text'],
+  [['object', 'string'], undefined],
+  [['array', 'string'], [1]],
+  [['object', 'array'], { a: 1 }],
+  [['object', 'array'], [1]],
+])('edits a field of the types %j without children whole with the value %j', (type, p) => {
+  expect(readLayout(open({ type }, { p }))).toEqual(['union', 'terminal', null, p]);
+});
+
+it.each([
+  ['names', { properties: { x: { type: 'number' } } }, { y: 1 }, ['x']],
+  ['rows', { items: { type: 'number' } }, [], []],
+])('divides it while a condition gives it %s', (_, piece, p, names) => {
+  const root = open(
+    {
+      type: ['object', 'array', 'string'],
+      allOf: [{ controls: { active: '../on' }, ...piece }],
+    },
+    { on: false, p },
+  );
+  const field = root.find('/p');
+  const whole = ['union', 'terminal', null, p];
+  const divided = ['union', 'branch', names, p];
+  expect(readLayout(root)).toEqual(whole);
+  root.find('/on')!.setValue(true as never);
+  expect(readLayout(root)).toEqual(divided);
+  root.find('/on')!.setValue(false as never);
+  expect(readLayout(root)).toEqual(whole);
+  expect(root.find('/p')).toBe(field);
+});
+
+it('keeps an object of a sole kind divided, although it declares no children', () => {
+  expect(readLayout(open({ type: ['object', 'null'] }, { p: { a: 1 } }))).toEqual(['object', 'branch', [], { a: 1 }]);
+});

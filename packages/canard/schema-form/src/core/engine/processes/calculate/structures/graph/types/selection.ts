@@ -196,6 +196,8 @@ export interface SelectedFacts extends SchemaSite, BoundFormula {
   readonly byValue?: ValueLayouts;
   /** Present where a list is one of those values (`Reading.canTakeRows`). */
   readonly canTakeRows?: true;
+  /** One input edits the value whole, also an object or a list (`isEditedWhole`). */
+  readonly isEditedWhole?: true;
   /** Bit set of the accepted kinds. */
   readonly accept: number;
   /** The empty container (`OBJECT` or `ARRAY`) an item inserted without a value starts as, when its kinds allow only that one. */

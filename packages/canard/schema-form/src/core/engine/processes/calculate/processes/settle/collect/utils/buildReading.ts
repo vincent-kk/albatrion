@@ -1,7 +1,9 @@
 import { isArray } from '@winglet/common-utils/filter';
 
+import { NODE_STRATEGY_TERMINAL } from '@/schema-form/constants/fieldNodeStrategies';
+
 import type { Reading } from '../../../../structures/contract/types/calculator';
-import { ARRAY, LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
@@ -50,7 +52,8 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const previous = engineState.readings.get(ref);
   const groups = selected?.activeGatedBranches;
   const kinds = selected?.kinds ?? facts.kinds;
-  const childRefs = state.kind[id] === LEAF ? null : readLiveChildren(engineState, state, id, previous?.childRefs);
+  const strategy = selected?.isEditedWhole ? NODE_STRATEGY_TERMINAL : facts.strategy;
+  const childRefs = strategy === NODE_STRATEGY_TERMINAL ? null : readLiveChildren(engineState, state, id, previous?.childRefs);
   const segments = keepSegments(previous?.segments, readSegments(engineState, state, id));
   const { isVisible, isReadOnly, isDisabled, isRequired } = readPresentation(
     state, id, facts, selected, facts.isRequired,
@@ -62,7 +65,7 @@ export function buildReading(engineState: EngineState, state: State, id: number,
     kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
     conflict: selected?.conflict, absentRows: state.template[id].absentRows?.has(state.local[id]) ? readAbsentRows(state, id) : undefined,
     activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
-    segments, parentRef: state.parent[id] < 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy: facts.strategy,
+    segments, parentRef: state.parent[id] < 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy,
     value, output: readFieldOutput(state, id), source, extras, itemCount: state.kind[id] === ARRAY ? readExtent(state, id) : 0,
     isVisible, isReadOnly, isDisabled, isRequired,
     isMisfit: isMisfit(state, id), childRefs,

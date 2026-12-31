@@ -6,6 +6,7 @@ import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { findLeadingCandidate } from './findLeadingCandidate';
+import { isEditedWhole } from '../isEditedWhole';
 import { isFixedConjunction } from './isFixedConjunction';
 import { listNodeKinds } from '../../../../../../structures/contract/utils/kinds/listNodeKinds';
 import { solveSelectedKinds } from '../solveSelectedKinds';
@@ -83,6 +84,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept,
+    isEditedWhole: isEditedWhole(deciding, inputs) ? true : undefined,
     emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
     flagCells: rules.flagCells,

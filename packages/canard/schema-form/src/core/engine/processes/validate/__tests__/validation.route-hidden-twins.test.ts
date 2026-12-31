@@ -4,6 +4,7 @@ import type { BlueprintSchema } from '@/schema-form/core/engine/structures/bluep
 
 import { dispatchSetValue } from '@/schema-form/core/engine/processes/dispatch';
 
+import { readFieldNodeErrors } from '../utils/read/readFieldNodeErrors';
 import { routeValidationIssues } from '../utils/route/routeValidationIssues';
 import { createRoutingTree } from './fixtures/createRoutingTree';
 
@@ -15,7 +16,6 @@ const when = (declaration: object) => ({
   controls: { active: '/on === true' },
 });
 const both = { type: ['object', 'array'] };
-const mixed = { type: ['array', 'string'] };
 
 /** A field, its value with the switch on, and the child that goes with the switch. */
 const FIELDS: [name: string, field: object, value: unknown, child: string][] = [
@@ -24,7 +24,6 @@ const FIELDS: [name: string, field: object, value: unknown, child: string][] = [
   ['names behind rows', { allOf: [rows, when(names)] }, { x: 'a' }, 'x'],
   ['rows of one node', { ...both, allOf: [names, when(rows)] }, ['a'], '0'],
   ['names of one node', { ...both, allOf: [rows, when(names)] }, { x: 'a' }, 'x'],
-  ['rows beside a text', { ...mixed, allOf: [when(rows)] }, ['a'], '0'],
 ];
 
 /** Load a form whose field stands at an address, and turn the switch off. */
@@ -58,5 +57,18 @@ it.each(FIELDS.flatMap((field) => [[...field, false] as const, [...field, true] 
     routeValidationIssues([root], [hidden, undeclared]);
     expect(node.unboundErrors).toEqual([undeclared]);
     expect(root.runtime.globalErrors).toEqual([hidden, undeclared]);
+  },
+);
+
+it.each([false, true])(
+  'gives a list that is edited whole, since its rows are hidden, every error within it, in a row: %s',
+  (isRow) => {
+    const field = { type: ['array', 'string'], allOf: [when(rows)] };
+    const { root, node } = openTurned(field, ['a'], isRow);
+    const issues = ['0', 'other'].map((name) => ({ dataPath: `${node.path}/${name}`, message: name }));
+    routeValidationIssues([root], issues);
+    expect(readFieldNodeErrors(node)).toEqual(issues);
+    expect(node.unboundErrors).toEqual([]);
+    expect(root.runtime.globalErrors).toEqual(issues);
   },
 );
