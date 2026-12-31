@@ -14,6 +14,7 @@ import { drainOutputs } from '../../publish/drainOutputs';
 import { readCell } from '../../publish/readCell';
 import { enqueueChangedReaders } from '../../snapshot/enqueueChangedReaders';
 import type { Layout } from './listFirstLayout';
+import { divideShown } from './projectLayout/divideShown';
 
 /**
  * Read the form through another layout. Fields take the value they would show, the containers and positions some
@@ -32,6 +33,7 @@ export function projectLayout(state: State, layout: Layout): void {
         live: live[id],
         solved: solved[id],
         ownRow: ownRows[id],
+        source: stored[id],
       });
   };
   const changed = new Set<number>();
@@ -56,6 +58,16 @@ export function projectLayout(state: State, layout: Layout): void {
     ownRows[slot] = undefined;
   }
   const containers: WorkList = new OccurrenceList();
+  // An object that arrived has the names of its hidden fields as keys, until the step divides it.
+  const holders = new Set<number>();
+  for (const id of changed) if (live[id]) holders.add(state.parent[id]);
+  for (const id of holders) {
+    const own = id < 0 ? undefined : divideShown(state, id);
+    if (!own) continue;
+    cover(state.slot[id]);
+    stored[state.slot[id]] = own;
+    if (isOutputRead(state, id)) containers.add(id);
+  }
   for (const id of changed) {
     cover(id);
     const slot = state.slot[id];

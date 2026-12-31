@@ -156,4 +156,6 @@ export interface CoveredEntry {
   readonly solved: unknown;
   /** The value an array had there itself (`OccurrenceTable.ownRows`). */
   readonly ownRow: unknown;
+  /** Its source. */
+  readonly source: unknown;
 }
