@@ -91,6 +91,38 @@ describe('a row that a protected list shows itself', () => {
   });
 });
 
+/** `p` cannot show its object at first and takes `null`, its default. A handler turns that and gives `p` another object. */
+it.each([
+  ['the object field', (names: object, nothing: object) => [names, nothing]],
+  ['the field of null', (names: object, nothing: object) => [nothing, names]],
+])(
+  'ends the names of an object in whose place %s took a default',
+  (_, order) => {
+    const inject = (value: unknown) =>
+      value === 1 ? { '/b': 1, '/p': { n: 21 } } : undefined;
+    const root = nodeFromJSONSchema({
+      jsonSchema: {
+        type: 'object',
+        properties: { b: number, w: { ...number, controls: { inject } } },
+        allOf: order(
+          {
+            properties: {
+              p: { type: ['object', 'null'], ...names, default: null },
+            },
+          },
+          {
+            controls: { active: '/b !== 1' },
+            properties: { p: { type: 'null' } },
+          },
+        ),
+      } as unknown as AuthoredSchema,
+      defaultValue: { b: 0, p: { x: 7 } },
+    }) as FieldNode;
+    root.find('/w')!.setValue(1 as never);
+    expect((root.outputValue as { p?: unknown }).p).toEqual({ n: 21 });
+  },
+);
+
 /** The files below `settle` whose code matches, by their paths. */
 const listFiles = (pattern: RegExp): string[] => {
   const settle = join(__dirname, '../..');

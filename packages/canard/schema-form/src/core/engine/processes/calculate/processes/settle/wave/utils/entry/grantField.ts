@@ -16,6 +16,7 @@ import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
+import { endObject } from './grantField/endObject';
 import { isReservedInStep } from './isReservedInStep';
 import { keepGivenNames } from './keepGivenNames';
 import { keepHiddenPortions } from './keepHiddenPortions';
@@ -63,6 +64,7 @@ export function grantField(
     const fallback = isCyclic ? undefined : offered;
     if (isReadable(state, id, fallback)) {
       value = fallback;
+      if (!isReceived && !isPlainObject(fallback)) endObject(state, id);
       journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
