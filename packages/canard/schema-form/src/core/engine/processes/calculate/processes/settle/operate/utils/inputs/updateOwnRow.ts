@@ -6,6 +6,7 @@ import { settleWaves } from '../../../wave';
 import { holdRow } from '../../../utils/install/holdRow';
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { beginOperation } from '../writes/beginOperation';
+import { spliceShownList } from './spliceShownList';
 
 /**
  * Write a position of an array where no declaration that applies offers a field: the value is the array's own.
@@ -22,6 +23,7 @@ export function updateOwnRow(state: State, row: number, value: unknown): void {
   beginOperation(state);
   storeHidden(state, row, undefined);
   holdRow(state, row, copied);
+  spliceShownList(state, state.parent[row], state.pos[row], 1, [copied]);
   settleWaves(state);
   commit(state);
 }

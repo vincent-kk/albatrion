@@ -240,7 +240,7 @@ export type OperationInput =
   | {
       /**
        * A membership or position edit of an array. The caller refuses a verb at a live field whose selected kinds
-       * exclude `array` with `ARRAY_METHOD_ON_NON_ARRAY` before `operate` (`canEditItems`), from `kinds` and `childRefs`, and the form
+       * exclude `array` and that shows no list with `ARRAY_METHOD_ON_NON_ARRAY` before `operate` (`canEditItems`), and the form
        * stays unchanged. A target
        * whose lifetime ended gives the outcome `refused`. An index outside `itemCount` is no refusal: the outcome is
        * settled with boundary `none`, no list entry, and the `verbResult` its verb names.

@@ -4,7 +4,6 @@ import type { State } from '../../../../../structures/state/types/state';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { commit } from '../../../commit';
 import { settleWaves } from '../../../wave';
-import { markChanged } from '../../../utils/cells/markChanged';
 import { setStored } from '../../../utils/cells/setStored';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { createContainers } from '../../../utils/install/createContainers';
@@ -19,6 +18,7 @@ import { renumberItems } from '../../../utils/instances/renumberItems';
 import { setMembers } from '../../../utils/instances/setMembers';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { beginOperation } from '../writes/beginOperation';
+import { spliceShownList } from './spliceShownList';
 
 /**
  * Insert an item into a branch array at `index`: a fresh item instance enters as one operation that is settled and
@@ -63,7 +63,7 @@ export function insertItem(
   list.splice(index, 0, id);
   notifyItems(state, array, index, count + 1);
   renumberItems(state, list, index);
-  if (state.live[array]) markChanged(state, array);
+  spliceShownList(state, array, index, 0, [copied]);
   if (copied === undefined) {
     state.work.layoutQueue.add(id);
     state.work.insertedItem = id;

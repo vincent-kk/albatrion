@@ -1,7 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { commit } from '../../../commit';
 import { settleWaves } from '../../../wave';
-import { markChanged } from '../../../utils/cells/markChanged';
 import { refuseUnsupported } from '../../../utils/errors/refuseUnsupported';
 import { shiftTemplates } from '../../../utils/install/shiftTemplates';
 import { copyItems } from '../../../utils/instances/copyItems';
@@ -12,6 +11,7 @@ import { setMembers } from '../../../utils/instances/setMembers';
 import { moveShownEnd } from '../../../utils/outputs/moveShownEnd';
 import { notifyItems } from '../../../utils/positions/notifyItems';
 import { beginOperation } from '../writes/beginOperation';
+import { spliceShownList } from './spliceShownList';
 
 /**
  * Remove an item from a branch array: the item instance at `index` ends with everything it owns, as one operation that
@@ -33,7 +33,7 @@ export function removeItem(state: State, array: number, index: number) {
   setMembers(state, array, count - 1);
   notifyItems(state, array, index, count);
   renumberItems(state, list, index);
-  if (state.live[array]) markChanged(state, array);
+  spliceShownList(state, array, index, 1);
   shiftTemplates(state, array, index);
   settleWaves(state);
   commit(state);

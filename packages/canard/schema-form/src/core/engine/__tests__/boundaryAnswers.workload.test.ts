@@ -138,14 +138,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'push-while-a-list-shows': {
-    'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
-    'turning-writes/method-insert':
-      'input 2 Cannot insert non-array node at /p',
-    'turning-writes/method-move': 'input 2 Cannot remove non-array node at /p',
-    'turning-writes/method-remove':
-      'input 2 Cannot remove non-array node at /p',
-  },
   'mixed-branch-without-a-type': Object.fromEntries(
     ['oneOf', 'anyOf'].flatMap((keyword) =>
       [
