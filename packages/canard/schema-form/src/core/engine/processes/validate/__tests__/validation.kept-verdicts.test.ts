@@ -448,3 +448,30 @@ it.each([
   await judge('/x', ...say(after));
   expect(root.find('/x')!.errors[0]).toBe(shown);
 });
+
+it('does not tell a field of a load that ends errors it showed only within the batch', async () => {
+  const branch = (kind: string) => ({ properties: { k: { const: kind }, x: number } });
+  const { root, judge, list, count } = open(
+    { k: { type: 'string' }, x: number },
+    { k: 'a', x: 1 },
+    { controls: { discriminator: 'k' }, oneOf: [branch('a'), branch('b')] },
+  );
+  await judge('', { ...at('/x'), schemaPath: '#/oneOf/1/properties/x/type' });
+  expect(list('/x')).toEqual([]);
+  const readHeard = count('/x', FieldNodeEventType.UpdateError);
+  root.batch(() => {
+    root.find('/k')?.setValue('b' as never);
+    reloadFieldNodeForm(root, { k: 'a', x: 1 }, {});
+  });
+  expect(readHeard()).toBe(0);
+});
+
+it('tells the form of its first verdict also after a load', async () => {
+  const { root, judge, count } = open({ x: number }, { x: 1 });
+  const readHeard = count('', FieldNodeEventType.UpdateGlobalError);
+  reloadFieldNodeForm(root, { x: 2 }, {});
+  expect(readHeard()).toBe(1);
+  await judge('');
+  await judge('');
+  expect(readHeard()).toBe(2);
+});
