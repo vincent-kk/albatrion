@@ -13,6 +13,7 @@ import type { PathKeyedSet } from '../../../foundations/utils/pathIndex/PathKeye
 import type {
   ValidationCadence,
 } from '../../../foundations/types/validationCadence';
+import type { HeldVerdict, IssueChanges } from './heldVerdict';
 import type { FieldNodeFactory } from './behavior';
 import type { Publication } from './publication';
 import type { FieldNodeDelivery, FieldNodeRecord } from './record';
@@ -257,35 +258,16 @@ interface RevealRuntime<Self> {
   revealDropTask?: object;
 }
 
-/** What the delivery compares with, kept from the first change after the last delivery on, and what it still has to give out. */
-export interface PendingIssueChanges<Self> {
-  /** Places that another node edits than before, by the address each has now. */
-  reassignedPaths: ReadonlySet<string>;
-  /** The issue that each moved one was at first, so that one that comes back is the same object again. */
-  readonly origins: Map<unknown, { readonly dataPath: string }>;
-  /** What nodes showed at the values they edit. */
-  readonly own: Map<unknown, readonly unknown[]>;
-  /** What nodes showed at places without a field. */
-  readonly unbound: Map<Self, readonly { readonly dataPath: string }[]>;
-  /** The list of the form. */
-  readonly globalErrors: readonly { readonly dataPath: string }[] | undefined;
-}
-
 /** Validator and external issues by the node that shows them, with the form-level lists. */
 export interface IssueRuntime<Self> {
   /** Root external issues followed by the ordered whole-schema validator issues. */
   globalErrors?: readonly { dataPath: string }[];
   /** Latest ordered validator issues, including ownerless and hidden issues. */
   routedValidationErrors?: readonly { dataPath: string }[];
-  /**
-   * The verdict in effect at each place of the data: that of the last validation that was asked for the place or one above it. A place
-   * keeps it while no field, or another one, edits it, so what is shown after a change of the tree is given out from here.
-   */
-  effectiveValidationErrors?: readonly { dataPath: string }[];
-  /** Places that validations were asked for since the errors were last cleared, each with everything below it. */
-  validatedPaths?: ReadonlySet<string>;
-  /** What became of the shown issues since the last delivery, while the form changed without a validation. */
-  pendingIssueChanges?: PendingIssueChanges<Self>;
+  /** What the form keeps of its validations; absent before the first one and once the errors are cleared. */
+  verdict?: HeldVerdict;
+  /** What became of the shown issues since the last delivery while the form changed. */
+  issueChanges?: IssueChanges<Self>;
   /** Last displayed validator issues, separate from external errors. */
   validationErrors?: Map<unknown, readonly unknown[]>;
   /** Nodes whose displayed validator issues changed in the last result. */

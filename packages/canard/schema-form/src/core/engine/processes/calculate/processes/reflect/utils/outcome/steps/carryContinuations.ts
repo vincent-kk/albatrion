@@ -1,6 +1,5 @@
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import type { OutcomeScope } from '../../../types/outcomeScope';
-import { openIssueChanges } from '../../validation/openIssueChanges';
 import { handOverErrors } from '../utils/handOverErrors';
 
 /**
@@ -25,8 +24,4 @@ export function carryContinuations<Self extends FieldNodeRecord<Self>>(scope: Ou
     runtime.revealBaselineNodes.add(node);
   }
   handOverErrors(runtime, successors);
-  // The issues of a value belong to other records where the new one divides it another way (`queueIssueChanges`).
-  if (!runtime.effectiveValidationErrors?.length) return;
-  const changes = openIssueChanges(runtime);
-  changes.reassignedPaths = new Set([...changes.reassignedPaths, ...[...successors.values()].map(({ path }) => path)]);
 }

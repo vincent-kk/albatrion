@@ -6,6 +6,7 @@ import type { PublishedLifetimes } from '../../../../types/publishedLifetimes';
 import type { RecordBinding } from '../../../../../../structures/binding/types/recordBinding';
 import { bindLifetimeRecord } from '../bindLifetimeRecord';
 import { publishReadingFields } from '../publishReadingFields';
+import { noteReshape } from '../../../validation/noteReshape';
 import { noteStrategy } from './installLifetimeReading/noteStrategy';
 
 /**
@@ -30,6 +31,7 @@ export function installLifetimeReading<Self extends FieldNodeRecord<Self>>(engin
     noteStrategy(delivery, node, previous.strategy);
   if (!isEntering && previous && (previous.edge !== reading.edge || previous.typedEdge !== reading.typedEdge || previous.selections !== reading.selections))
     bindSelectedTemplate(node, readRow(reading), reading.strategy);
+  noteReshape(node, reading, isEntering ? undefined : previous);
   publishReadingFields(node, reading, previous, isEntering, engine, binding, delivery);
   if (previous?.childRefs !== reading.childRefs && (reading.childRefs || node.children)) published.relinked.push(published.nodes.length);
   published.nodes.push(node);

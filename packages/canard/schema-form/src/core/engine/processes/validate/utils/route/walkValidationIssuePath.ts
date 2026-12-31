@@ -2,14 +2,10 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { parsePointer } from '@/schema-form/helpers/jsonPointer';
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
-import {
-  VALIDATION_DESTINATION_OWN,
-  VALIDATION_DESTINATION_UNBOUND,
-} from '@/schema-form/core/engine/foundations/constants/validationDestination';
+import { VALIDATION_DESTINATION_OWN } from '@/schema-form/core/engine/foundations/constants/validationDestination';
 
 import type { FieldNodeRecord } from '../../../../structures/record';
-import { VALIDATION_DESTINATION_MISSING_FINAL } from '../../constants/validationDestination';
-import { definesChild } from './walkValidationIssuePath/definesChild';
+import { readMissingChildKind } from './walkValidationIssuePath/readMissingChildKind';
 
 /** Live ownership selected before validator-specific hiding and rejected-key attribution. */
 export type ValidationIssueDestination<Self> = {
@@ -46,11 +42,13 @@ export const walkValidationIssuePath = <Self extends FieldNodeRecord<Self>>(
       ? children[key]
       : undefined;
     if (!child) {
-      if (includeMissingFinalChild && index === segments.length - 1)
-        return { kind: VALIDATION_DESTINATION_MISSING_FINAL, node };
-      return definesChild(node, key)
-        ? null
-        : { kind: VALIDATION_DESTINATION_UNBOUND, node };
+      const isFinal = index === segments.length - 1;
+      const kind = readMissingChildKind(
+        node,
+        key,
+        includeMissingFinalChild && isFinal,
+      );
+      return kind && { kind, node };
     }
     node = child;
   }

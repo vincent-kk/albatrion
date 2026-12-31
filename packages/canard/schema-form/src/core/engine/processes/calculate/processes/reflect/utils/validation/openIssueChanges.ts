@@ -1,15 +1,18 @@
-import type { IssueRuntime, PendingIssueChanges } from '../../../../../../structures/record';
+import type { FieldNodeRuntime } from '../../../../../../structures/record';
+
+/** What the next delivery compares the shown issues with. */
+type Changes<Self> = NonNullable<FieldNodeRuntime<Self>['issueChanges']>;
 
 /**
- * Read what the next delivery compares the shown issues with; the first change since the last delivery starts it.
+ * Read what became of the shown issues since the last delivery. The first change after a delivery starts it.
  * @param runtime - The root's runtime, which keeps it until the delivery.
  */
-export function openIssueChanges<Self>(runtime: IssueRuntime<Self>): PendingIssueChanges<Self> {
-  return (runtime.pendingIssueChanges ??= {
-    reassignedPaths: new Set(),
-    origins: new Map(),
-    own: new Map(),
-    unbound: new Map(),
+export function openIssueChanges<Self>(runtime: Pick<FieldNodeRuntime<Self>, 'issueChanges' | 'globalErrors'>): Changes<Self> {
+  return (runtime.issueChanges ??= {
+    isReshaped: false,
+    resizedNodes: new Set(),
+    ownErrors: new Map(),
+    unboundErrors: new Map(),
     globalErrors: runtime.globalErrors,
   });
 }

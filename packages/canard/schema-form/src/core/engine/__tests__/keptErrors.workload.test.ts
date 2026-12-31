@@ -137,24 +137,12 @@ const watchErrors = (root: FieldNode) => {
   };
 };
 
-/** Tell the ledger which fields went and came below the objects and lists that stayed, except the items that a list method moved. */
-const watchFields = (root: FieldNode, ledger: ReturnType<typeof createPlaceLedger>) => {
-  const nameFields = (node: FieldNode) => node.children?.map(({ name }) => name);
-  const before = listNodes(root).map((node) => ({ node, names: nameFields(node), isList: Array.isArray(node.value) }));
-  return (edited?: FieldNode) => {
-    for (const { node, names, isList } of before) {
-      const next = nameFields(node);
-      if (node === edited || !names || !next || root.find(node.path) !== node || isList !== Array.isArray(node.value)) continue;
-      for (const name of [...names, ...next]) if (!names.includes(name) || !next.includes(name)) ledger.end(node.path + '/' + name);
-    }
-  };
-};
-
 /** Apply random inputs, some of them in batches, and validations of parts to a form. Compare its errors with the ledger after each. */
 const walk = async (name: string, seed: number): Promise<{ different: unknown[]; moved: number }> => {
   const { properties, values, declared, items = ITEMS } = FORMS[name]!;
   const { next, int, pick } = createRandom(seed);
   const ledger = createPlaceLedger();
+  const isDeclared = (path: string) => declared.test(path);
   let verdict = new Map<string, string>();
   const root = buildFieldNodeTree({
     jsonSchema: { type: 'object', properties } as any,
@@ -175,16 +163,16 @@ const walk = async (name: string, seed: number): Promise<{ different: unknown[];
     done.push(['validate', scope, [...verdict.keys()]]);
     await (root.find(scope) as FieldNode).validate();
     ledger.judge(scope, verdict);
+    ledger.look(root, isDeclared, false);
   };
   const change = () => {
-    const report = watchFields(root, ledger);
     const lists = listNodes(root).filter(({ value }) => Array.isArray(value));
     if (!lists.length || next() < 0.4) {
       const field = pick(Object.keys(values));
       const value = structuredClone(pick(values[field]!));
       done.push(['set', field, value]);
       root.setValue({ [field]: value } as never, SetValueOption.Merge);
-      return report();
+      return ledger.look(root, isDeclared, true);
     }
     const node = pick(lists) as FieldNode & Record<string, any>;
     const { length } = node.value as unknown as unknown[];
@@ -198,7 +186,7 @@ const walk = async (name: string, seed: number): Promise<{ different: unknown[];
     const at = verb === 'push' ? length : verb === 'pop' ? length - 1 : verb === 'clear' ? 0 : index;
     const isAdded = verb === 'insert' || verb === 'push';
     ledger.splice(node.path, length, at, isAdded ? 0 : verb === 'clear' ? length : 1, isAdded ? 1 : 0);
-    report(node);
+    ledger.look(root, isDeclared, true);
     moved++;
   };
   for (let input = 0; input < INPUTS; input++) {
@@ -214,7 +202,7 @@ const walk = async (name: string, seed: number): Promise<{ different: unknown[];
       );
     const { heard, changed } = readEvents();
     const shown = { ...readShown(root), heard };
-    const expected = { ...ledger.read(root, (path) => declared.test(path)), heard: changed };
+    const expected = { ...ledger.read(root, isDeclared), heard: changed };
     if (JSON.stringify(shown) !== JSON.stringify(expected)) return { different: [name, seed, done, shown, expected], moved };
   }
   return { different: [], moved };

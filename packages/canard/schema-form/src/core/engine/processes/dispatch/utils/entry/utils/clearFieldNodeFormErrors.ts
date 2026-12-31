@@ -6,6 +6,7 @@ import { isAutomaticValidation } from '../../../../../foundations/utils/validati
 import {
   routeValidationIssues,
   settleFieldNodeValidation,
+  updateFieldNodeGlobalErrors,
 } from '../../../../validate';
 
 /**
@@ -32,6 +33,7 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
   runtime.externalContributions?.clear();
   runtime.pendingExternalErrorNodes = undefined;
   runtime.formExternalErrorGroups?.clear();
+  updateFieldNodeGlobalErrors(root);
   const unboundChanged =
     runtime.unboundValidationChangedNodes ?? new Set<Self>();
   for (const node of runtime.unboundExternalErrors?.keys() ?? EMPTY_ARRAY)
@@ -47,7 +49,8 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
     );
   runtime.adoptedExternalErrors = undefined;
   runtime.validationResult = undefined;
-  runtime.validatedPaths = undefined;
+  runtime.verdict = undefined;
+  runtime.issueChanges = undefined;
   runtime.hasValidationListChanged = undefined;
   if (!isAutomaticValidation(runtime.validationMode)) {
     runtime.validationStamp = (runtime.validationStamp ?? 0) + 1;

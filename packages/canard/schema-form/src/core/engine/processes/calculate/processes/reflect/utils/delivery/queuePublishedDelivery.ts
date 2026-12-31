@@ -11,7 +11,7 @@ export const queuePublishedDelivery = <Self extends FieldNodeRecord<Self>>(
   context: Publication<Self>,
 ): void => {
   const { root, previousStrategies } = context;
-  queueIssueChanges(root, previousStrategies?.keys() ?? []);
+  queueIssueChanges(root);
   if (previousStrategies)
     for (const [node, before] of previousStrategies)
       if (node.isDetached || before === node.behavior.strategy)

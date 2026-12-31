@@ -1,6 +1,7 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint } from '../../../../../structures/blueprint';
+import { UNION_BRANCH_LOCATION } from '../../../constants/schemaRouting';
 import { collectOpenRoots } from './collectOpenRoots';
 import {
   type ReferenceOccurrence,
@@ -38,6 +39,9 @@ export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
     else chains.set(occurrence.key, [...occurrence.chain]);
   }
   index = {
+    hasUnionBranches: blueprint.fragments.some(({ schemaPath }) =>
+      UNION_BRANCH_LOCATION.test(schemaPath),
+    ),
     chains,
     positions: indexRestPositions(bases),
     openRoots: references

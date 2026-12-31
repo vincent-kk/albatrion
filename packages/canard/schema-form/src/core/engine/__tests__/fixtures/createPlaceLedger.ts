@@ -8,6 +8,8 @@ interface Place {
   latest?: string;
   /** Whether a validation was asked for exactly this place. */
   isJudged?: boolean;
+  /** Whether some node edited the place at the last look. */
+  isEdited?: boolean;
   readonly named: Map<string, Place>;
 }
 
@@ -38,7 +40,37 @@ export function createPlaceLedger() {
     visit(place, '', ({ message }) => void (message && messages.push(message)));
     return messages;
   };
+  /** Find for every place the node that edits it: the one there, or one above that edits all below as one value or has no field for it. */
+  const findEditors = (form: FieldNode, isDeclared: (path: string) => boolean): Map<Place, FieldNode | undefined> => {
+    const editors = new Map<Place, FieldNode | undefined>();
+    const assign = (place: Place, editor: FieldNode | undefined) => visit(place, '', (below) => void editors.set(below, editor));
+    const walk = (node: FieldNode, place: Place): void => {
+      editors.set(place, node);
+      const { children, value } = node as { children: readonly FieldNode[] | null; value: unknown };
+      const count = Array.isArray(value) ? value.length : 0;
+      for (const [name, below] of place.named) {
+        const child = children?.find((each) => each.name === name);
+        const isMissingItem = /^\d+$/.test(name) && Number(name) >= count && (children || Array.isArray(value));
+        if (child) walk(child, below);
+        else assign(below, isMissingItem || (children && isDeclared(node.path + '/' + name)) ? undefined : node);
+      }
+    };
+    walk(form, root);
+    return editors;
+  };
   return {
+    /**
+     * Look at the tree after it changed or a verdict came. A change ends the verdict of a place that lost its editor or got one.
+     */
+    look(form: FieldNode, isDeclared: (path: string) => boolean, isChange: boolean): void {
+      for (const [place, editor] of findEditors(form, isDeclared)) {
+        if (isChange && place.isEdited !== (editor !== undefined)) {
+          place.message = undefined;
+          place.latest = undefined;
+        }
+        place.isEdited = editor !== undefined;
+      }
+    },
     /** Take a verdict of the whole form that was asked for one place. */
     judge(scope: string, verdict: ReadonlyMap<string, string>): void {
       for (const path of [scope, ...verdict.keys()]) open(path);
@@ -48,13 +80,6 @@ export function createPlaceLedger() {
         if (isAsked(path)) place.message = place.latest;
       });
       open(scope).isJudged = true;
-    },
-    /** End what was said of a place and of all below it, because its field went or came. */
-    end(path: string): void {
-      visit(open(path), '', (place) => {
-        place.message = undefined;
-        place.latest = undefined;
-      });
     },
     /** Follow an array verb: the members from `index` on move, and the removed ones and those past the last item end. */
     splice(path: string, length: number, index: number, removed: number, added: number): void {

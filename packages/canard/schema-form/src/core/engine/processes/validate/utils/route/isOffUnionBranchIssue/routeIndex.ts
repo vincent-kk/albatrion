@@ -23,6 +23,8 @@ export interface RestPositions {
 
 /** What routing reads from one blueprint's authored document, computed once per blueprint. */
 export interface RouteIndex {
+  /** Whether the form has a branch of a `oneOf` or an `anyOf`. Without one no schema can be left unselected. */
+  readonly hasUnionBranches: boolean;
   /** The objects on the chains of the `$ref` occurrences written with one reference, each once, indexed by the reference's decoded segments. */
   readonly chains: ReadonlyMap<string, readonly ReadingBase[]>;
   /** Positions inside the root and every chain object. */

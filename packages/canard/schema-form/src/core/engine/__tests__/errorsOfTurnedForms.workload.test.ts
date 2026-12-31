@@ -44,13 +44,13 @@ const openJudged = async (form: ModelAnswer, initial: unknown) => {
   return root;
 };
 
-/** Read which errors the field and the nodes below it show, by their address. */
-const readErrors = (root: FieldNode) => {
-  const shown: Record<string, unknown> = {};
+/** Read which errors the field and the nodes below it show, by their address, as far as a verdict goes on. */
+const readErrors = (root: FieldNode, isInForce = (_path: string) => true) => {
+  const shown: Record<string, readonly (readonly string[])[]> = {};
   const visit = (node: FieldNode): void => {
     const { path, errors, unboundErrors, children } = node;
     shown[path] = [errors, unboundErrors].map((list) =>
-      list.map(({ dataPath }) => dataPath),
+      list.map(({ dataPath }) => dataPath).filter(isInForce),
     );
     for (const child of children ?? []) visit(child as FieldNode);
   };
@@ -67,7 +67,10 @@ const { parts, names, judged } = divideForms(
   100,
 );
 
-/** Only an input that turns the field gives its errors out again; one that shows a field below it asks no validator. */
+/**
+ * Inputs that turn the field, and those of them after which a form opened anew has the same value. The verdict of a place ends with the
+ * first input after which no node of the new form shows it, so every input asks a new form.
+ */
 const inputs = { turned: 0, compared: 0 };
 
 it.each(parts)(
@@ -77,19 +80,24 @@ it.each(parts)(
     for (const form of part) {
       const root = await openJudged(form, structuredClone(form.initial));
       if (!root) continue;
+      let inForce = Object.values(readErrors(root)).flat(2);
       for (const [index, step] of form.steps.entries()) {
         const before = root.find(FIELD);
         const strategy = before?.strategy;
         applyAndSettle(() => applyAnswerStep(root, structuredClone(step)));
         const after = root.find(FIELD);
         if (!before || !after) break;
-        if (before === after && strategy === after.strategy) continue;
-        inputs.turned++;
+        const isTurned = before !== after || strategy !== after.strategy;
+        if (isTurned) inputs.turned++;
         const other = await openJudged(form, structuredClone(root.value));
         if (!other) continue;
-        if (JSON.stringify(other.value) !== JSON.stringify(root.value)) continue;
-        inputs.compared++;
-        const [shown, anew] = [root, other].map(readErrors);
+        // Without the new form nobody tells which verdicts have ended here, so nothing after this input can be judged.
+        if (JSON.stringify(other.value) !== JSON.stringify(root.value)) break;
+        if (isTurned) inputs.compared++;
+        const edited = Object.values(readErrors(other)).flat(2);
+        inForce = inForce.filter((path) => edited.includes(path));
+        const shown = readErrors(root);
+        const anew = readErrors(other, (path) => inForce.includes(path));
         if (JSON.stringify(shown) !== JSON.stringify(anew))
           different.push([form.name, index, shown, anew]);
       }

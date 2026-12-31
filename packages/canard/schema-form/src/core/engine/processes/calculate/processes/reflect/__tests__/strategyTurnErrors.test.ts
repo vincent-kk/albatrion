@@ -134,12 +134,12 @@ it.each([
     { '/p/x': ['/p/x'] },
   ],
   [
-    'shows an error that had no field when the validation gave it',
+    'ends an error that nobody could show when the validation gave it, once some field edits its place',
     { p: { type: ['number', 'array'], items: number } },
     { p: [] },
     () => ['/p/0'],
     [['validate', '/p'], ['merge', { p: 2 }]],
-    { '/p': ['/p/0'] },
+    {},
   ],
   [
     'shows no error that a later validation of the field took back while it had no field',
@@ -177,7 +177,7 @@ it.each([
     { '/p/0': ['/p/0'] },
   ],
   [
-    'gives it to the row of a list that only a branch brings',
+    'starts the row of a list that only a branch brings without the error nobody could show before',
     {
       g: number,
       p: { anyOf: [object, { items: number, controls: { active: '/g === 1' } }] },
@@ -185,7 +185,7 @@ it.each([
     { g: 0, p: 1 },
     () => ['/p/0'],
     [['validate', ''], ['merge', { g: 1, p: [4] }]],
-    { '/p/0': ['/p/0'] },
+    {},
   ],
 ] as const)(
   '%s, without asking the validator again',

@@ -44,12 +44,13 @@ export const isOffUnionBranchIssue = <Self extends FieldNodeRecord<Self>>(
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
   isMissingChild = false,
 ): boolean => {
+  const index = readRouteIndex(blueprint);
+  if (!index.hasUnionBranches) return false;
   const location = readIssueLocation(issue);
   if (!location) return false;
   const keyword = location[location.length - 1];
   const candidates = readEvaluatedLocations(issue, keyword);
   if (!candidates) return false;
-  const index = readRouteIndex(blueprint);
   const restBases =
     (keyword === FALSE_SCHEMA_KEYWORD
       ? index.positions.falseEnds.get(
