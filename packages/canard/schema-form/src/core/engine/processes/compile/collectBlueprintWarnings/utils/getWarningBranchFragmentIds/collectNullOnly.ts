@@ -2,7 +2,7 @@ import type {
   Blueprint,
   SchemaFragment,
 } from '../../../../../structures/blueprint';
-import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
+import { isNullOnlyType } from '../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 
 /**

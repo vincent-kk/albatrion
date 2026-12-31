@@ -2,7 +2,7 @@ import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMe
 import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
-import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
+import { KIND_BITS, K_ARRAY, K_EVERY, K_OBJECT } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { findLeadingCandidate } from './findLeadingCandidate';
@@ -62,10 +62,12 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const isKept = conflict && typedContribution?.kinds?.explicit;
   const decided = findField(deciding);
   const places = listNodeKinds(leads.shape.kinds);
+  // Another node can take what is left where the types take no container.
+  const isClosed = accept !== 0 && (accept & (K_OBJECT | K_ARRAY)) === 0;
   const standing =
-    (isKept || (decided < 0 && places.length < 2)
+    (isKept || (decided < 0 && places.length < 2 && !isClosed)
       ? undefined
-      : findStandingNode(deciding, accept, leads, selected)) ??
+      : findStandingNode(deciding, accept, leads, selected, plan.candidates)) ??
     (decided < 0 ? { edge: leads, kinds: places[0] } : undefined);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;

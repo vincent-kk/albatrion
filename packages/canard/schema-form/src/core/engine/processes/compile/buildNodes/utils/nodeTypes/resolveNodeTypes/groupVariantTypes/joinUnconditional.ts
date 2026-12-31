@@ -10,7 +10,7 @@ import {
 import { unionAllowedTypes } from '../../../../../../../foundations/utils/nodeIdentity/unionAllowedTypes';
 import type { SchemaTypeName } from '../../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../../types/analysis';
-import { isNullOnlyType } from '../../../../../utils/allowedTypes/isNullOnlyType';
+import { isNullOnlyType } from '../../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { throwBlueprintError } from '../../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from '../createKindReader';
 import type { KindSource } from '../listKindSources';

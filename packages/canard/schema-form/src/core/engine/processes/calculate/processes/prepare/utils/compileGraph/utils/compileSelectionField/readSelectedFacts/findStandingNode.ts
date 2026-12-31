@@ -27,6 +27,7 @@ interface StandingNode {
  * @param accept - The kinds that the types leave open, as a bit set.
  * @param leading - The candidate that stands for the address.
  * @param selected - The contributions that apply.
+ * @param candidates - Every node of the address. One contribution can give several, of which `selected` names one.
  * @returns For a hidden one, the node of a declaration that applies and takes what the types leave open, whichever is written first; else
  *   the leading node, of which one container at most: the object where it has a place for both. Where the types leave a container and a type
  *   without children, the node of the container. Undefined where the deciding kinds stand. The value is asked later where several nodes are
@@ -37,20 +38,21 @@ export function findStandingNode(
   accept: number,
   leading: EdgeInput,
   selected: AppliedContributions['contributions'],
+  candidates: readonly EdgeInput[],
 ): StandingNode | undefined {
   const { kinds } = leading.shape;
   const own = foldKinds(kinds) & K_CONTAINERS;
   const open = foldKinds(deciding) & K_CONTAINERS;
   if (open !== 0 && accept !== 0 && (accept & K_CONTAINERS) === 0) {
-    // Null belongs to every place, so it moves the field within its own node alone.
+    // Null belongs to every place, and one without children shows it.
     const shown = accept === K_NULL ? K_SCALARS : accept & ~K_NULL;
-    const needed = accept === K_NULL ? open : 0;
-    const taking = selected.find(
-      ({ edge: { shape }, input }) =>
-        input.role === DECLARATION_ROLE_DECLARATION &&
-        (foldKinds(shape.kinds) & shown) !== 0 &&
-        (foldKinds(shape.kinds) & needed) === needed,
-    )?.edge;
+    const takes = ({ shape }: EdgeInput) => (foldKinds(shape.kinds) & shown) !== 0;
+    const taking =
+      selected.find(
+        ({ edge, input }) =>
+          input.role === DECLARATION_ROLE_DECLARATION && takes(edge),
+      )?.edge ??
+      candidates.find((edge) => takes(edge) && isGivenBy(edge, selected));
     const place =
       taking &&
       listNodeKinds(taking.shape.kinds).find(
@@ -84,6 +86,18 @@ export function findStandingNode(
   if (own === 0) return accept === 0 ? { edge: leading, kinds } : undefined;
   return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
 }
+
+/** Tell whether a declaration that applies gives a node its kinds. */
+const isGivenBy = (
+  { shape: { givers }, contributions }: EdgeInput,
+  selected: AppliedContributions['contributions'],
+): boolean =>
+  contributions.some(
+    ({ id, role }) =>
+      role === DECLARATION_ROLE_DECLARATION &&
+      (!givers || givers.includes(id)) &&
+      selected.some(({ input }) => input.id === id),
+  );
 
 /** Fold kinds into a bit set of the `K_*` constants. */
 const foldKinds = (kinds: readonly Kind[]): number =>

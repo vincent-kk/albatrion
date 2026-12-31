@@ -78,6 +78,40 @@ it.each([
   expect([kind, strategy, children, isMisfit]).toEqual(['union', 'terminal', null, p === 'text']);
 });
 
+it.each(['anyOf', 'oneOf'])('shows a field whose alternatives in %s give its kinds while a condition leaves null alone', (keyword) => {
+  const number = { type: 'number' };
+  const kinds = [
+    [['object', 'number', 'null'], ['array', 'number', 'null']],
+    [['object', 'null'], ['array', 'null']],
+    [['object', 'null'], ['number', 'null']],
+  ];
+  const layouts = kinds.flatMap(([first, second]) =>
+    [{}, { properties: { x: number } }].map((names) => {
+      const root = open(
+        {
+          [keyword]: [
+            { type: first, ...names },
+            { type: second, ...('properties' in names && { items: number }) },
+          ],
+          allOf: [{ controls: { active: '../on' }, type: 'null' }],
+        },
+        { on: false, p: null },
+      );
+      root.find('/on')!.setValue(true as never);
+      return readLayout(root);
+    }),
+  );
+  const whole = (type: string) => [type, 'terminal', null, null];
+  expect(layouts).toEqual([
+    whole('union'),
+    whole('union'),
+    whole('object'),
+    ['object', 'branch', [], null],
+    whole('number'),
+    whole('number'),
+  ]);
+});
+
 it('keeps an object of a sole kind divided, although it declares no children', () => {
   expect(readLayout(open({ type: ['object', 'null'] }, { p: { a: 1 } }))).toEqual(['object', 'branch', [], { a: 1 }]);
 });

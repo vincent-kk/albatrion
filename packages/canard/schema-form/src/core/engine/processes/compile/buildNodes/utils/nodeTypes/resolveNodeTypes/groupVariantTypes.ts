@@ -15,7 +15,7 @@ import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../../structures/blueprint';
-import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
+import { isNullOnlyType } from '../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { throwBlueprintError } from '../../../../utils/diagnostics/throwBlueprintError';
 import type { KindReader } from './createKindReader';
 import { joinUnconditional } from './groupVariantTypes/joinUnconditional';

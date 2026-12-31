@@ -27,7 +27,7 @@ import type {
   BlueprintSchema,
 } from '../../../../../structures/blueprint';
 import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
-import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
+import { isNullOnlyType } from '../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';

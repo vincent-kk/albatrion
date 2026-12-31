@@ -13,7 +13,7 @@ import type {
   StrategyCapability,
 } from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
-import { isNullOnlyType } from '../../../utils/allowedTypes/isNullOnlyType';
+import { isNullOnlyType } from '../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readStrategyCapability } from './readStrategyCapability';
 import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';

@@ -1,7 +1,7 @@
 import { impliesOneOf } from '../../../../../../foundations/utils/conditions/impliesOneOf';
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
-import { isNullOnlyType } from '../../../../utils/allowedTypes/isNullOnlyType';
+import { isNullOnlyType } from '../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { listStrategyWays } from '../readStrategyCapability/listStrategyWays';
 import { readStrategyGates } from '../readStrategyCapability/readStrategyGates';
 import type { KindSource } from './listKindSources';
