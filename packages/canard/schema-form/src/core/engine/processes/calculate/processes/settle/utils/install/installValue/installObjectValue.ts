@@ -8,12 +8,13 @@ import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
 import { clearHiddenChildren } from '../clearHiddenChildren';
+import { divideProposal } from '../divideProposal';
 import { isShownName } from '../isShownName';
 import { keepOwnKeys } from '../keepOwnKeys';
 import { parkValue } from '../parkValue';
 import { receiveObject } from '../receiveObject';
 import { setObjectSource } from '../setObjectSource';
-import { takesProposal } from '../takesProposal';
+import { wasFieldName } from '../wasFieldName';
 
 /** What an object gives a name that it says nothing of. */
 const ABSENT_PORTION: ParkedValue = { value: undefined, isPartial: false };
@@ -42,11 +43,17 @@ export function installObjectValue(
   const isRule = writer === 'rule';
   const isReceived =
     !isRule && isRecord && !isPlainObject(state.stored[at]);
-  const belongsToField = writer === 'input' ? isShownName : takesProposal;
+  const belongsToField = writer === 'input' ? isShownName : wasFieldName;
   const record = isRecord ? value : EMPTY;
   if (isReceived) receiveObject(state, id, value, belongsToField);
   else
-    setObjectSource(state, id, keepOwnKeys(state, id, value, belongsToField));
+    setObjectSource(
+      state,
+      id,
+      isRule
+        ? divideProposal(state, id, value)
+        : keepOwnKeys(state, id, value, belongsToField),
+    );
   // Only an input is first read through the place it reaches.
   const isInput = isReceived && writer === 'input';
   if (isInput) state.work.arrivals.set(id, id);

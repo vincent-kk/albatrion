@@ -7,6 +7,7 @@ import { findLiveTwin } from '../../../../../../structures/state/utils/selection
 import { isHeldKey } from '../../../../utils/install/isHeldKey';
 import { listFields } from '../../../../utils/install/listFields';
 import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
+import { wasFieldKey } from '../../../../utils/install/wasFieldKey';
 import { CUT, CUT_BY_LIST } from '../../../constants/connection';
 import type { Protect } from '../../../types/protect';
 import type { Standing } from '../../../types/standing';
@@ -66,7 +67,7 @@ export function protectRecord(
     ? held
     : EMPTY;
   for (const key of Object.keys(brought))
-    if (isHeldKey(state, id, brought, key))
+    if (isHeldKey(state, id, brought, key) && !wasFieldKey(state, id, key))
       keep(key, joinHeld(brought[key], getOwnProperty(proposed, key)));
   const kept = result ?? value;
   if (hasHidden && isCut(state, id, value, standing))

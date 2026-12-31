@@ -8,7 +8,7 @@ import {
 import type { State } from '../../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../../structures/state/utils/address/findLiveChild';
 import { resolveLiveItem } from '../../../../../../../structures/state/utils/selections/resolveLiveItem';
-import { takesProposal } from '../../../../../utils/install/takesProposal';
+import { wasFieldKey } from '../../../../../utils/install/wasFieldKey';
 import { wasFieldName } from '../../../../../utils/install/wasFieldName';
 
 /**
@@ -34,17 +34,13 @@ export function awaitsFields(
     });
   if (state.kind[id] !== OBJECT || !isPlainObject(value)) return false;
   const record = state.stored[state.slot[id]];
-  const childByKey =
-    state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   return Object.keys(value).some((name) => {
     const child = findLiveChild(state, id, name);
     if (child >= 0) return awaitsFields(state, child, value[name]);
-    const local = childByKey.get(name)?.[0];
     return (
-      local !== undefined &&
       isPlainObject(record) &&
       getOwnProperty(record, name) !== undefined &&
-      takesProposal(state, state.contentMap[id][local])
+      wasFieldKey(state, id, name)
     );
   });
 }

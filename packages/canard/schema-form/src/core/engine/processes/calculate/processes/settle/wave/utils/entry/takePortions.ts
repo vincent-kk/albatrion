@@ -11,7 +11,6 @@ import { findLiveTwin } from '../../../../../structures/state/utils/selections/f
 import { clearUnplaced } from '../../../utils/install/clearUnplaced';
 import { holdRow } from '../../../utils/install/holdRow';
 import { listFields } from '../../../utils/install/listFields';
-import { takesProposal } from '../../../utils/install/takesProposal';
 import { wasFieldName } from '../../../utils/install/wasFieldName';
 import { keepPortion } from './keepPortion';
 
@@ -66,7 +65,7 @@ function readField(
   field: number,
   value: unknown,
 ): ParkedValue | undefined {
-  if (!takesProposal(state, field)) return undefined;
+  if (!wasFieldName(state, field)) return undefined;
   const name = state.template[field].key[state.local[field]];
   return {
     value: isPlainObject(value) ? getOwnProperty(value, name) : undefined,

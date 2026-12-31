@@ -6,10 +6,9 @@ import {
 } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { findLayoutTwin } from '../../../../structures/state/utils/selections/findLayoutTwin';
-import { keepOwnKeys } from './keepOwnKeys';
+import { divideProposal } from './divideProposal';
 import { keepOwnRows } from './keepOwnRows';
 import { setObjectSource } from './setObjectSource';
-import { takesProposal } from './takesProposal';
 
 /**
  * Leave an address only the part of an object or a list from a rule that no field had as the wave started, while a field of another
@@ -29,6 +28,6 @@ export function keepRest(state: State, id: number, value: unknown): void {
     setObjectSource(
       state,
       container,
-      keepOwnKeys(state, container, value, takesProposal),
+      divideProposal(state, container, value),
     );
 }

@@ -7,7 +7,7 @@ import type { Writer } from '../../../../../structures/state/types/writer';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { clearContents } from '../clearContents';
 import { parkValue } from '../parkValue';
-import { takesProposal } from '../takesProposal';
+import { wasFieldName } from '../wasFieldName';
 import { installRows } from './installRows';
 
 /**
@@ -43,7 +43,7 @@ export function installAlternateLayouts(
     const layout = state.contentTemplate[twin];
     const below = state.contentMap[twin];
     for (const child of layout.children[state.contentLocal[twin]])
-      if (!isRule || takesProposal(state, below[child]))
+      if (!isRule || wasFieldName(state, below[child]))
         parkValue(
           state,
           below[child],
