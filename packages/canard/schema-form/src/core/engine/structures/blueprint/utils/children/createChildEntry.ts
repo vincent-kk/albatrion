@@ -44,12 +44,9 @@ export const createChildEntry = (
     }
     declarations[index] = binding;
   }
-  const entry = {
-    name,
-    node: child,
-    declarations,
-    ...(ranks && { [BOUND_RANKS]: ranks }),
-  };
+  const entry: BlueprintChildEntry = ranks
+    ? { name, node: child, declarations, [BOUND_RANKS]: ranks }
+    : { name, node: child, declarations };
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(declarations);
     Object.freeze(entry);

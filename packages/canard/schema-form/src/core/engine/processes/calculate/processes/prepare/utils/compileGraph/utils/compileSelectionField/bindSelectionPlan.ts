@@ -80,8 +80,11 @@ export function bindSelectionPlan(
       )
     : -1;
   const plan: SelectionPlan = {
-    ...scope,
-    ...(walk && { walk }),
+    twins,
+    candidates,
+    facts,
+    isBranchOnly,
+    walk,
     initial,
     loading,
     resolve,

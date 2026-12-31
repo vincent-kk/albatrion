@@ -69,13 +69,13 @@ export const createDeclaration = (
     role: input.role,
     scope: input.isFragment ? DECLARATION_SCOPE_FRAGMENT : DECLARATION_SCOPE_NODE,
     isValidationOnly: false,
-    ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
-    ...(input.isUnstatedTag && { isUnstatedTag: true }),
     context: input.context,
     gates: [],
     order: fragment.order.slice(),
-    ...(priority && { [REFERENCE_SETTING_PRIORITY]: priority }),
   };
+  if (input.isAdmissionOnly) declaration.isAdmissionOnly = true;
+  if (input.isUnstatedTag) declaration.isUnstatedTag = true;
+  if (priority) declaration[REFERENCE_SETTING_PRIORITY] = priority;
   if (ownTypes !== undefined)
     // `settleEvidence` can take them again before the declaration is published.
     Object.defineProperty(declaration, EVIDENCE_KEY_OWN_TYPES, {

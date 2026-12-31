@@ -12,7 +12,7 @@ export const makeGateCoordinate = (
 ): GateCoordinate => ({
   occurrence,
   negated,
-  ...(isOfField && { isOfField }),
-  ...(isAssumed && { isAssumed }),
-  ...(isRefused && { isRefused }),
+  isOfField: isOfField ? true : undefined,
+  isAssumed,
+  isRefused,
 });

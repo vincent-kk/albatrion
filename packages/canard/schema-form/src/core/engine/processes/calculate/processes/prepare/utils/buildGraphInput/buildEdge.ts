@@ -12,7 +12,11 @@ import { buildWays } from './buildWays';
 import { createGivingReader } from './createGivingReader';
 import { buildShape } from './buildShape';
 import { indexLayoutPlaces } from './indexLayoutPlaces';
+import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import { isBareReference } from '../../../../../../foundations/utils/ranks/isBareReference';
+
+/** A record while it is built. */
+type Draft<Built> = { -readonly [Key in keyof Built]: Built[Key] };
 
 /**
  * Build the edge that binds a child under its parent. The caller builds it once per pair (child entry or item
@@ -56,22 +60,18 @@ export function buildEdge(
   const isConstant = contributions.every(({ gates }) => gates.length === 0);
   let layout: LayoutInput | undefined;
   let layoutPlaces: ReadonlyMap<PropertyDeclaration, number> | undefined;
-  const edge: EdgeInput = Object.freeze({
-    authored: Object.freeze({
-      node,
-      blueprint: scope.blueprint,
-      ...(child.entry && { entry: child.entry }),
-      ...(child.host && { host: child.host }),
-      ...(isConstant && { schema: mergeSelectedSchema(node, scope.blueprint, readOwnDeclarations(contributions), true) }),
-    }),
+  const authored: Draft<EdgeInput['authored']> = { node, blueprint: scope.blueprint };
+  if (child.entry) authored.entry = child.entry;
+  if (child.host) authored.host = child.host;
+  if (isConstant)
+    authored.schema = mergeSelectedSchema(node, scope.blueprint, readOwnDeclarations(contributions), true);
+  // A spread inside the literal would make the engine add what follows it one by one, for each edge.
+  const edge: Draft<EdgeInput> = {
+    authored: Object.freeze(authored),
     name: child.name,
-    ...(child.firstIndex !== undefined && { firstIndex: child.firstIndex }),
     kind: child.kind,
     shape: buildShape(node),
     contributions: Object.freeze(contributions),
-    ...(leads.length > 0 && { leads: Object.freeze(leads) }),
-    ...(node.kind === NODE_TYPE_VIRTUAL && node.fields && { members: node.fields }),
-    ...(holder !== undefined && { holder }),
     layout: () => (layout ??= readLayout(child)),
     readLayoutPlace: (contribution: ContributionInput) => {
       layoutPlaces ??= indexLayoutPlaces(child);
@@ -82,6 +82,8 @@ export function buildEdge(
       );
     },
     rebind: (bindings: ReadonlyMap<ContributionInput, BoundDeclaration>) => {
+      // A place without conditions around it says nothing new, and the children are built already.
+      if ([...bindings].every(isAuthored)) return edge;
       const byDeclaration = new Map(
         [...bindings].map(([contribution, bound]) => [
           contribution.authored.declaration,
@@ -124,6 +126,18 @@ export function buildEdge(
         authored: Object.freeze({ ...edge.authored, schema }),
       });
     },
-  });
-  return edge;
+  };
+  if (child.firstIndex !== undefined) edge.firstIndex = child.firstIndex;
+  if (leads.length > 0) edge.leads = Object.freeze(leads);
+  if (node.kind === NODE_TYPE_VIRTUAL && node.fields) edge.members = node.fields;
+  if (holder !== undefined) edge.holder = holder;
+  return Object.freeze(edge);
 }
+
+/** Tell whether a declaration stands under the conditions it was written with, by every way. */
+const isAuthored = ([
+  { authored: { declaration, ways: authored } },
+  { gates, ways },
+]: readonly [ContributionInput, BoundDeclaration]): boolean =>
+  sameList(gates, declaration.gates) &&
+  ways.every((way, index) => sameList(way.gates, authored[index].gates));

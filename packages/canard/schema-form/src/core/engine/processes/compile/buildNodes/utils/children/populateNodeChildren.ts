@@ -86,8 +86,8 @@ export const populateNodeChildren = (
       context: declaration.context,
       fragment: context.fragments[declaration.fragmentId],
       role: DECLARATION_ROLE_DECLARATION,
-      ...(places && { layoutPlace: places.get(declaration.id) }),
-      ...(declaration.isMovable && { isMovable: true }),
+      layoutPlace: places?.get(declaration.id),
+      isMovable: declaration.isMovable,
     };
 
     if (
@@ -128,7 +128,7 @@ export const populateNodeChildren = (
           declaration,
           schema,
           // A position takes the rest items of every declaration after the tuples, so it needs the places in any list.
-          { ...base, gates, ...(!places && { layoutPlace: declaration.id }) },
+          { ...base, gates, layoutPlace: places ? base.layoutPlace : declaration.id },
           collected,
         );
       }

@@ -75,7 +75,7 @@ export const collectDeclarations = (
           CONTROL_KEY.active,
         ),
         condition: active,
-        ...(input.isFragment && { isFragmentActive: true }),
+        isFragmentActive: input.isFragment ? true : undefined,
       }),
     );
   const targets = remainingTargets ?? (

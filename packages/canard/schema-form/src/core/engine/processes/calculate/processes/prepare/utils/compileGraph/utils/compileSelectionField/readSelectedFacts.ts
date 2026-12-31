@@ -45,9 +45,10 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const leads = leading ?? plan.candidates[0];
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : leads.shape.kinds;
-  const { kinds, isStated, conflict, sources, nodeKinds, typed, stated } = types
-    ? solveSelectedKinds(types, selectFacets(types, hasSeveralShapes), staticKinds, within)
-    : solveSelectedKinds(inputs, selectFacets(inputs, hasSeveralShapes), staticKinds, within);
+  const typing = types ?? inputs;
+  const typingFacets = selectFacets(typing, hasSeveralShapes);
+  const { kinds, isStated, conflict, sources, nodeKinds, typed, stated } =
+    solveSelectedKinds(typing, typingFacets, staticKinds, within);
   const deciding = isFixedConjunction(plan.candidates) ? kinds : nodeKinds;
   // Without a stated type nothing restricts the value.
   const accept = conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY;
@@ -69,14 +70,29 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const decider = standing ? findDecider(selected, typed, standing.kinds, edge) : typed;
   const rowEdge = decider !== typed ? edge : typed && findRowEdge(selected, typed, edge, later);
   const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
-  const facets = selectFacets(selections, hasSeveralShapes);
+  const facets = selections === typing ? typingFacets : selectFacets(selections, hasSeveralShapes);
+  const rules = readSelectedRules(selected, facets, settings);
+  // Where the ways tell it, the deciding declaration is told, and null stands for none.
+  const told = decider !== typed ? (decider ?? null) : within ? (stated ?? null) : undefined;
   const facts = layOutByValue(graph, plan, {
-    key, field, edge, typedEdge: rowEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(decider !== typed ? { typed: decider ?? null } : within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
+    key, field, edge, typedEdge: rowEdge, selections,
+    settings: settings && Object.freeze(settings),
+    written: written && Object.freeze(written),
+    hasSeveralShapes, typed: told, kinds,
+    hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept,
     emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
-    ...readSelectedRules(selected, new Set<ContributionInput>(facets), settings),
+    flagCells: rules.flagCells,
+    derived: rules.derived,
+    isDerived: rules.isDerived,
+    handler: rules.handler,
+    watch: rules.watch,
+    default: rules.default,
+    omitEmpty: rules.omitEmpty,
+    omitTrailingEmpty: rules.omitTrailingEmpty,
+    requiredNames: rules.requiredNames,
   }, selected, typed);
   keepMemo(plan.facts, key, facts);
   return facts;

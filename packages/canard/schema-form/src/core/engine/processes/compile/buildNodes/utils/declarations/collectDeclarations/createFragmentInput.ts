@@ -101,16 +101,14 @@ export const createFragmentInput = (
     gates: nestedGates,
     context: declarationOnly ? DECLARATION_CONTEXT_DECLARATION : DECLARATION_CONTEXT_CONJUNCTION,
     order: [...input.order, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-    ...(priority && {
-      referencePriority: {
-        ...priority,
-        rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-        referenceDepths: [...priority.referenceDepths, 0],
-      },
-    }),
+    referencePriority: priority && {
+      ...priority,
+      rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
+      referenceDepths: [...priority.referenceDepths, 0],
+    },
     fragment,
     isFragment: true,
-    ...(input.isAdmissionOnly && { isAdmissionOnly: true }),
-    ...(keyword === SCHEMA_KEYWORD_ALL_OF && (!input.isFragment || input.isShapePart) && { isShapePart: true }),
+    isAdmissionOnly: input.isAdmissionOnly,
+    isShapePart: keyword === SCHEMA_KEYWORD_ALL_OF && (!input.isFragment || input.isShapePart) ? true : undefined,
   };
 };

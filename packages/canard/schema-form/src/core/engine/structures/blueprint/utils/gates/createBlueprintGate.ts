@@ -16,10 +16,12 @@ type BlueprintGateInput = {
  * @returns Frozen gate retaining its condition and host edges
  */
 export const createBlueprintGate = (gate: BlueprintGateInput): BlueprintGate =>
-  Object.freeze({
-    ...gate,
-    hostEdges: EMPTY_ARRAY,
-    ...(gate.appliesWhen === undefined
-      ? {}
-      : { appliesWhen: Object.freeze([...gate.appliesWhen]) }),
-  });
+  Object.freeze(
+    gate.appliesWhen === undefined
+      ? { ...gate, hostEdges: EMPTY_ARRAY }
+      : {
+          ...gate,
+          hostEdges: EMPTY_ARRAY,
+          appliesWhen: Object.freeze([...gate.appliesWhen]),
+        },
+  );

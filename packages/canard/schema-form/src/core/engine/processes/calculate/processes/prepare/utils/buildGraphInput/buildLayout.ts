@@ -73,7 +73,7 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
   const layout: LayoutInput = Object.freeze({
     properties: Object.freeze(properties),
     prefix: Object.freeze(prefix),
-    ...(items && { items: Object.freeze(items) }),
+    items: items && Object.freeze(items),
   });
   scope.layouts.set(owner.own, layout);
   return layout;

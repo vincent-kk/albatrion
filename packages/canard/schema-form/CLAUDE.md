@@ -7,6 +7,7 @@
 - Consistent, predictable behavior is the core value — where behavior could go either way, follow the consistency the public interface leads a caller to expect.
 - Speed first, minimal computation, and the same value read twice returns the same reference — every change states its speed and memory cost.
 - For a small, fixed set of checks known at build time, use direct `&&` or `||` conditions. Hoist a constant key array when iteration is clearer; never allocate the same fixed list on every call.
+- In a record that is built for every field or every input, write each member into the literal (`name: condition ? value : undefined`) or assign it afterwards. A spread inside the literal makes V8 add every later member one by one: three of them made `buildReading` fifteen times slower.
 - Use `hasOwnProperty` from `@winglet/common-utils/lib` for own-key checks instead of calling `Object.prototype.hasOwnProperty` directly.
 - Use `isArray` from `@winglet/common-utils/filter` for array checks instead of calling `Array.isArray` directly (consumer-facing doc examples may show the native call).
 - Use `EMPTY_ARRAY`/`EMPTY_OBJECT` from `@winglet/common-utils/constant` for shared empty values, except identity sentinels.

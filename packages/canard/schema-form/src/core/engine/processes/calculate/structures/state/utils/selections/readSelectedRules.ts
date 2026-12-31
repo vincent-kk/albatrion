@@ -12,13 +12,14 @@ import type { SelectedFacts, SelectionContribution } from '../../../graph/types/
  */
 export function readSelectedRules(
   selected: readonly SelectionContribution[],
-  facets: ReadonlySet<ContributionInput>,
+  facets: readonly ContributionInput[],
   settings?: readonly ContributionInput[],
 ):
   Pick<SelectedFacts, 'flagCells' | 'derived' | 'isDerived' | 'handler' | 'watch' | 'default' | 'omitEmpty' | 'omitTrailingEmpty' | 'requiredNames'> {
   const required = new Set<string>();
   const flagCells: number[] = [];
-  const suppliers = selected.filter(({ input }) => facets.has(input));
+  const supplying = new Set(facets);
+  const suppliers = selected.filter(({ input }) => supplying.has(input));
   for (const { input, flags } of suppliers) {
     for (const name of input.required ?? []) required.add(name);
     flagCells.push(...flags);
@@ -26,7 +27,7 @@ export function readSelectedRules(
   const inputs = suppliers.map(({ input }) => input);
   const picked = pickSuppliers(
     inputs,
-    settings?.filter((input) => facets.has(input)),
+    settings?.filter((input) => supplying.has(input)),
   );
   const readBound = (input: ContributionInput | undefined) =>
     input && suppliers[inputs.lastIndexOf(input)];

@@ -48,9 +48,11 @@ export function buildGates(
       negated: gate.isNegated === true,
       host: Object.freeze(host),
       isOfField: isOfField(gate),
-      ...(isAssumed(gate) && { isAssumed: true }),
-      ...(gate.isRefused && { isRefused: true }),
-      ...(isFieldActive(gate) && { decidesField: Object.freeze({ appliesWhen: Object.freeze(owners.map(bind)) }) }),
+      isAssumed: isAssumed(gate) ? true : undefined,
+      isRefused: gate.isRefused,
+      decidesField: isFieldActive(gate)
+        ? Object.freeze({ appliesWhen: Object.freeze(owners.map(bind)) })
+        : undefined,
       prerequisites: Object.freeze([...earlier, ...owners.map(bind)]),
       condition:
         gate.kind === 'ways'
