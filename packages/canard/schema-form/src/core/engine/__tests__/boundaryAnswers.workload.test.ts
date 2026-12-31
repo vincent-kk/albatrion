@@ -166,17 +166,6 @@ const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
     'read-below-a-choice/a position written into an object/names beside rows':
       'input 1 /seen',
   },
-  'list-given-as-rows-begin': {
-    'read-below-a-choice/494': 'input 2 /k/0',
-    'ways-to-both-layouts/handler, field/object in a row/x d|r d/names first/field|piece/nothing/long list/shows':
-      'input 1 /rows/0/o/p/0',
-    'ways-to-both-layouts/handler, field/object in a row/x d|r d/rows first/field|piece/nothing/list/shows':
-      'input 1 /rows/0/o/p/0',
-    'ways-to-both-layouts/handler, list above/fixed place/x d|r/rows first/field|piece/nothing/long list/shows':
-      'input 1 /rows/0/p/0',
-    'ways-to-both-layouts/handler, list above/fixed place/x d|r d/names first/field|piece/nothing/list/shows':
-      'input 1 /rows/0/p/0',
-  },
   'push-while-a-list-shows': {
     'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
     'turning-writes/method-insert':

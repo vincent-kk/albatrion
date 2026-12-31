@@ -1,15 +1,24 @@
-import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
+import { holdRow } from '../../../utils/install/holdRow';
+import { keepOwnRows } from '../../../utils/install/keepOwnRows';
 import { listFields } from '../../../utils/install/listFields';
 import { storeHidden } from '../../../utils/install/storeHidden';
+import { wasFieldName } from '../../../utils/install/wasFieldName';
 import { parkPortions } from './parkPortions';
 
 /**
- * Hand the rows that appear together with a list their portions of a value that a rule only proposed, so their defaults
- * come first. A row that appears a step later keeps its portion as its own: by then it is what the list holds.
- * @param state - The state after the list stored the value; journals the sources of the rows, which have yet to take theirs.
- * @param id - A live list that appears.
+ * Divide a list that a rule only proposed among its rows, by the declarations in effect as the wave started. A row that was a field's gets its
+ * portion, any other one stays with the list, whose value there ends as soon as a field appears. A row that appears together with the list has
+ * its portion only proposed, so its default comes first; one that appears a step later keeps it as its own, for by then it is what the list
+ * holds. A field of another kind shows the list whole, without what its rows got.
+ * @param state - The state after the field stored the value; journals the sources of the rows, which have yet to take theirs.
+ * @param id - A live field that appears.
  * @param value - The value.
  */
 export function proposeRows(
@@ -17,9 +26,18 @@ export function proposeRows(
   id: number,
   value: readonly unknown[],
 ): void {
-  const items = state.items[id]!;
+  const list = findLayoutTwin(state, id, ARRAY);
+  if (list < 0) return;
+  const items = state.items[list]!;
   for (let index = 0; index < value.length; index++) {
     const item = items[index];
+    if (state.template[item].isUndeclared) continue;
+    const isField = wasFieldName(state, item);
+    if (!isField || list !== id) {
+      storeHidden(state, item, isField ? value[index] : undefined);
+      holdRow(state, item, isField ? undefined : value[index]);
+      continue;
+    }
     // Most rows appear later, so a row without another type is not asked twice.
     if (!state.live[item] && !state.selectionAt[item]) continue;
     const row = findLiveTwin(state, item);
@@ -31,7 +49,10 @@ export function proposeRows(
     });
     handDown(state, row);
   }
+  if (list !== id)
+    keepOwnRows(state, list, (row) => state.ownRows[state.slot[row]]);
 }
+
 /** Hand the portion of an object to its fields, and on to theirs. */
 function handDown(state: State, id: number): void {
   const written = state.work.parked.get(state.slot[id]);

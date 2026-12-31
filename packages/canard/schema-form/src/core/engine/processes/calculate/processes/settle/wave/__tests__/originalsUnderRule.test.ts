@@ -123,6 +123,58 @@ it.each([
   },
 );
 
+/** A handler shows `p` and gives it a list; a number on `p` hides the list until `b` leaves. */
+describe.each([true, false])(
+  'a list given as its field appears, under a number: %s',
+  (isHidden) => {
+    const give = (active: string) => {
+      const inject = (value: unknown) =>
+        value === 1 ? { '/a': 1, '/p': [68, 69] } : undefined;
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: {
+            a: number,
+            b: number,
+            w: { ...number, controls: { inject } },
+          },
+          allOf: [
+            {
+              properties: { p: { ...names, controls: { active: '/a === 1' } } },
+            },
+            ...(active === ''
+              ? [
+                  {
+                    properties: {
+                      p: { ...rows, controls: { active: '/a === 1' } },
+                    },
+                  },
+                ]
+              : [{ controls: { active }, properties: { p: rows } }]),
+            { controls: { active: '/b === 1' }, properties: { p: number } },
+          ],
+        } as unknown as AuthoredSchema,
+        defaultValue: { a: 0, b: isHidden ? 1 : 0 },
+      }) as FieldNode;
+      root.find('/w')!.setValue(1 as never);
+      root.find('/b')!.setValue(0 as never);
+      return (root.outputValue as { p?: unknown }).p;
+    };
+
+    it('goes to the rows that the field has already', () => {
+      expect(give('')).toEqual([68, 69]);
+    });
+
+    it('stays with the list where rows begin only now, so they start empty', () => {
+      expect(give('/a === 1')).toEqual([undefined, undefined]);
+    });
+
+    it('went to rows that leave, so the list has nothing of it', () => {
+      expect(give('/a !== 1')).toEqual([undefined, undefined]);
+    });
+  },
+);
+
 /** The files below `settle` whose code matches, by their paths. */
 const listFiles = (pattern: RegExp): string[] => {
   const settle = join(__dirname, '../..');

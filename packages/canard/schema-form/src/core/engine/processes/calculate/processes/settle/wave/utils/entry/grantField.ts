@@ -1,9 +1,6 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
@@ -83,8 +80,7 @@ export function grantField(
     }
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
-  if (!isClaimed && state.kind[id] === ARRAY && isArray(value))
-    proposeRows(state, id, value);
+  if (!isClaimed && isArray(value)) proposeRows(state, id, value);
   if (written && !isObject) keepWhole(state, id, isReceived);
   if (!isObject) {
     if (written && !isClaimed) keepGivenNames(state, id, written, kept);
