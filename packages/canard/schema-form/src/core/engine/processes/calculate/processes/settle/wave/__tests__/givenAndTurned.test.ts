@@ -110,6 +110,33 @@ describe('a value given while the condition of what lies in it turns', () => {
       undefined,
       [[7], [undefined]],
     ],
+    [
+      'counts nothing it gave as an original below a field that shows a list',
+      [
+        {
+          properties: {
+            p: {
+              properties: {
+                x: {
+                  type: 'object',
+                  allOf: [
+                    {
+                      controls: { active: '/c === 1' },
+                      properties: { y: number },
+                    },
+                  ],
+                },
+              },
+              controls,
+            },
+          },
+        },
+      ],
+      [7],
+      { ...turns, '/r': [{ p: { x: { y: 9 } } }] },
+      undefined,
+      [[7], [7]],
+    ],
   ])('%s', (_, pieces, kept, first, second, course) => {
     expect(giveAndTurn(pieces, kept, first, second)).toEqual(course);
   });
