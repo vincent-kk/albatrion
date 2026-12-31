@@ -7,9 +7,11 @@ import {
 import type { Portion } from '../../../../structures/state/types/portion';
 import type { State } from '../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
+import { setStored } from '../cells/setStored';
 import { journalWrite } from '../journal/journalWrite';
 import { holdRow } from './holdRow';
 import { copyOwnRecord } from './placePortion/copyOwnRecord';
+import { readOwnPart } from './placePortion/readOwnPart';
 import { setObjectSource } from './setObjectSource';
 import { isEmptyPortion } from './shiftTemplates/isEmptyPortion';
 import { storeHidden } from './storeHidden';
@@ -17,8 +19,8 @@ import { storeHidden } from './storeHidden';
 /**
  * Separate what a moved row holds in its new template, which stored the portion as one value. Every place below the row
  * keeps its owners: the original of a field goes to the field declared there, or waits in `unplaced` where none is, and
- * what an object or a list shows itself stays its own. So does all that lies in a value whose place has another type. A row of
- * a list below takes along what a reset gives it.
+ * what an object or a list shows itself stays its own. So does all that lies in a value whose place has another type, and a field of
+ * that type gets only what the address had itself. A row of a list below takes along what a reset gives it.
  * @param state - The state; journals the sources and what waits in `unplaced`.
  * @param item - The row, or an address in it.
  * @param portion - What the address holds.
@@ -67,13 +69,25 @@ export function placePortion(
       // What the list had shows until a layout gives the place to a field, which drops it (`releaseKey`).
       holdRow(state, rows[index], row ? row.own : source[index]);
     }
-  } else if (portion.kind !== 'whole' || state.template[slot].isUndeclared)
+    // A field of another kind reads the list whole.
+    if (portion.kind === 'rows' && state.selectionAt[id])
+      setStored(state, slot, readOwnPart(portion));
+  } else if (portion.kind === 'whole') {
+    if (state.template[slot].isUndeclared) keepUnplaced(state, slot, portion);
+  } else {
+    // Where nothing is declared the container above shows the value as it was. The source goes first, because it ends what waits.
+    if (!state.template[slot].isUndeclared)
+      setStored(state, slot, readOwnPart(portion));
     keepUnplaced(state, slot, portion);
+  }
 }
 /** Place what lies below an address; without an original of its own the field there starts empty. */
 function placeBelow(state: State, id: number, portion?: Portion): void {
-  if (portion && !isEmptyPortion(portion)) placePortion(state, id, portion);
-  else storeHidden(state, id, undefined);
+  if (portion && !isEmptyPortion(portion))
+    return placePortion(state, id, portion);
+  // The place is decided: the list above has what the row has itself.
+  state.work.rows.delete(id);
+  storeHidden(state, id, undefined);
 }
 /** Keep originals without a field at the address they came from. */
 function keepUnplaced(state: State, slot: number, portion: Portion): void {
