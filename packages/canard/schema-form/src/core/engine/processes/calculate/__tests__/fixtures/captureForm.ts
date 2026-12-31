@@ -41,6 +41,12 @@ const COMPILED: readonly Column[] = [
  * registration leaves an empty set where there was none.
  */
 const READERS: readonly Column[] = ['extReaders', 'cellReaders'];
+/**
+ * Orders the watched positions of a list, which an undone input puts back in another order as it does with the readers
+ * (`READERS`). The positions, the cells of each and the order of these cells are compared.
+ */
+const byPosition = ([left]: [number, unknown], [right]: [number, unknown]): number =>
+  left - right;
 /** Columns whose objects an undone input gives back themselves; other copies with the same content are not enough. */
 const IDENTICAL = [
   'stored',
@@ -73,6 +79,8 @@ const COMPARED_APART: ReadonlySet<string> = new Set([
 /** Copy an entry of a column for a comparison. */
 const copyColumnEntry = (name: Column, entry: unknown): unknown => {
   if (COMPILED.includes(name)) return entry;
+  if (name === 'watch' && entry instanceof Map)
+    return copyEntry(new Map([...entry].sort(byPosition)));
   if (!READERS.includes(name)) return copyEntry(entry);
   const readers = [...((entry ?? []) as Iterable<number>)];
   return readers.sort((left, right) => left - right);
