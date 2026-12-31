@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import {
   type FieldNode,
+  FieldNodeEventType,
   applyFieldNodeFormErrors,
   batchFieldNodeLoad,
   reloadFieldNodeForm,
@@ -54,4 +55,19 @@ it('does not count what a field got before the reset in the same batch', () => {
     root.setExternalErrors([issue]);
   });
   expect(root.globalErrors).toEqual([issue]);
+});
+
+it.each([
+  ['once', [issue], 1],
+  ['not at all', [], 0],
+])('tells %s of the list of the form when it had %j', (_name, errors, count) => {
+  const root = openRows();
+  applyFieldNodeFormErrors(root, errors, [], 'write');
+  let heard = 0;
+  root.subscribe(({ type }) => {
+    if (type & FieldNodeEventType.UpdateGlobalError) heard++;
+  });
+  reloadFieldNodeForm(root, { rows: [1] }, {});
+  expect(root.globalErrors).toEqual([]);
+  expect(heard).toBe(count);
 });

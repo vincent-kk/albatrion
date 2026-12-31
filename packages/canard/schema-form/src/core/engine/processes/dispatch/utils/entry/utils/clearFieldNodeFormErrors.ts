@@ -18,6 +18,7 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
   root: Self,
 ): void => {
   const runtime = root.runtime;
+  const { globalErrors } = runtime;
   const rootExternalChanged = runtime.nodeErrors?.delete(root);
   const changed = routeValidationIssues([root], []);
   if (rootExternalChanged) changed.add(root);
@@ -60,5 +61,6 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
   runtime.validationChangedNodes = undefined;
   for (const node of changed)
     queueNonSettleEvent(node, FieldNodeEventType.UpdateError, []);
-  queueNonSettleEvent(root, FieldNodeEventType.UpdateGlobalError, []);
+  if (globalErrors?.length)
+    queueNonSettleEvent(root, FieldNodeEventType.UpdateGlobalError, []);
 };
