@@ -29,15 +29,19 @@ export function proposeRows(
   const list = findLayoutTwin(state, id, ARRAY);
   if (list < 0) return;
   const items = state.items[list]!;
+  // The list is divided here, so the declarations of this step do not divide it once more (`divideLoaded`, `holdOwnPlace`).
+  state.work.loaded.delete(list);
   for (let index = 0; index < value.length; index++) {
     const item = items[index];
     if (state.template[item].isUndeclared) continue;
+    state.work.rows.delete(item);
     const isField = wasFieldName(state, item);
     if (!isField || list !== id) {
       storeHidden(state, item, isField ? value[index] : undefined);
       holdRow(state, item, isField ? undefined : value[index]);
       continue;
     }
+    holdRow(state, item, undefined);
     // Most rows appear later, so a row without another type is not asked twice.
     if (!state.live[item] && !state.selectionAt[item]) continue;
     const row = findLiveTwin(state, item);
