@@ -13,6 +13,7 @@ import type {
 } from '../../../types/proposal';
 import { installFormula } from '../installFormula';
 import { protectValue } from '../protectValue';
+import { awaitsRows } from './installField/awaitsRows';
 import { noteTouches } from './noteTouches';
 
 /**
@@ -40,7 +41,13 @@ export function installField(
     connection: CONNECTED,
   });
   const isConnected = !isInMade && state.work.cut.size === cuts;
-  if (isConnected && state.live[id] && isKept(state, id, value)) return;
+  if (
+    isConnected &&
+    state.live[id] &&
+    isKept(state, id, value) &&
+    !awaitsRows(state, id, value)
+  )
+    return;
   if (isInMade || state.live[id])
     noteTouches(state, node, value, touched, isInMade);
   // An edit inside a value that shows whole is that value's own: the hidden layouts of its address keep what they have.

@@ -4,6 +4,7 @@ import { resolveLiveItem } from '../../../../../structures/state/utils/selection
 import { listOpenRow } from '../../instances/listOpenRow';
 import { restartItem } from '../../instances/restartItem';
 import { holdRow } from '../holdRow';
+import { isProtected } from '../isProtected';
 import { parkValue } from '../parkValue';
 import { storeHidden } from '../storeHidden';
 import { wasFieldName } from '../wasFieldName';
@@ -30,8 +31,12 @@ export function placeItem(
     state.installValue[live](state, live, value, writer);
   // What the field of the row keeps is not the value the rule gives.
   else {
-    // What the list showed there itself ends where the row is a field's.
-    if (state.ownRows[state.slot[live]] !== undefined && wasFieldName(state, live))
+    // What the list showed there itself ends where the row is a field's, and in a protected list once that field appears.
+    if (
+      state.ownRows[state.slot[live]] !== undefined &&
+      wasFieldName(state, live) &&
+      !isProtected(state, state.parent[live])
+    )
       holdRow(state, live, undefined);
     return parkValue(state, live, value, writer);
   }

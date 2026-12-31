@@ -1,7 +1,5 @@
-import { EMPTY_LIST } from '../../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../../structures/state/types/state';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
-import { readHeldRecord } from '../../../../utils/install/readHeldRecord';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
 import { CUT, CUT_BY_LIST } from '../../../constants/connection';
 import type { Protect } from '../../../types/protect';
@@ -41,10 +39,6 @@ export function protectList(
   const count = state.members[id];
   const rows: unknown[] = [];
   let needed = proposed.length;
-  // A newly declared row may still be the protected list's own until its field appears.
-  // Only a row with its own field original takes the proposal alone.
-  const held = readHeldRecord(state, slot);
-  const brought: readonly unknown[] = Array.isArray(held) ? held : EMPTY_LIST;
   let isChanged = isHeld && count !== proposed.length;
   let hasHidden = proposed.length > count;
   // Rows left past the value show once more before they end, and a longer value reaches them.
@@ -56,10 +50,9 @@ export function protectList(
     hasHidden ||= !state.live[item];
     const row = state.live[item]
       ? protect(state, item, proposed[index], below)
-      : wasFieldName(state, item) &&
-          state.ownRows[state.slot[item]] === undefined
-        ? proposed[index]
-        : joinHeld(brought[index], proposed[index]);
+      : isHeld && !wasFieldName(state, item)
+        ? joinHeld(state.ownRows[state.slot[item]], proposed[index])
+        : proposed[index];
     rows.push(row);
     if (row === proposed[index]) continue;
     isChanged = true;

@@ -51,6 +51,46 @@ describe('what a rule writes to an address that keeps a value nobody sees', () =
   });
 });
 
+/** A handler shows `p`, whose rows apply while the condition holds, and a handler of the next wave gives it a list. */
+const giveLater = (active: string, kept: unknown, given: unknown) => {
+  const write = (entries: object) => ({
+    ...number,
+    controls: {
+      inject: (value: unknown) => (value === 1 ? entries : undefined),
+    },
+  });
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        a: number,
+        w: write({ '/a': 1, '/u': 1 }),
+        u: write({ '/p': given }),
+      },
+      allOf: [
+        { controls: { active }, properties: { p: rows } },
+        { properties: { p: { ...names, controls: { active: '/a === 1' } } } },
+      ],
+    } as unknown as AuthoredSchema,
+    defaultValue: { a: 0, p: kept },
+  }) as FieldNode;
+  root.find('/w')!.setValue(1 as never);
+  return (root.outputValue as { p?: unknown }).p;
+};
+
+describe('a row that a protected list shows itself', () => {
+  it.each([[[9]], [[7]]])(
+    'gives way to the field that appears there, which takes %j from the next wave',
+    (given) => {
+      expect(giveLater('/a === 1', [7], given)).toEqual(given);
+    },
+  );
+
+  it('stays where its own value keeps the field away', () => {
+    expect(giveLater('/p/0 !== 7', [7], [9])).toEqual([7]);
+  });
+});
+
 /** The files below `settle` whose code matches, by their paths. */
 const listFiles = (pattern: RegExp): string[] => {
   const settle = join(__dirname, '../..');
