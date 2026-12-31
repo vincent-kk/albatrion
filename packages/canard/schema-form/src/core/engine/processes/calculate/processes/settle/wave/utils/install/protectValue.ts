@@ -6,6 +6,8 @@ import { CONNECTED } from '../../constants/connection';
 import type { Standing } from '../../types/standing';
 import { joinHeld } from './joinHeld';
 import { cutOtherLayout } from './protectValue/cutOtherLayout';
+import { isCut } from './protectValue/isCut';
+import { noteCut } from './protectValue/noteCut';
 import { protectList } from './protectValue/protectList';
 import { protectRecord } from './protectValue/protectRecord';
 
@@ -16,7 +18,7 @@ const UNBROKEN: Standing = { connection: CONNECTED };
  * Combine a value a rule proposes with the values that are protected at and below its address. A protected field keeps
  * its value, and where it is an object that the field shows whole, a rule can add names to it (`joinHeld`); a protected array also
  * keeps its length and a protected object the undeclared keys it brought. On the way every container that does not go on with
- * what stood there is noted in `cut` if it has a place that does not show: what the place kept ends with it, once the step to
+ * what stood there is noted in `cut` if it has a place that does not show, or originals that wait without a field: what the place kept ends with it, once the step to
  * come has given the fields that appear theirs.
  * @param state - The state in the reaction phase; reads `heldAt`.
  * @param id - A live field.
@@ -46,6 +48,8 @@ export function protectValue(
     kept = isObject
       ? protectRecord(state, id, value, standing, protectValue)
       : protectList(state, id, value, standing, protectValue);
+  if (state.unplaced[slot] && isCut(state, id, value, standing))
+    noteCut(state, id, kept, standing.connection);
   if (!isObject && state.selectionAt[id])
     cutOtherLayout(state, id, value, standing, kept);
   return kept;

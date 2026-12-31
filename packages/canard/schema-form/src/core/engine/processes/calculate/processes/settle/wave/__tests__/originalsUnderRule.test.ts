@@ -252,8 +252,8 @@ const listFiles = (pattern: RegExp): string[] => {
 /**
  * A wave ends the original of a hidden address in one of these ways, and each asks first whether the original goes on: `keepPortion` and
  * `work.cut` ask whether the container does (`isCut`, `isProtected`, or an object in the place of an object), a field that appears asks
- * `keepsOriginal`, and the rows of a list that appears are replaced only when the list had no value to read. A new name here has to ask
- * as well.
+ * `keepsOriginal`, and the rows of a list that appears are replaced only when the list had no value to read. What waits at a place without
+ * the field is asked the same (`isCut`, `endWaiting`). A new name here has to ask as well.
  */
 describe('who can end an original for a rule', () => {
   it('replaces what a hidden address keeps', () => {
@@ -281,6 +281,21 @@ describe('who can end an original for a rule', () => {
       'wave/utils/entry/grantEntries/grantEntry.ts',
       'wave/utils/entry/keepPortion.ts',
       'wave/utils/entry/proposeRows.ts',
+    ]);
+  });
+
+  it('ends what waits at a place that has no field for it, whoever writes', () => {
+    expect(
+      listFiles(/(?<!function )\b(?:clearUnplaced|endWaiting|endKept)\(/),
+    ).toEqual([
+      'utils/install/endWaiting.ts',
+      'utils/install/installValue.ts',
+      'utils/install/installValue/installLayout.ts',
+      'utils/instances/installInitial.ts',
+      'wave/utils/entry/grantField.ts',
+      'wave/utils/entry/grantField/endKept.ts',
+      'wave/utils/entry/takePortions.ts',
+      'wave/utils/install/installFormula.ts',
     ]);
   });
 });

@@ -9,6 +9,7 @@ import { EMPTY } from '../../../../../structures/state/constants/empty';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
 import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
+import { setStored } from '../../../utils/cells/setStored';
 import { holdRow } from '../../../utils/install/holdRow';
 import { installArray } from '../../../utils/install/installValue/installArray';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
@@ -53,7 +54,12 @@ export function joinProposal(
     return keepWhole(state, id, false);
   }
   const list = isArray(source) ? findLayoutTwin(state, id, ARRAY) : -1;
-  if (list < 0) return;
+  if (list < 0) {
+    // A place that gives the list no rows leaves them all to the list.
+    if (isArray(source) && isArray(proposed))
+      setStored(state, state.slot[id], joinHeld(source, proposed));
+    return;
+  }
   for (const [index, row] of state.items[list]!.entries()) {
     if (isReservedInStep(state, row)) continue;
     const value = isArray(proposed) ? proposed[index] : undefined;
