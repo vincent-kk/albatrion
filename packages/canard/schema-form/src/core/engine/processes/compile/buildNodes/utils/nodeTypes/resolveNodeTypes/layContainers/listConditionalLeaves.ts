@@ -1,7 +1,6 @@
 import { DECLARATION_CONTEXT_CONJUNCTION } from '@/schema-form/core/engine/foundations/constants/declaration';
 
 import {
-  CONTAINER_KIND_MASK,
   SCALAR_KIND_MASK,
   foldAllowedTypes,
 } from '../../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
@@ -11,10 +10,10 @@ import type {
   SchemaTypeName,
 } from '../../../../../../../structures/blueprint';
 import { statesType } from '../../../declarations/recordAlternatives/statesType';
-import { inferLiteralTypes } from '../../inferLiteralTypes';
 import { appliesWithOneOf } from '../appliesWithOneOf';
 import type { VariantGroup } from '../groupVariantTypes';
 import type { SlotContainer } from '../listContainers';
+import { readLeafTypes } from './listConditionalLeaves/readLeafTypes';
 
 /** The declarations that ask for a node without children, by the kinds of that node. */
 type AskingByKinds = Map<
@@ -40,25 +39,12 @@ export function listConditionalLeaves(
   const appliesAlways = (one: PropertyDeclaration): boolean =>
     one.context === DECLARATION_CONTEXT_CONJUNCTION &&
     declarations.every((each) => appliesWithOneOf(each, [one]));
-  if (declarations.some((each) => statesType(each) && appliesAlways(each)))
-    return [];
-  const canLackContainer =
-    containers.length > 0 &&
-    !containers.some(({ givers }) => givers.some(appliesAlways));
   const asking: AskingByKinds = new Map();
   for (const each of declarations) {
-    const allowed = statesType(each)
-      ? each.gates.length > 0
-        ? each.ownTypes
-        : undefined
-      : canLackContainer
-        ? inferLiteralTypes([each], each.schemaPath)
-        : undefined;
-    const kinds = foldAllowedTypes(allowed);
-    const scalars = kinds & SCALAR_KIND_MASK;
+    const allowed = readLeafTypes(each, containers.length > 0);
+    const scalars = foldAllowedTypes(allowed) & SCALAR_KIND_MASK;
     if (
       !allowed ||
-      (kinds & CONTAINER_KIND_MASK) !== 0 ||
       scalars === 0 ||
       groups.some(
         (group) =>
@@ -72,13 +58,29 @@ export function listConditionalLeaves(
       givers: [...(known?.givers ?? []), each],
     });
   }
-  return [...asking.values()].map(({ allowed, givers }) => ({
-    allowed,
-    declarations: declarations.filter(
-      (each) =>
-        !statesType(each) ||
-        (foldAllowedTypes(each.ownTypes) & SCALAR_KIND_MASK) !== 0,
-    ),
-    givers: givers.map(({ fragmentId }) => fragmentId),
-  }));
+  // What always applies is asked last, because each answer goes over every way to every declaration.
+  if (
+    asking.size === 0 ||
+    declarations.some((each) => statesType(each) && appliesAlways(each))
+  )
+    return [];
+  const keepsContainer = containers.some(({ givers }) =>
+    givers.some(appliesAlways),
+  );
+  return [...asking.values()].flatMap(({ allowed, givers }) => {
+    // Literals ask for a node only where they can apply without a container.
+    const asked = keepsContainer ? givers.filter(statesType) : givers;
+    if (asked.length === 0) return [];
+    return {
+      allowed: keepsContainer
+        ? unionAllowedTypes(asked.map(({ ownTypes }) => ownTypes ?? []))
+        : allowed,
+      declarations: declarations.filter(
+        (each) =>
+          !statesType(each) ||
+          (foldAllowedTypes(each.ownTypes) & SCALAR_KIND_MASK) !== 0,
+      ),
+      givers: asked.map(({ fragmentId }) => fragmentId),
+    };
+  });
 }
