@@ -21,37 +21,38 @@ export function readShownSite(
   isRunning: () => boolean,
 ): ShownSite {
   const { site, readRows } = readDeclaredSite(state, id);
+  if (state.kind[id] === LEAF || state.kind[id] === VIRTUAL) return site;
   const isList = state.kind[id] === ARRAY;
-  const hasChildren = state.kind[id] !== LEAF && state.kind[id] !== VIRTUAL;
-  return {
+  const shown: ShownSite = {
     ...site,
-    ...(hasChildren && {
-      children: {
-        isList,
-        hasAny: () =>
-          isRunning() &&
-          readPlaces(state, id).some((child) => isShown(state, child)),
-        list: () =>
-          isRunning()
-            ? readPlaces(state, id).flatMap((child, at) =>
-                isShown(state, child)
-                  ? [
-                      [
-                        isList
-                          ? String(at)
-                          : state.template[child].key[state.local[child]],
-                        readShownSite(state, child, isRunning),
-                      ] as const,
-                    ]
-                  : [],
-              )
-            : undefined,
-      },
-    }),
-    get absentRows() {
-      return readRows?.();
+    children: {
+      isList,
+      hasAny: () =>
+        isRunning() &&
+        readPlaces(state, id).some((child) => isShown(state, child)),
+      list: () =>
+        isRunning()
+          ? readPlaces(state, id).flatMap((child, at) =>
+              isShown(state, child)
+                ? [
+                    [
+                      isList
+                        ? String(at)
+                        : state.template[child].key[state.local[child]],
+                      readShownSite(state, child, isRunning),
+                    ] as const,
+                  ]
+                : [],
+            )
+          : undefined,
     },
   };
+  return readRows
+    ? Object.defineProperty(shown, 'absentRows', {
+        get: readRows,
+        enumerable: true,
+      })
+    : shown;
 }
 
 /** Read the children of a field, also those that are not there: a row that is closed keeps its place. */

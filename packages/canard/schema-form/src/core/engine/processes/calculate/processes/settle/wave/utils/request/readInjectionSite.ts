@@ -25,17 +25,24 @@ export function readInjectionSite(
   isRunning: () => boolean,
 ): CallbackSite {
   const parent = state.parent[request.owner];
+  const root = findRoot(state);
+  const rootSite = readShownSite(state, root, isRunning);
   const parentValue =
     parent < 0 ? null : readAtPath(output, request.path.slice(0, -1));
   return {
     path: formatPath(request.path),
     schemaPath: request.schemaPath,
     self: readShownSite(state, request.owner, isRunning),
-    parent: parent < 0 ? undefined : readShownSite(state, parent, isRunning),
+    parent:
+      parent < 0
+        ? undefined
+        : parent === root
+          ? rootSite
+          : readShownSite(state, parent, isRunning),
     injectionView: {
       parentValue,
       rootValue: output,
-      root: readShownSite(state, findRoot(state), isRunning),
+      root: rootSite,
       context: state.solved[state.graph.contextSlots[0][1]],
     },
   };

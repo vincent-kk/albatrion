@@ -27,18 +27,19 @@ export function collectValidatedWrites(
 } {
   const writes: InjectionWrite[] = [];
   let shapeFailure: ReturnType<typeof collectValidatedWrites>['shapeFailure'];
-  for (const { field, ...entry } of entries) {
-    const write = { ...entry, owner, source };
+  for (const { field, path, below, value, pointer, place } of entries) {
+    const write = { path, below, value, pointer, place, owner, source };
     if (field && field[0].members[field[1]] !== null) {
       const expanded = expandVirtualWrite(write, field);
       if (Array.isArray(expanded)) writes.push(...expanded);
-      else shapeFailure ??= { report: expanded, place: entry.place };
+      else shapeFailure ??= { report: expanded, place };
       continue;
     }
-    const copied = readInjectionInput(entry.value, field);
+    const copied = readInjectionInput(value, field);
     if (copied === CYCLIC)
       throw new TypeError(EXPECTED_REACTION_WRITE_VALUE_MESSAGE);
-    writes.push({ ...write, value: copied });
+    write.value = copied;
+    writes.push(write);
   }
   return { writes, shapeFailure };
 }
