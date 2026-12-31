@@ -15,7 +15,6 @@ import {
 import { getPathManager } from './getPathManager';
 import { recognizeEqualityExpression } from './recognizeEqualityExpression';
 import { createEqualityEvaluator } from './utils/createEqualityEvaluator';
-import { turnDifference } from './utils/turnDifference';
 import { mayWriteArguments } from './utils/mayWriteArguments';
 import { validateBlueprintDependency } from './utils/validateBlueprintDependency';
 import { visitControlGroups } from './utils/visitControlGroups';
@@ -52,7 +51,6 @@ export const compileBlueprintExpressions = (
       const manager = getPathManager();
       let evaluate;
       let equality;
-      let differsFrom;
       let isWriting = false;
       try {
         const prepared = substituteDependencyPaths(manager, source);
@@ -61,15 +59,6 @@ export const compileBlueprintExpressions = (
           paths.length === 1
             ? recognizeEqualityExpression(source, paths, prepared)
             : undefined;
-        const turned =
-          key === CONTROL_KEY.active && !equality
-            ? turnDifference(prepared)
-            : undefined;
-        const literals =
-          turned === undefined
-            ? undefined
-            : recognizeEqualityExpression(source, paths, turned)?.literals;
-        if (literals?.length === 1) differsFrom = literals;
         evaluate = equality
           ? createEqualityEvaluator(equality.literals)
           : key === CONTROL_KEY.derived
@@ -97,7 +86,6 @@ export const compileBlueprintExpressions = (
         dependencies,
         evaluate,
         ...(key === CONTROL_KEY.active && equality ? { equality } : {}),
-        ...(differsFrom ? { differsFrom } : {}),
         ...(isWriting ? { mayWriteArguments: true } : {}),
       };
       if (process.env.NODE_ENV !== 'production') {

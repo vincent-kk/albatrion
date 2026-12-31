@@ -40,6 +40,4 @@ export interface ExpressionInput {
   evaluate(values: unknown[]): unknown;
   /** Literals of a whole-expression strict comparison; present on `active` conditions only. */
   readonly literals?: readonly unknown[];
-  /** The one value for which the expression fails, where it says `!==` and nothing else; present on `active` conditions only. */
-  readonly differsFrom?: readonly unknown[];
 }

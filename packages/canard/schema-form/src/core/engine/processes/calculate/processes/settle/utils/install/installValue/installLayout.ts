@@ -8,6 +8,8 @@ import {
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { readInstallKind } from '../../../../../structures/state/utils/readings/readInstallKind';
+import { isContainer } from '../../../../../structures/state/utils/values/isContainer';
+import { setLeaf } from '../../cells/setLeaf';
 import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { retireUnionItems } from '../../instances/retireUnionItems';
@@ -42,6 +44,14 @@ export function installLayout(
   const current = state.kind[id];
   if (current === LEAF) {
     installLeaf(state, id, value);
+    if (writer === 'rule' && state.selectionAt[id] && isContainer(value)) {
+      keepRest(state, id, value);
+      setLeaf(
+        state,
+        id,
+        state.readAccepted[id](state, id, state.stored[state.slot[id]]),
+      );
+    }
     return keepWhole(state, id, isReceived);
   }
   const graph = state.template[id];

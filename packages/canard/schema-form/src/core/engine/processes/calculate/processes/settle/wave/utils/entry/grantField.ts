@@ -1,9 +1,6 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
@@ -16,6 +13,7 @@ import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
+import { endObject } from './grantField/endObject';
 import { isReservedInStep } from './isReservedInStep';
 import { keepGivenNames } from './keepGivenNames';
 import { keepHiddenPortions } from './keepHiddenPortions';
@@ -63,6 +61,7 @@ export function grantField(
     const fallback = isCyclic ? undefined : offered;
     if (isReadable(state, id, fallback)) {
       value = fallback;
+      if (!isReceived && !isPlainObject(fallback)) endObject(state, id);
       journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
@@ -81,17 +80,16 @@ export function grantField(
     }
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
-  if (!isClaimed && state.kind[id] === ARRAY && isArray(value))
-    proposeRows(state, id, value);
+  if (!isClaimed && isArray(value)) proposeRows(state, id, value);
   if (written && !isObject) keepWhole(state, id, isReceived);
   if (!isObject) {
-    if (written && !isClaimed) keepGivenNames(state, id, written);
+    if (written && !isClaimed) keepGivenNames(state, id, written, kept);
     return isClaimed;
   }
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
-  if (!isClaimed) keepHiddenPortions(state, id);
+  if (!isClaimed) keepHiddenPortions(state, id, kept, value);
   return isClaimed;
 }
 /** Tell whether a field had its entrance before it shows, because the value closed its place then. */

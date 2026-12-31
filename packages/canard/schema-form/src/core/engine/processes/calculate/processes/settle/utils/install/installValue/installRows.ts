@@ -1,6 +1,7 @@
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { installInitial } from '../../instances/installInitial';
+import { isProtected } from '../isProtected';
 import { installArray } from './installArray';
 
 /**
@@ -10,7 +11,7 @@ import { installArray } from './installArray';
  * @param id - The live occurrence receiving the value.
  * @param value - The supplied value. One that is no array ends the rows.
  * @param isRule - Whether a rule gives it. Its rows are divided by the declarations in effect as the wave started, and what the hidden
- *   rows kept ends only after the step (`settleCuts`), because a row that appears in it still takes that.
+ *   rows kept ends only after the step (`settleCuts`), because a row that appears in it still takes that. At a protected address it stays.
  */
 export function installRows(
   state: State,
@@ -26,7 +27,7 @@ export function installRows(
     if (list === id || state.kind[list] !== ARRAY) continue;
     if (isRule && Array.isArray(value)) {
       installArray(state, list, value, 'rule');
-      state.work.cut.set(list, value);
+      if (!isProtected(state, list)) state.work.cut.set(list, value);
     } else installInitial(state, list, value, 'keep');
   }
   // Every layout shares the slot, and the live one still has to see the source it replaces.

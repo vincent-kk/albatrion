@@ -1,4 +1,5 @@
 import type { State } from '../../../../../../structures/state/types/state';
+import { isProtected } from '../../../../utils/install/isProtected';
 import { CUT_BY_LIST } from '../../../constants/connection';
 import type { Standing } from '../../../types/standing';
 import { goesOn } from './goesOn';
@@ -21,7 +22,6 @@ export function isCut(
 ): boolean {
   return (
     !goesOn(state, id, value, standing) &&
-    (standing.connection === CUT_BY_LIST ||
-      state.heldAt[state.slot[id]] !== state.operation)
+    (standing.connection === CUT_BY_LIST || !isProtected(state, id))
   );
 }
