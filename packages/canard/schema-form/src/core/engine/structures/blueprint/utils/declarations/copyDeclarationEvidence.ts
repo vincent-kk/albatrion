@@ -1,6 +1,7 @@
 import {
   EVIDENCE_KEY_ALTERNATIVES,
   EVIDENCE_KEY_BRANCH,
+  EVIDENCE_KEY_IS_ALWAYS_HIDDEN,
   EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT,
   EVIDENCE_KEY_IS_SHAPE_PART,
   EVIDENCE_KEY_LAST_REFERENCE,
@@ -23,7 +24,7 @@ export function copyDeclarationEvidence(
   target: PropertyDeclaration,
   { hasKinds = true }: { readonly hasKinds?: boolean } = {},
 ): void {
-  const { ownTypes, alternatives, branch, lastReference, strategyVote, isDeclaredInFragment, isShapePart, within, opens } = source;
+  const { ownTypes, alternatives, branch, lastReference, strategyVote, isAlwaysHidden, isDeclaredInFragment, isShapePart, within, opens } = source;
   if (hasKinds && ownTypes !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_OWN_TYPES, { value: ownTypes });
   if (alternatives !== undefined)
@@ -38,6 +39,8 @@ export function copyDeclarationEvidence(
     Object.defineProperty(target, EVIDENCE_KEY_LAST_REFERENCE, { value: lastReference });
   if (strategyVote !== undefined)
     Object.defineProperty(target, EVIDENCE_KEY_STRATEGY_VOTE, { value: strategyVote });
+  if (isAlwaysHidden)
+    Object.defineProperty(target, EVIDENCE_KEY_IS_ALWAYS_HIDDEN, { value: true });
   if (isDeclaredInFragment)
     Object.defineProperty(target, EVIDENCE_KEY_IS_DECLARED_IN_FRAGMENT, { value: true });
   if (isShapePart)

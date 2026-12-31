@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import {
   ARRAY,
@@ -6,6 +6,7 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
 import { isKept } from '../../../utils/install/isKept';
 
 /**
@@ -25,7 +26,9 @@ export function changesNothing(
 }
 /** Tell whether a value has rows for the field or for an array below it. */
 function bringsRows(state: State, id: number, value: unknown): boolean {
-  if (state.kind[id] === ARRAY) return Array.isArray(value) && value.length > 0;
+  // A field of another kind can show the list whole, and its rows begin with the declaration that gives them.
+  if (isArray(value))
+    return value.length > 0 && findLayoutTwin(state, id, ARRAY) >= 0;
   if (state.kind[id] !== OBJECT || !isPlainObject(value)) return false;
   return Object.keys(value).some((name) => {
     const child = findLiveChild(state, id, name);

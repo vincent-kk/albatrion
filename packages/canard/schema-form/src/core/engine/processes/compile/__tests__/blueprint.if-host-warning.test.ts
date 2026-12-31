@@ -67,6 +67,20 @@ describe('if on a host whose allowed types exclude object', () => {
       },
     },
     {
+      label: 'object or list beside names of another declaration',
+      schema: {
+        type: 'object',
+        properties: {
+          name: {
+            type: ['object', 'array'],
+            if: { required: ['a'] },
+            then: { title: 'has a' },
+            allOf: [{ properties: { a: { type: 'string' } } }],
+          },
+        },
+      },
+    },
+    {
       label: 'nullable object host',
       schema: {
         type: 'object',

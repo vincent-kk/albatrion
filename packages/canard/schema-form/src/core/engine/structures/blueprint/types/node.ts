@@ -157,6 +157,8 @@ export interface PropertyDeclaration {
   readonly lastReference?: string;
   /** Strategy stated by this declaration, absent when it abstains. */
   readonly strategyVote?: NodeStrategy;
+  /** Present where a type hides the rows or names it writes as long as the field shows; no part of a value is theirs. */
+  readonly isAlwaysHidden?: true;
   /** Owning fragment identity; every declaration belongs to an explicit fragment. */
   readonly fragmentId: number;
   /** Separate shape declarations from constraint-only overlays. */

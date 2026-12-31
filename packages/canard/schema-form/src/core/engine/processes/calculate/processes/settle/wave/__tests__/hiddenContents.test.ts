@@ -136,3 +136,118 @@ describe('an inner list that is open at the position a new row takes', () => {
     expect(outputs[1]).toEqual([{ sub: [{ kind: 1, p: 0 }] }, {}]);
   });
 });
+
+describe('contents that arrive while a type hides the rows or names that another declaration gives', () => {
+  const when = (active: string, k: object) => ({
+    controls: { active },
+    properties: { k },
+  });
+  it.each<[string, object, object, unknown]>([
+    ['rows', { items: number }, { type: 'object' }, [7, 8]],
+    ['places', { prefixItems: [number] }, { type: ['object', 'null'] }, [7, 8]],
+    ['names', { properties: { e: number } }, { type: 'array' }, { e: 7, z: 8 }],
+  ])(
+    'belong to the fields of these %s once the type leaves',
+    (_, children, type, k) => {
+      const pieces = [when('./on !== 2', children), when('./on === 1', type)];
+      const leave: Input = { set: ['/on', 0] };
+      for (const allOf of [pieces, [...pieces].reverse()]) {
+        const schema = {
+          type: 'object',
+          properties: { on: number },
+          allOf,
+        } as AuthoredSchema;
+        expect(replayInputs(schema, { on: 1, k }, [leave]).outputs).toEqual([
+          { on: 1 },
+          { on: 0, k },
+        ]);
+      }
+    },
+  );
+
+  // Rows and names under conditions of two fields: the node is that of the first one, and no type hides what the second one gives.
+  it.each<[string, object, object, unknown, unknown]>([
+    [
+      'an object',
+      { items: number },
+      { properties: { e: number } },
+      { e: 7, z: 8 },
+      { z: 8 },
+    ],
+    [
+      'a list',
+      { properties: { e: number } },
+      { items: number },
+      [7, 8],
+      [undefined, undefined],
+    ],
+  ])(
+    'show %s whole as long as the declaration that gives them applies',
+    (_, first, second, k, own) => {
+      const schema = {
+        type: 'object',
+        properties: { on: number, other: number },
+        allOf: [when('./on === 1', first), when('./other === 1', second)],
+      } as AuthoredSchema;
+      const inputs: Input[] = [
+        ['/on', 0],
+        ['/on', 1],
+        ['/other', 0],
+        ['/other', 1],
+      ].map(([path, value]) => ({ set: [path as string, value] }));
+      expect(
+        replayInputs(schema, { on: 1, other: 1, k }, inputs).outputs,
+      ).toEqual([
+        { on: 1, other: 1, k },
+        // The first declaration left, and the fields of the second one show with their values.
+        { on: 0, other: 1, k },
+        { on: 1, other: 1, k },
+        // Without the second one only what the container has itself is left.
+        { on: 1, other: 0, k: own },
+        { on: 1, other: 1, k },
+      ]);
+    },
+  );
+
+  it('return a name to its field after a plain object showed in between', () => {
+    const schema = {
+      type: 'object',
+      properties: { on: number, other: number },
+      allOf: [
+        when('./on === 1', { items: number }),
+        when('./on === 1', { properties: { e: number } }),
+        when('./other === 1', { type: 'object' }),
+      ],
+    } as AuthoredSchema;
+    const k = { e: 7 };
+    const { outputs } = replayInputs(schema, { on: 1, other: 0, k }, [
+      { set: ['/on', 0] },
+      { set: ['/other', 1] },
+      { set: ['/on', 1] },
+    ]);
+    expect(outputs).toEqual([
+      { on: 1, other: 0, k },
+      { on: 0, other: 0 },
+      { on: 0, other: 1 },
+      { on: 1, other: 1, k },
+    ]);
+  });
+
+  // The piece of the object applied when the input arrived, so its fields received their values.
+  it.each<[string, object, unknown]>([
+    ['held nothing', { type: 'number' }, undefined],
+    ['held a list', { type: 'number' }, [5]],
+    ['held nothing, before null', { type: 'null' }, undefined],
+  ])('keep a value that the input brings as it turns the object away: the field %s', (_, meanwhile, before) => {
+    const schema = {
+      type: 'object',
+      properties: { on: number },
+      allOf: [when('./on === 1', { type: 'object', properties: { e: number } }), when('./on === 0', meanwhile)],
+    } as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { on: 1, ...(before !== undefined && { k: before }) }, [
+      { merge: { k: { e: 7, z: 8 }, on: 0 } },
+      { set: ['/on', 1] },
+    ]);
+    expect(outputs[2]).toEqual({ on: 1, k: { e: 7, z: 8 } });
+  });
+});

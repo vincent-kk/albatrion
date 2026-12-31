@@ -62,12 +62,14 @@ export function bindSelectionPlan(
   const { initial, loading } = readStartFacts(resolveWhere);
   lasting.push(initial, loading);
   // Declarations that all apply always still change their last one where the place decides their order.
-  const conditional =
+  const isMoving =
     fixed.length !== contributions.length ||
     (walk !== undefined &&
       (walk.order.read.size > 0 ||
         walk.ways.some((ways) => ways.some(({ guards }) => guards.length > 0))));
-  const occurrence = conditional
+  // The value can choose the node of declarations that never change. A condition on the field itself is none of theirs
+  // (`bindConjunctionGate`).
+  const occurrence = isMoving || initial.byValue
     ? addOccurrence(
         graph,
         SELECTION,
@@ -91,7 +93,7 @@ export function bindSelectionPlan(
   if (occurrence >= 0) selections.set(occurrence, plan);
   for (const twin of twins) selections.set(twin, plan);
   bindConjunctionGate(unit, plan);
-  return bindSelectionRules(unit, plan);
+  return bindSelectionRules(unit, plan, !isMoving);
 }
 
 /** The answers for the ways of joined conditions (`waitsForTag`), which several others can lead through. */

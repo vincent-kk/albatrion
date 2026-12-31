@@ -9,8 +9,8 @@ import {
 import { nameFact } from '../../../../../../../../foundations/utils/cache/nameFact';
 import { sameList } from '../../../../../../../../foundations/utils/compute/sameList';
 
-/** How many answers are compared part by part. Most selectors give one for each side of one condition, and a table costs more. */
-const DIRECT_ANSWERS = 2;
+/** How many answers are compared part by part. Two conditions that decide one row after the other give three, and a table costs more. */
+const DIRECT_ANSWERS = 3;
 
 /**
  * Create what gives equal facts as one object, for the answers of a selector that are not forgotten yet (`InputMemo`). All lists of
@@ -31,7 +31,9 @@ export function createKeptAnswers<Answer extends object>(
   let table: InputMemo<Answer> | undefined;
   const keep = (parts: Parts, answer: Answer): Answer => {
     if (!table && direct.length < DIRECT_ANSWERS) {
-      direct.push({ parts, answer });
+      // The newest is asked for most, so it is compared first. The order never follows the use: all forms of a template share it, and
+      // each has to make the same calls for the same input.
+      direct.unshift({ parts, answer });
       return answer;
     }
     if (!table) {

@@ -162,6 +162,11 @@ export interface Reading extends SchemaSite {
   readonly parentRef: OccurrenceRef | undefined;
   /** Whether the field manages children. */
   readonly strategy: 'branch' | 'terminal';
+  /**
+   * Present where the value chooses between a node with rows and one with names. An array verb runs on the field whatever it shows, because
+   * the verb makes the value a list.
+   */
+  readonly takesRows?: true;
   /** The field's value. */
   readonly value: unknown;
   /** The field's output; a child's output is the same object as its entry in the parent's output. */

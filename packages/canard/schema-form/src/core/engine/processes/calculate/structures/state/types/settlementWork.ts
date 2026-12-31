@@ -122,6 +122,16 @@ export interface SettlementWork {
   readonly coveredEntries: Map<number, CoveredEntry>;
   /** The row the input inserted without a value, which may start as an empty container. */
   insertedItem: number | undefined;
+  /**
+   * Address slots of the names whose place a list closed as they began to apply in this input. They have had their entrance, although
+   * no field of them shows while the value is a list, so one that shows later in the input takes no default.
+   */
+  readonly closedNames: Set<number>;
+  /**
+   * The same for rows, as the length of the list that stood at an address before any field did, by the occurrence that would show it.
+   * That value ends as the field appears, which then shows names, so the rows come only with a list that a rule gives.
+   */
+  readonly closedRows: Map<number, number>;
   /** Defaults that a field could not read as it appeared, by field. They are not stored, and the outcome reports them. */
   readonly refusedDefaults: Map<number, unknown>;
   /** The object or list a field appeared with, by address slot. Its keys and rows without a field are protected. */
@@ -146,4 +156,6 @@ export interface CoveredEntry {
   readonly solved: unknown;
   /** The value an array had there itself (`OccurrenceTable.ownRows`). */
   readonly ownRow: unknown;
+  /** Its source. */
+  readonly source: unknown;
 }

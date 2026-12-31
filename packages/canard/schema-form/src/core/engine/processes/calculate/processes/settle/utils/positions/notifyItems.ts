@@ -1,10 +1,10 @@
 import type { State } from '../../../../structures/state/types/state';
 
 /**
- * Tell the position cells that an item list changed. Every statement that assigns one calls this once. A cell that
- * watches a changed position is marked for a rebind; the changed positions or the
- * watched ones are visited, whichever are fewer. Being the one call of every assignment, it also stamps when the list
- * changed (`State.itemsAt`).
+ * Tell the position cells that an item list changed. Every statement that assigns one calls this once. A cell that watches a changed
+ * position is marked for a rebind; the changed positions or the watched ones are visited, whichever are fewer. Both are visited from the
+ * first on, because the marks decide the order of calls, and an undone input puts the watched ones back in another order. Being the one
+ * call of every assignment, it also stamps when the list changed (`State.itemsAt`).
  * @param state - The state; stamps `itemsAt` and the cells join `rebinds`.
  * @param array - The array occurrence whose items were assigned.
  * @param from - The first position that can have changed.
@@ -25,7 +25,7 @@ export function notifyItems(
   const keys =
     to - from <= watch.size
       ? Array.from({ length: to - from }, (_, index) => from + index)
-      : [...watch.keys()];
+      : Int32Array.from(watch.keys()).sort();
   const items = state.items[array]!;
   for (const key of keys) {
     if (state.instrument?.positions) state.instrument.positions.watchLookups++;

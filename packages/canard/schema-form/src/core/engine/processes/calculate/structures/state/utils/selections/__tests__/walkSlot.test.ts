@@ -32,7 +32,7 @@ const walk = (
   const { standings, settings, readWithin } = walkSlot(
     { ways, count, opens, bare: new Set(), order: { groups: [], compiled: [], read: new Map() } },
     applied ?? Array.from({ length: count }, (_, node) => node),
-    holds,
+    (guards) => guards.every(holds),
     { place: (standing) => standing, isSeveral: (root) => several.includes(root) },
   );
   return {

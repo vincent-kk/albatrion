@@ -16,11 +16,8 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ALL_OF_TYPE_REDEFINITION: 6,
     TERMINAL_OPTION_UNSUPPORTED: 4,
     addressedControl: 6,
-    array: 21,
-    arrayProperties: 9,
     derivedContainer: 2,
     'options.terminal': 6,
-    union: 8,
   },
   'drawn-ways': {
     ALL_OF_TYPE_REDEFINITION: 9,
@@ -36,14 +33,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'always-true': {
     ALL_OF_TYPE_REDEFINITION: 23,
     SHARED_NODE_KIND_CONFLICT: 60,
-    array: 4,
-    arrayProperties: 2,
-    union: 5,
-  },
-  'alternative-types': {
-    array: 49,
-    arrayProperties: 10,
-    union: 31,
   },
   'branch-children': {
     array: 36,
@@ -51,9 +40,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'branch-handlers': {
     SHARED_NODE_KIND_CONFLICT: 181,
-  },
-  'conditional-types': {
-    union: 24,
   },
   'container-handlers': {
     derivedContainer: 42,
@@ -68,37 +54,21 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     addressedControl: 18,
     union: 6,
   },
-  'handled-regions': {
-    array: 13,
-    arrayProperties: 12,
-  },
   'handler-originals': {
     array: 2,
   },
-  'hidden-types': {
-    arrayProperties: 10,
-  },
-  'implied-beside-types': {
-    array: 12,
-    arrayProperties: 12,
-  },
   'inferred-kind': {
-    array: 160,
-    arrayProperties: 60,
-    union: 60,
+    array: 40,
+    union: 20,
   },
   'mixed-kinds': {
     array: 7,
-  },
-  'nested-kinds': {
-    array: 35,
   },
   'null-by-intersection': {
     SHARED_NODE_KIND_CONFLICT: 54,
   },
   'overlay-02': {
     array: 2,
-    arrayProperties: 1,
     derivedContainer: 2,
     derivedItemRoot: 4,
     'options.terminal': 2,
@@ -115,12 +85,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     'options.terminal': 16,
   },
   'position-ownership': {
-    array: 30,
+    array: 10,
     'options.terminal': 4,
     union: 60,
-  },
-  'position-review': {
-    array: 3,
   },
   'recursive-positions': {
     array: 4,
@@ -133,9 +100,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
-  'several-ways': {
-    array: 27,
-  },
   'shared-02': {
     array: 31,
     derivedContainer: 78,
@@ -143,19 +107,15 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     virtualGroup: 31,
   },
   'snapshot-review': {
-    array: 17,
+    array: 8,
   },
   'structure-review': {
-    array: 3,
+    array: 2,
     'options.terminal': 1,
     union: 1,
   },
   'target-names': {
-    array: 72,
-  },
-  'tuple-kinds': {
-    array: 21,
-    arrayProperties: 31,
+    array: 48,
   },
   'turning-handlers': {
     array: 35,
@@ -164,13 +124,8 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'two-ways': {
     ALL_OF_TYPE_REDEFINITION: 98,
     addressedControl: 128,
-    arrayProperties: 21,
     derivedItemRoot: 140,
     union: 48,
-  },
-  'type-changes': {
-    array: 2,
-    arrayProperties: 4,
   },
   'wake-review': {
     array: 11,
@@ -182,9 +137,40 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'reference-settings/kinds 1117': {
-    'reference-settings/kinds 1117': 'input 5 /f/x',
+  'number-key-beside-kept-rows': Object.fromEntries([
+    ...['numbers', 'lists', 'tuple with a rest', 'tuple without a rest', 'objects'].flatMap((rows) =>
+      ['plain', 'trimmed'].map((output) => [
+        `hidden-rows/${rows}/${output}/nothing/place/place written meanwhile`,
+        `input 2 ${rows === 'objects' ? '/r' : '/d'}`,
+      ]),
+    ),
+    ...['fragment', 'tag'].flatMap((by) =>
+      [
+        ['null/child', '/seen'],
+        ['null/extra', '/seen'],
+        ['empty/child', '/seen'],
+        ['empty/extra', '/seen'],
+        ['extra/child', '/seen'],
+        ['extra/extra', '/mark'],
+        ['full/child', '/mark'],
+        ['full/extra', '/seen'],
+      ].map(([value, place]) => [`regions-values/null/true/${by}/${value}`, `input 1 ${place}`]),
+    ),
+  ]),
+  'push-while-a-list-shows': {
+    'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
+    'turning-writes/method-insert':
+      'input 2 Cannot insert non-array node at /p',
+    'turning-writes/method-move': 'input 2 Cannot remove non-array node at /p',
+    'turning-writes/method-remove':
+      'input 2 Cannot remove non-array node at /p',
   },
+  'mixed-branch-without-a-type': Object.fromEntries(
+    ['object/rows', 'object/place', 'object/list of objects', 'array/names', 'array/names, default'].map((piece) => [
+      `below-a-type/${piece}/alternative/a string while /b/object/applies`,
+      'input 0 UNKNOWN_JSON_SCHEMA at #/allOf/0/properties/p; Specify type explicitly for object or array branches mixed with another kind.',
+    ]),
+  ),
   'mixed-position-formula': {
     'structure-review/mixed-position-formula': 'input 0 /see',
   },

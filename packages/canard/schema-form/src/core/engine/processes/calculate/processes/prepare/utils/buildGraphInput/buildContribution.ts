@@ -20,6 +20,7 @@ import type { BuildScope } from '../../types/buildScope';
 import { buildGates } from './buildGates';
 import { buildWays } from './buildWays';
 import { createGivingReader } from './createGivingReader';
+import { readChildren } from './readChildren';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
@@ -102,11 +103,17 @@ export function buildContribution(
   if (declaration.isUnstatedTag) contribution.isUnstatedTag = true;
   if (gatedBranch) contribution.gatedBranch = gatedBranch;
   if (binding.isOwn) {
+    const explicit = typeof schema === 'object' && schema.type !== undefined;
     if (ownTypes !== undefined)
-      contribution.kinds = Object.freeze({
-        names: ownTypes,
-        explicit: typeof schema === 'object' && schema.type !== undefined,
-      });
+      contribution.kinds = Object.freeze({ names: ownTypes, explicit });
+    // Most declarations are leaves, and they are asked nothing.
+    const children =
+      typeof schema === 'object' &&
+      !declaration.isAlwaysHidden &&
+      (schema.properties !== undefined || schema.items !== undefined || schema.prefixItems !== undefined)
+        ? readChildren(schema)
+        : undefined;
+    if (children) contribution.children = children;
     if (alternatives !== undefined) contribution.alternatives = alternatives;
     if (within !== undefined) contribution.within = within;
     if (opens !== undefined) contribution.opens = opens;

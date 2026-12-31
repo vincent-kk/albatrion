@@ -84,7 +84,9 @@ export const collectDeclarationWarnings = (
     schema.if !== undefined &&
     node.kind !== SCHEMA_TYPE_OBJECT &&
     node.kind !== NODE_TYPE_VIRTUAL &&
-    (!isArray(node.schemaType) || !node.schemaType.includes(SCHEMA_TYPE_OBJECT))
+    (!isArray(node.schemaType) || !node.schemaType.includes(SCHEMA_TYPE_OBJECT)) &&
+    // One that takes an object and a list stands in the node of each.
+    !declaration.ownTypes?.includes(SCHEMA_TYPE_OBJECT)
   )
     emit({
       code: FormWarningCode.IfOnNonObjectHost,

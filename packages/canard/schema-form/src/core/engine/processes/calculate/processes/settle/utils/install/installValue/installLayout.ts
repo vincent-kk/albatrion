@@ -8,10 +8,13 @@ import {
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { readInstallKind } from '../../../../../structures/state/utils/readings/readInstallKind';
+import { isContainer } from '../../../../../structures/state/utils/values/isContainer';
+import { setLeaf } from '../../cells/setLeaf';
 import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
 import { retireUnionItems } from '../../instances/retireUnionItems';
 import { touchChildren } from '../../queue/touchChildren';
+import { keepRest } from '../keepRest';
 import { keepWhole } from '../keepWhole';
 import { parkValue } from '../parkValue';
 import { installAlternateLayouts } from './installAlternateLayouts';
@@ -35,10 +38,20 @@ export function installLayout(
   if (!state.live[id]) return parkValue(state, id, value, writer);
   const isReceived =
     writer !== 'rule' && !isPlainObject(state.stored[state.slot[id]]);
-  if (state.selectionAt[id]) installAlternateLayouts(state, id, value, writer);
+  if (state.selectionAt[id]) {
+    installAlternateLayouts(state, id, value, writer);
+  }
   const current = state.kind[id];
   if (current === LEAF) {
     installLeaf(state, id, value);
+    if (writer === 'rule' && state.selectionAt[id] && isContainer(value)) {
+      keepRest(state, id, value);
+      setLeaf(
+        state,
+        id,
+        state.readAccepted[id](state, id, state.stored[state.slot[id]]),
+      );
+    }
     return keepWhole(state, id, isReceived);
   }
   const graph = state.template[id];
@@ -53,7 +66,12 @@ export function installLayout(
   }
   if (isPlainObject(value) && expandPropertyRegion(state, id))
     touchChildren(state, id);
-  if (kind !== ARRAY) return installObjectValue(state, id, value, writer);
+  if (kind !== ARRAY) {
+    installObjectValue(state, id, value, writer);
+    if (writer === 'rule' && state.selectionAt[id]) keepRest(state, id, value);
+    return;
+  }
   installArray(state, id, value, writer);
+  if (writer === 'rule' && state.selectionAt[id]) keepRest(state, id, value);
   keepWhole(state, id, isReceived);
 }

@@ -1,4 +1,7 @@
-import { ARRAY, LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
+import {
+  ARRAY,
+  LEAF,
+} from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { setLeaf } from '../../../utils/cells/setLeaf';
 import { divideRows } from '../../../utils/install/divideRows';
@@ -7,6 +10,8 @@ import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
+import { closeNames } from './settleFlips/closeNames';
+import { closeRows } from './settleFlips/closeRows';
 import { resumeRules } from './settleFlips/resumeRules';
 
 /**
@@ -28,7 +33,8 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     enqueueRules(state, id);
     releaseKey(state, id);
     // Only an address of several types has a list beside this field.
-    if (state.selectionAt[id] && state.kind[id] !== ARRAY) divideRows(state, id);
+    if (state.selectionAt[id] && state.kind[id] !== ARRAY)
+      divideRows(state, id);
     const memory = state.work.carried.get(slot);
     if (memory) {
       state.work.carried.delete(slot);
@@ -37,6 +43,10 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const continues =
       memory !== undefined ||
       (former !== undefined && !state.work.entering.has(former));
+    // Only an address with a selection can have shown the other container before.
+    if (state.selectionAt[id])
+      if (state.kind[id] === ARRAY) closeNames(state, id);
+      else closeRows(state, id);
     if (!continues) state.work.entering.add(id);
     else continueField(state, id);
   }

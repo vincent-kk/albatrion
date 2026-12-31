@@ -62,6 +62,8 @@ export interface WorkList {
  * a row that has ended.
  */
 export interface WorkMap<Value> {
+  /** Tell whether an occurrence that has not ended waits, also with undefined. */
+  holds(state: State, id: number): boolean;
   /** How many entries wait, those that have ended included. */
   readonly size: number;
   /** Add an occurrence at the end; one that waits already keeps its place and gets the value. */

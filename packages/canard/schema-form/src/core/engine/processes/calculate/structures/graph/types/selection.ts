@@ -176,12 +176,26 @@ export interface AppliedContributions {
   readonly types?: readonly ContributionInput[];
 }
 
+/** One selection with the field that a value of each kind takes. */
+export interface ValueLayouts {
+  /** For a list. */
+  readonly rows: SelectedFacts;
+  /** For an object, and for none: an input of a name is there before it has a value. */
+  readonly names: SelectedFacts;
+  /** For every other value, null among them, which has no children: the layout of the node that stands for the address. */
+  readonly rest: SelectedFacts;
+}
+
 /** Rule inputs computed from one canonical selection. */
 export interface SelectedFacts extends SchemaSite, BoundFormula {
   /** Names the contributions in their orders (`AppliedContributions.key`). */
   readonly key: string;
   /** The selected row's graph occurrence, or -1 when no declaration admits it. */
   readonly field: number;
+  /** The selection as each kind of value lays it out, where the value decides that (`layOutByValue`); they all share this record. */
+  readonly byValue?: ValueLayouts;
+  /** Present where a list is one of those values (`Reading.takesRows`). */
+  readonly takesRows?: true;
   /** Bit set of the accepted kinds. */
   readonly accept: number;
   /** The empty container (`OBJECT` or `ARRAY`) an item inserted without a value starts as, when its kinds allow only that one. */

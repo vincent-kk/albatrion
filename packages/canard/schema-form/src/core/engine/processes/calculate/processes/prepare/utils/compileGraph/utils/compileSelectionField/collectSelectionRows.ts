@@ -1,4 +1,8 @@
 import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import {
+  SCHEMA_TYPE_ARRAY,
+  SCHEMA_TYPE_OBJECT,
+} from '@/schema-form/constants/jsonSchemaTypes';
 
 import type { CompileUnit } from '../../../../types/compileUnit';
 import type { EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
@@ -11,6 +15,7 @@ import { assertExpandable } from '../assertExpandable';
 import { readContributionFeature } from '../readContributionFeature';
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
+import { cutToContainer } from '../../../../../../../../foundations/utils/nodeIdentity/cutToContainer';
 import { needsStaticKinds } from './collectSelectionRows/needsStaticKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
@@ -49,9 +54,13 @@ export function collectSelectionRows(
       if (needsStaticKinds(edge.contributions, unit.answersBehind)) kinds.push(edge.shape.kinds);
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
-    for (const names of kinds) {
+    // Rows or names that a type hides ask for the node of their container, though no declaration has its kind.
+    if (!fixed && holdsChildren(edge)) kinds.push(edge.shape.kinds);
+    for (const given of kinds) {
+      const names = cutToContainer(given, edge.shape.kinds);
+      if (names.length === 0) continue;
       const bits = readKindBits(names);
-      if (typeof bits === 'string' && !(names === addressKinds && bits === NODE_TYPE_UNION)) return bits;
+      if (typeof bits === 'string' && !(given === addressKinds && bits === NODE_TYPE_UNION)) return bits;
       const type = readSelectedType(names);
       const candidates = coordinates.get(type) ?? [];
       if (!candidates.includes(edge)) candidates.push(edge);
@@ -60,3 +69,12 @@ export function collectSelectionRows(
   }
   return coordinates.size ? undefined : REFUSAL_NO_TYPE;
 }
+
+/** Tell whether a declaration writes the children that a node of this kind has. */
+const holdsChildren = ({ shape, contributions }: EdgeInput): boolean =>
+  contributions.some(
+    ({ children }) =>
+      children !== undefined &&
+      ((children.hasNames && shape.kinds.includes(SCHEMA_TYPE_OBJECT)) ||
+        (children.hasRows && shape.kinds.includes(SCHEMA_TYPE_ARRAY))),
+  );

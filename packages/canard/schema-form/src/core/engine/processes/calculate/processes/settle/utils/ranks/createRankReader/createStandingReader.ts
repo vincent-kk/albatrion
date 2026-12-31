@@ -134,7 +134,7 @@ export function createStandingReader(state: State): StandingReader {
           contributions.flatMap((each, node) =>
             each.guards.every(holds) ? [node] : [],
           ),
-          holds,
+          (guards) => guards.every(holds),
           {
             place: (standing, end) => {
               const { root } = standing;

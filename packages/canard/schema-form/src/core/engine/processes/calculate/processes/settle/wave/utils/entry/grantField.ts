@@ -1,13 +1,9 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
-import {
-  ARRAY,
-  OBJECT,
-} from '../../../../../structures/graph/constants/occurrenceKinds';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
-import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
@@ -15,13 +11,15 @@ import { divideWholeRecord } from '../../../utils/install/divideWholeRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
-import { listFields } from '../../../utils/install/listFields';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
+import { endObject } from './grantField/endObject';
 import { isReservedInStep } from './isReservedInStep';
-import { keepPortion } from './keepPortion';
+import { keepGivenNames } from './keepGivenNames';
+import { keepHiddenPortions } from './keepHiddenPortions';
 import { proposeRows } from './proposeRows';
 import { readEntryDefault } from './readEntryDefault';
+import { readRest } from './readRest';
 import { reportCyclicDefault } from './reportCyclicDefault';
 import { storeEntry } from './storeEntry';
 
@@ -55,21 +53,26 @@ export function grantField(
   if (!isReadable(state, id, value)) {
     // A row without a value takes no default, which would bring the row back.
     const isLost = state.work.overlong.size > 0 && findLostList(state, id) >= 0;
-    const offered = isLost ? undefined : readEntryDefault(state, id);
+    const offered =
+      isLost || hasEntered(state, id) ? undefined : readEntryDefault(state, id);
     // A default that contains itself is no value.
     const isCyclic = copyOnEntry(offered, []) === CYCLIC;
     if (isCyclic) reportCyclicDefault(state, id);
     const fallback = isCyclic ? undefined : offered;
     if (isReadable(state, id, fallback)) {
       value = fallback;
+      if (!isReceived && !isPlainObject(fallback)) endObject(state, id);
       journalWrite(state, 'markedAt', id);
       state.markedAt[id] = state.operation;
     } else {
       if (written)
-        value =
-          isInput || !isObject
-            ? written.value
-            : keepOwnKeys(state, id, written.value, isReservedInStep);
+        value = isInput
+          ? written.value
+          : isObject
+            ? keepOwnKeys(state, id, written.value, isReservedInStep)
+            : readRest(state, id, written.value);
+      else if (!isInput && state.work.cut.holds(state, state.parent[id]))
+        value = undefined;
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))
@@ -77,19 +80,24 @@ export function grantField(
     }
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
-  if (!isClaimed && state.kind[id] === ARRAY && isArray(value))
-    proposeRows(state, id, value);
+  if (!isClaimed && isArray(value)) proposeRows(state, id, value);
   if (written && !isObject) keepWhole(state, id, isReceived);
-  if (!isObject) return isClaimed;
+  if (!isObject) {
+    if (written && !isClaimed) keepGivenNames(state, id, written, kept);
+    return isClaimed;
+  }
   if (isInput && written && !written.isPartial && !isPlainObject(value))
     clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
-  if (!isClaimed) keepHiddenPortions(state, id);
+  if (!isClaimed) keepHiddenPortions(state, id, kept, value);
   return isClaimed;
 }
-/** Let the fields that stay hidden in an object which only a rule gave keep what the rule gave them. */
-function keepHiddenPortions(state: State, id: number): void {
-  for (const field of listFields(state, id))
-    if (findLiveTwin(state, field) < 0)
-      keepPortion(state, field, state.work.parked.get(state.slot[field]));
+/** Tell whether a field had its entrance before it shows, because the value closed its place then. */
+function hasEntered(state: State, id: number): boolean {
+  const { closedNames, closedRows } = state.work;
+  const slot = state.slot[id];
+  const rows = closedRows.get(state.parent[id]);
+  return (
+    closedNames.has(slot) || (rows !== undefined && state.pos[slot] < rows)
+  );
 }
