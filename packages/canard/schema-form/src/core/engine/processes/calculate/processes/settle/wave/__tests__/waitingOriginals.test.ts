@@ -139,6 +139,30 @@ describe('the original of a field while its row lies where no such field is', ()
       { '/r/1/p': undefined, '/r/1/p/x': 9 },
       [{ x: 9 }, undefined],
     ],
+    [
+      'an object that says nothing of a number whose field appears',
+      names,
+      place({ ...number, controls }),
+      { x: 7 },
+      { '/a': 1, '/r/1': {} },
+      [undefined, undefined],
+    ],
+    [
+      'an object that says nothing of a number that a piece declares from now on',
+      names,
+      { type: 'object', allOf: [{ controls, properties: { p: number } }] },
+      { x: 7 },
+      { '/a': 1, '/r/1': {} },
+      [undefined, undefined],
+    ],
+    [
+      'another object that says nothing of such a number',
+      names,
+      { type: 'object', allOf: [{ controls, properties: { p: number } }] },
+      { x: 7 },
+      { '/a': 1, '/r/1': { z: 1 } },
+      [undefined, undefined],
+    ],
   ])('ends with %s', (_, first, later, kept, given, course) => {
     expect(moveAndWrite(first, later, kept, given)).toEqual(course);
   });

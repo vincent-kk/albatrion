@@ -3,6 +3,7 @@ import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { VIRTUAL } from '../../../../../structures/graph/constants/occurrenceKinds';
 import { EMPTY } from '../../../../../structures/state/constants/empty';
+import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
@@ -13,6 +14,9 @@ import { parkValue } from '../parkValue';
 import { receiveObject } from '../receiveObject';
 import { setObjectSource } from '../setObjectSource';
 import { takesProposal } from '../takesProposal';
+
+/** What an object gives a name that it says nothing of. */
+const NOTHING: ParkedValue = { value: undefined, isPartial: false };
 
 /**
  * Install the portions of an object write. A live child takes its portion, also an absent one. A caller's value for a
@@ -60,5 +64,8 @@ export function installObjectValue(
       (!isRule || belongsToField(state, first))
     )
       parkValue(state, first, portion, writer);
+    // The name was a key of the object as the wave started, so the object gives a field that appears there nothing.
+    else if (isRecord && isRule)
+      state.work.parked.set(state.slot[first], NOTHING);
   }
 }
