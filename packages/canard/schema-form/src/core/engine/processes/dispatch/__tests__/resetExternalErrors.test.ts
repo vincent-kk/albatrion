@@ -57,10 +57,8 @@ it('does not count what a field got before the reset in the same batch', () => {
   expect(root.globalErrors).toEqual([issue]);
 });
 
-it.each([
-  ['once', [issue], 1],
-  ['not at all', [], 0],
-])('tells %s of the list of the form when it had %j', (_name, errors, count) => {
+// `onValidate` hears by this event that the errors of the value before are gone, whether there were any or not.
+it.each([[[issue]], [[]]])('tells of the list of the form when it had %j', (errors) => {
   const root = openRows();
   applyFieldNodeFormErrors(root, errors, [], 'write');
   let heard = 0;
@@ -69,5 +67,5 @@ it.each([
   });
   reloadFieldNodeForm(root, { rows: [1] }, {});
   expect(root.globalErrors).toEqual([]);
-  expect(heard).toBe(count);
+  expect(heard).toBe(1);
 });
