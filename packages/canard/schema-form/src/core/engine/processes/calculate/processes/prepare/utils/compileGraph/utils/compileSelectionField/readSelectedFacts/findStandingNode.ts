@@ -41,12 +41,27 @@ export function findStandingNode(
   const { kinds } = leading.shape;
   const own = foldKinds(kinds) & K_CONTAINERS;
   const open = foldKinds(deciding) & K_CONTAINERS;
-  const scalars = foldKinds(deciding) & accept & ~(K_NULL | K_CONTAINERS);
-  const isScalarStated = scalars !== 0 && accept !== K_EVERY;
-  const isScalarAlone = isScalarStated && (accept & K_CONTAINERS) === 0;
+  if (open !== 0 && accept !== 0 && (accept & K_CONTAINERS) === 0) {
+    // Null belongs to every place, so it moves the field within its own node alone.
+    const shown = accept === K_NULL ? K_SCALARS : accept & ~K_NULL;
+    const needed = accept === K_NULL ? open : 0;
+    const taking = selected.find(
+      ({ edge: { shape }, input }) =>
+        input.role === DECLARATION_ROLE_DECLARATION &&
+        (foldKinds(shape.kinds) & shown) !== 0 &&
+        (foldKinds(shape.kinds) & needed) === needed,
+    )?.edge;
+    const place =
+      taking &&
+      listNodeKinds(taking.shape.kinds).find(
+        (each) => (foldKinds(each) & shown) !== 0,
+      );
+    if (place) return { edge: taking, kinds: place };
+  }
+  const scalars = foldKinds(deciding) & accept & K_SCALARS;
   if (
-    isScalarStated &&
-    !isScalarAlone &&
+    scalars !== 0 &&
+    accept !== K_EVERY &&
     (open === K_CONTAINERS ? own === K_CONTAINERS : open !== 0)
   ) {
     const edge =
@@ -59,24 +74,12 @@ export function findStandingNode(
   }
   if (open === 0 || (open !== K_CONTAINERS && (accept & K_CONTAINERS) !== 0))
     return undefined;
-  if (!isScalarAlone && own === K_CONTAINERS && open === K_CONTAINERS)
+  if (own === K_CONTAINERS && open === K_CONTAINERS)
     return { edge: leading, kinds: pickKinds(kinds, K_OBJECT) };
-  if (!isScalarAlone && open === K_CONTAINERS)
+  if (open === K_CONTAINERS)
     return own === 0
       ? undefined
       : { edge: leading, kinds: cutToNode(deciding, kinds) };
-  const shown = accept & ~K_NULL;
-  const taking = selected.find(
-    ({ edge, input }) =>
-      input.role === DECLARATION_ROLE_DECLARATION &&
-      (foldKinds(edge.shape.kinds) & shown) !== 0,
-  )?.edge;
-  if (taking) {
-    const place = listNodeKinds(taking.shape.kinds).find(
-      (each) => (foldKinds(each) & shown) !== 0,
-    )!;
-    return { edge: taking, kinds: place };
-  }
   if (own === K_CONTAINERS) return undefined;
   if (own === 0) return accept === 0 ? { edge: leading, kinds } : undefined;
   return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
@@ -92,3 +95,6 @@ const pickKinds = (kinds: readonly Kind[], mask: number): readonly Kind[] =>
 
 /** The kinds of a value with children. */
 const K_CONTAINERS = K_OBJECT | K_ARRAY;
+
+/** The kinds of a value without children besides null. */
+const K_SCALARS = K_EVERY & ~(K_CONTAINERS | K_NULL);

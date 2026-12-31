@@ -58,7 +58,8 @@ it.each([
   [['object', 'number'], undefined],
   [['object', 'number'], 'text'],
   [['array', 'number'], null],
-])('leaves the place of a container once the types %j take numbers alone, with the value %j', (type, p) => {
+  [['object', 'number', 'null'], null, 'null'],
+])('leaves the place of a container once the types %j take none, with the value %j', (type, p, left = 'number') => {
   const root = open(
     {
       type: 'array',
@@ -66,7 +67,7 @@ it.each([
         type,
         properties: { x: { type: 'number' } },
         items: { type: 'number' },
-        allOf: [{ controls: { active: '#/on' }, type: 'number' }],
+        allOf: [{ controls: { active: '#/on' }, type: left }],
       },
     },
     { on: false, p: [p] },
