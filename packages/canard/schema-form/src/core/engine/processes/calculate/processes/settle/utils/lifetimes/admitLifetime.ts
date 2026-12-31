@@ -11,7 +11,10 @@ import { toOccurrenceRef } from './toOccurrenceRef';
  * @returns The new ref.
  */
 export function admitLifetime(engineState: EngineState, state: State, id: number): number {
-  const ref = toOccurrenceRef(state.template[id] === state.graph && engineState.refOf[id] === undefined ? id : engineState.nextRef++);
+  const isOwn = state.template[id] === state.graph && engineState.refOf[id] === undefined;
+  // The form itself has one lifetime, whichever of its places shows.
+  const own = state.parent[id] < 0 ? state.slot[id] : id;
+  const ref = toOccurrenceRef(isOwn && !engineState.idOf.has(own) ? own : engineState.nextRef++);
   engineState.refOf[id] = ref;
   engineState.refGen[id] = state.gen[id];
   engineState.idOf.set(ref, id);

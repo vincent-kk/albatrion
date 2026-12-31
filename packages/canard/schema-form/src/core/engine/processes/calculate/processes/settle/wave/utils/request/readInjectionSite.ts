@@ -3,6 +3,7 @@ import type { ReactionPath } from '../../../../../structures/state/types/reactio
 import type { State } from '../../../../../structures/state/types/state';
 import { formatPath } from '../../../../../structures/state/utils/address/formatPath';
 import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
+import { findRoot } from '../../../../../structures/state/utils/selections/findRoot';
 import { readShownSite } from './readInjectionSite/readShownSite';
 
 /**
@@ -34,7 +35,7 @@ export function readInjectionSite(
     injectionView: {
       parentValue,
       rootValue: output,
-      root: readShownSite(state, 0, isRunning),
+      root: readShownSite(state, findRoot(state), isRunning),
       context: state.solved[state.graph.contextSlots[0][1]],
     },
   };

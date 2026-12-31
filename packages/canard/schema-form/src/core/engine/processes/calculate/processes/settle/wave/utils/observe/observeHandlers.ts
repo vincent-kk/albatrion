@@ -1,6 +1,7 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { projectOutput } from '../../../../../structures/state/utils/readings/projectOutput';
+import { findRoot } from '../../../../../structures/state/utils/selections/findRoot';
 import type { HandlerFiring } from '../../types/handlerFiring';
 import {
   type HandlerWave,
@@ -31,8 +32,9 @@ export function observeHandlers(state: State): HandlerObservation {
   const read = new Map<number, boolean>();
   injections.trimmedLists.takeEach(state, observeEnd, read);
   if (handlerQueue.size === 0) return { output: undefined, firing: EMPTY_LIST };
-  publishUnseen(state, 0, read);
-  const output = projectOutput(state, 0, state.solved[0]);
+  const root = findRoot(state);
+  publishUnseen(state, root, read);
+  const output = projectOutput(state, root, state.solved[root]);
   const wave: HandlerWave = { output, firing: [] };
   handlerQueue.takeEach(state, observeHandler, wave);
   return { output: wave.output, firing: orderFirings(state, wave.firing) };

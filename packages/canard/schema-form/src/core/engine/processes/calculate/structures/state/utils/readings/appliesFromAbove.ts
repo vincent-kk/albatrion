@@ -93,8 +93,13 @@ const isHostLive = (
   gate: number,
   read?: ReadDecision,
 ): boolean => {
-  const host = state.template[gate].owner[state.local[gate]];
-  return findLiveTwin(state, state.instanceMap[gate][host], read) >= 0;
+  const map = state.instanceMap[gate];
+  const host = map[state.template[gate].owner[state.local[gate]]];
+  // While the value turns the address into another kind, the place that shows is no longer the one selected.
+  return (
+    findLiveTwin(state, host, read) >= 0 ||
+    state.selectionAt[host]?.twins.some((twin) => state.live[map[twin]]) === true
+  );
 };
 
 /** Tell whether a condition is met now, in an object that shows. */

@@ -1,4 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { findRoot } from '../../../../../structures/state/utils/selections/findRoot';
 import { alignLoadedOriginals } from '../../../utils/instances/alignLoadedOriginals';
 import { publishSolved } from '../publishSolved';
 
@@ -12,6 +13,6 @@ import { publishSolved } from '../publishSolved';
  *   or the data a first load supplied.
  */
 export function settleFirst(state: State) {
-  alignLoadedOriginals(state, 0);
+  alignLoadedOriginals(state, findRoot(state));
   publishSolved(state);
 }

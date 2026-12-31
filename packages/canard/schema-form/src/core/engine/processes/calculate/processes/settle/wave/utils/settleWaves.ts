@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import { findRoot } from '../../../../structures/state/utils/selections/findRoot';
 import { WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
 import { type Overtime, createOvertime } from './createOvertime';
@@ -46,6 +47,6 @@ export function settleWaves(state: State): void {
     completeWave(state, false);
   }
   // What no handler looked at has to be up to date for the first one of the next input.
-  if (state.injections) publishUnseen(state, 0, new Map());
+  if (state.injections) publishUnseen(state, findRoot(state), new Map());
   settleFlags(state);
 }

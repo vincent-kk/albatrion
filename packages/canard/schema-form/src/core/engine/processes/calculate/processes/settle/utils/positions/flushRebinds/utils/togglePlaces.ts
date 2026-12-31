@@ -1,6 +1,5 @@
 import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
-import { hasMixedRoute } from '../../../../../../structures/state/utils/selections/hasMixedRoute';
 import { hasSeveralTypes } from '../../../../../../structures/state/utils/selections/hasSeveralTypes';
 import { SHOWN_TYPE } from '../../../../constants/shownType';
 import { requireOutputs } from '../../../outputs/requireOutputs';
@@ -43,11 +42,7 @@ export function togglePlaces(
     const step = path[index];
     if (typeof step === 'number' && !isShared && hasList(state, places[index]))
       recordWatchChange(changes, at, step, cell, isOn);
-    if (
-      step !== undefined &&
-      !isShared &&
-      (hasSeveralTypes(state, places[index]) || hasMixedRoute(state, places[index]))
-    )
+    if (step !== undefined && !isShared && hasSeveralTypes(state, places[index]))
       recordWatchChange(changes, at, SHOWN_TYPE, cell, isOn);
     if (!readsOutputAt(index, places.length, address)) continue;
     if (isShared && readsOutputAt(index, others.length, address)) continue;

@@ -28,7 +28,7 @@ export function installLifetimeReading<Self extends FieldNodeRecord<Self>>(engin
   if (!isEntering && previous && (previous.edge !== reading.edge || previous.typedEdge !== reading.typedEdge || previous.selections !== reading.selections))
     bindSelectedTemplate(node, readRow(reading), reading.strategy);
   publishReadingFields(node, reading, previous, isEntering, engine, binding, delivery);
-  if (reading.childRefs && previous?.childRefs !== reading.childRefs) published.relinked.push(published.nodes.length);
+  if (previous?.childRefs !== reading.childRefs && (reading.childRefs || node.children)) published.relinked.push(published.nodes.length);
   published.nodes.push(node);
   published.readings.push(reading);
   binding.readings.set(ref, reading);

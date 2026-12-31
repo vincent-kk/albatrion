@@ -5,7 +5,7 @@ import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divide
 import {
   type ModelAnswer,
   readBoundaryAnswers,
-  readOpeningAnswers,
+  readModelAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { REPORT, listReportingCalls } from './fixtures/listReportingCalls';
@@ -67,7 +67,7 @@ beforeAll(countCalculationCalls, 60_000);
 
 describe('a form written for one rule', () => {
   const { parts, names, judged } = divideForms(
-    readOpeningAnswers().filter(isNamed),
+    readModelAnswers().filter(isNamed),
     NAMED_PART,
   );
   const total = { forms: 0, inputs: 0, closing: 0 };
@@ -98,7 +98,7 @@ describe('a form written for one rule', () => {
 /** A sample: a defect that shows at a few calls can be missed here; the named forms are stopped at every call. */
 describe('a random form', () => {
   const { parts, names, judged } = divideForms(
-    readOpeningAnswers().filter((answer) => !isNamed(answer)),
+    readModelAnswers().filter((answer) => !isNamed(answer)),
   );
   const total = { forms: 0, inputs: 0, stops: 0 };
   /** One source for all parts: a part that runs without those before it draws other calls. */

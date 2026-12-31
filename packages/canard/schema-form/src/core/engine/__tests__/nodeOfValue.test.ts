@@ -126,3 +126,58 @@ describe('the node of a field whose rows or names a type hides', () => {
     expect(root.outputValue).toEqual({ a: 0, k: { y: 3 } });
   });
 });
+
+describe('the node of a field that states several kinds in one type', () => {
+  const several = { type: ['object', 'number'], properties: { e: number } };
+  const both = { type: ['object', 'array'], properties: { e: number }, items: number };
+
+  it.each<[string, Schema]>([
+    ['alone', { properties: { k: several } }],
+    ['beside a title', { properties: { k: several }, allOf: [{ properties: { k: { title: 'K' } } }] }],
+    ['beside a title under a condition', { properties: { a: number, k: several }, allOf: [when('/a !== 1', { properties: { k: { title: 'K' } } })] }],
+    [
+      'with a condition of its own, beside a piece that only titles its child',
+      {
+        properties: { a: number, k: when('/a !== 1', several) },
+        allOf: [when('/a !== 2', { properties: { k: { properties: { e: { title: 'E' } } } } })],
+      },
+    ],
+  ])('goes on while its value turns, %s', (_, form) => {
+    const { root, read, write } = openForm(form, { k: { e: 1 } });
+    const node = read();
+    expect(show(node)).toEqual(['union', 'e', ['object', 'number']]);
+    write('/k', 5);
+    expect(read()).toBe(node);
+    expect([...show(node), node.value]).toEqual(['union', '', ['object', 'number'], 5]);
+    write('/k', { e: 2 });
+    expect(read()).toBe(node);
+    expect(show(node)).toEqual(['union', 'e', ['object', 'number']]);
+    expect(root.outputValue).toEqual({ k: { e: 2 } });
+  });
+
+  it('is one node for an object and a list, whose children are those of the value', () => {
+    const { read, write } = openForm({ properties: { k: both } }, { k: [7, 8] });
+    const node = read();
+    expect(show(node)).toEqual(['union', '0,1', ['object', 'array']]);
+    write('/k', { e: 1 });
+    expect(read()).toBe(node);
+    expect(show(node)).toEqual(['union', 'e', ['object', 'array']]);
+  });
+
+  it('is the form itself, whichever of its kinds it shows', () => {
+    const root = nodeFromJSONSchema({
+      jsonSchema: { ...both, type: ['object', 'array', 'number'] } as AuthoredSchema,
+      defaultValue: { e: 1 },
+    }) as FieldNode;
+    const read = () => [root.type, (root.children ?? []).map(({ path }) => path), root.outputValue];
+    expect(read()).toEqual(['union', ['/e'], { e: 1 }]);
+    root.setValue([7, 8] as never);
+    expect(read()).toEqual(['union', ['/0', '/1'], [7, 8]]);
+    root.setValue(5 as never);
+    expect(read()).toEqual(['union', [], 5]);
+    // The model answers no whole object given to a form that is none, so a form loaded with it tells the value.
+    root.setValue({ e: 2 } as never);
+    expect(read()).toEqual(['union', ['/e'], { e: 2 }]);
+    expect(root.find('/e')!.value).toBe(2);
+  });
+});

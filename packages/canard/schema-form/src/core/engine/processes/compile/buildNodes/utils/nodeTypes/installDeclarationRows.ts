@@ -6,7 +6,7 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
-import { cutToContainer } from '../../../../../foundations/utils/nodeIdentity/cutToContainer';
+import { cutToNode } from '../../../../../foundations/utils/nodeIdentity/cutToNode';
 import { readNodeType } from '../../../../../foundations/utils/nodeIdentity/readNodeType';
 import type {
   BlueprintNode,
@@ -38,7 +38,7 @@ export function installDeclarationRows(
   let capabilities: Capabilities | undefined;
   for (const declaration of node.declarations) {
     const { id, isValidationOnly } = declaration;
-    const ownTypes = declaration.ownTypes && cutToContainer(declaration.ownTypes, node.authoredTypes);
+    const ownTypes = declaration.ownTypes && cutToNode(declaration.ownTypes, node.authoredTypes);
     // Null alone has no input. Where another declaration gives the slot a kind, the node keeps that one, as beside a type of the other
     // container.
     if (isValidationOnly || !ownTypes?.length || isNullOnlyType(ownTypes))
@@ -46,7 +46,7 @@ export function installDeclarationRows(
     const row = readNodeType(ownTypes);
     const hasUnionLayoutChildren =
       row.kind === NODE_TYPE_UNION
-        ? hasUnionChildren(ownTypes, node.declarations, declaration)
+        ? hasUnionChildren(ownTypes, node.declarations)
         : undefined;
     if (
       hasUnionLayoutChildren === node.hasUnionLayoutChildren &&
@@ -55,9 +55,7 @@ export function installDeclarationRows(
       stableEquals(row.schemaType, node.schemaType)
     )
       continue;
-    const bindsChildren =
-      row.kind === NODE_TYPE_UNION &&
-      hasUnionChildren(ownTypes, node.declarations);
+    const bindsChildren = hasUnionLayoutChildren === true;
     if (row.kind !== node.kind || bindsChildren !== bindsUnionChildren)
       validateIntrinsicTerminalOptions(
         context,

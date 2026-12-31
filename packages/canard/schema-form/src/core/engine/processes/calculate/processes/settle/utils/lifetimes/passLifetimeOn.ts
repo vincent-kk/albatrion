@@ -1,0 +1,27 @@
+import { listNodeKinds } from '../../../../structures/contract/utils/kinds/listNodeKinds';
+import type { EngineState } from '../../../../structures/state/types/engineState';
+import type { State } from '../../../../structures/state/types/state';
+import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
+import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
+
+/**
+ * Give the lifetime of a node to another of its places. A node of several kinds has a place for each (`listNodeKinds`), and its value turns
+ * from one into another while the node, and what a consumer holds of it, goes on.
+ * @param engineState - The refs and readings of the last outcome; the ref names the new place.
+ * @param state - The committed state; stamps `itemsAt`, because the new place has other children.
+ * @param id - A place whose liveness changed.
+ */
+export function passLifetimeOn(engineState: EngineState, state: State, id: number): void {
+  const { readings, refOf, refGen, idOf } = engineState;
+  if (state.live[id] || refGen[id] !== state.gen[id]) return;
+  const next = findLiveTwin(state, id);
+  if (next < 0 || refGen[next] === state.gen[next]) return;
+  const ref = refOf[id];
+  const edge = readings.get(ref)?.edge;
+  if (!edge || readSelection(state, next)?.edge !== edge || listNodeKinds(edge.shape.kinds).length < 2) return;
+  refOf[next] = ref;
+  refGen[next] = state.gen[next];
+  idOf.set(ref, next);
+  refGen[id] = -1;
+  state.itemsAt[next] = state.operation;
+}

@@ -33,10 +33,7 @@ export function findDeclaredPlace(
   step: string | number,
 ): DeclaredPlace | undefined {
   const isKey = typeof step === 'string';
-  const isMixed = graph.sourceRoutes?.get(local)?.isMixed;
-  const layout = isMixed
-    ? local
-    : readLayoutCoordinate(graph, local, isKey ? OBJECT : ARRAY);
+  const layout = readLayoutCoordinate(graph, local, isKey ? OBJECT : ARRAY);
   if (layout < 0) return undefined;
   const prefix = graph.prefix[layout];
   const region = isKey

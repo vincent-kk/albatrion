@@ -96,9 +96,10 @@ export interface OccurrenceTable {
    */
   readonly members: number[];
   /**
-   * Operation in which an array occurrence's membership last changed: its item list was assigned (`notifyItems`, which
-   * every statement that assigns an item list calls, and `instantiate`) or its member count set (`setMembers`). A
-   * reading keeps its previous child list while this is not the current operation. Not journaled: after a rollback it
+   * Operation in which the children of an occurrence last changed as a whole: the item list of an array was assigned
+   * (`notifyItems`, which every statement that assigns an item list calls, and `instantiate`), its member count set
+   * (`setMembers`), or the occurrence took over a node from a place of another kind (`passLifetimeOn`). A reading keeps
+   * its previous child list while this is not the current operation. Not journaled: after a rollback it
    * can only name an operation whose membership ended as it began, which costs one rebuild. Kind: stamp.
    */
   readonly itemsAt: number[];

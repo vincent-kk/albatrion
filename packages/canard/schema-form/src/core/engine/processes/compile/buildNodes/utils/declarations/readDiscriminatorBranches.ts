@@ -81,9 +81,10 @@ export const readDiscriminatorBranches = (
     collectStaticSchemas(context, schema, schemaPath),
     propertyName,
   );
+  // The tag is a name of the object, which can be one of several kinds of the host.
   if (
     hostTypes !== undefined &&
-    foldAllowedTypes(hostTypes) !== TYPE_MASK.object
+    (foldAllowedTypes(hostTypes) & TYPE_MASK.object) === 0
   )
     return result;
   if (!isArray(host.oneOf) && !isArray(host.anyOf)) return result;

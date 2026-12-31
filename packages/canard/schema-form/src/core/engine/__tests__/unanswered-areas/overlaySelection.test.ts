@@ -126,7 +126,7 @@ it('keeps the names of an object while a conditional array leaves only null to b
   ]);
 });
 
-it('checks a bare alternative separately from the object at its address', () => {
+it('narrows an object that can be null by an alternative of several types', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -136,12 +136,28 @@ it('checks a bare alternative separately from the object at its address', () => 
       },
     },
   };
-  expect(
-    playForm({
-      name: 'alternative with a mixed type',
-      schema,
-      initial: { p: {} },
-      steps: [],
-    }),
-  ).toBe('union');
+  const readings = playForm({
+    name: 'alternative with a mixed type',
+    schema,
+    initial: { p: {} },
+    steps: [
+      { merge: { p: 'a' } },
+      { merge: { p: { x: 1 } } },
+      { merge: { p: null } },
+    ],
+  });
+  if (typeof readings === 'string') throw new Error(readings);
+  // The answers of the model: the object and null are left of the two lists, and null is in one of them alone.
+  expect(readings.map(({ values }) => values['/p'])).toEqual([
+    {},
+    undefined,
+    { x: 1 },
+    undefined,
+  ]);
+  expect(readings.map(({ output }) => output)).toEqual([
+    {},
+    {},
+    { p: { x: 1 } },
+    {},
+  ]);
 });

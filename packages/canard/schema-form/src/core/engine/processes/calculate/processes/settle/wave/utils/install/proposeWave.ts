@@ -4,6 +4,7 @@ import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../../structures/state/c
 import type { InjectionWrite } from '../../../../../structures/state/types/injectionState';
 import type { State } from '../../../../../structures/state/types/state';
 import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
+import { findRoot } from '../../../../../structures/state/utils/selections/findRoot';
 import type { Proposal, Touches } from '../../types/proposal';
 import type { WaveRequests } from '../observe/observeRules';
 import { reportMissingTarget } from '../request/reportMissingTarget';
@@ -26,7 +27,7 @@ export function proposeWave(
   state: State,
   { derived, injected }: WaveRequests,
 ): void {
-  const root = createNode('field', 0);
+  const root = createNode('field', findRoot(state));
   const proposal: Proposal = {
     root,
     copies: new WeakSet(),

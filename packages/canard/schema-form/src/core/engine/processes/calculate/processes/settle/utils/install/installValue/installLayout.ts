@@ -3,16 +3,12 @@ import { isPlainObject } from '@winglet/common-utils/filter';
 import {
   ARRAY,
   LEAF,
-  OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import type { Writer } from '../../../../../structures/state/types/writer';
-import { readInstallKind } from '../../../../../structures/state/utils/readings/readInstallKind';
 import { isContainer } from '../../../../../structures/state/utils/values/isContainer';
 import { setLeaf } from '../../cells/setLeaf';
-import { setWorkingContainerRoute } from '../../cells/setWorkingContainerRoute';
 import { expandPropertyRegion } from '../../instances/expandPropertyRegion';
-import { retireUnionItems } from '../../instances/retireUnionItems';
 import { touchChildren } from '../../queue/touchChildren';
 import { endWaiting } from '../endWaiting';
 import { keepRest } from '../keepRest';
@@ -24,7 +20,7 @@ import { installLeaf } from './installLeaf';
 import { installObjectValue } from './installObjectValue';
 
 /**
- * Install a source through its selected, mixed or recursive layout.
+ * Install a source through its selected or recursive layout.
  * @param state - The working state and operation journal.
  * @param id - The receiving occurrence; a value for one that is not live is parked.
  * @param value - The supplied value, or undefined for a clear.
@@ -43,8 +39,8 @@ export function installLayout(
   if (state.selectionAt[id]) {
     installAlternateLayouts(state, id, value, writer);
   }
-  const current = state.kind[id];
-  if (current === LEAF) {
+  const kind = state.kind[id];
+  if (kind === LEAF) {
     installLeaf(state, id, value);
     if (writer === 'rule' && state.selectionAt[id] && isContainer(value)) {
       keepRest(state, id, value);
@@ -55,16 +51,6 @@ export function installLayout(
       );
     }
     return keepWhole(state, id, isReceived);
-  }
-  const graph = state.template[id];
-  const local = state.local[id];
-  const kind = graph.sourceRoutes?.get(local)?.isMixed
-    ? readInstallKind(graph, local, value)
-    : current;
-  if (current !== kind) {
-    if (current === OBJECT) installObjectValue(state, id, undefined, writer);
-    else retireUnionItems(state, id);
-    setWorkingContainerRoute(state, id, kind);
   }
   if (isPlainObject(value) && expandPropertyRegion(state, id))
     touchChildren(state, id);

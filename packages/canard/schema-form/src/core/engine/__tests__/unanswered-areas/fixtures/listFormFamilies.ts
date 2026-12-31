@@ -1,6 +1,6 @@
 import {
   readBoundaryAnswers,
-  readOpeningAnswers,
+  readModelAnswers,
 } from '../../fixtures/modelAnswers';
 import type { Form } from './playForm';
 
@@ -17,7 +17,7 @@ export function listFormFamilies(): Form[] {
   const counts = new Map<string, number>();
   /** Take one more of a group unless it has enough. */
   const count = (group: string) => (counts.get(group) ?? 0) + 1;
-  return [...readOpeningAnswers(), ...readBoundaryAnswers()]
+  return [...readModelAnswers(), ...readBoundaryAnswers()]
     .filter(({ name, schema }) => {
       if (schema.type !== 'object' || !schema.properties) return false;
       const [origin = '', second = ''] = String(name)

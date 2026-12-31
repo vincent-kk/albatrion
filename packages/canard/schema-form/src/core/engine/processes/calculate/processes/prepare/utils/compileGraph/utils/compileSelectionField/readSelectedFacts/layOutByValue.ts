@@ -1,6 +1,5 @@
 import {
   SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
@@ -21,6 +20,7 @@ import type { ContributionInput, Kind } from '../../../../../../../structures/co
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import { readSelectedType } from '../../../../../../../structures/state/utils/selections/readSelectedType';
 import { findDecider } from './findDecider';
+import { listDeclarations } from './listDeclarations';
 
 /**
  * Let the value choose the field where the declarations that apply give rows or names of a kind the types take, and the address has a
@@ -45,14 +45,16 @@ export function layOutByValue(
   const { field, accept, selections } = facts;
   if (field < 0 || twins.length < 2) return Object.freeze(facts);
   const find = (kind: number) => twins.find((id) => graph.kind[id] === kind);
+  // A stated container has its place whether or not its children are written.
+  const isStated = accept !== K_EVERY;
   const rows =
     (accept & K_ARRAY) !== 0 &&
-    selections.some(({ children }) => children?.hasRows)
+    (isStated || selections.some(({ children }) => children?.hasRows))
       ? find(ARRAY)
       : undefined;
   const names =
     (accept & K_OBJECT) !== 0 &&
-    selections.some(({ children }) => children?.hasNames)
+    (isStated || selections.some(({ children }) => children?.hasNames))
       ? find(OBJECT)
       : undefined;
   // Without a stated type no value asks for a node without children.
@@ -89,15 +91,18 @@ export function layOutByValue(
       field: to,
       edge,
       // What a field shows is kept by this list, and the two layouts show different schemas.
-      selections: Object.freeze([...selections]),
+      selections: listDeclarations(selected, edge),
       // The declaration that gives the node its row is one that gives this container.
       typedEdge: edge,
       typed: findDecider(selected, typed, [kind], edge) ?? null,
-      kinds: listKinds(facts.kinds, kind),
+      kinds: listKinds(facts.kinds, kind, isStated ? edge.shape.kinds : undefined),
     });
   };
-  byValue.rows = layOut(rows, SCHEMA_TYPE_ARRAY);
-  byValue.names = layOut(names, SCHEMA_TYPE_OBJECT);
+  const forRows = layOut(rows, SCHEMA_TYPE_ARRAY);
+  const forNames = layOut(names, SCHEMA_TYPE_OBJECT);
+  // A container that the types leave out is no value, which the other one stands for.
+  byValue.rows = rows === undefined && isStated ? forNames : forRows;
+  byValue.names = names === undefined && isStated ? forRows : forNames;
   const { kinds } = facts.edge.shape;
   const leadsRows = kinds.includes(SCHEMA_TYPE_ARRAY);
   byValue.rest =
@@ -107,15 +112,14 @@ export function layOutByValue(
   if (leaf !== undefined) {
     const takes = (kind: Kind) => (KIND_BITS[kind] & scalars) !== 0;
     const edge = candidates.find(({ shape }) => shape.kinds.some(takes)) ?? facts.edge;
-    const own = facts.kinds.filter((kind) => takes(kind) || kind === SCHEMA_TYPE_NULL);
     byValue.rest = Object.freeze({
       ...byValue.names,
       field: leaf,
       edge,
-      selections: Object.freeze([...selections]),
+      selections: listDeclarations(selected, edge),
       typedEdge: edge,
-      typed: findDecider(selected, typed, own, edge) ?? null,
-      kinds: Object.freeze(own),
+      typed: findDecider(selected, typed, facts.kinds.filter(takes), edge) ?? null,
+      kinds: cutKinds(facts.kinds, edge.shape.kinds),
     });
   }
   Object.freeze(byValue);
@@ -127,8 +131,16 @@ const K_SCALARS = K_EVERY & ~(K_ARRAY | K_OBJECT | K_NULL);
 
 type Container = typeof SCHEMA_TYPE_ARRAY | typeof SCHEMA_TYPE_OBJECT;
 
-/** List the kinds of a field that shows a container: its own and null, whichever the declarations write first. */
-const listKinds = (kinds: SelectedFacts['kinds'], own: Container): SelectedFacts['kinds'] => {
+/**
+ * List the kinds of a field that shows a container: those of its node and null where the types are stated, else its own in the place of
+ * the other container, whichever the declarations write first.
+ */
+const listKinds = (
+  kinds: SelectedFacts['kinds'],
+  own: Container,
+  nodeKinds: readonly Kind[] | undefined,
+): SelectedFacts['kinds'] => {
+  if (nodeKinds) return cutKinds(kinds, nodeKinds);
   const other = own === SCHEMA_TYPE_ARRAY ? SCHEMA_TYPE_OBJECT : SCHEMA_TYPE_ARRAY;
   if (!kinds.includes(other)) return kinds;
   return Object.freeze(
@@ -136,4 +148,13 @@ const listKinds = (kinds: SelectedFacts['kinds'], own: Container): SelectedFacts
       ? kinds.filter((kind) => kind !== other)
       : kinds.map((kind) => (kind === other ? own : kind)),
   );
+};
+
+/** Leave the kinds that a node can be, and null. */
+const cutKinds = (
+  kinds: SelectedFacts['kinds'],
+  nodeKinds: readonly Kind[],
+): SelectedFacts['kinds'] => {
+  const mask = nodeKinds.reduce((bits, kind) => bits | KIND_BITS[kind], K_NULL);
+  return Object.freeze(kinds.filter((kind) => (KIND_BITS[kind] & mask) !== 0));
 };

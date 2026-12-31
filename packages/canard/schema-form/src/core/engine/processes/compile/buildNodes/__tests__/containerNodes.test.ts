@@ -24,7 +24,8 @@ it.each<[string, readonly Schema[], readonly string[]]>([
   ['rows and names', [rows, names], ['array', 'object']],
   ['names and rows', [names, rows], ['object', 'array']],
   ['rows of which a condition hides the names', [rows, when('/b === 1', names)], ['array', 'object']],
-  ['a type of both and rows', [{ type: ['object', 'array'] }, rows], ['object', 'array']],
+  // One list of types gives one node, which has a place for each of them.
+  ['a type of both and rows', [{ type: ['object', 'array'] }, rows], ['union']],
   ['an object and rows, each under a condition', [when('/a === 1', { type: 'object' }), when('/b === 1', rows)], ['object', 'array']],
   // The number hides the rows only while it applies, and the list that was loaded is there before and after.
   ['rows that a type hides under a condition', [when('/b === 1', rows), when('/a === 1', number)], ['array', 'number']],

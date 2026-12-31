@@ -48,8 +48,7 @@ export function runArrayVerb(engineState: EngineState, state: State, input: Extr
 
 /** Find the field that has the rows: the target itself, or the list among the fields of its address; -1 without one. */
 function findListTarget(state: State, target: number): number {
-  if (state.kind[target] === ARRAY) return target;
-  if (state.template[target].sourceRoutes?.get(state.local[target])?.isMixed)
-    return target;
-  return findLayoutTwin(state, target, ARRAY);
+  return state.kind[target] === ARRAY
+    ? target
+    : findLayoutTwin(state, target, ARRAY);
 }

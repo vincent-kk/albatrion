@@ -20,13 +20,8 @@ export function makeContainer(
   isList: boolean,
   isReplaced: boolean,
 ): void {
-  const { id } = node;
-  const graph = state.template[id];
-  const local = state.local[id];
-  const kind = state.kind[id];
-  const isMixed = graph.sourceRoutes?.get(local)?.isMixed === true;
   const isDivided =
-    !isReplaced && (isMixed || kind === (isList ? ARRAY : OBJECT));
+    !isReplaced && state.kind[node.id] === (isList ? ARRAY : OBJECT);
   const container = isList ? [] : {};
   node.edit = isDivided
     ? { form: 'made', container }

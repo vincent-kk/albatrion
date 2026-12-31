@@ -77,7 +77,7 @@ const FORMS: [form: Form, refused: Pairs][] = [
       initial: { u: [1, 2] },
       steps: [{ merge: { u: { x: 3 } } }, { merge: { u: [4] } }],
     },
-    beside('opens | array', ...CONDITIONS),
+    {},
   ],
   [
     {

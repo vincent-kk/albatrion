@@ -244,7 +244,7 @@ describe('declaration-only strategy regression', () => {
     ).toHaveLength(1);
   });
 
-  it('keeps unrelated container routes off a deciding union row', () => {
+  it('gives a union row the children that another declaration of the field writes', () => {
     const { root } = blueprint({
       type: 'object',
       properties: {
@@ -266,7 +266,7 @@ describe('declaration-only strategy regression', () => {
     expect(node.hasUnionLayoutChildren).toBe(true);
     expect(node.childEntries.map(({ name }) => name)).toEqual(['x']);
     expect(node.declarationRows?.get(narrow.id)?.hasUnionLayoutChildren).toBe(
-      false,
+      true,
     );
   });
 

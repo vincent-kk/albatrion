@@ -17,7 +17,6 @@ import { installRows } from '../../../utils/install/installValue/installRows';
 import { keepContents } from '../../../utils/install/keepContents';
 import { receiveObject } from '../../../utils/install/receiveObject';
 import { setObjectSource } from '../../../utils/install/setObjectSource';
-import { prepareInitialRoute } from '../../../utils/instances/prepareInitialRoute';
 
 /**
  * Store the value a field appears with and let the field read it. A child that takes a value inside an object without
@@ -55,8 +54,6 @@ export function storeEntry(
     );
   }
   if (isKept) return keepContents(state, id);
-  if (state.template[id].sourceRoutes?.get(state.local[id])?.isMixed)
-    prepareInitialRoute(state, id, value);
   if (isArriving && isPlainObject(value))
     return receiveObject(state, id, value);
   if (state.kind[id] === OBJECT) setObjectSource(state, id, value);

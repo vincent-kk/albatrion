@@ -1,9 +1,6 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
-import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
-
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
-import { K_ARRAY } from '../../../../../structures/contract/utils/kinds/kindBits';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { REFUSAL_VIRTUAL_GROUP } from '../../../constants/compileRefusal';
 
@@ -35,11 +32,6 @@ export function compileChildren(
   owners: readonly EdgeInput[] = [edge],
 ): string | undefined {
   const layouts = owners.map((owner) => owner.layout());
-  if (
-    (unit.graph.accept[id] & K_ARRAY) === 0 &&
-    layouts.some((layout) => layout.prefix.length || layout.items)
-  )
-    return SCHEMA_TYPE_ARRAY;
   const byName = new Map<string, EdgeInput[]>();
   for (const layout of layouts)
     for (const child of layout.properties) {

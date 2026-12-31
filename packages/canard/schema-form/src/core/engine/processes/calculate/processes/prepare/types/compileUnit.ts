@@ -28,11 +28,6 @@ type MutableOrder = {
 /** What the compiler has to know of the declarations before it compiles the first. */
 export interface Admission {
   /**
-   * Whether no declaration of the form has a condition. Only then can one node be an object or a list by its value: that of a declaration
-   * which states both types alone, and that of the form itself. Step 03 opens it beside conditions and removes the question.
-   */
-  readonly isUnconditional: boolean;
-  /**
    * Whether the form has no condition, and a handler or a reference. Only then may a virtual group stand in it. Beside a condition none is
    * built yet, and it is refused by its name. Step 03 opens them in every form and removes the question; no other rule may ask it.
    */

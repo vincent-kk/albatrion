@@ -1,10 +1,6 @@
 import { removeUndefined } from '@winglet/common-utils/object';
 
-import {
-  ARRAY,
-  LEAF,
-  OBJECT,
-} from '../../../../structures/graph/constants/occurrenceKinds';
+import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import { COPY_REMOVE_UNDEFINED_OPTIONS } from '../../../../structures/state/constants/copyRemoveUndefinedOptions';
 import type { State } from '../../../../structures/state/types/state';
 import { RECURSION_DEPTH_LIMIT } from '../../constants/structureLimit';
@@ -14,7 +10,6 @@ import { journalWrite } from '../journal/journalWrite';
 import { standsInRecursion } from '../lifetimes/standsInRecursion';
 import { installInitialContents } from './installInitial/installInitialContents';
 import { installInitialTwinRoots } from './installInitial/installInitialTwinRoots';
-import { prepareInitialRoute } from './prepareInitialRoute';
 import type { OriginalPolicy } from './types/originalPolicy';
 
 /**
@@ -33,13 +28,9 @@ export function installInitial(
   value: unknown,
   originals: OriginalPolicy,
 ) {
-  const current = state.kind[id];
+  const kind = state.kind[id];
   const template = state.template[id];
   const local = state.local[id];
-  const kind =
-    current !== LEAF && template.sourceRoutes?.get(local)?.isMixed
-      ? prepareInitialRoute(state, id, value)
-      : current;
   if (template.selections?.has(local))
     installInitialTwinRoots(state, id, value, originals, installInitial);
   const at = state.slot[id];
@@ -59,8 +50,5 @@ export function installInitial(
   }
   state.stored[at] = value;
   if (state.depth[id] > RECURSION_DEPTH_LIMIT && standsInRecursion(state, id)) return;
-  // The named fields keep nothing below a list, as its rows end below an object (`prepareInitialRoute`).
-  if (current === OBJECT && kind === ARRAY)
-    installInitialContents(state, id, undefined, current, originals, installInitial);
   installInitialContents(state, id, value, kind, originals, installInitial);
 }

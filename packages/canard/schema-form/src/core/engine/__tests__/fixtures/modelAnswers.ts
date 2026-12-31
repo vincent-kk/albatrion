@@ -114,12 +114,6 @@ export const readBoundaryAnswers = (origin?: string): ModelAnswer[] =>
       : resolve(BOUNDARY_TABLE, `${origin}.jsonl`),
   );
 
-/** The form whose opening fails with an error that is no refusal, a defect of KNOWN-DEFECTS.md (step 03). */
-export const FAILS_TO_OPEN = 'terminals 53';
-
-/** Read the answered forms that open or are refused by name. The judge of the answers pins the one that is neither. */
-export const readOpeningAnswers = (): ModelAnswer[] =>
-  readModelAnswers().filter(({ name }) => name !== FAILS_TO_OPEN);
 
 /**
  * Create the engine's schema from the authored conditional or the schema the model read.

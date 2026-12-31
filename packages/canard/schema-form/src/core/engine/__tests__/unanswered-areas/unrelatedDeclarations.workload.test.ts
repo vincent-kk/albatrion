@@ -1,3 +1,4 @@
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { expect, it } from 'vitest';
 
 import { divideForms } from '../fixtures/divideForms';
@@ -13,11 +14,10 @@ import {
 
 /**
  * Pairs of which one side does not open, or that are refused by two names: `<the form alone> | <with the declaration>`.
- * All come from the two questions about the whole form (`Admission.isUnconditional` and `Admission.opensVirtualGroups`), which step 03
- * removes: a condition closes an object-or-list field and a group. The list says which pairs there are and not how many, so that a form added
- * to the tables changes nothing here.
+ * All come from the question about the whole form (`Admission.opensVirtualGroups`), which step 03 removes: a condition closes a group. The
+ * list says which pairs there are and not how many, so that a form added to the tables changes nothing here.
  */
-const CLOSED = ['opens | array', 'opens | virtualGroup'];
+const CLOSED = ['opens | virtualGroup'];
 const REFUSED: Record<UnrelatedName, readonly string[]> = {
   'a condition that holds': CLOSED,
   'a condition that does not hold': CLOSED,
@@ -31,7 +31,6 @@ const REFUSED: Record<UnrelatedName, readonly string[]> = {
   'a group': [
     'derivedContainer | virtualGroup',
     'opens | virtualGroup',
-    'union | virtualGroup',
   ],
   'alternatives nothing chooses': [],
   'a list': [],
@@ -52,6 +51,9 @@ it.each(parts)(
     for (const form of part) {
       const alone = playInDetail(form);
       for (const [name, comparison] of comparisons) {
+        // A field that gives itself a value makes an object of a form opened with what is none, so there it has to do with it.
+        if ('data' in UNRELATED_DECLARATIONS[name] && !isPlainObject(form.initial))
+          continue;
         const wider = addUnrelatedDeclaration(form, name);
         const given = playInDetail(wider);
         comparePlays(

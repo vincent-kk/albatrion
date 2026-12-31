@@ -16,6 +16,7 @@ import { resetSubtree } from './inputs/resetSubtree';
 import { setContext } from './inputs/setContext';
 import { settleFirst } from './inputs/settleFirst';
 import type { EngineState } from '../../../../structures/state/types/engineState';
+import { findRoot } from '../../../../structures/state/utils/selections/findRoot';
 import type { OperationScope } from '../../../../structures/state/types/operationScope';
 import type { VerbEffect } from '../types/verbEffect';
 import {
@@ -75,7 +76,7 @@ export function runOperation(
     savePreviousOriginals(state);
     if (input.context !== undefined) engineState.context = input.context;
     if (input.scope === LOAD_SCOPE_FORM_RESET)
-      interactionResets = { scope: INTERACTION_RESET_SCOPE_FORM, refs: listSubtreeRefs(engineState, 0) };
+      interactionResets = { scope: INTERACTION_RESET_SCOPE_FORM, refs: listSubtreeRefs(engineState, findRoot(state)) };
     load(
       state,
       input.value,
@@ -109,7 +110,7 @@ export function runOperation(
     state.operation === before ? new Set<number>() : collectChanged(state);
   if (isArrival) {
     settleFirst(state);
-    inOrder = admitSubtree(engineState, state, 0, []);
+    inOrder = admitSubtree(engineState, state, findRoot(state), []);
   } else if (state.operation !== before) {
     ({ departures, relocations } = settleLifetimes(
       engineState,
@@ -122,6 +123,7 @@ export function runOperation(
     for (const id of verb.moved) if (state.live[id]) kept.push(id);
     inOrder = kept;
   }
+  if (loadScope === 0) loadScope = findRoot(state);
   if (loadScope >= 0)
     for (const id of listSubtree(state, loadScope)) changed.add(id);
   markSourceAncestors(engineState, state, changed);
@@ -135,7 +137,7 @@ export function runOperation(
         ? ENTERING_KIND_RELOAD
         : undefined,
     loadScope,
-    target: target < 0 ? 0 : target,
+    target: target < 0 ? findRoot(state) : target,
     commits,
     interactionResets,
     touches,

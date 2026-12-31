@@ -17,7 +17,7 @@ it.each([
   ['row region', rows, { u: mixed, n: rows }],
   ['list under a property region', node, { u: nested, n: node }],
   ['list under a row region', rows, { u: nested, n: rows }],
-] as const)('refuses a mixed field in a %s before it can change shape', (name, b, properties) => {
+] as const)('opens a mixed field in a %s', (name, b, properties) => {
   const root = openAnswerForm({
     name,
     schema: {
@@ -29,7 +29,7 @@ it.each([
     steps: [],
     reads: [],
   });
-  expect(typeof root === 'string' ? root : 'opened').toBe('array');
+  expect(typeof root === 'string' ? root : 'opened').toBe('opened');
 });
 
 it('admits the same mixed field beside a recursive region', () => {

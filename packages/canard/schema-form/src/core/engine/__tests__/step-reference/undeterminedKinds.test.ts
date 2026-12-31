@@ -73,15 +73,16 @@ it('accepts a typeless overlay when another declaration supplies the kind', () =
   expect(() => compileSchema(schema)).not.toThrow();
 });
 
-it('refuses by name a form that is a container or a primitive itself, because it has one node', () => {
+it('opens a form that is an object or a text itself as one node, which stays while its value turns', () => {
   const schema: Schema = rootShapes.mixed;
-  expect(() => compileSchema(schema)).not.toThrow();
-  expect(() => buildFieldNodeTree({ jsonSchema: schema })).toThrow(
-    expect.objectContaining({
-      code: FormErrorCode.UnknownJsonSchema,
-      details: expect.objectContaining({ schemaPath: '#', refusal: 'union' }),
-    }),
-  );
+  const root = buildFieldNodeTree({ jsonSchema: schema });
+  for (const value of [{ x: 1 }, 'text', { x: 2 }]) {
+    mountFieldNode(root, value);
+    const reference = step(schema, undefined, { kind: 'load', value });
+    expect(reference.readings.get('')?.output).toEqual(value);
+    expect(root.outputValue).toEqual(value);
+    expect(root.type).toBe('union');
+  }
 });
 
 it.each([{ enum: [1, 'text'] }, { enum: [] }, { const: {} }])(

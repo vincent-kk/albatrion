@@ -4,6 +4,7 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import type { OperationScope } from '../../../../../structures/state/types/operationScope';
 import { findLiveTwin } from '../../../../../structures/state/utils/selections/findLiveTwin';
+import { findRoot } from '../../../../../structures/state/utils/selections/findRoot';
 import { ENTERING_KIND_ARRIVAL } from '../../../constants/operationScope';
 import { orderByLayout } from '../../../utils/lifetimes/orderByLayout';
 import { readRef } from '../../../utils/lifetimes/readRef';
@@ -35,9 +36,10 @@ export function collectInactiveChanges(engineState: EngineState, state: State, s
     else inactive.owners.delete(ref);
     if (next?.entries !== previous?.entries && engineState.readings.get(ref)) changed.add(owner);
   }
-  const rootRef = engineState.refOf[0];
-  if (changed.has(0) || scope.entering === ENTERING_KIND_ARRIVAL ||
-      scope.candidates[0] === 0 && !engineState.readings.get(rootRef)) {
+  const root = findRoot(state);
+  const rootRef = engineState.refOf[root];
+  if (changed.has(root) || scope.entering === ENTERING_KIND_ARRIVAL ||
+      scope.candidates[0] === root && !engineState.readings.get(rootRef)) {
     inactive.entriesByPath = new Map();
     for (const entry of inactive.owners.get(rootRef)?.entries ?? []) inactive.entriesByPath.set(entry.path, entry);
   }

@@ -17,17 +17,22 @@ export function listInPreorder(
   const { parent } = state;
   const below = new Map<number, number[]>();
   const linked = new Set<number>();
+  // The form itself has a place for each of its kinds, and one can show after another.
+  const tops: number[] = [];
   for (const id of listed)
     for (let at = id; !linked.has(at); at = parent[at]) {
       linked.add(at);
       const up = parent[at];
-      if (up < 0) break;
+      if (up < 0) {
+        tops.push(at);
+        break;
+      }
       const children = below.get(up);
       if (children) children.push(at);
       else below.set(up, [at]);
     }
   const ordered: number[] = [];
-  const waiting = [0];
+  const waiting = tops.sort((left, right) => right - left);
   for (let id = waiting.pop(); id !== undefined; id = waiting.pop()) {
     if (listed.has(id)) ordered.push(id);
     const children = below.get(id);

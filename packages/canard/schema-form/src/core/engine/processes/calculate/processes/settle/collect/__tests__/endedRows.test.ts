@@ -1,4 +1,4 @@
-import { expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 
 import {
   type FieldNode,
@@ -7,46 +7,29 @@ import {
   mountFieldNode,
 } from '@/schema-form/core/surface';
 
-import * as admission from '../../../prepare/utils/compileGraph/utils/readAdmissionFeatures';
-
 const number = { type: 'number' };
 
-/**
- * Open a form whose field `u` takes an object and a list, with a condition on `u/h`. The compiler refuses the two
- * together, so it is told here that it may lay them out.
- */
+/** Open a form whose field `u` is an object or a list by its value, with a condition on `u/h`. */
 function openMixedForm(value: object): FieldNode {
-  const { readAdmissionFeatures } = admission;
-  const facts = vi
-    .spyOn(admission, 'readAdmissionFeatures')
-    .mockImplementation((root) => ({
-      ...readAdmissionFeatures(root),
-      isUnconditional: true,
-    }));
-  try {
-    const root = buildFieldNodeTree({
-      jsonSchema: {
-        type: 'object',
-        properties: {
-          on: number,
-          u: {
-            type: ['object', 'array'],
-            properties: {
-              a: number,
-              h: { ...number, controls: { active: '/on === 1' } },
-            },
-            items: number,
+  const root = buildFieldNodeTree({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        on: number,
+        u: {
+          type: ['object', 'array'],
+          properties: {
+            a: number,
+            h: { ...number, controls: { active: '/on === 1' } },
           },
+          items: number,
         },
-      } as any,
-      defaultValue: value,
-    }) as unknown as FieldNode;
-    mountFieldNode(root);
-    expect(facts).toHaveBeenCalledTimes(1);
-    return root;
-  } finally {
-    facts.mockRestore();
-  }
+      },
+    } as any,
+    defaultValue: value,
+  }) as unknown as FieldNode;
+  mountFieldNode(root);
+  return root;
 }
 const merge = (root: FieldNode, value: object) =>
   root.setValue(value as never, SetValueOption.Merge);

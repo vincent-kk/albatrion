@@ -22,10 +22,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ALL_OF_TYPE_REDEFINITION: 23,
     SHARED_NODE_KIND_CONFLICT: 50,
   },
-  'branch-children': {
-    array: 36,
-    union: 288,
-  },
   'branch-handlers': {
     SHARED_NODE_KIND_CONFLICT: 181,
   },
@@ -39,25 +35,8 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'first-layout-audit': {
     'options.terminal': 40,
   },
-  'gate-audit': {
-    union: 1,
-  },
   'gate-review': {
     addressedControl: 18,
-    union: 6,
-  },
-  'handler-originals': {
-    array: 2,
-  },
-  'inferred-kind': {
-    array: 40,
-    union: 20,
-  },
-  'mixed-alternatives': {
-    union: 115,
-  },
-  'mixed-kinds': {
-    array: 7,
   },
   'null-by-intersection': {
     SHARED_NODE_KIND_CONFLICT: 36,
@@ -75,24 +54,16 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     DISCRIMINATOR_MISMATCH: 3,
   },
   'position-laws': {
-    array: 6,
     'options.terminal': 16,
   },
   'position-ownership': {
-    array: 10,
     'options.terminal': 4,
-    union: 60,
-  },
-  'recursive-reads': {
-    array: 2,
   },
   'review-shared-ref': {
-    array: 69,
     derivedContainer: 13,
     derivedItemRoot: 91,
   },
   'shared-02': {
-    array: 27,
     derivedContainer: 78,
     derivedItemRoot: 288,
     virtualGroup: 31,
@@ -101,34 +72,17 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     ALL_OF_TYPE_REDEFINITION: 24,
     SHARED_NODE_KIND_CONFLICT: 21,
   },
-  'snapshot-review': {
-    array: 8,
-  },
   'structure-review': {
-    array: 2,
     'options.terminal': 1,
-    union: 1,
-  },
-  'target-names': {
-    array: 48,
-  },
-  'turning-handlers': {
-    array: 30,
-    union: 30,
   },
   'two-ways': {
     ALL_OF_TYPE_REDEFINITION: 98,
     addressedControl: 128,
     derivedItemRoot: 140,
-    union: 48,
   },
   'types-left-out': {
     ALL_OF_TYPE_REDEFINITION: 26,
     SHARED_NODE_KIND_CONFLICT: 130,
-    array: 15,
-  },
-  'wake-review': {
-    array: 11,
   },
 };
 

@@ -138,8 +138,8 @@ export interface GraphAdmission<T> {
    * up to such a handler.
    */
   hasHandlerAround?: true;
-  /** Containers whose source decides which children show: one that can hold null, or both an object and a list (`isMixed`). */
-  sourceRoutes?: Map<number, { readonly isMixed: boolean }>;
+  /** The objects and lists that can hold null, which shows none of their children. */
+  nullableContainers?: Set<number>;
   /** The address each `KEY` occurrence reads. */
   keyAddresses?: Map<number, KeyAddress>;
   /** The `KEY` occurrences below each holder, by the coordinate of its first layout and by the first name they read. */

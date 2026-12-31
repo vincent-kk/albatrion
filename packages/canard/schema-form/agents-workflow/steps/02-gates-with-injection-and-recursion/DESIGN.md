@@ -126,11 +126,10 @@
 
 ### 폼 전체를 보는 표시와 읽는 곳
 
-폼 전체의 모양으로 규칙을 바꾸는 물음은 `isUnconditional`과 `opensVirtualGroups` 둘입니다. 새 규칙이 폼에 무엇이 있는지 알아야 할 것 같으면 그 선언이나 그 틀에 묻습니다. 폼에 물으면 무관한 선언을 더한 것만으로 결과가 달라질 수 있습니다. 두 정답표의 모든 계열을 무관한 선언 13종 옆에서 견주는 `unrelatedDeclarations` 시험 둘이 이것을 확인합니다.
+폼 전체의 모양으로 규칙을 바꾸는 물음은 `opensVirtualGroups` 하나입니다. 새 규칙이 폼에 무엇이 있는지 알아야 할 것 같으면 그 선언이나 그 틀에 묻습니다. 폼에 물으면 무관한 선언을 더한 것만으로 결과가 달라질 수 있습니다. 두 정답표의 모든 계열을 무관한 선언 13종 옆에서 견주는 `unrelatedDeclarations` 시험 둘이 이것을 확인합니다.
 
 | 표시 | 누가 읽고 무엇을 정하는가 |
 | --- | --- |
-| `Admission.isUnconditional` | `compileField` → `readKindBits`가 객체와 배열을 겸하는 노드를 엽니다. 폼에 조건이 없을 때 참입니다. 03이 지웁니다. |
 | `Admission.opensVirtualGroups` | `compileVirtualField`가 가상 그룹을 엽니다. 조건이 없고 주입이나 참조가 있을 때 참입니다. 03이 지웁니다. |
 | `hasHandlers`(`injectionFacts`) | 일만 줄입니다. 처리기가 없는 폼은 처리기가 읽을 것을 적지 않고(`beginOperation`), 계산식을 제안으로 모으지 않고 하나씩 설치하며(`installRequests`), 규칙이 읽지 않는 컨테이너의 사본을 따로 두지 않습니다(`rebuildOutputs`). 모든 폼에서 켜면 `load`가 64행에서 5,833번, 256행에서 24,333번, 잎 하나 쓰기가 354번 늘어 [기준](records/inputs/lifted-refusals/call-counts.tsv)을 넘습니다(셈). |
 

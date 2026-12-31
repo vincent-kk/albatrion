@@ -19,6 +19,7 @@ import { addOccurrence } from './addOccurrence';
 import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
+import { listNodeKinds } from '../../../../../structures/contract/utils/kinds/listNodeKinds';
 import { needsSelection } from './needsSelection';
 import { noteMovable } from './standings/noteMovable';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -26,17 +27,9 @@ import { readBindingDeclaration } from './readBindingDeclaration';
 import { readBindingFeature } from './readBindingFeature';
 import { readKindBits } from './readKindBits';
 import { readStaticFlags } from './readStaticFlags';
-import { readStorageKind } from './readStorageKind';
 import { selectFacets } from './selectFacets';
 import { solveKinds } from './solveKinds';
 import { solveSelectedKinds } from './solveSelectedKinds';
-
-/** The default route is fixed by the admitted container bits except where both layouts exist. */
-const FIXED_ROUTES: Readonly<Partial<Record<number, number>>> = {
-  0: LEAF,
-  [K_OBJECT]: OBJECT,
-  [K_ARRAY]: ARRAY,
-};
 
 /**
  * Compile the field an edge binds, and its children in layout order, into a unit's graph: one
@@ -61,8 +54,7 @@ export function compileField(
   pending: PendingTemplate[],
   candidates: readonly EdgeInput[] = [edge],
 ): string | undefined {
-  const { isUnconditional, recursiveProperties: properties } =
-    unit.compilation.admission;
+  const { recursiveProperties: properties } = unit.compilation.admission;
   const shells = parent >= 0 && properties.size
     ? candidates.filter(
         (candidate) =>
@@ -98,8 +90,9 @@ export function compileField(
     ? solveSelectedKinds(edge.contributions, facets, edge.shape.kinds)
     : undefined;
   const solved = selected ?? solveKinds(facets, edge.shape.kinds);
-  // A field whose own types have nothing in common stands without a value, which a selection can say.
-  if (solved.conflict)
+  // A field whose own types have nothing in common stands without a value, and one of several kinds has a place for each, of which its
+  // value chooses one. A selection can say both.
+  if (solved.conflict || listNodeKinds(solved.kinds).length > 1)
     return compileSelectionField(
       unit,
       candidates,
@@ -109,11 +102,11 @@ export function compileField(
       compileField,
       shells,
     );
-  const bits = readKindBits(solved.kinds, isUnconditional);
+  const bits = readKindBits(solved.kinds);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
   const kind =
-    FIXED_ROUTES[rest & (K_OBJECT | K_ARRAY)] ?? readStorageKind(edge);
+    (rest & K_OBJECT) !== 0 ? OBJECT : (rest & K_ARRAY) !== 0 ? ARRAY : LEAF;
   const parentDraft = drafts[parent];
   const segments = parentDraft
     ? [...parentDraft.segments, String(edge.name)]

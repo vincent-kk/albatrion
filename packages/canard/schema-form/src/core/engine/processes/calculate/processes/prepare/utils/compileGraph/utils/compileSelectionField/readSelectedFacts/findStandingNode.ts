@@ -1,6 +1,5 @@
-import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
-import { cutToContainer } from '@/schema-form/core/engine/foundations/utils/nodeIdentity/cutToContainer';
+import { cutToNode } from '@/schema-form/core/engine/foundations/utils/nodeIdentity/cutToNode';
 
 import type { EdgeInput, Kind } from '../../../../../../../structures/contract/types/graphInput';
 import {
@@ -10,6 +9,7 @@ import {
   K_NULL,
   K_OBJECT,
 } from '../../../../../../../structures/contract/utils/kinds/kindBits';
+import { listNodeKinds } from '../../../../../../../structures/contract/utils/kinds/listNodeKinds';
 import type { AppliedContributions } from '../../../../../../../structures/graph/types/selection';
 
 /** The node that stands for a field, with the kinds it is chosen by. */
@@ -19,15 +19,16 @@ interface StandingNode {
 }
 
 /**
- * Find the node that stands for a field while the types that apply choose none with children: they leave the object and the list both
- * open, or hide the one that the deciding declaration gives.
+ * Find the node that stands for a field while the types that apply choose none with children: they leave several nodes open, or hide the
+ * one that the deciding declaration gives.
  * @param deciding - The kinds that decide the node.
  * @param accept - The kinds that the types leave open, as a bit set.
  * @param leading - The candidate that stands for the address.
  * @param selected - The contributions that apply.
  * @returns For a hidden one, the node of a declaration that applies and takes what the types leave open, whichever is written first; else
- *   the leading node, of which one container at most. Where open alternatives leave a container and a type without children, the node of the
- *   container. Undefined where the deciding kinds stand. The value is asked later where several nodes are open (`layOutByValue`).
+ *   the leading node, of which one container at most: the object where it has a place for both. Where the types leave a container and a type
+ *   without children, the node of the container. Undefined where the deciding kinds stand. The value is asked later where several nodes are
+ *   open (`layOutByValue`).
  */
 export function findStandingNode(
   deciding: readonly Kind[],
@@ -35,30 +36,54 @@ export function findStandingNode(
   leading: EdgeInput,
   selected: AppliedContributions['contributions'],
 ): StandingNode | undefined {
-  const open = foldKinds(deciding) & K_CONTAINERS;
-  const scalars = foldKinds(deciding) & accept & ~(K_NULL | K_CONTAINERS);
-  if (open !== 0 && open !== K_CONTAINERS && scalars !== 0 && accept !== K_EVERY) {
-    const { edge } = selected.find((one) => (foldKinds(one.edge.shape.kinds) & open) !== 0) ?? { edge: leading };
-    return { edge, kinds: edge.shape.kinds.filter((kind) => (KIND_BITS[kind] & open) !== 0) };
-  }
-  if (open === 0 || (open !== K_CONTAINERS && (accept & K_CONTAINERS) !== 0)) return undefined;
   const { kinds } = leading.shape;
   const own = foldKinds(kinds) & K_CONTAINERS;
+  const open = foldKinds(deciding) & K_CONTAINERS;
+  const scalars = foldKinds(deciding) & accept & ~(K_NULL | K_CONTAINERS);
+  if (
+    scalars !== 0 &&
+    accept !== K_EVERY &&
+    (open === K_CONTAINERS ? own === K_CONTAINERS : open !== 0)
+  ) {
+    const edge =
+      selected.find((one) => (foldKinds(one.edge.shape.kinds) & open) !== 0)
+        ?.edge ?? leading;
+    return {
+      edge,
+      kinds: pickKinds(edge.shape.kinds, open === K_CONTAINERS ? K_OBJECT : open),
+    };
+  }
+  if (open === 0 || (open !== K_CONTAINERS && (accept & K_CONTAINERS) !== 0))
+    return undefined;
+  if (own === K_CONTAINERS && open === K_CONTAINERS)
+    return { edge: leading, kinds: pickKinds(kinds, K_OBJECT) };
   if (open === K_CONTAINERS)
-    return own === 0 ? undefined : { edge: leading, kinds: cutToContainer(deciding, kinds) };
+    return own === 0
+      ? undefined
+      : { edge: leading, kinds: cutToNode(deciding, kinds) };
+  const shown = accept & ~K_NULL;
   const taking = selected.find(
     ({ edge, input }) =>
       input.role === DECLARATION_ROLE_DECLARATION &&
-      (foldKinds(edge.shape.kinds) & accept & ~K_NULL) !== 0,
+      (foldKinds(edge.shape.kinds) & shown) !== 0,
   )?.edge;
-  if (taking) return { edge: taking, kinds: taking.shape.kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL) };
+  if (taking) {
+    const place = listNodeKinds(taking.shape.kinds).find(
+      (each) => (foldKinds(each) & shown) !== 0,
+    )!;
+    return { edge: taking, kinds: place };
+  }
   if (own === K_CONTAINERS) return undefined;
   if (own === 0) return accept === 0 ? { edge: leading, kinds } : undefined;
-  return { edge: leading, kinds: kinds.filter((kind) => (KIND_BITS[kind] & K_CONTAINERS) !== 0) };
+  return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
 }
 
 /** Fold kinds into a bit set of the `K_*` constants. */
 const foldKinds = (kinds: readonly Kind[]): number =>
   kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0);
+
+/** Pick the kinds that a bit set of the `K_*` constants has. */
+const pickKinds = (kinds: readonly Kind[], mask: number): readonly Kind[] =>
+  kinds.filter((kind) => (KIND_BITS[kind] & mask) !== 0);
 
 const K_CONTAINERS = K_OBJECT | K_ARRAY;

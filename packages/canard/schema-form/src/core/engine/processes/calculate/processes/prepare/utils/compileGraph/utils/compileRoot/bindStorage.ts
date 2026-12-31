@@ -15,8 +15,6 @@ export function bindStorage(graph: Graph): void {
     install[local] = installLayout;
     accept[local] = readSelectedAccepted;
   }
-  for (const [local, route] of graph.sourceRoutes ?? [])
-    if (route.isMixed) install[local] = installLayout;
   for (const local of graph.propertyRegions?.keys() ?? [])
     install[local] = installLayout;
   graph.installValue = install;

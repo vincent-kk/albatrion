@@ -4,7 +4,7 @@ import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divide
 import { judgeModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/judgeModelAnswer';
 import {
   readBoundaryAnswers,
-  readOpeningAnswers,
+  readModelAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { SNAPSHOT_COLUMNS } from '../../../../structures/state/constants/snapshotColumns';
@@ -96,7 +96,7 @@ function listApart(state: State): string[] {
 
 /** The random forms, and those written for one boundary each. */
 const TABLES = [
-  ['random', readOpeningAnswers()],
+  ['random', readModelAnswers()],
   ['boundary', readBoundaryAnswers()],
 ] as const;
 

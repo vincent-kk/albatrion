@@ -7,7 +7,7 @@
 - **조건, 처리기와 재귀를 한 폼에 함께 쓸 수 있습니다.** `overlay`, `ref`, `fragment`, `declarationContext`, `admissionOnly`, `dependency`, `severalBindings`와 `controls.inject`로 거부하는 폼이 없습니다. 이 이름들은 코드에서도 없어졌습니다.
 - **조각은 필드의 모든 제어를 적을 수 있습니다.** `inject`, `watch`, `discriminator`와 `fields`도 조각에 적습니다. `fields`가 주는 값은 03이 엽니다.
 - **갈래는 자신이 받는 타입의 자식만 줍니다.** 조건도 태그도 고르지 않는 `oneOf`와 `anyOf`의 갈래가 그렇습니다. 조건이 고른 조각의 타입은 그 조각이 적용되는 동안만 셉니다.
-- **컴파일은 한 번입니다.** 폼 전체를 보는 물음은 가상 그룹의 `Admission.opensVirtualGroups`와 객체와 배열을 겸하는 노드의 `Admission.isUnconditional` 둘이고, [03이 지웁니다](../../03-remaining-features/CARRIED-OVER.md#폼-전체를-보는-물음을-지웁니다).
+- **컴파일은 한 번입니다.** 폼 전체를 보는 물음은 가상 그룹의 `Admission.opensVirtualGroups` 하나이고, [03이 지웁니다](../../03-remaining-features/CARRIED-OVER.md#폼-전체를-보는-물음을-지웁니다).
 - **틀은 자리에 묻습니다.** 행과 재귀 속성의 틀은 어느 선언이 적용되는지만 묻고, 바깥의 조건을 찾지 않습니다. 까닭은 [설계의 기록](inputs/recursion/design.md)에 있습니다.
 - **행은 자신에게 속한 것을 가지고 옮겨집니다.** 계산식과 처리기가 본 값, 원래 값, 검증 이슈와 외부 오류, 이미 알린 타입 충돌이 그렇습니다. 튜플의 끝을 지나 다른 틀로 옮겨져도 같습니다.
 

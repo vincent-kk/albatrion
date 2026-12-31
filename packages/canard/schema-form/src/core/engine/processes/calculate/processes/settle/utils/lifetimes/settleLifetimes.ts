@@ -4,6 +4,7 @@ import type { EngineState } from '../../../../structures/state/types/engineState
 import type { State } from '../../../../structures/state/types/state';
 import { readOriginal } from '../../../../structures/state/utils/readings/readOriginal';
 import { admitLifetime } from './admitLifetime';
+import { passLifetimeOn } from './passLifetimeOn';
 import { orderPreviousLayout } from './orderPreviousLayout';
 
 /** The lifetimes an operation ended, and those it moved. */
@@ -30,6 +31,7 @@ export function settleLifetimes(
   const { readings, refOf, refGen, idOf, childLayouts } = engineState;
   const { live, gen, parent, slot } = state;
   const ended = new Set<number>();
+  for (const id of state.flipped) passLifetimeOn(engineState, state, id);
   for (const id of state.flipped) {
     const wasShown = refGen[id] === gen[id] && readings.has(refOf[id]);
     if (live[id]) changed.add(id);

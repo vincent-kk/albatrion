@@ -8,6 +8,7 @@ import type { Touch } from '../../../../structures/contract/types/operationOutco
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
 import { createState } from './createState';
 import type { EngineState } from '../../../../structures/state/types/engineState';
+import { findRoot } from '../../../../structures/state/utils/selections/findRoot';
 import type { OperationScope } from '../../../../structures/state/types/operationScope';
 import { ENTERING_KIND_ARRIVAL } from '../../constants/operationScope';
 import { collectOperationReports } from '../../collect';
@@ -42,15 +43,16 @@ export function mountState(
       engineState.state = allocated;
     },
   );
-  const admitted = admitSubtree(engineState, state, 0, []);
+  const root = findRoot(state);
+  const admitted = admitSubtree(engineState, state, root, []);
   const reports = collectOperationReports(engineState, state);
   const touches: Touch[] = [];
   if (state.injections) appendInjectionTouches(state, -1, touches);
   return {
     candidates: admitted,
     entering: ENTERING_KIND_ARRIVAL,
-    loadScope: 0,
-    target: 0,
+    loadScope: root,
+    target: root,
     commits: true,
     interactionResets: undefined,
     touches,

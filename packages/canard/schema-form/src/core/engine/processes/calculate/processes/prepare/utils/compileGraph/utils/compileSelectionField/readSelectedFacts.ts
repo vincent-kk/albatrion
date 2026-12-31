@@ -6,6 +6,7 @@ import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { findLeadingCandidate } from './findLeadingCandidate';
 import { isFixedConjunction } from './isFixedConjunction';
+import { listNodeKinds } from '../../../../../../structures/contract/utils/kinds/listNodeKinds';
 import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readAddressKinds } from './readAddressKinds';
 import { readEmptyStart } from '../readEmptyStart';
@@ -18,6 +19,7 @@ import { readSelectedType } from '../../../../../../structures/state/utils/selec
 import { findDecider } from './readSelectedFacts/findDecider';
 import { findStandingNode } from './readSelectedFacts/findStandingNode';
 import { layOutByValue } from './readSelectedFacts/layOutByValue';
+import { listDeclarations } from './readSelectedFacts/listDeclarations';
 
 /**
  * Give the facts determined by the selected contributions, one object for a selection that was used lately.
@@ -32,14 +34,12 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
   // The place of a template can put the contributions, or their settings, in another order.
-  const selections =
+  const isOwnOrder =
     !settings &&
     only?.contributions.length === selected.length &&
-    selected.every(({ input }, index) => input === only.contributions[index])
-      ? only.contributions
-      : Object.freeze(selected.map(({ input }) => input));
-  const facets = selectFacets(selections, hasSeveralShapes);
-  const leading = findLeadingCandidate(plan.candidates, selected, types ?? selections);
+    selected.every(({ input }, index) => input === only.contributions[index]);
+  const inputs = isOwnOrder ? only.contributions : selected.map(({ input }) => input);
+  const leading = findLeadingCandidate(plan.candidates, selected, types ?? inputs);
   const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
@@ -47,7 +47,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : leads.shape.kinds;
   const { kinds, isStated, conflict, sources, nodeKinds, typed, stated } = types
     ? solveSelectedKinds(types, selectFacets(types, hasSeveralShapes), staticKinds, within)
-    : solveSelectedKinds(selections, facets, staticKinds, within);
+    : solveSelectedKinds(inputs, selectFacets(inputs, hasSeveralShapes), staticKinds, within);
   const deciding = isFixedConjunction(plan.candidates) ? kinds : nodeKinds;
   // Without a stated type nothing restricts the value.
   const accept = conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY;
@@ -58,14 +58,18 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   // Types that share nothing are reported, and the node stays that of the first one. A type that something always hides has no node.
   const isKept = conflict && typed?.kinds?.explicit;
   const decided = findField(deciding);
+  const places = listNodeKinds(leads.shape.kinds);
   const standing =
-    decided < 0
-      ? { edge: leads, kinds: leads.shape.kinds }
-      : isKept ? undefined : findStandingNode(deciding, accept, leads, selected);
+    (isKept || (decided < 0 && places.length < 2)
+      ? undefined
+      : findStandingNode(deciding, accept, leads, selected)) ??
+    (decided < 0 ? { edge: leads, kinds: places[0] } : undefined);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;
   const decider = standing ? findDecider(selected, typed, standing.kinds, edge) : typed;
   const rowEdge = decider !== typed ? edge : typed && findRowEdge(selected, typed, edge, later);
+  const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
+  const facets = selectFacets(selections, hasSeveralShapes);
   const facts = layOutByValue(graph, plan, {
     key, field, edge, typedEdge: rowEdge, selections, ...(settings && { settings: Object.freeze(settings) }), ...(written && { written: Object.freeze(written) }), ...(hasSeveralShapes && { hasSeveralShapes }), ...(decider !== typed ? { typed: decider ?? null } : within && { typed: stated ?? null }), kinds, hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),

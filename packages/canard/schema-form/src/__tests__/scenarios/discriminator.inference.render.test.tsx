@@ -41,13 +41,36 @@ describe('object inference around a discriminator', () => {
     form.unmount();
   });
 
-  it('O2 reports UNKNOWN_JSON_SCHEMA through onError and the fallback until an explicit object host is supplied', async () => {
+  it('O2 infers an untyped host from the names its branches write, with a discriminator as without one', async () => {
+    const branches = {
+      controls: { discriminator: 'kind' },
+      oneOf: [
+        {
+          properties: {
+            kind: { type: 'string', const: 'a' },
+            first: { type: 'string', default: 'first' },
+          },
+        },
+      ],
+    };
+    for (const schema of [branches, { ...branches, type: 'object' }]) {
+      const form = await renderForm(schema as JSONSchema, {
+        defaultValue: { kind: 'a' },
+        validationMode: ValidationMode.None,
+      });
+      expect(form.handle.node?.type).toBe('object');
+      expect(form.exists('/first')).toBe(true);
+      expect(form.getValue()).toEqual({ kind: 'a', first: 'first' });
+      expect(form.errorRecords()).toEqual([]);
+      form.unmount();
+    }
+  });
+
+  it('O2 reports UNKNOWN_JSON_SCHEMA through onError and the fallback until something tells the type', async () => {
     const sink = observeErrorSink();
     const ref = createRef<FormHandle>();
     const records: Parameters<NonNullable<FormProps['onError']>>[0][] = [];
-    const runtime: JSONSchema = JSON.parse(
-      '{"controls":{"discriminator":"kind"},"oneOf":[{"properties":{"kind":{"type":"string","const":"a"},"first":{"type":"string","default":"first"}}}]}',
-    );
+    const runtime: JSONSchema = JSON.parse('{"title":"no type"}');
     const view = render(
       <Form
         key="untyped"
@@ -72,7 +95,11 @@ describe('object inference around a discriminator', () => {
     });
     expect(isJSONSchemaError(failure?.error)).toBe(true);
     expect(sink.errors()).toContain(failure?.error);
-    const fixed: JSONSchema = { ...runtime, type: 'object' };
+    const fixed: JSONSchema = {
+      ...runtime,
+      type: 'object',
+      properties: { first: { type: 'string', default: 'first' } },
+    };
     view.rerender(
       <Form
         key="typed"

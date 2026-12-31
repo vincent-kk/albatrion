@@ -61,9 +61,12 @@ it.each([
       object({ on: number, beside: ref }, { T: number }),
       object({ on: number, beside: ref, field }, { T: number }),
     ].map(({ root }) => readAdmissionFeatures(root));
-    const answers = [true, false, true, false];
-    expect(facts.map(({ opensVirtualGroups }) => opensVirtualGroups)).toEqual(answers);
-    expect(facts.map(({ isUnconditional }) => isUnconditional)).toEqual(answers);
+    expect(facts.map(({ opensVirtualGroups }) => opensVirtualGroups)).toEqual([
+      true,
+      false,
+      true,
+      false,
+    ]);
   },
 );
 
@@ -174,7 +177,6 @@ it('ends below a condition that gives each row an edge of its own', () => {
     },
   );
   expect(readAdmissionFeatures(root)).toEqual({
-    isUnconditional: false,
     opensVirtualGroups: false,
     recursiveProperties: new Set(['#/$defs/N/allOf/0/properties/rows']),
     alternativeBearers: new Set(),

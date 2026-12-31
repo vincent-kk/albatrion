@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import {
   readBoundaryAnswers,
-  readOpeningAnswers,
+  readModelAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
@@ -12,7 +12,7 @@ import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 const readPlace = (difference: string): string =>
   difference.split(': held ')[0]!.replace(/ \(\d+\)$/, '');
 
-const { parts, names, judged } = divideForms(readOpeningAnswers());
+const { parts, names, judged } = divideForms(readModelAnswers());
 const compared = { forms: 0, inputs: 0 };
 
 it.each(parts)(

@@ -21,6 +21,7 @@ import type {
 } from '../../../structures/contract/types/operationOutcome';
 import { compileGraph } from './compileGraph';
 import type { EngineState } from '../../../structures/state/types/engineState';
+import { findRoot } from '../../../structures/state/utils/selections/findRoot';
 import type { UnsupportedGraph } from '../types/unsupportedGraph';
 import {
   operate,
@@ -75,7 +76,7 @@ export function createCalculator(
   };
   return {
     get rootRef() {
-      return engineState.refOf[0] ?? ROOT_REF;
+      return engineState.state ? toOccurrenceRef(engineState.refOf[findRoot(engineState.state)] ?? ROOT_REF) : ROOT_REF;
     },
     get context() {
       return engineState.context;

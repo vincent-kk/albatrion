@@ -29,8 +29,7 @@ export function findDeclared(
     return holder && findDeclaredPlace(state, holder, step);
   const kind = typeof step === 'string' ? OBJECT : ARRAY;
   const graph = state.template[holder];
-  const isMixed = graph.sourceRoutes?.get(state.local[holder])?.isMixed;
-  const layout = isMixed ? holder : findLayoutTwin(state, holder, kind);
+  const layout = findLayoutTwin(state, holder, kind);
   if (layout < 0) return undefined;
   const place: Omit<DeclaredPlace, 'accept'> = {
     field: [graph, state.local[layout]],

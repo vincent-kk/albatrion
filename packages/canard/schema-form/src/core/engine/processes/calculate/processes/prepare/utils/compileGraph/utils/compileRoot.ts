@@ -16,7 +16,7 @@ import { addOccurrence } from './addOccurrence';
 import { bindAbsentRows } from './bindAbsentRows';
 import { bindInjectionDeclarations } from './bindInjectionDeclarations';
 import { K_EVERY } from '../../../../../structures/contract/utils/kinds/kindBits';
-import { bindSourceRoutes } from './bindSourceRoutes';
+import { bindNullableContainers } from './bindNullableContainers';
 import { compileField } from './compileField';
 import { bindCoordinates } from './compileRoot/bindCoordinates';
 import { bindUnitRules } from './compileRoot/bindUnitRules';
@@ -89,10 +89,7 @@ export function compileRoot(
   for (const unit of units) publishStandings(unit);
   bindAbsentRows(units, contextSlot);
   finalizeBindings(units);
-  for (const unit of units) {
-    const refusal = bindSourceRoutes(unit);
-    if (refusal) return refusal;
-  }
+  for (const unit of units) bindNullableContainers(unit);
   // The layouts were chosen by the kinds of a field. Without a stated type its value is not bound to them.
   for (const { graph, drafts } of units)
     drafts.forEach((draft, local) => {

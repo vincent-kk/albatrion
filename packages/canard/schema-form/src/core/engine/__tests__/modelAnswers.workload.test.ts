@@ -2,23 +2,16 @@ import { expect, it } from 'vitest';
 
 import { divideForms } from './fixtures/divideForms';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
-import { FAILS_TO_OPEN, readModelAnswers } from './fixtures/modelAnswers';
+import { readModelAnswers } from './fixtures/modelAnswers';
 
 /** Forms the engine refuses, by the name of the refusal. */
 const REFUSED = {
   derivedContainer: 44,
-  'options.terminal': 196,
-  union: 6,
+  'options.terminal': 203,
 };
-
-/**
- * Forms whose answer the engine does not give yet, deferred in KNOWN-DEFECTS.md.
- */
-const DEFERRED = [FAILS_TO_OPEN + ' load: UNKNOWN_JSON_SCHEMA'];
 
 const { parts, names, judged } = divideForms(readModelAnswers());
 const refused: Record<string, number> = {};
-const deferred: string[] = [];
 
 it.each(parts)(
   'settles every served form as the model answers, from %s on',
@@ -36,18 +29,14 @@ it.each(parts)(
         verdict.error !== undefined
           ? `${answer.name} ${verdict.index ? input : 'load'}: ${verdict.error}`
           : `${answer.name} ${input} ${verdict.path}:`;
-      const place = difference.split(' ', 4).join(' ');
-      (DEFERRED.includes(place) ? deferred : different).push(place);
+      different.push(difference.split(' ', 4).join(' '));
     }
     expect(different).toEqual([]);
   },
 );
 
 /** Counted by the tests above, so it holds only when all of them run. */
-it('judges every form once and refuses and defers only what is listed', () => {
+it('judges every form once and refuses only what is listed', () => {
   expect(judged).toEqual(names);
-  expect({ deferred, refused }).toEqual({
-    deferred: DEFERRED,
-    refused: REFUSED,
-  });
+  expect(refused).toEqual(REFUSED);
 });

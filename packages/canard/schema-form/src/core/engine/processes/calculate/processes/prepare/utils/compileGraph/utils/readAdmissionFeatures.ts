@@ -31,7 +31,6 @@ export function readAdmissionFeatures(root: EdgeInput): Admission {
         for (const address of listNames(edge)) recursiveProperties.add(address);
   }
   return {
-    isUnconditional: !found.hasGate,
     opensVirtualGroups: !found.hasGate && (found.hasInjection || found.hasReference),
     recursiveProperties,
     alternativeBearers,

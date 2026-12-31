@@ -63,10 +63,7 @@ export function initializeOccurrences(
     state.listedAt[at] = -1;
     state.markedAt[at] = -1;
     state.original[at] = undefined;
-    state.items[at] =
-      graph.kind[index] === ARRAY || graph.sourceRoutes?.get(index)?.isMixed
-        ? []
-        : undefined;
+    state.items[at] = graph.kind[index] === ARRAY ? [] : undefined;
     state.members[at] = 0;
     state.itemsAt[at] = state.operation;
     state.extReaders[at] = undefined;

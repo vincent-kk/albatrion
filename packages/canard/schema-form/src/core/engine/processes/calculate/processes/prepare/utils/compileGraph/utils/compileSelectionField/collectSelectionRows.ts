@@ -1,4 +1,4 @@
-import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
+import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import {
   SCHEMA_TYPE_ARRAY,
   SCHEMA_TYPE_NULL,
@@ -14,9 +14,10 @@ import {
 } from '../../../../constants/compileRefusal';
 import { assertExpandable } from '../assertExpandable';
 import { readContributionFeature } from '../readContributionFeature';
+import { listNodeKinds } from '../../../../../../structures/contract/utils/kinds/listNodeKinds';
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
-import { cutToContainer } from '../../../../../../../../foundations/utils/nodeIdentity/cutToContainer';
+import { cutToNode } from '../../../../../../../../foundations/utils/nodeIdentity/cutToNode';
 import { needsStaticKinds } from './collectSelectionRows/needsStaticKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
@@ -46,7 +47,7 @@ export function collectSelectionRows(
       if (isOnlyWithin(contribution)) continue;
       if (contribution.kinds) kinds.push(contribution.kinds.names);
       const offered = contribution.alternatives && readOfferedKinds(contribution);
-      if (offered) kinds.push(cutToNode(offered, edge.shape.kinds));
+      if (offered) kinds.push(offered);
     }
     if (fixed) {
       const facets = selectFacets(edge.contributions);
@@ -56,12 +57,14 @@ export function collectSelectionRows(
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
     // Rows or names that a type hides ask for the node of their container, though no declaration has its kind.
-    if (!fixed && holdsChildren(edge)) kinds.push(edge.shape.kinds);
-    for (const given of kinds) {
-      const names = cutToContainer(given, edge.shape.kinds);
-      if (names.length === 0) continue;
+    const places = listNodeKinds(edge.shape.kinds);
+    if ((!fixed || places.length > 1) && holdsChildren(edge)) kinds.push(edge.shape.kinds);
+    for (const [given, place] of kinds.flatMap((given) => places.map((place) => [given, place] as const))) {
+      const names = cutToNode(given, place);
+      // Null alone asks for no place where the node has several.
+      if (names.length === 0 || (places.length > 1 && names.every((kind) => kind === SCHEMA_TYPE_NULL))) continue;
       const bits = readKindBits(names);
-      if (typeof bits === 'string' && !(given === addressKinds && bits === NODE_TYPE_UNION)) return bits;
+      if (typeof bits === 'string') return bits;
       const type = readSelectedType(names);
       const candidates = coordinates.get(type) ?? [];
       if (!candidates.includes(edge)) candidates.push(edge);
@@ -70,14 +73,6 @@ export function collectSelectionRows(
   }
   return coordinates.size ? undefined : REFUSAL_NO_TYPE;
 }
-
-/** Cut the kinds of open alternatives to those of one node, where they mix a container with others: each has a node of its own. */
-const cutToNode = (kinds: readonly Kind[], nodeKinds: readonly Kind[]): readonly Kind[] => {
-  const isMixed =
-    kinds.filter((kind) => kind !== SCHEMA_TYPE_NULL).length > 1 &&
-    (kinds.includes(SCHEMA_TYPE_OBJECT) || kinds.includes(SCHEMA_TYPE_ARRAY));
-  return isMixed ? kinds.filter((kind) => nodeKinds.includes(kind)) : kinds;
-};
 
 /** Tell whether a declaration writes the children that a node of this kind has. */
 const holdsChildren = ({ shape, contributions }: EdgeInput): boolean =>

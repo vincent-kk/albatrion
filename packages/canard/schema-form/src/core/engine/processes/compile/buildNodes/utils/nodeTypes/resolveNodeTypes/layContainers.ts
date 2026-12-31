@@ -20,6 +20,8 @@ import { statesType } from '../../declarations/recordAlternatives/statesType';
 import type { VariantGroup } from './groupVariantTypes';
 import { holdsBothContainers } from './holdsBothContainers';
 import { findOutsiders } from './layContainers/findOutsiders';
+import { isMixed } from './layContainers/isMixed';
+import { joinByContainer } from './layContainers/joinByContainer';
 import { listConditionalLeaves } from './layContainers/listConditionalLeaves';
 import { listContainers } from './listContainers';
 
@@ -49,8 +51,7 @@ export function layContainers(
     (foldAllowedTypes(groups[0].allowed) & SCALAR_KIND_MASK) === 0
   )
     return dropHiddenContainer(groups, containers[0].type);
-  // One type list that names a leaf and a container is one union node, which the compiler refuses by name (`readKindBits`).
-  if (declarations.some(isMixed)) return groups;
+  if (declarations.some(isMixed)) return joinByContainer(declarations, groups, containers);
   const outsiders = findOutsiders(declarations, groups);
   const telling = new Set(containers.flatMap(({ givers }) => givers));
   const placed = containers.map(
@@ -95,12 +96,6 @@ export function layContainers(
   });
   return [...new Set([...laid, ...nodes, ...leaves])];
 }
-
-/** Tell whether a declaration states a value without children and a container in one type. */
-const isMixed = (declaration: PropertyDeclaration): boolean =>
-  statesType(declaration) &&
-  holdsScalar(declaration) &&
-  (foldAllowedTypes(declaration.ownTypes) & CONTAINER_KIND_MASK) !== 0;
 
 /** Tell whether a declaration takes a value without children besides null. */
 const holdsScalar = ({ ownTypes }: PropertyDeclaration): boolean =>
