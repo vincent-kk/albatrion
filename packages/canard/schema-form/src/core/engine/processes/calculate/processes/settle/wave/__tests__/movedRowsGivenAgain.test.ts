@@ -87,4 +87,16 @@ describe('a row that moved and that a handler gives a value', () => {
       expect(moveAndGive({}, later, [7], given)).toEqual([[[9], false]]);
     },
   );
+
+  it('shows the list it kept where its list is given anew, and gives the field of a row what the handler wrote', () => {
+    const later = declareRows('/r/1/p/0 !== 7', '/b === 1');
+    const given = { '/r': [{ w: 1 }, { p: [9] }] };
+    expect(
+      moveAndGive({ p: { type: 'array' } }, later, [7], given, [1, 0]),
+    ).toEqual([
+      [[7], false],
+      [[9], true],
+      [[9], true],
+    ]);
+  });
 });

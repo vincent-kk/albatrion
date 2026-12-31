@@ -19,7 +19,7 @@ import { keepPortion } from './keepPortion';
  * Let every place of a container that does not go on have what a rule gave it, or nothing, instead of what it kept: each
  * row and each named field that did not show as the wave started and does not show after the step. A name or a row that no
  * declaration in effect offered as the wave started belongs to the container, so its field gets nothing. What waits there without a field
- * gets nothing either.
+ * gets nothing either. What a list shows itself at a row without a field stays the list's, whatever the field there gets.
  * @param state - The state after the grants of a layout step; its snapshot still shows the form the wave started with.
  *   Journals the sources.
  * @param id - An object or a list, or another field where such a value waits.
@@ -45,9 +45,8 @@ export function takePortions(state: State, id: number, value: unknown): void {
       (isList
         ? readRow(state, place, value, index)
         : readField(state, place, value));
-    const own = portion ? undefined : state.ownRows[state.slot[place]];
+    const own = state.ownRows[state.slot[place]];
     keepPortion(state, place, portion);
-    // A value the list shows itself at a row without a field stays with the list.
     if (own !== undefined) holdRow(state, place, own);
   }
 }
