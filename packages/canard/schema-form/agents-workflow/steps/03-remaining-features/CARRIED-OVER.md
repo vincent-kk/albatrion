@@ -14,7 +14,7 @@
 
 ## 폼 전체를 보는 물음을 지웁니다
 
-가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.opensVirtualGroups`). 가상 그룹이 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 재면 그룹이 있는 폼 34개가 새로 열리고 모두 맞습니다. 적용된 타입이 없는 값을 통째로 보이기(`d9e2ad79f`) 전의 엔진에서 잰 수이므로, 물음을 지울 때 다시 잽니다.
+가상 그룹은 조건이 없고 처리기나 `$ref`가 있는 폼에서만 열립니다(`Admission.canHoldVirtualGroups`). 가상 그룹이 바른 결과를 내는 데 처리기나 참조가 필요하지는 않습니다. 물음을 "조건이 없는가"로만 바꾸어 두 정답표와 폼 묶음에서 재면 그룹이 있는 폼 34개가 새로 열리고 모두 맞습니다. 적용된 타입이 없는 값을 통째로 보이기(`d9e2ad79f`) 전의 엔진에서 잰 수이므로, 물음을 지울 때 다시 잽니다.
 
 - 02에서 물음을 이렇게 바꾸지 않은 것은 가상 그룹 때문입니다. 그룹의 쓰기, 지우기, 길이 오류와 초기화가 없는데 그룹을 열면, 엔진이 하지 못하는 일을 이름으로 거부하지 못합니다. 그 동작을 먼저 만들고 물음을 지웁니다.
 - 물음을 지우면 `unrelatedDeclarations` 시험 둘에 남은 거부 목록도 비웁니다.
@@ -36,13 +36,10 @@
 - **`grantEntries`의 마지막 나누기는 `holdEntry`보다 앞이어야 할 수 있습니다.** 순서가 정하는 표시(`ownRecords`)는 규칙이 객체 전체를 쓸 때만 읽힙니다. 처리기가 객체 전체를 쓰는 폼까지 견주어도 둘을 바꾸었을 때 2,422개 가운데 달라지는 것이 없었습니다. 객체 전체를 쓰는 계산식을 열 때 순서를 지키는 시험을 더하거나, 그때도 차이가 없으면 순서를 정한 주석을 지웁니다.
 - **`strategySelection.handlerTargets.test.ts`의 "open and write child"는 규칙과 다른 결과를 기대합니다.** 터미널을 여는 값과 그 아래의 값을 함께 준 반환을 통째로 거부한다고 적혀 있습니다. [결정](../../behavior/DECISIONS.md#모델)의 "선언되지 않은 이름에 쓰는 주입"에 따르면 쓰지 못한 항목만 버리고, 터미널 아래에 쓴 값은 터미널의 값 안에 들어갑니다. 지금은 `options.terminal`로 거부되어 실패 목록에 있습니다. 그 거부를 풀 때 기대값을 바꿉니다.
 
-## 여러 타입을 받는 컨테이너를 열 때
+## `options.terminal`을 열 때 더 볼 것
 
-- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 다음 둘을 쓸 수 있다고 적지만, 엔진은 아직 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 이 단계 전에 배포하면 적힌 문서에 한계를 적고, 둘을 모두 열면 이 항목을 지웁니다.
-  - `type: ['object', 'string']`처럼 객체와 글자를 함께 받는 필드. `SKILL.md`는 여러 타입의 컨테이너가 자식 필드와 입력기 하나를 오간다고 적습니다. 한계는 `SKILL.md`와 `troubleshooting.md`에 적습니다.
-  - `options.terminal: true`. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 쓰고, 둘 다 열리지 않습니다. 한계는 `knowledge/arrays-and-scale.md`와 `troubleshooting.md`에 적습니다.
-- **리터럴 옆에 객체와 글자가 있는 폼 40개를 엽니다.** 경계 표의 `inferred-kind/const/container-and-string`과 `inferred-kind/enum/container-and-string`입니다. 모델의 답은 표에 있고, 지금은 `union`으로 거부합니다. 리터럴이 컨테이너를 가려서 우연히 열리던 폼이며, 객체에 필드가 있으면 값이 틀렸습니다.
-- **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 지금은 837개를 `union` 544개, `array` 272개, `options.terminal` 21개로 거부하고, 여는 440개는 모두 맞습니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다.
+- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 `options.terminal: true`를 쓸 수 있다고 적지만, 엔진은 아직 `UNKNOWN_JSON_SCHEMA`로 거부합니다. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 씁니다. 이 단계 전에 배포하면 그 문서와 `troubleshooting.md`에 한계를 적고, 열면 이 항목을 지웁니다.
+- **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다. 기록의 `union`과 `array` 거부는 02에서 없어졌고, `options.terminal` 거부만 남아 있습니다.
 - **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
 
 ## 어느 표도 아직 묻지 않는 폼
