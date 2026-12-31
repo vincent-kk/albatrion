@@ -12,8 +12,8 @@ import {
   OBJECT,
 } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import type { ContributionInput, EdgeInput } from '../../../../../../../structures/contract/types/graphInput';
-import type { SelectedFacts } from '../../../../../../../structures/graph/types/selection';
+import type { ContributionInput } from '../../../../../../../structures/contract/types/graphInput';
+import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import { findDecider } from './findDecider';
 
 /**
@@ -21,17 +21,18 @@ import { findDecider } from './findDecider';
  * field for them: rows for a list, names for an object and for no value. The field of the declaration written first would leave the children of the
  * other one without a node.
  * @param graph - The template containing the fields.
- * @param twins - The fields of the address, one for each kind of node.
- * @param candidates - The nodes of the address; the one that the value chooses gives the field its type.
+ * @param plan - The address: its fields, one for each kind of node, and its nodes, of which the one that the value chooses gives the field
+ *   its type.
  * @param facts - The selection with the field that the declarations choose.
+ * @param selected - The declarations that apply, each with the node that holds it.
  * @param typed - The declaration that decides that field.
  * @returns The selection, with `byValue` where a value can choose another field.
  */
 export function layOutByValue(
   graph: Graph,
-  twins: readonly number[],
-  candidates: readonly EdgeInput[],
+  { twins, candidates }: Pick<SelectionPlan, 'twins' | 'candidates'>,
   facts: SelectedFacts,
+  selected: AppliedContributions['contributions'],
   typed: ContributionInput | undefined,
 ): SelectedFacts {
   const { field, accept, selections } = facts;
@@ -72,7 +73,7 @@ export function layOutByValue(
       selections: Object.freeze([...selections]),
       // The declaration that gives the node its row is one that gives this container.
       typedEdge: edge,
-      typed: findDecider(selections, typed, [kind], edge) ?? null,
+      typed: findDecider(selected, typed, [kind], edge) ?? null,
       kinds: listKinds(facts.kinds, kind),
     });
   };

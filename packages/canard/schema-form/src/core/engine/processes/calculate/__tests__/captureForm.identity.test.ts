@@ -35,6 +35,11 @@ const REPLACED: Readonly<Record<string, Fault>> = {
     },
     'state.pending',
   ],
+  'the cells of a watched position, in another order': [
+    ({ state }) => void (state.watch[1] = new Map([[0, [3, 4]]])),
+    ({ state }) => void state.watch[1]!.get(0)!.reverse(),
+    'watch[1]',
+  ],
   'an equal graph for the ranges of the real one': [
     ({ state }) => void state.freeRanges.set(state.graph, []),
     ({ state }) => {
@@ -161,6 +166,26 @@ const CHANGED: Readonly<Record<string, Fault>> = {
     ({ state }) => void state.extReaders[1]!.add(4),
     'extReaders[1]',
   ],
+  'a watched position that is gone': [
+    ({ state }) => void (state.watch[1] = new Map([[0, [3]], [1, [4]]])),
+    ({ state }) => void state.watch[1]!.delete(0),
+    'watch[1]',
+  ],
+  'one more watched position': [
+    ({ state }) => void (state.watch[1] = new Map([[0, [3]]])),
+    ({ state }) => void state.watch[1]!.set(1, [3]),
+    'watch[1]',
+  ],
+  'another cell at a watched position': [
+    ({ state }) => void (state.watch[1] = new Map([[0, [3]], [1, [4]]])),
+    ({ state }) => void state.watch[1]!.set(1, [5]),
+    'watch[1]',
+  ],
+  'the cells of two watched positions exchanged': [
+    ({ state }) => void (state.watch[1] = new Map([[0, [3]], [1, [4]]])),
+    ({ state }) => void state.watch[1]!.set(0, [4]).set(1, [3]),
+    'watch[1]',
+  ],
   'a list of the last input that is still too long': [
     NOTHING,
     ({ state }) => void state.work.overlong.add(987654),
@@ -208,6 +233,20 @@ describe('the check of an undone input', () => {
       () => {
         readers.delete(3);
         readers.add(3);
+      },
+      '',
+    ];
+    expect(listLeft(reorder)).toEqual([]);
+  });
+
+  /** An undone input puts a position that it left back behind the others (step 05, `CARRIED-OVER.md`). */
+  it('passes over the order of the watched positions of a list', () => {
+    const reorder: Fault = [
+      ({ state }) => void (state.watch[1] = new Map([[0, [3, 4]], [-1, [5]]])),
+      ({ state }) => {
+        const cells = state.watch[1]!.get(0)!;
+        state.watch[1]!.delete(0);
+        state.watch[1]!.set(0, cells);
       },
       '',
     ];

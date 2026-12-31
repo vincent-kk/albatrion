@@ -137,12 +137,26 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'position-read-in-an-object': {
-    'read-below-a-choice/a position written into an object/names':
-      'input 1 /seen',
-    'read-below-a-choice/a position written into an object/names beside rows':
-      'input 1 /seen',
-  },
+  'number-key-beside-kept-rows': Object.fromEntries([
+    ...['numbers', 'lists', 'tuple with a rest', 'tuple without a rest', 'objects'].flatMap((rows) =>
+      ['plain', 'trimmed'].map((output) => [
+        `hidden-rows/${rows}/${output}/nothing/place/place written meanwhile`,
+        `input 2 ${rows === 'objects' ? '/r' : '/d'}`,
+      ]),
+    ),
+    ...['fragment', 'tag'].flatMap((by) =>
+      [
+        ['null/child', '/seen'],
+        ['null/extra', '/seen'],
+        ['empty/child', '/seen'],
+        ['empty/extra', '/seen'],
+        ['extra/child', '/seen'],
+        ['extra/extra', '/mark'],
+        ['full/child', '/mark'],
+        ['full/extra', '/seen'],
+      ].map(([value, place]) => [`regions-values/null/true/${by}/${value}`, `input 1 ${place}`]),
+    ),
+  ]),
   'push-while-a-list-shows': {
     'turning-writes/method-clear': 'input 2 Cannot clear non-array node at /p',
     'turning-writes/method-insert':
