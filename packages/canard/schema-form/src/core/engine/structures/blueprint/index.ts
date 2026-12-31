@@ -1,4 +1,5 @@
 export { createChildEntry } from './utils/children/createChildEntry';
+export { getChildEntries } from './utils/children/getChildEntries';
 export { getDeclaredChildNames } from './utils/children/getDeclaredChildNames';
 export { belongsToShape } from './utils/declarations/belongsToShape';
 export { compareDeclarations } from './utils/declarations/compareDeclarations';

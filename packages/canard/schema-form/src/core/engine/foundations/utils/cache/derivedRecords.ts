@@ -4,6 +4,8 @@ export interface HostDerived {
   pointerSegments?: unknown;
   childOrderIndex?: unknown;
   declaredNames?: unknown;
+  /** The entries of a blueprint node by name, where several nodes stand at one address. */
+  entriesByName?: unknown;
   itemEntries?: unknown;
   defaultEffectiveSchema?: unknown;
   effectiveSchemaMemo?: unknown;
