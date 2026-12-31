@@ -26,8 +26,9 @@ it.each([
   [['array', 'string'], [1]],
   [['object', 'array'], { a: 1 }],
   [['object', 'array'], [1]],
-])('edits a field of the types %j without children whole with the value %j', (type, p) => {
-  expect(readLayout(open({ type }, { p }))).toEqual(['union', 'terminal', null, p]);
+  [['array', 'string'], [], { items: false }],
+])('edits a field of the types %j without children whole with the value %j', (type, p, keywords: object = {}) => {
+  expect(readLayout(open({ type, ...keywords }, { p }))).toEqual(['union', 'terminal', null, p]);
 });
 
 it.each([
