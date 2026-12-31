@@ -79,3 +79,14 @@ it.each([
 it('keeps an object of a sole kind divided, although it declares no children', () => {
   expect(readLayout(open({ type: ['object', 'null'] }, { p: { a: 1 } }))).toEqual(['object', 'branch', [], { a: 1 }]);
 });
+
+it.each([
+  [{ type: ['object', 'string'] }, undefined],
+  [{ type: ['array', 'string'] }, undefined],
+  [{ type: ['object', 'array'] }, undefined],
+  [{ type: ['object', 'string'], properties: { x: { type: 'number' } } }, {}],
+])('starts a form %j that has no data with the value %j', (jsonSchema, value) => {
+  const root = buildFieldNodeTree({ jsonSchema } as Parameters<typeof buildFieldNodeTree>[0]);
+  mountFieldNode(root);
+  expect([root.value, root.outputValue]).toEqual([value, value]);
+});
