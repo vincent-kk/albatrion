@@ -19,7 +19,7 @@ import { addOccurrence } from './addOccurrence';
 import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
-import { listNodeKinds } from '../../../../../structures/contract/utils/kinds/listNodeKinds';
+import { hasSeveralPlaces } from '../../../../../structures/contract/utils/kinds/hasSeveralPlaces';
 import { needsSelection } from './needsSelection';
 import { noteMovable } from './standings/noteMovable';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -92,7 +92,7 @@ export function compileField(
   const solved = selected ?? solveKinds(facets, edge.shape.kinds);
   // A field whose own types have nothing in common stands without a value, and one of several kinds has a place for each, of which its
   // value chooses one. A selection can say both.
-  if (solved.conflict || listNodeKinds(solved.kinds).length > 1)
+  if (solved.conflict || hasSeveralPlaces(solved.kinds))
     return compileSelectionField(
       unit,
       candidates,

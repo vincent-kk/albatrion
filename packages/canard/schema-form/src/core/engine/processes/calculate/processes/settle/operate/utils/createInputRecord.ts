@@ -1,22 +1,24 @@
 import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
 import type { InputRecord } from '../../../../structures/state/types/inputRecord';
 import type { State } from '../../../../structures/state/types/state';
+import { keepEmpty } from './createInputRecord/keepEmpty';
 import { createSettlementWork } from './createSettlementWork';
 
 /**
  * Create the record an input starts with, every member of it.
- * @param state - The form; its ranks order the conditions to decide.
+ * @param former - The form: its ranks order the conditions to decide, and what the last input left empty goes on (`keepEmpty`).
  * @returns The empty record.
  */
-export function createInputRecord({
-  rank,
-}: Pick<State, 'rank'>): InputRecord {
+export function createInputRecord(
+  former: Pick<State, 'rank'> & Partial<InputRecord>,
+): InputRecord {
+  const { rank, repairedTwins } = former;
   return {
     reportSources: undefined,
     inputReports: undefined,
     refusedWrites: undefined,
     injections: undefined,
-    readingCandidates: new Set(),
+    readingCandidates: keepEmpty(former.readingCandidates, Set),
     selectedFailures: undefined,
     ruleFailures: undefined,
     gateFailures: undefined,
@@ -24,13 +26,16 @@ export function createInputRecord({
     previousOriginals: undefined,
     sourceTouched: [],
     sourceBefore: [],
-    work: createSettlementWork(rank),
-    rebinds: new Set(),
+    work: createSettlementWork(rank, former.work),
+    rebinds: keepEmpty(former.rebinds, Set),
     flipped: [],
     retiredNow: [],
     changed: [],
-    repairedTwins: { twin: new Set(), solvedTwin: new Set() },
-    replacedOutputs: new Map(),
+    repairedTwins: {
+      twin: keepEmpty(repairedTwins?.twin, Set),
+      solvedTwin: keepEmpty(repairedTwins?.solvedTwin, Set),
+    },
+    replacedOutputs: keepEmpty(former.replacedOutputs, Map),
     lastNotify: EMPTY_LIST,
   };
 }

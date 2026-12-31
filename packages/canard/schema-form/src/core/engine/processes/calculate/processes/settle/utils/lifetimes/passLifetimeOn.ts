@@ -1,4 +1,4 @@
-import { listNodeKinds } from '../../../../structures/contract/utils/kinds/listNodeKinds';
+import { hasSeveralPlaces } from '../../../../structures/contract/utils/kinds/hasSeveralPlaces';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
@@ -18,7 +18,7 @@ export function passLifetimeOn(engineState: EngineState, state: State, id: numbe
   if (next < 0 || refGen[next] === state.gen[next]) return;
   const ref = refOf[id];
   const edge = readings.get(ref)?.edge;
-  if (!edge || readSelection(state, next)?.edge !== edge || listNodeKinds(edge.shape.kinds).length < 2) return;
+  if (!edge || readSelection(state, next)?.edge !== edge || !hasSeveralPlaces(edge.shape.kinds)) return;
   refOf[next] = ref;
   refGen[next] = state.gen[next];
   idOf.set(ref, next);
