@@ -239,8 +239,8 @@ describe('the check of an undone input', () => {
     expect(listLeft(reorder)).toEqual([]);
   });
 
-  /** An undone input puts a position that it left back behind the others (step 05, `CARRIED-OVER.md`). */
-  it('passes over the order of the watched positions of a list', () => {
+  /** The engine visits them from the first on (`notifyItems.test.ts`), so the order they came in tells nothing. */
+  it('compares the watched positions of a list in the order of their visit', () => {
     const reorder: Fault = [
       ({ state }) => void (state.watch[1] = new Map([[0, [3, 4]], [-1, [5]]])),
       ({ state }) => {

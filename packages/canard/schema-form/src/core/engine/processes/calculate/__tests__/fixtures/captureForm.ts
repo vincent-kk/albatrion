@@ -41,10 +41,7 @@ const COMPILED: readonly Column[] = [
  * registration leaves an empty set where there was none.
  */
 const READERS: readonly Column[] = ['extReaders', 'cellReaders'];
-/**
- * Orders the watched positions of a list, which an undone input puts back in another order as it does with the readers
- * (`READERS`). The positions, the cells of each and the order of these cells are compared.
- */
+/** Orders the watched positions of a list as the engine visits them (`notifyItems`), whatever the order they came in. */
 const byPosition = ([left]: [number, unknown], [right]: [number, unknown]): number =>
   left - right;
 /** Columns whose objects an undone input gives back themselves; other copies with the same content are not enough. */
