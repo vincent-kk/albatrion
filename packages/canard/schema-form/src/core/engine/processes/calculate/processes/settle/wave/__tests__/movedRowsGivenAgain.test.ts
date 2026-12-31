@@ -99,4 +99,21 @@ describe('a row that moved and that a handler gives a value', () => {
       [[9], true],
     ]);
   });
+
+  it.each([7, 9])(
+    'gives a field that appears %j also where the row shows 7 there itself',
+    (value) => {
+      const later = { properties: { p: { ...number, controls } } };
+      expect(moveAndGive({}, later, 7, { '/r/1': { p: value } })).toEqual([
+        [value, false],
+      ]);
+    },
+  );
+
+  it('gives nothing to a field that a piece declares from now on', () => {
+    const later = { allOf: [{ controls, properties: { p: number } }] };
+    expect(moveAndGive({}, later, 7, { '/r/1': { p: 7 } })).toEqual([
+      [undefined, false],
+    ]);
+  });
 });

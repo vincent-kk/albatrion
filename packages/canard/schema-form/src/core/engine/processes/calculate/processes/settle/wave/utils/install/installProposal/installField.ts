@@ -13,7 +13,7 @@ import type {
 } from '../../../types/proposal';
 import { installFormula } from '../installFormula';
 import { protectValue } from '../protectValue';
-import { awaitsRows } from './installField/awaitsRows';
+import { awaitsFields } from './installField/awaitsFields';
 import { omitsOriginal } from './installField/omitsOriginal';
 import { noteTouches } from './noteTouches';
 
@@ -50,7 +50,7 @@ export function installField(
     isConnected &&
     state.live[id] &&
     isKept(state, id, value) &&
-    !awaitsRows(state, id, value) &&
+    !awaitsFields(state, id, value) &&
     !omitsOriginal(state, id, value)
   )
     return;
