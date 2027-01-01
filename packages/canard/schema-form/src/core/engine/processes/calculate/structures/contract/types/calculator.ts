@@ -57,8 +57,8 @@ export interface SchemaSite {
   /** Present when more than one way to a shape among them is open, so that none is the only one. */
   readonly hasSeveralShapes?: true;
   /**
-   * The contribution that decides the node, or null where none has kinds. Present where the open ways tell it, because a piece narrows
-   * the field by one way and only an open alternative by another; elsewhere the declarations of the site tell it themselves.
+   * The contribution that decides the node, or null where none has kinds. The calculation chose the place of the field by it, so the row
+   * looks for no other one. Absent on a field whose declarations always apply together, which tell it themselves.
    */
   readonly typedContribution?: ContributionInput | null;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
@@ -70,6 +70,11 @@ export interface SchemaSite {
   }[];
   /** Solved kinds. */
   readonly kinds: readonly Kind[];
+  /**
+   * The kind of the field's place where that is one with children. The row has it whichever declaration gives the row, because a type that
+   * always applies can leave that declaration a row without children.
+   */
+  readonly container?: 'object' | 'array';
   /** True when the selected explicit kinds share nothing. */
   readonly hasTypeConflict: boolean;
   /** The contribution that first emptied the intersection. */

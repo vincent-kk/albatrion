@@ -52,37 +52,44 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const typing = types ?? inputs;
   const typingFacets = selectFacets(typing, hasSeveralShapes);
   const hasNullNode = selected.some(({ edge: { shape } }) => isNullOnlyType(shape.kinds));
-  const { kinds, isStated, conflict, sources, nodeKinds, typedContribution, statedContribution, isBesideNull } =
+  const { kinds, isStated, conflict, sources, nodeKinds, typedContribution, statedContribution } =
     solveSelectedKinds(typing, typingFacets, staticKinds, within, hasNullNode);
-  const deciding = isFixedConjunction(plan.candidates) ? kinds : nodeKinds;
   // Without a stated type nothing restricts the value.
   const accept = conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY;
   const findField = (names: readonly Kind[]) => {
     const type = readSelectedType(names);
     return plan.twins.find((id) => graph.ntype[id] === type) ?? -1;
   };
-  // Types that share nothing are reported, and the node stays that of the first one. A type that something always hides has no node.
+  const hasPlace = (names: readonly Kind[]) => findField(names) >= 0;
+  // Types that share nothing are reported, and the node stays that of the first one that has a node.
   const isKept = conflict && typedContribution?.kinds?.explicit;
+  const staying = isKept && !hasPlace(nodeKinds)
+    ? typing.find(({ kinds: own }) => own?.explicit && hasPlace(own.names))
+    : undefined;
+  const typed = staying ?? typedContribution;
+  const deciding = isFixedConjunction(plan.candidates) ? kinds : (staying?.kinds?.names ?? nodeKinds);
   const decided = findField(deciding);
   const places = listNodeKinds(leads.shape.kinds);
   const isChildless = accept !== 0 && (accept & K_CONTAINERS) === 0;
   const standing =
     (!isKept && isChildless && (foldKinds(deciding) & K_CONTAINERS) !== 0
-      ? findChildlessPlace(accept, leads, selected, plan.candidates, (kinds) => findField(kinds) >= 0)
+      ? findChildlessPlace(accept, leads, selected, plan.candidates, hasPlace)
       : undefined) ??
     (isKept || (decided < 0 && places.length < 2 && !isChildless)
       ? undefined
       : findStandingNode(deciding, accept, leads, selected)) ??
-    (decided < 0 ? { edge: leads, kinds: places[0] } : undefined);
+    (decided < 0
+      ? { edge: leads, kinds: places[0] }
+      : undefined);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;
-  const decider = standing ? findDecider(selected, typedContribution, standing.kinds, edge) : typedContribution;
-  const rowEdge = decider !== typedContribution ? edge : typedContribution && findRowEdge(selected, typedContribution, edge, later);
+  const decider = standing ? findDecider(selected, typed, standing.kinds, edge) : typed;
+  const rowEdge = decider !== typed ? edge : typed && findRowEdge(selected, typed, edge, later);
   const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
   const facets = selections === typing ? typingFacets : selectFacets(selections, hasSeveralShapes);
   const rules = readSelectedRules(selected, facets, settings);
-  // The deciding declaration is told where the declarations alone do not tell it, and null stands for none.
-  const told = decider !== typedContribution ? (decider ?? null) : within || isBesideNull ? (statedContribution ?? null) : undefined;
+  // Null stands for none. The row takes this declaration and looks for no other one, so it has the kind of the node that is chosen here.
+  const told = (decider !== typed ? decider : (staying ?? statedContribution)) ?? null;
   const facts = layOutByValue(graph, plan, {
     key, field, edge, typedEdge: rowEdge, selections,
     settings: settings && Object.freeze(settings),
@@ -103,7 +110,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     omitEmpty: rules.omitEmpty,
     omitTrailingEmpty: rules.omitTrailingEmpty,
     requiredNames: rules.requiredNames,
-  }, selected, typedContribution);
+  }, selected, typed);
   keepMemo(plan.facts, key, facts);
   return facts;
 }

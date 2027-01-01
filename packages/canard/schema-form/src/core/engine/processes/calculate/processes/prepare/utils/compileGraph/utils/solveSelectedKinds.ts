@@ -21,15 +21,14 @@ interface SelectedKinds extends SolvedKinds {
   readonly typedContribution: ContributionInput | undefined;
   /** The same one where it states or implies them itself, and not by its alternatives. */
   readonly statedContribution: ContributionInput | undefined;
-  /** Whether it stands in for a type of null alone, which `findKindSource` finds. */
-  readonly isBesideNull: boolean;
 }
 
 /**
  * Solve the kinds of a field from everything that restricts them: the types of the declarations that apply, and each `oneOf`
  * or `anyOf` a field states as one type. One declaration that states a type decides the node (`findKindSource`), else the alternatives, and
- * what a structure or literals imply only where no alternative tells a type. Null has no input, so the alternatives go before a type of null alone, and
- * so does every other declaration that takes null where null has no node of its own.
+ * what a structure or literals imply only where no alternative tells a type. Null has no input, so a type of null alone gives way to the alternatives
+ * and to every other declaration that takes null, unless null has a node of its own or the types
+ * conflict.
  * @param selections - The declarations that apply, in the order in which their types narrow the field.
  * @param facets - Those that give settings (`selectFacets`).
  * @param staticKinds - The kinds used when no declaration states any.
@@ -48,22 +47,23 @@ export function solveSelectedKinds(
   const alternatives = listAlternativeTypes(selections, places);
   const sources = alternatives.length > 0 ? [...written, ...alternatives] : written;
   const stated = findKindSource(written, ({ kinds }) => kinds && { names: kinds.names, isStated: kinds.explicit });
-  const isDecided = stated?.kinds?.explicit && !isNullOnlyType(stated.kinds.names);
+  const solved = solveKinds(sources, staticKinds);
+  const isYielding = !hasNullNode && !solved.conflict && isNullOnlyType(stated?.kinds?.names);
+  const isDecided = stated?.kinds?.explicit && !isYielding;
   const offering = isDecided
     ? undefined
     : selections.find((input) => !isOnlyWithin(input, places) && readOfferedKinds(input));
   const besideNull =
-    !offering && !hasNullNode && isNullOnlyType(stated?.kinds?.names)
+    !offering && isYielding
       ? selections.find(takesNullAmongOthers)
       : undefined;
   const deciding = offering ?? besideNull ?? stated;
   return {
-    ...solveKinds(sources, staticKinds),
+    ...solved,
     sources,
     nodeKinds: (offering && readOfferedKinds(offering)) ?? deciding?.kinds?.names ?? staticKinds,
     typedContribution: deciding,
     statedContribution: besideNull ?? stated,
-    isBesideNull: besideNull !== undefined,
   };
 }
 

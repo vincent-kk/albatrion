@@ -195,3 +195,39 @@ it('keeps the input of a form while a condition leaves null alone to the text th
   expect([root.type, root.strategy, root.children]).toEqual(shown);
   expect(shown).toEqual(['string', 'terminal', null]);
 });
+
+it.each([
+  ['a list', { anyOf: [{ type: ['array', 'null'], items: { type: 'number' } }] }],
+  ['an object', { oneOf: [{ type: ['object', 'null'], properties: { x: { type: 'number' } } }] }],
+])('keeps a field that is always null while a condition adds an alternative of %s', (_, alternatives) => {
+  for (const on of [false, true]) {
+    const root = open(
+      { type: 'null', allOf: [{ ...alternatives, controls: { active: '../on' } }] },
+      { on, p: null },
+    );
+    root.find('/on')!.setValue(!on as never);
+    expect(readLayout(root)).toEqual(['null', 'terminal', null, null]);
+  }
+});
+
+it.each([
+  ['first', (piece: object, types: object[]) => [piece, ...types]],
+  ['last', (piece: object, types: object[]) => [...types, piece]],
+])('keeps the node and reports the conflict where a condition adds a type without a node that shares no value %s', (_, arrange) => {
+  const piece = { type: ['object', 'array'], controls: { active: '../on' } };
+  const types = [
+    { type: ['array', 'null'], items: { type: 'number' } },
+    { type: ['object', 'null'], properties: { x: { type: 'number' } } },
+  ];
+  const root = open({ allOf: arrange(piece, types) }, { on: false });
+  const former = readLayout(root);
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
+  expect(readLayout(root)).toEqual(former);
+});
+
+it('reports the conflict of null and a text, beside alternatives of the piece that states null', () => {
+  const alternatives = { type: 'null', oneOf: [{ type: ['array', 'null'], items: { type: 'number' } }] };
+  const field = { items: { type: 'number' }, allOf: [{ ...alternatives, controls: { active: '../on' } }, { type: 'string' }] };
+  const root = open(field, { on: false, p: 't' });
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
+});

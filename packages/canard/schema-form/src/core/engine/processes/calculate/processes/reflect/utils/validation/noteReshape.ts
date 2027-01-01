@@ -24,7 +24,8 @@ export function noteReshape<Self extends FieldNodeRecord<Self>>(node: Self, read
     previous.childRefs === reading.childRefs &&
     previous.selections === reading.selections &&
     previous.edge === reading.edge &&
-    previous.typedEdge === reading.typedEdge
+    previous.typedEdge === reading.typedEdge &&
+    previous.container === reading.container
   )
     return;
   openIssueChanges(runtime).isReshaped = true;

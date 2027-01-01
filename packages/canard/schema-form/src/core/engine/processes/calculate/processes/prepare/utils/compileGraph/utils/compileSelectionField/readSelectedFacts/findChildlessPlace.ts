@@ -54,7 +54,9 @@ export function findChildlessPlace(
     )?.edge ?? candidates.find(takes);
   const place =
     edge &&
-    listNodeKinds(edge.shape.kinds).find((kinds) => pick(kinds).length > 0);
+    listNodeKinds(edge.shape.kinds).find(
+      (kinds) => pick(kinds).length > 0 && hasPlace(kinds),
+    );
   if (place) return { edge, kinds: place };
   const given = givers.find(({ kinds }) => hasPlace(kinds));
   return given && { edge: leading, kinds: given.kinds };
