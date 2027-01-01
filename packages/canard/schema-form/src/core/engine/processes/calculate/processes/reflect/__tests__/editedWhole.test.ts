@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 
-import { buildFieldNodeTree, mountFieldNode } from '../../../../../../surface';
+import { buildFieldNodeTree, isFieldNodeDetached, mountFieldNode, setContext } from '../../../../../../surface';
 import type { FieldNode } from '../../../../../../surface';
 
 /** The rule of `prepare/DETAIL.md`: a field of several kinds is edited whole while no declaration that applies gives it children. */
@@ -125,4 +125,23 @@ it.each([
   const root = buildFieldNodeTree({ jsonSchema } as Parameters<typeof buildFieldNodeTree>[0]);
   mountFieldNode(root);
   expect([root.value, root.outputValue]).toEqual([value, value]);
+});
+
+it.each([
+  [['number', 'string'], 'number', 7],
+  [['number', 'string', 'null'], 'number', 's'],
+  [['string', 'boolean'], 'string', true],
+])('keeps the form itself while a condition narrows its types %j to %s, with the value %j', (type, left, value) => {
+  const root = buildFieldNodeTree({
+    jsonSchema: {
+      anyOf: [{ type }],
+      allOf: [{ controls: { active: '(@).on === true' }, type: left }],
+    },
+    context: { on: false },
+  } as Parameters<typeof buildFieldNodeTree>[0]);
+  mountFieldNode(root, value as never);
+  setContext(root, { on: true });
+  expect([isFieldNodeDetached(root), root.type]).toEqual([false, left]);
+  setContext(root, { on: false });
+  expect([isFieldNodeDetached(root), root.type, root.value]).toEqual([false, 'union', value]);
 });

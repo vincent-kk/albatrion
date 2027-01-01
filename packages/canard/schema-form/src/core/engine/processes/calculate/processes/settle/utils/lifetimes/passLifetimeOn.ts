@@ -6,7 +6,8 @@ import { readSelection } from '../../../../structures/state/utils/selections/rea
 
 /**
  * Give the lifetime of a node to another of its places. A node of several kinds has a place for each (`listNodeKinds`), and its value turns
- * from one into another while the node, and what a consumer holds of it, goes on.
+ * from one into another while the node, and what a consumer holds of it, goes on. The form itself goes on whatever its types become, because
+ * no other node can take its place.
  * @param engineState - The refs and readings of the last outcome; the ref names the new place.
  * @param state - The committed state; stamps `itemsAt`, because the new place has other children.
  * @param id - A place whose liveness changed.
@@ -18,7 +19,9 @@ export function passLifetimeOn(engineState: EngineState, state: State, id: numbe
   if (next < 0 || refGen[next] === state.generation[next]) return;
   const ref = refOf[id];
   const edge = readings.get(ref)?.edge;
-  if (!edge || readSelection(state, next)?.edge !== edge || !hasSeveralPlaces(edge.shape.kinds)) return;
+  const isPlaceOfNode =
+    edge !== undefined && readSelection(state, next)?.edge === edge && hasSeveralPlaces(edge.shape.kinds);
+  if (!isPlaceOfNode && state.parent[id] >= 0) return;
   refOf[next] = ref;
   refGen[next] = state.generation[next];
   idOf.set(ref, next);
