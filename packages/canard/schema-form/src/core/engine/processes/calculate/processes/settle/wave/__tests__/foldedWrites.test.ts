@@ -144,6 +144,23 @@ describe('the requests of one wave', () => {
     expect(root.find('/rows')!.outputValue).toEqual([{ a: 1 }, { a: 5, t: 6 }]);
   });
 
+  it('find what a later write put around an address, not what an earlier one put there', () => {
+    const root = open(
+      {
+        one: at1({ '/o/p': { x: 9 } }),
+        two: at1({ '/o': { p: [4] }, '/o/p/x': 9 }),
+        o: { type: 'object', properties: { p: { properties: {} } } },
+      },
+      { o: { p: { k: 4 } } },
+    );
+    expect(() =>
+      root.setValue({ one: 1, two: 1 }, SetValueOption.Merge),
+    ).toThrow(
+      expect.objectContaining({ code: FormErrorCode.InjectTargetMissing }),
+    );
+    expect(root.find('/o')!.outputValue).toEqual({ p: [4] });
+  });
+
   it('report each handler for its own entry when another one took the row away', () => {
     const root = open(
       { one: at1({ '/rows': [] }), two: at1({ '/rows/0/a': 5 }), rows: list },
