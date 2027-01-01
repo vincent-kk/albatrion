@@ -29,7 +29,7 @@ export function installLifetimeReading<Self extends FieldNodeRecord<Self>>(engin
   const node = isEntering ? bindLifetimeRecord(binding, ref, reading, delivery) : binding.records.get(ref)!;
   if (!isEntering && previous && previous.strategy !== reading.strategy)
     noteStrategy(delivery, node, previous.strategy);
-  if (!isEntering && previous && (previous.edge !== reading.edge || previous.typedEdge !== reading.typedEdge || previous.selections !== reading.selections || previous.container !== reading.container))
+  if (!isEntering && previous && (previous.edge !== reading.edge || previous.typedEdge !== reading.typedEdge || previous.selections !== reading.selections || previous.placeTypes !== reading.placeTypes))
     bindSelectedTemplate(node, readRow(reading), reading.strategy);
   noteReshape(node, reading, isEntering ? undefined : previous);
   publishReadingFields(node, reading, previous, isEntering, engine, binding, delivery);

@@ -23,7 +23,7 @@ export function readOwnSchema(
   const constant = site.selections === site.edge.contributions ? schema : undefined;
   const selected = constant ?? mergeSelectedSchema(node, blueprint, readOwnDeclarations(site.selections), false, site.settings && readOwnDeclarations(site.settings), site.hasSeveralShapes, site.written && readOwnDeclarations(site.written), site.typedContribution && site.typedContribution.authored.declaration);
   const conflict = site.conflict?.authored.declaration.id;
-  const named = site.namedKinds ? { ...site, kinds: site.namedKinds } : site;
+  const named = { kinds: site.namedKinds ?? site.kinds, hasTypeConflict: site.hasTypeConflict };
   const retyped = retypeSchema(selected, readAcceptedKinds(named), schemaType);
   const effective = takesFields(site) ? retyped : omitProperties(retyped);
   if (effective.hasTypeConflict === site.hasTypeConflict && effective.typeConflictDeclaration === conflict) return effective;

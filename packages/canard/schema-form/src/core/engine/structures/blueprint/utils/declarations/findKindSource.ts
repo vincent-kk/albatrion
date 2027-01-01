@@ -48,7 +48,7 @@ export function findKindSource<Declaration>(
     if (containers !== 0 && first === undefined) return declaration;
     if (first !== undefined) continue;
     first = declaration;
-    if (!evidence.isStated) implied = mask & SCALAR_KIND_MASK;
+    if (!evidence.isStated) implied = mask & ~CONTAINER_KIND_MASK;
   }
   return implied === 0
     ? first

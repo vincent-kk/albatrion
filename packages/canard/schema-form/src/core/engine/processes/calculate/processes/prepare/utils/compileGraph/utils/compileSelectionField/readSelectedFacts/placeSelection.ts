@@ -2,8 +2,8 @@ import { isNullOnlyType } from '../../../../../../../../../foundations/utils/nod
 import { isShape } from '../../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../../structures/contract/types/graphInput';
 import { readSupplierFacts } from '../../../../../../../structures/contract/utils/declarations/readSupplierFacts';
-import { K_CONTAINERS, K_EVERY } from '../../../../../../../structures/contract/utils/kinds/kindBits';
-import { listNodeKinds } from '../../../../../../../structures/contract/utils/kinds/listNodeKinds';
+import { K_ARRAY, K_EVERY, K_NULL, K_OBJECT } from '../../../../../../../structures/contract/utils/kinds/kindBits';
+import { ARRAY, OBJECT } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import { readSelectedType } from '../../../../../../../structures/state/utils/selections/readSelectedType';
@@ -14,10 +14,9 @@ import { findLeadingCandidate } from '../findLeadingCandidate';
 import { isFixedConjunction } from '../isFixedConjunction';
 import { readAddressKinds } from '../readAddressKinds';
 import { dropLosingTypes } from './dropLosingTypes';
-import { findChildlessPlace } from './findChildlessPlace';
 import { findDecider } from './findDecider';
+import { findPlace } from './findPlace';
 import { findRowEdge } from './findRowEdge';
-import { findStandingNode } from './findStandingNode';
 import { foldKinds } from './foldKinds';
 import { listLosingTypes } from './listLosingTypes';
 
@@ -25,6 +24,8 @@ import { listLosingTypes } from './listLosingTypes';
 export interface PlacedSelection {
   /** The graph occurrence of the node, or -1 where no declaration admits the field. */
   readonly field: number;
+  /** The kinds of its place (`SchemaSite.placeTypes`). */
+  readonly placeTypes: readonly Kind[] | undefined;
   /** The candidate whose node it is. */
   readonly edge: EdgeInput;
   /** The candidate that gives the row, where the first one that holds the deciding declaration does not. */
@@ -38,7 +39,7 @@ export interface PlacedSelection {
   /** On a conflict, the kinds of the first type that stays (`SchemaSite.namedKinds`). */
   readonly namedKinds: readonly Kind[] | undefined;
   /** The kinds that choose the node, as a bit set. */
-  readonly placeKinds: number;
+  readonly openKinds: number;
   /** Whether one input edits the value whole. */
   readonly isWhole: boolean;
   /** The declaration whose type shares no value with the others, where there is one. */
@@ -58,7 +59,7 @@ export interface PlacedSelection {
  * @param plan - The address.
  * @param applied - The contributions that apply.
  * @param inputs - What they state, where a list of it is there already.
- * @param standIn - The candidate that stands for the address where none of these contributions hasDeclaration it.
+ * @param standIn - The candidate that stands for the address where none of these contributions declares it.
  */
 export function placeSelection(
   graph: Graph,
@@ -88,28 +89,25 @@ export function placeSelection(
     return { ...placed, namedKinds: losing.firstKinds, conflict, sources };
   }
   // Without a stated type nothing restricts the value.
-  const placeKinds = isStated || !(isUnchosenTag || hasDeclaration) ? foldKinds(kinds) : K_EVERY;
+  const openKinds = isStated || !(isUnchosenTag || hasDeclaration) ? foldKinds(kinds) : K_EVERY;
   const findField = (names: readonly Kind[]) => {
     const type = readSelectedType(names);
     return plan.twins.find((id) => graph.ntype[id] === type) ?? -1;
   };
-  const deciding = isFixed ? kinds : nodeKinds;
+  const hasPlace = (names: readonly Kind[]) => findField(names) >= 0;
+  // The alternatives tell the kinds of the value, but what a literal or children imply of them gives the node its row, so it gives the place.
+  const implied = statedContribution?.kinds?.explicit === false ? statedContribution.kinds.names : undefined;
+  const isImplied = implied !== undefined && (foldKinds(implied) & openKinds & ~K_NULL) !== 0 && hasPlace(implied);
+  const deciding = isFixed ? kinds : isImplied ? implied : nodeKinds;
   const decided = findField(deciding);
-  const places = listNodeKinds(leads.shape.kinds);
-  const isChildless = (placeKinds & K_CONTAINERS) === 0;
-  const standing =
-    (isChildless && (foldKinds(deciding) & K_CONTAINERS) !== 0
-      ? findChildlessPlace(placeKinds, leads, selected, candidates, (names) => findField(names) >= 0)
-      : undefined) ??
-    (decided < 0 && places.length < 2 && !isChildless
-      ? undefined
-      : findStandingNode(deciding, placeKinds, leads, selected)) ??
-    (decided < 0 ? { edge: leads, kinds: places[0] } : undefined);
+  const containers = plan.twins.reduce((bits, id) => bits | readContainer(graph, id), 0);
+  const standing = findPlace({ deciding, openKinds, containers, leads, selected, candidates }, hasPlace);
   const edge = standing?.edge ?? leads;
   const decider = standing ? findDecider(selected, typedContribution, standing.kinds, edge) : typedContribution;
   const isOtherDecider = decider !== typedContribution;
   return {
     field: !leading ? -1 : standing ? findField(standing.kinds) : decided,
+    placeTypes: isFixed ? undefined : (standing?.kinds ?? deciding),
     edge,
     rowEdge: isOtherDecider ? edge : typedContribution && findRowEdge(selected, typedContribution, edge, later),
     // Null stands for none. The row takes this declaration and looks for no other one, so it has the kind of the node that is chosen here.
@@ -117,7 +115,7 @@ export function placeSelection(
     decidingContribution: typedContribution,
     kinds,
     namedKinds: undefined,
-    placeKinds,
+    openKinds,
     isWhole: isEditedWhole(deciding, inputs),
     conflict,
     sources,
@@ -125,3 +123,7 @@ export function placeSelection(
     deciders: selected,
   };
 }
+
+/** Read the container that a node is, as a bit of the `K_*` constants; 0 for a node without children. */
+const readContainer = ({ kind }: Graph, id: number): number =>
+  kind[id] === OBJECT ? K_OBJECT : kind[id] === ARRAY ? K_ARRAY : 0;

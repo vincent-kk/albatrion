@@ -215,6 +215,7 @@ it.each([
   [['object', 'array', 'number'], ['object', 'number']],
   [['object', 'array', 'number'], ['array', 'number']],
   [['object', 'array'], ['integer', 'object']],
+  [['object', 'array', 'number'], ['integer', 'object']],
 ])('shows a field that %j leaves under a condition beside %j', (first, second) => {
   const types = { object: [{ x: 1 }], array: [[4]], number: [4], integer: [4] };
   const shared = first.filter((name) => second.includes(name) || (name === 'number' && second.includes('integer')));
@@ -242,9 +243,70 @@ it.each([
       }
 });
 
-it('shows a number where another type takes a text beside it', () => {
+it('shows a number in the place of a number and a text that another declaration gives', () => {
   const when = (piece: object) => ({ ...piece, controls: { active: '../on' } });
   const pieces = [{ type: ['object', 'number'] }, { type: ['number', 'string'] }].map(when);
-  const root = openFieldForm({ properties: { x: { type: 'number' } }, allOf: pieces }, { on: true, p: 4 });
-  expect(readFieldLayout(root)).toEqual(['number', 'terminal', null, 4]);
+  for (const allOf of [pieces, [pieces[1], pieces[0]]]) {
+    const root = openFieldForm({ properties: { x: { type: 'number' } }, allOf }, { on: true, p: 4 });
+    // A place keeps its kinds, so the node is that of both also while the field takes one of them.
+    expect([...readFieldLayout(root), root.find('/p')!.schemaType]).toEqual(['union', 'terminal', null, 4, ['number', 'string']]);
+  }
+});
+
+it.each([
+  ['const', { const: null }],
+  ['enum', { enum: [null] }],
+])('gives a field that %s makes null another node while a condition states a text, number or switch', (_, literal) => {
+  for (const [type, value] of [['string', 's'], ['number', 4], ['boolean', true]] as const) {
+    const root = openFieldForm({ ...literal, allOf: [{ type, controls: { active: '../on' } }] }, { on: false, p: null });
+    const former = root.find('/p')!;
+    expect(former.type).toBe('null');
+    root.find('/on')!.setValue(true as never);
+    expect([root.find('/p')!.type, isFieldNodeDetached(former as never)]).toEqual([type, true]);
+    former.setValue(value as never);
+    expect([type, root.find('/p')!.value]).toEqual([type, undefined]);
+  }
+});
+
+it('spells the type of a field in a row as it does outside of one', () => {
+  const when = (type: string[]) => ({ type, controls: { active: '/on' } });
+  const p = { items: { type: 'number' }, allOf: [when(['object', 'number']), when(['array', 'number'])] };
+  const root = openFieldForm({ type: 'object', properties: { own: p, rows: { type: 'array', items: p }, pair: { type: 'array', prefixItems: [p] } } }, { on: true, p: { own: 4, rows: [4], pair: [4] } });
+  const shown = ['own', 'rows/0', 'pair/0'].map((path) => {
+    const { type, jsonSchema } = root.find('/p/' + path)!;
+    return [type, (jsonSchema as { type: unknown }).type];
+  });
+  expect(shown).toEqual([shown[0], shown[0], shown[0]]);
+});
+
+it('gives a number another node than a switch had, also where a piece that is off names a list', () => {
+  const when = (name: string, piece: object) => ({ ...piece, controls: { active: `../${name} === true` } });
+  const root = openFieldForm(
+    { allOf: [when('on', { type: 'number' }), when('hold', { type: 'boolean' }), { type: ['string', 'array'], controls: { active: '../on === 1' } }] },
+    { on: false, hold: true, p: true },
+  );
+  const former = root.find('/p')!;
+  expect(former.type).toBe('boolean');
+  root.setValue({ on: true, hold: false, p: 4 } as never);
+  expect([root.find('/p')!.type, isFieldNodeDetached(former as never)]).toEqual(['number', true]);
+});
+
+it('spells an integer that a condition states beside a literal as it is written', () => {
+  const root = openFieldForm({ enum: [null], allOf: [{ type: 'integer', controls: { active: '../on' } }, { type: 'number', controls: { active: '../hold' } }] }, { on: true, hold: false, p: 4 });
+  const { type, schemaType, jsonSchema } = root.find('/p')!;
+  expect([type, schemaType, (jsonSchema as { type: unknown }).type]).toEqual(['number', 'integer', 'integer']);
+});
+
+it('shows in a list what a row without a value has where the value chooses the node', () => {
+  const root = openFieldForm({ type: 'array', items: { oneOf: [{ type: 'object' }, { type: 'number' }] } }, { p: [undefined] });
+  const { items } = root.find('/p')!.jsonSchema as { items: { type: unknown } };
+  expect(items.type).toEqual((root.find('/p/0')!.jsonSchema as { type: unknown }).type);
+});
+
+it('shows a list where two conditions leave a list and null of a field with names, whatever it holds', () => {
+  const when = (type: string[]) => ({ type, controls: { active: '../on' } });
+  for (const value of [null, [4], undefined]) {
+    const root = openFieldForm({ properties: { x: { type: 'number' } }, allOf: [when(['string', 'null', 'array']), when(['null', 'array'])] }, { on: true, p: value });
+    expect([value, root.find('/p')!.type, root.find('/p')!.value]).toEqual([value, 'array', value]);
+  }
 });

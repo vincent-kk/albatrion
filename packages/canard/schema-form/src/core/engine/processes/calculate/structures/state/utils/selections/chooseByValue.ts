@@ -27,7 +27,7 @@ export function chooseByValue(
   if (isArray(source)) return facts.byValue.rows;
   // What the types do not take is no value of the field (`readAs`), whatever waits there for another type. In a conflict the types that
   // stay are asked, so the input that the value had goes on.
-  return isPlainObject(source) || readAs(facts.placeKinds, source) === undefined
+  return isPlainObject(source) || readAs(facts.openKinds, source) === undefined
     ? facts.byValue.names
     : facts.byValue.rest;
 }

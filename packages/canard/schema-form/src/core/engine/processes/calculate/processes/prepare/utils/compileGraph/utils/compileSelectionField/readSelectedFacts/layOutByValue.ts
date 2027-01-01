@@ -44,23 +44,23 @@ export function layOutByValue(
   selected: AppliedContributions['contributions'],
   { deciders, decidingContribution: typed }: Pick<PlacedSelection, 'deciders' | 'decidingContribution'>,
 ): SelectedFacts {
-  const { field, placeKinds, selections } = facts;
+  const { field, openKinds, selections } = facts;
   if (field < 0 || twins.length < 2) return Object.freeze(facts);
   const find = (kind: number) => twins.find((id) => graph.kind[id] === kind);
   // A stated container has its place whether or not its children are written.
-  const isStated = placeKinds !== K_EVERY;
+  const isStated = openKinds !== K_EVERY;
   const rows =
-    (placeKinds & K_ARRAY) !== 0 &&
+    (openKinds & K_ARRAY) !== 0 &&
     (isStated || selections.some(({ children }) => children?.hasRows))
       ? find(ARRAY)
       : undefined;
   const names =
-    (placeKinds & K_OBJECT) !== 0 &&
+    (openKinds & K_OBJECT) !== 0 &&
     (isStated || selections.some(({ children }) => children?.hasNames))
       ? find(OBJECT)
       : undefined;
   // Without a stated type no value asks for a node without children.
-  const scalars = placeKinds === K_EVERY ? 0 : placeKinds & K_SCALARS;
+  const scalars = openKinds === K_EVERY ? 0 : openKinds & K_SCALARS;
   const readScalars = (kinds: readonly Kind[]) =>
     kinds.filter((kind) => (KIND_BITS[kind] & scalars) !== 0);
   const findLeaf = (kinds: readonly Kind[]) =>
@@ -91,6 +91,7 @@ export function layOutByValue(
     return Object.freeze({
       ...own,
       field: to,
+      placeTypes: CONTAINER_PLACES[kind],
       edge,
       // What a field shows is kept by this list, and the two layouts show different schemas.
       selections: listDeclarations(selected, edge),
@@ -117,6 +118,7 @@ export function layOutByValue(
     byValue.rest = Object.freeze({
       ...byValue.names,
       field: leaf,
+      placeTypes: facts.kinds.filter(takes),
       edge,
       selections: listDeclarations(selected, edge),
       typedEdge: edge,
@@ -127,6 +129,12 @@ export function layOutByValue(
   Object.freeze(byValue);
   return own;
 }
+
+/** The kinds of the places with children (`SchemaSite.placeTypes`), one list for every field. */
+const CONTAINER_PLACES: Readonly<Record<Container, readonly Kind[]>> = Object.freeze({
+  array: Object.freeze<Kind[]>([SCHEMA_TYPE_ARRAY]),
+  object: Object.freeze<Kind[]>([SCHEMA_TYPE_OBJECT]),
+});
 
 /** The kind of a value with children. */
 type Container = typeof SCHEMA_TYPE_ARRAY | typeof SCHEMA_TYPE_OBJECT;

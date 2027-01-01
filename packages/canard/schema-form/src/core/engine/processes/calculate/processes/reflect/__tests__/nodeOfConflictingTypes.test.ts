@@ -111,3 +111,26 @@ it.each([
         expect([label, readShown(root)]).toEqual([label, shown]);
       }
 });
+
+it.each(['oneOf', 'anyOf'])('keeps the type that is written first in a branch of %s around the field', (keyword) => {
+  const root = openFieldForm(
+    { type: 'object', [keyword]: [{ properties: { p: { type: 'number', allOf: [{ type: 'string', controls: { active: '/on' } }] } } }] },
+    { on: false, p: { p: 4 } },
+  );
+  const node = root.find('/p/p');
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p/p');
+  expect([root.find('/p/p') === node, node!.type]).toEqual([true, 'number']);
+  root.find('/on')!.setValue(false as never);
+  expect([root.find('/p/p') === node, node!.value]).toEqual([true, 4]);
+});
+
+it('shows a number in the place of an integer that another piece gives, while its type conflicts with the alternatives', () => {
+  const p = {
+    oneOf: [{ type: 'string' }, { type: 'null' }],
+    allOf: [when('hold', { type: 'integer' }), when('on', { type: ['object', 'boolean', 'number'] })],
+  };
+  const root = openFieldForm(p, { on: false, hold: false });
+  expect(turn(root, 'on', true)).toBe(true);
+  // The object has no node here. The number and the switch have the place of the integer, in a node of several kinds.
+  expect([root.find('/p')?.type, root.find('/p')?.schemaType]).toEqual(['union', expect.arrayContaining(['number'])]);
+});

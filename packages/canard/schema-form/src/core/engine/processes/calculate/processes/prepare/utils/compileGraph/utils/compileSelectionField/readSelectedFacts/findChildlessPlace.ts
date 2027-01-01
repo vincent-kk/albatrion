@@ -16,6 +16,7 @@ import { listNodeKinds } from '../../../../../../../structures/contract/utils/ki
 import type { AppliedContributions } from '../../../../../../../structures/graph/types/selection';
 import { readOfferedKinds } from '../../readOfferedKinds';
 import type { StandingNode } from './findStandingNode';
+import { foldKinds } from './foldKinds';
 
 /**
  * Find the place of a field without children, for types that take no container. Null belongs to every place, so null alone asks for one
@@ -48,7 +49,7 @@ export function findChildlessPlace(
     givers.some(
       (giver) =>
         contributions.some(({ id }) => id === giver.id) &&
-        shape.kinds.some((kind) => giver.kinds.includes(kind)),
+        (foldKinds(shape.kinds) & foldKinds(giver.kinds)) !== 0,
     );
   const edge =
     selected.find(

@@ -22,7 +22,7 @@ const COMPARED_MEMBERS = {
   activeGatedBranches: true,
   kinds: true,
   namedKinds: true,
-  container: true,
+  placeTypes: true,
   hasTypeConflict: true,
   conflict: true,
   absentRows: true,

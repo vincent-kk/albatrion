@@ -73,10 +73,11 @@ export interface SchemaSite {
   /** In a type conflict, the kinds that the shown schema names: those of the first type that stays, as it states them. */
   readonly namedKinds?: readonly Kind[];
   /**
-   * The kind of the field's place where that is one with children. The row has it whichever declaration gives the row, because a type that
-   * always applies can leave that declaration a row without children.
+   * The kinds of the place that the calculation chose for the field. The row has one of them whichever declaration gives the row, because a
+   * type that always applies can leave that declaration a row of another place. Absent on a field whose declarations always apply together,
+   * which has one place.
    */
-  readonly container?: 'object' | 'array';
+  readonly placeTypes?: readonly Kind[];
   /** True when the selected explicit kinds share nothing. */
   readonly hasTypeConflict: boolean;
   /** The contribution that first emptied the intersection. */

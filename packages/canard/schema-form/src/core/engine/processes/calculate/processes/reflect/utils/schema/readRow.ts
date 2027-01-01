@@ -1,9 +1,9 @@
 import { NODE_TYPE_UNION, NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { CONTAINER_KIND_MASK, SCALAR_KIND_MASK, foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
+import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
+import { isNullOnlyType } from '../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { readNodeType } from '../../../../../../foundations/utils/nodeIdentity/readNodeType';
-import type { SchemaTypeName } from '../../../../../../foundations/types/schemaType';
 import type { BlueprintNode } from '../../../../../../structures/blueprint';
 import type { SchemaSite } from '../../../../structures/contract/types/calculator';
 import { readAcceptedKinds } from './readAcceptedKinds';
@@ -16,9 +16,9 @@ import { readTyped } from './readRow/readTyped';
  * that carries it, or, when no selected declaration states kinds, the anchor's row retyped to the solved kinds. When the
  * selection is the anchor edge's own contribution list and the edge carries its merged schema, the declaration is the one found
  * there.
- * The row has the kind of the place that the calculation chose (`SchemaSite.container`), so a field never has rows or names and the
- * type of a field without them. A place without children has the kinds of the field where the declaration has none of them: an object that
- * a number narrows is a number. The row allows null exactly while the field takes it (`readAcceptedKinds`), whichever declaration gives the
+ * The row has a kind of the place that the calculation chose (`SchemaSite.placeTypes`), so a field never has rows or names and the type of a
+ * field without them, and an object that a number narrows is a number. A place keeps its kinds, so the type of a node never changes in place by
+ * what the field takes. Null alone has no input, so every row stays there. The row allows null exactly while the field takes it (`readAcceptedKinds`), whichever declaration gives the
  * row. Its kind and its schema type do not follow: the strategy is solved for that kind.
  * @param site - The field's schema facts
  * @returns The row; a retyped row inherits the selected one, one object for the same row and kinds
@@ -28,17 +28,17 @@ export function readRow(site: SchemaSite): BlueprintNode {
   if (anchor.node.kind === NODE_TYPE_VIRTUAL) return anchor.node;
   const constant = site.selections === site.edge.contributions ? anchor.schema : undefined;
   const typed = constant ? constant.typed : readTyped(site);
-  const found = typed && site.selections.find(({ authored }) => authored.declaration === typed)?.authored;
-  // Several kinds of node can hold one declaration, and the calculation tells which one counts.
+  // Several kinds of node can hold one declaration, each with a copy of it, and the calculation tells which one counts.
+  const found = typed && site.selections.find(({ authored }) => authored.declaration.id === typed.id)?.authored;
   const source = found && site.typedEdge ? (findOnEdge(site, found) ?? found) : found;
   const row = source
     ? source.node.declarationRows?.get(source.declaration.id) ?? source.node
     : readFallbackRow(anchor.node, site.kinds);
-  const accepted = readAcceptedKinds(site);
-  const isNullable = accepted.includes(SCHEMA_TYPE_NULL);
-  const hasPlace = site.container ? row.kind === site.container || row.kind === NODE_TYPE_UNION : takesOneOf(row, accepted);
-  if (hasPlace && row.isNullable === isNullable) return row;
-  const { kind, schemaType } = hasPlace ? row : site.container ? { kind: site.container, schemaType: site.container } : readNodeType(accepted);
+  const isNullable = readAcceptedKinds(site).includes(SCHEMA_TYPE_NULL);
+  const place = site.placeTypes && !isNullOnlyType(site.placeTypes) ? readNodeType(site.placeTypes) : undefined;
+  const isOfPlace = !place || (row.kind === NODE_TYPE_UNION ? sharesKind(row, place) : row.kind === place.kind);
+  if (isOfPlace && row.isNullable === isNullable) return row;
+  const { kind, schemaType } = isOfPlace ? row : place;
   return retypeRow(row, { kind, schemaType, isNullable });
 }
 
@@ -52,8 +52,6 @@ const findOnEdge = (
       node === typedEdge!.authored.node && declaration.id === id && declaration.ownTypes !== undefined,
   )?.authored;
 
-/** Tell whether a row has one of the kinds that a field takes. Null alone asks for none, because it has no input. */
-const takesOneOf = ({ schemaType }: BlueprintNode, accepted: readonly SchemaTypeName[]): boolean => {
-  const kinds = foldAllowedTypes(accepted) & (CONTAINER_KIND_MASK | SCALAR_KIND_MASK);
-  return kinds === 0 || schemaType === undefined || (foldAllowedTypes(schemaType) & kinds) !== 0;
-};
+/** Tell whether a node of several kinds has one of a place. It has a place for each, and is the same node in all of them. */
+const sharesKind = (row: BlueprintNode, { schemaType }: ReturnType<typeof readNodeType>): boolean =>
+  (foldAllowedTypes(row.schemaType) & foldAllowedTypes(schemaType)) !== 0;
