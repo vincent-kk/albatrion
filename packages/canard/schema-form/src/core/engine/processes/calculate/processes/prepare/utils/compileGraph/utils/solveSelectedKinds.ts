@@ -24,8 +24,8 @@ interface SelectedKinds extends SolvedKinds {
 /**
  * Solve the kinds of a field from everything that restricts them: the types of the declarations that apply, and each `oneOf`
  * or `anyOf` a field states as one type. One declaration that states a type decides the node (`findKindSource`), else the alternatives, and
- * what a structure or literals imply only where no alternative tells a type. A type of null alone has no input, so the alternatives go
- * before it as well.
+ * what a structure or literals imply only where no alternative tells a type. A type of null alone has no input, so the alternatives and every
+ * other declaration with kinds go before it.
  * @param selections - The declarations that apply, in the order in which their types narrow the field.
  * @param facets - Those that give settings (`selectFacets`).
  * @param staticKinds - The kinds used when no declaration states any.
@@ -46,11 +46,17 @@ export function solveSelectedKinds(
   const offering = isDecided
     ? undefined
     : selections.find((input) => !isOnlyWithin(input, places) && readOfferedKinds(input));
+  const deciding =
+    offering ??
+    (isNullOnlyType(stated?.kinds?.names)
+      ? selections.find(({ kinds }) => kinds && !isNullOnlyType(kinds.names))
+      : undefined) ??
+    stated;
   return {
     ...solveKinds(sources, staticKinds),
     sources,
-    nodeKinds: (offering && readOfferedKinds(offering)) ?? stated?.kinds?.names ?? staticKinds,
-    typedContribution: offering ?? stated,
+    nodeKinds: (offering && readOfferedKinds(offering)) ?? deciding?.kinds?.names ?? staticKinds,
+    typedContribution: deciding,
     statedContribution: stated,
   };
 }

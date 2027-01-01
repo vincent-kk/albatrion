@@ -145,3 +145,19 @@ it.each([
   setContext(root, { on: false });
   expect([isFieldNodeDetached(root), root.type, root.value]).toEqual([false, 'union', value]);
 });
+
+it.each([
+  ['a scalar that is off', 'false', ['object', 'branch', [], null]],
+  ['a scalar that is on', '../on', ['number', 'terminal', null, null]],
+])('leaves null to the node of an alternative that applies, beside %s', (_, active, layout) => {
+  const alternatives = [
+    { type: ['object', 'null'], properties: { x: { type: 'number' } } },
+    { type: ['number', 'null'], controls: { active } },
+  ];
+  const root = open(
+    { anyOf: alternatives, allOf: [{ controls: { active: '../on' }, type: 'null' }] },
+    { on: false, p: null },
+  );
+  root.find('/on')!.setValue(true as never);
+  expect(readLayout(root)).toEqual(layout);
+});

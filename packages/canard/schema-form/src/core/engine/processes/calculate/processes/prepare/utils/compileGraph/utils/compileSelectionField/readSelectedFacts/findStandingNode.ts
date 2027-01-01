@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
 import { cutToNode } from '@/schema-form/core/engine/foundations/utils/nodeIdentity/cutToNode';
 
@@ -11,6 +13,7 @@ import {
 } from '../../../../../../../structures/contract/utils/kinds/kindBits';
 import { listNodeKinds } from '../../../../../../../structures/contract/utils/kinds/listNodeKinds';
 import type { AppliedContributions } from '../../../../../../../structures/graph/types/selection';
+import { readOfferedKinds } from '../../readOfferedKinds';
 
 /** The node that stands for a field, with the kinds it is chosen by. */
 interface StandingNode {
@@ -46,13 +49,18 @@ export function findStandingNode(
   if (open !== 0 && accept !== 0 && (accept & K_CONTAINERS) === 0) {
     // Null belongs to every place, and one without children shows it.
     const shown = accept === K_NULL ? K_SCALARS : accept & ~K_NULL;
-    const takes = ({ shape }: EdgeInput) => (foldKinds(shape.kinds) & shown) !== 0;
+    const givers = selected.filter(
+      ({ input }) =>
+        (foldKinds(input.kinds?.names ?? readOfferedKinds(input) ?? EMPTY_ARRAY) & shown) !== 0,
+    );
+    const takes = ({ shape, contributions }: EdgeInput) =>
+      (foldKinds(shape.kinds) & shown) !== 0 &&
+      contributions.some(({ id }) => givers.some(({ input }) => input.id === id));
     const taking =
       selected.find(
         ({ edge, input }) =>
           input.role === DECLARATION_ROLE_DECLARATION && takes(edge),
-      )?.edge ??
-      candidates.find((edge) => takes(edge) && isGivenBy(edge, selected));
+      )?.edge ?? candidates.find(takes);
     const place =
       taking &&
       listNodeKinds(taking.shape.kinds).find(
@@ -86,18 +94,6 @@ export function findStandingNode(
   if (own === 0) return accept === 0 ? { edge: leading, kinds } : undefined;
   return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
 }
-
-/** Tell whether a declaration that applies gives a node its kinds. */
-const isGivenBy = (
-  { shape: { givers }, contributions }: EdgeInput,
-  selected: AppliedContributions['contributions'],
-): boolean =>
-  contributions.some(
-    ({ id, role }) =>
-      role === DECLARATION_ROLE_DECLARATION &&
-      (!givers || givers.includes(id)) &&
-      selected.some(({ input }) => input.id === id),
-  );
 
 /** Fold kinds into a bit set of the `K_*` constants. */
 const foldKinds = (kinds: readonly Kind[]): number =>
