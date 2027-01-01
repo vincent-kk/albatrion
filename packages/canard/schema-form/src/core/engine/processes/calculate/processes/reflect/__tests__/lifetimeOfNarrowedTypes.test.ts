@@ -1,0 +1,28 @@
+import { expect, it } from 'vitest';
+
+import { isFieldNodeDetached } from '../../../../../../surface';
+import { openFieldForm } from './fixtures/openFieldForm';
+
+/** A field keeps its node while its node type stays the same (`reflect/DETAIL.md`), because a screen mounts the input of another node anew. */
+
+const when = (name: string, type: string | readonly string[]) => ({ type, controls: { active: `../${name} === true` } });
+const NUMBER = { type: 'number' };
+
+it.each([
+  ['an object and a number of three types', { type: ['object', 'number', 'string'], allOf: [when('on', ['object', 'number'])] }, 4, 4],
+  ['a list and a text of three types', { type: ['array', 'number', 'string'], allOf: [when('on', ['array', 'string'])] }, 's', 's'],
+  ['an object and a number beside names', { type: ['object', 'number', 'string'], properties: { x: NUMBER }, allOf: [when('on', ['object', 'number'])] }, 4, 4],
+  ['an object, a list and a number of four types', { type: ['object', 'array', 'number', 'string'], allOf: [when('on', ['object', 'array', 'number'])] }, 4, 4],
+  ['a number of a list and a number after one of a number and a text', { allOf: [when('off', ['array', 'number']), when('on', ['number', 'string'])] }, 4, 4],
+  ['a number and a text in a list, without a literal and a text', { items: NUMBER, allOf: [{ enum: ['s'], controls: { active: '../off === true' } }, { type: ['number', 'string'], controls: { active: '../on !== 1' } }, when('off', 'string')] }, 's', 's'],
+])('keeps the node of a field while a condition leaves %s', (_, field, value, former) => {
+  const root = openFieldForm(field, { on: false, off: true, p: value });
+  const node = root.find('/p')!;
+  const look = () => [root.find('/p')!.type, root.find('/p')!.strategy];
+  const before = look();
+  expect(node.value).toEqual(former);
+  root.setValue({ on: true, off: false, p: value } as never);
+  expect([look(), root.find('/p') === node, isFieldNodeDetached(node as never), node.value]).toEqual([before, true, false, value]);
+  root.setValue({ on: false, off: true, p: value } as never);
+  expect([look(), root.find('/p') === node, isFieldNodeDetached(node as never), node.value]).toEqual([before, true, false, former]);
+});

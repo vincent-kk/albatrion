@@ -5,6 +5,8 @@ import { type NarrowedForm, type Position, type TypeName, placeField } from './n
 /** A mounted form with the field. */
 interface OpenedForm {
   readonly root: FieldNode;
+  /** Whether opening it reports a conflict of types. */
+  readonly isReported: boolean;
   readonly read: () => FieldNode | undefined;
   /** Turn the pieces on and off; tells whether the form reports a conflict of types. */
   readonly turn: (switches: readonly boolean[]) => boolean;
@@ -40,9 +42,10 @@ const openForm = (form: NarrowedForm, position: Position, switches: readonly boo
   const { schema, data, path } = placeField(form, position);
   const write = (on: readonly boolean[]) => Object.fromEntries(on.map((isOn, index) => [`on${index}`, isOn]));
   const root = buildFieldNodeTree({ jsonSchema: schema, context: write(switches) } as never) as unknown as FieldNode;
-  reportsConflict(() => mountFieldNode(root as never, structuredClone(data) as never));
+  const isReported = reportsConflict(() => mountFieldNode(root as never, structuredClone(data) as never));
   return {
     root,
+    isReported,
     read: () => (root.find(path) as FieldNode | null) ?? undefined,
     turn: (on) => reportsConflict(() => setContext(root as never, write(on) as never)),
   };
@@ -67,15 +70,15 @@ export const playNarrowedForm = (form: NarrowedForm, position: Position, walk: r
   const opened = openForm(form, position, walk[0]);
   let former: FieldNode | undefined;
   let formerType: string | undefined;
-  let wasConflict = judgeNarrowedTypes(form, walk[0]).isConflict;
+  let wasConflict = false;
   walk.forEach((switches, step) => {
-    const isReported = step > 0 && opened.turn(switches);
+    const isReported = step === 0 ? opened.isReported : opened.turn(switches);
     const { taken, isConflict, staying, left, isWithoutAlternatives, hasPlace, isOpen } = judgeNarrowedTypes(form, switches);
     const node = opened.read();
     const look = describe(node);
     const complain = (what: string) => broken.push(`${what}: ${look} at step ${step} of ${JSON.stringify(walk)}`);
     shown.push([look, readShownType(node?.jsonSchema)].join(' '));
-    if (step > 0 && isReported !== (isConflict && !wasConflict)) complain(isReported ? 'reports no conflict that is there' : 'keeps a conflict to itself');
+    if (isReported !== (isConflict && !wasConflict)) complain(isReported ? 'reports an unexpected conflict' : 'keeps a conflict to itself');
     wasConflict = isConflict;
     if (!node) {
       complain('shows no field');
@@ -94,6 +97,8 @@ export const playNarrowedForm = (form: NarrowedForm, position: Position, walk: r
     }
     if (former === node && formerType !== node.type && SCALARS.includes(formerType) && SCALARS.includes(node.type)) complain(`was a ${formerType} and is the same node`);
     if (former && former !== node) {
+      // A screen mounts the input of another node anew, and the focus is lost.
+      if (formerType === node.type) complain('has the same type and is another node');
       if (!isFieldNodeDetached(former as never)) complain('left a node that is not detached');
       const before = JSON.stringify(opened.root.value);
       former.setValue('stale' as never);
