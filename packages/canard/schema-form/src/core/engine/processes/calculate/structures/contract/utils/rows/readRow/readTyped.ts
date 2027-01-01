@@ -1,7 +1,7 @@
 import { belongsToShape, findTypedDeclaration, selectFacetDeclarations } from '../../../../../../../structures/blueprint';
 import type { PropertyDeclaration } from '../../../../../../../structures/blueprint';
-import type { SchemaSite } from '../../../../../structures/contract/types/calculator';
-import { readOwnDeclarations } from '../../../../../structures/contract/utils/declarations/readOwnDeclarations';
+import type { SchemaSite } from '../../../types/calculator';
+import { readOwnDeclarations } from '../../declarations/readOwnDeclarations';
 
 /** The deciding declaration by the declarations that apply, null for none. A list of these never changes once a field shows it. */
 type TypedBySelections = WeakMap<SchemaSite['selections'], PropertyDeclaration | null>;

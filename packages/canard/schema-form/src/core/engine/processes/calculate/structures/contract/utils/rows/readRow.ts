@@ -5,7 +5,7 @@ import { foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdenti
 import { isNullOnlyType } from '../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { readNodeType } from '../../../../../../foundations/utils/nodeIdentity/readNodeType';
 import type { BlueprintNode } from '../../../../../../structures/blueprint';
-import type { SchemaSite } from '../../../../structures/contract/types/calculator';
+import type { SchemaSite } from '../../types/calculator';
 import { readAcceptedKinds } from './readAcceptedKinds';
 import { readFallbackRow } from './readRow/readFallbackRow';
 import { retypeRow } from './readRow/retypeRow';
@@ -18,8 +18,8 @@ import { readTyped } from './readRow/readTyped';
  * there.
  * The row has a kind of the place that the calculation chose (`SchemaSite.placeTypes`), so a field never has rows or names and the type of a
  * field without them, and an object that a number narrows is a number. A place keeps its kinds, so the type of a node never changes in place by
- * what the field takes. Null alone has no input, so every row stays there. The row allows null exactly while the field takes it (`readAcceptedKinds`), whichever declaration gives the
- * row. Its kind and its schema type do not follow: the strategy is solved for that kind.
+ * what the field takes. Null alone has no input, so every row stays there. The row allows null exactly while the field takes it
+ * (`readAcceptedKinds`), whichever declaration gives the row. Its kind and its schema type do not follow: the strategy is solved for that kind.
  * @param site - The field's schema facts
  * @returns The row; a retyped row inherits the selected one, one object for the same row and kinds
  */

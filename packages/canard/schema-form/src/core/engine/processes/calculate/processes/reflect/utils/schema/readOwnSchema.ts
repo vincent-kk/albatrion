@@ -4,8 +4,8 @@ import type { SchemaSite } from '../../../../structures/contract/types/calculato
 import { readOwnDeclarations } from '../../../../structures/contract/utils/declarations/readOwnDeclarations';
 import { takesFields } from '../../../../structures/contract/utils/kinds/takesFields';
 import { omitProperties } from './omitProperties';
-import { readAcceptedKinds } from './readAcceptedKinds';
-import { readRow } from './readRow';
+import { readAcceptedKinds } from '../../../../structures/contract/utils/rows/readAcceptedKinds';
+import { readRow } from '../../../../structures/contract/utils/rows/readRow';
 
 /**
  * State the settings that the declarations of a field give it: when the selection is the anchor edge's own contribution list and that

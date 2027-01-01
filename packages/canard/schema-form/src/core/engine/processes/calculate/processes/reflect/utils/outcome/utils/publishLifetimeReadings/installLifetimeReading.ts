@@ -1,4 +1,4 @@
-import { readRow } from '../../../schema/readRow';
+import { readRow } from '../../../../../../structures/contract/utils/rows/readRow';
 import { bindSelectedTemplate } from '../../../record/bindSelectedTemplate';
 import type { FieldNodeRecord, Publication } from '../../../../../../../../structures/record';
 import type { Calculator, OccurrenceRef } from '../../../../../../structures/contract/types/calculator';

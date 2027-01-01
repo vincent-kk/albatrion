@@ -1,4 +1,4 @@
-import { readAcceptedKinds } from '../../../schema/readAcceptedKinds';
+import { readAcceptedKinds } from '../../../../../../structures/contract/utils/rows/readAcceptedKinds';
 import { readEffectiveSchema } from '../../../schema/readEffectiveSchema';
 import { FormWarningCode } from '@/schema-form/errors';
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';

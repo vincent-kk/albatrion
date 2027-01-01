@@ -1,7 +1,7 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { SchemaSite } from '../../../../structures/contract/types/calculator';
-import type { Kind } from '../../../../structures/contract/types/graphInput';
+import type { SchemaSite } from '../../types/calculator';
+import type { Kind } from '../../types/graphInput';
 
 /**
  * Read the kinds a field takes now. The node, its schema and its warnings all ask here whether null is one of them, so they
