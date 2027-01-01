@@ -1,3 +1,6 @@
+import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
+import { DECLARATION_ROLE_OVERLAY } from '@/schema-form/core/engine/foundations/constants/declaration';
+
 import { isNullOnlyType } from '../../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { findKindSource } from '../../../../../../../structures/blueprint';
 import type { ContributionInput, Kind } from '../../../../../structures/contract/types/graphInput';
@@ -24,8 +27,8 @@ interface SelectedKinds extends SolvedKinds {
 /**
  * Solve the kinds of a field from everything that restricts them: the types of the declarations that apply, and each `oneOf`
  * or `anyOf` a field states as one type. One declaration that states a type decides the node (`findKindSource`), else the alternatives, and
- * what a structure or literals imply only where no alternative tells a type. A type of null alone has no input, so the alternatives and every
- * other declaration with kinds go before it.
+ * what a structure or literals imply only where no alternative tells a type. Null has no input, so the alternatives go before a type of null alone, and
+ * before an overlay of it every other declaration that takes null.
  * @param selections - The declarations that apply, in the order in which their types narrow the field.
  * @param facets - Those that give settings (`selectFacets`).
  * @param staticKinds - The kinds used when no declaration states any.
@@ -41,15 +44,20 @@ export function solveSelectedKinds(
   const written = listTypeSources(selections, facets, places);
   const alternatives = listAlternativeTypes(selections, places);
   const sources = alternatives.length > 0 ? [...written, ...alternatives] : written;
-  const stated = findKindSource(written, ({ kinds }) => kinds && { names: kinds.names, isStated: kinds.explicit });
+  const stated = findKindSource(written, ({ kinds, role }) => kinds && { names: kinds.names, isStated: kinds.explicit, isOverlay: role === DECLARATION_ROLE_OVERLAY });
   const isDecided = stated?.kinds?.explicit && !isNullOnlyType(stated.kinds.names);
   const offering = isDecided
     ? undefined
     : selections.find((input) => !isOnlyWithin(input, places) && readOfferedKinds(input));
   const deciding =
     offering ??
-    (isNullOnlyType(stated?.kinds?.names)
-      ? selections.find(({ kinds }) => kinds && !isNullOnlyType(kinds.names))
+    (stated?.role === DECLARATION_ROLE_OVERLAY && isNullOnlyType(stated.kinds?.names)
+      ? selections.find(
+          ({ kinds }) =>
+            kinds &&
+            !isNullOnlyType(kinds.names) &&
+            (!kinds.explicit || kinds.names.includes(SCHEMA_TYPE_NULL)),
+        )
       : undefined) ??
     stated;
   return {

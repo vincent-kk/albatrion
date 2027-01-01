@@ -154,12 +154,14 @@ it.each([
     { type: ['object', 'null'], properties: { x: { type: 'number' } } },
     { type: ['number', 'null'], controls: { active } },
   ];
-  const root = open(
-    { anyOf: alternatives, allOf: [{ controls: { active: '../on' }, type: 'null' }] },
-    { on: false, p: null },
-  );
-  root.find('/on')!.setValue(true as never);
-  expect(readLayout(root)).toEqual(layout);
+  for (const anyOf of [alternatives, [...alternatives].reverse()]) {
+    const root = open(
+      { anyOf, allOf: [{ controls: { active: '../on' }, type: 'null' }] },
+      { on: false, p: null },
+    );
+    root.find('/on')!.setValue(true as never);
+    expect(readLayout(root)).toEqual(layout);
+  }
 });
 
 it('leaves null to the alternative that is on, not to one that is off and shares a declaration with it', () => {
