@@ -43,7 +43,7 @@ export function grantField(
   const isObject = state.kind[id] === OBJECT;
   const written = state.work.parkedValues.get(slot);
   state.work.parkedValues.delete(slot);
-  const kept = state.stored[slot];
+  let kept = state.stored[slot];
   const isReceived = !isPlainObject(kept);
   const isArriving =
     isInput && isReceived && isObject && isPlainObject(written?.value);
@@ -80,6 +80,12 @@ export function grantField(
       // A part that a rule wrote goes into what the address keeps.
       if (!isInput && (isCut || (written && !written.isPartial)))
         endKept(state, id, kept, isCut ? undefined : written?.value);
+      // An object that a rule gave anew has no part in the one the address kept.
+      if (
+        isPlainObject(written?.value) &&
+        state.work.freshObjects?.has(written.value)
+      )
+        kept = undefined;
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))

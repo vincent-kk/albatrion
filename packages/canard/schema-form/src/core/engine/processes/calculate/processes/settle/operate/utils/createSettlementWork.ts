@@ -35,6 +35,7 @@ export function createSettlementWork(
     carriedMemories: keepEmpty(former?.carriedMemories, Map),
     formerSlots: keepEmpty(former?.formerSlots, Map),
     parkedValues: keepEmpty(former?.parkedValues, Map),
+    freshObjects: undefined,
     cutContainers: keepEmpty(former?.cutContainers, OccurrenceMap),
     listCutContainers: keepEmpty(former?.listCutContainers, Set),
     severedFields: keepEmpty(former?.severedFields, OccurrenceList),

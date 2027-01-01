@@ -17,6 +17,7 @@ export function completeWave(state: State, isInput: boolean): void {
   if (state.work.cutContainers.size + state.work.severedFields.size > 0) settleCuts(state);
   // What is left was written to a field that stays hidden in an object that goes on, so the field does not take it.
   if (state.work.parkedValues.size > 0) state.work.parkedValues.clear();
+  state.work.freshObjects = undefined;
   // The rules of a row without a value observe the form in the wave to come, and the step after it ends the row.
   for (const array of state.work.overlongLists) state.work.layoutQueue.add(array);
   queueUnreached(state, state.work.reaches);
