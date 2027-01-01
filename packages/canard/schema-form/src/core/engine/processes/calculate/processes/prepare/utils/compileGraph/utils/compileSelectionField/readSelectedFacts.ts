@@ -29,8 +29,8 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     !settings &&
     only?.contributions.length === selected.length &&
     selected.every(({ input }, index) => input === only.contributions[index]);
-  const { field, edge, rowEdge, rowContribution, decidingContribution, kinds, placeKinds, isWhole, conflict, sources, facets: placeFacets, deciders } =
-    placeSelection(graph, plan, applied);
+  const { field, edge, rowEdge, rowContribution, decidingContribution, kinds, namedKinds, placeKinds, isWhole, conflict, sources, facets: placeFacets, deciders } =
+    placeSelection(graph, plan, applied, isOwnOrder ? only.contributions : undefined);
   const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
   const facets = isOwnOrder && !types && !conflict ? placeFacets : selectFacets(selections, hasSeveralShapes);
   const rules = readSelectedRules(selected, facets, settings);
@@ -38,7 +38,7 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     key, field, edge, typedEdge: rowEdge, selections,
     settings: settings && Object.freeze(settings),
     written: written && Object.freeze(written),
-    hasSeveralShapes, typedContribution: rowContribution, kinds,
+    hasSeveralShapes, typedContribution: rowContribution, kinds, namedKinds,
     hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
     accept: conflict ? 0 : placeKinds,

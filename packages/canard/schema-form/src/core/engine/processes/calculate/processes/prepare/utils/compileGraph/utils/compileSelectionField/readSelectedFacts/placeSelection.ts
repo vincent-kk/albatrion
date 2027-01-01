@@ -33,8 +33,10 @@ export interface PlacedSelection {
   readonly rowContribution: ContributionInput | null;
   /** The declaration that decides the node. */
   readonly decidingContribution: ContributionInput | undefined;
-  /** The kinds of the field; on a conflict those of the first type that stays. */
+  /** The kinds of the field; on a conflict those that the types which stay leave. */
   readonly kinds: readonly Kind[];
+  /** On a conflict, the kinds of the first type that stays (`SchemaSite.namedKinds`). */
+  readonly namedKinds: readonly Kind[] | undefined;
   /** The kinds that choose the node, as a bit set. */
   readonly placeKinds: number;
   /** Whether one input edits the value whole. */
@@ -55,22 +57,23 @@ export interface PlacedSelection {
  * @param graph - The template containing the address's possible fields.
  * @param plan - The address.
  * @param applied - The contributions that apply.
- * @param standIn - The candidate that stands for the address where none of these contributions declares it.
+ * @param inputs - What they state, where a list of it is there already.
+ * @param standIn - The candidate that stands for the address where none of these contributions hasDeclaration it.
  */
 export function placeSelection(
   graph: Graph,
   plan: Pick<SelectionPlan, 'twins' | 'candidates' | 'isBranchOnly'>,
   applied: AppliedContributions,
+  inputs: readonly ContributionInput[] = applied.contributions.map(({ input }) => input),
   standIn?: EdgeInput,
 ): PlacedSelection {
   const { contributions: selected, hasSeveralShapes, later, within } = applied;
   const { candidates } = plan;
-  const inputs = selected.map(({ input }) => input);
   const typing = applied.types ?? inputs;
   const leading = findLeadingCandidate(candidates, selected, typing) ?? standIn;
-  const declares = selected.some(({ input }) => isShape(readSupplierFacts(input)));
+  const hasDeclaration = selected.some(({ input }) => isShape(readSupplierFacts(input)));
   // A tag that branches alone declare, none of which applies.
-  const isUnchosenTag = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
+  const isUnchosenTag = !hasDeclaration && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const leads = leading ?? candidates[0];
   const staticKinds = isUnchosenTag ? readAddressKinds(candidates) : leads.shape.kinds;
   const facets = selectFacets(typing, hasSeveralShapes);
@@ -81,11 +84,11 @@ export function placeSelection(
   // Types that always apply conflict in every form of the field, whose only node is that of the first one.
   if (conflict && !isFixed) {
     const losing = listLosingTypes(sources, typing, candidates);
-    const placed = placeSelection(graph, plan, dropLosingTypes(applied, losing), leading);
-    return { ...placed, kinds: losing.firstKinds ?? kinds, conflict, sources };
+    const placed = placeSelection(graph, plan, dropLosingTypes(applied, losing), undefined, leading);
+    return { ...placed, namedKinds: losing.firstKinds, conflict, sources };
   }
   // Without a stated type nothing restricts the value.
-  const placeKinds = isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY;
+  const placeKinds = isStated || !(isUnchosenTag || hasDeclaration) ? foldKinds(kinds) : K_EVERY;
   const findField = (names: readonly Kind[]) => {
     const type = readSelectedType(names);
     return plan.twins.find((id) => graph.ntype[id] === type) ?? -1;
@@ -113,6 +116,7 @@ export function placeSelection(
     rowContribution: (isOtherDecider ? decider : statedContribution) ?? null,
     decidingContribution: typedContribution,
     kinds,
+    namedKinds: undefined,
     placeKinds,
     isWhole: isEditedWhole(deciding, inputs),
     conflict,

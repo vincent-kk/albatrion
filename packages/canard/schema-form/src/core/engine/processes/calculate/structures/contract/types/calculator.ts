@@ -68,8 +68,10 @@ export interface SchemaSite {
     /** Distinct selected branch positions in contribution order. */
     readonly branches: readonly number[];
   }[];
-  /** Solved kinds. */
+  /** Solved kinds; in a type conflict those that the types which stay leave. */
   readonly kinds: readonly Kind[];
+  /** In a type conflict, the kinds that the shown schema names: those of the first type that stays, as it states them. */
+  readonly namedKinds?: readonly Kind[];
   /**
    * The kind of the field's place where that is one with children. The row has it whichever declaration gives the row, because a type that
    * always applies can leave that declaration a row without children.

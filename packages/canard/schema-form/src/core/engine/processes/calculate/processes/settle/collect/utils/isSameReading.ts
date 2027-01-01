@@ -13,7 +13,7 @@ export function isSameReading(left: Reading, right: Reading): boolean {
     && left.isVisible === right.isVisible && left.isReadOnly === right.isReadOnly && left.isDisabled === right.isDisabled && left.isRequired === right.isRequired
     && left.edge === right.edge && left.typedEdge === right.typedEdge && left.selections === right.selections && left.settings === right.settings
     && left.written === right.written && left.hasSeveralShapes === right.hasSeveralShapes && left.typedContribution === right.typedContribution && left.canTakeRows === right.canTakeRows && left.absentRows === right.absentRows
-    && left.conflict === right.conflict && left.activeGatedBranches === right.activeGatedBranches && left.kinds === right.kinds && left.container === right.container
+    && left.conflict === right.conflict && left.activeGatedBranches === right.activeGatedBranches && left.kinds === right.kinds && left.namedKinds === right.namedKinds && left.container === right.container
     && left.hasTypeConflict === right.hasTypeConflict && left.parentRef === right.parentRef && left.strategy === right.strategy
     && left.itemCount === right.itemCount && left.isMisfit === right.isMisfit
     && left.childRefs === right.childRefs && Object.is(left.output, right.output)

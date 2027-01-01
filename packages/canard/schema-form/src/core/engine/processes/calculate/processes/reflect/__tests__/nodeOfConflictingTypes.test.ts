@@ -51,6 +51,30 @@ it.each([
   ],
   ['a list of several kinds', { allOf: [when('hold', { type: ['array', 'number'], items: number }), when('on', { type: 'string' })] }, [4], 'array,number'],
   ['the number of several kinds', { allOf: [when('hold', { type: ['array', 'number'], items: number }), when('on', { type: 'string' })] }, 4, 'array,number'],
+  [
+    'an integer that a number leaves',
+    { allOf: [when('hold', { type: ['array', 'number'] }), { type: ['integer', 'object'] }, when('on', { type: 'boolean' })] },
+    4,
+    'array,number',
+  ],
+  [
+    'a number that the list beside it takes as well',
+    { allOf: [when('hold', { type: ['array', 'number'] }), when('hold', { type: ['integer', 'array'] }), when('on', { type: 'boolean' })] },
+    4,
+    'array,number',
+  ],
+  [
+    'a list of three kinds, named in full',
+    { items: number, allOf: [when('hold', { type: ['object', 'array', 'number'] }), when('on', { type: 'string' })] },
+    [7],
+    'object,array,number',
+  ],
+  [
+    'a number without a value beside rows',
+    { items: number, allOf: [when('hold', { type: ['array', 'number'] }), when('hold', number), when('on', { type: 'string' })] },
+    undefined,
+    'array,number',
+  ],
 ])('keeps the node, its input and its value: %s', (_, p, value, types) => {
   const root = openFieldForm(p, { hold: true, on: false, p: value });
   const node = root.find('/p');

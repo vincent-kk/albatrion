@@ -15,7 +15,7 @@ export interface LosingTypes {
 
 /**
  * List the types that give way in a conflict. One without a node does. The first of the others stays, and with it each one that shares kinds with
- * all that stay before it, in the order in which they narrow the field. What they share lies in a place of the first one, so the field keeps
+ * all that stay before it, in the order in which they narrow the field. What they share lies in a place of one of them, so the field keeps
  * a node.
  * @param sources - What restricts the value (`SelectedKinds.sources`).
  * @param typing - The declarations among them. Every other source stands for one group of alternatives.
@@ -29,16 +29,18 @@ export function listLosingTypes(
 ): LosingTypes {
   const ids = new Set<number>();
   const groups = new Set<AlternativeGroup>();
-  let places: ReturnType<typeof listPlacesOf> | undefined;
+  let places: readonly (readonly Kind[])[] = [];
   let names: readonly Kind[] | undefined;
   let firstKinds: readonly Kind[] | undefined;
   for (const source of sources) {
     if (!source.kinds?.explicit) continue;
     const own = listPlacesOf(source, candidates);
+    const met = [...places, ...own];
     const shared = intersectAllowedTypes(names, source.kinds.names)!;
-    const isStaying = own.length > 0 && (places ?? own).some((place) => place.some((kind) => shared.includes(kind)));
+    // A number takes an integer, so the kinds are not compared by name.
+    const isStaying = own.length > 0 && met.some((place) => intersectAllowedTypes(place, shared)!.length > 0);
     if (isStaying) {
-      places ??= own;
+      places = met;
       names = shared;
       firstKinds ??= source.kinds.names;
     } else if (typing.includes(source)) ids.add(source.id);
