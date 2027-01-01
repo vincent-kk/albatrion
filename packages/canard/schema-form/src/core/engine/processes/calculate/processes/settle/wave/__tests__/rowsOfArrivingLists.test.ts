@@ -27,4 +27,38 @@ describe('the rows of a list that shows with the value it is given', () => {
       { a: 1, p: [1, 2] },
     ]);
   });
+
+  it('leave a name of a handler to the field that had it as the wave started', () => {
+    const open = {
+      ...number,
+      controls: {
+        inject: (value: unknown) =>
+          value === 1 ? { '/p': [{ x: 1 }], '/a': 1, '/b': 1 } : undefined,
+      },
+    };
+    const schema = object(
+      { a: number, b: number, open },
+      {
+        allOf: [
+          {
+            properties: {
+              p: { ...list({ type: 'object' }), ...active('/b === 1') },
+            },
+          },
+          {
+            ...active('/a === 0'),
+            properties: { p: { items: { properties: { x: number } } } },
+          },
+        ],
+      },
+    ) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { a: 0, b: 0 }, [
+      { set: ['/open', 1] },
+      { set: ['/a', 0] },
+    ]);
+    expect(outputs.slice(1)).toEqual([
+      { a: 1, b: 1, open: 1, p: [{}] },
+      { a: 0, b: 1, open: 1, p: [{ x: 1 }] },
+    ]);
+  });
 });

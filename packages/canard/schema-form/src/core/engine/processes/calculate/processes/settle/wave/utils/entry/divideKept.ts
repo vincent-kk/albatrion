@@ -1,14 +1,14 @@
 import {
   ARRAY,
   OBJECT,
-} from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../../structures/state/types/state';
-import { findSourceLayout } from '../../../../../../structures/state/utils/selections/findSourceLayout';
-import { divideRecord } from '../../../../utils/install/divideRecord';
-import { holdOwnPlace } from '../../../../utils/install/holdOwnPlace';
-import { listFields } from '../../../../utils/install/listFields';
-import { wasFieldName } from '../../../../utils/install/wasFieldName';
-import { readDecided } from '../readDecided';
+} from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
+import { findSourceLayout } from '../../../../../structures/state/utils/selections/findSourceLayout';
+import { divideRecord } from '../../../utils/install/divideRecord';
+import { holdOwnPlace } from '../../../utils/install/holdOwnPlace';
+import { listFields } from '../../../utils/install/listFields';
+import { wasFieldName } from '../../../utils/install/wasFieldName';
+import { readDecided } from './readDecided';
 
 /**
  * Divide a kept value by the declarations that applied as the wave started: the others left their names to the object and

@@ -2,7 +2,7 @@ import type { ParkedValue } from '../../../../../structures/state/types/parkedVa
 import type { State } from '../../../../../structures/state/types/state';
 import { listFields } from '../../../utils/install/listFields';
 import { storeHidden } from '../../../utils/install/storeHidden';
-import { divideKept } from './keepPortion/divideKept';
+import { divideKept } from './divideKept';
 
 /**
  * Let a field that stays hidden keep what a rule gave its address, and nothing of what it kept before. What was written at

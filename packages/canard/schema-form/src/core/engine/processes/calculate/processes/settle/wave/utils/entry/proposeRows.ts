@@ -10,6 +10,7 @@ import { keepOwnRows } from '../../../utils/install/keepOwnRows';
 import { listFields } from '../../../utils/install/listFields';
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { wasFieldName } from '../../../utils/install/wasFieldName';
+import { divideKept } from './divideKept';
 import { parkPortions } from './parkPortions';
 
 /**
@@ -43,9 +44,11 @@ export function proposeRows(
     }
     holdRow(state, item, undefined);
     // Most rows appear later, so a row without another type is not asked twice.
-    if (!state.live[item] && !state.selectionAt[item]) continue;
-    const row = findLiveTwin(state, item);
-    if (row < 0) continue;
+    const row = state.live[item] || state.selectionAt[item] ? findLiveTwin(state, item) : -1;
+    if (row < 0) {
+      divideKept(state, item);
+      continue;
+    }
     storeHidden(state, row, undefined);
     state.work.parkedValues.set(state.slot[row], {
       value: value[index],
