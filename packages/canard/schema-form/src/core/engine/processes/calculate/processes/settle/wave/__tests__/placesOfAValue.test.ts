@@ -71,4 +71,21 @@ describe('the place that a value chooses at an address of several types', () => 
     root.setValue({ u: 1, a: 1 }, SetValueOption.Merge);
     expect(root.outputValue).toEqual({ a: 1, u: 1, p: { q: 9 } });
   });
+
+  it('hands on what a handler wrote at a name that holds a list or an object', () => {
+    const schema = form({ v: writer({ '/p/z/0': 9 }), w: writer({ '/b': 0 }) }, [
+      { properties: { p: { properties: { z: { items: number } } } } },
+      {
+        properties: {
+          p: {
+            properties: { z: { properties: { k: number } } },
+            ...active('/b === 0'),
+          },
+        },
+      },
+    ]);
+    expect(
+      show(schema, {}, { merge: { p: '7' } }, { merge: { v: 1, w: 1 } }),
+    ).toEqual({ v: 1, w: 1, b: 0, p: { z: { 0: 9 } } });
+  });
 });

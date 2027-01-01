@@ -1,5 +1,7 @@
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import type { State } from '../../../../../structures/state/types/state';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
 import { listFields } from '../../../utils/install/listFields';
 import { storeHidden } from '../../../utils/install/storeHidden';
 import { divideKept } from './divideKept';
@@ -22,7 +24,9 @@ export function keepPortion(
   if (!written) return;
   divideKept(state, id);
   if (!written.isPartial) return;
-  for (const field of listFields(state, id))
+  const object = findLayoutTwin(state, id, OBJECT);
+  if (object < 0) return;
+  for (const field of listFields(state, object))
     if (parkedValues.has(state.slot[field]))
       keepPortion(state, field, parkedValues.get(state.slot[field]));
 }
