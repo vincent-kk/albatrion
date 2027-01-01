@@ -106,7 +106,8 @@ export function layOutByValue(
   // A container that the types leave out is no value, which the other one stands for.
   byValue.rows = rows === undefined && isStated ? forNames : forRows;
   byValue.names = names === undefined && isStated ? forRows : forNames;
-  const { kinds } = facts.edge.shape;
+  const { shape } = facts.edge;
+  const kinds = shape.staticKinds ?? shape.kinds;
   const hasRows = kinds.includes(SCHEMA_TYPE_ARRAY);
   byValue.rest =
     hasRows === kinds.includes(SCHEMA_TYPE_OBJECT)

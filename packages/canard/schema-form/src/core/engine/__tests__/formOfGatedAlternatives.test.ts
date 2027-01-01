@@ -46,3 +46,30 @@ it('shows the text while the condition of the list is off, and again after it wa
   root.setValue('s' as never);
   expect(look(root)).toEqual(text);
 });
+
+it.each([null, undefined])('shows the text for %j while the condition of the list is off', (value) => {
+  const schema = { anyOf: [{ type: ['string', 'null'] }, when({ type: 'array', ...ROWS })] };
+  expect(look(open(schema, value, {}))).toEqual(['string', 'terminal', value, undefined]);
+});
+
+it('shows a text for null beside rows that its own branch writes', () => {
+  const schema = { oneOf: [{ allOf: [TEXT, ROWS] }, when({ type: ['boolean', 'null'] })], allOf: [when(ROWS)] };
+  expect(look(open(schema, null, {}))).toEqual(['string', 'terminal', null, undefined]);
+});
+
+it('has no list while a condition leaves null alone and the list is off', () => {
+  const off = (piece: object) => ({ ...piece, controls: { active: '(@).list === true' } });
+  const schema = {
+    anyOf: [when({ type: 'null', oneOf: [off({ type: ['array', 'null'], ...ROWS })] }), off({ anyOf: [off({ type: ['number', 'null'] })] })],
+    allOf: [off({ type: 'null' }), { enum: [null, 4] }],
+  };
+  const root = open(schema, undefined, {});
+  expect(look(root)).toEqual(['number', 'terminal', undefined, undefined]);
+  setContext(root as never, { on: true });
+  expect([root.strategy, root.children]).toEqual(['terminal', null]);
+});
+
+it('shows a number that one condition gives beside a list that another one gives', () => {
+  const schema = { anyOf: [TEXT, when(NUMBER), { type: 'array', ...ROWS, controls: { active: '(@).list === true' } }] };
+  expect(look(open(schema, 9, { on: true }))).toEqual(['number', 'terminal', 9, undefined]);
+});

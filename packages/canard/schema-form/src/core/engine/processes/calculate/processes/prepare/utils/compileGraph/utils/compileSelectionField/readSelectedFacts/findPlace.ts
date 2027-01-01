@@ -53,7 +53,9 @@ export function findPlace(
 /** Find the first place of some nodes that passes. */
 const findFirstPlace = (nodes: readonly EdgeInput[], passes: (kinds: readonly Kind[]) => boolean): StandingNode | undefined => {
   for (const edge of nodes) {
-    const kinds = listNodeKinds(edge.shape.kinds).find(passes);
+    const { staticKinds, kinds: all } = edge.shape;
+    const places = listNodeKinds(all);
+    const kinds = (staticKinds ? [staticKinds, ...places] : places).find(passes);
     if (kinds) return { edge, kinds };
   }
   return undefined;
