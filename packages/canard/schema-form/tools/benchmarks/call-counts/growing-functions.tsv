@@ -119,8 +119,8 @@ formula-ladder	noteStaleOccurrence	src/core/engine/processes/calculate/processes
 formula-ladder	advanceSnapshot	src/core/engine/processes/calculate/processes/settle/utils/snapshot/advanceSnapshot.ts	162
 formula-ladder	copyOccurrence	src/core/engine/processes/calculate/processes/settle/utils/snapshot/copyOccurrence.ts	162
 formula-ladder	enqueueChangedReaders	src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/enqueueChangedReaders.ts	162
-formula-ladder	compareAddress	src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/enqueueChangedReaders/compareAddress/staysField.ts	162
-formula-ladder	staysField	src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/enqueueChangedReaders/compareAddress.ts	162
+formula-ladder	compareAddress	src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/enqueueChangedReaders/compareAddress.ts	162
+formula-ladder	staysField	src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/enqueueChangedReaders/compareAddress/staysField.ts	162
 formula-ladder	installFormula	src/core/engine/processes/calculate/processes/settle/wave/utils/install/installFormula.ts	162
 mixed-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
 injection-chain-beside-fields	sameModelValue	src/core/engine/processes/calculate/structures/contract/utils/readings/sameModelValue.ts	6
