@@ -50,8 +50,10 @@ const dropItemsPastEnd = <Self extends FieldNodeRecord<Self>>(
   { children }: VerdictPlace,
 ): void => {
   if (!isArray(source) && (fields === null || source != null)) return;
+  // A list that one input edits whole has no item nodes, and its length all the same.
+  const length = isArray(source) ? source.length : itemCount;
   for (const [name, item] of children)
-    if (isCanonicalArrayIndex(name) && Number(name) >= itemCount) {
+    if (isCanonicalArrayIndex(name) && Number(name) >= length) {
       endVerdict(listHeldIssues(item));
       children.delete(name);
     }

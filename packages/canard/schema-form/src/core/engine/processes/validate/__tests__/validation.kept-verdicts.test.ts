@@ -475,3 +475,16 @@ it('tells the form of its first verdict also after a load', async () => {
   await judge('');
   expect(readHeard()).toBe(2);
 });
+
+it('keeps the errors of the items that a list still has, when a condition left it to one input', async () => {
+  const rows = { items: number, controls: { active: '/k === 1' } };
+  const p = { anyOf: [{ type: ['object', 'array'] }, rows] };
+  const { judge, list, merge } = open({ k: number, p }, { k: 1, p: [5, 6] });
+  await judge('', at('/p/0'), at('/p/1'));
+  merge({ k: 0 });
+  expect(list('/p')).toEqual(['/p/0', '/p/1']);
+  merge({ p: [5, 6, 7] });
+  expect(list('/p')).toEqual(['/p/0', '/p/1']);
+  merge({ p: [5] });
+  expect(list('/p')).toEqual(['/p/0']);
+});
