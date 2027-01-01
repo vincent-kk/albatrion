@@ -53,7 +53,7 @@ export function collectSelectionRows(
       const facets = selectFacets(edge.contributions);
       kinds.push(solveSelectedKinds(edge.contributions, facets, edge.shape.kinds).kinds);
     } else {
-      if (needsStaticKinds(edge.contributions, unit.answersBehind)) kinds.push(edge.shape.kinds);
+      if (needsStaticKinds(edge.contributions, unit.answersBehind)) kinds.push(edge.shape.staticKinds ?? edge.shape.kinds);
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
     // Rows or names that a type hides ask for the node of their container, though no declaration has its kind.

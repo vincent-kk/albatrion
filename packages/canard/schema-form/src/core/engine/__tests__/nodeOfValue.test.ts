@@ -206,5 +206,6 @@ it('turns the form itself from a value without children into a list, where its a
     context: {},
   }) as FieldNode;
   setContext(form, { a: 1 });
-  expect([form.type, form.value]).toEqual(['array', [9]]);
+  // A row that a condition brings later begins without a value.
+  expect([form.type, form.value]).toEqual(['array', [undefined]]);
 });

@@ -42,6 +42,7 @@ export function copyNode(
       value: node.hasUnionLayoutChildren,
     },
     authoredTypes: { value: node.authoredTypes },
+    staticTypes: { value: node.staticTypes },
     kindGivers: { value: node.kindGivers },
   });
   carryDeclarationRows(node, copy);

@@ -133,6 +133,8 @@ export const buildNodes = (
     Object.defineProperty(node, 'authoredTypes', {
       value: Object.freeze(group.allowedTypes),
     });
+    if (group.staticTypes)
+      Object.defineProperty(node, 'staticTypes', { value: Object.freeze(group.staticTypes) });
     if (group.givers)
       Object.defineProperty(node, 'kindGivers', { value: Object.freeze(group.givers) });
     if (kind === NODE_TYPE_UNION)

@@ -34,6 +34,8 @@ type GiversByKinds = Map<number, readonly number[]>;
 export interface VariantGroup {
   /** The types the node takes. */
   readonly allowedTypes: readonly SchemaTypeName[];
+  /** The types of the field while nothing that applies states any, where a condition alone gives the node others (`layRoot`). */
+  readonly staticTypes?: readonly SchemaTypeName[];
   /** The contributions the node merges. */
   readonly declarations: readonly PropertyDeclaration[];
   /** The fragments of the shapes that give the node its kinds (`BlueprintNode.kindGivers`); absent for the only node. */

@@ -8,8 +8,10 @@ import type { Kind } from './kindInput';
 export interface ShapeInput {
   /** Authored address. */
   readonly schemaPath: string;
-  /** Kinds of the address when no selected contribution states any. */
+  /** The kinds of the node. They are those of the address when no selected contribution states any, unless `staticKinds` tells others. */
   readonly kinds: readonly Kind[];
+  /** The kinds of the form itself when no selected contribution states any, where only a condition gives it the other ones. */
+  readonly staticKinds?: readonly Kind[];
   /** The contributions that have these kinds, by `ContributionInput.id`; absent where the address has no other ones. */
   readonly givers?: readonly number[];
 }

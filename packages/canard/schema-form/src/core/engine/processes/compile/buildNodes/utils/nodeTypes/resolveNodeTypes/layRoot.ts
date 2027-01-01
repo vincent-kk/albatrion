@@ -1,6 +1,7 @@
 import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 
-import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
+import { CONTAINER_KIND_MASK, foldAllowedTypes } from '../../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
+import type { PropertyDeclaration, SchemaTypeName } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { VariantGroup } from './groupVariantTypes';
 import { holdsBothContainers } from './holdsBothContainers';
@@ -12,21 +13,26 @@ import { listContainers } from './listContainers';
  * @param context - Keeps what each open alternative was found to ask.
  * @param declarations - Every contribution to the form.
  * @param groups - The nodes by the types of the declarations.
- * @returns The node of the containers that the form can show, else the first one.
+ * @returns The node of the containers that the form can show, with the types of the first one where no node has them; else the first one.
  */
 export function layRoot(
   context: AnalysisContext,
   declarations: readonly PropertyDeclaration[],
   groups: readonly VariantGroup[],
 ): VariantGroup[] {
-  const containers = listContainers(context, declarations).map(
-    ({ type }) => type,
-  );
+  const listed = listContainers(context, declarations);
+  const containers = listed.map(({ type }) => type);
   if (containers.length > 1 && !groups.some(holdsBothContainers))
     return [{ allowedTypes: [...containers, SCHEMA_TYPE_NULL], declarations }];
-  return [
-    groups.find(({ allowedTypes }) =>
-      containers.every((type) => allowedTypes.includes(type)),
-    ) ?? groups[0],
-  ];
+  const holder = groups.find(({ allowedTypes }) =>
+    containers.every((type) => allowedTypes.includes(type)),
+  );
+  if (holder) return [holder];
+  const staticTypes = groups[0].allowedTypes;
+  if ((foldAllowedTypes(staticTypes) & CONTAINER_KIND_MASK) !== 0)
+    return [{ allowedTypes: [...containers, SCHEMA_TYPE_NULL], declarations }];
+  // The open branches give a value without children, and a branch with a condition gives the container.
+  const given = listed.flatMap(({ givers }) => givers.flatMap(({ ownTypes = [] }) => ownTypes));
+  const allowedTypes = [...new Set<SchemaTypeName>([...staticTypes, ...containers, ...given, SCHEMA_TYPE_NULL])];
+  return [{ allowedTypes, staticTypes, declarations }];
 }

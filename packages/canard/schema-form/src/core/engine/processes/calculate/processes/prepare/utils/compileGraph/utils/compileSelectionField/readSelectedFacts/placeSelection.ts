@@ -76,7 +76,7 @@ export function placeSelection(
   // A tag that branches alone declare, none of which applies.
   const isUnchosenTag = !hasDeclaration && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
   const leads = leading ?? candidates[0];
-  const staticKinds = isUnchosenTag ? readAddressKinds(candidates) : leads.shape.kinds;
+  const staticKinds = isUnchosenTag ? readAddressKinds(candidates) : (leads.shape.staticKinds ?? leads.shape.kinds);
   const facets = selectFacets(typing, hasSeveralShapes);
   const hasNullNode = selected.some(({ edge: { shape } }) => isNullOnlyType(shape.kinds));
   const { kinds, isStated, conflict, sources, nodeKinds, typedContribution, statedContribution } =

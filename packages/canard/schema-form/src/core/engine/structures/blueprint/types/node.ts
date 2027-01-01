@@ -257,6 +257,11 @@ export interface BlueprintNode {
   /** Ordered authored kinds represented by this structural route. */
   readonly authoredTypes?: readonly SchemaTypeName[];
   /**
+   * The kinds of the form itself while nothing that applies states any, where only a condition gives its one node the other kinds. Absent
+   * where those are all kinds of the node.
+   */
+  readonly staticTypes?: readonly SchemaTypeName[];
+  /**
    * The fragments of the shapes that have the kinds of this node, themselves or by a piece with a condition. A shape without a type is
    * at every node of its address, and this tells which one it has while no type applies. Absent where the address has one node.
    */
