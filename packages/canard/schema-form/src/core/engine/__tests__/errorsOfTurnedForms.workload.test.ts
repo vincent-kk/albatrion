@@ -8,6 +8,7 @@ import { divideForms } from './fixtures/divideForms';
 import { applyAndSettle } from './fixtures/model-answers/applyAndSettle';
 import { type ModelAnswer, readBoundaryAnswers } from './fixtures/modelAnswers';
 import { openAnswerForm } from './fixtures/openAnswerForm';
+import { readGivenValue } from './fixtures/readGivenValue';
 
 /** The field of the forms that takes values of several kinds. */
 const FIELD = '/p';
@@ -89,7 +90,7 @@ it.each(parts)(
         if (!before || !after) break;
         const isTurned = before !== after || strategy !== after.strategy;
         if (isTurned) inputs.turned++;
-        const other = await openJudged(form, structuredClone(root.value));
+        const other = await openJudged(form, structuredClone(readGivenValue(root)));
         if (!other) continue;
         // Without the new form nobody tells which verdicts have ended here, so nothing after this input can be judged.
         if (JSON.stringify(other.value) !== JSON.stringify(root.value)) break;

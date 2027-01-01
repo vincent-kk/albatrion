@@ -7,6 +7,7 @@ import { divideForms } from './fixtures/divideForms';
 import { applyAndSettle } from './fixtures/model-answers/applyAndSettle';
 import { type ModelAnswer, readBoundaryAnswers } from './fixtures/modelAnswers';
 import { openAnswerForm } from './fixtures/openAnswerForm';
+import { readGivenValue } from './fixtures/readGivenValue';
 
 /** Open a form with some data. */
 const open = (form: ModelAnswer, initial: unknown): FieldNode | undefined => {
@@ -58,7 +59,7 @@ it.each(parts)(
       for (const [index, step] of form.steps.entries()) {
         applyAndSettle(() => applyAnswerStep(root, structuredClone(step)));
         const nodes = readNodes(root);
-        const other = open(form, structuredClone(root.value))!;
+        const other = open(form, structuredClone(readGivenValue(root)))!;
         const anew = readNodes(other);
         inputs.all++;
         if (JSON.stringify(other.value) !== JSON.stringify(root.value)) continue;
