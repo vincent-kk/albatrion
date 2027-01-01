@@ -1,7 +1,8 @@
 import { intersectAllowedTypes } from '../../../../../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import type { AlternativeGroup } from '../../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../../structures/contract/types/graphInput';
-import { listPlacesOf } from './listPlacesOf';
+import { foldKinds } from './foldKinds';
+import { readOwnPlaces } from './readOwnPlaces';
 
 /** The types that give way while the types that apply share no value. */
 export interface LosingTypes {
@@ -15,10 +16,10 @@ export interface LosingTypes {
 
 /**
  * List the types that give way in a conflict. One without a node does. The first of the others stays, and with it each one that shares kinds with
- * all that stay before it, in the order in which they narrow the field. What they share lies in a place of one of them, so the field keeps
- * a node.
+ * all that stay before it. What they share lies in a place of one of them, so the field keeps a node. The declarations are asked in the
+ * order in which they are written, also where another one gives the settings, and the alternatives after them.
  * @param sources - What restricts the value (`SelectedKinds.sources`).
- * @param typing - The declarations among them. Every other source stands for one group of alternatives.
+ * @param typing - The declarations among them, in that order. Every other source stands for one group of alternatives.
  * @param candidates - Every node of the address.
  * @returns At least one where the types conflict; all of them where none has a node.
  */
@@ -29,18 +30,16 @@ export function listLosingTypes(
 ): LosingTypes {
   const ids = new Set<number>();
   const groups = new Set<AlternativeGroup>();
-  let places: readonly (readonly Kind[])[] = [];
+  const alternatives = sources.filter((source) => !typing.includes(source));
+  let places = 0;
   let names: readonly Kind[] | undefined;
   let firstKinds: readonly Kind[] | undefined;
-  for (const source of sources) {
+  for (const source of [...typing.filter((input) => sources.includes(input)), ...alternatives]) {
     if (!source.kinds?.explicit) continue;
-    const own = listPlacesOf(source, candidates);
-    const met = [...places, ...own];
+    const own = readOwnPlaces(source, candidates);
     const shared = intersectAllowedTypes(names, source.kinds.names)!;
-    // A number takes an integer, so the kinds are not compared by name.
-    const isStaying = own.length > 0 && met.some((place) => intersectAllowedTypes(place, shared)!.length > 0);
-    if (isStaying) {
-      places = met;
+    if (own !== 0 && (foldKinds(shared) & (places | own)) !== 0) {
+      places |= own;
       names = shared;
       firstKinds ??= source.kinds.names;
     } else if (typing.includes(source)) ids.add(source.id);
