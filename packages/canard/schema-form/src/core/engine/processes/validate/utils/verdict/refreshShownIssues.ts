@@ -46,12 +46,11 @@ export const refreshShownIssues = <Self extends FieldNodeRecord<Self>>(
 
 /** Forget the places of a list that have no item. A value of another kind has no items, whatever its names are. */
 const dropItemsPastEnd = <Self extends FieldNodeRecord<Self>>(
-  { __itemCount__: itemCount, __childrenByName__: fields, source }: Self,
+  { __childrenByName__: fields, source }: Self,
   { children }: VerdictPlace,
 ): void => {
-  if (!isArray(source) && (fields === null || source != null)) return;
-  // A list that one input edits whole has no item nodes, and its length all the same.
-  const length = isArray(source) ? source.length : itemCount;
+  // The length is that of the value: a list that one input edits whole has no item nodes.
+  const length = isArray(source) ? source.length : fields !== null && source == null ? 0 : Infinity;
   for (const [name, item] of children)
     if (isCanonicalArrayIndex(name) && Number(name) >= length) {
       endVerdict(listHeldIssues(item));
