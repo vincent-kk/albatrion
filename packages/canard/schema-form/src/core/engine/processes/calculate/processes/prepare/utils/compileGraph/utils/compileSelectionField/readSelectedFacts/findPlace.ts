@@ -38,7 +38,7 @@ export function findPlace(
   // A container that no node of the address has is none that the field can show.
   const isChildless = (openKinds & containers) === 0;
   const childless =
-    isChildless && (foldKinds(deciding) & K_CONTAINERS) !== 0
+    isChildless && (!isDecided || (foldKinds(deciding) & K_CONTAINERS) !== 0)
       ? findChildlessPlace(openKinds, leads, selected, candidates, hasPlace)
       : undefined;
   const isSole = !isDecided && !isChildless && listNodeKinds(leads.shape.kinds).length < 2;

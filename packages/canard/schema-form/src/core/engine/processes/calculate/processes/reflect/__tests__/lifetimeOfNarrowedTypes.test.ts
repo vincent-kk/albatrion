@@ -36,3 +36,9 @@ it.each([[{}], [{ properties: { x: NUMBER } }], [{ items: NUMBER }]])('shows a t
   root.setValue({ on: false, off: true, p: 's' } as never);
   expect(look()).toEqual(['union', ['boolean', 'string'], 's']);
 });
+
+it('leaves null to the place without children of a type that applies, not to a list', () => {
+  const field = { items: NUMBER, allOf: [when('on', ['number', 'null']), { anyOf: [{ type: 'null' }], controls: { active: '../on === true' } }] };
+  const root = openFieldForm(field, { on: true, off: false, p: null });
+  expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', null]);
+});
