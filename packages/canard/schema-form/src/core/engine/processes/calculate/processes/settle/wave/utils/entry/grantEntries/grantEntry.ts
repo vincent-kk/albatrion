@@ -21,7 +21,7 @@ export interface GrantedStep {
 
 /**
  * Give one field that appears its value. A field below a value read whole gets nothing: it leaves with the next step. What was
- * written there still ends the source it kept.
+ * written there has no place, and where the container around was cut, what the address kept ends.
  * @param state - The state after a layout step; stores the source, journaled.
  * @param id - A field that appears; its parent has had its turn. One that is not live after all is passed over.
  * @param step - The step; notes the field.
@@ -45,7 +45,7 @@ export function grantEntry(
     return;
   }
   claimedFields.push(id);
-  if (written || isCut) storeHidden(state, id, written?.value);
+  if (isCut) storeHidden(state, id, undefined);
 }
 
 /** Tell whether a container closes the fields below it or lies in one that does, whichever of them appeared in this step. */
