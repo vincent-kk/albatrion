@@ -231,3 +231,19 @@ it('reports the conflict of null and a text, beside alternatives of the piece th
   const root = open(field, { on: false, p: 't' });
   expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
 });
+
+it('keeps the node of several kinds while a condition adds a type that shares no value with it', () => {
+  const root = open(
+    {
+      type: ['object', 'number'],
+      properties: { x: { type: 'number' } },
+      allOf: [{ type: 'boolean', controls: { active: '../on' } }],
+    },
+    { on: false, p: { x: 1 } },
+  );
+  const node = root.find('/p')!;
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
+  expect([root.find('/p') === node, node.type]).toEqual([true, 'union']);
+  root.find('/on')!.setValue(false as never);
+  expect([root.find('/p') === node, node.type, node.value]).toEqual([true, 'union', { x: 1 }]);
+});
