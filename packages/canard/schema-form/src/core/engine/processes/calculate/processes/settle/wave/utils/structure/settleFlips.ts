@@ -1,6 +1,7 @@
 import {
   ARRAY,
   LEAF,
+  OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { setLeaf } from '../../../utils/cells/setLeaf';
@@ -43,10 +44,11 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const isContinuing =
       memory !== undefined ||
       (former !== undefined && !state.work.enteringFields.has(former));
-    // Only an address with a selection can have shown the other container before.
-    if (state.selectionAt[id])
-      if (state.kind[id] === ARRAY) closeNames(state, id);
-      else closeRows(state, id);
+    // Only an address with a selection can have shown a value of another kind before.
+    if (state.selectionAt[id]) {
+      if (state.kind[id] !== OBJECT) closeNames(state, id);
+      if (state.kind[id] !== ARRAY) closeRows(state, id);
+    }
     if (!isContinuing) state.work.enteringFields.add(id);
     else continueField(state, id);
   }

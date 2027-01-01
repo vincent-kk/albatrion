@@ -1,6 +1,6 @@
 import {
-  ARRAY,
   LEAF,
+  OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../structures/state/types/state';
@@ -36,8 +36,8 @@ export function applySelection(
     after.requiredNames,
   );
   if (state.injections) updateSelectedHandler(state, next, before, after);
-  // A list that a type hid shows its value again in the same field, which `settleFlips` does not see.
-  if (state.kind[next] === ARRAY && before.field === after.field)
+  // A value that a type hid shows again in the same field, which `settleFlips` does not see.
+  if (state.kind[next] !== OBJECT && before.field === after.field)
     closeNames(state, next);
   updateSelectedOutput(state, next, before, after);
   if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import {
+  type FieldNode,
+  SetValueOption,
+  buildFieldNodeTree,
+  mountFieldNode,
+} from '@/schema-form/core/surface';
+
 import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
 import { type Input, replayInputs } from './fixtures/replayInputs';
 import { active, number, object } from './fixtures/schemaPieces';
@@ -50,4 +57,18 @@ describe('the place that a value chooses at an address of several types', () => 
       ).toEqual({ a: 0, v: 1, p: { x: 8 } });
     },
   );
+
+  it('ends the entrance of a name that begins to apply while a text shows', () => {
+    const root = buildFieldNodeTree({
+      jsonSchema: form({ a: number, u: writer({ '/p/q': 9 }) }, [
+        { properties: { p: { type: ['string', 'object'] } } },
+        { ...active('/a === 0'), properties: { p: { type: 'array' } } },
+        { properties: { p: withDefault } },
+      ]),
+      defaultValue: { a: 0, p: '7' },
+    }) as FieldNode;
+    expect(() => mountFieldNode(root)).toThrow('conflict');
+    root.setValue({ u: 1, a: 1 }, SetValueOption.Merge);
+    expect(root.outputValue).toEqual({ a: 1, u: 1, p: { q: 9 } });
+  });
 });

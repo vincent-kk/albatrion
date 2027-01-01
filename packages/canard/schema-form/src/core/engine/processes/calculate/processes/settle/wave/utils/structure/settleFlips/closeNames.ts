@@ -7,9 +7,9 @@ import { isEligible } from '../relive/isEligible';
 import { readReach } from '../relive/readReach';
 
 /**
- * Note the names that begin to apply while a list shows at their address (`SettlementWork.closedNames`).
+ * Note the names that begin to apply while a value of another kind shows at their address (`SettlementWork.closedNames`).
  * @param state - The state after a layout step.
- * @param id - A list that begins to show its value.
+ * @param id - A field without names that begins to show its value.
  */
 export function closeNames(state: State, id: number): void {
   const object = findContainerPlace(state, id, readSelection(state, id), OBJECT);
