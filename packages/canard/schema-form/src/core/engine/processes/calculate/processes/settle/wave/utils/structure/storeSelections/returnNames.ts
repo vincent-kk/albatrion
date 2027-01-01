@@ -1,8 +1,13 @@
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
 import { listFields } from '../../../../utils/install/listFields';
 import { touchChildren } from '../../../../utils/queue/touchChildren';
 import { keepsOriginal } from '../../entry/keepsOriginal';
+import { findContainerPlace } from '../findContainerPlace';
 import { isEligible } from '../relive/isEligible';
 import { readReach } from '../relive/readReach';
 import { setDecision } from '../setDecision';
@@ -20,15 +25,14 @@ export function returnNames(state: State, changes: SelectionChange[]): void {
   const { cutContainers } = state.work;
   for (let index = 0; index < changes.length; index++) {
     const [id, before, after] = changes[index];
-    if (!after.byValue || after.field !== after.byValue.rows.field) continue;
-    const map = state.instanceMap[id];
-    const { names } = after.byValue;
-    const object = map[names.field];
-    const isCut =
-      cutContainers.holds(state, map[after.field]) || cutContainers.holds(state, object);
+    const list = findContainerPlace(state, id, after, ARRAY);
+    const object = findContainerPlace(state, id, after, OBJECT);
+    if (list < 0 || object < 0 || state.instanceMap[id][after.field] !== list) continue;
+    const isCut = cutContainers.holds(state, list) || cutContainers.holds(state, object);
     if (!isCut || readReach(state, object) < 0) continue;
     if (!listFields(state, object).some((field) => returns(state, field)))
       continue;
+    const { names } = after.byValue!;
     changes[index] = [id, before, names];
     setDecision(state, id, names);
     touchChildren(state, object);

@@ -2,6 +2,7 @@ import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceK
 import type { State } from '../../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
 import { listFields } from '../../../../utils/install/listFields';
+import { findContainerPlace } from '../findContainerPlace';
 import { isEligible } from '../relive/isEligible';
 import { readReach } from '../relive/readReach';
 
@@ -11,11 +12,8 @@ import { readReach } from '../relive/readReach';
  * @param id - A list that begins to show its value.
  */
 export function closeNames(state: State, id: number): void {
-  const names = readSelection(state, id)?.byValue?.names;
-  if (!names) return;
-  // Without names the layout is another one of the address, such as the place without children.
-  const object = state.instanceMap[id][names.field];
-  if (state.kind[object] === OBJECT && readReach(state, object) >= 0) closeBelow(state, object);
+  const object = findContainerPlace(state, id, readSelection(state, id), OBJECT);
+  if (object >= 0 && readReach(state, object) >= 0) closeBelow(state, object);
 }
 
 /** Note every name that applies below an object, and on below the objects among them. */
