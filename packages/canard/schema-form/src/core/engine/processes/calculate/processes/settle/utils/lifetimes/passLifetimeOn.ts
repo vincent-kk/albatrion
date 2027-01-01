@@ -15,6 +15,9 @@ import { readSelection } from '../../../../structures/state/utils/selections/rea
 export function passLifetimeOn(engineState: EngineState, state: State, id: number): void {
   const { readings, refOf, refGen, idOf } = engineState;
   if (state.live[id] || refGen[id] !== state.generation[id]) return;
+  const { twinsBefore, twinsAfter } = state.template[id];
+  const local = state.local[id];
+  if (!twinsBefore[local] && !twinsAfter[local]) return;
   const next = findLiveTwin(state, id);
   if (next < 0 || refGen[next] === state.generation[next]) return;
   const ref = refOf[id];
