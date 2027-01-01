@@ -134,3 +134,12 @@ it('shows a number in the place of an integer that another piece gives, while it
   // The object has no node here. The number and the switch have the place of the integer, in a node of several kinds.
   expect([root.find('/p')?.type, root.find('/p')?.schemaType]).toEqual(['union', expect.arrayContaining(['number'])]);
 });
+
+it.each([[['object', 'null'], 'object'], [['array', 'null'], 'array']])('shows %j in a conflict with its alternatives, not the number that a literal implies', (type, shown) => {
+  const p = { oneOf: [{ type: 'number' }, { type: 'boolean' }], allOf: [when('on', { enum: [5] }), when('on', { type })] };
+  for (const value of [null, undefined]) {
+    const root = openFieldForm(p, { on: false, p: value });
+    expect(turn(root, 'on', true)).toBe(true);
+    expect(root.find('/p')?.type).toBe(shown);
+  }
+});

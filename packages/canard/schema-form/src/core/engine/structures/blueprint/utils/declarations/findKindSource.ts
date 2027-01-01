@@ -52,5 +52,5 @@ export function findKindSource<Declaration>(
   }
   return implied === 0
     ? first
-    : (findStatedOther(implied, SCALAR_KIND_MASK) ?? first);
+    : (findStatedOther(implied, SCALAR_KIND_MASK | CONTAINER_KIND_MASK) ?? first);
 }
