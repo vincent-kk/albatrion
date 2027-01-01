@@ -198,3 +198,15 @@ it.each([
   root.find('/on')!.setValue(false as never);
   expect([root.find('/p') === node, node.value]).toEqual([true, value]);
 });
+
+it('shows the list that is written first when its condition turns on beside a number that always applies', () => {
+  const root = openFieldForm(
+    { allOf: [{ type: 'array', controls: { active: '../on' } }, { type: 'number' }] },
+    { on: false, p: 4 },
+  );
+  expect(root.find('/p')!.type).toBe('number');
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
+  expect(root.find('/p')!.type).toBe('array');
+  root.find('/on')!.setValue(false as never);
+  expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', 4]);
+});
