@@ -13,6 +13,7 @@ import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
 import { closeNames } from './settleFlips/closeNames';
 import { closeRows } from './settleFlips/closeRows';
+import { mapLeft } from './settleFlips/mapLeft';
 import { resumeRules } from './settleFlips/resumeRules';
 
 /**
@@ -24,8 +25,7 @@ import { resumeRules } from './settleFlips/resumeRules';
  * @param flips - The fields whose liveness changed in this layout step, a parent before its children.
  */
 export function settleFlips(state: State, flips: readonly number[]): void {
-  const left = new Map<number, number>();
-  for (const id of flips) if (!state.live[id]) left.set(state.slot[id], id);
+  const left = mapLeft(state, flips);
   for (const id of flips) {
     if (!state.live[id]) continue;
     const slot = state.slot[id];
