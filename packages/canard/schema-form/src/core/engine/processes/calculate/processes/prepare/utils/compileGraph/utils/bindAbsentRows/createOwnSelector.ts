@@ -10,7 +10,8 @@ import type { AbsentRowReader } from './createRowReader';
 type OwnFacts = SchemaSite & Pick<SelectedFacts, 'field'>;
 
 /**
- * Create what tells the declarations of an address in a row that is not there.
+ * Create what tells the declarations of an address in a row that is not there. Such a row has no value, so where the value chooses a place it
+ * has the one for none.
  * @param unit - The unit of the address.
  * @param id - The first field occurrence at the address.
  * @param reader - Reads in the row.
@@ -36,9 +37,10 @@ export function createOwnSelector(
     return (facts) => {
       const holds = (gate: GateCoordinate) => guards.get(gate)!(facts);
       const read: StandingReader = (at) => standings.get(at)?.(facts);
-      return plan.walk
+      const selected = plan.walk
         ? selectWalked(plan, plan.walk, holds, read)
         : plan.resolve(collectApplied(plan, holds, read));
+      return selected.byValue?.names ?? selected;
     };
   }
   const { edge, selections, kinds } = drafts[id];
