@@ -42,3 +42,14 @@ it('leaves null to the place without children of a type that applies, not to a l
   const root = openFieldForm(field, { on: true, off: false, p: null });
   expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', null]);
 });
+
+it('goes on while a condition changes the type of its node, and takes what its former type wrote', () => {
+  const field = { allOf: [when('off', 'number'), when('on', ['object', 'number'])] };
+  const root = openFieldForm(field, { on: false, off: true, p: 4 });
+  const node = root.find('/p')!;
+  expect(node.type).toBe('number');
+  root.setValue({ on: true, off: false, p: 4 } as never);
+  expect([root.find('/p') === node, node.type, node.value]).toEqual([true, 'union', 4]);
+  node.setValue(9 as never);
+  expect(root.find('/p')!.value).toBe(9);
+});
