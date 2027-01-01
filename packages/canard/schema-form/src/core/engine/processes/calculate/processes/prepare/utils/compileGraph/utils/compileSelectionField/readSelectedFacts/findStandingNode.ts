@@ -1,5 +1,3 @@
-import { cutToNode } from '@/schema-form/core/engine/foundations/utils/nodeIdentity/cutToNode';
-
 import type { EdgeInput, Kind } from '../../../../../../../structures/contract/types/graphInput';
 import {
   KIND_BITS,
@@ -27,8 +25,8 @@ export interface StandingNode {
  * @param leading - The candidate that stands for the address.
  * @param selected - The contributions that apply.
  * @returns The leading node, of which one container at most: the object where it has a place for both. Where the types leave a container and a type
- *   without children, the node of the container. Undefined where the deciding kinds stand. The value is asked later where several nodes are
- *   open (`layOutByValue`).
+ *   without children, the place of the container, because no place is for both (`listNodeKinds`). Undefined where the deciding kinds stand. The
+ *   value is asked later where several nodes are open (`layOutByValue`).
  */
 export function findStandingNode(
   deciding: readonly Kind[],
@@ -60,9 +58,8 @@ export function findStandingNode(
   if (open === K_CONTAINERS)
     return own === 0
       ? undefined
-      : { edge: leading, kinds: cutToNode(deciding, kinds) };
-  if (own === K_CONTAINERS) return undefined;
-  if (own === 0) return accept === 0 ? { edge: leading, kinds } : undefined;
+      : { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
+  if (own === K_CONTAINERS || own === 0) return undefined;
   return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
 }
 

@@ -210,3 +210,20 @@ it('shows the list that is written first when its condition turns on beside a nu
   root.find('/on')!.setValue(false as never);
   expect([root.find('/p')!.type, root.find('/p')!.value]).toEqual(['number', 4]);
 });
+
+it.each([
+  [['object', 'array', 'number'], ['object', 'number']],
+  [['object', 'array', 'number'], ['array', 'number']],
+  [['object', 'array'], ['integer', 'object']],
+])('shows a field that %j leaves under a condition beside %j', (first, second) => {
+  const types = { object: [{ x: 1 }], array: [[4]], number: [4], integer: [4] };
+  const shared = first.filter((name) => second.includes(name) || (name === 'number' && second.includes('integer')));
+  for (const pieces of [[first, second], [second, first]])
+    for (const value of shared.flatMap((name) => types[name as keyof typeof types] as unknown[])) {
+      const root = openFieldForm(
+        { allOf: [{ type: pieces[0], controls: { active: '../on' } }, { type: pieces[1] }] },
+        { on: true, p: value },
+      );
+      expect([pieces, root.find('/p')?.value]).toEqual([pieces, value]);
+    }
+});
