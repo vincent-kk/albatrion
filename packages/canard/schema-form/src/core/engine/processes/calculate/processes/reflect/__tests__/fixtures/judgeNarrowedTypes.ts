@@ -14,6 +14,8 @@ interface Verdict {
   readonly isWithoutAlternatives: boolean;
   /** Whether a declaration gives a place for what is left. Without one the container stays. */
   readonly hasPlace: boolean;
+  /** The types without children of each declaration that stays; a field without children has the place of one of them. */
+  readonly givers: readonly (readonly TypeName[])[];
   /** Whether the contracts leave open which types stay: the alternatives hide a type that another piece gives a place. */
   readonly isOpen: boolean;
 }
@@ -59,11 +61,13 @@ export const judgeNarrowedTypes = (form: NarrowedForm, switches: readonly boolea
   const taken = lists.reduce<readonly TypeName[] | undefined>(meetTypes, undefined);
   const isConflict = taken?.length === 0;
   const scalars = (types: readonly TypeName[]) => types.filter((name) => name !== 'null' && !isContainer(name));
+  // Children without a type make the field a container, where a type that names a container gives no other place.
+  const hasChildren = 'properties' in base || 'items' in base;
   const hasPlaceFor = (types: readonly TypeName[]) =>
-    types.some(isContainer) || lists.some((list) => !list.some(isContainer) && meetTypes(scalars(types), list).length > 0);
+    types.some(isContainer) || lists.some((list) => !(hasChildren && list.some(isContainer)) && meetTypes(scalars(types), list).length > 0);
   if (!isConflict) {
     const left = taken ?? [];
-    return { taken: left, isConflict, staying: applying.map(({ index }) => index), left, isWithoutAlternatives: false, hasPlace: hasPlaceFor(left), isOpen: false };
+    return { taken: left, isConflict, staying: applying.map(({ index }) => index), left, isWithoutAlternatives: false, hasPlace: hasPlaceFor(left), givers: lists.map(scalars), isOpen: false };
   }
   const staying: number[] = [];
   let left: readonly TypeName[] | undefined;
@@ -82,5 +86,6 @@ export const judgeNarrowedTypes = (form: NarrowedForm, switches: readonly boolea
   }
   const given = pieces.filter((piece) => !piece.some(isContainer)).flat();
   const isOpen = alternatives !== undefined && applying.some(({ types }) => types.some(isContainer) && meetTypes(types, given).length > 0);
-  return { taken: [], isConflict, staying, left: left ?? [], isWithoutAlternatives, hasPlace: hasPlaceFor(left ?? []), isOpen };
+  const givers = [...staying.map((index) => pieces[index]), ...(alternatives && !isWithoutAlternatives ? [alternatives] : [])].map(scalars);
+  return { taken: [], isConflict, staying, left: left ?? [], isWithoutAlternatives, hasPlace: hasPlaceFor(left ?? []), givers, isOpen };
 };

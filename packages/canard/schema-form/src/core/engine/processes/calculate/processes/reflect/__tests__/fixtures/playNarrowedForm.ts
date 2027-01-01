@@ -73,7 +73,7 @@ export const playNarrowedForm = (form: NarrowedForm, position: Position, walk: r
   let wasConflict = false;
   walk.forEach((switches, step) => {
     const isReported = step === 0 ? opened.isReported : opened.turn(switches);
-    const { taken, isConflict, staying, left, isWithoutAlternatives, hasPlace, isOpen } = judgeNarrowedTypes(form, switches);
+    const { taken, isConflict, staying, left, isWithoutAlternatives, hasPlace, givers, isOpen } = judgeNarrowedTypes(form, switches);
     const node = opened.read();
     const look = describe(node);
     const complain = (what: string) => broken.push(`${what}: ${look} at step ${step} of ${JSON.stringify(walk)}`);
@@ -86,6 +86,9 @@ export const playNarrowedForm = (form: NarrowedForm, position: Position, walk: r
     }
     const inputs = left.filter((name) => name !== 'null');
     if (inputs.length > 0 && hasPlace && !isOpen && meetTypes(inputs, [node.schemaType].flat() as TypeName[]).length === 0) complain(`takes ${inputs.join()} and shows another node`);
+    const scalars = ([node.schemaType].flat() as TypeName[]).filter((name) => name !== 'object' && name !== 'array' && name !== 'null');
+    const isGiven = givers.some((given) => given.length === scalars.length && meetTypes(given, scalars).length === scalars.length);
+    if (scalars.length > 0 && left.some((name) => name !== 'null') && hasPlace && !isOpen && Object.keys(form.literals).length === 0 && !isGiven) complain('shows a place that no declaration gives');
     if (isConflict && node.value !== undefined) complain('has a value in a conflict');
     // What an object or a list keeps, when its type comes back, follows from the wave that read it. The model judges that.
     if (!isConflict && (form.value === null || typeof form.value !== 'object') && isOneOf(form.value, taken) && JSON.stringify(node.value) !== JSON.stringify(form.value)) complain(`lost its value ${JSON.stringify(form.value)}`);

@@ -61,10 +61,17 @@ export function findChildlessPlace(
     listNodeKinds(edge.shape.kinds).find(
       (kinds) => pick(kinds).length > 0 && hasPlace(kinds),
     );
-  if (place) return { edge, kinds: place };
-  // A declaration has one place for all of its kinds without children, also while another type leaves only some of them.
+  const isGiven = (kinds: readonly Kind[]) => {
+    const scalars = foldKinds(kinds) & K_SCALARS;
+    return givers.some((giver) => foldKinds(giver.place) === scalars);
+  };
+  if (place && isGiven(place)) return { edge, kinds: place };
+  // A node can have kinds of pieces that are off as well. The place is the one of a declaration that applies, which has one for all of its
+  // kinds without children, also while another type leaves only some of them.
   const given = givers.find((giver) => hasPlace(giver.place));
-  return given && { edge: leading, kinds: given.place };
+  if (!given) return place && { edge: edge!, kinds: place };
+  const holds = (one: EdgeInput) => takes(one) && given.place.every((kind) => one.shape.kinds.includes(kind));
+  return { edge: candidates.find(holds) ?? edge ?? leading, kinds: given.place };
 }
 
 /** Read the kinds that a declaration gives; those of its alternatives where it has none itself. */

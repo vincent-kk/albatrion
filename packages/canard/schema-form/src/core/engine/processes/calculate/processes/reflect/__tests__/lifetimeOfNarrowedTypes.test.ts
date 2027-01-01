@@ -28,3 +28,11 @@ it.each([
   root.setValue({ on: false, off: true, p: value } as never);
   expect([look(), root.find('/p') === node, isFieldNodeDetached(node as never), node.value]).toEqual([before, true, false, former]);
 });
+
+it.each([[{}], [{ properties: { x: NUMBER } }], [{ items: NUMBER }]])('shows a text alone beside %j, while a piece that is off gives a switch or a text', (children) => {
+  const root = openFieldForm({ ...children, allOf: [when('off', ['boolean', 'string']), when('on', 'string')] }, { on: true, off: false, p: 's' });
+  const look = () => [root.find('/p')!.type, root.find('/p')!.schemaType, root.find('/p')!.value];
+  expect(look()).toEqual(['string', 'string', 's']);
+  root.setValue({ on: false, off: true, p: 's' } as never);
+  expect(look()).toEqual(['union', ['boolean', 'string'], 's']);
+});
