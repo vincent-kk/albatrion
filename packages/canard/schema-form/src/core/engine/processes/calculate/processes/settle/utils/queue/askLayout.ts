@@ -4,8 +4,8 @@ import { enqueue } from './enqueue';
 
 /**
  * Let an address choose its field again, where its value decides that. The choice reads the address as a condition does, so it is asked
- * where a wave wakes the readers of what changed (`enqueueChangedReaders`), and before a step decides for the values that wait at
- * addresses without a field (`evaluateStructure`). No write asks for itself.
+ * where a wave wakes the readers of what changed (`enqueueChangedReaders`), before a step decides for the values that wait at addresses
+ * without a field (`evaluateStructure`), and once such a value is dropped (`completeWave`). No write asks for itself.
  * @param state - The state; queues the selection.
  * @param slot - An address slot whose value changed or waits.
  */

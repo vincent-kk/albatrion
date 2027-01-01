@@ -1,4 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { askLayout } from '../../../utils/queue/askLayout';
 import { publishWave } from '../publish/publishWave';
 import { queueUnreached } from '../structure/queueUnreached';
 import { checkDepth } from './checkDepth';
@@ -15,8 +16,13 @@ export function completeWave(state: State, isInput: boolean): void {
   grantEntries(state, isInput);
   if (state.work.deepFields.size > 0) checkDepth(state);
   if (state.work.cutContainers.size + state.work.severedFields.size > 0) settleCuts(state);
-  // What is left was written to a field that stays hidden in an object that goes on, so the field does not take it.
-  if (state.work.parkedValues.size > 0) state.work.parkedValues.clear();
+  // What is left was written to a field that stays hidden in an object that goes on, so the field does not take it, and the
+  // place that value chose is asked for again.
+  if (state.work.parkedValues.size > 0) {
+    const slots = [...state.work.parkedValues.keys()];
+    state.work.parkedValues.clear();
+    for (const slot of slots) askLayout(state, slot);
+  }
   state.work.freshObjects = undefined;
   // The rules of a row without a value observe the form in the wave to come, and the step after it ends the row.
   for (const array of state.work.overlongLists) state.work.layoutQueue.add(array);

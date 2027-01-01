@@ -34,4 +34,20 @@ describe('the place that a value chooses at an address of several types', () => 
     ]);
     expect(show(schema, { a: 1, p: [1] })).toEqual({ a: 1, p: { x: 8 } });
   });
+
+  it.each([
+    ['a number', 5],
+    ['a list', [1]],
+  ])(
+    'is asked for again once %s that a handler gave a hidden field is dropped',
+    (_title, given) => {
+      const schema = form({ a: number, v: writer({ '/p': given }) }, [
+        { properties: { p: { items: number } } },
+        { properties: { p: { ...withDefault, ...active('/a === 0') } } },
+      ]);
+      expect(
+        show(schema, { a: 1 }, { set: ['/v', 1] }, { set: ['/a', 0] }),
+      ).toEqual({ a: 0, v: 1, p: { x: 8 } });
+    },
+  );
 });
