@@ -39,7 +39,10 @@ export function findChildlessPlace(
   const pick = (kinds: readonly Kind[]) =>
     kinds.filter((kind) => (KIND_BITS[kind] & shown) !== 0);
   const givers = selected
-    .map(({ input }) => ({ id: input.id, kinds: pick(readGivenKinds(input)) }))
+    .map(({ input }) => {
+      const given = readGivenKinds(input);
+      return { id: input.id, kinds: pick(given), place: given.filter((kind) => (KIND_BITS[kind] & K_SCALARS) !== 0) };
+    })
     .filter(({ kinds }) => kinds.length > 0);
   const takes = ({ shape, contributions }: EdgeInput) =>
     givers.some(
@@ -58,8 +61,9 @@ export function findChildlessPlace(
       (kinds) => pick(kinds).length > 0 && hasPlace(kinds),
     );
   if (place) return { edge, kinds: place };
-  const given = givers.find(({ kinds }) => hasPlace(kinds));
-  return given && { edge: leading, kinds: given.kinds };
+  // A declaration has one place for all of its kinds without children, also while another type leaves only some of them.
+  const given = givers.find((giver) => hasPlace(giver.place));
+  return given && { edge: leading, kinds: given.place };
 }
 
 /** Read the kinds that a declaration gives; those of its alternatives where it has none itself. */

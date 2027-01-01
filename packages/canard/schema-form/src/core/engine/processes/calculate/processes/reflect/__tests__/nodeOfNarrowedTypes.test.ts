@@ -227,3 +227,24 @@ it.each([
       expect([pieces, root.find('/p')?.value]).toEqual([pieces, value]);
     }
 });
+
+it.each([
+  ['number', 4, [['object', 'number'], ['array', 'number'], ['object', 'array', 'number']]],
+  ['string', 's', [['object', 'string'], ['array', 'string', 'null']]],
+])('shows a %s where two conditions leave it of an object or a list', (type, value, lists) => {
+  const structures = [{ properties: { x: { type: 'number' } } }, { items: { type: 'number' } }, { properties: {}, items: { type: 'number' } }];
+  const when = (piece: object) => ({ ...piece, controls: { active: '../on' } });
+  for (const structure of structures)
+    for (const list of lists)
+      for (const pieces of [[{ type: list }, { type }], [{ type }, { type: list }]]) {
+        const root = openFieldForm({ ...structure, allOf: pieces.map(when) }, { on: true, p: value });
+        expect([structure, pieces, ...readFieldLayout(root)]).toEqual([structure, pieces, type, 'terminal', null, value]);
+      }
+});
+
+it('shows a number where another type takes a text beside it', () => {
+  const when = (piece: object) => ({ ...piece, controls: { active: '../on' } });
+  const pieces = [{ type: ['object', 'number'] }, { type: ['number', 'string'] }].map(when);
+  const root = openFieldForm({ properties: { x: { type: 'number' } }, allOf: pieces }, { on: true, p: 4 });
+  expect(readFieldLayout(root)).toEqual(['number', 'terminal', null, 4]);
+});
