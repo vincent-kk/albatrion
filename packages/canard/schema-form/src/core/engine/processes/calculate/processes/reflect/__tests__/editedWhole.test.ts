@@ -161,3 +161,35 @@ it.each([
   root.find('/on')!.setValue(true as never);
   expect(readLayout(root)).toEqual(layout);
 });
+
+it('leaves null to the alternative that is on, not to one that is off and shares a declaration with it', () => {
+  const root = open(
+    {
+      anyOf: [
+        { type: ['number', 'null'], controls: { active: 'false' } },
+        { properties: {} },
+        { type: ['string', 'null'], controls: { active: '../on' } },
+      ],
+      allOf: [{ controls: { active: '../on' }, type: 'null' }],
+    },
+    { on: false, p: null },
+  );
+  root.find('/on')!.setValue(true as never);
+  expect(readLayout(root)).toEqual(['string', 'terminal', null, null]);
+});
+
+it('keeps the input of a form while a condition leaves null alone to the text that applies', () => {
+  const root = buildFieldNodeTree({
+    jsonSchema: {
+      anyOf: [{ properties: {} }, { type: ['string', 'null'], controls: { active: '(@).text === true' } }],
+      allOf: [{ controls: { active: '(@).none === true' }, type: 'null' }],
+    },
+    context: { text: false, none: false },
+  } as Parameters<typeof buildFieldNodeTree>[0]);
+  mountFieldNode(root, null as never);
+  setContext(root, { text: true, none: false });
+  const shown = [root.type, root.strategy, root.children];
+  setContext(root, { text: true, none: true });
+  expect([root.type, root.strategy, root.children]).toEqual(shown);
+  expect(shown).toEqual(['string', 'terminal', null]);
+});

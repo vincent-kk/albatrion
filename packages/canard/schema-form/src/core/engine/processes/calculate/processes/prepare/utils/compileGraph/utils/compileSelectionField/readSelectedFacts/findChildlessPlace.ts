@@ -1,0 +1,65 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
+import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
+
+import type {
+  ContributionInput,
+  EdgeInput,
+  Kind,
+} from '../../../../../../../structures/contract/types/graphInput';
+import {
+  KIND_BITS,
+  K_NULL,
+  K_SCALARS,
+} from '../../../../../../../structures/contract/utils/kinds/kindBits';
+import { listNodeKinds } from '../../../../../../../structures/contract/utils/kinds/listNodeKinds';
+import type { AppliedContributions } from '../../../../../../../structures/graph/types/selection';
+import { readOfferedKinds } from '../../readOfferedKinds';
+import type { StandingNode } from './findStandingNode';
+
+/**
+ * Find the place of a field without children, for types that take no container. Null belongs to every place, so null alone asks for one
+ * that a declaration gives a type with an input.
+ * @param accept - The kinds that the types leave open, as a bit set without a container.
+ * @param leading - The candidate that stands for the address.
+ * @param selected - The contributions that apply.
+ * @param candidates - Every node of the address. One contribution can give several, of which `selected` names one.
+ * @param hasPlace - Tells whether the address has a place for these kinds. The form itself has one node whatever its declarations give, and
+ *   a place for each of their kinds.
+ * @returns The place, given by a declaration that applies; undefined where none gives one.
+ */
+export function findChildlessPlace(
+  accept: number,
+  leading: EdgeInput,
+  selected: AppliedContributions['contributions'],
+  candidates: readonly EdgeInput[],
+  hasPlace: (kinds: readonly Kind[]) => boolean,
+): StandingNode | undefined {
+  const shown = accept === K_NULL ? K_SCALARS : accept & K_SCALARS;
+  const pick = (kinds: readonly Kind[]) =>
+    kinds.filter((kind) => (KIND_BITS[kind] & shown) !== 0);
+  const givers = selected
+    .map(({ input }) => ({ id: input.id, kinds: pick(readGivenKinds(input)) }))
+    .filter(({ kinds }) => kinds.length > 0);
+  const takes = ({ shape, contributions }: EdgeInput) =>
+    givers.some(
+      (giver) =>
+        contributions.some(({ id }) => id === giver.id) &&
+        shape.kinds.some((kind) => giver.kinds.includes(kind)),
+    );
+  const edge =
+    selected.find(
+      (one) =>
+        one.input.role === DECLARATION_ROLE_DECLARATION && takes(one.edge),
+    )?.edge ?? candidates.find(takes);
+  const place =
+    edge &&
+    listNodeKinds(edge.shape.kinds).find((kinds) => pick(kinds).length > 0);
+  if (place) return { edge, kinds: place };
+  const given = givers.find(({ kinds }) => hasPlace(kinds));
+  return given && { edge: leading, kinds: given.kinds };
+}
+
+/** Read the kinds that a declaration gives; those of its alternatives where it has none itself. */
+const readGivenKinds = (input: ContributionInput): readonly Kind[] =>
+  input.kinds?.names ?? readOfferedKinds(input) ?? EMPTY_ARRAY;

@@ -9,6 +9,7 @@ import {
   K_EVERY,
   K_NULL,
   K_OBJECT,
+  K_SCALARS,
 } from '../../../../../../../structures/contract/utils/kinds/kindBits';
 import {
   ARRAY,
@@ -125,9 +126,6 @@ export function layOutByValue(
   Object.freeze(byValue);
   return own;
 }
-
-/** The kinds of a value without children besides null. */
-const K_SCALARS = K_EVERY & ~(K_ARRAY | K_OBJECT | K_NULL);
 
 /** The kind of a value with children. */
 type Container = typeof SCHEMA_TYPE_ARRAY | typeof SCHEMA_TYPE_OBJECT;

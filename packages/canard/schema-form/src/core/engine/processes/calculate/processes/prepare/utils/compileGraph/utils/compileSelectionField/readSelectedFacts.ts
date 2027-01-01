@@ -2,7 +2,7 @@ import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMe
 import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
-import { KIND_BITS, K_ARRAY, K_EVERY, K_OBJECT } from '../../../../../../structures/contract/utils/kinds/kindBits';
+import { KIND_BITS, K_CONTAINERS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { findLeadingCandidate } from './findLeadingCandidate';
@@ -18,6 +18,7 @@ import { selectFacets } from '../selectFacets';
 import { readActiveBranches } from '../../../../../../structures/state/utils/selections/readActiveBranches';
 import { readSelectedRules } from '../../../../../../structures/state/utils/selections/readSelectedRules';
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
+import { findChildlessPlace } from './readSelectedFacts/findChildlessPlace';
 import { findDecider } from './readSelectedFacts/findDecider';
 import { findStandingNode } from './readSelectedFacts/findStandingNode';
 import { layOutByValue } from './readSelectedFacts/layOutByValue';
@@ -62,12 +63,14 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const isKept = conflict && typedContribution?.kinds?.explicit;
   const decided = findField(deciding);
   const places = listNodeKinds(leads.shape.kinds);
-  // Another node can take what is left where the types take no container.
-  const isClosed = accept !== 0 && (accept & (K_OBJECT | K_ARRAY)) === 0;
+  const isChildless = accept !== 0 && (accept & K_CONTAINERS) === 0;
   const standing =
-    (isKept || (decided < 0 && places.length < 2 && !isClosed)
+    (!isKept && isChildless && (foldKinds(deciding) & K_CONTAINERS) !== 0
+      ? findChildlessPlace(accept, leads, selected, plan.candidates, (kinds) => findField(kinds) >= 0)
+      : undefined) ??
+    (isKept || (decided < 0 && places.length < 2 && !isChildless)
       ? undefined
-      : findStandingNode(deciding, accept, leads, selected, plan.candidates)) ??
+      : findStandingNode(deciding, accept, leads, selected)) ??
     (decided < 0 ? { edge: leads, kinds: places[0] } : undefined);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;
