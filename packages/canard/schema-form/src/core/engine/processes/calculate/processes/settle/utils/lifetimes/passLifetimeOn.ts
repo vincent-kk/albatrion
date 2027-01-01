@@ -1,4 +1,5 @@
 import { hasSeveralPlaces } from '../../../../structures/contract/utils/kinds/hasSeveralPlaces';
+import { LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
@@ -22,8 +23,10 @@ export function passLifetimeOn(engineState: EngineState, state: State, id: numbe
   if (next < 0 || refGen[next] === state.generation[next]) return;
   const ref = refOf[id];
   const edge = readings.get(ref)?.edge;
+  // A node has one place for all its values without children, so another such place belongs to another node.
+  const isOtherScalar = state.kind[id] === LEAF && state.kind[next] === LEAF;
   const isPlaceOfNode =
-    edge !== undefined && readSelection(state, next)?.edge === edge && hasSeveralPlaces(edge.shape.kinds);
+    edge !== undefined && !isOtherScalar && readSelection(state, next)?.edge === edge && hasSeveralPlaces(edge.shape.kinds);
   if (!isPlaceOfNode && state.parent[id] >= 0) return;
   refOf[next] = ref;
   refGen[next] = state.generation[next];
