@@ -1,13 +1,12 @@
 import type { MountServices } from '../../../../structures/contract/types/graphInput';
 import type { Graph } from '../../../../structures/graph/types/graph';
-import { EMPTY_LIST } from '../../../../structures/state/constants/empty';
+import type { InputRecord } from '../../../../structures/state/types/inputRecord';
 import type { Instrument } from '../../../../structures/state/types/instrument';
 import type { Snapshot } from '../../../../structures/state/types/snapshot';
 import type { State } from '../../../../structures/state/types/state';
 import { activate } from '../../utils/instances/activate';
 import { instantiate } from '../../utils/instances/instantiate';
-import { clearJournal } from '../../utils/journal/clearJournal';
-import { createSettlementWork } from './createSettlementWork';
+import { createInputRecord } from './createInputRecord';
 
 /**
  * Create the state before a form's first operation: no field is live in it and the store is empty. The root instance is
@@ -27,18 +26,17 @@ export function allocateState(
 ): State {
   const rank: number[] = [];
   const solved: unknown[] = [];
-  const shared: Omit<State, 'snapshot'> = {
+  const form: Omit<State, 'snapshot' | keyof InputRecord> = {
     graph,
     instrument,
     guard,
     markSource: graph.markSource!,
-    injections: undefined,
-    inputReports: undefined,
-    refusedWrites: undefined,
-    reportSources: undefined,
     template: [],
     local: [],
     instanceMap: [],
+    contentTemplate: [],
+    contentLocal: [],
+    contentMap: [],
     rank,
     selectionAt: new Array(graph.count),
     placeChild: graph.placeChild!.slice(),
@@ -71,24 +69,24 @@ export function allocateState(
     baseFlipAt: [],
     original: [],
     sourceAt: [],
-    gen: [],
+    generation: [],
     pos: [],
     extrasSrc: [],
     unplaced: [],
     ownRows: [],
     extrasList: [],
     twin: [],
+    twinEnd: [],
+    solvedTwin: [],
     savedAt: [],
     containersAt: [],
     savedColumns: [],
     decisions: solved,
     staleOccurrences: new Map(),
-    rebinds: new Set(),
-    pending: new Set(),
+    pendingRules: new Set(),
     baselineOp: 0,
-    flipped: [],
     loadData: undefined,
-    previousOriginals: undefined,
+    hasReceivedData: false,
     journalColumn: [],
     journalAt: [],
     journalBefore: [],
@@ -97,40 +95,31 @@ export function allocateState(
     observation: 0,
     containerRevision: 0,
     operation: 0,
-    changed: [],
-    buckets: [],
-    childOccurrences: [],
-    sourceTouched: [],
-    sourceBefore: [],
-    lastNotify: EMPTY_LIST,
-    committedFlips: undefined,
-    readingCandidates: graph.contractGates ? new Set() : undefined,
-    selectedFailures: undefined,
-    gateFailures: undefined,
-    ruleFailures: undefined,
     freeRanges: new Map<Graph, number[]>(),
-    retiredNow: [],
     publishedCopies: new WeakMap(),
-    refusedInput: false,
+    solvedCopies: new WeakMap(),
     ownRecords: new WeakSet(),
-    work: createSettlementWork(rank),
     liveCount: 0,
   };
+  // It shares what the form keeps, not the record: a replaced record would stay in it.
   const snapshot: Snapshot = {
-    ...shared,
+    ...form,
     live: [],
     solved: [],
     stored: [],
     ownRows: [],
     members: [],
   };
-  const state: State = { ...shared, snapshot };
+  const state: State = {
+    ...form,
+    ...createInputRecord({ rank }),
+    snapshot,
+  };
   for (const [local, plan] of graph.selections ?? [])
     state.selectionAt[local] = plan;
   const map = instantiate(state, graph, null, -1, 0);
   for (const [name, slot] of graph.contextSlots)
     state.stored[slot] = state.solved[slot] = context?.[name];
   activate(state, graph, map);
-  clearJournal(state);
   return state;
 }

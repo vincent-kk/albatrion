@@ -27,3 +27,16 @@ for (const [verb, run] of Object.entries(VERBS))
           return () => run(rows, n, m);
         },
       });
+// `arr-show-m<m>-s0`: `rows` stands under a condition, and the run turns it from false to true. The place of the list then
+// brings each row a condition that the row must not answer a second time.
+for (const m of [1, 8])
+  arrayScenarios[`arr-show-m${m}-s0`] = (n: number) => ({
+    description: `show an array of ${n} items of ${m} fields that a condition hides`,
+    expectedDeliveries: 1,
+    schema: { type: 'object', properties: { on: { type: 'number' }, rows: { type: 'array', items: items(m), controls: { active: '../on === 1' } } } },
+    initialValue: { on: 0, rows: Array.from({ length: n }, (_, i) => item(m, i)) },
+    prepare(root: any) {
+      const on = root.find('/on');
+      return () => on.setValue(1);
+    },
+  });

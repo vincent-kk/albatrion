@@ -1,182 +1,176 @@
+import { createBlueprintGate } from '../../../../../structures/blueprint';
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+import { EVIDENCE_KEY_LAST_REFERENCE } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
 import {
-  DECLARATION_CONTEXT_DECLARATION,
+  DECLARATION_CONTEXT_CONJUNCTION,
   DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
+import { isBareReference } from '../../../../../foundations/utils/ranks/isBareReference';
 import { SCHEMA_GROUP } from '@/schema-form/core/engine/foundations/constants/schemaGroup';
 import {
-  SCHEMA_KEYWORD_ALL_OF,
-  SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_ELSE,
-  SCHEMA_KEYWORD_ONE_OF,
   SCHEMA_KEYWORD_THEN,
 } from '@/schema-form/core/engine/foundations/constants/schemaKeywords';
 
 import type { AnalysisContext, SchemaInput } from '../../../types/analysis';
-import type {
-  BlueprintGate,
-  PropertyDeclaration,
-} from '../../../../../structures/blueprint';
-import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
+import { FRAGMENT_KEYWORDS } from '../../constants/fragmentKeywords';
+import { HOLDER_CONDITIONS } from '../../constants/holderConditions';
+import type { BlueprintGate } from '../../../../../structures/blueprint';
+import type { Slot, SlotEntry, SlotWay } from '../../types/slot';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
-import { createBlueprintGate } from '../gates/createBlueprintGate';
-import { inferLiteralTypes } from '../nodeTypes/inferLiteralTypes';
-import { inferStructureTypes } from '../nodeTypes/inferStructureTypes';
-import { resolveReference } from '../references/resolveReference';
-import { getResourceIndex } from '../references/resources/getResourceIndex';
-import { collectSchemaCapabilities } from './collectSchemaCapabilities';
+import { statesCondition } from '../../../utils/analyze/statesCondition';
+import { isConditionalPiece } from '../references/collectStaticSchemas/isConditionalPiece';
+import type { ReferenceTarget } from '../references/resolveReference';
 import { readDiscriminatorBranches } from './readDiscriminatorBranches';
-import { validateControlGroups } from './validateControlGroups';
-import { validatePresentation } from './validatePresentation';
-import { validateRootActive } from './validateRootActive';
-import { validateSchemaOptions } from './validateSchemaOptions';
 import { collectReferenceGates } from './utils/collectReferenceGates';
+import { checkAuthored } from './collectDeclarations/checkAuthored';
 import { createDeclaration } from './collectDeclarations/createDeclaration';
 import { createFragmentInput } from './collectDeclarations/createFragmentInput';
-
-/** Annotates the lazily created `declarationOwners`; an argument-less `new Map()` would be `Map<any, any>`. */
-type DeclarationOwners = Map<number, number>;
-
-/** Keyword ranks form the authored total order, independent of object insertion order. */
-const FRAGMENT_KEYWORDS = [
-  [SCHEMA_KEYWORD_ALL_OF, 1],
-  [SCHEMA_KEYWORD_THEN, 2],
-  [SCHEMA_KEYWORD_ELSE, 2],
-  [SCHEMA_KEYWORD_ONE_OF, 3],
-  [SCHEMA_KEYWORD_ANY_OF, 4],
-] as const;
+import { nameEntry } from './collectDeclarations/nameEntry';
+import { readWay } from './collectDeclarations/readWay';
+import { throwCircularFragment } from './collectDeclarations/throwCircularFragment';
 
 /**
- * Expand one slot's fragments in keyword order without expanding child nodes.
- * @param context - Construction state owning IDs and fragment tables
- * @param input - Authored contribution and its inherited gate context
- * @param path - Data host of this slot
- * @param visiting - Authored positions currently expanded within this slot
- * @param ownerId - Root contribution whose reference and fragment overlays are expanded
- * @param result - Owner's ordered sink; omitted calls allocate their own array
- * @returns The sink after expansion, with finite reference cycles cut at re-entry
- * @throws INVALID_CONTROL_SHAPE when a root declaration can turn off the form
+ * Collect what an input brings to its address: the declaration, what it refers to and its pieces, in keyword order. A
+ * declaration that is there already gains a way, and what it brings is not followed again, so the cost follows the
+ * declarations and the references between them and not the number of ways through them.
+ * @param context - Construction state owning IDs and fragment tables.
+ * @param slot - The declarations of the address so far; gains those of the input.
+ * @param input - Authored contribution and its inherited gate context.
+ * @param from - The declaration of the address that holds the input or refers to it; absent for an input of the address itself.
+ * @param visiting - Authored positions that lead to the input within this address.
+ * @param remainingTargets - Stack consumed only by reference overlays whose gates the holder already collected.
+ * @returns The declaration of the input.
+ * @throws INVALID_CONTROL_SHAPE when a root declaration can turn off the form, CIRCULAR_FRAGMENT when a definition comes back
+ *   to this address through fragments and references.
  */
 export const collectDeclarations = (
   context: AnalysisContext,
+  slot: Slot,
   input: SchemaInput,
-  path: string,
+  from?: SlotEntry,
   visiting: readonly string[] = EMPTY_ARRAY,
-  ownerId?: number,
-  result: PropertyDeclaration[] = [],
-): PropertyDeclaration[] => {
-  if (visiting.includes(input.schemaPath)) return result;
-  const schema = readSchemaObject(input.schema);
-  if (
-    input.schema !== context.schema &&
-    (typeof schema.$id === 'string' || typeof schema.id === 'string')
-  )
-    getResourceIndex(context);
-  validateControlGroups(
-    context,
-    input.schema,
-    input.schemaPath,
-    input.isFragment ?? false,
-  );
-  validateSchemaOptions(context, schema.options, input.schemaPath);
-  validatePresentation(context, schema.presentation, input.schemaPath);
+  remainingTargets?: ReferenceTarget[],
+): SlotEntry => {
   const { schemaPath } = input;
-  const ownTypes =
-    readAllowedTypes(input.schema, schemaPath, context.options) ??
-    inferStructureTypes(input.schema) ??
-    (schema.const !== undefined || schema.enum !== undefined
-      ? inferLiteralTypes([input], schemaPath)
-      : undefined);
-  if (!context.isPublished) {
-    collectSchemaCapabilities(context, input.schema);
-    if (input.gates.length || input.context === DECLARATION_CONTEXT_DECLARATION)
-      context.capabilities.isBranchless = false;
-  }
-  const gates: BlueprintGate[] = input.gates.slice();
+  if (visiting.includes(schemaPath))
+    throwCircularFragment(context, visiting, schemaPath);
+  const schema = readSchemaObject(input.schema);
   const active = schema.controls?.active;
-  if (active !== undefined) {
-    const key = CONTROL_KEY.active;
-    const group = SCHEMA_GROUP.controls;
-    const activePath = appendSegment(appendSegment(schemaPath, group), key);
-    validateRootActive(context, path, input.isFragment, active, activePath);
+  const isGated = from
+    ? from.isGated || input.gates.length > 1
+    : input.gates.length > 0;
+  const facts = checkAuthored(context, slot, input, isGated);
+  const gates: BlueprintGate[] = input.gates.slice();
+  if (statesCondition(active) && !remainingTargets && !input.isAdmissionOnly)
     gates.push(
       createBlueprintGate({
-        kind: key,
-        schemaPath: activePath,
+        kind: CONTROL_KEY.active,
+        schemaPath: appendSegment(
+          appendSegment(schemaPath, SCHEMA_GROUP.controls),
+          CONTROL_KEY.active,
+        ),
         condition: active,
-        ...(input.isFragment && { isFragmentActive: true }),
+        isFragmentActive: input.isFragment ? true : undefined,
       }),
     );
-  }
-  const referenceTarget =
+  const targets = remainingTargets ?? (
     typeof schema.$ref === 'string'
-      ? collectReferenceGates(context, input, schema.$ref, visiting, gates)
-      : undefined;
+      ? collectReferenceGates(context, input, schema.$ref, visiting, input.isAdmissionOnly ? [] : gates)
+      : undefined
+  );
+  // A condition of the piece, or of what it refers to, chooses it: it takes part in the field also inside an alternative.
+  const piece: SchemaInput =
+    input.isFragment && gates.length > input.gates.length
+      ? { ...input, context: DECLARATION_CONTEXT_CONJUNCTION }
+      : input;
+  // The first declaration of an address has none to be told from, so names begin with the second one.
+  const name = slot.entries.length > 0 ? nameEntry(piece) : undefined;
+  if (name !== undefined)
+    slot.entriesByName ??= new Map(slot.entries.map((each) => [nameEntry(each.input), each]));
+  const known = name === undefined ? undefined : slot.entriesByName?.get(name);
+  // The stack begins with the end of the chain, and the definition before it states the last reference.
+  const last = targets && targets.length > 1 ? readSchemaObject(targets[1].schema) : undefined;
   const priority =
     input.referencePriority ??
-    (referenceTarget && Object.getOwnPropertyNames(schema).length > 1
-      ? { holder: input.schemaPath, rank: input.order, referenceDepth: 0 }
+    (targets?.length && !isBareReference(schema)
+      ? { holder: schemaPath, rank: input.order, referenceDepths: [0] }
       : undefined);
-  const { declaration, fragment } = createDeclaration(
-    context,
-    input,
-    path,
+  const way: SlotWay = {
+    holder: input.fragment,
+    from,
+    isTarget: remainingTargets !== undefined,
+    standing: {
+      rank: input.order,
+      depths: input.referencePriority?.referenceDepths ?? EMPTY_ARRAY,
+    },
     gates,
-    priority,
-    ownTypes,
-  );
-  if (schema.controls?.fields !== undefined) context.hasChildTargets = true;
-  result.push(declaration);
-  const owner = ownerId ?? declaration.id;
-  if (!context.capabilities.isBranchless) {
-    const owners: DeclarationOwners = (context.declarationOwners ??= new Map());
-    owners.set(declaration.id, owner);
+    isMovable: input.isMovable === true,
+  };
+  const entry =
+    known ??
+    createDeclaration(
+      context,
+      slot,
+      piece,
+      priority,
+      facts,
+      isGated || gates.length > input.gates.length,
+      way,
+    );
+  if (input.fragment && !context.isPublished)
+    input.fragment.children.push(entry.fragment.id);
+  if (known) {
+    known.ways.push(way);
+    if (way.holder) known.fragment.ways.push(readWay(way, way.holder));
+    return known;
   }
+  slot.entries.push(entry);
+  if (name !== undefined) slot.entriesByName?.set(name, entry);
+  if (last)
+    Object.defineProperty(entry.declaration, EVIDENCE_KEY_LAST_REFERENCE, { value: last.$ref });
+  const { fragment } = entry;
+  const referenceTarget = targets?.pop();
+  const hasPieces =
+    schema.allOf !== undefined ||
+    schema.if !== undefined ||
+    schema.oneOf !== undefined ||
+    schema.anyOf !== undefined;
+  const stack =
+    referenceTarget || hasPieces ? [...visiting, schemaPath] : visiting;
+  if (referenceTarget)
+    entry.target = collectDeclarations(
+      context,
+      slot,
+      {
+        ...piece,
+        ...referenceTarget,
+        gates: HOLDER_CONDITIONS,
+        fragment,
+        role: DECLARATION_ROLE_OVERLAY,
+        referencePriority:
+          priority && !isBareReference(schema)
+            ? followReference(priority)
+            : priority,
+      },
+      entry,
+      stack,
+      targets,
+    );
   const discriminators =
     schema.controls?.discriminator === undefined
       ? undefined
-      : readDiscriminatorBranches(context, input.schema, input.schemaPath);
+      : readDiscriminatorBranches(context, input.schema, schemaPath);
   if (discriminators?.size) {
     context.discriminatorBranches ??= new Set();
     for (const branchPath of discriminators.keys())
       context.discriminatorBranches.add(branchPath);
   }
-  if (
-    typeof schema.$ref !== 'string' &&
-    schema.allOf === undefined &&
-    schema.if === undefined &&
-    schema.oneOf === undefined &&
-    schema.anyOf === undefined
-  )
-    return result;
-  const stack = [...visiting, input.schemaPath];
-  if (typeof schema.$ref === 'string') {
-    const target =
-      referenceTarget ??
-      resolveReference(context, schema.$ref, input.schemaPath);
-    collectDeclarations(
-      context,
-      {
-        ...input,
-        ...target,
-        gates,
-        fragment,
-        role: DECLARATION_ROLE_OVERLAY,
-        referencePriority: priority && {
-          ...priority,
-          referenceDepth: priority.referenceDepth + 1,
-        },
-      },
-      path,
-      stack,
-      owner,
-      result,
-    );
-  }
+  if (!hasPieces) return entry;
   for (
     let keywordIndex = 0;
     keywordIndex < FRAGMENT_KEYWORDS.length;
@@ -195,28 +189,50 @@ export const collectDeclarations = (
       if (child === undefined || child === false) continue;
       const childPath =
         keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE
-          ? appendSegment(input.schemaPath, keyword)
-          : appendSegment(appendSegment(input.schemaPath, keyword), index);
-      collectDeclarations(
-        context,
-        createFragmentInput(
-          input,
-          { gates, priority, fragment, condition: schema.if },
-          {
-            schema: child,
-            schemaPath: childPath,
-            keyword,
-            rank,
-            index,
-            discriminator: discriminators?.get(childPath),
-          },
+          ? appendSegment(schemaPath, keyword)
+          : appendSegment(appendSegment(schemaPath, keyword), index);
+      const discriminator = discriminators?.get(childPath);
+      // The copy of a tag stands without the conditions of its branch, so it holds nothing that a condition chooses.
+      if (
+        input.isAdmissionOnly &&
+        (keyword === SCHEMA_KEYWORD_THEN ||
+          keyword === SCHEMA_KEYWORD_ELSE ||
+          discriminator !== undefined ||
+          isConditionalPiece(context, child, childPath))
+      )
+        continue;
+      entry.pieces.push(
+        collectDeclarations(
+          context,
+          slot,
+          createFragmentInput(
+            piece,
+            { gates: HOLDER_CONDITIONS, priority, fragment, condition: schema.if },
+            {
+              schema: child,
+              schemaPath: childPath,
+              keyword,
+              rank,
+              index,
+              discriminator,
+            },
+          ),
+          entry,
+          stack,
         ),
-        path,
-        stack,
-        owner,
-        result,
       );
     }
   }
-  return result;
+  return entry;
 };
+
+/**
+ * Follow one reference without losing its enclosing owners.
+ * @param priority - Setting precedence at the use, with a slot for the current level.
+ * @returns The target's precedence at the same rank.
+ */
+function followReference(priority: NonNullable<SchemaInput['referencePriority']>) {
+  const referenceDepths = priority.referenceDepths.slice();
+  referenceDepths[referenceDepths.length - 1]++;
+  return { ...priority, referenceDepths };
+}

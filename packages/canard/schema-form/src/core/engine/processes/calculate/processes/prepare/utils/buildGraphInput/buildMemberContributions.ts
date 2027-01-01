@@ -1,5 +1,5 @@
 import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
 import {
@@ -13,7 +13,6 @@ import { VIRTUAL_MEMBER_GATE_EDGE } from '../../constants/gateEdge';
 import type { PropertyDeclaration } from '../../../../../../structures/blueprint';
 import type { ContributionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
-import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReadonlySet';
 import { buildContribution } from './buildContribution';
 
 /**
@@ -56,7 +55,6 @@ export function buildMemberContributions(
         node: child.node,
         host: isGroupHosted ? { climbSteps: 1, group } : { climbSteps: 1 },
         group,
-        actives: emptyReadonlySet,
         isOwn: false,
         source: typeof declaration.schema === 'object' && isPlainObject(declaration.schema.controls) ? declaration.schema.controls : undefined,
         element: { index, length: node.fields?.length ?? 0 },
@@ -75,9 +73,9 @@ export function buildMemberContributions(
 function readMemberControls(declaration: PropertyDeclaration, index: number): Record<string, unknown> | undefined {
   const { schema } = declaration;
   const controls = typeof schema === 'object' ? schema.controls : undefined;
-  if (typeof controls !== 'object' || controls === null || Array.isArray(controls)) return undefined;
+  if (typeof controls !== 'object' || controls === null || isArray(controls)) return undefined;
   const member: Record<string, unknown> = {};
-  if (CONTROL_KEY.default in controls) member.default = Array.isArray(controls.default) ? controls.default[index] : undefined;
+  if (CONTROL_KEY.default in controls) member.default = isArray(controls.default) ? controls.default[index] : undefined;
   if (CONTROL_KEY.derived in controls) member.derived = controls.derived;
   return Object.keys(member).length > 0 ? member : undefined;
 }

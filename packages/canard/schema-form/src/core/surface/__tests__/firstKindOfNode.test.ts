@@ -101,9 +101,8 @@ it.each(Object.entries(NUMBERS))(
     };
     expect(read()).toEqual(conflict);
 
-    expect(() => root.find(path)!.setValue({ c: 1 } as any)).toThrow(
-      expect.objectContaining({ code: FormErrorCode.SharedNodeConflict }),
-    );
+    // The conflict was told when it arose.
+    root.find(path)!.setValue({ c: 1 } as any);
     expect(read()).toEqual(conflict);
 
     root.find('/on')!.setValue(2);

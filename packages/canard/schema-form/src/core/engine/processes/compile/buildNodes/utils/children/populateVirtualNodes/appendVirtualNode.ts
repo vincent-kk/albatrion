@@ -30,7 +30,7 @@ export const appendVirtualNode = (
   host: MutableNode,
   name: string,
   fields: readonly string[],
-  declarations: PropertyDeclaration[],
+  declarations: readonly PropertyDeclaration[],
 ): void => {
   const childEntries: BlueprintChildEntry[] = [];
   for (let field = 0; field < fields.length; field++) {
@@ -66,6 +66,7 @@ export const appendVirtualNode = (
     enumerable: false,
   });
   context.nodes.push(node);
+  context.built?.push([node]);
   host.childEntries.push(
     createChildEntry(node, name, node.path, node.schemaPath),
   );

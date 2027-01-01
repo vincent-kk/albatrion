@@ -11,8 +11,9 @@ import type { Reading } from '../../../../structures/contract/types/calculator';
 export function isSameReading(left: Reading, right: Reading): boolean {
   return Object.is(left.value, right.value)
     && left.isVisible === right.isVisible && left.isReadOnly === right.isReadOnly && left.isDisabled === right.isDisabled && left.isRequired === right.isRequired
-    && left.edge === right.edge && left.typedEdge === right.typedEdge && left.selections === right.selections
-    && left.conflict === right.conflict && left.activeGatedBranches === right.activeGatedBranches && left.kinds === right.kinds
+    && left.edge === right.edge && left.typedEdge === right.typedEdge && left.selections === right.selections && left.settings === right.settings
+    && left.written === right.written && left.hasSeveralShapes === right.hasSeveralShapes && left.typedContribution === right.typedContribution && left.canTakeRows === right.canTakeRows && left.absentRows === right.absentRows
+    && left.conflict === right.conflict && left.activeGatedBranches === right.activeGatedBranches && left.kinds === right.kinds && left.namedKinds === right.namedKinds && left.placeTypes === right.placeTypes
     && left.hasTypeConflict === right.hasTypeConflict && left.parentRef === right.parentRef && left.strategy === right.strategy
     && left.itemCount === right.itemCount && left.isMisfit === right.isMisfit
     && left.childRefs === right.childRefs && Object.is(left.output, right.output)

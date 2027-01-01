@@ -37,6 +37,8 @@ export function buildShape(node: BlueprintNode): ShapeInput {
   const shape: ShapeInput = Object.freeze({
     schemaPath: node.schemaPath,
     kinds: Object.freeze([...kinds]),
+    staticKinds: node.staticTypes,
+    givers: node.kindGivers,
   });
   shapes.set(node, shape);
   return shape;

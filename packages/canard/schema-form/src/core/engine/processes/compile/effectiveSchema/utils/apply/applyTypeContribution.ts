@@ -5,7 +5,7 @@ import {
 import { FormErrorCode } from '../../../../../../../errors';
 import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { EffectiveSchemaOptions } from '../../types/options';
-import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
+import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
 import type { EffectiveSchemaState } from '../../types/state';
@@ -24,8 +24,9 @@ export const applyTypeContribution = (
   options: EffectiveSchemaOptions,
   hasStaticTypeAnchor: boolean,
 ): void => {
-  const { schema, schemaPath, ownTypes } = declaration;
-  if (typeof schema === 'boolean') return;
+  const { schema, schemaPath, ownTypes, within = [undefined] } = declaration;
+  // Inside an open alternative a type narrows that one, which the calculation resolves.
+  if (typeof schema === 'boolean' || !within.includes(undefined)) return;
   if (
     !hasStaticTypeAnchor &&
     state.allowedTypes !== undefined &&

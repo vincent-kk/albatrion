@@ -18,7 +18,7 @@ it('stores an empty non-nullable item as null when it has no default', () => {
   expect(written.readings.get('')?.output).toEqual(['x', null]);
 });
 
-it('stores an empty non-nullable item as null after an inactive array switches folds', () => {
+it('keeps the source of an item that its type cannot read after an inactive array switches folds', () => {
   const schema = {
     ...itemFolds,
     properties: {
@@ -38,10 +38,10 @@ it('stores an empty non-nullable item as null after an inactive array switches f
     { path: '/open', value: true },
   );
   expect(reopened.readings.get('/list/0')).toMatchObject({
-    keptSource: null,
+    keptSource: 'A',
     value: undefined,
   });
   expect(reopened.readings.get('/list')?.output).toEqual([null]);
   const closed = step(schema, reopened.state, { path: '/open', value: false });
-  expect(closed.readings.get('/list')?.keptSource).toEqual([null]);
+  expect(closed.readings.get('/list')?.keptSource).toEqual(['A']);
 });

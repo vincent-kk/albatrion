@@ -77,6 +77,16 @@ export const leaveAndReturnEntries: readonly RequirementEntry[] = [
         'value /b': undefined,
         'value /log': 'CLEAN',
       },
+      decided: {
+        sequential: {
+          'cleared: value /d2': 0,
+          'cleared: value /b': undefined,
+          'cleared: value /log': 'CLEAN',
+          'value /d2': 1,
+          'value /b': 'DEF',
+          'value /log': 'SPURIOUS',
+        },
+      },
     },
   },
 ];

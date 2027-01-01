@@ -1,71 +1,46 @@
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileField } from './compileField';
-import { createGraph } from './createGraph';
-import { readBindingDeclaration } from './readBindingDeclaration';
+import { mayWriteFormula } from './mayWriteFormula';
+import { openTemplate } from './openTemplate';
 
-/** Compile one template edge as a new unit appended to `units` and `into`; refuses a formula at its root. */
+/**
+ * Compile the rows a list has at one position, once for all positions that ask their place the same.
+ * @param unit - The unit that holds the list; gains what it has to answer.
+ * @param id - The list.
+ * @param candidates - The edges that offer the row.
+ * @param units - Compilation order, with the root first; gains a new template.
+ * @param pending - Collects the lists and regions below a new template.
+ * @param into - Gains the template of the row.
+ * @param position - The tuple position, or the number of them for the repeated item.
+ * @returns The first unsupported feature, or undefined: a formula cannot write a whole row.
+ */
 export function compileItemTemplate(
   unit: CompileUnit,
   id: number,
   candidates: readonly EdgeInput[],
   units: CompileUnit[],
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   into: CompileUnit[],
+  position: number,
 ): string | undefined {
-  const edge = candidates[0];
   if (
-    candidates.some((candidate) =>
-      candidate.contributions.some((contribution) => contribution.derived),
+    candidates.some(({ contributions }) =>
+      mayWriteFormula(
+        contributions,
+        contributions.every(({ gates }) => !gates.length),
+      ),
     )
   )
     return 'derivedItemRoot';
-  const recursive = unit.ungatedReferences && readAncestorTemplate(unit, edge);
-  if (recursive) {
-    units[0].graph.hasRecursiveLayout = true;
-    recursive.isRecursive = true;
-    into.push(recursive);
-    return undefined;
-  }
-  const graph = createGraph();
-  graph.level = unit.graph.level + 1;
-  const template: CompileUnit = {
-    directGates: unit.directGates,
-    compareContributions: unit.compareContributions,
-    fixedInjections: unit.fixedInjections,
-    ungatedReferences: unit.ungatedReferences,
-    recursiveProperties: unit.recursiveProperties,
-    graph,
-    drafts: [],
-    parent: unit,
-    array: id,
-    sites: new Map(),
-    holders: [],
-    cells: new Map(),
-  };
-  units.push(template);
+  const { template, owners } = openTemplate(
+    unit,
+    { id, position, candidates, name: 'row' },
+    units,
+  );
   into.push(template);
-  return compileField(template, edge, -1, undefined, pending, candidates);
-}
-
-/** Find an already compiled occurrence of the same item declaration. */
-function readAncestorTemplate(
-  unit: CompileUnit,
-  edge: EdgeInput,
-): CompileUnit | undefined {
-  const declaration = readBindingDeclaration(edge);
-  for (
-    let ancestor: CompileUnit | null = unit;
-    ancestor?.parent;
-    ancestor = ancestor.parent
-  ) {
-    const bound = ancestor.drafts[0].edge;
-    if (
-      bound === edge ||
-      (bound.kind === edge.kind &&
-        readBindingDeclaration(bound) === declaration)
-    )
-      return ancestor;
-  }
-  return undefined;
+  return (
+    owners &&
+    compileField(template, owners[0], -1, undefined, pending, owners)
+  );
 }

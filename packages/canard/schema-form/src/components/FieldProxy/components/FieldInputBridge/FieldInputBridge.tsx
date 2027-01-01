@@ -14,6 +14,7 @@ import {
   finishFieldNodeInput,
   isFieldNodeDetached,
   readFieldNodeInteractionEpoch,
+  readFieldNodeOwnSchema,
   relayFieldNodeInput,
   writeFieldNodeInput,
 } from '@/schema-form/core';
@@ -36,6 +37,7 @@ import { useFieldLifecycle } from './hooks/useFieldLifecycle';
 import { useTerminalChildren } from './hooks/useTerminalChildren';
 import type { FieldInputBridgeProps } from './type';
 import { readFieldInputGeneration } from './utils/readFieldInputGeneration';
+import { readInputStrategy } from './utils/readInputStrategy';
 import { resolveControlled } from './utils/resolveControlled';
 
 /** State patch that marks the field touched after blur. */
@@ -65,13 +67,14 @@ export const FieldInputBridge = memo(
       pluginManager.InputRenderer ||
       null;
     const Frame = FieldInput && !unwrapped ? InputRenderer : null;
-    const presentation = (node.jsonSchema as JSONSchema).presentation;
+    const presentation = (readFieldNodeOwnSchema(node) as JSONSchema)
+      .presentation;
     const inputProps = presentation?.FieldInputProps;
     const controlled = resolveControlled(
       PreferredFieldInput ? undefined : selected?.controlled,
       presentation?.controlled,
     );
-    const strategy = node.strategy;
+    const strategy = readInputStrategy(node);
     const mountedChildren = useRef(0);
     const [terminalChildren, commitTerminalChildren] =
       useTerminalChildren(node);
@@ -172,7 +175,7 @@ export const FieldInputBridge = memo(
     const accepts = useCallback(
       (acceptsOwnRefresh = false) =>
         selection.active &&
-        strategy === node.strategy &&
+        strategy === readInputStrategy(node) &&
         isLive() &&
         (mountedChildren.current > 0 ||
           generation ===

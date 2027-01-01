@@ -17,9 +17,9 @@ export function clearContents(state: State, id: number): void {
   if (state.kind[id] === ARRAY)
     return installInitialItems(state, id, undefined, 'keep', installInitial);
   if (state.kind[id] !== OBJECT) return;
-  const map = state.instanceMap[id];
-  for (const [first] of state.template[id].childByKey[
-    state.local[id]
+  const map = state.contentMap[id];
+  for (const [first] of state.contentTemplate[id].childByKey[
+    state.contentLocal[id]
   ]!.values())
     if (state.kind[map[first]] !== VIRTUAL)
       storeHidden(state, map[first], undefined);

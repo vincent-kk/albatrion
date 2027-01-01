@@ -2,22 +2,29 @@ import { readTwinCoordinates } from './readTwinCoordinates';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
- * The occurrences of `graph` that something reads: a read of the graph's own expressions, or an external read of one of its
- * item or prefix templates: `b` reads `a` when `a` can affect anything `b`
- * reads. `finalize` closes the result downwards into produced containers.
- * @param graph - A graph whose reads and templates are compiled.
- * @returns Per occurrence of `graph`, whether a read of `graph` or of a template reaches it.
+ * Mark each local field read in this graph or through an immediately nested template.
+ * Each intervening template forwards deeper external reads. Negative placeholders have
+ * no static supplier in this graph.
+ * @param graph - The parent with all arguments bound.
+ * @returns Possible sources whose container outputs must be available to current readers.
  */
 export function markReadContainers(graph: Graph): boolean[] {
   const read = new Array<boolean>(graph.count).fill(false);
-  for (let id = 0; id < graph.count; id++)
-    for (const readOccurrence of graph.reads[id]) if (readOccurrence < graph.count)
-      for (const twin of readTwinCoordinates(graph, readOccurrence)) read[twin] = true;
-  for (const itemTemplate of graph.template)
-    if (itemTemplate !== null)
-      for (const externalOccurrence of itemTemplate.externals) if (externalOccurrence < graph.count) for (const twin of readTwinCoordinates(graph, externalOccurrence)) read[twin] = true;
-  for (const pre of graph.prefix)
-    for (const itemTemplate of pre ?? [])
-      for (const externalOccurrence of itemTemplate.externals) if (externalOccurrence < graph.count) for (const twin of readTwinCoordinates(graph, externalOccurrence)) read[twin] = true;
+  for (const reads of graph.reads) for (const id of reads) markTwins(graph, id, read);
+  // Most fields have no template, so none makes an empty list to walk.
+  for (const row of graph.template)
+    if (row) for (const id of row.externals) markTwins(graph, id, read);
+  for (const prefix of graph.prefix)
+    if (prefix)
+      for (const row of prefix)
+        for (const id of row.externals) markTwins(graph, id, read);
+  if (graph.propertyRegions)
+    for (const region of graph.propertyRegions.values())
+      for (const id of region.externals) markTwins(graph, id, read);
   return read;
+}
+/** Mark every declaration at the address of a field; an occurrence outside the graph has none here. */
+function markTwins(graph: Graph, id: number, read: boolean[]): void {
+  if (id < 0 || id >= graph.count) return;
+  for (const twin of readTwinCoordinates(graph, id)) read[twin] = true;
 }

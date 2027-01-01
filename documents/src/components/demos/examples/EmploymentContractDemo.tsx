@@ -23,7 +23,7 @@ const schema = {
       title: 'Employee Name',
       presentation: { FieldInputProps: { placeholder: 'e.g. Jane Smith' } },
       controls: {
-        watch: '../employmentType',
+        watch: ['../employmentType'],
         active: '../employmentType !== null',
         visible: '../employmentType !== null',
       },

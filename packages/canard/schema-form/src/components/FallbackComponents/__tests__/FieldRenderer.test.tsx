@@ -1,6 +1,6 @@
 import { createRef } from 'react';
 
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it } from 'vitest';
 
 import { expectedFieldPartId } from '@/schema-form/__tests__/fixtures/expectedFieldPartId';
@@ -9,6 +9,7 @@ import { ValidationMode } from '@/schema-form/core';
 import { ErrorVisibility } from '@/schema-form/types';
 import type {
   AllowedValue,
+  FieldInputProps,
   FieldRendererProps,
   JSONSchema,
 } from '@/schema-form/types';
@@ -323,4 +324,40 @@ it('keeps a sibling textbox associated when the button field is a radio group', 
   expect(screen.getByText('button-label').closest('label')!.control).toBe(
     input,
   );
+});
+
+it('keeps the frame and the input of a union while the user turns its value into an object and back', () => {
+  // An opening brace stands for an object.
+  const Box = ({ onChange }: FieldInputProps) => (
+    <input
+      aria-label="Own box"
+      onChange={({ target }) => onChange(target.value === '{' ? { a: 'x' } : target.value)}
+    />
+  );
+  const view = render(
+    <Form
+      jsonSchema={{
+        type: 'object',
+        properties: {
+          Size: { type: ['object', 'string'], properties: { a: { type: 'string' } } },
+        },
+      }}
+      defaultValue={{ Size: 'text' }}
+      fieldInputDefinitions={[
+        { test: { type: 'union' }, Component: Box },
+      ]}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const box = view.getByLabelText('Own box');
+  const type = (value: string) => fireEvent.change(box, { target: { value } });
+  expect(view.container.querySelector('label')?.textContent).toBe('Size');
+  expect(view.queryByRole('group')).toBeNull();
+  type('{');
+  expect(within(view.getByRole('group', { name: 'Size' })).getByLabelText('Own box')).toBe(box);
+  expect(view.container.querySelector('label')).toBeNull();
+  type('again');
+  expect(view.queryByRole('group')).toBeNull();
+  expect(view.getByLabelText('Own box')).toBe(box);
+  expect(view.container.querySelector('label')?.textContent).toBe('Size');
 });

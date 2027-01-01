@@ -21,10 +21,14 @@ const createContext = (
   options,
   nodes: [],
   fragments: [],
+  gateWays: new Map(),
   declarationId: 0,
   declarationOwners: undefined,
   templates: new Map(),
-  constructing: new Map(),
+  admissions: new WeakMap(),
+  templateInputs: new WeakMap(),
+  layouts: new Map(),
+  metChildren: new Set(),
 });
 
 it('guards each resolved value once with the existing schema acceptance and diagnostics', () => {

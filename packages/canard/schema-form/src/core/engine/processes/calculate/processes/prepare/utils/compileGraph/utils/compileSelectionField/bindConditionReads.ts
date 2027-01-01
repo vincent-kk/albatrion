@@ -16,16 +16,12 @@ import { resolveArgument } from '../resolveArgument';
  * @param gate - Authored condition.
  * @param host - Local occurrence of its host.
  * @param context - Context coordinate in the root graph.
- * @returns One coordinate per argument, or a refusal.
+ * @returns One coordinate per argument.
  */
-export function bindConditionReads(unit: CompileUnit, { condition }: GateInput, host: number, context: number): number[] | string {
-  const reads: number[] = [];
-  for (const input of conditionInputs(condition)) {
-    const read = resolveArgument(unit, input, host, context);
-    if (typeof read === 'string') return read;
-    reads.push(read);
-  }
-  return reads;
+export function bindConditionReads(unit: CompileUnit, { condition }: GateInput, host: number, context: number): number[] {
+  return conditionInputs(condition).map((input) =>
+    resolveArgument(unit, input, host, context),
+  );
 }
 
 /** Return the read tuple of the authored condition. */

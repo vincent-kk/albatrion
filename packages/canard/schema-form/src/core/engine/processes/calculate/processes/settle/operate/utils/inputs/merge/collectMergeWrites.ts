@@ -1,5 +1,4 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
-import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import {
   OBJECT,
@@ -7,7 +6,8 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../../structures/state/utils/address/findLiveChild';
-import { hasNullContainerSource } from '../../../../../../structures/state/utils/readings/hasNullContainerSource';
+import { isClosedRegion } from '../../../../../../structures/state/utils/address/isClosedRegion';
+import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
 import { isExtraKey } from '../../../../../../structures/state/utils/readings/isExtraKey';
 import { isMisfit } from '../../../../../../structures/state/utils/readings/isMisfit';
 import { isOwnValue } from '../../../../../../structures/state/utils/readings/isOwnValue';
@@ -15,6 +15,7 @@ import { isDeepSame } from '../../../../../../structures/state/utils/values/isDe
 import { changesNothing } from '../../writes/changesNothing';
 import type { FieldWrite } from '../../writes/runWrites';
 import { collectHiddenWrites } from './collectHiddenWrites';
+import { collectWholeMerge } from './collectWholeMerge';
 import { overlayRecord } from './overlayRecord';
 
 /** The writes of one merge. */
@@ -44,11 +45,11 @@ export function collectMergeWrites(
   const own = isPlainObject(stored) ? stored : undefined;
   const isMissing =
     !own &&
-    (hasNullContainerSource(state, id) ||
+    (closesFields(state, id) ||
       isMisfit(state, id) ||
       isOwnValue(state, id, undefined));
   // Nothing is there to merge with, so the patch arrives as one value.
-  if (isMissing || state.template[id].propertyRegions?.has(state.local[id])) {
+  if (isMissing || isClosedRegion(state, id)) {
     shown.push({
       kind: 'value',
       target: id,
@@ -56,11 +57,11 @@ export function collectMergeWrites(
     });
     return;
   }
-  const named = state.template[id].childByKey[state.local[id]]!;
+  const named = state.contentTemplate[id].childByKey[state.contentLocal[id]]!;
   for (const key of Object.keys(patch)) {
     const portion = patch[key];
     const [first] = named.get(key) ?? [];
-    const field = first === undefined ? -1 : state.instanceMap[id][first];
+    const field = first === undefined ? -1 : state.contentMap[id][first];
     const isGroup = field >= 0 && state.kind[field] === VIRTUAL;
     const child = isGroup ? field : findLiveChild(state, id, key);
     if (child < 0) {
@@ -74,35 +75,9 @@ export function collectMergeWrites(
       if (field >= 0) collectHiddenWrites(state, field, portion, hidden);
     } else if (isPlainObject(portion) && state.kind[child] === OBJECT)
       collectMergeWrites(state, child, portion, writes);
-    else if (isPlainObject(portion)) {
-      const value = overlayRecord(readOwnRecord(state, child), portion);
-      if (!changesNothing(state, child, value))
-        shown.push({ kind: 'patched', target: child, value });
-      collectAlternateWrites(state, child, portion, hidden);
-    } else if (!changesNothing(state, child, portion))
+    else if (isPlainObject(portion))
+      collectWholeMerge(state, child, portion, writes);
+    else if (!changesNothing(state, child, portion))
       shown.push({ kind: 'value', target: child, value: portion });
   }
-}
-/** Collect the portions for the fields of an object that an address holds while it shows another type. */
-function collectAlternateWrites(
-  state: State,
-  id: number,
-  portion: Record<string, unknown>,
-  hidden: FieldWrite[],
-): void {
-  const map = state.instanceMap[id];
-  for (const local of state.selectionAt[id]?.twins ?? [])
-    for (const [key, [first]] of state.template[id].childByKey[local] ?? [])
-      if (state.kind[map[local]] === OBJECT && hasOwnProperty(portion, key))
-        collectHiddenWrites(state, map[first], portion[key], hidden);
-}
-/** The keys an address holds for its object while it shows another type. */
-function readOwnRecord(
-  state: State,
-  id: number,
-): Record<string, unknown> | undefined {
-  const record = state.stored[state.slot[id]];
-  return isPlainObject(record) && state.ownRecords.has(record)
-    ? record
-    : undefined;
 }

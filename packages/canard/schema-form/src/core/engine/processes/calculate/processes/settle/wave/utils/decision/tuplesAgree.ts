@@ -14,7 +14,7 @@ import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepS
  * @returns True when both have the same length and every pair of elements is deeply equal.
  */
 export function tuplesAgree(
-  work: Pick<SettlementWork, 'compared'>,
+  work: Pick<SettlementWork, 'comparedPairs'>,
   left: unknown[],
   right: unknown[],
   same: (left: unknown, right: unknown) => boolean,
@@ -27,7 +27,7 @@ export function tuplesAgree(
     if (same(now, last)) continue;
     if (now === null || typeof now !== 'object') return false;
     if (last === null || typeof last !== 'object') return false;
-    const compared: ComparedPairs = (work.compared ??= new Map());
+    const compared: ComparedPairs = (work.comparedPairs ??= new Map());
     let byNow = compared.get(same);
     if (!byNow) compared.set(same, (byNow = new WeakMap()));
     let answers = byNow.get(now);

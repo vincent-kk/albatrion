@@ -64,9 +64,9 @@ const cases: readonly LiteralKindWitness[] = [
       { path: '/mode', value: 'off' },
     ],
     expected: [
+      [['string'], 'string', 1],
       [['string'], 'string', '1'],
-      [['string'], 'string', '1'],
-      [['string'], 'string', '1'],
+      [['string'], 'string', 1],
     ],
   },
   {
@@ -95,7 +95,7 @@ const cases: readonly LiteralKindWitness[] = [
     ],
   },
   {
-    name: 'H3: a container literal never allows a container source',
+    name: 'H3: a container literal gives no kind to a container source',
     schema: field({ const: { a: 2 } }, when('on', string)),
     source: value({ a: 2 }),
     writes: [
@@ -103,7 +103,7 @@ const cases: readonly LiteralKindWitness[] = [
       { path: '/mode', value: 'on' },
     ],
     expected: [
-      [['string'], 'string', undefined, true],
+      [['string'], 'string', { a: 2 }],
       [['string'], 'string', 'b'],
       [['string'], 'string', 'b'],
     ],
@@ -122,7 +122,7 @@ const cases: readonly LiteralKindWitness[] = [
     name: 'H4: unusable literals never add a kind to the authored union',
     schema: field(mixed, when('on', string), when('if', boolean)),
     source: value(1),
-    expected: [[['string', 'boolean'], 'union', '1']],
+    expected: [[['string', 'boolean'], 'union', 1]],
   },
   {
     name: 'H5: separate declarations preserve the valid const evidence',
@@ -145,24 +145,23 @@ const cases: readonly LiteralKindWitness[] = [
     ],
   },
   {
-    name: 'an empty enum leaves the const as the first kind in a fixed conflict',
+    name: 'a stated type gives the kind beside a literal of another kind',
     schema: field({ const: 'a', enum: [] }, { properties: { x: number } }),
     source: value(1),
-    expected: [[['string'], 'string', '1']],
+    expected: [[['number'], 'number', 1]],
   },
   {
-    name: 'retains the first literal row when an empty enum leaves a usable const',
+    name: 'a stated type keeps giving the kind when a piece without a type applies',
     schema: field(
       { const: 'a', enum: [] },
       { properties: { x: number } },
       when('on', { title: 'Overlay' }),
     ),
     source: value(1),
-    keepsSource: true,
     writes: [{ path: '/mode', value: 'on' }],
     expected: [
-      [['string'], 'string', undefined, true],
-      [['string'], 'string', undefined, true],
+      [['number'], 'number', 1],
+      [['number'], 'number', 1],
     ],
   },
   {
@@ -216,13 +215,19 @@ it('reads every generated slot with an independent gated kind', () => {
   }
 });
 
-it('keeps an unusable pool or gated in-field evidence undetermined', () => {
+it('keeps an unusable pool undetermined unless a piece with a condition states a type', () => {
+  const chosen = field({
+    ...mixed,
+    allOf: [{ type: 'string', controls: { active: '../mode === "on"' } }],
+  });
+  expect(readConstruction(() => blueprint(chosen))).toEqual({
+    status: 'constructs',
+  });
+  expect(readConstruction(() => compileSchema(chosen))).toEqual({
+    status: 'constructs',
+  });
   const schemas = [
     field({ nullable: true }),
-    field({
-      ...mixed,
-      allOf: [{ type: 'string', controls: { active: '../mode === "on"' } }],
-    }),
     ...[
       { const: 'a', ...mixed },
       { const: 1, enum: ['a'] },
@@ -254,6 +259,7 @@ it('keeps the pooled evidence of a const beside an empty or null-only enum', () 
     ])
       compareLiteralKindHistory({
         name: 'kind-giving pool',
+        engineTypes: ['string'],
         schema,
         source: value('a'),
         expected: [

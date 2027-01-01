@@ -19,9 +19,9 @@ export interface EngineState {
   /** Whether an input is being computed, so any write that arrives comes from a function the form called. Kind: operation scratch. */
   isSettling: boolean;
   /** Changed child places by owner in the current operation. Kind: operation scratch. */
-  readonly childLayouts?: Map<number, Set<number>>;
-  /** Published retained entries for a conditional form. Kind: derived projection. */
-  readonly inactive?: InactiveState;
+  readonly childLayouts: Map<number, Set<number>>;
+  /** Published values of the fields that do not show. Kind: derived projection. */
+  readonly inactive: InactiveState;
   /** The reading of each live lifetime at the last boundary, by ref. Kind: rule state. */
   readonly readings: Map<number, Reading>;
   /** The form context at the last boundary. Kind: rule state. */
@@ -36,7 +36,7 @@ export interface EngineState {
   readonly interactions: Map<number, InteractionPair>;
   /** The ref of the lifetime each field occurrence holds, valid while `refGen` equals the occurrence's generation. Kind: instance structure. */
   readonly refOf: OccurrenceRef[];
-  /** The occurrence generation (`State.gen`) at which `refOf` was given. Kind: instance structure. */
+  /** The occurrence generation (`State.generation`) at which `refOf` was given. Kind: instance structure. */
   readonly refGen: number[];
   /** The occurrence of each lifetime, by ref. Kind: instance structure. */
   readonly idOf: Map<number, number>;

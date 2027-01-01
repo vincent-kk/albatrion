@@ -1,14 +1,18 @@
-import type { ContributionInput } from '../../contract/types/graphInput';
+import type {
+  ContributionInput,
+  EdgeInput,
+} from '../../contract/types/graphInput';
 import type { Report } from '../../contract/types/operationOutcome';
 import type { BudgetDeclaration } from './budgetParticipant';
 import type { ReactionPath } from './reactionPath';
+import type { WorkList } from './workList';
 
 /** One declared handler of a field. A field runs only the last selected one (`readSelectedHandler`). */
 export interface InjectionRule {
   /** The contribution that declares the handler. */
   readonly contribution: ContributionInput;
-  /** Authored order across every template. */
-  readonly rank: number;
+  /** The edge that carries it. */
+  readonly edge: EdgeInput;
   /** Authored address and adapter callback. */
   readonly callback: NonNullable<ContributionInput['inject']>;
   /**
@@ -18,10 +22,26 @@ export interface InjectionRule {
   readonly declaration: BudgetDeclaration;
 }
 
+/** One run of a handler, which a report about its entries names. */
+interface InjectionSource {
+  /** The handler with the declaration that states it. */
+  readonly rule: InjectionRule;
+  /** The field that runs it, as its report names it. */
+  readonly host: Extract<Report, { kind: 'injectTarget' }>['host'];
+}
+
 /** A validated entry in the canonical order of one wave. */
 export interface InjectionWrite {
-  /** Address validated against the layout the wave started with. */
+  /** The part of the address that fields take in the layout the wave started with. */
   readonly path: ReactionPath;
+  /** The names after `path`, which no field takes: they lie inside the value of the last field. */
+  readonly below: readonly string[];
+  /** The address as the handler wrote it. */
+  readonly pointer: string;
+  /** The place of the entry in the return, which decides what the run reports. */
+  readonly place: number;
+  /** The run that returned the entry. */
+  readonly source: InjectionSource;
   /** Occurrence that supplied the proposal. */
   readonly owner: number;
   /** Private copy of the proposed write; undefined clears the address. */
@@ -30,30 +50,34 @@ export interface InjectionWrite {
 
 /** Per-operation state of the handlers and of what they and other automatic writes publish. */
 export interface InjectionState {
-  /** Property lifetimes that gained a region in this settlement. */
-  regions: Set<number> | undefined;
-  /** Fields whose output could differ from the last root projection. */
-  readonly dirty: Set<number>;
-  /** Latest projected outputs, indexed by reached occurrence. */
-  readonly output: Map<number, unknown>;
-  /** Arrays whose membership an automatic write changed. */
-  readonly arrays: Set<number>;
+  /**
+   * The containers in which something changed since the handlers last read them, each with the occurrences it has to be
+   * repaired for. One is noted only together with every container around it.
+   */
+  readonly unseenChanges: Map<number, Set<number>>;
+  /** The lists among them that can hide a handler behind the end they leave out. */
+  readonly trimmedLists: WorkList;
+  /**
+   * How many of its rows such a list showed the handlers last, once they looked in this input, a row went, or the list
+   * started or stopped leaving its end out; infinite for one that shows every row.
+   */
+  readonly ends: Map<number, number>;
   /** Effective handler writes in operation order. */
-  readonly applied: Pick<InjectionWrite, 'owner' | 'path'>[];
+  readonly appliedWrites: Pick<InjectionWrite, 'owner' | 'path'>[];
   /** Canonical pointers of handler touches at publication, absent until a handler write survives. */
   touchPaths: ReadonlySet<string> | undefined;
-  /** Ranked occurrence failures that survive this operation. */
+  /** What the last run of each handler failed at, by field and declaration, which survives this operation. */
   failures:
     | Map<
         string,
         {
           owner: number;
-          rule: InjectionRule;
           report: Extract<
             Report,
             { kind: 'failure' | 'injectTarget' | 'virtualValues' }
           >;
-          path: ReactionPath;
+          /** The place of the failed entry in the return, before every entry for a handler that threw. */
+          place: number;
         }
       >
     | undefined;

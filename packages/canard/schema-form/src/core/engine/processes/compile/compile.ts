@@ -64,7 +64,11 @@ export const blueprint = (
     declarationId: 0,
     declarationOwners: undefined,
     templates: new Map(),
-    constructing: new Map(),
+    gateWays: new Map(),
+    admissions: new WeakMap(),
+    templateInputs: new WeakMap(),
+    layouts: new Map(),
+    metChildren: new Set(),
   };
   const [root] = buildNodes(
     context,
@@ -108,22 +112,17 @@ export const blueprint = (
     nodes: context.nodes,
     fragments: context.fragments,
     expressions,
+    gateWays: context.gateWays,
+    inputs: { count: 0 },
   };
-  if (context.hasRecursiveShapes)
-    Object.defineProperties(result, {
-      nodes: { enumerable: true, get: () => context.nodes },
-      fragments: { enumerable: true, get: () => context.fragments },
-    });
+  for (const internal of ['gateWays', 'inputs'])
+    Object.defineProperty(result, internal, { enumerable: false });
   if (context.resourceIndex)
     Object.defineProperty(result, 'resourceIndex', {
       value: context.resourceIndex,
     });
   if (process.env.NODE_ENV !== 'production') {
     Object.freeze(context.capabilities);
-    if (!context.hasRecursiveShapes) {
-      Object.freeze(context.nodes);
-      Object.freeze(context.fragments);
-    }
     if (!context.capabilities.hasExpressions && !context.capabilities.hasWatch)
       Object.freeze(expressions);
     Object.freeze(result);

@@ -5,13 +5,12 @@ import { readItemTemplate } from '../instances/readItemTemplate';
 import { retireItem } from '../instances/retireItem';
 import { notifyItems } from '../positions/notifyItems';
 import { carryFields } from './shiftTemplates/carryFields';
-import { carryMemberOriginals } from './shiftTemplates/carryMemberOriginals';
 import { isEmptyPortion } from './shiftTemplates/isEmptyPortion';
 import { holdRow } from './holdRow';
 import { placePortion } from './placePortion';
 import { storeHidden } from './storeHidden';
 import { readPortion } from './shiftTemplates/readPortion';
-import { takeRow } from './shiftTemplates/takePortion';
+import { takeRow } from './shiftTemplates/takeRow';
 
 /**
  * After a list edit at `from`, give each position i >= from whose instance was made from another template than
@@ -46,11 +45,9 @@ export function shiftTemplates(state: State, array: number, from: number) {
       );
       state.work.rows.delete(id);
     } else if (own === undefined) carryFields(state, old, id);
-    const { arrivals } = state.work;
-    if (arrivals.has(old)) arrivals.set(id, arrivals.get(old));
-    arrivals.delete(old);
+    state.work.arrivals.move(old, id);
     retireItem(state, old);
-    carryMemberOriginals(state, old, id);
+    state.original[id] = state.original[old];
     list[listIndex] = id;
     notifyItems(state, array, listIndex, listIndex + 1);
     state.pos[id] = listIndex;

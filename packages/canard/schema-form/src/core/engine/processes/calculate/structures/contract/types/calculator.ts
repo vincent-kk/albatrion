@@ -38,12 +38,29 @@ export type Target =
 
 /** The schema facts of one occurrence. Input to the product functions `readEffectiveSchema` and `readRow`. */
 export interface SchemaSite {
-  /** The first live candidate edge at the address, which anchors the schema merge. A candidate is live when it has a selected declaration. */
+  /** The live candidate edge that stands for the address and anchors the schema merge (`findLeadingCandidate`). A candidate is live when it has a selected declaration. */
   readonly edge: EdgeInput;
-  /** The live candidate edge whose selected contributions hold the first typed facet, when it differs from `edge`; the row is read from it. */
+  /** The live candidate edge whose node gives the row of the declaration that decides it, when another one holds that declaration first. */
   readonly typedEdge?: EdgeInput;
   /** Every selected contribution, in total order (objects of `GraphInput`). The same selection gives the same array. */
   readonly selections: readonly ContributionInput[];
+  /**
+   * The same contributions in the order in which their settings replace each other, where the place of a template tells it.
+   * Without it the references beside which they stand do.
+   */
+  readonly settings?: readonly ContributionInput[];
+  /**
+   * The same contributions as they are written, each at its last open way. A keyword that several state and that is not joined, such as
+   * `$ref` or `items`, is that of the last one, and the shown `allOf` lists their pieces in this order.
+   */
+  readonly written?: readonly ContributionInput[];
+  /** Present when more than one way to a shape among them is open, so that none is the only one. */
+  readonly hasSeveralShapes?: true;
+  /**
+   * The contribution that decides the node, or null where none has kinds. The calculation chose the place of the field by it, so the row
+   * looks for no other one. Absent on a field whose declarations always apply together, which tell it themselves.
+   */
+  readonly typedContribution?: ContributionInput | null;
   /** Each `oneOf` with more than one distinct internally gated branch among the selected contributions. Absent when there is no such group. */
   readonly activeGatedBranches?: readonly {
     /** Authored address of the `oneOf` array. */
@@ -51,12 +68,68 @@ export interface SchemaSite {
     /** Distinct selected branch positions in contribution order. */
     readonly branches: readonly number[];
   }[];
-  /** Solved kinds. */
+  /** Solved kinds; in a type conflict those that the types which stay leave. */
   readonly kinds: readonly Kind[];
+  /** In a type conflict, the kinds that the shown schema names: those of the first type that stays, as it states them. */
+  readonly namedKinds?: readonly Kind[];
+  /**
+   * The kinds of the place that the calculation chose for the field. The row has one of them whichever declaration gives the row, because a
+   * type that always applies can leave that declaration a row of another place. Absent on a field whose declarations always apply together,
+   * which has one place.
+   */
+  readonly placeTypes?: readonly Kind[];
   /** True when the selected explicit kinds share nothing. */
   readonly hasTypeConflict: boolean;
   /** The contribution that first emptied the intersection. */
   readonly conflict?: ContributionInput;
+  /** On a list with declared rows, what the rows show that are not there yet. The same facts give the same object. */
+  readonly absentRows?: AbsentRows;
+}
+
+/** The schema facts of a field as a handler reads them, with the children that the form of its wave has. */
+export interface ShownSite extends SchemaSite {
+  /** Absent on a field that has no fields and no rows. */
+  readonly children?: {
+    /** Whether they are rows, which a tuple shows at their places. */
+    readonly isList: boolean;
+    /** Tell whether there is one, without the facts of any. False once the handler returned. */
+    hasAny(): boolean;
+    /**
+     * List them in the order in which a node lists its children, each with its name.
+     * @returns Undefined once the handler returned, because the form went on.
+     */
+    list(): readonly (readonly [name: string, site: ShownSite])[] | undefined;
+  };
+}
+
+/** The schema facts of a row that is not there yet, or of a field in one. */
+export interface AbsentSite extends SchemaSite {
+  /** On an object, the fields that every such row has. The same facts give the same object. */
+  readonly absentFields?: AbsentFields;
+}
+
+/** The fields of an object in a row that is not there yet. */
+export interface AbsentFields {
+  /**
+   * Present where a definition came back to itself: the fields are shown as the declarations that apply write them. `names` tells
+   * then every name the object can have, and no field has facts.
+   */
+  readonly isWritten?: true;
+  /** The facts of each field, in the order of the layout. */
+  readonly sites: readonly AbsentSite[];
+  /** The name of each field. */
+  readonly names: readonly string[];
+}
+
+/** What the rows of a list show that are not there yet: what holds for every row, whatever it will contain. */
+export interface AbsentRows {
+  /**
+   * The facts by tuple position, with the repeated row after the last one. No selected contribution where nothing declares the
+   * row now; undefined for a definition that comes back to itself inside a row, which is shown as it is written.
+   */
+  readonly sites: readonly (AbsentSite | undefined)[];
+  /** Number of tuple positions. */
+  readonly tupleLength: number;
 }
 
 /**
@@ -69,9 +142,9 @@ export interface CallbackSite {
   /** Authored address of the callback. */
   readonly schemaPath: string;
   /** Schema facts of the field. */
-  readonly self: SchemaSite;
+  readonly self: ShownSite;
   /** Schema facts of the parent; undefined at the root. */
-  readonly parent?: SchemaSite;
+  readonly parent?: ShownSite;
   /** Frozen input for the product's handler context. */
   readonly injectionView?: {
     /** Parent's published reading in the layer's solution, null at the root. */
@@ -79,7 +152,7 @@ export interface CallbackSite {
     /** Root's published reading in that same solution. */
     readonly rootValue: unknown;
     /** Root's effective schema facts in that same solution. */
-    readonly root: SchemaSite;
+    readonly root: ShownSite;
     /** Form context in that same solution. */
     readonly context: unknown;
   };
@@ -97,6 +170,11 @@ export interface Reading extends SchemaSite {
   readonly parentRef: OccurrenceRef | undefined;
   /** Whether the field manages children. */
   readonly strategy: 'branch' | 'terminal';
+  /**
+   * Present where the value chooses between a node with rows and one with names. An array verb runs on the field whatever it shows, because
+   * the verb makes the value a list.
+   */
+  readonly canTakeRows?: true;
   /** The field's value. */
   readonly value: unknown;
   /** The field's output; a child's output is the same object as its entry in the parent's output. */
@@ -170,7 +248,7 @@ export type OperationInput =
   | {
       /**
        * A membership or position edit of an array. The caller refuses a verb at a live field whose selected kinds
-       * exclude `array` with `ARRAY_METHOD_ON_NON_ARRAY` before `operate` (`canEditItems`), from `kinds` and `childRefs`, and the form
+       * exclude `array` and that shows no list with `ARRAY_METHOD_ON_NON_ARRAY` before `operate` (`canEditItems`), and the form
        * stays unchanged. A target
        * whose lifetime ended gives the outcome `refused`. An index outside `itemCount` is no refusal: the outcome is
        * settled with boundary `none`, no list entry, and the `verbResult` its verb names.
@@ -332,6 +410,22 @@ export interface Calculator {
    * @returns The stored value
    */
   readStored(ref: OccurrenceRef, emptyItem: unknown): unknown;
+  /**
+   * Read which declarations apply at a lifetime whose template several places share, as this place brings them.
+   * `Reading.selections` names those of the place the template was compiled for.
+   * @param ref - A lifetime
+   * @returns The contributions of the place; undefined where `Reading.selections` tells them or the lifetime is not live
+   */
+  readPlacedContributions(
+    ref: OccurrenceRef,
+  ): readonly ContributionInput[] | undefined;
+  /**
+   * Read which conditions told from a field hold. A declaration that several ways bring has the conditions of every way, and only
+   * those of the open ones say how it came to apply.
+   * @param ref - A lifetime
+   * @returns Their authored addresses, once for each condition; none where the lifetime is not live
+   */
+  readHeldConditions(ref: OccurrenceRef): readonly string[];
   /**
    * Store an interaction patch.
    * @param ref - A lifetime

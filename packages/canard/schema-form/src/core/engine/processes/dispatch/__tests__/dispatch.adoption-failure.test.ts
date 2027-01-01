@@ -10,6 +10,7 @@ import { dispatchMount } from '../utils/entry/dispatchMount';
 import { dispatchSetExternalErrors } from '../utils/entry/dispatchSetExternalErrors';
 import { dispatchSetValue } from '../utils/entry/dispatchSetValue';
 import { subscribeFieldNode } from '../utils/read/subscribeFieldNode';
+import { createUnreadableIssues } from './fixtures/createUnreadableIssues';
 import { getDispatchChild } from './fixtures/getDispatchChild';
 
 // filid:contract EVENT-030
@@ -127,14 +128,11 @@ it('completes adoption and mount after previous-root external aggregation fails'
   next.runtime.validationMode = ValidationMode.None;
   dispatchMount(previous.root, { a: 'old' });
   const failure = new Error('previous aggregate');
-  dispatchSetExternalErrors(previous.root, [
-    {
-      get dataPath(): string {
-        throw failure;
-      },
-      message: 'bad',
-    },
-  ]);
+  const { issues, breakList } = createUnreadableIssues(() => {
+    throw failure;
+  });
+  dispatchSetExternalErrors(previous.root, issues);
+  breakList();
   const report = vi.fn();
   previous.runtime.errorReporter = { hasConsumer: () => true, report };
   let mounted = false;
@@ -168,15 +166,12 @@ it('settles the adopted owner when aggregation capture itself loses its reporter
   dispatchMount(previous.root, { a: 'old' });
   let armed = false;
   const failure = new Error('aggregate reporter');
-  dispatchSetExternalErrors(previous.root, [
-    {
-      get dataPath(): string {
-        armed = true;
-        throw new Error('aggregate');
-      },
-      message: 'bad',
-    },
-  ]);
+  const { issues, breakList } = createUnreadableIssues(() => {
+    armed = true;
+    throw new Error('aggregate');
+  });
+  dispatchSetExternalErrors(previous.root, issues);
+  breakList();
   const report = vi.fn();
   previous.runtime.errorReporter = {
     hasConsumer() {

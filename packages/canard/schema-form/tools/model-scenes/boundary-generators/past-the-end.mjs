@@ -2,7 +2,7 @@
  * Print the forms drawn for the origins `past-the-end` and `row-readers`, one JSON form per line, without the model's
  * answers: `node tools/model-scenes/boundary-generators/past-the-end.mjs`. In the first a list loses rows, or a handler writes
  * past its end; in the second a field outside reads a row of a list that shows, hides or changes its type.
- * `boundary-answers.jsonl` holds a part of them. The draws depend on their order, so a change here gives other forms.
+ * `boundary-answers/` holds a part of them. The draws depend on their order, so a change here gives other forms.
  */
 const mulberry = (a) => () => {
   a |= 0;

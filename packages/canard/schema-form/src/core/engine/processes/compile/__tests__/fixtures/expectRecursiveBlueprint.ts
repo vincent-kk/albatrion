@@ -19,8 +19,12 @@ export function expectRecursiveBlueprint(
     collect ? { collect: (diagnostic) => diagnostics.push(diagnostic) } : {},
   );
 
-  expect(nodes).toEqual([root]);
-  expect(root.childEntries.map(({ name }) => name)).toEqual(['next']);
-  expect(root.childEntries[0].node).toBe(root);
+  // The root is written in place, and every level below it comes by the reference.
+  const level = root.childEntries[0].node;
+  expect(nodes).toEqual([root, level]);
+  for (const { childEntries } of nodes) {
+    expect(childEntries.map(({ name }) => name)).toEqual(['next']);
+    expect(childEntries[0].node).toBe(level);
+  }
   expect(diagnostics).toEqual([]);
 }

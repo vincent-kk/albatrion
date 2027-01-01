@@ -9,7 +9,7 @@ import type { FormReading } from '../../types/formReading';
  */
 export function readCachedExtras(state: FormReading, id: number, at: number) {
   const cached = state.extrasSrc[at];
-  if (cached && cached[0] === state.stored[at] && cached[1] === state.template[id].childByKey[state.local[id]])
+  if (cached && cached[0] === state.stored[at] && cached[1] === state.contentTemplate[id].childByKey[state.contentLocal[id]])
     return state.extrasList[at];
   return undefined;
 }

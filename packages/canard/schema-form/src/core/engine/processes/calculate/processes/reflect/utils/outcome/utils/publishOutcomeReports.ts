@@ -1,6 +1,10 @@
-import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_LOAD,
+} from '@/schema-form/constants/formError';
 import { CHAIN_OCCURRENCE_RECORD } from '@/schema-form/core/engine/foundations/constants/chain';
 import {
+  FAILURE_SUBJECT_FLAG,
   FAILURE_SUBJECT_GUARD,
   OPERATION_REPORT_BUDGET,
   OPERATION_REPORT_FAILURE,
@@ -36,7 +40,8 @@ const MESSAGES: Readonly<Record<string, string>> = {
  * Deliver an outcome's reports in their order (`SettledOutcome.reports`; codes NON_JSON_WHOLE_VALUE and EXPRESSION_THREW):
  * a refused value warns at its address; a formula failure becomes the publication's failure at its host, carrying its
  * cause, host path and authored address; a budget report becomes the publication's budget failure. A refused
- * handler write warns at its target address.
+ * handler write warns at its target address. The failure of a presentation flag during a load is reported and not thrown,
+ * because presentation never decides whether a form exists.
  * @param reports - The outcome's reports.
  * @param delivery - The publication being assembled; gains failures and its cause.
  * @param binding - The published lifetime records.
@@ -47,6 +52,7 @@ export function publishOutcomeReports<Self extends FieldNodeRecord<Self>>(
   delivery: Publication<Self>,
   binding: RecordBinding<Self>,
 ): void {
+  const isLoad = delivery.root.runtime.chainOrigin === FORM_ERROR_ORIGIN_LOAD;
   for (const [index, report] of reports.entries()) {
     if (report.kind === OPERATION_REPORT_VALUE_REFUSED)
       queueWholeValueWarning(delivery.root.runtime, report.path);
@@ -127,6 +133,8 @@ export function publishOutcomeReports<Self extends FieldNodeRecord<Self>>(
           details,
         ),
         PUBLICATION_CAUSE_EXPRESSION,
+        undefined,
+        report.subject !== FAILURE_SUBJECT_FLAG || !isLoad,
       );
     } else if (report.kind === OPERATION_REPORT_TYPE_CONFLICT) {
       const path = binding.records.get(report.ref)?.path;

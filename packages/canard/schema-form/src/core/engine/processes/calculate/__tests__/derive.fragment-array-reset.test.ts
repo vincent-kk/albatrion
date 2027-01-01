@@ -16,11 +16,14 @@ const CLEARED = {
   [FieldNodeState.Touched]: false,
 };
 
+/** CONTROLS-077 assigns a fragment's controls to its host. Each row reads the sibling of its list. */
+const item = { type: 'string', controls: { resetInteraction: '../../trigger' } };
+
 // filid:contract derive-fragment-array-reset
 describe('CONTROLS-077 fragment resetInteraction array targets', () => {
   it('resets every single-schema item on its own edge', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree({ items: item });
     for (const child of list.children ?? []) child.setState(INTERACTION);
     root.find('/trigger')?.setValue(true);
     for (const child of list.children ?? [])
@@ -33,8 +36,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
   it('resets every additionalItems occurrence alongside its declared tuple slot', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
-      'resetInteraction',
-      { items: [{ type: 'string' }], additionalItems: { type: 'string' } },
+      { items: [item], additionalItems: item },
       { items: [{ type: 'string' }], additionalItems: { type: 'string' } },
     );
     for (const child of list.children ?? []) child.setState(INTERACTION);
@@ -47,8 +49,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
   it('resets legacy tuple slots without resetting additionalItems', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
-      'resetInteraction',
-      { items: [{ type: 'string' }, { type: 'string' }] },
+      { items: [item, item] },
       {
         items: [{ type: 'string' }, { type: 'string' }],
         additionalItems: { type: 'string' },
@@ -64,8 +65,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
   it('keeps prefixItems resets inside the positional boundary', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
-      'resetInteraction',
-      { prefixItems: [{ type: 'string' }, { type: 'string' }] },
+      { prefixItems: [item, item] },
       {
         prefixItems: [{ type: 'string' }, { type: 'string' }],
         items: { type: 'string' },
@@ -90,8 +90,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
             type: 'array',
             allOf: [
               {
-                items: { type: 'string' },
-                controls: { resetInteraction: '../clear' },
+                items: { type: 'string', controls: { resetInteraction: '../../clear' } },
               },
             ],
           },
@@ -112,7 +111,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('push binds a new item edge without replaying existing true edges', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree({ items: item });
     root.find('/trigger')?.setValue(true);
     for (const child of list.children ?? []) child.setState(INTERACTION);
     list.push('new');
@@ -123,7 +122,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('remove unbinds the retired item before another reset edge', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree({ items: item });
     /** Retained reference used to observe a removed item after detachment. */
     const retired = root.find('/list/1');
     for (const child of list.children ?? []) child.setState(INTERACTION);
@@ -136,7 +135,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('does not reset while the declaring fragment is off', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree({ items: item });
     for (const child of list.children ?? []) child.setState(INTERACTION);
     root.find('/enabled')?.setValue(false);
     root.find('/trigger')?.setValue(true);
@@ -157,7 +156,7 @@ describe('CONTROLS-077 fragment resetInteraction array targets', () => {
 
   it('FRAGMENT-050 preserves an explicit interaction write after the new item edge settles', () => {
     /** Shared items retain interactions while only the new item takes an edge. */
-    const { root, list } = createFragmentArrayTree('resetInteraction');
+    const { root, list } = createFragmentArrayTree({ items: item });
     root.find('/enabled')?.setValue(false);
     root.find('/trigger')?.setValue(true);
     for (const child of list.children ?? []) child.setState(INTERACTION);

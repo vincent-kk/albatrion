@@ -1,6 +1,7 @@
 import type { BlueprintExpression } from '../../../../../../structures/blueprint';
 import type { ExpressionInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope } from '../../types/buildScope';
+import { lendArguments } from './buildExpression/lendArguments';
 import { readExpressionReads } from './readExpressionReads';
 
 /**
@@ -15,10 +16,13 @@ export function buildExpression(
 ): ExpressionInput {
   const held = scope.expressionInputs.get(expression);
   if (held) return held;
+  const reads = Object.freeze(readExpressionReads(expression.dependencies));
   const built: ExpressionInput = Object.freeze({
     schemaPath: expression.schemaPath,
-    reads: Object.freeze(readExpressionReads(expression.dependencies)),
-    evaluate: expression.evaluate,
+    reads,
+    evaluate: expression.canWriteArguments
+      ? lendArguments(expression.evaluate, reads)
+      : expression.evaluate,
     ...(expression.equality && {
       literals: Object.freeze([...expression.equality.literals]),
     }),

@@ -127,7 +127,7 @@ Dependencies outside that subtree can also leave the restored child divergent.
 
 Array items compare by position. A moved or newly added item can match the original output at that position and `isDivergent` can read false.
 Hidden fields still contribute their output; inactive fields and array output filters can change what contributes.
-Undeclared object keys restored in a different order can remain divergent because comparison preserves output key order.
+Object keys compare by name, so the loaded content in another key order reads false.
 Use specific event masks for trackers: omitting the mask listens to all node events and can cause unrelated re-renders.
 
 ## Check the distinction

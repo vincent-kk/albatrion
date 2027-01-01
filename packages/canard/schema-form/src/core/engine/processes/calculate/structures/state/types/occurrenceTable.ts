@@ -2,8 +2,28 @@ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/s
 
 import type { Graph } from '../../graph/types/graph';
 import type { SelectionPlan } from '../../graph/types/selection';
+import type { PlaceAnswer } from '../../graph/types/graphAdmission';
 import type { BudgetDeclaration } from './budgetParticipant';
+import type { Twin } from './formerOutput';
 import type { Portion } from './portion';
+
+/** The place an instance stands at. */
+export interface InstancePlace {
+  /** The instance that holds the list or the recursive property; the conditions are in its coordinates. */
+  readonly enclosingInstance: InstanceMap;
+  /** What it answers, by question. */
+  readonly answers: readonly PlaceAnswer[];
+  /** The question whose answer each local occurrence holds (`GraphAdmission.answers`). */
+  readonly questions: ReadonlyMap<number, number>;
+}
+
+/** A template's coordinates, including the decisions supplied by its enclosing shell. */
+export type InstanceMap = number[] & {
+  /** The occurrence that decides each answer of the place, by the local occurrence that holds it. */
+  forwardedAnswers?: Map<number, number>;
+  /** What the place of the template answers, for a reading in which its conditions differ from those in effect. */
+  place?: InstancePlace;
+};
 
 /**
  * The occurrence table: the columns parallel to `kind`, one entry per occurrence id. `instantiate` gives every column
@@ -15,7 +35,18 @@ export interface OccurrenceTable {
   /** Local index of each occurrence in its template. Kind: instance structure. */
   readonly local: number[];
   /** Instance map of each occurrence: local index to occurrence id, externals after the template's own count. Kind: instance structure. */
-  readonly instanceMap: number[][];
+  readonly instanceMap: InstanceMap[];
+  /**
+   * Template of the fields below each occurrence. It is `template`, except at a recursive property that opened: what the
+   * address decides stays with the template that holds the property, and its fields come from a template of their own. The
+   * first occurrence of an instance names the template of the instance here. Journaled, as the next two. Kind: instance
+   * structure.
+   */
+  readonly contentTemplate: Graph[];
+  /** Coordinate of each occurrence in `contentTemplate`; 0 at a recursive property that opened. Kind: instance structure. */
+  readonly contentLocal: number[];
+  /** Instance map of the fields below, by the coordinates of `contentTemplate`. Kind: instance structure. */
+  readonly contentMap: InstanceMap[];
   /** Propagation rank of each occurrence, from its template. Kind: instance structure. */
   readonly rank: number[];
   /** Mounted coordinates holding a compiled selection plan. */
@@ -61,13 +92,14 @@ export interface OccurrenceTable {
   /**
    * Item count of each array occurrence with an item template. The only definition of the array's extent; journaled. It is
    * the length of `items` once an input has settled; until then a list can have more rows than its value
-   * (`SettlementWork.overlong`). Kind: instance structure.
+   * (`SettlementWork.overlongLists`). Kind: instance structure.
    */
   readonly members: number[];
   /**
-   * Operation in which an array occurrence's membership last changed: its item list was assigned (`notifyItems`, which
-   * every statement that assigns an item list calls, and `instantiate`) or its member count set (`setMembers`). A
-   * reading keeps its previous child list while this is not the current operation. Not journaled: after a rollback it
+   * Operation in which the children of an occurrence last changed as a whole: the item list of an array was assigned
+   * (`notifyItems`, which every statement that assigns an item list calls, and `instantiate`), its member count set
+   * (`setMembers`), or the occurrence took over a node from a place of another kind (`passLifetimeOn`). A reading keeps
+   * its previous child list while this is not the current operation. Not journaled: after a rollback it
    * can only name an operation whose membership ended as it began, which costs one rebuild. Kind: stamp.
    */
   readonly itemsAt: number[];
@@ -84,14 +116,15 @@ export interface OccurrenceTable {
   readonly cellReaders: (Set<number> | undefined)[];
   /**
    * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
-   * there; undefined when none. Journaled. Kind: instance structure.
+   * there, and -1 ↦ those that pass an address of several types (`SHOWN_TYPE`); undefined when none. Journaled. Kind:
+   * instance structure.
    */
   readonly watch: (Map<number, number[]> | undefined)[];
   /** Per position cell, the places its address passed when it was last bound, from the list to the last one that existed. Journaled. Kind: instance structure. */
   readonly chain: (readonly number[] | undefined)[];
   /**
-   * What a rule last observed, by address slot, so the occurrences of one address share it: the facts a formula read,
-   * led by its expression, so that it moves with the field and tells there whether the formula is still the same. For
+   * What a rule last observed, by address slot, so the occurrences of one address share it: the facts of a formula, led by
+   * what their values belong to (`FACT_VALUES`), so that they move with the field and tell there what is still the same. For
    * a flag or a gate, which are their own slot, the facts of its last evaluation. Undefined before the first
    * observation and once the field leaves. Kind: rule state.
    */
@@ -103,7 +136,7 @@ export interface OccurrenceTable {
   )[];
   /** Operation in which the value at an address slot became protected, because its field appeared with it; -1 when none. Kind: stamp. */
   readonly heldAt: number[];
-  /** Operation of a field's first liveness flip since the baseline, so `flipped` lists it once. Kind: stamp. */
+  /** Operation of a field's first liveness flip since the baseline, so `flippedOccurrences` lists it once. Kind: stamp. */
   readonly baseFlipAt: number[];
   /**
    * Original data of each item root: the value that created it, undefined for a whole write; after a first operation
@@ -113,8 +146,12 @@ export interface OccurrenceTable {
   /** Operation in which a slot's stored source was last set (the commit publishes `source` and the difference of readings by path). Kind: stamp. */
   readonly sourceAt: number[];
   /** Generation of each occurrence; grows when its range is reused. Kind: instance structure. */
-  readonly gen: number[];
-  /** Position of an item root in its array. Kind: instance structure. */
+  readonly generation: number[];
+  /**
+   * Position of an item in its array, held at the address slot of the item; the fields of its other types hold -1, and so
+   * does every named field. It tells what an occurrence is below its parent, whatever kind the parent has by then: an
+   * address that takes both an object and a list has one occurrence, whose kind follows its value. Kind: instance structure.
+   */
   readonly pos: number[];
   /** Per address slot, the stored source and the declared keys against which its extras were read. Kind: de-duplication mark. */
   readonly extrasSrc: (
@@ -137,18 +174,30 @@ export interface OccurrenceTable {
   /** Undeclared keys ([key, copy] pairs, or null) of the stored object of each address slot. Kind: rule state. */
   readonly extrasList: ([string, unknown][] | null)[];
   /**
-   * The engine's own copy of a live container's output (`buildOutput` on the state of the last commit that refreshed it),
-   * patched from the children that changed (`refreshTwin`); null when the container keeps none. Never published, never
-   * handed to an expression, a listener or the contract: `solved` receives a copy (`copyTwin`). Null wherever an
-   * occurrence is allocated or reused (`instantiate`); a twin left on an occurrence that is not live is never read (a
-   * container that turns live is rebuilt in full). Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).
+   * The engine's own copy of what a live container published last, patched by the commit from the children that changed
+   * (`repairOutput`); null when the container keeps none. Never handed out: `published` receives a copy (`exposeOutput`).
+   * Null wherever an occurrence is allocated or reused (`instantiate`), once a container has left, and after an input that is
+   * undone while it commits. Kind: rule state (`outputTwins.test.ts` compares it with `buildOutput`).
    */
-  readonly twin: (Record<string, unknown> | unknown[] | null)[];
+  readonly twin: (Twin | null)[];
+  /**
+   * How many rows a list that leaves its empty end out published last, beside its `twin`; undefined for any other field, and
+   * where nobody counted since the twin was given up. Counting passes every empty row (`readFormerEnd`). Kind: rule state.
+   */
+  readonly twinEnd: (number | undefined)[];
+  /**
+   * The same for the output rules and handlers read (`solved`), patched by the waves. Null for a container nothing reads,
+   * whose `solved` is what it published, and after an input that is undone.
+   */
+  readonly solvedTwin: (Twin | null)[];
   /** Operation in which some entry of an occurrence was last journaled. Kind: stamp. */
   readonly savedAt: number[];
   /** The columns whose entry the operation of `savedAt` journaled, as bits of `JOURNALED_COLUMNS`. Kind: stamp. */
   readonly savedColumns: number[];
-  /** Container revision in which the objects around the fields of an occurrence last held a source each. Kind: stamp. */
+  /**
+   * Container revision in which the objects around the fields of an occurrence last held a source each. Kind: stamp. While it is the
+   * current one the parents are not asked again, which saves 126 calls for 64 formulas side by side, and 510 for 256.
+   */
   readonly containersAt: number[];
 }
 
@@ -157,6 +206,9 @@ export const OCCURRENCE_COLUMNS = [
   'template',
   'local',
   'instanceMap',
+  'contentTemplate',
+  'contentLocal',
+  'contentMap',
   'rank',
   'selectionAt',
   'placeChild',
@@ -189,13 +241,15 @@ export const OCCURRENCE_COLUMNS = [
   'baseFlipAt',
   'original',
   'sourceAt',
-  'gen',
+  'generation',
   'pos',
   'extrasSrc',
   'unplaced',
   'ownRows',
   'extrasList',
   'twin',
+  'twinEnd',
+  'solvedTwin',
   'savedAt',
   'savedColumns',
   'containersAt',

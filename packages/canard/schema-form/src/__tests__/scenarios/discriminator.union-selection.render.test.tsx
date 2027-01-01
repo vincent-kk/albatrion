@@ -185,23 +185,22 @@ describe('discriminator union selection through the public Form', () => {
     }
   });
 
-  it('U3 C7 shows both anyOf branches for their shared tag and one for each exclusive tag', async () => {
+  it('U3 C7 shows both anyOf branches for a value they share by a condition and one for each value of its own', async () => {
     const schema = {
       type: 'object',
-      controls: { discriminator: 'kind' },
       properties: {
         kind: { type: 'string', enum: ['shared', 'left', 'right'] },
       },
       anyOf: [
         {
+          controls: { active: './kind !== "right"' },
           properties: {
-            kind: { enum: ['shared', 'left'] },
             left: { type: 'string', default: 'L' },
           },
         },
         {
+          controls: { active: './kind !== "left"' },
           properties: {
-            kind: { enum: ['shared', 'right'] },
             right: { type: 'string', default: 'R' },
           },
         },
@@ -215,7 +214,7 @@ describe('discriminator union selection through the public Form', () => {
     });
     try {
       const tag = form.handle.findNode('/kind');
-      if (!tag) throw new Error('Expected the declared discriminator input');
+      if (!tag) throw new Error('Expected the declared input');
       expect(form.value('/left')).toBe('L');
       expect(form.value('/right')).toBe('R');
       expect(form.handle.getValue()).toEqual({

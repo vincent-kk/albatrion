@@ -1,47 +1,27 @@
 import { expect, it } from 'vitest';
 
-import { FormErrorCode } from '@/schema-form/errors';
-
 import { blueprint } from '../../processes/compile';
-import type { BlueprintDiagnostic } from '../../structures/blueprint';
 import { compileSchema } from './compileSchema';
 import { defaultPlacements } from './defaultPlacements';
+import { readConstruction } from './engine-readings/fixtures/readConstruction';
 import { parityCases } from './front-end-parity/parityCases';
 import { readBlueprintDeclarations } from './front-end-parity/readBlueprintDeclarations';
 import { readReferenceDeclarations } from './front-end-parity/readReferenceDeclarations';
 import { isRecord } from './isRecord';
 import { same } from './same';
 
-it('refuses a missing root kind on both sides for each generator seed', () => {
+it('takes the kind of a root without a type from its fields on both sides for each generator seed', () => {
   const forms = parityCases().filter(({ generated }) => generated);
   expect(forms).toHaveLength(800);
   for (const { name, schema } of forms) {
     if (!isRecord(schema)) throw new TypeError('Invalid fixture ' + name);
     const untyped = { ...schema, type: undefined };
     delete untyped.type;
-    expect(() => compileSchema(untyped), name).toThrow(
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-        details: expect.objectContaining({ schemaPath: '#' }),
-      }),
-    );
-    const diagnostics: BlueprintDiagnostic[] = [];
+    expect(compileSchema(untyped).staticNodeTypes, name).toEqual(['object']);
     expect(
-      () =>
-        blueprint(untyped, {
-          collect: (diagnostic) => diagnostics.push(diagnostic),
-        }),
+      readConstruction(() => blueprint(untyped)),
       name,
-    ).toThrow();
-    expect(
-      diagnostics.filter(({ level }) => level === 'error'),
-      name,
-    ).toEqual([
-      expect.objectContaining({
-        code: FormErrorCode.UnknownJsonSchema,
-        schemaPath: '#',
-      }),
-    ]);
+    ).toEqual(readConstruction(() => blueprint(schema)));
   }
 });
 

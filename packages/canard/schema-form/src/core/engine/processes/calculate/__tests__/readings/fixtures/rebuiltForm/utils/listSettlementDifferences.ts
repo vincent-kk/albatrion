@@ -1,9 +1,10 @@
 import { isDeepStrictEqual } from 'node:util';
 
 import { captureInputEntry } from '../../../../../processes/settle/operate/utils/captureInputEntry';
+import { closeInput } from '../../../../../processes/settle/operate/utils/closeInput';
 import { discardInput } from '../../../../../processes/settle/operate/utils/discardInput';
-import { settle } from '../../../../../processes/settle/operate/utils/settle';
 import { enqueue } from '../../../../../processes/settle/utils/queue/enqueue';
+import { settleWaves } from '../../../../../processes/settle/wave';
 import {
   ARRAY,
   CELL,
@@ -21,6 +22,7 @@ import {
   type FormCapture,
   listFormDifferences,
 } from '../../../../fixtures/captureForm';
+import { copyEntry } from '../../../../fixtures/copyEntry';
 import { listDifference } from './listDifference';
 import type { InstanceTree } from './readInstanceTree';
 import { repeatInput } from './repeatInput';
@@ -63,7 +65,7 @@ export function listSettlementDifferences(
   repeatInput(state, ids);
   for (const id of ids) queueEverything(state, id);
   try {
-    settle(state);
+    settleWaves(state);
     differences.push(
       ...listDifference('occurrences', state.kind.length, kinds.length),
     );
@@ -78,7 +80,7 @@ export function listSettlementDifferences(
           ...listDifference(
             name + ' settled again of ' + pointers[id],
             held,
-            state[name][id],
+            copyEntry(state[name][id]),
           ),
         );
       }
@@ -86,7 +88,7 @@ export function listSettlementDifferences(
     differences.push('settled again: ' + String(error));
   }
   discardInput(engineState, entry);
-  state.previousOriginals = state.injections = undefined;
+  closeInput(engineState);
   return [
     ...differences,
     ...listFormDifferences(engineState, before, isDeepStrictEqual).map(

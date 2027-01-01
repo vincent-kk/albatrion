@@ -45,7 +45,6 @@ export function composeDiscardedOutcome(
       candidates: EMPTY_LIST,
       loadScope: -1,
       target: -1,
-      isWrite,
       commits: false,
       touches: isWrite
         ? [
@@ -56,7 +55,8 @@ export function composeDiscardedOutcome(
             },
           ]
         : EMPTY_LIST,
-      reports,
+      // They are in order already.
+      reports: undefined,
       emission:
         isWrite && input.origin === WRITE_ORIGIN_INPUT
           ? { value: input.value }
@@ -66,6 +66,7 @@ export function composeDiscardedOutcome(
       addressed: EMPTY_LIST,
       verbResult: isGrowth ? { value: kept.extent } : undefined,
     },
+    undefined,
     undefined,
     undefined,
     undefined,

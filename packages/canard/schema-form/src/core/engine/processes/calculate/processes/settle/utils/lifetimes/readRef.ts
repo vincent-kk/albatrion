@@ -11,5 +11,5 @@ import type { State } from '../../../../structures/state/types/state';
  */
 export function readRef(engineState: EngineState, state: State, id: number): number {
   const ref = engineState.refOf[id];
-  return ref !== undefined && engineState.refGen[id] === state.gen[id] ? ref : -1;
+  return ref !== undefined && engineState.refGen[id] === state.generation[id] ? ref : -1;
 }

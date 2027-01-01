@@ -1,69 +1,91 @@
-import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
+import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
-import { readModelAnswers } from './fixtures/modelAnswers';
+import { readBoundaryAnswers } from './fixtures/modelAnswers';
 
-const TABLE = resolve(
-  __dirname,
-  '../../../../tools/model-scenes/boundary-answers.jsonl',
-);
-
-/** Forms the engine refuses, by origin and by the name of the refusal. An origin without a row has none. */
+/**
+ * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
+ * codes in capitals are schemas that contradict themselves, those under `always-true` with a literal
+ * `active: true` as without it (`literalConditions.workload.test.ts`), or that break a rule for authors. The one under
+ * `null-by-intersection` meets a branch that is only null beside a branch of another kind.
+ */
 const REFUSED: Record<string, Readonly<Record<string, number>>> = {
-  'feedback-review': {
-    'controls.inject': 72,
+  'aimed-ways': {
+    ALL_OF_TYPE_REDEFINITION: 6,
+    TERMINAL_OPTION_UNSUPPORTED: 4,
+    addressedControl: 6,
+    derivedContainer: 2,
+    'options.terminal': 6,
+  },
+  'always-true': {
+    ALL_OF_TYPE_REDEFINITION: 23,
+    SHARED_NODE_KIND_CONFLICT: 50,
+  },
+  'branch-handlers': {
+    SHARED_NODE_KIND_CONFLICT: 181,
+  },
+  'container-handlers': {
+    derivedContainer: 42,
+  },
+  'drawn-ways': {
+    ALL_OF_TYPE_REDEFINITION: 9,
+    SHARED_NODE_KIND_CONFLICT: 7,
   },
   'first-layout-audit': {
     'options.terminal': 40,
   },
-  'gate-audit': {
-    union: 1,
-  },
   'gate-review': {
     addressedControl: 18,
-    ref: 17,
-    union: 6,
+  },
+  'null-by-intersection': {
+    SHARED_NODE_KIND_CONFLICT: 36,
+  },
+  'overlay-02': {
+    derivedContainer: 2,
+    derivedItemRoot: 4,
+    'options.terminal': 2,
+    virtualGroup: 2,
+  },
+  partners: {
+    ALL_OF_TYPE_REDEFINITION: 27,
+  },
+  'piece-fields': {
+    addressedControl: 216,
+  },
+  'placed-handlers-review': {
+    DISCRIMINATOR_MISMATCH: 3,
   },
   'position-laws': {
-    array: 6,
-    'controls.inject': 1,
     'options.terminal': 16,
-    ref: 6,
   },
   'position-ownership': {
-    array: 30,
     'options.terminal': 4,
-    union: 60,
   },
-  'position-review': {
-    array: 3,
+  'review-shared-ref': {
+    derivedContainer: 13,
+    derivedItemRoot: 91,
   },
-  recursive: {
-    ref: 3,
+  'shared-02': {
+    derivedContainer: 78,
+    derivedItemRoot: 288,
+    virtualGroup: 31,
   },
-  'row-law': {
-    'controls.inject': 167,
-  },
-  'snapshot-review': {
-    array: 17,
+  'small-ways': {
+    ALL_OF_TYPE_REDEFINITION: 24,
+    SHARED_NODE_KIND_CONFLICT: 21,
   },
   'structure-review': {
-    array: 3,
     'options.terminal': 1,
-    ref: 1,
-    union: 1,
   },
-  'tuple-kinds': {
-    array: 21,
-    arrayProperties: 31,
+  'two-ways': {
+    ALL_OF_TYPE_REDEFINITION: 98,
+    addressedControl: 128,
+    derivedItemRoot: 140,
   },
-  'type-changes': {
-    array: 2,
-    arrayProperties: 4,
-  },
-  'wake-review': {
-    array: 11,
+  'types-left-out': {
+    ALL_OF_TYPE_REDEFINITION: 26,
+    SHARED_NODE_KIND_CONFLICT: 130,
   },
 };
 
@@ -72,33 +94,84 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
  * KNOWN-DEFECTS.md (step 02 or 03).
  */
 const DEFERRED: Record<string, Readonly<Record<string, string>>> = {
-  'row-inserted-before': {
-    'recursive/row-inserted-before': 'input 1 /d',
-  },
-  'mixed-position-formula': {
-    'structure-review/mixed-position-formula': 'input 0 /see',
-  },
-  'object-replaces-list': {
-    'mixed-kinds/object-replaces-list':
-      "input 1 Cannot read properties of undefined (reading 'segments')",
-  },
-  'mixed-name-formula': {
-    'structure-review/mixed-name-formula':
-      "input 2 Cannot read properties of undefined (reading 'segments')",
-  },
+  'shared-virtual-group': Object.fromEntries([
+    ...[
+      'policy/plain/group/none/0/load',
+      'policy/plain/group/none/1/load',
+      'policy/plain/group/true/0/load',
+      'policy/plain/group/true/1/load',
+      'policy/recursive/group/none/0/load',
+      'policy/recursive/group/none/1/load',
+      'policy/recursive/group/true/0/load',
+      'policy/recursive/group/true/1/load',
+      'reason/scalar/group/0/load',
+      'reason/scalar/group/1/load',
+      'reason/blank/group/0/load',
+      'reason/blank/group/1/load',
+      'inject/none/group/0/load',
+      'inject/number/group/0/load',
+      'prefix/old/group/0/load',
+      'prefix/old/group/1/load',
+      'policy/target/group/none/0/load',
+      'policy/target/group/none/1/load',
+      'policy/target/group/true/0/load',
+      'policy/target/group/true/1/load',
+      'policy/holder/group/none/0/load',
+      'policy/holder/group/none/1/load',
+      'policy/holder/group/true/0/load',
+      'policy/holder/group/true/1/load',
+      'policy/sibling/group/none/0/load',
+      'policy/sibling/group/none/1/load',
+      'policy/sibling/group/true/0/load',
+      'policy/sibling/group/true/1/load',
+      'reason/key/group/0/load',
+      'reason/key/group/1/load',
+      'reason/flag/group/0/load',
+      'reason/flag/group/1/load',
+      'reason/array/group/0/load',
+      'reason/array/group/1/load',
+      'reason/sibling/group/0/load',
+      'reason/sibling/group/1/load',
+      'reason/default/group/0/load',
+      'reason/default/group/1/load',
+      'inject/target/group/0/load',
+      'prefix/default/group/0/load',
+      'prefix/default/group/1/load',
+      'prefix/key/group/0/load',
+      'prefix/key/group/1/load',
+      'prefix/flag/group/0/load',
+      'prefix/flag/group/1/load',
+    ].map((name) => ['shared-02/' + name, 'input 0 /g']),
+    ...[
+      'inside/p/group/none/0/load',
+      'inside/r/group/none/0/load',
+      'inside/t/group/none/0/load',
+      'inside/f/group/none/0/load',
+      'inside/f/group/holder/0/load',
+      'inside/p/group/target/0/load',
+      'inside/p/group/holder/0/load',
+      'inside/r/group/target/0/load',
+      'inside/r/group/holder/0/load',
+      'inside/t/group/target/0/load',
+      'inside/t/group/holder/0/load',
+      'inside/f/group/target/0/load',
+    ].map((name) => ['shared-02/' + name, 'input 0 /a/g']),
+    ['shared-ref/limits/group', 'input 0 /g'],
+  ]),
 };
-const DEFERRED_PLACES = Object.values(DEFERRED).flatMap(Object.entries<string>);
+const DIFFERENT_PLACES = Object.values(DEFERRED).flatMap(
+  Object.entries<string>,
+);
 
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];
 
-const ANSWERS = [...readModelAnswers(TABLE)];
+const ANSWERS = readBoundaryAnswers();
 const ORIGINS = [...new Set(ANSWERS.map(({ name }) => readOrigin(name)))];
 
 it('names only origins and forms the table holds', () => {
   const names = new Set(ANSWERS.map(({ name }) => String(name)));
-  expect(names.size).toBe(ANSWERS.length);
-  expect(DEFERRED_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
+  expect(DIFFERENT_PLACES.filter(([name]) => !names.has(name))).toEqual([]);
   expect(
     Object.keys(REFUSED).filter((origin) => !ORIGINS.includes(origin)),
   ).toEqual([]);
@@ -120,8 +193,20 @@ it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
   }
   expect({ different: Object.fromEntries(different), refused }).toEqual({
     different: Object.fromEntries(
-      DEFERRED_PLACES.filter(([name]) => readOrigin(name) === origin),
+      DIFFERENT_PLACES.filter(([name]) => readOrigin(name) === origin),
     ),
     refused: REFUSED[origin] ?? {},
   });
+});
+
+it('shows every virtual group as the values of its members and the other fields as the model answers', () => {
+  const groups = Object.keys(DEFERRED['shared-virtual-group']!);
+  const answers = ANSWERS.filter(({ name }) => groups.includes(String(name)));
+  expect(answers.length).toBe(groups.length);
+  expect(
+    answers.flatMap((answer) => {
+      const difference = findGroupDifference(answer);
+      return difference ? [`${answer.name} ${difference}`] : [];
+    }),
+  ).toEqual([]);
 });

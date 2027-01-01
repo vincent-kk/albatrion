@@ -107,6 +107,16 @@ export interface SettledOutcome {
    * consumer needs the order to create a parent's record before its children's.
    */
   readonly arrivals: readonly OccurrenceRef[];
+  /**
+   * The arrivals that go on with the field of a departure, each with that departure: the field stayed live while the type of
+   * its node changed, or its row moved into another template of a tuple. Its errors and its interaction state go on with it.
+   */
+  readonly continuations: readonly {
+    /** The arrival. */
+    readonly ref: OccurrenceRef;
+    /** The departure whose field it goes on with. */
+    readonly previousRef: OccurrenceRef;
+  }[];
   /** Lifetimes a whole load continued at their place, delivered as entering, in new-layout order. */
   readonly reloads: readonly OccurrenceRef[];
   /**
@@ -189,7 +199,7 @@ export type Report =
       readonly cause: unknown;
     }
   | {
-      /** A handler addressed a field that does not exist. */
+      /** A handler wrote to a position its list does not have, or returned an address the form's data cannot have. */
       readonly kind: 'injectTarget';
       /** The handler's host. */
       readonly host: Place;
@@ -213,14 +223,12 @@ export type Report =
       readonly sourcePath: string;
     }
   | {
-      /** The selected explicit kinds of a live field share nothing. */
+      /** The selected explicit kinds of a live field share nothing, and did not before the operation. */
       readonly kind: 'typeConflict';
       /** The field. */
       readonly ref: OccurrenceRef;
       /** Authored address of the conflicting contribution. */
       readonly schemaPath?: string;
-      /** False when the previous reading already conflicted. */
-      readonly isNew: boolean;
     }
   | {
       /** A budget was exceeded. */

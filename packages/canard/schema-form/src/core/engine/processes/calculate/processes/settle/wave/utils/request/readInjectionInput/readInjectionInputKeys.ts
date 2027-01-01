@@ -1,11 +1,11 @@
-import type { Graph } from '../../../../../../structures/graph/types/graph';
-import { readInputObjectKeys } from '../../../../../../structures/state/utils/values/readInputObjectKeys';
+import { isArray } from '@winglet/common-utils/filter';
 
-/** A field's declaration, independent of whether an occurrence already exists. */
-export type InputField = readonly [graph: Graph, local: number];
+import { readInputObjectKeys } from '../../../../../../structures/state/utils/values/readInputObjectKeys';
+import type { InputField } from '../../../types/inputField';
 
 /**
- * Enumerate one container's recognized own keys and their field declarations.
+ * Enumerate one container's recognized own keys and their field declarations. The first declaration of a name is enough:
+ * only the order of the copied keys follows it, and the installation lays them out again by the declaration that applies.
  * @param source - The handler's array or plain object.
  * @param field - Its validated graph field, when declared.
  * @returns Keys in declaration order followed by enumerable extras, or own array indices.
@@ -15,7 +15,7 @@ export function* readInjectionInputKeys(
   field?: InputField,
 ): IterableIterator<readonly [string, InputField?]> {
   const [graph, local] = field ?? [undefined, 0];
-  if (Array.isArray(source)) {
+  if (isArray(source)) {
     const items = graph;
     for (const key of Object.getOwnPropertyNames(source)) {
       const index = Number(key);

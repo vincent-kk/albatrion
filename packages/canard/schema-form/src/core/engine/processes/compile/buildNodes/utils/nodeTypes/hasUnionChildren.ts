@@ -1,39 +1,28 @@
-import { isDescendantPath } from '@/schema-form/helpers/jsonPointer';
 import {
   SCHEMA_TYPE_ARRAY,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
-import { foldAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/foldAllowedTypes';
 import type {
   PropertyDeclaration,
   SchemaTypeName,
 } from '../../../../../structures/blueprint';
 
 /**
- * Identify the authored container routes a union row may address.
- * @param types - Types of the union row, including null when accepted.
- * @param declarations - Authored declarations sharing this layout group.
- * @param deciding - Restrict routes to this declaration and its type fold when supplied.
- * @returns Whether the union can bind child field routes.
+ * Tell whether a node of several types can have children: some declaration writes names or rows for a container among the types. Which
+ * declaration states the types does not matter, because the children of every declaration that applies stand below the value.
+ * @param types - Types of the node or of one of its rows, including null when accepted.
+ * @param declarations - The declarations that share the node.
+ * @returns Whether the node can bind children.
  */
-export function hasUnionChildren(
+export const hasUnionChildren = (
   types: readonly SchemaTypeName[],
   declarations: readonly PropertyDeclaration[],
-  deciding?: PropertyDeclaration,
-): boolean {
-  const fold = deciding && foldAllowedTypes(types);
-  return declarations.some(
-    ({ schema, schemaPath, ownTypes, isValidationOnly }) =>
-      (!deciding ||
-        (!isValidationOnly &&
-          (schemaPath === deciding.schemaPath ||
-            isDescendantPath(schemaPath, deciding.schemaPath) ||
-            (ownTypes !== undefined &&
-              foldAllowedTypes(ownTypes) === fold)))) &&
+): boolean =>
+  declarations.some(
+    ({ schema }) =>
       typeof schema !== 'boolean' &&
       ((types.includes(SCHEMA_TYPE_OBJECT) && schema.properties !== undefined) ||
         (types.includes(SCHEMA_TYPE_ARRAY) &&
           (schema.items !== undefined || schema.prefixItems !== undefined))),
   );
-}

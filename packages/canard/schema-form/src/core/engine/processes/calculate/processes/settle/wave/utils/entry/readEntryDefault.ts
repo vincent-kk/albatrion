@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -15,11 +15,15 @@ import { readDefault } from './readDefault';
 export function readEntryDefault(state: State, id: number): unknown {
   const own = readDefault(state, id);
   const parent = state.parent[id];
-  if (own !== undefined || parent < 0 || !state.graph.hasContainerDefaults)
+  if (
+    own !== undefined ||
+    parent < 0 ||
+    !state.template[parent].hasDefaultAround
+  )
     return own;
   const outer = readEntryDefault(state, parent);
   if (state.kind[parent] === ARRAY)
-    return Array.isArray(outer) ? outer[state.pos[state.slot[id]]] : undefined;
+    return isArray(outer) ? outer[state.pos[state.slot[id]]] : undefined;
   return isPlainObject(outer)
     ? getOwnProperty(outer, state.template[id].key[state.local[id]])
     : undefined;

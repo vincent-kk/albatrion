@@ -67,9 +67,9 @@ def script := contract_json% r#"{"initial":{"p":4},"watch":["p"],"steps":[]}"#
 
 -- The structural recurrence at the fixed original, independent of a budget.
 def layout (shown : Bool) : Layout Site :=
-  let base : List Site := [⟨[],[]⟩,⟨[.key "allOf",.index 0],[1,0]⟩]
-  if shown then some [([],base),([.key "p"],[⟨[.key "properties",.key "p"],[0,0]⟩,
-    ⟨[.key "allOf",.index 0,.key "properties",.key "p"],[1,0,0,0]⟩])]
+  let base : List Site := [.direct [] [],.direct [.key "allOf",.index 0] [1,0]]
+  if shown then some [([],base),([.key "p"],[.direct [.key "properties",.key "p"] [0,0],
+    .direct [.key "allOf",.index 0,.key "properties",.key "p"] [1,0,0,0]])]
   else some [([],base)]
 
 def next (x : Layout Site) : Layout Site :=

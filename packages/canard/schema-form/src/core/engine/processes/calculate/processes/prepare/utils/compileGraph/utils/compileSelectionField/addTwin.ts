@@ -36,6 +36,7 @@ export function addTwin(
     edge,
     selections: edge.contributions,
     facets: [],
+    typeSources: [],
     kinds: edge.shape.kinds,
     strategy: kind === LEAF ? NODE_STRATEGY_TERMINAL : NODE_STRATEGY_BRANCH,
     segments: Object.freeze(segments),

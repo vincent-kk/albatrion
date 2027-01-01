@@ -55,19 +55,25 @@ Errors exist (`getErrors()` shows them) but the UI is silent:
 
 ## Composition (oneOf / anyOf)
 
-**A branch `type` seems ignored** — the parent's own `type` decides the node's kind; a branch `type` that differs is not rejected and only the validator applies it. Omit the branch `type` or repeat the parent's.
+**A field reads `undefined` once a branch states a `type`** — the types of the branches in effect narrow the field's own `type`. A branch `type` that shares nothing with it leaves no type: the form opens, the field has `misfit`, and `SHARED_NODE_CONFLICT` is reported. Omit the branch `type`, or state one the field's own `type` includes (see [conditional branches](expressions.md#conditional-branches-oneof--anyof--allof)).
+
+**Validation reports a `type`, `required` or `oneOf` of a branch or a field that is off** — `controls.active` turns it off in the form only. State the condition in a form that the validator reads too ([the validator applies every fragment](expressions.md#the-validator-applies-every-fragment)).
 
 **`SHARED_NODE_KIND_CONFLICT`** — an ungated branch (no `controls.active`, not selected by `controls.discriminator`) redeclares a parent property with a `type` outside the parent's, or ungated branches disagree on a property's kind. Narrow the branch `type` to the parent's, drop it, or gate the branch.
 
-**`DISCRIMINATOR_MISMATCH`** — an existing object union has no tagged branch (`missing`), branch tags require different kinds without a host-declared tag type (`kind`), or tags overlap within one `oneOf` (`overlap`). `anyOf` overlap and different keys on separate declarations are allowed. A host-declared tag union can cover multiple kinds.
+**`RESERVED_PROPERTY_NAME`** — a property is named exactly `%2A`, `%2E`, `%2E%2E` or `%40`, or a `$ref` leads to or through a definition with such a name. Those spellings stand for the names `*`, `.`, `..` and `@` in the path of a field, so the two could not be told apart. Rename the property or the definition. The names `*`, `.`, `..` and `@` themselves and other names with a percent sign, such as `100%` or `%2a`, are allowed.
 
-**`DISCRIMINATOR_IGNORED_FOR_FORM` / `DISCRIMINATOR_BRANCH_UNREACHABLE`** — ignored keys have reason `union` (no union on that object declaration) or `host` (known non-object host). Unreachable tags have reason `kind` (outside host tag type) or `empty` (empty const/enum intersection) and are not lifted. These warnings and mismatch errors have details `{ propertyName, reason }`, without values. Terminal objects omit unreachable warnings. Ordinary static enum intersection errors still use `EMPTY_ENUM_INTERSECTION`; see `expressions.md` for C1–C13.
+**`CIRCULAR_FRAGMENT`** — a definition comes back to the same field through `$ref`, `allOf`, `oneOf`, `anyOf`, `then` or `else`, whatever conditions stand between, so it would consist of itself: `A: { allOf: [{ $ref: '#/$defs/B' }] }` with `B: { allOf: [{ $ref: '#/$defs/A' }] }`. `details.circle` lists the definitions in the order they bring each other. Move what they share into a definition that refers to none of them. Recursion through a property or through the `items` of a list is allowed.
+
+**`DISCRIMINATOR_MISMATCH`** — an existing object union has no tagged branch (`missing`), branch tags require different kinds without a host-declared tag type (`kind`; a tag of `null` goes with any one kind), tags overlap between the branches of one `oneOf` or `anyOf` (`overlap`), or the `const` and `enum` values of one branch have no value in common (`empty`). Different keys on separate declarations are allowed. A host-declared tag union can cover multiple kinds.
+
+**`DISCRIMINATOR_IGNORED_FOR_FORM` / `DISCRIMINATOR_BRANCH_UNREACHABLE`** — ignored keys have reason `union` (no union on that object declaration) or `host` (known non-object host). Unreachable tags have reason `kind` (outside host tag type) and are not lifted. These warnings and mismatch errors have details `{ propertyName, reason }`, without values. Terminal objects omit unreachable warnings. Ordinary static enum intersection errors still use `EMPTY_ENUM_INTERSECTION`; see [Discriminator](expressions.md#discriminator).
 
 **`IF_ON_NON_OBJECT_HOST`** — symptom: `then` or `else` never reacts to the field's own value, and the warning `SCHEMA_FORM_WARNING.IF_ON_NON_OBJECT_HOST` arrives with details `{ kind }` at `#/…/if`. Cause: the `if` sits on a host whose allowed types do not include object (a string, number, boolean, array or null-only field), so the guard is evaluated against `{}`, not the host value. Fix: move the condition to the enclosing object and test the field through `properties`, or widen the host type to include `object`.
 
 **A nullable object fails validation while `null`** (no warning is printed) — branches without `type` all match `null`, and `oneOf` wants exactly one. Add one `{ type: 'null' }` branch and `type: 'object'` on the object branches, or use `anyOf` (`nullable-branch-nodes.md`).
 
-**Warning `NULL_BRANCH_IGNORED_FOR_FORM`** — a `{ type: 'null' }` branch carries a condition or `properties`. The form reads neither; keep the null branch bare.
+**Warning `NULL_BRANCH_IGNORED_FOR_FORM`** — a `{ type: 'null' }` branch declares `properties`. A branch gives only the children its own type allows, so these make no field; move them to a branch that takes an object. A `controls.active` on the null branch counts as on any other branch: while it holds, the field takes `null` only.
 
 ## Arrays
 

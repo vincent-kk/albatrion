@@ -1,7 +1,7 @@
 /**
  * Print the forms drawn for the origin `lifetime`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/lifetime.mjs`. A list keeps rows for a step longer than its value, or a
- * condition shows and hides it while its rows change. `boundary-answers.jsonl` holds a part of them. `smoke` as an argument
+ * condition shows and hides it while its rows change. `boundary-answers/` holds a part of them. `smoke` as an argument
  * draws one of each kind.
  */
 const number = { type: 'number' };

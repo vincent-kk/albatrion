@@ -55,8 +55,9 @@ function readDeclaredLayout(state: State): DeclaredLayout {
     const plan = state.selectionAt[id];
     const decided = plan && solved[state.instanceMap[id]![plan.occurrence]!];
     const facts = (decided ?? plan?.initial) as SelectedFacts | undefined;
+    // A declaration that states no type stands in the node of each type, and is listed for each.
     layout[spellAddress(state, id)] = facts
-      ? facts.selections.map(({ schemaPath }) => schemaPath)
+      ? [...new Set(facts.selections.map(({ schemaPath }) => schemaPath))]
       : [ONLY];
   }
   return layout;

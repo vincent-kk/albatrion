@@ -6,7 +6,8 @@ import type {
   JSONSchemaErrorCode,
 } from '@/schema-form/errors';
 
-import type { BlueprintNode, SchemaFragment } from './node';
+import type { InputCount } from '../../../foundations/types/inputMemo';
+import type { GateWays, BlueprintNode, SchemaFragment } from './node';
 import type { SchemaResourceIndex } from './references';
 import type { BlueprintSchema } from './schema';
 
@@ -24,7 +25,11 @@ export interface BlueprintDiagnostic {
 
 /** Immutable result of analyzing one authored root. */
 export interface Blueprint {
-  /** Independent absence proofs over every authored position declaration collection reaches. */
+  /**
+   * Independent absence proofs over every authored position declaration collection reaches. Each only saves work for a form of n fields:
+   * `isBranchless` the owners of n + 1 declarations, and the other two together a walk over n + 1 nodes. `hasWatch` saves as many
+   * questions again when the form is published.
+   */
   readonly capabilities: {
     /** No disjunction, if, discriminator or active control was reached. */
     readonly isBranchless: boolean;
@@ -41,18 +46,16 @@ export interface Blueprint {
   readonly resourceIndex?: SchemaResourceIndex;
   /** Root template. */
   readonly root: BlueprintNode;
-  /** Finite templates indexed by id. */
+  /** Templates indexed by id. Finite for finite data; grows when a reader asks for a deferred layout or makes a template again. */
   readonly nodes: readonly BlueprintNode[];
-  /** Finite fragment table indexed by id. */
+  /** Fragments indexed by id; grows with the templates. */
   readonly fragments: readonly SchemaFragment[];
   /** Compiled authored expressions with relative dependencies for per-edge rebinding. */
   readonly expressions: readonly BlueprintExpression[];
-}
-
-/** Static watch bounds for one blueprint. */
-export interface BlueprintFeatureNodeIndex {
-  /** Templates whose node or referring-edge declarations can supply watch hints. */
-  readonly watchNodes: ReadonlySet<number>;
+  /** The conditions of declarations with several ways, by what they ask; grows with the templates (`joinGates`). */
+  readonly gateWays: Map<string, GateWays>;
+  /** The inputs of the forms that use it, which tell what is kept for them what to forget (`InputMemo`). */
+  readonly inputs: InputCount;
 }
 
 /** Primitive literal whose strict comparison can be indexed without execution. */
@@ -68,6 +71,8 @@ export interface BlueprintExpression {
   readonly equality?: { readonly literals: readonly EqualityLiteral[] };
   /** Pure compiled callable; execution belongs to settlement, never blueprint. */
   readonly evaluate: Fn<[dependencies: any[]], any>;
+  /** Set where the call can change a list or an object among its dependencies; the caller gives it copies. */
+  readonly canWriteArguments?: true;
 }
 
 /** Caller-owned cached result keyed by schema and renderer predicate identity. */

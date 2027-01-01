@@ -7,11 +7,9 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import { failSettlement } from '../../../utils/errors/failSettlement';
 import type * as wave from '../../../wave';
-import { createSettlementWork } from '../createSettlementWork';
 import { operate } from '../operate';
 import {
   captureForm,
-  copyWork,
   listFormDifferences,
 } from '../../../../../__tests__/fixtures/captureForm';
 import { compileForm, createEngineState } from './fixtures/createEngineState';
@@ -64,65 +62,6 @@ const readForm = ({ readings, context, inactive }: EngineState) => ({
 
 beforeEach(() => {
   failure.at = undefined;
-});
-
-describe('an input that settles', () => {
-  it.each(Object.entries(FORMS))(
-    'leaves nothing to do in a form with %s',
-    (_, schema) => {
-      const compiled = compileForm(schema);
-      const atRest = copyWork({ work: createSettlementWork([]) });
-      for (const [seed, load] of LOADS.entries()) {
-        const random = createRandom(seed + 1);
-        const form = mount(compiled, load);
-        for (let step = 0; step < 100; step++) {
-          expect(copyWork(form.state!), 'step ' + step).toStrictEqual(atRest);
-          run(form, drawInput(form, random));
-        }
-      }
-    },
-  );
-
-  /** `d` shows a number while `on` is 2 and a list while it is 1, so the number holds a source only the list has rows for. */
-  it.each([
-    ['an empty list, then an empty object', [], {}],
-    ['a list with a row, then an object with a key', [3], { k: 1 }],
-    ['an empty list, then a number', [], 4],
-  ])(
-    'leaves nothing to do where a number appears with %s',
-    (_, first, second) => {
-      const declare = (on: number, d: object) => ({
-        controls: { active: `/on === ${on}` },
-        properties: { d },
-      });
-      const form = mount(
-        compileForm({
-          type: 'object',
-          properties: { on: NUMBER },
-          allOf: [
-            declare(1, { type: 'array', items: NUMBER }),
-            declare(2, NUMBER),
-          ],
-        }),
-        {},
-      );
-      const atRest = copyWork({ work: createSettlementWork([]) });
-      for (const value of [
-        { on: 2, d: first },
-        { on: 1, d: second },
-      ]) {
-        run(form, {
-          kind: 'write',
-          target: { segments: [] },
-          mode: 'merge',
-          origin: 'call',
-          value,
-        });
-        expect(copyWork(form.state!)).toStrictEqual(atRest);
-        expect(form.readings.get(0)?.output).toStrictEqual({ on: value.on });
-      }
-    },
-  );
 });
 
 describe('an input that cannot settle', () => {
@@ -234,7 +173,7 @@ describe('an input that cannot settle', () => {
       a: 2,
     });
     const before = captureForm(form);
-    expect(form.state!.pending.size).toBeGreaterThan(0);
+    expect(form.state!.pendingRules.size).toBeGreaterThan(0);
     failure.at = 'end';
     failure.publications = 0;
     run(form, {

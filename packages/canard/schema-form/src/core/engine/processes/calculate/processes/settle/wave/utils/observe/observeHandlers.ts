@@ -1,13 +1,15 @@
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
-import { readAtPath } from '../../../../../structures/state/utils/address/readAtPath';
-import { readTypedPath } from '../../../../../structures/state/utils/address/readTypedPath';
-import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
-import { journalWrite } from '../../../utils/journal/journalWrite';
-import { readSelectedHandler } from '../../../utils/selections/readSelectedHandler';
+import { projectOutput } from '../../../../../structures/state/utils/readings/projectOutput';
+import { findRoot } from '../../../../../structures/state/utils/selections/findRoot';
 import type { HandlerFiring } from '../../types/handlerFiring';
+import {
+  type HandlerWave,
+  observeHandler,
+} from './observeHandlers/observeHandler';
+import { observeEnd } from './observeHandlers/observeEnd';
 import { orderFirings } from './observeHandlers/orderFirings';
-import { readRootProjection } from './readRootProjection';
+import { publishUnseen } from './publishUnseen';
 
 /** The published form a wave starts with and the handlers that see something new in it. */
 interface HandlerObservation {
@@ -26,27 +28,14 @@ export function observeHandlers(state: State): HandlerObservation {
     injections,
     work: { handlerQueue },
   } = state;
-  const isMasked = state.graph.hasMaskedInjections && injections?.dirty.size;
-  if (!injections || (handlerQueue.size === 0 && !isMasked))
-    return { output: undefined, firing: EMPTY_LIST };
-  const output = readRootProjection(state);
-  const firing: HandlerFiring[] = [];
-  for (const owner of handlerQueue) {
-    const rule = state.live[owner]
-      ? readSelectedHandler(state, owner)
-      : undefined;
-    if (!rule) continue;
-    const path = readTypedPath(state, owner);
-    const value = readAtPath(output, path);
-    const slot = state.slot[owner];
-    const last = state.injectKey[slot];
-    if (last && last[0] === rule.declaration && isDeepSame(last[1], value))
-      continue;
-    journalWrite(state, 'injectKey', slot);
-    state.injectKey[slot] = [rule.declaration, value];
-    state.work.restlessHandlers.push(owner);
-    firing.push({ owner, rule, path });
-  }
-  handlerQueue.clear();
-  return { output, firing: orderFirings(state, firing) };
+  if (!injections) return { output: undefined, firing: EMPTY_LIST };
+  const read = new Map<number, boolean>();
+  injections.trimmedLists.takeEach(state, observeEnd, read);
+  if (handlerQueue.size === 0) return { output: undefined, firing: EMPTY_LIST };
+  const root = findRoot(state);
+  publishUnseen(state, root, read);
+  const output = projectOutput(state, root, state.solved[root]);
+  const wave: HandlerWave = { output, firings: [] };
+  handlerQueue.takeEach(state, observeHandler, wave);
+  return { output: wave.output, firing: orderFirings(state, wave.firings) };
 }

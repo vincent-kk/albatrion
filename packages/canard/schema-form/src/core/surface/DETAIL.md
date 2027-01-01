@@ -40,7 +40,7 @@ NODE-010·SURFACE-005·SURFACE-034·SURFACE-058. 멤버 계약 시험과 공개 
 
 ### surface-types — 판별과 참조
 
-NODE-015·NODE-041·NODE-046·NODE-049·NODE-050·NODE-057·NODE-058·NODE-059. `type`은 노드 종류이고 `schemaType`은 정적 선언으로 계산한 JSON 허용 종류를 보존합니다. integer 노드는 number 종류이며 virtual에는 JSON 종류가 없어 `schemaType`이 undefined입니다. 정적 목록과 게이트가 좁힌 유효 `jsonSchema.type`을 같은 것으로 취급하지 않습니다. isNullable·schemaType·blueprintNode는 선택된 템플릿에서 읽습니다. 이름 있는 주소의 같은 수명은 선택된 대안의 동작 행과 템플릿에 다시 묶이며, 레코드 신원을 공유합니다([publish](../engine/processes/calculate/processes/reflect/DETAIL.md)). 같은 청사진 칸의 schemaType 목록은 동결 참조를 공유합니다. null은 isNullable로 분리하고 number와 함께 있는 integer는 허용 집합 계산에서 흡수될 수 있으므로 저자의 type 배열을 그대로 복사한 필드로 해석하지 않습니다.
+NODE-015·NODE-041·NODE-046·NODE-049·NODE-050·NODE-057·NODE-058·NODE-059. `type`은 노드 종류이고 `schemaType`은 정적 선언으로 계산한 JSON 허용 종류를 보존합니다. integer 노드는 number 종류이며 virtual에는 JSON 종류가 없어 `schemaType`이 undefined입니다. 정적 목록과 게이트가 좁힌 유효 `jsonSchema.type`을 같은 것으로 취급하지 않습니다. isNullable·schemaType·blueprintNode는 선택된 템플릿에서 읽습니다. 그 가운데 isNullable은 지금 적용되는 `type`을 따르므로 조건에 따라 바뀌고, `type`과 `schemaType`은 이 때문에 바뀌지 않습니다([BLUEPRINT-040](../engine/processes/compile/effectiveSchema/DETAIL.md)). 바뀌면 `UpdateControlledProperties`를 보냅니다. `Nullable` 형 매개변수는 선언이 허용하는 것을, 속성은 지금 적용되는 것을 말합니다. 이름 있는 주소의 같은 수명은 선택된 대안의 동작 행과 템플릿에 다시 묶이며, 레코드 신원을 공유합니다([publish](../engine/processes/calculate/processes/reflect/DETAIL.md)). 같은 청사진 칸의 schemaType 목록은 동결 참조를 공유합니다. null은 isNullable로 분리하고 number와 함께 있는 integer는 허용 집합 계산에서 흡수될 수 있으므로 저자의 type 배열을 그대로 복사한 필드로 해석하지 않습니다.
 
 `UnionNode<Types, Nullable>`는 `strategy`로 활성 자식 목록을 갖는 분기와 `children`이 null인 말단을 구별합니다. 값의 종류가 바뀌면 분기의 자식 목록이 달라지며 `type`은 `union`입니다. 두 전략 모두 `isMisfit`로 읽기를 좁히며 false는 유효 목록과 isNullable에 맞는 종류라는 뜻이지 검증 통과가 아닙니다. 알려지지 않은 값을 읽을 수 있어도 쓰기 허용 형을 unknown으로 넓히지 않습니다. 일반 React 입력 props와 노드 전용 `FieldNodeInputProps`는 서로 다른 형이며 [입력 형 계약](../../types/DETAIL.md)을 따릅니다. 정적 추론은 참조·게이트·복합 연언의 실행 결과를 추측하지 않습니다.
 
@@ -64,7 +64,7 @@ NODE-044. 같은 경로가 살아나도 옛 구독은 새 노드로 이전하지
 
 ### surface-slot-interaction-epoch — 상호작용과 오류의 새 수명
 
-새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. 보존값 결정은 [슬롯 계약](../engine/processes/calculate/DETAIL.md)이 소유합니다.
+꺼졌다가 다시 켜진 필드의 새 인스턴스에는 옛 상호작용·오류·배달 이력을 복제하지 않습니다. 켜진 채로 노드 타입이나 행의 틀이 바뀐 필드는 [오류와 상태를 넘겨받습니다](../engine/processes/calculate/processes/reflect/DETAIL.md#게시하는-읽기와-보고). 보존값 결정은 [슬롯 계약](../engine/processes/calculate/DETAIL.md)이 소유합니다.
 
 ### surface-slot-array-keys — 복제된 배열의 신원
 

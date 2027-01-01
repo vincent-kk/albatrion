@@ -3,6 +3,9 @@ import type { Graph } from '../../../../structures/graph/types/graph';
 import { markCreatedCells } from '../positions/markCreatedCells';
 import { journalCall } from '../journal/journalCall';
 import { readOccurrenceBinding } from '../../../../structures/state/utils/address/readOccurrenceBinding';
+import { connectAnswers } from './instantiate/utils/connectAnswers';
+import { followAnswer } from './followAnswer';
+import type { PlaceAnswer } from '../../../../structures/graph/types/graphAdmission';
 import { registerExternalReaders } from './instantiate/utils/registerExternalReaders';
 
 import { mountCoordinateColumns } from './instantiate/utils/mountCoordinateColumns';
@@ -18,6 +21,7 @@ import { initializeOccurrences } from './instantiate/utils/initializeOccurrences
  * @param up - the parent occurrence of the instance root (an array for an item, -1 for the form).
  * @param depth0 - the nesting depth of the instance root's parent level, added to each template depth.
  * @param heldRoot - A reserved property root already bound in its parent region.
+ * @param answers - What the place answers, by question; needed where the template asks something (`Graph.answers`, `Graph.answerReads`).
  * @returns the instance map: local index to occurrence id, with externals after the template's own count.
  */
 export function instantiate(
@@ -27,12 +31,13 @@ export function instantiate(
   up: number,
   depth0: number,
   heldRoot?: number,
+  answers?: readonly PlaceAnswer[],
 ): number[] {
   // A range freed by an earlier operation's retirement is taken first; the take is undone on abort.
   const free = state.freeRanges.get(graph);
-  const reused = free !== undefined && free.length > 0;
-  const base = reused ? free.at(-1)! : state.stored.length;
-  if (reused) {
+  const isReused = free !== undefined && free.length > 0;
+  const base = isReused ? free.at(-1)! : state.stored.length;
+  if (isReused) {
     const place = free.length - 1;
     journalCall(state, () => {
       free[place] = base;
@@ -47,9 +52,12 @@ export function instantiate(
   for (let externalIndex = 0; externalIndex < graph.externals.length; externalIndex++)
     if (graph.externals[externalIndex] >= 0) map[templateCount + externalIndex] = graph.rootExternals?.get(externalIndex) ?? enclosing![graph.externals[externalIndex]];
   if (enclosing !== null) mountCoordinateColumns(state, graph, map, prefix);
-  initializeOccurrences(state, graph, map, prefix, up, depth0, reused);
+  initializeOccurrences(state, graph, map, prefix, up, depth0, isReused);
+  if (graph.answers) connectAnswers(state, graph, map, enclosing!, answers!);
+  for (const [external, question] of graph.answerReads ?? [])
+    map[templateCount + external] = followAnswer(enclosing!, answers![question]);
   for (const [external, binding] of graph.recursiveReads ?? [])
-    map[templateCount + external] = readOccurrenceBinding(state, map, binding).anchor;
+    map[templateCount + external] = readOccurrenceBinding(state, map, binding);
   // A position cell is created unbound; its first rebind, at the next flush, queues it.
   markCreatedCells(state, graph, map);
   registerExternalReaders(state, graph, map);

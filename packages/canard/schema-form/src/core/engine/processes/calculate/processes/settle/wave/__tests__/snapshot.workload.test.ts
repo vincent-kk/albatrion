@@ -1,11 +1,10 @@
-import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import { judgeModelAnswer } from '@/schema-form/core/engine/__tests__/fixtures/judgeModelAnswer';
 import {
+  readBoundaryAnswers,
   readModelAnswers,
-  readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { SNAPSHOT_COLUMNS } from '../../../../structures/state/constants/snapshotColumns';
@@ -79,11 +78,6 @@ vi.mock('../utils/snapshot/restoreSnapshot', async (importOriginal) => {
   };
 });
 
-const BOUNDARY = resolve(
-  __dirname,
-  '../../../../../../../../../tools/model-scenes/boundary-answers.jsonl',
-);
-
 /** List the places where the snapshot still differs from the form it follows. */
 function listApart(state: State): string[] {
   return SNAPSHOT_COLUMNS.flatMap((name) =>
@@ -102,8 +96,8 @@ function listApart(state: State): string[] {
 
 /** The random forms, and those written for one boundary each. */
 const TABLES = [
-  ['random', readOpeningAnswers()],
-  ['boundary', readModelAnswers(BOUNDARY)],
+  ['random', readModelAnswers()],
+  ['boundary', readBoundaryAnswers()],
 ] as const;
 
 describe.each(TABLES)('the %s forms', (_, answers) => {
@@ -120,7 +114,11 @@ describe.each(TABLES)('the %s forms', (_, answers) => {
       for (const answer of part) {
         const { moves } = seen;
         seen.found.length = 0;
-        if (judgeModelAnswer(answer).kind === 'refused') continue;
+        const verdict = judgeModelAnswer(answer);
+        if (verdict.kind === 'refused') continue;
+        // A form that an error stops as it opens moves nothing. Whether it may be stopped is the question of the table's own test.
+        const isStopped = verdict.kind === 'different' && !!verdict.error;
+        if (seen.moves === moves && isStopped) continue;
         if (seen.moves === moves) seen.found.push('the judge was not called');
         if (seen.found.length)
           different[answer.name] = [...new Set(seen.found)];

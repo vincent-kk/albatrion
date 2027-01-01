@@ -4,6 +4,7 @@
  * To compare more forms than the recorded ones, name one family and a file outside the repository:
  * `node tools/model-scenes/answers.mjs <family> <forms> <workers> <file>`.
  * To answer a JSONL file without dropping inputs: `node tools/model-scenes/answers.mjs --file <forms> <answers>`.
+ * Add `--calls` to include `observed` alongside `reads`. Each entry lists [pointer, value, root] calls for one input.
  * A random form is left out when the model does not settle it, or needs longer than the time limit; the totals are
  * printed. A form of a file and a named form must be answered in full; `discarded` numbers the inputs the model does
  * not settle, the load being 0.
@@ -20,6 +21,8 @@ import { createOperandForm } from './operand-forms.mjs';
 import { createPositionForm } from './position-forms.mjs';
 import { createConflictForm } from './conflict-forms.mjs';
 import { createForm } from './forms.mjs';
+import { createGatedRecursionForm } from './gated-recursion-forms.mjs';
+import { createGivenObjectForm } from './given-object-forms.mjs';
 import { createKindForm } from './kind-forms.mjs';
 import { createLayoutForm } from './layout-forms.mjs';
 import { NAMED_FORMS } from './named-forms.mjs';
@@ -36,8 +39,13 @@ import { createListArrivalForm } from './list-arrival-forms.mjs';
 import { createListForm } from './list-forms.mjs';
 import { createNestForm } from './nest-forms.mjs';
 import { createTypeForm } from './type-forms.mjs';
+import { createWholeValueForm } from './whole-value-forms.mjs';
 
-/** Each family, with how many of its forms are recorded. The seed names a form of `general`. */
+/**
+ * Each family, with how many of its forms are recorded. The seed names a form of `general`.
+ * A new family goes to the end: `stoppedInputs.workload.test.ts` stops the random forms at calls drawn from one source, so a
+ * form in the middle would change the calls of every later one.
+ */
 const FAMILIES = {
   general: { create: createForm, recorded: 1000 },
   tags: { create: createTagForm, recorded: 200 },
@@ -61,6 +69,9 @@ const FAMILIES = {
   enterings: { create: createEnteringForm, recorded: 200 },
   operands: { create: createOperandForm, recorded: 200 },
   layouts: { create: createLayoutForm, recorded: 200 },
+  givenObjects: { create: createGivenObjectForm, recorded: 200 },
+  gatedRecursions: { create: createGatedRecursionForm, recorded: 200 },
+  wholeValues: { create: createWholeValueForm, recorded: 200 },
 };
 
 /** A form of a file is chosen, not drawn, so it gets the time a large one needs. */
@@ -68,19 +79,21 @@ const SECONDS_PER_FILE_FORM = 60;
 
 const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
+const calls = args.includes('--calls');
+if (calls) args.splice(args.indexOf('--calls'), 1);
 const fromFile = args[0] === '--file';
 const [family, wanted, workers = 2, file] = fromFile ? [] : args;
 const positive = (value) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
 const isDraw = args.length === 4 && Object.hasOwn(FAMILIES, family) && positive(wanted) && positive(workers);
 if (fromFile ? args.length !== 3 : args.length && !isDraw)
-  throw new Error('usage: answers.mjs [--file <forms.jsonl> <answers.jsonl> | ' + Object.keys(FAMILIES).join('|') + ' <forms> <workers> <file>]');
+  throw new Error('usage: answers.mjs [--calls] [--file <forms.jsonl> <answers.jsonl> | ' + Object.keys(FAMILIES).join('|') + ' <forms> <workers> <file>]');
 const target = fromFile ? resolve(args[2]) : file ? resolve(file) : resolve(here, 'answers.jsonl');
 
 ModelWorker.build();
 
 /** A handwritten form needs every input, so a skipped step fails the whole file before it is written. */
 async function answerAll(forms) {
-  const worker = new ModelWorker(undefined, fromFile ? SECONDS_PER_FILE_FORM : undefined);
+  const worker = new ModelWorker(undefined, fromFile ? SECONDS_PER_FILE_FORM : undefined, calls);
   const records = [];
   try {
     for (const form of forms) records.push(await worker.complete(form));
@@ -93,7 +106,7 @@ async function answerAll(forms) {
 /** Strip any saved readings before the model sees a replay. */
 function readForms(path) {
   return readFileSync(path, 'utf8').trimEnd().split('\n').map((line, index) => {
-    const { name = index + 1, reads, discarded, ...form } = JSON.parse(line);
+    const { name = index + 1, reads, discarded, observed, ...form } = JSON.parse(line);
     return { name, ...form };
   });
 }
@@ -103,6 +116,7 @@ const record = (name, form, answer) => ({
   ...form,
   steps: answer.slice(1).map(({ step }) => form.steps[step]),
   reads: answer.map(({ reads }) => reads),
+  ...(calls && { observed: answer.map(({ calls }) => calls) }),
 });
 
 /** Draw forms of one family until the model has answered enough of them. */
@@ -113,7 +127,7 @@ async function draw(name, limit) {
   const seen = new Set();
   let seed = 0;
   const work = async () => {
-    const worker = new ModelWorker();
+    const worker = new ModelWorker(undefined, undefined, calls);
     while (kept.size < limit) {
       const number = ++seed;
       const form = create(number);

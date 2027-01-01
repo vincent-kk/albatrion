@@ -1,26 +1,21 @@
-import type { ContributionInput } from '../../../../../structures/contract/types/graphInput';
+import type { SettingSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
 import type { Graph } from '../../../../../structures/graph/types/graph';
 
 /**
- * Bind the output options stated for one field; the last declaration that states an option wins. A field without
- * `omitEmpty` follows its position in the data (`omitsEmpty`), so nothing is bound for it.
+ * Bind the output options stated for one field. A field without `omitEmpty` follows its position in the data
+ * (`omitsEmpty`), so nothing is bound for it.
  * @param graph - The compiled template; gains the field's options.
  * @param id - The field's local coordinate.
- * @param facets - Selected contributions in authored order.
+ * @param suppliers - Who supplies the settings of the field.
  */
 export function bindProjectionOptions(
   graph: Graph,
   id: number,
-  facets: readonly ContributionInput[],
+  suppliers: SettingSuppliers,
 ): void {
-  let omitEmpty: boolean | undefined;
-  let omitTrailingEmpty: boolean | undefined;
-  for (const facet of facets) {
-    if ('omitEmpty' in facet) omitEmpty = facet.omitEmpty;
-    if ('omitTrailingEmpty' in facet)
-      omitTrailingEmpty = facet.omitTrailingEmpty;
-  }
+  const omitEmpty = suppliers.omitEmpty?.omitEmpty;
   if (omitEmpty !== undefined)
     (graph.omitEmpty ??= new Map()).set(id, omitEmpty);
-  if (omitTrailingEmpty) (graph.omitTrailingEmpty ??= new Set()).add(id);
+  if (suppliers.omitTrailingEmpty?.omitTrailingEmpty)
+    (graph.omitTrailingEmpty ??= new Set()).add(id);
 }

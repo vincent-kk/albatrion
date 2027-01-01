@@ -2,7 +2,7 @@ import type { Graph } from '../../../../../structures/graph/types/graph';
 import { markSource } from '../../../../settle';
 
 /**
- * Create the empty graph of a form (level 0, no enclosing graph), ready for occurrences to be added.
+ * Create the empty graph of a form (no enclosing graph), ready for occurrences to be added.
  * @returns A graph with no occurrence; `finalize` fills readers, condition ranks and produced marks once every occurrence is bound.
  */
 export function createGraph(): Graph {
@@ -36,7 +36,7 @@ export function createGraph(): Graph {
     ownGate: [],
     gated: [],
     contextSlots: [],
-    level: 0,
+    stride: 0,
     template: [],
     externals: [],
     twinsBefore: [],

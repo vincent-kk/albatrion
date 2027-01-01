@@ -1,6 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
-import { markChanged } from '../../../utils/cells/markChanged';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueReaders } from '../../../utils/queue/enqueueReaders';
 
@@ -22,7 +21,6 @@ export function installContext(
     journalWrite(state, 'stored', slot);
     journalWrite(state, 'solved', slot);
     state.stored[slot] = state.solved[slot] = value;
-    if (state.graph.contractGates) markChanged(state, slot);
     enqueueReaders(state, slot);
   }
 }

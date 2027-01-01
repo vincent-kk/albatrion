@@ -87,7 +87,7 @@ export type InjectHandler<
  * const handler: InjectHandler<string> = (value, ctx) => {
  *   // Access current node info
  *   console.log(ctx.dataPath);    // '/user/name'
- *   console.log(ctx.schemaPath);  // '/properties/user/properties/name'
+ *   console.log(ctx.schemaPath);  // '#/properties/user/properties/name'
  *
  *   // Access parent info (null if this is root node)
  *   if (ctx.parentValue !== null) {
@@ -114,9 +114,10 @@ export type InjectHandlerContext<
   dataPath: string;
 
   /**
-   * The schema path of the current node.
-   * Represents the location of this node's schema definition within the JSON Schema.
-   * @example '/properties/user/properties/name', '/items/properties/value'
+   * The schema path of the declaration that holds this handler.
+   * It applies while the handler runs. For a handler that an `allOf`, `then`, `else`, `oneOf` or `anyOf` entry adds to a field,
+   * it is the place in that entry, also when `properties` declares the field too.
+   * @example '#/properties/user/properties/name', '#/allOf/0/properties/name'
    */
   schemaPath: string;
 
@@ -220,7 +221,10 @@ export type InjectHandlerContext<
  * @remarks
  * - Paths follow JSON Pointer specification (RFC 6901)
  * - Relative paths are resolved from the source node's position
- * - Non-existent target paths are silently ignored
+ * - A name the schema does not declare stays as an extra key of its object
+ * - A list position that does not exist, a name at a list or below a field that takes neither an object nor a list, a step
+ *   below a virtual group and an operator such as `@` or `*` drop the entry with `FormErrorCode.InjectTargetMissing`; the
+ *   other entries still apply
  */
 type InjectOperation =
   | { [path: string]: any }

@@ -6,6 +6,7 @@ import {
 
 import type { Blueprint } from '../../../../structures/blueprint';
 import { endsWithBranchIndex } from './endsWithBranchIndex';
+import { collectNullOnly } from './getWarningBranchFragmentIds/collectNullOnly';
 
 /** Direct branch syntax determines which warning eligibility follows a reference overlay. */
 const UNION_KEYWORDS = [SCHEMA_KEYWORD_ONE_OF, SCHEMA_KEYWORD_ANY_OF];
@@ -15,7 +16,8 @@ const ALL_OF_KEYWORDS = [SCHEMA_KEYWORD_ALL_OF];
 /**
  * Index warning scopes in one fragment traversal without crossing into child hosts.
  * @param blueprint - Finite graph whose reference overlays retain their parent's order.
- * @returns Separate union and allOf fragment identities, including their reference chains.
+ * @returns Separate union and allOf fragment identities, including their reference chains, and those of the union branches
+ * that take null alone with every piece they hold.
  */
 export const getWarningBranchFragmentIds = (blueprint: Blueprint) => {
   const union = new Set<number>();
@@ -37,9 +39,11 @@ export const getWarningBranchFragmentIds = (blueprint: Blueprint) => {
       )
         break;
       const next = blueprint.fragments[current.children[0]];
-      if (!next || next.order.length !== current.order.length) break;
+      // A shared definition ranks by its first way, so the way itself tells that the reference leads there.
+      if (!next?.ways.some((way) => way.isTarget && way.holderId === current.id))
+        break;
       current = next;
     }
   }
-  return { union, allOf };
+  return { union, allOf, nullOnly: collectNullOnly(blueprint, union) };
 };

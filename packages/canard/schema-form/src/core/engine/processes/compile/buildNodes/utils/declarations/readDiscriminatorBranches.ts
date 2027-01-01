@@ -1,8 +1,8 @@
-import { isArray } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Optional } from '@aileron/declare';
 
-import { BIT_MASK_NONE } from '@/schema-form/constants/bitmask';
 import { RESERVED_SCHEMA_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { FormErrorCode } from '@/schema-form/errors';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
@@ -26,7 +26,8 @@ import type {
   BlueprintGate,
   BlueprintSchema,
 } from '../../../../../structures/blueprint';
-import { intersectAllowedTypes } from '../../../utils/allowedTypes/intersectAllowedTypes';
+import { intersectAllowedTypes } from '../../../../../foundations/utils/nodeIdentity/intersectAllowedTypes';
+import { isNullOnlyType } from '../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { readAllowedTypes } from '../../../utils/allowedTypes/readAllowedTypes';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
@@ -80,13 +81,15 @@ export const readDiscriminatorBranches = (
     collectStaticSchemas(context, schema, schemaPath),
     propertyName,
   );
+  // The tag is a name of the object, which can be one of several kinds of the host.
   if (
     hostTypes !== undefined &&
-    foldAllowedTypes(hostTypes) !== TYPE_MASK.object
+    (foldAllowedTypes(hostTypes) & TYPE_MASK.object) === 0
   )
     return result;
   if (!isArray(host.oneOf) && !isArray(host.anyOf)) return result;
-  let hostTagMask: Optional<number>;
+  const isTagStated =
+    (isPlainObject(host.properties) && hasOwnProperty(host.properties, propertyName)) || undefined;
   for (const keyword of UNION_KEYWORDS) {
     if (!isArray(host[keyword])) continue;
     let previousMask: Optional<number>;
@@ -108,8 +111,18 @@ export const readDiscriminatorBranches = (
       const tag = readBranchTag(context, parts, propertyName);
       if (tag === undefined) continue;
       const { values, tagTypes } = tag;
+      if (!values.length)
+        return throwBlueprintError(
+          FormErrorCode.DiscriminatorMismatch,
+          branchPath,
+          { propertyName, reason: 'empty' },
+          context.options,
+        );
+      // Null goes with any kind: the child takes the kind of the other branches and null.
       const mask =
-        tagTypes === undefined ? undefined : foldAllowedTypes(tagTypes);
+        tagTypes === undefined || isNullOnlyType(tagTypes)
+          ? undefined
+          : foldAllowedTypes(tagTypes);
       if (
         hostTagTypes === undefined &&
         mask !== undefined &&
@@ -122,7 +135,7 @@ export const readDiscriminatorBranches = (
           { propertyName, reason: DISCRIMINATOR_UNREACHABLE_KIND },
           context.options,
         );
-      if (keyword === SCHEMA_KEYWORD_ONE_OF && hasSharedTag(previousValues, values)) {
+      if (hasSharedTag(previousValues, values)) {
         return throwBlueprintError(
           FormErrorCode.DiscriminatorMismatch,
           branchPath,
@@ -137,15 +150,12 @@ export const readDiscriminatorBranches = (
         Object.freeze({
           propertyName,
           values: Object.freeze([...values]),
-          ...(!values.length
-            ? { canLift: false }
-            : hostTagTypes !== undefined &&
-                ((mask !== undefined &&
-                  (mask & (hostTagMask ??= foldAllowedTypes(hostTagTypes))) ===
-                    BIT_MASK_NONE) ||
-                  !values.some((value) => isTagOfTypes(value, hostTagTypes)))
-              ? { canLift: false, isKindUnreachable: true }
-              : {}),
+          ...(isTagStated && { isTagStated }),
+          ...(hostTagTypes !== undefined &&
+            (intersectAllowedTypes(tagTypes, hostTagTypes)?.length === 0 ||
+              !values.some((value) => isTagOfTypes(value, hostTagTypes))) && {
+              isKindUnreachable: true,
+            }),
         }),
       );
     }

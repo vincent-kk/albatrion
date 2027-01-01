@@ -19,11 +19,13 @@ import { BudgetError } from '../../utils/errors/BudgetError';
 import { readSegments } from '../../utils/lifetimes/readSegments';
 import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
 import { captureInputEntry } from './captureInputEntry';
+import { closeInput } from './closeInput';
 import { discardInput } from './discardInput';
 import { dropForm } from './discardInput/dropForm';
 import { openForm } from './openForm';
 import { readAppliedInput } from './readAppliedInput';
 import { readTarget } from './readTarget';
+import { releaseEnded } from './releaseEnded';
 import { runOperation } from './runOperation';
 
 /**
@@ -76,7 +78,9 @@ export function operate(
     input = applied;
     engineState.isSettling = true;
     const scope = runOperation(engineState, applied, target);
-    outcome = collectOutcome(engineState, engineState.state!, scope);
+    const state = engineState.state!;
+    outcome = collectOutcome(engineState, state, scope);
+    if (state.work.endedOccurrences.size) releaseEnded(state);
   } catch (error) {
     let segments: ReturnType<typeof readSegments>;
     let reports: ReturnType<typeof collectDiscardedReports>;
@@ -96,11 +100,10 @@ export function operate(
         : 0;
     outcome = composeDiscardedOutcome(input, { segments, extent }, reports);
   } finally {
-    engineState.isSettling = false;
-    const { state } = engineState;
-    if (state) state.previousOriginals = state.injections = undefined;
     // A first input that installed nothing leaves no trace, so the next one is the first.
-    if (state?.operation === 0) dropForm(engineState, engineState.context);
+    if (engineState.state?.operation === 0)
+      dropForm(engineState, engineState.context);
+    closeInput(engineState);
   }
   return outcome;
 }

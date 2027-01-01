@@ -43,12 +43,12 @@ export interface StoppedForm {
  * Give two forms the same inputs. One takes each at once; the other is stopped at chosen calls first, has to be what it
  * was before after every stop, and has to end as the first form does.
  * @param recorded - The compiled form and its inputs.
- * @param listStops - Chooses the calls to stop at, by their place in the calls the input makes.
+ * @param listStops - Chooses the calls to stop at, by their place in the calls the input with that number makes.
  * @returns The stops and the differences; without a difference the input was stopped at every chosen call.
  */
 export function stopRecordedInputs(
   { compiled, context, inputs }: RecordedInputs,
-  listStops: (calls: readonly string[]) => readonly number[],
+  listStops: (calls: readonly string[], index: number) => readonly number[],
 ): StoppedForm {
   const run = (form: EngineState, input: OperationInput): OperationOutcome =>
     operate(form, { context, initialData: undefined }, input);
@@ -85,7 +85,7 @@ export function stopRecordedInputs(
       const left = result ? ['went on after the stop'] : listLeft();
       return { isChosen, stoppedAt, left };
     };
-    for (const at of listStops(expected.calls)) {
+    for (const at of listStops(expected.calls, index)) {
       let attempt = stop(at);
       if (!attempt.isChosen && !attempt.left.length) {
         // A stopped input leaves keys listed and outputs to build in full, so the next one makes other calls. A form
@@ -127,20 +127,33 @@ function listLeftByFirstLoad(form: EngineState): string[] {
   );
 }
 
-/** Compare what decides the later inputs of two forms that took the same ones. */
+/** Compare what decides the later inputs of two forms that took the same ones, and what an outsider reads of them. */
 function listStateDifferences(
-  { state: wanted, ...steady }: EngineState,
-  { state: given, ...stopped }: EngineState,
+  steady: EngineState,
+  stopped: EngineState,
 ): string[] {
-  const readings = isDeepStrictEqual(stopped.readings, steady.readings);
   return [
-    ...(readings ? [] : ['readings']),
-    ...(['liveCount', 'pending', ...DECISIVE] as const).flatMap((name) =>
-      isDeepStrictEqual(given?.[name], wanted?.[name])
-        ? []
-        : [name + ' ' + describeFirst(given![name], wanted![name])],
-    ),
+    ...(isDeepStrictEqual(stopped.readings, steady.readings)
+      ? []
+      : ['readings']),
+    ...listValueDifferences(steady, stopped),
   ];
+}
+/**
+ * Compare what decides the later inputs of two forms that took the same ones.
+ * @param steady - The form that took them at once.
+ * @param stopped - The form that was stopped.
+ * @returns One line per differing column or member.
+ */
+export function listValueDifferences(
+  { state: wanted }: EngineState,
+  { state: given }: EngineState,
+): string[] {
+  return (['liveCount', 'pendingRules', ...DECISIVE] as const).flatMap((name) =>
+    isDeepStrictEqual(given?.[name], wanted?.[name])
+      ? []
+      : [name + ' ' + describeFirst(given![name], wanted![name])],
+  );
 }
 /** Spell the first entry in which two columns differ. */
 function describeFirst(given: unknown, wanted: unknown): string {

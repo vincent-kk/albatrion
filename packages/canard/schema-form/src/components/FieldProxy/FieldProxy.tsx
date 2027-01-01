@@ -10,7 +10,7 @@ import {
 } from '@winglet/react-utils/hook';
 
 import { DISPLAY_CONTENT, NONE_ROLE } from '@/schema-form/constants/style';
-import { FieldNodeEventType } from '@/schema-form/core';
+import { FieldNodeEventType, readFieldNodeOwnSchema } from '@/schema-form/core';
 import { resolveFieldIdentifiers } from '@/schema-form/helpers/fieldId/resolveFieldIdentifiers';
 import { useFieldNode } from '@/schema-form/hooks';
 import { useFieldNodeTracker } from '@/schema-form/hooks';
@@ -78,8 +78,9 @@ export const FieldProxy = ({
   const identifiers = node
     ? resolveFieldIdentifiers(formId, identifierPath!, false)
     : null;
-  const jsonSchema = node?.jsonSchema;
-  const presentation = (jsonSchema as JSONSchema | undefined)?.presentation;
+  // The parts belong to the settings of the field itself: a child that changes must not mount them again.
+  const ownSchema = node ? readFieldNodeOwnSchema(node) : undefined;
+  const presentation = (ownSchema as JSONSchema | undefined)?.presentation;
   const required = resolveRequired(
     overridePropsRef?.current.required,
     presentation?.required,
@@ -91,19 +92,19 @@ export const FieldProxy = ({
         LabelRenderer,
         node,
         required,
-        jsonSchema,
         formId,
         identifierPath,
         identifiers,
       ),
-    // The bound label checks its captured address against the live path.
+    // The bound label checks its captured address against the live path and reads the schema from the node.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [LabelRenderer, node, jsonSchema, required, formId],
+    [LabelRenderer, node, ownSchema, required, formId],
   );
   const ErrorMessage = useMemo(
-    () =>
-      createErrorMessagePart(ErrorMessageRenderer, node, required, jsonSchema),
-    [ErrorMessageRenderer, node, jsonSchema, required],
+    () => createErrorMessagePart(ErrorMessageRenderer, node, required),
+    // The settings give the part its identity, and it reads the schema from the node.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [ErrorMessageRenderer, node, ownSchema, required],
   );
 
   const Component = InputFieldRenderer || ContextFieldRenderer;

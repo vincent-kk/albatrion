@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 
 import { Form, registerPlugin } from '@canard/schema-form';
+import { plugin as ajv8Plugin } from '@canard/schema-form-ajv8-plugin/2020';
 import { plugin } from '@canard/schema-form-antd6-plugin';
 
 import DemoWrapper from '../DemoWrapper';
 
 registerPlugin(plugin);
+registerPlugin(ajv8Plugin);
 
 const schema = {
   type: 'object',
@@ -35,12 +37,16 @@ const schema = {
       type: 'string',
       title: 'Email',
       format: 'email',
-      presentation: { FieldInputProps: { placeholder: 'e.g. billing@company.com' } },
+      presentation: {
+        FieldInputProps: { placeholder: 'e.g. billing@company.com' },
+      },
     },
     companyName: {
       type: 'string',
       title: 'Company Name',
-      presentation: { FieldInputProps: { placeholder: 'e.g. Acme Corporation' } },
+      presentation: {
+        FieldInputProps: { placeholder: 'e.g. Acme Corporation' },
+      },
     },
     businessNumber: {
       type: 'string',
@@ -52,7 +58,9 @@ const schema = {
     billingAddress: {
       type: 'string',
       title: 'Billing Address',
-      presentation: { FieldInputProps: { placeholder: 'e.g. 123 Main St, City' } },
+      presentation: {
+        FieldInputProps: { placeholder: 'e.g. 123 Main St, City' },
+      },
     },
     purchaseOrder: {
       type: 'string',
@@ -63,7 +71,9 @@ const schema = {
     taxDocument: {
       type: 'string',
       title: 'Tax Document',
-      presentation: { FieldInputProps: { placeholder: 'e.g. Tax invoice reference' } },
+      presentation: {
+        FieldInputProps: { placeholder: 'e.g. Tax invoice reference' },
+      },
       description: 'Required for business invoice payments',
     },
   },

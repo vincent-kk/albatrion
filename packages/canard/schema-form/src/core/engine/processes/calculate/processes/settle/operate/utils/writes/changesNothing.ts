@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import {
   ARRAY,
@@ -6,8 +6,8 @@ import {
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { findLiveChild } from '../../../../../structures/state/utils/address/findLiveChild';
-import { isMisfit } from '../../../../../structures/state/utils/readings/isMisfit';
-import { isOwnValue } from '../../../../../structures/state/utils/readings/isOwnValue';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
+import { isKept } from '../../../utils/install/isKept';
 
 /**
  * Tell whether giving a live field a value leaves the form as it is: the value is the field's own one, every field it
@@ -22,24 +22,13 @@ export function changesNothing(
   id: number,
   value: unknown,
 ): boolean {
-  return (
-    isOwnValue(state, id, value) &&
-    !bringsRows(state, id, value) &&
-    !keepsUnread(state, id)
-  );
-}
-/** Tell whether the field, or a live one below it, keeps a source it cannot read, which the write would end. */
-function keepsUnread(state: State, id: number): boolean {
-  if (isMisfit(state, id)) return true;
-  if (state.kind[id] !== OBJECT) return false;
-  const map = state.instanceMap[id];
-  return state.template[id].children[state.local[id]].some((child) =>
-    keepsUnread(state, map[child]),
-  );
+  return isKept(state, id, value) && !bringsRows(state, id, value);
 }
 /** Tell whether a value has rows for the field or for an array below it. */
 function bringsRows(state: State, id: number, value: unknown): boolean {
-  if (state.kind[id] === ARRAY) return Array.isArray(value) && value.length > 0;
+  // A field of another kind can show the list whole, and its rows begin with the declaration that gives them.
+  if (isArray(value))
+    return value.length > 0 && findLayoutTwin(state, id, ARRAY) >= 0;
   if (state.kind[id] !== OBJECT || !isPlainObject(value)) return false;
   return Object.keys(value).some((name) => {
     const child = findLiveChild(state, id, name);

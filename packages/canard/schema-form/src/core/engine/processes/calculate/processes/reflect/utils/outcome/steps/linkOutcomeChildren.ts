@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type { FieldNodeRecord } from '../../../../../../../structures/record';
 import type { OccurrenceRef } from '../../../../../structures/contract/types/calculator';
 import { childRefEdits } from '../../../../../structures/contract/utils/readings/childRefEdits';
@@ -14,7 +16,11 @@ export function linkOutcomeChildren<Self extends FieldNodeRecord<Self>>(scope: O
   const { published, binding, delivery } = scope;
   for (const index of published.relinked) {
     const node = published.nodes[index];
-    const refs = published.readings[index].childRefs!;
+    const refs = published.readings[index].childRefs;
+    if (!refs) {
+      publishRecordChildren(node, EMPTY_ARRAY, delivery, false);
+      continue;
+    }
     const layout = scope.outcome.relocations.length ? undefined : childRefEdits.get(refs);
     if (layout && node.children) {
       patchRecordChildren(node, layout, binding, delivery);

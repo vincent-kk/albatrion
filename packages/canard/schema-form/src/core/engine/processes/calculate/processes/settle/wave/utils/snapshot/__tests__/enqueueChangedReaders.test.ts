@@ -12,7 +12,7 @@ vi.mock('../enqueueChangedReaders/compareAddress', async (load) => {
   return {
     compareAddress: (...call: Parameters<typeof compareAddress>) => {
       const [state, id] = call;
-      compared.push(state.work.ended.has(id));
+      compared.push(state.work.endedOccurrences.has(id));
       compareAddress(...call);
     },
   };

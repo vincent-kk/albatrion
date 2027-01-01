@@ -9,6 +9,9 @@ import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
 import { selectEffectiveDeclarations } from '../utils/merge/selectEffectiveDeclarations';
 
+const container = { type: 'object', properties: { x: { type: 'number' } } } as const;
+const terminal = (value: boolean) => ({ options: { terminal: value } });
+
 describe('declaration-only strategy regression', () => {
   it('does not apply branch overlay terminal hints to a static host', () => {
     const schema = {
@@ -57,7 +60,7 @@ describe('declaration-only strategy regression', () => {
     ).toEqual(['terminal']);
   });
 
-  it('does not apply a nested conditional overlay in a declaration-only branch', () => {
+  it('applies what an `if` chooses inside a branch that nothing chooses, and only then', () => {
     const node = blueprint({
       type: 'object',
       oneOf: [
@@ -72,16 +75,72 @@ describe('declaration-only strategy regression', () => {
         },
       ],
     }).root.childEntries[0].node;
-    expect(node.strategyCapability.kind).toBe('branch');
+    expect(node.strategyCapability.kind).toBe('switchable');
+    expect(mergeEffectiveSchema(node, []).schema).not.toHaveProperty(
+      'options.terminal',
+    );
     expect(
       mergeEffectiveSchema(
         node,
         node.declarations.map((declaration) => declaration.id),
       ).schema,
-    ).not.toHaveProperty('options.terminal');
+    ).toHaveProperty('options.terminal', true);
   });
 
-  it('compiles a routed union that can select a terminal scalar row', () => {
+  it.each<[name: string, place: BlueprintSchema, strategy: string]>([
+    ['the shape itself', { ...container, ...terminal(true) }, 'terminal'],
+    ['the target of its reference', { $ref: '#/$defs/t' }, 'terminal'],
+    ['its allOf', { ...container, allOf: [terminal(true)] }, 'terminal'],
+    ['a reference in its allOf', { allOf: [{ $ref: '#/$defs/t' }] }, 'terminal'],
+    [
+      'its allOf against the shape itself',
+      { ...container, ...terminal(true), allOf: [terminal(false)] },
+      'branch',
+    ],
+    [
+      'a branch inside it, which does not count',
+      { ...container, oneOf: [{ allOf: [terminal(true)] }] },
+      'branch',
+    ],
+  ])('proves the strategy of a sole alternative from %s', (_, place, strategy) => {
+    const $defs = { t: { ...container, ...terminal(true) } };
+    const prove = (...places: BlueprintSchema[]) =>
+      blueprint({
+        type: 'object',
+        oneOf: places.map((p) => ({ properties: { p } })),
+        $defs,
+      }).root.childEntries[0].node.strategyCapability;
+    expect(prove(place)).toEqual(
+      strategy === 'terminal'
+        ? { kind: 'terminal', requiresSoleLayout: true }
+        : { kind: 'branch' },
+    );
+    // Two alternatives give nothing, so nothing is certain of the terminal one.
+    expect(prove(place, container)).toEqual({ kind: 'branch' });
+  });
+
+  it.each(['properties', 'allOf', 'oneOf', 'anyOf'])(
+    'refuses a strategy a number cannot have wherever its place under %s states it',
+    (keyword) => {
+      const refused = { type: 'number', ...terminal(false) } as const;
+      for (const p of [
+        refused,
+        { $ref: '#/$defs/n' },
+        { type: 'number', allOf: [terminal(false)] },
+      ] as BlueprintSchema[]) {
+        const piece = { properties: { p } };
+        expect(() =>
+          blueprint({
+            type: 'object',
+            ...(keyword === 'properties' ? piece : { [keyword]: [piece] }),
+            $defs: { n: refused },
+          }),
+        ).toThrow(expect.objectContaining({ code: FormErrorCode.TerminalOptionUnsupported }));
+      }
+    },
+  );
+
+  it('gives a field that is an object under one condition and a string under another a node for each', () => {
     const { root } = blueprint({
       type: 'object',
       properties: { choose: { type: 'boolean' }, p: {} },
@@ -98,9 +157,13 @@ describe('declaration-only strategy regression', () => {
         },
       ],
     });
-    const field = root.childEntries.find(({ name }) => name === 'p')?.node;
-    expect(field?.strategyCapability.kind).toBe('switchable');
-    expect(field?.childEntries.map(({ name }) => name)).toEqual(['x']);
+    const nodes = root.childEntries
+      .filter(({ name }) => name === 'p')
+      .map(({ node }) => [node.kind, node.strategyCapability.kind, node.childEntries.map(({ name }) => name)]);
+    expect(nodes).toEqual([
+      ['object', 'branch', ['x']],
+      ['string', 'terminal', []],
+    ]);
   });
 
   it('reuses the strategy blueprint for the same verdict provider', () => {
@@ -181,7 +244,7 @@ describe('declaration-only strategy regression', () => {
     ).toHaveLength(1);
   });
 
-  it('keeps unrelated container routes off a deciding union row', () => {
+  it('gives a union row the children that another declaration of the field writes', () => {
     const { root } = blueprint({
       type: 'object',
       properties: {
@@ -203,7 +266,7 @@ describe('declaration-only strategy regression', () => {
     expect(node.hasUnionLayoutChildren).toBe(true);
     expect(node.childEntries.map(({ name }) => name)).toEqual(['x']);
     expect(node.declarationRows?.get(narrow.id)?.hasUnionLayoutChildren).toBe(
-      false,
+      true,
     );
   });
 

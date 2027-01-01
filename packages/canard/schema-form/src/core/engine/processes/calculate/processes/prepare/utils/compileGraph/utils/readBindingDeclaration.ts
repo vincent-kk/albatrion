@@ -10,5 +10,9 @@ import type { EdgeInput } from '../../../../../structures/contract/types/graphIn
  * @returns The root-relative authored address.
  */
 export function readBindingDeclaration(edge: EdgeInput): string {
-  return edge.holder ?? edge.contributions.find(({ role }) => role === DECLARATION_ROLE_DECLARATION)?.schemaPath ?? edge.shape.schemaPath;
+  if (edge.holder !== undefined) return edge.holder;
+  for (const contribution of edge.contributions)
+    if (contribution.role === DECLARATION_ROLE_DECLARATION)
+      return contribution.schemaPath;
+  return edge.shape.schemaPath;
 }

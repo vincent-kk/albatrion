@@ -18,7 +18,6 @@ import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildS
 import { buildContribution } from './buildContribution';
 import { buildEdge } from './buildEdge';
 import { buildMemberContributions } from './buildMemberContributions';
-import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReadonlySet';
 
 /**
  * Build the children of an occurrence bound through one edge: its named children and virtual groups, its tuple
@@ -26,7 +25,7 @@ import { emptyReadonlySet } from '../../../../../../foundations/utils/emptyReado
  * that reaches the list again gets the same layout. Candidates of one name share one list of addressed
  * contributions, so a control reaching two candidates is one contribution; the list is held by name only when a
  * name can have several candidates (the template binds property candidates, or holds a virtual group whose name can
- * repeat a property's). A template that is a candidate of several positions is one edge, the first position's. A
+ * repeat a property's). Positions bind separately because their addressed controls and host entries can differ. A
  * repeated item edge serves every position past the tuple, and what the parent addresses to it is read at the first
  * such position.
  * @param scope - The build's caches
@@ -45,7 +44,7 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
     const target = child.own[0];
     const declarations = target ? readAddressedDeclarations(parent.own, target, child.name, edge) : EMPTY_ARRAY;
     const controls = declarations.length === 0 ? EMPTY_ARRAY : declarations.map((declaration) =>
-      buildContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, actives: emptyReadonlySet, isOwn: false }));
+      buildContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, isOwn: false }));
     const members = edge === EDGE_KIND_PROPERTY ? buildMemberContributions(scope, parent, child) : EMPTY_ARRAY;
     return members.length === 0 ? controls : [...controls, ...members];
   };
@@ -58,13 +57,12 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
     if (!shared) byName?.set(entry.name, addressed);
     return buildEdge(scope, child, addressed, readLayout);
   });
-  let byCandidate: Map<BlueprintNode, EdgeInput> | undefined;
   const bindPosition = (candidates: readonly BlueprintNode[], name: string | number, position: number, kind: 'prefix' | 'item'): readonly EdgeInput[] => {
     const addressed = addressedTo({ name: position, kind, node: candidates[0], own: candidates[0].declarations }, kind);
-    const edges = (byCandidate ??= new Map());
+    const edges = new Map<BlueprintNode, EdgeInput>();
     return candidates.map((candidate) => {
       let edge = edges.get(candidate);
-      if (!edge) edges.set(candidate, (edge = buildEdge(scope, { name, kind, node: candidate, host: node, own: candidate.declarations }, addressed, readLayout)));
+      if (!edge) edges.set(candidate, (edge = buildEdge(scope, { name, kind, firstIndex: position, node: candidate, host: node, own: candidate.declarations }, addressed, readLayout)));
       return edge;
     });
   };
@@ -75,7 +73,7 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
   const layout: LayoutInput = Object.freeze({
     properties: Object.freeze(properties),
     prefix: Object.freeze(prefix),
-    ...(items && { items: Object.freeze(items) }),
+    items: items && Object.freeze(items),
   });
   scope.layouts.set(owner.own, layout);
   return layout;

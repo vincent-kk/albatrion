@@ -9,7 +9,8 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/cacheKey';
 
 import { getHostDerived } from '../../../../../foundations/utils/cache/derivedRecords';
-import { sameValue } from '../../../../../foundations/utils/compute/sameValue';
+import { keepMemo } from '../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../foundations/utils/cache/readMemo';
 import type {
   BlueprintNode,
   EffectiveSchema,
@@ -21,6 +22,7 @@ import type {
 } from '../../types/options';
 import { ensureEffectiveSchemaCache } from '../finalize/ensureEffectiveSchemaCache';
 import { mergeSchemaContributions } from './mergeSchemaContributions';
+import { shareResult } from './shareResult';
 import { selectEffectiveDeclarations } from './selectEffectiveDeclarations';
 
 /** Shared options for a merge with the runtime policy and no predicate or collector. */
@@ -33,6 +35,8 @@ const DEFAULT_MERGE_OPTIONS: EffectiveSchemaOptions = {};
  * @param options - Static error policy and renderer atomic-value predicate.
  * @param memo - Optional caller-owned memo; omission uses the blueprint node's cache.
  * @param selectedDeclarations - Ordered facet suppliers from the solved field, if available.
+ * @param settings - The same ones in the order in which their settings replace each other, where the field tells it.
+ * @param written - The same declarations as they are written, each at its last open way.
  * @returns Shared result record for this active set; runtime const/enum conflicts remain schema
  * data and a type conflict is exposed as `hasTypeConflict`.
  * @throws Static intersection failures with their contributing authored location.
@@ -43,6 +47,8 @@ export const mergeEffectiveSchema = (
   options: EffectiveSchemaOptions = DEFAULT_MERGE_OPTIONS,
   memo?: EffectiveSchemaMemo,
   selectedDeclarations?: readonly PropertyDeclaration[],
+  settings?: readonly PropertyDeclaration[],
+  written?: readonly PropertyDeclaration[],
 ): EffectiveSchema => {
   const defaultNoActive =
     activeDeclarationIds.length === 0 &&
@@ -60,7 +66,7 @@ export const mergeEffectiveSchema = (
   const declarations =
     selectedDeclarations ??
     selectEffectiveDeclarations(node, activeDeclarationIds);
-  const schemas = ensureEffectiveSchemaCache(memo, node, options);
+  const results = ensureEffectiveSchemaCache(memo, node, options);
   const key =
     selectedDeclarations === undefined
       ? mapArray(declarations, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
@@ -69,8 +75,16 @@ export const mergeEffectiveSchema = (
           ownTypes === undefined
             ? String(id)
             : id + COLON_DELIMITER + ownTypes.join('|'),
-        ).join(KEY_JOIN_SEPARATOR);
-  const cached = schemas.get(key);
+        ).join(KEY_JOIN_SEPARATOR) +
+        (settings
+          ? ' settings:' +
+            mapArray(settings, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
+          : '') +
+        (written
+          ? ' written:' +
+            mapArray(written, ({ id }) => id).join(KEY_JOIN_SEPARATOR)
+          : '');
+  const cached = readMemo(results.byInput, key);
   if (cached !== undefined) return cached;
   if (
     memo === undefined &&
@@ -86,23 +100,25 @@ export const mergeEffectiveSchema = (
       EffectiveSchema
     >(node).defaultEffectiveSchema;
     if (normalized !== undefined) {
-      schemas.set(key, normalized);
+      keepMemo(results.byInput, key, normalized);
       return normalized;
     }
   }
-  let effective = mergeSchemaContributions(
+  const merged = mergeSchemaContributions(
     node,
     declarations,
     options,
     selectedDeclarations === undefined,
+    results.presentations,
+    settings,
+    written,
   );
-  if (selectedDeclarations !== undefined)
-    for (const existing of schemas.values())
-      if (sameValue(existing, effective)) {
-        effective = existing;
-        break;
-      }
-  schemas.set(key, effective);
+  const effective = shareResult(
+    results,
+    merged,
+    selectedDeclarations !== undefined,
+  );
+  keepMemo(results.byInput, key, effective);
   if (defaultNoActive)
     getHostDerived<'defaultEffectiveSchema', EffectiveSchema>(
       node,

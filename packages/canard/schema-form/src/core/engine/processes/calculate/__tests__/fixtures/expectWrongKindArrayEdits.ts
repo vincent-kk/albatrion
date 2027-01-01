@@ -32,7 +32,7 @@ export function expectWrongKindArrayEdits(
     expect(readFieldNodeIsMisfit(first)).toBe(true);
 
     dispatchSetValue(root, null);
-    expect(root.__outputValue__).toEqual([]);
+    expect(root.__outputValue__).toBeUndefined();
     expect(first.isDetached).toBe(true);
     expect(first.__value__).toBe(undefined);
     expect(readFieldNodeIsMisfit(first)).toBe(true);

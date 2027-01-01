@@ -4,6 +4,8 @@
 
 ## ArrayNode Mutations
 
+Use `items: { $ref: "#" }` to give each row the root schema. A nested list creates rows only for its actual items.
+
 Obtain a candidate via `formRef.current?.findNode('/items')` and narrow it with `isArrayNode`, or receive the required `node` inside a `FieldInput` and narrow its kind. Methods: `push`, `pop`, `update`, `remove`, `insert`, `clear` (shapes in `dist/*.d.ts`). Behavior the signatures do not show:
 
 - `push(value?)` returns the array **length after the push** (a number, synchronously), not the new item's index. It is never refused: `maxItems` and `items: false` do not stop it, and validation reports the violation.
@@ -77,6 +79,10 @@ A terminal array reads the whole value according to the array field's selected t
 
 ## Tuples
 
+In a recursive array, `prefixItems` and `items` can reference the same definition. Declare the rest on each array that accepts it. A nested array can have a different prefix length from its parent.
+
+In a recursive object, a child formula such as `../aux + 1` reads the key on that occurrence of the object even when the schema omits `aux`.
+
 ```typescript
 {
   type: 'array',
@@ -117,6 +123,12 @@ arrayNode.batch(() => {
 ```
 
 This example requires a branch array with item children. Alternatively, read the array before the batch, compute the final array, and call `setValue(finalArray)` once. For a terminal array, compute from its array value rather than `children`, which is null.
+
+## Settings of a Row Before It Exists
+
+`node.jsonSchema.items` of a list tells what holds for every new row: all declarations of the row merged as the row itself merges them, a `$ref` resolved, and pieces chosen by conditions that read only outside the row. It includes the fields of an object row under `properties`; a field whose `active` reads the row has no entry. `prefixItems` tells the same for each place of a tuple, and shows the row itself at a place that has one. The list receives `FieldNodeEventType.UpdateJsonSchema` when `items` or a place without a row changes. At a place that has a row the change is an event of the row alone; what the list says of that place shows, with an event of the list if it changed, when the row leaves.
+
+A piece that depends on the row's own value (`if`/`then`/`else`, a discriminator branch, `active: './kind === 1'`) is left out of the merged settings and stays visible only as it is written in `allOf`, `if` or `oneOf`. An address of the place the next row takes reads that row as well: `../0/v` or `/list/0/v` in an empty list. The `active` of the row itself hides nothing here, because `items` tells what a row has when it is there. Read the settings of a row that exists from the row: `node.find('./0')?.jsonSchema`. A definition that contains itself is resolved for the row and its fields, and shown as it is written, with its `$ref`, where it comes back in them.
 
 ## Rendering Items in a Custom Input
 

@@ -354,7 +354,8 @@ it('implements the publication refresh definition and preserves the explicit com
   expect(converted.getByRole('textbox')).toBe(input);
   const revision = node.revision(FieldNodeEventType.RequestRefresh);
   act(() => node.setValue(2));
-  expect([node.value, node.source]).toEqual([2, '2']);
+  // A write of another source counts, also where the field reads the same.
+  expect([node.value, node.source]).toEqual([2, 2]);
   expect
     .soft(
       [
@@ -377,8 +378,14 @@ it('implements the publication refresh definition and preserves the explicit com
   converted.unmount();
   checkEmissionVariants();
   checkConvertedTextEmissions();
-  checkObjectEmissions();
   checkArrayMembership();
+});
+
+it('compares what an object input emitted by the types of its fields', () => {
+  checkObjectEmissions();
+});
+
+it('refreshes an input whose strategy changes at an equal reading', () => {
   checkStrategyChange();
 });
 
@@ -401,63 +408,16 @@ function checkEmissionVariants() {
     'detached',
     'whole',
   ] as const) {
-    for (const {
-      source,
-      emission,
-      emissionReading,
-      held,
-      equal,
-      converted,
-    } of [
-      {
-        source: 2,
-        emission: 2,
-        emissionReading: 2,
-        held: true,
-        equal: true,
-        converted: false,
-      },
-      {
-        source: 2,
-        emission: 3,
-        emissionReading: 3,
-        held: false,
-        equal: false,
-        converted: false,
-      },
-      {
-        source: '2',
-        emission: '2',
-        emissionReading: 2,
-        held: true,
-        equal: false,
-        converted: true,
-      },
-      {
-        source: '2',
-        emission: 2,
-        emissionReading: 2,
-        held: false,
-        equal: true,
-        converted: true,
-      },
-      {
-        source: 2,
-        emission: '2',
-        emissionReading: 2,
-        held: false,
-        equal: false,
-        converted: true,
-      },
-      {
-        source: '2',
-        emission: '3',
-        emissionReading: 3,
-        held: false,
-        equal: false,
-        converted: true,
-      },
+    for (const { source, emission, emissionReading } of [
+      { source: 2, emission: 2, emissionReading: 2 },
+      { source: 2, emission: 3, emissionReading: 3 },
+      { source: '2', emission: '2', emissionReading: 2 },
+      { source: '2', emission: 2, emissionReading: 2 },
+      { source: 2, emission: '2', emissionReading: 2 },
+      { source: '2', emission: '3', emissionReading: 3 },
     ]) {
+      // The write stores the number 2, whatever stood there, so only an emitted number 2 is what the source holds after it.
+      const held = emission === 2;
       const leaf = kind === 'leaf' || kind === 'controlled';
       const wrap = (value: string | number) => (leaf ? value : [value]);
       const target: JSONSchema = {
@@ -475,13 +435,9 @@ function checkEmissionVariants() {
       const cell = [
         'equal write with emission',
         kind,
-        held ? 'held' : 'unheld',
-        equal ? 'equal to reading' : 'unequal to reading',
-        converted ? 'converted' : 'unconverted',
-        source === 2 && emission === '2' ? 'numeric source' : '',
-      ]
-        .filter(Boolean)
-        .join(' / ');
+        `source ${JSON.stringify(source)}`,
+        `emission ${JSON.stringify(emission)}`,
+      ].join(' / ');
       expect(field.source, cell).toEqual(wrap(source));
       expect(field.value, cell).toEqual(wrap(2));
       if (kind === 'detached') act(hideChildren);
@@ -497,10 +453,8 @@ function checkEmissionVariants() {
       const suppliedReading = lastGiven();
       const revision = field.revision(FieldNodeEventType.RequestRefresh);
       act(() => field.setValue(wrap(2)));
-      expect(field.source, cell).toEqual(wrap(source));
+      expect(field.source, cell).toEqual(wrap(2));
       expect(field.value, cell).toEqual(wrap(2));
-      expect(isDeepStrictEqual(field.source, value), cell).toBe(held);
-      expect(isDeepStrictEqual(field.value, value), cell).toBe(equal);
       checkCell(
         cell,
         [

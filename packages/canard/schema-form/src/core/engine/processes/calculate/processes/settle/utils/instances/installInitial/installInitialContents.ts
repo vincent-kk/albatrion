@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -31,16 +31,16 @@ export function installInitialContents(
 ): void {
   if (kind === ARRAY) {
     installInitialItems(state, id, value, originals, install);
-    if (state.selectionAt[id] && Array.isArray(value))
-      state.work.loaded.add(id);
+    if (state.selectionAt[id] && isArray(value))
+      state.work.loadedContainers.add(id);
     return;
   }
   // A non-object at an object field is rejected and admits the same children as an absent source.
   const record = isPlainObject(value) ? value : undefined;
   if (record) expandPropertyRegion(state, id);
-  const template = state.template[id];
-  const local = state.local[id];
-  const instanceMap = state.instanceMap[id];
+  const template = state.contentTemplate[id];
+  const local = state.contentLocal[id];
+  const instanceMap = state.contentMap[id];
   let isConditional = false;
   for (const child of template.children[local]) {
     const portion = record && getOwnProperty(record, template.key[child]);
@@ -50,5 +50,5 @@ export function installInitialContents(
       template.selections?.get(child)?.initial.selections.length === 0;
   }
   if (isConditional || (record && state.selectionAt[id]))
-    state.work.loaded.add(id);
+    state.work.loadedContainers.add(id);
 }

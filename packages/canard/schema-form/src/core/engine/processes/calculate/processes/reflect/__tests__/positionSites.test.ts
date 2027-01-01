@@ -10,7 +10,7 @@ import type { SchemaSite } from '../../../structures/contract/types/calculator';
 import type { EdgeInput, Kind } from '../../../structures/contract/types/graphInput';
 import { buildGraphInput } from '../../prepare/utils/buildGraphInput';
 import { readEffectiveSchema } from '../utils/schema/readEffectiveSchema';
-import { readRow } from '../utils/schema/readRow';
+import { readRow } from '../../../structures/contract/utils/rows/readRow';
 
 const SCHEMA = {
   type: 'object',

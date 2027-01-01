@@ -5,7 +5,7 @@ import {
 
 import { captureFieldNodeChange, FieldNodeEventType, markFieldNodeEvent } from '../../../../../../../structures/record';
 import type { FieldNodeRecord, Publication } from '../../../../../../../structures/record';
-import type { Reading } from '../../../../../structures/contract/types/calculator';
+import type { Calculator, Reading } from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';
 import {
   FIELD_RECORD_OUTPUT_VALUE,
@@ -24,11 +24,12 @@ import { publishSchemaFields } from './publishReadingFields/publishSchemaFields'
  * @param reading - The lifetime's reading at the outcome's boundary.
  * @param previous - The reading installed last on the record; undefined for a record that installed none.
  * @param isEntering - Whether the lifetime arrives or reloads (`arrivals`, `reloads`).
+ * @param engine - The engine at the outcome's boundary, which tells where the rows of a tuple stand.
  * @param binding - The root's binding; its memos serve the schema facts.
  * @param delivery - The publication being assembled.
  */
-export function publishReadingFields<Self extends FieldNodeRecord<Self>>(node: Self, reading: Reading, previous: Reading | undefined, isEntering: boolean, binding: RecordBinding<Self>, delivery: Publication<Self>): void {
-  publishSchemaFields(node, reading, previous, binding);
+export function publishReadingFields<Self extends FieldNodeRecord<Self>>(node: Self, reading: Reading, previous: Reading | undefined, isEntering: boolean, engine: Calculator, binding: RecordBinding<Self>, delivery: Publication<Self>): void {
+  publishSchemaFields(node, reading, previous, engine, binding);
   if (isEntering) node.isActive = captureFieldNodeChange(node, FIELD_RECORD_IS_ACTIVE, true);
   if (!Object.is(previous ? previous.value : node.__value__, reading.value)) node.__value__ = captureFieldNodeChange(node, FIELD_RECORD_VALUE, reading.value);
   if (!Object.is(previous ? previous.output : node.__outputValue__, reading.output))
@@ -41,10 +42,10 @@ export function publishReadingFields<Self extends FieldNodeRecord<Self>>(node: S
   if (previous?.isVisible !== reading.isVisible) node.isVisible = captureFieldNodeChange(node, FIELD_RECORD_IS_VISIBLE, reading.isVisible);
   if (previous?.isReadOnly !== reading.isReadOnly) node.isReadOnly = captureFieldNodeChange(node, 'isReadOnly', reading.isReadOnly);
   if (previous?.isDisabled !== reading.isDisabled) node.isDisabled = captureFieldNodeChange(node, 'isDisabled', reading.isDisabled);
-  const requiredChanged = node.isRequired !== reading.isRequired;
-  if (requiredChanged) {
+  const hasRequiredChange = node.isRequired !== reading.isRequired;
+  if (hasRequiredChange) {
     node.isRequired = reading.isRequired;
     if (node.__isDeliveryInitialized__) markFieldNodeEvent(node, FieldNodeEventType.UpdateControlledProperties);
   }
-  if (requiredChanged || node.__deliveryChanges__) delivery.changedNodes.add(node);
+  if (hasRequiredChange || node.__deliveryChanges__) delivery.changedNodes.add(node);
 }

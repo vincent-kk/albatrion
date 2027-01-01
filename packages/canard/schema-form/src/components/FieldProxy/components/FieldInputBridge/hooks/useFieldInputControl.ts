@@ -29,6 +29,7 @@ import {
   readCompositionHold,
 } from '../utils/readCompositionHold';
 import { readFieldInputGeneration } from '../utils/readFieldInputGeneration';
+import { readInputStrategy } from '../utils/readInputStrategy';
 
 /** Input props, child lists and applied Refresh share one delivery snapshot. */
 const INPUT_TRACKING_EVENTS =
@@ -51,6 +52,10 @@ const MOUNTED_CHILDREN = BIT_FLAG_01;
 interface RefreshDeferral {
   /** Composing and mounted-child deferral bits. */
   current: number;
+  /** Strategy of the field at the last render. */
+  strategy: FieldNode['strategy'] | undefined;
+  /** Whether the strategy changed since a Refresh was applied. Children that are drawn hold none back then. */
+  hasTurned: boolean;
   /** Refresh origin accumulated while replacement is deferred. */
   refreshCause: ReturnType<typeof readFieldNodeRefreshCause> | undefined;
   /** Latest directly emitted string pending its Refresh. */
@@ -105,7 +110,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
     childValueRevision,
   );
   const generation = useRef(refreshRevision);
-  const strategy = node.strategy;
+  const strategy = readInputStrategy(node);
   const generationStrategy = useRef(strategy);
 
   const [, update] = useVersion();
@@ -115,6 +120,10 @@ export const useFieldInputControl = <Node extends FieldNode>(
   if (hasControlledSelectionChanged) {
     refreshDeferral.emission = undefined;
     refreshDeferral.setText(undefined);
+  }
+  if (refreshDeferral.strategy !== node.strategy) {
+    refreshDeferral.hasTurned = refreshDeferral.strategy !== undefined;
+    refreshDeferral.strategy = node.strategy;
   }
   synchronizeMountedChildren(refreshDeferral, mountedChildren.current);
   if (generationStrategy.current !== strategy) {
@@ -180,7 +189,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
       controlled === true ? 2 * refreshDeferral.textRevision : 0;
     if (
       refreshDeferral.current !== BIT_MASK_NONE &&
-      node.strategy === generationStrategy.current
+      readInputStrategy(node) === generationStrategy.current
     )
       return (
         2 * node.revision(INPUT_TRACKING_EVENTS_WITHOUT_REFRESH) +
@@ -217,6 +226,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
       applyOwnInputRefresh(generation, refreshRevision);
     else generation.current = refreshRevision;
     refreshDeferral.refreshCause = undefined;
+    refreshDeferral.hasTurned = false;
   }
   const handleCompositionStart = useCallback(() => {
     refreshDeferral.current |= COMPOSING;
@@ -225,7 +235,7 @@ export const useFieldInputControl = <Node extends FieldNode>(
     const hadText = refreshDeferral.release();
     if (
       hadText ||
-      (mountedChildren.current === 0 &&
+      ((mountedChildren.current === 0 || refreshDeferral.hasTurned) &&
         generation.current !==
           readFieldInputGeneration(node, controlled, childValueRevision))
     )
@@ -284,6 +294,8 @@ export const useFieldInputControl = <Node extends FieldNode>(
 const createRefreshDeferral = (): RefreshDeferral => {
   const deferral: RefreshDeferral = {
     current: BIT_MASK_NONE,
+    strategy: undefined,
+    hasTurned: false,
     refreshCause: undefined,
     emission: undefined,
     text: undefined,
@@ -304,7 +316,8 @@ const createRefreshDeferral = (): RefreshDeferral => {
 };
 
 /**
- * Preserve IME deferral while replacing the bit owned by committed child proxies.
+ * Preserve IME deferral while replacing the bit owned by committed child proxies. The children of a field that has just been divided
+ * own no request that came with the turn.
  * @param deferral - The live input's existing refresh bookkeeping.
  * @param count - Child ownership count at render, subscription or delivery.
  */
@@ -314,5 +327,5 @@ const synchronizeMountedChildren = (
 ): void => {
   deferral.current =
     (deferral.current & COMPOSING) |
-    (count > 0 ? MOUNTED_CHILDREN : BIT_MASK_NONE);
+    (count > 0 && !deferral.hasTurned ? MOUNTED_CHILDREN : BIT_MASK_NONE);
 };

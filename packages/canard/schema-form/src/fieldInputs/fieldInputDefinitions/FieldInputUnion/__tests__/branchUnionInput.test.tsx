@@ -222,3 +222,127 @@ it('keeps the union input mounted while publishing the array it relayed', () => 
   );
   expect(view.getByRole('button', { name: 'Relay array' })).not.toBe(relay);
 });
+
+/** A text box of its own beside the children, which writes what is typed. */
+const TextBesideChildren = ({ value, onChange, ChildFields }: FieldInputProps) => (
+  <div>
+    <input
+      aria-label="Text of the union"
+      defaultValue={typeof value === 'string' ? value : ''}
+      onChange={(event) => onChange(event.target.value)}
+    />
+    {ChildFields.map((Child) => (
+      <Child key={Child.key} />
+    ))}
+  </div>
+);
+
+it.each([
+  ['has no value', undefined, false],
+  ['holds an object', { a: 'loaded' }, false],
+  ['holds an object whose child was edited', { a: 'loaded' }, true],
+])('keeps the text box in which a text is started while the field %s', (_, value, isChildEdited) => {
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={{ field: value }}
+      fieldInputDefinitions={[
+        { test: { type: 'union' }, Component: TextBesideChildren },
+      ]}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const readBox = () =>
+    view.getByRole('textbox', { name: 'Text of the union' }) as HTMLInputElement;
+  const field = ref.current!.findNode('/field')!;
+  if (isChildEdited) {
+    act(() => ref.current!.findNode('/field/a')!.setValue('from outside'));
+    fireEvent.change(
+      view.container.querySelector('[data-path="/field/a"] input')!,
+      { target: { value: 'typed' } },
+    );
+  }
+  const box = readBox();
+  box.focus();
+  for (const text of ['h', 'he']) {
+    fireEvent.change(box, { target: { value: text } });
+    expect(field.value).toBe(text);
+    expect(readBox()).toBe(box);
+  }
+  expect(document.activeElement).toBe(box);
+
+  act(() => field.setValue('from outside'));
+  expect(readBox().value).toBe('from outside');
+  act(() => field.setValue({ a: 'returned' }));
+  expect(readBox().value).toBe('');
+});
+
+/** Open the form with the text box beside the children and read the box anew each time. */
+const openBeside = (value: unknown, Component = TextBesideChildren) => {
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={{ field: value }}
+      fieldInputDefinitions={[{ test: { type: 'union' }, Component }]}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const readBox = () =>
+    view.getByRole('textbox', { name: 'Text of the union' }) as HTMLInputElement;
+  return { field: ref.current!.findNode('/field')!, readBox };
+};
+
+it('shows what is written from outside in the text box, whichever kind it has', () => {
+  const { field, readBox } = openBeside('initial');
+  for (const value of [{ a: 'x' }, 'external', { a: 'y' }, 'another']) {
+    const before = readBox();
+    act(() => field.setValue(value));
+    expect([readBox() === before, readBox().value]).toEqual([
+      false,
+      typeof value === 'string' ? value : '',
+    ]);
+  }
+});
+
+it('drops what was typed for an object once a text is written from outside', () => {
+  const ObjectBox = ({ value, onChange, ChildFields }: FieldInputProps) => (
+    <TextBesideChildren
+      {...({ value, ChildFields, onChange: (a: string) => onChange({ a }) } as FieldInputProps)}
+    />
+  );
+  const { field, readBox } = openBeside({ a: 'x' }, ObjectBox);
+  const box = readBox();
+  fireEvent.change(box, { target: { value: 'typed' } });
+  expect(field.value).toEqual({ a: 'typed' });
+  expect(readBox()).toBe(box);
+  act(() => field.setValue('external'));
+  expect(readBox().value).toBe('external');
+});
+
+it('holds an object that is written while a text is composed until the composition ends', () => {
+  const { field, readBox } = openBeside('initial');
+  const box = readBox();
+  box.focus();
+  fireEvent.compositionStart(box);
+  fireEvent.change(box, { target: { value: '한' } });
+  act(() => field.setValue({ a: 'external' }));
+  expect([readBox() === box, box.value]).toEqual([true, '한']);
+  fireEvent.compositionEnd(box, { data: '한' });
+  expect([readBox() === box, readBox().value]).toEqual([false, '']);
+  expect(field.value).toEqual({ a: 'external' });
+});
+
+it('keeps the composition that turns an object into a text', () => {
+  const { field, readBox } = openBeside({ a: 'x' });
+  const box = readBox();
+  box.focus();
+  fireEvent.compositionStart(box);
+  for (const text of ['ㅎ', '한']) fireEvent.change(box, { target: { value: text } });
+  fireEvent.compositionEnd(box, { data: '한' });
+  expect([field.value, readBox() === box, box.value]).toEqual(['한', true, '한']);
+  expect(document.activeElement).toBe(box);
+});

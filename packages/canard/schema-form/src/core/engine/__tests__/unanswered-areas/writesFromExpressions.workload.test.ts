@@ -9,10 +9,13 @@ import type { Form } from './fixtures/playForm';
 import { playWithWrites } from './fixtures/playWithWrites';
 import { addUnrelatedFields } from './fixtures/unrelatedData';
 
-/** Which expressions write, with the number of forms compared and of addresses the inputs wrote to. */
+/**
+ * Which expressions write, with the number of forms compared and of addresses the inputs wrote to. A condition of a row that asks
+ * the outside is evaluated by the row and by its list, which shows the next row (`ABSENT_ROWS`).
+ */
 const WRITERS = [
-  ['formulas', 'derived', { forms: 589, writes: 459 }],
-  ['conditions', 'active', { forms: 3667, writes: 5839 }],
+  ['formulas', 'derived', { forms: 1017, writes: 860 }],
+  ['conditions', 'active', { forms: 4417, writes: 7133 }],
 ] as const;
 
 describe.each(WRITERS)('%s that write', (_, control, counts) => {

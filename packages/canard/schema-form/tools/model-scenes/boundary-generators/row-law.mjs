@@ -1,6 +1,6 @@
 /**
  * Print the forms drawn for the origin `row-law`, one JSON form per line, without the model's answers:
- * `node tools/model-scenes/boundary-generators/row-law.mjs`. `boundary-answers.jsonl` holds a part of them.
+ * `node tools/model-scenes/boundary-generators/row-law.mjs`. `boundary-answers/` holds a part of them.
  * `smoke` as an argument draws a few of each kind.
  */
 {

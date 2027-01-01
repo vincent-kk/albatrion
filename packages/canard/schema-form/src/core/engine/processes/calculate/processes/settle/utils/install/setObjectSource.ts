@@ -1,7 +1,7 @@
-import { isEmptyObject, isPlainObject } from '@winglet/common-utils/filter';
+import { isEmptyObject } from '@winglet/common-utils/filter';
 
 import type { State } from '../../../../structures/state/types/state';
-import { acceptsNullContainer } from '../../../../structures/state/utils/readings/acceptsNullContainer';
+import { readWhole } from '../../../../structures/state/utils/readings/readWhole';
 import { markChanged } from '../cells/markChanged';
 import { setStored } from '../cells/setStored';
 import { touchChildren } from '../queue/touchChildren';
@@ -11,7 +11,9 @@ import { readOwnKeys } from './readOwnKeys';
 /**
  * Store an object's source and mark it changed when its extras or whole reading change, or when an array
  * item becomes vacant or stops being so. An accepted non-plain object reads as itself, so installing or replacing one requires a rebuild even if no child changes.
- * @param state - The mounted state; journals the source and marks the live object for recomputation and commit.
+ * The fields below are decided again when a value the object reads whole (`closesFields`) arrives or leaves.
+ * @param state - The mounted state; journals the source, marks the live object for recomputation and commit, and lets
+ *   the next layout step decide its children.
  * @param id - The occurrence receiving the object source.
  * @param value - The source to store.
  * @param changedKeys - The keys the write can change, from a writer that keeps every other one. Without them the write
@@ -29,30 +31,16 @@ export function setObjectSource(
   const held = readOwnKeys(state, id, before, changedKeys);
   const holds = readOwnKeys(state, id, value, changedKeys);
   setStored(state, slot, value, changedKeys);
-  const nullChanged =
-    (before === null) !== (value === null) && acceptsNullContainer(state, id);
+  const wasWhole = before !== value && readWhole(state, id, before) !== undefined;
+  const isWhole = before !== value && readWhole(state, id, value) !== undefined;
   if (
     state.live[id] &&
     (vacancy ||
-      nullChanged ||
+      wasWhole ||
+      isWhole ||
       !isEmptyObject(held) ||
-      !isEmptyObject(holds) ||
-      (before !== value && (isOpaqueObject(before) || isOpaqueObject(value))))
+      !isEmptyObject(holds))
   )
     markChanged(state, id);
-  if (nullChanged) touchChildren(state, id);
-}
-
-/**
- * Identify a value an object field reads whole.
- * @param value - The stored source of an object field.
- * @returns True for a non-plain object other than an array.
- */
-function isOpaqueObject(value: unknown): boolean {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    !Array.isArray(value) &&
-    !isPlainObject(value)
-  );
+  if (wasWhole !== isWhole) touchChildren(state, id);
 }

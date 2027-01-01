@@ -16,7 +16,13 @@ const definitions: FieldInputDefinition[] = [
 ];
 ```
 
-`FieldInputHint` carries `type`, `format`, `path`, `nullable`, `jsonSchema`, and `inputType` — a **custom discriminator you place under the schema node's `presentation`** (`{ type: 'string', presentation: { inputType: 'markdown' } }`) precisely to target it from `test`. Without knowing `inputType` exists, schema-targeted custom inputs devolve into brittle path matching.
+`FieldInputHint` carries `type`, `format`, `path`, `nullable`, `jsonSchema`, and `inputType` — a **custom discriminator you place under the schema node's `presentation`** (`{ type: 'string', presentation: { inputType: 'markdown' } }`) precisely to target it from `test`. Without knowing `inputType` exists, schema-targeted custom inputs devolve into brittle path matching. `nullable` says whether the types that apply now take `null`, so a `test` that reads it can choose another input while a condition excludes `null`. A `test` runs again when the settings of the field itself change or its `misfit`, `required` or `nullable` does, not when a child under `jsonSchema.properties` does, so choose an input by the field's own settings.
+
+`properties` beside a `$ref` add fields to its target: the target's fields come first in their own order, the added ones follow, and a field declared in both places stays where the target has it.
+
+The input matcher and renderer read the same effective `presentation`. A `$ref` use can supply `required` or `FieldInputProps` and keep the target's `inputType`. Resolve each key separately. The use wins over the target, an applied fragment wins over the field, and later fragments win at the same rank. A key set to `undefined` counts as omitted. Turning off a fragment removes its unique keys and restores any earlier values it covered.
+
+Each key supplies its whole value. To change a placeholder in `FieldInputProps`, include any other props you still want on that input. This one-level rule also applies to `style`, `errorMessages` and custom keys.
 
 ## Path Matching (`fieldInputMap`)
 
@@ -91,6 +97,8 @@ The input owns drafts outside composition, such as an incomplete number like `1.
 ## Custom Input Contract
 
 The default union input renders live child fields when available. Its text fallback keeps the draft locally and sends the typed text once per readable edit, or `undefined` on clear. It keeps unread drafts in the box until blur restores the field's current reading. A change to the accepted types sends no input write. If the reading changes, the binding replaces the input once. Use `setValue` or a custom input to explicitly choose a value's kind.
+
+The strategy of a union with child fields follows the kind of its value, so it can change on the first character that the user types. The binding keeps the input mounted across that change. A custom `FieldRenderer` that reads `node.strategy` must keep the same elements around `Input` for both strategies of a union. Otherwise React replaces the input, and the user loses the caret.
 
 The `value` prop follows the [field's current reading](value-acceptance.md). An object or array without a value reads `undefined`, also at a custom input that draws the whole container; `{}` and `[]` arrive only when the field holds them. A text editor for a non-string field keeps incomplete text such as `1.` or `-` locally and emits an accepted value or `undefined` through `onChange`. Read `misfit` on every render. A mounted input receives a change to `misfit` even when its `value` stays the same. Include the flag in any custom props comparison. At a field with `misfit`, emit an empty value (`undefined`, `[]` or `{}`) only on a user edit because emitting it clears the stored unread source.
 

@@ -6,7 +6,10 @@ import type { AuthoredSchema } from '@/schema-form/core/engine/foundations/types
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
 
 import type { mergeEffectiveSchema } from '../utils/merge/mergeEffectiveSchema';
+import { mergePresentation } from '../utils/merge/mergePresentation';
 import type { mergeSchemaContributions } from '../utils/merge/mergeSchemaContributions';
+
+vi.mock('../utils/merge/mergePresentation', { spy: true });
 
 const counts = vi.hoisted(() => ({
   runtime: 0,
@@ -51,6 +54,78 @@ afterEach(() => {
 });
 
 // filid:contract schema-merge-mount
+it('takes no hints of a branch with a literal gate, which is no condition', () => {
+  const field = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'number',
+      presentation: { inputType: 'count' },
+      oneOf: [{
+        type: 'number',
+        controls: { active: true },
+        title: 'Open',
+        presentation: { required: true },
+      }],
+    } as AuthoredSchema,
+  });
+  const { title, presentation } = field.jsonSchema as Record<string, unknown>;
+  expect(title).toBeUndefined();
+  expect(presentation).toEqual({ inputType: 'count' });
+});
+
+it.each([{}, { controls: { active: true } }])('keeps hints of an `allOf` piece without a condition: %j', (literal) => {
+  vi.mocked(mergePresentation).mockClear();
+  const field = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'number',
+      presentation: { inputType: 'count' },
+      allOf: [{
+        type: 'number',
+        ...literal,
+        title: 'Selected',
+        presentation: { required: true },
+      }],
+    } as AuthoredSchema,
+  });
+  const schema = field.jsonSchema;
+  expect(schema).toMatchObject({
+    title: 'Selected',
+    presentation: { inputType: 'count', required: true },
+  });
+  const merges = vi.mocked(mergePresentation).mock.calls.length;
+  field.setValue(2);
+  expect(field.jsonSchema).toBe(schema);
+  expect(mergePresentation).toHaveBeenCalledTimes(merges);
+});
+
+it('skips presentation merging for title-only pieces and reuses a combined selection', () => {
+  vi.mocked(mergePresentation).mockClear();
+  const root = nodeFromJSONSchema({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'number' },
+        field: { type: 'string', presentation: { inputType: 'base' } },
+      },
+      allOf: [
+        { controls: { active: '/mode === 1' }, properties: { field: { title: 'one' } } },
+        { controls: { active: '/mode === 2' }, properties: { field: { presentation: { required: true } } } },
+      ],
+    } as AuthoredSchema,
+    defaultValue: { mode: 1, field: 'x' } as never,
+  });
+  const mode = root.find('/mode')!;
+  const field = root.find('/field')!;
+  expect(field.jsonSchema).toHaveProperty('title', 'one');
+  expect(mergePresentation).not.toHaveBeenCalled();
+  mode.setValue(2);
+  expect(field.jsonSchema).toHaveProperty('presentation', { inputType: 'base', required: true });
+  expect(mergePresentation).toHaveBeenCalledOnce();
+  field.setValue('edited');
+  mode.setValue(1);
+  mode.setValue(2);
+  expect(mergePresentation).toHaveBeenCalledOnce();
+});
+
 it('removes runtime remerges per cold mount while retaining every static check', () => {
   const schema = {
     type: 'object',

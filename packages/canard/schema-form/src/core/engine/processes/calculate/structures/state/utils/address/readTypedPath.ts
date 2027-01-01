@@ -1,4 +1,3 @@
-import { ARRAY } from '../../../graph/constants/occurrenceKinds';
 import type { State } from '../../types/state';
 
 /**
@@ -10,9 +9,8 @@ import type { State } from '../../types/state';
 export function readTypedPath(state: State, id: number): (string | number)[] {
   const steps: (string | number)[] = [];
   for (let at = id; state.parent[at] >= 0; at = state.parent[at]) {
-    const parent = state.parent[at];
-    const step = state.kind[parent] === ARRAY ? state.pos[at] : state.template[at].key[state.local[at]];
-    steps.push(step);
+    const position = state.pos[state.slot[at]];
+    steps.push(position >= 0 ? position : state.template[at].key[state.local[at]]);
   }
   return steps.reverse();
 }

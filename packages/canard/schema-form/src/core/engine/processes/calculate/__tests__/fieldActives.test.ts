@@ -40,7 +40,7 @@ describe('the conditions a field collects', () => {
   it('counts the active of the target and of the place that refers to it', () => {
     const use = { field: '#/properties/p/controls/active', appliesWhen: [] };
     const target = { field: '#/$defs/t/controls/active', appliesWhen: [] };
-    // The target's own declaration states its condition again beside the ones of the place that refers to it.
+    // Each declaration collects every condition of the reference chain once.
     expect(
       describeGates({
         type: 'object',
@@ -52,7 +52,7 @@ describe('the conditions a field collects', () => {
       }),
     ).toEqual([
       [use, target],
-      [use, target, target],
+      [use, target],
     ]);
   });
 
@@ -117,6 +117,30 @@ describe('the conditions a field collects', () => {
   });
 });
 
+describe('one definition as the field and as a piece of the field', () => {
+  const $defs = { t: { ...number, controls: { active: '../a === 1' } } };
+  const shared = '#/$defs/t/controls/active';
+  const own = { field: shared, appliesWhen: [] };
+  const entry = { field: '#/controls/fields/0/controls/active', appliesWhen: [] };
+  it('takes its condition for that of the field only where it declares the field', () => {
+    expect(
+      describeGates({
+        type: 'object',
+        $defs,
+        properties: { a: number, p: { ...number, allOf: [{ $ref: '#/$defs/t' }] } },
+        allOf: [{ controls: { active: './a === 2' }, properties: { p: { $ref: '#/$defs/t' } } }],
+        controls: { fields: [{ targets: ['p'], controls: { active: './a === 3' } }] },
+      }),
+    ).toEqual([
+      [entry],
+      [entry, shared],
+      [entry, shared],
+      ['#/allOf/0/controls/active', entry, own],
+      ['#/allOf/0/controls/active', entry, own],
+    ]);
+  });
+});
+
 describe('the conditions a fields entry gives', () => {
   it('leaves a guard whose address reads like a fields entry to its fragment', () => {
     expect(
@@ -137,11 +161,7 @@ describe('the conditions a fields entry gives', () => {
       } as unknown as BlueprintSchema),
     ).toEqual([
       [],
-      // The referenced schema states its guard again beside the place that refers to it.
-      [
-        '#/$defs/controls/fields/0/controls/active',
-        '#/$defs/controls/fields/0/controls/active',
-      ],
+      ['#/$defs/controls/fields/0/controls/active'],
     ]);
   });
 

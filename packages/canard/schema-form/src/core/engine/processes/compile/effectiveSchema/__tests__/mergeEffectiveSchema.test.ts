@@ -50,7 +50,12 @@ describe('mergeEffectiveSchema', () => {
       [
         { context: 'declaration' },
         { role: 'overlay' },
-        { role: 'overlay', context: 'declaration', fragmentId: 0 },
+        {
+          role: 'overlay',
+          context: 'declaration',
+          scope: 'fragment',
+          fragmentId: 0,
+        },
       ],
     );
     expect(mergeEffectiveSchema(sole, []).schema).toMatchObject({
@@ -62,8 +67,8 @@ describe('mergeEffectiveSchema', () => {
       { kind: 'union', schemaType: ['string', 'number'] },
       [
         {},
-        { role: 'overlay', context: 'declaration' },
-        { role: 'overlay', context: 'declaration' },
+        { role: 'overlay', context: 'declaration', scope: 'fragment' },
+        { role: 'overlay', context: 'declaration', scope: 'fragment' },
       ],
     );
     expect(
@@ -260,13 +265,14 @@ describe('mergeEffectiveSchema', () => {
     const fragment = createEffectiveFieldNode(
       [
         { controls: { watch: ['./node'], default: 1 } },
-        { controls: { watch: ['./fragment'], default: 2 } },
+        { controls: { default: 2 } },
       ],
       {},
       [{}, { role: 'overlay', scope: 'fragment' }],
     );
+    // DECISIONS.md: a fragment's default belongs to its host. A fragment that states watch is refused before the merge.
     expect(mergeEffectiveSchema(fragment, []).schema).toMatchObject({
-      controls: { watch: ['./node'], default: 1 },
+      controls: { watch: ['./node'], default: 2 },
     });
   });
 

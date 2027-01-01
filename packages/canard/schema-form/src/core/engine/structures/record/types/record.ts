@@ -67,7 +67,7 @@ export interface FieldNodeRecord<Self> {
   depth: number;
   /** Whether the current declaration requires this node. */
   isRequired: boolean;
-  /** Whether the fixed type permits null. */
+  /** Whether the types that apply now permit null. */
   readonly isNullable: boolean;
   /** Stable JSON type restriction retained from blueprint analysis; undefined on virtual nodes. */
   readonly schemaType: Optional<BlueprintSchemaType>;
@@ -138,9 +138,10 @@ export interface FieldNodeRecord<Self> {
   /** Resolved syntax of this host's authored dependencies, bound to `hostPath` and rebuilt when the host moves. */
   __stateDependencyPlans__?: {
     readonly hostPath: string;
+    /** A null plan preserves the watch position without indexing any path. */
     readonly dependencies: Map<
       string,
-      {
+      null | {
         /** Absolute dependency address, including the context sentinel. */
         readonly path: string;
         /** Decoded names and operators reused by emitted-value traversal. */
@@ -153,8 +154,14 @@ export interface FieldNodeRecord<Self> {
    * them, and a departure skips the capture while they are present. Never cleared.
    */
   __detachedReads__?: DetachedFieldNodeReads;
-  /** Merged effective schema for the active declarations. */
+  /** Settings of the field itself: the merge of its active declarations, without the schemas of its children. */
   __schema__: EffectiveSchema;
+  /** What `jsonSchema` last put together from `__schema__` and the children; undefined where the settings are all it shows. */
+  __jsonSchema__?: BlueprintSchema;
+  /** Whether a declaration that applies writes `properties`: an object then shows the keyword without a child as well. */
+  __hasAuthoredProperties__?: boolean;
+  /** Whether something in `__jsonSchema__` may have changed since. */
+  __isJsonSchemaStale__?: boolean;
   /** Stored interaction flags updated by shallow patches. */
   __state__: NodeStateFlags;
   /** Unreleased pre-change eligibility entries, one per public write sequence, cut by release generation. */

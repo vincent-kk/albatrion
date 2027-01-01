@@ -38,12 +38,12 @@ describe('per-node branch sources', () => {
     };
     const nullTree = createTestTree(schema).root;
     loadFieldNodeAtMount(nullTree, null);
-    expect(nullTree.__outputValue__).toEqual({});
+    expect(nullTree.__outputValue__).toBeUndefined();
     expect(nullTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(nullTree.__childrenByName__?.meow).toBeUndefined();
     const scalarTree = createTestTree(schema).root;
     loadFieldNodeAtMount(scalarTree, 17);
-    expect(scalarTree.__outputValue__).toEqual({});
+    expect(scalarTree.__outputValue__).toBeUndefined();
     expect(scalarTree.__childrenByName__?.kind?.path).toBe('/kind');
     expect(scalarTree.__childrenByName__?.meow).toBeUndefined();
     const catTree = createTestTree(schema).root;

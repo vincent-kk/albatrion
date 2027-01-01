@@ -21,10 +21,13 @@ import type {
 } from '../../../structures/contract/types/operationOutcome';
 import { compileGraph } from './compileGraph';
 import type { EngineState } from '../../../structures/state/types/engineState';
+import { findRoot } from '../../../structures/state/utils/selections/findRoot';
 import type { UnsupportedGraph } from '../types/unsupportedGraph';
 import {
   operate,
   readLifetimeOriginal,
+  readHeldConditions,
+  readPlacedContributions,
   readStoredItem,
   refuseCallbackWrite,
   toOccurrenceRef,
@@ -63,13 +66,8 @@ export function createCalculator(
     context: undefined,
     isSettling: false,
     interactions: new Map(),
-    childLayouts:
-      compiled.graph.contractGates || compiled.graph.hasSourceDependentLayout
-        ? new Map()
-        : undefined,
-    inactive: compiled.graph.contractGates
-      ? { owners: new Map(), entriesByPath: new Map() }
-      : undefined,
+    childLayouts: new Map(),
+    inactive: { owners: new Map(), entriesByPath: new Map() },
     refOf: [],
     refGen: [],
     idOf: new Map(),
@@ -78,7 +76,7 @@ export function createCalculator(
   };
   return {
     get rootRef() {
-      return engineState.refOf[0] ?? ROOT_REF;
+      return engineState.state ? toOccurrenceRef(engineState.refOf[findRoot(engineState.state)] ?? ROOT_REF) : ROOT_REF;
     },
     get context() {
       return engineState.context;
@@ -87,7 +85,7 @@ export function createCalculator(
       operate(engineState, services, operation),
     read: (ref: OccurrenceRef): Reading | undefined => engineState.readings.get(ref),
     readInactiveEntries: (ref: OccurrenceRef): readonly InactiveEntry[] =>
-      engineState.inactive?.owners.get(ref)?.entries ?? EMPTY_ARRAY,
+      engineState.inactive.owners.get(ref)?.entries ?? EMPTY_ARRAY,
     readOriginal: (ref: OccurrenceRef): ModelValue =>
       engineState.readings.get(ref)
         ? readLifetimeOriginal(engineState, engineState.state!, ref)
@@ -96,6 +94,10 @@ export function createCalculator(
       engineState.readings.get(ref)
         ? readStoredItem(engineState.state!, engineState.idOf.get(ref)!, emptyItem)
         : undefined,
+    readPlacedContributions: (ref: OccurrenceRef) =>
+      readPlacedContributions(engineState, ref),
+    readHeldConditions: (ref: OccurrenceRef) =>
+      readHeldConditions(engineState, ref),
     setInteraction(
       ref: OccurrenceRef,
       patch?: Partial<InteractionPair>,

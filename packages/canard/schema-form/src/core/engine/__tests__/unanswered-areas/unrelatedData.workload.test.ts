@@ -7,18 +7,6 @@ import { listObjectForms } from './fixtures/listObjectForms';
 import { playForm } from './fixtures/playForm';
 import { omitUnrelated } from './fixtures/unrelatedData';
 
-/**
- * Pairs that open on one side only, or are refused by another name: `<without the fields> | <with them>`. The engine picks
- * how to compile from whether any field of the form has a condition, and the added fields have some. Step 02 ends that.
- */
-const REFUSED = {
-  'opens | ref': 208,
-  'opens | controls.inject': 28,
-  'overlay | opens': 7,
-  'overlay | controls.inject': 2,
-  'overlay | ref': 1,
-};
-
 const { parts, names, judged } = divideForms(listObjectForms());
 const comparison = createPlayComparison();
 
@@ -47,6 +35,6 @@ it('compares every form once and leaves out only what is listed', () => {
   const { failed, refused, distinct } = comparison;
   expect(judged).toEqual(names);
   expect(failed).toEqual({});
-  expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(4333);
+  expect(refused).toEqual({});
+  expect(distinct.size).toBe(5675);
 });

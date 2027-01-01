@@ -28,7 +28,7 @@ describe('discriminator consequences', () => {
     { type: 'string' },
     { type: 'number' },
     { type: 'array' },
-    { type: ['object', 'string'] },
+    { type: ['array', 'string'] },
   ])('C3 ignores tags on the known non-object host $type', ({ type }) => {
     const collect = vi.fn();
     blueprint(
@@ -46,6 +46,21 @@ describe('discriminator consequences', () => {
       details: { propertyName: 'kind', reason: 'host' },
     });
   });
+
+  it.each([{ type: 'object' }, { type: ['object', 'string'] }])(
+    'C3 asks every branch of a host that can be an object for its tag: $type',
+    ({ type }) => {
+      expect(() =>
+        blueprint({
+          type,
+          controls: { discriminator: 'kind' },
+          anyOf: [{ const: 'a' }, { const: 'a' }],
+        }),
+      ).toThrow(
+        expect.objectContaining({ code: FormErrorCode.DiscriminatorMismatch }),
+      );
+    },
+  );
 
   it.each([{ const: 4 }, { type: 'number', const: 4 }])(
     'C10 does not lift an unreachable tag %j',
@@ -84,34 +99,19 @@ describe('discriminator consequences', () => {
     { enum: [] },
     { const: 'a', enum: ['b'] },
     { type: 'string', enum: ['a'], allOf: [{ enum: ['b'] }] },
-  ])('C11 records an empty intersection as a never-active branch %j', (tag) => {
-    const collect = vi.fn();
-    const result = blueprint(
-      {
+  ])('C11 rejects a branch whose tags have no value in common %j', (tag) => {
+    expect(() =>
+      blueprint({
         type: 'object',
         controls: { discriminator: 'kind' },
         oneOf: [{ properties: { kind: tag, value: { type: 'string' } } }],
-      },
-      { collect },
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        code: FormErrorCode.DiscriminatorMismatch,
+        details: expect.objectContaining({ propertyName: 'kind', reason: 'empty' }),
+      }),
     );
-    const value = result.root.childEntries.find(
-      ({ name }) => name === 'value',
-    )?.node;
-    expect(value?.declarations[0].gates[0]).toMatchObject({
-      kind: 'discriminator',
-      condition: { propertyName: 'kind', values: [] },
-    });
-    expect(result.root.childEntries.some(({ name }) => name === 'kind')).toBe(
-      false,
-    );
-    expect(collect.mock.calls.map(([record]) => record)).toEqual([
-      {
-        code: FormWarningCode.DiscriminatorBranchUnreachable,
-        level: 'warning',
-        schemaPath: '#/oneOf/0',
-        details: { propertyName: 'kind', reason: 'empty' },
-      },
-    ]);
   });
 
   it('C1 validates the key before ignoring a non-object host', () => {

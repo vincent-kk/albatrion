@@ -15,6 +15,8 @@ it.each([
   const graph = blueprint(structuredClone(fixture.schema) as BlueprintSchema);
   expect(graph.nodes).toHaveLength(expected.nodes);
   const context = {
+    templateInputs: new WeakMap(),
+    metChildren: new Set(),
     fragments: graph.fragments,
     options: {},
   } as AnalysisContext;
@@ -53,22 +55,17 @@ it('keeps gated and multiple-contribution hosts on the existing aggregation path
     {
       type: 'object',
       properties: { a: { type: 'string' } },
-      controls: { fields: [{ targets: ['a'], controls: { active: true } }] },
+      controls: { fields: [{ targets: ['a'], controls: { active: './a !== "x"' } }] },
     },
     {
       type: 'object',
       properties: { a: { type: 'string' } },
       allOf: [{ properties: { b: { type: 'number' } } }],
     },
-    {
-      type: 'object',
-      controls: { active: true },
-      properties: { a: { type: 'string' } },
-    },
   ]) {
     const graph = blueprint(schema as BlueprintSchema);
     const result = countChildEnumeration(
-      { fragments: graph.fragments, options: {} } as AnalysisContext,
+      { templateInputs: new WeakMap(), metChildren: new Set(), fragments: graph.fragments, options: {} } as AnalysisContext,
       graph.nodes[0],
     );
     expect(result.mapAllocations).toBe(3);
@@ -87,7 +84,7 @@ it('captures property values and own-key order before recursive construction', (
   const inputs: unknown[] = [];
   const paths: string[] = [];
   populateNodeChildren(
-    { fragments: graph.fragments, options: {} } as AnalysisContext,
+    { templateInputs: new WeakMap(), metChildren: new Set(), fragments: graph.fragments, options: {} } as AnalysisContext,
     { ...graph.nodes[0], childEntries: [] },
     (_context, children, path) => {
       inputs.push(children[0].schema);

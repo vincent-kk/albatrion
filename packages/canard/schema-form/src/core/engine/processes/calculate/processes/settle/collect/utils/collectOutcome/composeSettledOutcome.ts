@@ -22,6 +22,7 @@ import {
  * @param scope - What the operation did.
  * @param entering - Lifetimes that entered, in new-layout order.
  * @param arrivals - Lifetimes that began outside a mount, in new-layout order.
+ * @param continuations - Lifetimes that began for a field of an ended one.
  * @param readingChanges - Lifetimes whose reading object changed.
  * @param sourceChanges - Attributed source changes.
  * @param inactiveChanges - Continuing owners whose ordered entries changed.
@@ -33,6 +34,7 @@ export function composeSettledOutcome(
   scope: OperationScope,
   entering: readonly OccurrenceRef[] = EMPTY_LIST,
   arrivals: readonly OccurrenceRef[] = EMPTY_LIST,
+  continuations: SettledOutcome['continuations'] = EMPTY_LIST,
   readingChanges: readonly OccurrenceRef[] = EMPTY_LIST,
   sourceChanges: readonly SourceChange[] = EMPTY_LIST,
   misfitNotices: readonly MisfitNotice[] = EMPTY_LIST,
@@ -43,7 +45,7 @@ export function composeSettledOutcome(
     && !sourceChanges.length && !inactiveChanges.length && !scope.commits && !scope.interactionResets;
   return {
     kind: OUTCOME_KIND_SETTLED, boundary: isNone ? OUTCOME_BOUNDARY_NONE : 'final', interactionResets: scope.interactionResets,
-    departures: scope.departures, arrivals: scope.entering === ENTERING_KIND_ARRIVAL ? entering : arrivals,
+    departures: scope.departures, arrivals: scope.entering === ENTERING_KIND_ARRIVAL ? entering : arrivals, continuations,
     reloads: scope.entering === ENTERING_KIND_RELOAD ? entering : EMPTY_LIST, relocations: scope.relocations, readingChanges, inactiveChanges, sourceChanges,
     misfitNotices, touches: isNone ? scope.touches.filter(({ writer }) => writer === WRITER_KIND_CALLER) : scope.touches, reports, emission: scope.emission,
     verbResult: scope.verbResult,

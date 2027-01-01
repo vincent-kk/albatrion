@@ -1,3 +1,4 @@
+import { listGates } from '../../../../structures/blueprint';
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
 
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
@@ -27,7 +28,7 @@ export const queueConditionalSchemaWarning = <
   )
     return;
   const gate = runtime.blueprint.fragments
-    .flatMap(({ gates }) => gates)
+    .flatMap(({ gates }) => listGates(gates))
     .find(({ kind }) => kind === GATE_KIND_IF);
   if (!gate) return;
   (runtime.warningKeys ??= new Set()).add(code);

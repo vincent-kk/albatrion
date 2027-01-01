@@ -94,7 +94,7 @@ def childControl (host : Host) (d : Addr) (v : Data) : Result Binding := do
 def providers (fields : List (Addr × Addr × Binding)) (d : Site) : List Site :=
   fields.filterMap fun (target,ptr,c) =>
     if target == d.ptr && (c.fallback.isSome || c.expr.isSome || c.handler.isSome) then
-      some ⟨ptr,d.rank.dropLast.dropLast⟩
+      some ⟨ptr,d.rank.dropLast.dropLast,d.scope,none⟩
     else none
 
 -- Initial and subsequent interpretations share the host conversions.
@@ -118,7 +118,7 @@ def itemIndices (p : Addr) := p.filterMap fun
 
 def sourceOrder (has : Addr → Bool) (x : Layout Site) : List Addr :=
   let tagged := (x.getD []).map fun (p,ds) =>
-    let winner := ds.reverse.find? fun d => has d.ptr
+    let winner := ds.reverse.find? fun d => d.offers && has d.ptr
     (p,(winner.map Site.rank).getD [],itemIndices p)
   (Schema.ranked tagged fun a b =>
     if a.2.1 == b.2.1 then decide (a.2.2 ≤ b.2.2) else decide (a.2.1 ≤ b.2.1)).map Prod.fst
@@ -154,28 +154,31 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
   let direct ← b.mapM fun (p,n) => do return (p,← bind host p n.source)
   let bound := direct ++ fields.map Prod.snd
   let lookup := fun p => bound.lookup p
+  -- Settings are optional offers. Type constraints, child edges and
+  -- activation guards still use every applicable declaration.
+  let settings := fun (d : Site) => if d.offers then lookup d.ptr else none
   let gate := fun p => (lookup p).bind Binding.gate
-  let plans ← Parts.preparePlans b host.validator doc gate
   let getExpr := fun p => (lookup p).bind Binding.expr
   let getBody := fun p => (lookup p).bind Binding.handler
-  let active := Parts.schema b (plans.map fun (p,e) => (p,e.1))
+  let kinds := fun p => ((lookup p).map Binding.kinds).getD []
+  let plans ← Parts.preparePlans b host.validator doc gate kinds
+  let active := Parts.graph b plans kinds
+  let fixed := plans.map fun (p,e) => (p,Parts.resolve kinds none e)
   let gates := b.map fun (p,_) =>
     let parent := fields.filterMap fun (q,_,c) => if q == p then c.gate else none
     let own := Parts.guards b gate p
     (p,Controls.enabled parent own,parent.isEmpty && own.isEmpty)
-  let allows := fun (d : Site) k => (lookup d.ptr).any fun a => a.kinds.contains k
   -- Resolve terminal with the same precedence for child admission
   -- and public projection. Skip lookups if no site sets the option.
   let terminal : List Site → Bool := if bound.any (fun e => e.2.terminal.isSome) then
-    fun ds => ((ds.filterMap fun d => (lookup d.ptr).bind Binding.terminal).getLast?).getD false
+    fun ds => ((ds.filterMap fun d => (settings d).bind Binding.terminal).getLast?).getD false
     else fun _ => false
   let graph := {active with
     terminal := terminal
-    allows := allows
     enabled := fun r p d => (gates.lookup d.ptr).all fun g => g.1 r p
     expand := fun r p d => providers fields d ++ active.expand r p d
     fixed := fun d => providers fields d ++
-      (((plans.lookup d.ptr).map Prod.snd).getD []).map (Site.under d.rank)}
+      ((fixed.lookup d.ptr).getD []).map (Site.under d.rank d.scope)}
   let first := {graph with
     enabled := fun _ _ d => (gates.lookup d.ptr).all Prod.snd
     expand := fun _ _ d => graph.fixed d}
@@ -184,8 +187,8 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
     output := some {
       keys := ((declared.flatMap fun e => e.2.properties.map Prod.fst) ++ host.extraKeys).eraseDups
       options := fun ds =>
-        let settings := ds.filterMap fun d => lookup d.ptr
-        let last := fun (field : Binding → Option Bool) => (settings.filterMap field).getLast?
+        let applied := ds.filterMap settings
+        let last := fun (field : Binding → Option Bool) => (applied.filterMap field).getLast?
         ⟨last Binding.omitEmpty,(last Binding.trim).getD false,
           terminal ds⟩ }
     fuel := fuel
@@ -193,11 +196,11 @@ def compileInput (host : Host) (fuel : Nat) (doc : Data) : Result Compiled := do
       sourceOrder (fun p => (getBody p).isSome) else Schema.pathsOf
     key := Address.key
     addr := Address.addr
-    base := initialRule host.base allows graph.initialSites
+    base := initialRule host.base graph.allows graph.initialSites
     fallback := fun x p => Wave.Schema.Graph.Evaluation.pick
-      (fun d => (lookup d.ptr).bind Binding.fallback) (Schema.atSite x) p
-    formula := fun d => (getExpr d.ptr).map fun _ => d.ptr
-    handler := fun d => (getBody d.ptr).map fun _ => d.ptr
+      (fun d => (settings d).bind Binding.fallback) (Schema.atSite x) p
+    formula := fun d => ((settings d).bind Binding.expr).map fun _ => d.ptr
+    handler := fun d => ((settings d).bind Binding.handler).map fun _ => d.ptr
     expr := fun k d => ((getExpr d).map (fun f => f (Address.addr k))).getD ⟨[],fun _ => none⟩
     body := fun k d v root => ((getBody d).map (fun f => f (Address.addr k) v root)).getD []
     permits := host.permits

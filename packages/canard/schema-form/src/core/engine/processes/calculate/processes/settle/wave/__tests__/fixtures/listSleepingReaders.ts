@@ -10,6 +10,7 @@ import {
   SELECTION,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../../structures/state/types/formReading';
+import { listWaitingConditions } from '../../../../../__tests__/fixtures/captureForm/listWaitingConditions';
 import type { State } from '../../../../../structures/state/types/state';
 import { isShownKind, readShownArgument } from './readShownArgument';
 
@@ -43,7 +44,8 @@ function readShownList(state: State, id: number): unknown {
 function listReads(state: State, map: readonly number[], id: number): number[] {
   const local = state.local[id]!;
   const graph = state.template[id]!;
-  if (!graph.selectedRules?.has(local))
+  // A selected flag has its own fixed argument list. Only a leaf chooses among formulas.
+  if (state.kind[id] !== LEAF || !graph.selectedRules?.has(local))
     return graph.reads[local]!.map((read) => map[read]!);
   const facts = state.solved[map[state.selectionAt[id]!.occurrence]!];
   const chosen = isPlainObject(facts)
@@ -99,12 +101,14 @@ export function listSleepingReaders(
   state: State,
   last: ReadArguments,
 ): string[] {
-  const { heap, ruleQueue, flagQueue } = state.work;
-  const asked = new Set([...heap.toArray(), ...ruleQueue, ...flagQueue]);
+  const { ruleQueue, flagQueue } = state.work;
+  const conditions = new Set(listWaitingConditions(state.work));
+  const isAsked = (id: number): boolean =>
+    conditions.has(id) || ruleQueue.has(id) || flagQueue.has(id);
   const sleeping: string[] = [];
   for (const [id, at] of walkArguments(state)) {
     const key = id + ' ' + at;
-    if (asked.has(id) || !last.has(key)) continue;
+    if (isAsked(id) || !last.has(key)) continue;
     const before = last.get(key);
     const now = readShownArgument(state, at);
     if (isDeepStrictEqual(before, now)) continue;

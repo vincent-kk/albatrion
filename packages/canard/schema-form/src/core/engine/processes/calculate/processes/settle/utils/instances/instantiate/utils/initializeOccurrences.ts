@@ -22,6 +22,8 @@ export function initializeOccurrences(
   depth0: number,
   reused: boolean,
 ): void {
+  // Every decision comes after those of a shallower instance. An occurrence that decides nothing has no rank.
+  const firstRank = depth0 * state.graph.stride;
   for (
     let index = first, occurrenceCount = graph.count;
     index < occurrenceCount;
@@ -30,12 +32,15 @@ export function initializeOccurrences(
     const parentOccurrence = graph.parent[index];
     const at = map[index];
     noteStaleOccurrence(state, at, 'every');
-    state.gen[at] = reused ? state.gen[at] + 1 : 0;
+    state.generation[at] = reused ? state.generation[at] + 1 : 0;
     state.pos[at] = -1;
     state.template[at] = graph;
     state.local[at] = index;
     state.instanceMap[at] = map;
-    state.rank[at] = graph.rank[index];
+    state.contentTemplate[at] = graph;
+    state.contentLocal[at] = state.local[at];
+    state.contentMap[at] = map;
+    state.rank[at] = graph.rank[index] < 0 ? -1 : firstRank + graph.rank[index];
     state.parent[at] =
       parentOccurrence >= 0
         ? map[parentOccurrence]
@@ -50,16 +55,15 @@ export function initializeOccurrences(
     state.solved[at] = undefined;
     state.published[at] = undefined;
     state.twin[at] = null;
+    state.twinEnd[at] = undefined;
+    state.solvedTwin[at] = null;
     state.live[at] = false;
     state.queuedAt[at] = -1;
     state.builtAt[at] = -1;
     state.listedAt[at] = -1;
     state.markedAt[at] = -1;
     state.original[at] = undefined;
-    state.items[at] =
-      graph.kind[index] === ARRAY || graph.sourceRoutes?.get(index)?.isMixed
-        ? []
-        : undefined;
+    state.items[at] = graph.kind[index] === ARRAY ? [] : undefined;
     state.members[at] = 0;
     state.itemsAt[at] = state.operation;
     state.extReaders[at] = undefined;

@@ -14,10 +14,10 @@ import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/trans
 describe('ERROR-004 58C-01 ERROR-017 ERROR-195 59C-01 shared-rule failure occurrence identity', () => {
   it.each([
     {
-      target: '../absent',
+      target: '../absent/@',
       value: 'X',
       code: 'INJECT_TARGET_MISSING',
-      path: '/absent',
+      path: '/absent/@',
     },
     {
       target: '../v',

@@ -296,6 +296,46 @@ describe('chain error reporting', () => {
     expect(absent.runtime.warningKeys?.size ?? 0).toBe(0);
   });
 
+  it('does not count the branch that chose the level above as active in a recursive definition', () => {
+    const number = { type: 'number' };
+    const branch = (kind: number) => ({
+      properties: {
+        kind: { const: kind },
+        children: {
+          type: 'array',
+          items: {
+            $ref: '#/$defs/B',
+            controls: { active: `./kind === ${kind}` },
+          },
+        },
+      },
+    });
+    const report = vi.fn();
+    const { root } = createDispatchTree(
+      {
+        type: 'object',
+        properties: { root: { $ref: '#/$defs/B' } },
+        $defs: {
+          B: {
+            type: 'object',
+            properties: { kind: number },
+            controls: { discriminator: 'kind' },
+            oneOf: [branch(0), branch(1)],
+          },
+        },
+      },
+      undefined,
+      undefined,
+      { hasConsumer: () => true, report },
+    );
+    dispatchMount(root, { root: { kind: 1, children: [{ kind: 1 }] } });
+    expect(report).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        code: 'SCHEMA_FORM_WARNING.MULTIPLE_GATED_BRANCHES_ACTIVE',
+      }),
+    );
+  });
+
   it('ERROR-019 ERROR-024 turns collected blueprint warnings into deferred records', () => {
     const seen: string[] = [];
     const { root } = createDispatchTree(

@@ -72,12 +72,29 @@ it('keeps a rejected source written to an established field', () => {
   );
 });
 
-it('admits a child default under a rejected null in a typeless object', () => {
+it('keeps null above a child default when no type excludes it', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      box: { properties: { n: { type: 'number', default: 3 } } },
+    },
+  };
+  const value = { box: null };
+  const reference = step(schema, undefined, { kind: 'load', value });
+  expect(reference.error).toBeUndefined();
+  expect(reference.readings.get('')?.output).toEqual({ box: { n: 3 } });
+  const { root, thrownErrors } = startSceneRun({ schema }, value);
+  expect(thrownErrors).toEqual([]);
+  expect(root.outputValue).toEqual(value);
+  expect(root.find('/box/n')).toBeNull();
+});
+
+it('admits a child default when an explicit object type rejects null', () => {
   compareHistory(
     {
       type: 'object',
       properties: {
-        box: { properties: { n: { type: 'number', default: 3 } } },
+        box: { type: 'object', properties: { n: { type: 'number', default: 3 } } },
       },
     },
     { box: null },

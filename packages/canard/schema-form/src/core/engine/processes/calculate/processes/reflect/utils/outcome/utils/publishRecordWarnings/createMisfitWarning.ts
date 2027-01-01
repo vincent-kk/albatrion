@@ -1,3 +1,4 @@
+import { readAcceptedKinds } from '../../../../../../structures/contract/utils/rows/readAcceptedKinds';
 import { readEffectiveSchema } from '../../../schema/readEffectiveSchema';
 import { FormWarningCode } from '@/schema-form/errors';
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
@@ -28,7 +29,8 @@ export function createMisfitWarning<Self extends FieldNodeRecord<Self>>(notice: 
   const reading = engine.read(notice.ref);
   if (!node || !reading || node.schemaType === undefined) return undefined;
   const declared = readEffectiveSchema(reading).schema;
-  const effective = typeof declared === 'object' && declared.type === reading.kinds[0] ? reading.kinds[0] : reading.kinds;
+  const kinds = readAcceptedKinds(reading);
+  const effective = typeof declared === 'object' && declared.type === kinds[0] ? kinds[0] : kinds;
   const warning: MisfitRecord = { level: FORM_ERROR_LEVEL_WARNING, code: FormWarningCode.Misfit, path: node.path,
     expected: { schemaType: node.schemaType, isNullable: node.isNullable, effective }, received: receivedType(notice.refused ? notice.refused.value : node.source),
     reason: 'unconvertible', source: notice.origin === MISFIT_ORIGIN_WRITE ? kind : notice.origin };

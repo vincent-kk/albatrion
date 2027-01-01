@@ -25,8 +25,8 @@ export function createContainers(state: State, id: number) {
     if (state.live[up]) setObjectSource(state, up, {});
     else {
       isParked = true;
-      if (!state.work.parked.has(slot))
-        state.work.parked.set(slot, { value: {}, isPartial: true });
+      if (!state.work.parkedValues.has(slot))
+        state.work.parkedValues.set(slot, { value: {}, isPartial: true });
     }
   }
   // What is parked counts for one layout step only.

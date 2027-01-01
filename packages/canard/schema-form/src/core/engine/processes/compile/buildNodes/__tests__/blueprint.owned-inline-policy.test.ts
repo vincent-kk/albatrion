@@ -1,5 +1,6 @@
 // filid:contract owned-inline-public
 // filid:contract owned-inline-memberships
+import { createBlueprintGate } from '../../../../structures/blueprint';
 import { createElement } from 'react';
 
 import { describe, expect, it } from 'vitest';
@@ -10,7 +11,6 @@ import { type AuthoredSchema } from '@/schema-form/core/engine/foundations/types
 import { ValidationMode } from '@/schema-form/core/engine/foundations/types/state';
 
 import type { BlueprintSchema } from '../../../../structures/blueprint';
-import { getFeatureNodeIndex } from '../../../../structures/blueprint';
 import { collectOwnedInlineRecords } from '../../__tests__/fixtures/collectOwnedInlineRecords';
 import { createEffectiveFieldNode } from '../../__tests__/fixtures/createEffectiveFieldNode';
 import { getItemEntry } from '../../__tests__/fixtures/getItemEntry';
@@ -19,7 +19,6 @@ import {
   mergeEffectiveSchema,
   mergeSchemaContributions,
 } from '../../effectiveSchema';
-import { createBlueprintGate } from '../utils/gates/createBlueprintGate';
 
 /** Module selection matches producer environment selection. */
 const DEVELOPMENT = process.env.NODE_ENV !== 'production';
@@ -143,8 +142,10 @@ describe('owned-inline ownership and protection', () => {
             `duplicate ${index}.${field}: ${owners.get(value)}`,
           ).toBe(false);
           owners.set(value, `${index}.${field}`);
+          // The two tables of a blueprint grow when a reader asks for a template.
+          const isGrowing = value === analysis.nodes || value === analysis.fragments;
           expect(Object.isFrozen(value), `${index}.${field}`).toBe(
-            DEVELOPMENT || shared,
+            (DEVELOPMENT && !isGrowing) || shared,
           );
           if (field === 'appliesWhen') appliesWhen++;
         }
@@ -266,8 +267,12 @@ describe('owned-inline ownership and protection', () => {
     const result = mergeEffectiveSchema(blueprint(schema).root, []);
     const publicSchema = result.schema as Record<string, any>;
     expect(Object.isFrozen(publicSchema.options)).toBe(true);
-    expect(publicSchema.presentation).toBe(presentation);
-    expect(Object.isFrozen(publicSchema.presentation)).toBe(false);
+    // DECISIONS.md: the merged group owns its keys and borrows each winning value whole.
+    expect(publicSchema.presentation).not.toBe(presentation);
+    expect(Object.isFrozen(publicSchema.presentation)).toBe(true);
+    expect(publicSchema.presentation.FieldInputProps).toBe(right);
+    expect(publicSchema.presentation.borrowed).toBe(authoredStyle);
+    expect(Object.isFrozen(presentation)).toBe(false);
     expect(publicSchema.options.borrowed).toBe(authoredStyle);
     const props = publicSchema.options.FieldInputProps;
     for (const value of [props, props.style, props.style.deep])
@@ -311,8 +316,6 @@ describe('owned-inline ownership and protection', () => {
     expect(Object.isFrozen(appliesWhen)).toBe(false);
     const first = blueprint({ type: 'string' });
     const second = blueprint({ type: 'number' });
-    expect(getFeatureNodeIndex(first)).toBe(getFeatureNodeIndex(second));
-    expect(Object.isFrozen(getFeatureNodeIndex(first))).toBe(true);
     expect(first.expressions).not.toBe(second.expressions);
     expect(Object.isFrozen(first.expressions)).toBe(DEVELOPMENT);
   });

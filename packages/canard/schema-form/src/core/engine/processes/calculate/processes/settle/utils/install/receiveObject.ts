@@ -26,16 +26,17 @@ export function receiveObject(
   value: Readonly<Record<string, unknown>>,
   belongsToField: (state: State, child: number) => boolean = isShownName,
 ): void {
-  const map = state.instanceMap[id];
-  const hidden = [...state.template[id].childByKey[state.local[id]]!].flatMap(
-    ([name, [local]]) =>
-      state.kind[map[local]] === VIRTUAL || belongsToField(state, map[local])
-        ? []
-        : [[map[local], getOwnProperty(value, name)] as const],
+  const map = state.contentMap[id];
+  const hidden = [
+    ...state.contentTemplate[id].childByKey[state.contentLocal[id]]!,
+  ].flatMap(([name, [local]]) =>
+    state.kind[map[local]] === VIRTUAL || belongsToField(state, map[local])
+      ? []
+      : [[map[local], getOwnProperty(value, name)] as const],
   );
   for (const [child, portion] of hidden) storeHidden(state, child, portion);
   setObjectSource(state, id, keepOwnKeys(state, id, value, belongsToField));
-  state.work.loaded.add(id);
+  state.work.loadedContainers.add(id);
   for (const [child, portion] of hidden)
     if (isPlainObject(portion)) receiveBelow(state, child, portion);
 }

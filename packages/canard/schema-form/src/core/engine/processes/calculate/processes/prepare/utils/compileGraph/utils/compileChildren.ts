@@ -1,18 +1,11 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
-import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
-
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
-import { K_ARRAY } from '../../../../../structures/contract/utils/kinds/kindBits';
-import type { CompileUnit, PendingArray } from '../../../types/compileUnit';
-import {
-  REFUSAL_SEVERAL_BINDINGS,
-  REFUSAL_VIRTUAL_GROUP,
-} from '../../../constants/compileRefusal';
+import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
+import { REFUSAL_VIRTUAL_GROUP } from '../../../constants/compileRefusal';
 
 /**
- * Compile the children of an object field in layout order, one field per address. Refuses an array layout
- * under an object and two edges of one name.
+ * Compile the children of an object field in layout order, grouping all edges of a name at one address.
  * @param unit - The unit being compiled.
  * @param edge - The object field's edge.
  * @param id - The object field's occurrence.
@@ -27,23 +20,18 @@ export function compileChildren(
   edge: EdgeInput,
   id: number,
   required: readonly string[] | undefined,
-  pending: PendingArray[],
+  pending: PendingTemplate[],
   compileChild: (
     unit: CompileUnit,
     edge: EdgeInput,
     parent: number,
     required: readonly string[] | undefined,
-    pending: PendingArray[],
+    pending: PendingTemplate[],
     candidates?: readonly EdgeInput[],
   ) => string | undefined,
   owners: readonly EdgeInput[] = [edge],
 ): string | undefined {
   const layouts = owners.map((owner) => owner.layout());
-  if (
-    (unit.graph.accept[id] & K_ARRAY) === 0 &&
-    layouts.some((layout) => layout.prefix.length || layout.items)
-  )
-    return SCHEMA_TYPE_ARRAY;
   const byName = new Map<string, EdgeInput[]>();
   for (const layout of layouts)
     for (const child of layout.properties) {
@@ -54,7 +42,6 @@ export function compileChildren(
       } else byName.set(key, [child]);
     }
   for (const candidates of byName.values()) {
-    if (!unit.directGates && candidates.length > 1) return REFUSAL_SEVERAL_BINDINGS;
     if (
       candidates[0].kind === NODE_TYPE_VIRTUAL &&
       required?.includes(String(candidates[0].name))

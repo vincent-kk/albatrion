@@ -149,6 +149,7 @@ scenes/derivedOrder.ts | derived-order/chain-through-an-aliased-template | seque
 scenes/derivedOrder.ts | derived-order/rule-dropped-by-a-later-pass | sequential | same
 scenes/derivedOrder.ts | derived-order/rule-dropped-by-a-later-pass | fresh | same
 scenes/eventRules.ts | event-rules/same-value-reset-fires-once | sequential | same
+scenes/eventRules.ts | event-rules/reset-to-a-converted-value-fires-once | sequential | same
 scenes/eventRules.ts | event-rules/inject-from-a-middle-pass-node | sequential | same
 scenes/eventRules.ts | event-rules/inject-from-a-middle-pass-node | fresh | same
 scenes/eventRules.ts | event-rules/unset-on-stale-derived | sequential | same

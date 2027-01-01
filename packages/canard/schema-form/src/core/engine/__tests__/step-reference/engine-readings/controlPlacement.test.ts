@@ -10,8 +10,8 @@ import {
 
 it.each([
   ['node', 'fields', 'node'],
-  ['node', 'fragment', 'fragment'],
-  ['fields', 'fragment', 'fragment'],
+  ['node', 'fragment', 'node'],
+  ['fields', 'fragment', 'fields'],
 ] as const)(
   'chooses between %s and %s defaults by declaration order',
   (first, second, value) => {
@@ -23,10 +23,9 @@ it.each([
 
 it.each([
   ['node', 'fields'],
-  ['node', 'fragment'],
   ['fields', 'fragment'],
 ] as const)(
-  'rejects an inject pair in %s and %s control groups',
+  'rejects an inject pair in %s and %s control groups, because an entry of `fields` takes none',
   (first, second) => {
     expect(() =>
       createTestTree(injectControlPlacements(first, second)),

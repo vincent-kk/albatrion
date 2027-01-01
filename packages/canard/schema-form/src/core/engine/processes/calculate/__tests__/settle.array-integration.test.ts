@@ -12,6 +12,7 @@ import {
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { rebuildRootExternalErrors } from '../../dispatch/utils/entry/utils/rebuildRootExternalErrors';
 import {
   settleFieldNodeItems,
   settleFieldNodeMount,
@@ -35,7 +36,7 @@ describe('array integration runtime stores', () => {
           type: 'array',
           items: {
             type: 'number',
-            controls: { inject: () => ({ '/missing': 1 }) },
+            controls: { inject: () => ({ '/missing/@': 1 }) },
           },
         },
       },
@@ -152,12 +153,18 @@ describe('array integration runtime stores', () => {
       expect(runtime.revisionNodes?.has(node)).toBe(false);
       expect(node.__pendingRevisionMask__).toBe(0);
       expect(runtime.queuedNonSettleEvents?.has(node)).toBe(false);
-      expect(runtime.nodeErrors?.has(node)).toBe(false);
       expect(runtime.validationErrors?.has(node)).toBe(false);
       expect(runtime.combinedErrors?.has(node)).toBe(false);
       expect(runtime.validationChangedNodes?.has(node)).toBe(false);
       expect(runtime.validationTargets?.has(node)).toBe(false);
       expect(runtime.validationPendingTargets?.has(node)).toBe(false);
+    }
+    // The errors a field held as it left end where the form's list is rebuilt, because the list can hold them too.
+    rebuildRootExternalErrors(root);
+    expect(runtime.pendingExternalErrorNodes).toBeUndefined();
+    for (const node of [item, leaf]) {
+      expect(runtime.nodeErrors?.has(node)).toBe(false);
+      expect(runtime.externalContributions?.has(node)).toBe(false);
     }
   });
 
@@ -166,7 +173,7 @@ describe('array integration runtime stores', () => {
       type: 'array',
       items: {
         type: 'number',
-        controls: { inject: () => ({ '/missing': 1 }) },
+        controls: { inject: () => ({ '/missing/@': 1 }) },
       },
     });
     let caught: unknown;

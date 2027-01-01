@@ -1,5 +1,5 @@
-import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { FormReading } from '../../../../structures/state/types/formReading';
+import { takeStep } from './walkCell/takeStep';
 
 /** The way of a position cell through the occurrences of a form, as far as they exist. */
 export interface CellWalk {
@@ -16,26 +16,12 @@ export interface CellWalk {
  * @returns The way.
  */
 export function walkCell(form: FormReading, cell: number): CellWalk {
-  const { array, path } = form.template[cell].position[form.local[cell]]!;
-  const way = [form.instanceMap[cell][array]];
+  const { start, path } = form.template[cell].position[form.local[cell]]!;
+  const way = [form.instanceMap[cell][start]];
   for (const step of path) {
-    const next = readNext(form, way[way.length - 1], step);
+    const next = takeStep(form, way[way.length - 1], step);
     if (next === undefined) break;
     way.push(next);
   }
   return { way, path };
-}
-/** The occurrence one step below a place, whichever of its types has the row or the name. */
-function readNext(form: FormReading, id: number, step: string | number): number | undefined {
-  const map = form.instanceMap[id];
-  for (const local of form.selectionAt[id]?.twins ?? [form.local[id]]) {
-    const twin = map[local];
-    if (form.kind[twin] === ARRAY) {
-      if (typeof step === 'number' && step < form.members[twin]) return form.items[twin]?.[step];
-      continue;
-    }
-    const child = form.template[twin].childByKey[form.local[twin]]?.get(String(step))?.[0];
-    if (child !== undefined) return map[child];
-  }
-  return undefined;
 }

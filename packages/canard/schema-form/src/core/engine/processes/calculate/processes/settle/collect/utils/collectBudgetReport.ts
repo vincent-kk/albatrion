@@ -16,7 +16,7 @@ import { collectBudgetParticipants } from './collectBudgetReport/collectBudgetPa
  */
 export function collectBudgetReport(state: State): Report {
   const participants = collectBudgetParticipants(state);
-  if (state.work.exceeded === 'structureLimit')
+  if (state.work.exceededLimit === 'structureLimit')
     return {
       kind: OPERATION_REPORT_BUDGET,
       phase: BUDGET_PHASE_STRUCTURE,

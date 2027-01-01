@@ -9,9 +9,10 @@ import {
 import { FormErrorCode } from '../../../../../../../errors';
 import { hasBranchLayout } from '../../../../../foundations/utils/nodeIdentity/hasBranchLayout';
 import type { AnalysisContext } from '../../../types/analysis';
-import type {
-  BlueprintNodeKind,
-  PropertyDeclaration,
+import {
+  type BlueprintNodeKind,
+  type PropertyDeclaration,
+  belongsToShape,
 } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { throwBlueprintError } from '../../../utils/diagnostics/throwBlueprintError';
@@ -32,13 +33,16 @@ export function validateIntrinsicTerminalOptions(
 ): void {
   if (hasBranchLayout(kind, bindsUnionChildren)) return;
   const terminal = kind !== NODE_TYPE_VIRTUAL;
-  const hasSoleShape =
-    declarations.filter(({ role }) => role === DECLARATION_ROLE_DECLARATION).length === 1;
+  const shapes = declarations.filter(
+    ({ role }) => role === DECLARATION_ROLE_DECLARATION,
+  );
+  // One that several ways can bring counts for each of them.
+  const hasSoleShape = shapes.length === 1 && !shapes[0].isMovable;
   for (const declaration of declarations) {
     if (
       declaration.isValidationOnly ||
       (declaration.context !== DECLARATION_CONTEXT_CONJUNCTION &&
-        !(hasSoleShape && declaration.role === DECLARATION_ROLE_DECLARATION))
+        !(hasSoleShape && belongsToShape(declaration)))
     )
       continue;
     const options = readSchemaObject(declaration.schema).options;

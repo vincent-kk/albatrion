@@ -201,3 +201,40 @@ it('keeps focus and selection while a branch-only discriminator is unmatched', (
   expect(ref.current?.findNode('/kind')).toBe(key);
   expect(key?.value).toBe('alpha');
 });
+
+it('keeps the focus and the selection while a condition takes one of the types of a field away', () => {
+  const schema = {
+    type: 'object',
+    properties: {
+      on: { type: 'boolean' },
+      p: {
+        type: ['object', 'number', 'string'],
+        allOf: [{ type: ['object', 'number'], controls: { active: '../on' } }],
+      },
+    },
+  } satisfies JSONSchema;
+  const ref = createRef<FormHandle>();
+  const Input = ({ value }: FieldInputProps) => (
+    <input aria-label="value" value={String(value ?? '')} readOnly />
+  );
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={schema}
+      defaultValue={{ on: false, p: 1234 }}
+      validationMode={ValidationMode.None}
+      fieldInputMap={{ '/p': Input }}
+    />,
+  );
+  const input = view.getByRole('textbox', { name: 'value' });
+  if (!(input instanceof HTMLInputElement))
+    throw new Error('Expected the field input');
+  act(() => input.focus());
+  input.setSelectionRange(1, 3);
+  for (const on of [true, false]) {
+    act(() => ref.current!.findNode('/on')!.setValue(on));
+    expect(view.getByRole('textbox', { name: 'value' })).toBe(input);
+    expect(document.activeElement).toBe(input);
+    expect([input.selectionStart, input.selectionEnd, input.value]).toEqual([1, 3, '1234']);
+  }
+});

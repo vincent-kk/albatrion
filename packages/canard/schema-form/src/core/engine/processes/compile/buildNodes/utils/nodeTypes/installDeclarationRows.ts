@@ -6,13 +6,21 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
+import { cutToNode } from '../../../../../foundations/utils/nodeIdentity/cutToNode';
 import { readNodeType } from '../../../../../foundations/utils/nodeIdentity/readNodeType';
+import type {
+  BlueprintNode,
+  StrategyCapability,
+} from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
-import type { BlueprintNode } from '../../../../../structures/blueprint';
+import { isNullOnlyType } from '../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { hasUnionChildren } from './hasUnionChildren';
 import { readStrategyCapability } from './readStrategyCapability';
 import { readTemplateStrategyCapability } from './readTemplateStrategyCapability';
 import { validateIntrinsicTerminalOptions } from './validateIntrinsicTerminalOptions';
+
+/** Annotates the lazily created map; an argument-less `new Map()` would be `Map<any, any>`. */
+type Capabilities = Map<string, StrategyCapability>;
 
 /**
  * Bind behavior variants to their storage template during blueprint construction.
@@ -26,23 +34,29 @@ export function installDeclarationRows(
   bindsUnionChildren: boolean,
 ): void {
   let rows: Map<number, BlueprintNode> | undefined;
+  // Every variant has the same declarations, so what it can publish depends on its kind and its layouts alone.
+  let capabilities: Capabilities | undefined;
   for (const declaration of node.declarations) {
-    const { id, ownTypes, isValidationOnly } = declaration;
-    if (isValidationOnly || ownTypes === undefined) continue;
+    const { id, isValidationOnly } = declaration;
+    const ownTypes = declaration.ownTypes && cutToNode(declaration.ownTypes, node.authoredTypes);
+    // Null alone has no input. Where another declaration gives the slot a kind, the node keeps that one, as beside a type of the other
+    // container.
+    if (isValidationOnly || !ownTypes?.length || isNullOnlyType(ownTypes))
+      continue;
     const row = readNodeType(ownTypes);
     const hasUnionLayoutChildren =
       row.kind === NODE_TYPE_UNION
-        ? hasUnionChildren(ownTypes, node.declarations, declaration)
+        ? hasUnionChildren(ownTypes, node.declarations)
         : undefined;
     if (
       hasUnionLayoutChildren === node.hasUnionLayoutChildren &&
       row.kind === node.kind &&
       row.isNullable === node.isNullable &&
-      stableEquals(row.schemaType, node.schemaType)
+      (row.schemaType === node.schemaType ||
+        stableEquals(row.schemaType, node.schemaType))
     )
       continue;
-    const bindsChildren =
-      row.kind === NODE_TYPE_UNION && hasUnionChildren(ownTypes, node.declarations);
+    const bindsChildren = hasUnionLayoutChildren === true;
     if (row.kind !== node.kind || bindsChildren !== bindsUnionChildren)
       validateIntrinsicTerminalOptions(
         context,
@@ -50,12 +64,17 @@ export function installDeclarationRows(
         node.declarations,
         bindsChildren,
       );
-    const variant: BlueprintNode = Object.assign(Object.create(node), row, {
-      strategyCapability: readStrategyCapability({
+    const proven = row.kind + ' ' + hasUnionLayoutChildren;
+    const strategyCapability =
+      capabilities?.get(proven) ??
+      readStrategyCapability({
         kind: row.kind,
         hasUnionLayoutChildren,
         declarations: node.declarations,
-      }),
+      }, context.declarationOwners);
+    (capabilities ??= new Map()).set(proven, strategyCapability);
+    const variant: BlueprintNode = Object.assign(Object.create(node), row, {
+      strategyCapability,
     });
     Object.defineProperty(variant, NODE_PROPERTY_STRATEGY_CAPABILITY, {
       enumerable: false,
@@ -67,6 +86,6 @@ export function installDeclarationRows(
   }
   if (rows) {
     Object.defineProperty(node, 'declarationRows', { value: rows });
-    node.strategyCapability = readTemplateStrategyCapability(node, rows);
+    node.strategyCapability = readTemplateStrategyCapability(context, node, rows);
   }
 }

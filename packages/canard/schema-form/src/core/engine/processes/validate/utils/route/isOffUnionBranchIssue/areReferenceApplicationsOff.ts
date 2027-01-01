@@ -12,7 +12,7 @@ import type { RouteIndex } from './routeIndex';
  * Check that a reference target has a bound application on the delivery chain and all such applications are off.
  * @param target - Authored schema of the reading's base.
  * @param node - Node that would receive the issue.
- * @param index - Applications at reference targets and fragment parents of the blueprint.
+ * @param index - Applications at reference targets of the blueprint.
  * @param fragments - The blueprint's fragment table, indexed by id.
  * @param isActive - Committed branch evidence at a live host.
  * @returns True when the applications are known and at least one counted fragment is hosted on the chain, all of them off.
@@ -35,7 +35,7 @@ export const areReferenceApplicationsOff = <Self extends FieldNodeRecord<Self>>(
       if (
         isActive(fragment, host) ||
         (!isOffBranch(fragment, host, fragments, isActive) &&
-          !isBelowOffBranch(fragment, host, index.parents, fragments, isActive))
+          !isBelowOffBranch(fragment, host, fragments, isActive))
       )
         return false;
       hasBoundFragment = true;

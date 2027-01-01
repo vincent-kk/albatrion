@@ -31,7 +31,6 @@ import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import { readSchemaObject } from '../../utils/analyze/readSchemaObject';
 import { collectDiscriminatorTagWarnings } from './collectDiscriminatorTagWarnings';
 import type { getWarningBranchFragmentIds } from './getWarningBranchFragmentIds';
-import { isNullOnlyType } from '../../utils/allowedTypes/isNullOnlyType';
 import type { BlueprintNode, PropertyDeclaration } from '../../../../structures/blueprint';
 
 /** Dependency keywords the form ignores on any declaration. */
@@ -85,7 +84,9 @@ export const collectDeclarationWarnings = (
     schema.if !== undefined &&
     node.kind !== SCHEMA_TYPE_OBJECT &&
     node.kind !== NODE_TYPE_VIRTUAL &&
-    (!isArray(node.schemaType) || !node.schemaType.includes(SCHEMA_TYPE_OBJECT))
+    (!isArray(node.schemaType) || !node.schemaType.includes(SCHEMA_TYPE_OBJECT)) &&
+    // One that takes an object and a list stands in the node of each.
+    !declaration.ownTypes?.includes(SCHEMA_TYPE_OBJECT)
   )
     emit({
       code: FormWarningCode.IfOnNonObjectHost,
@@ -122,16 +123,17 @@ export const collectDeclarationWarnings = (
       schema.controls?.disabled !== undefined)
   )
     warning(FormWarningCode.LockOnNonTerminalObject);
-  if (branches.union.has(declaration.fragmentId)) {
-    if (schema.if !== undefined && schema.else !== false)
-      warning(FormWarningCode.IfWithoutElseFalse);
-    if (
-      isNullOnlyType(schema.type) &&
-      (schema.properties !== undefined ||
-        schema.controls?.active !== undefined)
-    )
-      warning(FormWarningCode.NullBranchIgnoredForForm);
-  }
+  if (
+    branches.union.has(declaration.fragmentId) &&
+    schema.if !== undefined &&
+    schema.else !== false
+  )
+    warning(FormWarningCode.IfWithoutElseFalse);
+  if (
+    branches.nullOnly.has(declaration.fragmentId) &&
+    schema.properties !== undefined
+  )
+    warning(FormWarningCode.NullBranchIgnoredForForm);
   if (node.strategyCapability.kind === NODE_STRATEGY_TERMINAL) return;
   collectDiscriminatorTagWarnings(node, declaration, emit);
 };

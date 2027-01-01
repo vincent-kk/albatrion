@@ -15,7 +15,7 @@ import {
 } from '../../../../__tests__/fixtures/engineObservers';
 import type { Calculator } from '../../../../structures/contract/types/calculator';
 import { retireItem } from '../../utils/instances/retireItem';
-import { takeEach } from '../utils/entry/takeEach';
+import { OccurrenceList } from '../../utils/lists/OccurrenceList';
 import { applyLayout } from '../utils/structure/applyLayout';
 
 /** A list of a settlement can hold a row that has ended since: handled again, it would give its number back twice. */
@@ -42,18 +42,19 @@ it('neither gives out nor shows an entry that ended before its turn, and gives o
   const row = state.items.find((rows) => rows?.length === 1)![0]!;
   const inner = state.instanceMap[row]!.find((id) => state.items[id])!;
   const below = state.items[inner]![0]!;
-  const waiting = new Set([1, 0, row, inner, below]);
+  const waiting = new OccurrenceList([1, 0, row, inner, below]);
   const taken: number[] = [];
-  for (const id of takeEach(state, waiting, (entry) => entry !== 1)) {
+  const take = (_: unknown, id: number) => {
     taken.push(id);
-    if (id !== 0) continue;
+    if (id !== 0) return;
     retireItem(state, row);
     waiting.add(2);
-  }
+  };
+  waiting.takeEach(state, take, undefined, (entry) => entry !== 1);
   expect(taken).toEqual([0, 2]);
   expect([...waiting]).toEqual([1]);
   state.work.layoutQueue.add(row);
-  applyLayout(state, []);
+  applyLayout(state, [], false);
   expect(state.live[row]).toBe(false);
 });
 
@@ -95,7 +96,7 @@ it('decides no condition of a row that has ended, and keeps none of it for the n
   stop();
   // The formula takes the value of `/u` away, so the condition would read the length of nothing after its row ended.
   root.setValue({ on: 1 }, SetValueOption.Merge);
-  expect(readEngineState(engines[0]!).state!.pending.size).toBe(0);
+  expect(readEngineState(engines[0]!).state!.pendingRules.size).toBe(0);
 });
 
 it('reports what a condition threw while its row stood, although it would not throw after the row ended', () => {

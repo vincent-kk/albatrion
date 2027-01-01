@@ -20,7 +20,7 @@ export function listLayoutChoices(graph: Graph): number[] {
         graph.ownGate[local] >= 0 ||
         graph.selections?.has(local) === true ||
         graph.propertyRegions?.has(local) === true ||
-        graph.sourceRoutes?.has(graph.parent[local]) === true));
+        graph.nullableContainers?.has(graph.parent[local]) === true));
   return Array.from({ length: graph.count }, (_, local) => local).filter(
     isChoice,
   );

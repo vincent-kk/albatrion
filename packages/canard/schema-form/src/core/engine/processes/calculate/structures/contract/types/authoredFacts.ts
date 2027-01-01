@@ -1,14 +1,16 @@
 /**
  * The blueprint behind the calculator's input, read when a result returns to the blueprint's terms.
  * The calculation never reads these members itself; `core/__tests__/dependencyDirection.test.ts` checks it. The
- * functions it is handed read the blueprint on its behalf: `GraphInput.compareContributions`, the injection handler,
- * `EdgeInput.layout` and `MountServices.guard`.
+ * functions it is handed read the blueprint on its behalf: `GraphInput.compareContributions`, `GraphInput.readRank`,
+ * `GraphInput.orderHandlerNames`, the injection handler, `EdgeInput.layout`, `EdgeInput.readLayoutPlace`,
+ * `EdgeInput.rebind` and `MountServices.guard`.
  * @module
  */
 import type {
   Blueprint,
   BlueprintChildEntry,
   BlueprintNode,
+  FragmentWay,
   PropertyDeclaration,
   SelectedSchema,
 } from '../../../../../structures/blueprint';
@@ -37,4 +39,6 @@ export interface AuthoredContribution {
   readonly declaration: PropertyDeclaration;
   /** The template whose behavior rows the contribution's kinds select from. */
   readonly node: BlueprintNode;
+  /** The ways that bring the declaration, one for each way of the contribution. */
+  readonly ways: readonly FragmentWay[];
 }

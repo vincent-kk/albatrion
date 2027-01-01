@@ -9,7 +9,6 @@ import type { SchemaDeclaration } from './compiledTemplate';
 import { inferKindEvidence } from './inferKindEvidence';
 import type { ReferenceTarget, localReferences } from './localReferences';
 import { readExplicitKinds } from './readExplicitKinds';
-import { readShapeKinds } from './readShapeKinds';
 import { staticConflict } from './staticConflict';
 
 /**
@@ -42,28 +41,34 @@ export function assertStaticConflicts(
       ),
     ),
   );
-  const inference = { readAuthoredKinds: true as const, checkConjunction };
-  const anchor =
-    fixedKinds ??
-    (firstFixed &&
-      inferKindEvidence(firstFixed, resolve, discriminated, inference));
-  const fixedShape = anchor?.length ? readShapeKinds(anchor) : undefined;
-  let previous: readonly Kind[] | undefined;
+  const inference: Parameters<typeof inferKindEvidence>[3] = {
+    readAuthoredKinds: true,
+    checkConjunction,
+  };
+  // The types inside a branch of the slot have to agree also where the slot states none.
+  if (firstFixed && !fixedKinds)
+    inferKindEvidence(firstFixed, resolve, discriminated, inference);
+  // Branches that nothing chooses apply at the same time. Beside a type of the slot each has to share one, and without
+  // a declaration of the slot all of them have to.
+  let shared: readonly Kind[] | undefined;
   for (const input of inputs) {
     if (input.controlGroup || input.admissionOnly || input.conditions.length)
       continue;
     if (!input.declarationOnly && firstFixed) continue;
     const kinds = inferKindEvidence(input, resolve, discriminated, inference);
-    if (!input.declarationOnly || !kinds?.length) continue;
-    const shape = readShapeKinds(kinds);
-    const owner = fixedShape ?? previous;
     if (
-      owner &&
-      (shape.some((kind) => !owner.includes(kind)) ||
-        (!fixedShape && owner.some((kind) => !shape.includes(kind))))
+      !input.declarationOnly ||
+      !kinds?.length ||
+      inference.implied?.has(input.schemaPath) ||
+      (firstFixed && !fixedKinds)
     )
+      continue;
+    if (!fixedKinds && kinds.every((kind) => kind === 'null')) continue;
+    const prior = fixedKinds ?? shared;
+    const left = prior ? shareKinds(prior, kinds) : kinds;
+    if (!left.length)
       staticConflict(FormErrorCode.SharedNodeKindConflict, input.schemaPath);
-    previous = shape;
+    shared = left;
   }
   let constant: Value;
   if (firstFixed)
@@ -89,16 +94,18 @@ function checkConjunction(
     const kinds = readExplicitKinds(schema, schemaPath);
     if (!kinds) continue;
     const prior = allowed;
-    allowed = prior
-      ? [...new Set([...prior, ...kinds])].filter(
-          (kind) => includesKind(prior, kind) && includesKind(kinds, kind),
-        )
-      : kinds;
+    allowed = prior ? shareKinds(prior, kinds) : kinds;
     if (!allowed.length)
       staticConflict(FormErrorCode.AllOfTypeRedefinition, schemaPath);
   }
   return allowed;
 }
+
+/** List the kinds that two sets both take. */
+const shareKinds = (left: readonly Kind[], right: readonly Kind[]): Kind[] =>
+  [...new Set([...left, ...right])].filter(
+    (kind) => includesKind(left, kind) && includesKind(right, kind),
+  );
 
 /** Check whether an authored kind set covers the candidate kind. */
 function includesKind(kinds: readonly Kind[], candidate: Kind): boolean {

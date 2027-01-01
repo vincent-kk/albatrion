@@ -218,6 +218,8 @@ export interface Gate {
 export interface Template {
   /** Whether any declaration targets this real address with a derived rule. */
   hasDerivedTarget?: true;
+  /** The types that the declarations without a condition state together; absent when none states any. */
+  fixedTypes?: Kind[];
   /** Authored kinds used for the row when selection supplies no kind. */
   staticNodeTypes?: readonly Kind[];
   /** Authored container keywords by layout route, retained even when unselected. */
@@ -314,6 +316,8 @@ export interface Slot {
   lineage: Lineage;
   /** An empty structural reservation whose lifetime has yet to be created. */
   birthPending?: true;
+  /** At the root, whether the form was given data; without any it reads as an empty container. */
+  wasGiven?: boolean;
 }
 
 /** Runtime address pairing a source slot and its schema template. */
@@ -360,6 +364,8 @@ export interface Reading {
   keptStrategy?: Strategy;
   /** Working type list after gate composition. */
   types: readonly Kind[];
+  /** The kinds a source is read as: `types`, or every kind while no declared type applies to a field without children. */
+  accepts: readonly Kind[];
   /** A present source the selected kinds do not read. */
   isMisfit?: true;
   /** Active declarations have no shared type. */

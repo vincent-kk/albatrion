@@ -7,12 +7,14 @@ import {
 
 import { applyAnswerStep } from './applyAnswerStep';
 import { applyAndSettle } from './model-answers/applyAndSettle';
+import { compareMissing } from './model-answers/compareMissing';
 import {
   type Difference,
   compareReading,
 } from './model-answers/compareReading';
 import { discardInput } from './model-answers/discardInput';
 import { type ModelAnswer, createAnswerSchema } from './modelAnswers';
+import { readRefusal } from './readRefusal';
 
 /** Refusals have a name, while unexpected errors are differences at the input that raised them. */
 type Verdict =
@@ -30,6 +32,7 @@ export function judgeModelAnswer(answer: ModelAnswer): Verdict {
     throw new Error(`Incomplete model answer for ${answer.name}`);
   const give = (run: () => void) =>
     answer.discarded?.includes(index) ? discardInput(run) : applyAndSettle(run);
+  let error: unknown;
   let index = 0;
   let isLoading = true;
   try {
@@ -39,30 +42,31 @@ export function judgeModelAnswer(answer: ModelAnswer): Verdict {
       context: answer.context,
       validator: createTestValidator(),
     }) as unknown as FieldNode;
-    give(() => mountFieldNode(root));
+    error = give(() => mountFieldNode(root));
     isLoading = false;
     for (const expected of answer.reads) {
       if (index > 0)
-        give(() =>
+        error = give(() =>
           applyAnswerStep(root, structuredClone(answer.steps[index - 1]!)),
         );
-      const difference = compareReading(root, expected, index);
+      const difference =
+        compareReading(root, expected, index) ??
+        compareMissing(answer.missing, error, index);
       if (difference) return difference;
       index++;
     }
     return { kind: 'same' };
   } catch (cause) {
-    const refusal = (cause as { details?: { refusal?: string } })?.details
-      ?.refusal;
+    const refusal = readRefusal(cause);
     if (isLoading && refusal) return { kind: 'refused', refusal };
-    const error = cause instanceof Error ? cause.message : String(cause);
+    const message = cause instanceof Error ? cause.message : String(cause);
     return {
       kind: 'different',
       index,
       path: index ? 'input' : 'load',
-      engine: { error },
+      engine: { error: message },
       model: answer.reads[index],
-      error,
+      error: message,
     };
   }
 }

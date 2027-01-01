@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
 import { copyLoadData } from '../../../../../structures/state/utils/values/copyLoadData';
@@ -33,18 +35,19 @@ export function installInitialItems(
   ) => void,
 ): void {
   // A non-array source is rejected and admits no items.
-  const next = Array.isArray(value) ? value : EMPTY_LIST;
+  const next = isArray(value) ? value : EMPTY_LIST;
   // An item at a position the data keeps stays with its identity and takes that position's original.
-  const before = readWatchedItems(state, id);
+  const former = readWatchedItems(state, id);
   const list = copyItems(state, id);
   const { length } = list;
   setMembers(state, id, next.length);
   trimItems(state, id, list);
   for (let listIndex = 0; listIndex < list.length; listIndex++) {
     install(state, list[listIndex], next[listIndex], originals);
-    listOpenRow(state, list[listIndex]);
+    listOpenRow(state, list[listIndex], originals === 'take');
     const member = list[listIndex];
-    state.previousOriginals?.items.set(member, state.original[member]);
+    const found = state.previousOriginals?.items;
+    if (found && !found.has(member)) found.set(member, state.original[member]);
     journalWrite(state, 'original', member);
     if (originals !== 'keep')
       state.original[member] =
@@ -68,5 +71,5 @@ export function installInitialItems(
     // A list can be live before its value arrives; the new row then still has to appear.
     if (state.live[id]) state.work.layoutQueue.add(map[0]);
   }
-  notifyItems(state, id, 0, Math.max(length, list.length), before);
+  notifyItems(state, id, 0, Math.max(length, list.length), former);
 }

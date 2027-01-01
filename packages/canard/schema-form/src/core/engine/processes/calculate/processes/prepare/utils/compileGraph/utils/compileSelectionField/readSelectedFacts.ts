@@ -1,59 +1,61 @@
-import {
-  DECLARATION_ROLE_DECLARATION,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
-
-import { KIND_BITS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
-import type { ContributionInput } from '../../../../../../structures/contract/types/graphInput';
+import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMemo';
+import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
-import type { SelectedFacts, SelectionContribution, SelectionPlan } from '../../../../../../structures/graph/types/selection';
-import { readAddressKinds } from './readAddressKinds';
+import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { readEmptyStart } from '../readEmptyStart';
 import { readStaticFlags } from '../readStaticFlags';
 import { selectFacets } from '../selectFacets';
-import { solveKinds } from '../solveKinds';
 import { readActiveBranches } from '../../../../../../structures/state/utils/selections/readActiveBranches';
 import { readSelectedRules } from '../../../../../../structures/state/utils/selections/readSelectedRules';
-import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
+import { layOutByValue } from './readSelectedFacts/layOutByValue';
+import { listDeclarations } from './readSelectedFacts/listDeclarations';
+import { placeSelection } from './readSelectedFacts/placeSelection';
 
 /**
- * Intern the facts determined by the selected contributions.
+ * Give the facts determined by the selected contributions, one object for a selection that was used lately.
  * @param graph - The template containing the address's possible fields.
- * @param plan - The address's ordered contributions and interned results.
- * @param key - The selected contribution coordinates, in order.
- * @param selected - The contributions at those coordinates.
+ * @param plan - The address's ordered contributions and latest results. Where no selected one has kinds, the field has those of the
+ *   candidate that carries the first of them; without any, those of the first candidate.
+ * @param applied - The selected contributions in their orders.
  * @returns The canonical facts of this selection.
  */
-export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'kinds' | 'isBranchOnly'>, key: string, selected: readonly SelectionContribution[]): SelectedFacts {
-  const cached = plan.facts.get(key);
+export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts' | 'twins' | 'candidates' | 'isBranchOnly'>, applied: AppliedContributions): SelectedFacts {
+  const { key, contributions: selected, settings, written, hasSeveralShapes, types } = applied;
+  const cached = readMemo(plan.facts, key);
   if (cached) return cached;
   const only = plan.candidates.length === 1 ? plan.candidates[0] : undefined;
-  const selections = only?.contributions.length === selected.length ? only.contributions : Object.freeze(selected.map(({ input }) => input));
-  const facets = selectFacets(selections);
-  const leading = plan.candidates.find((candidate) => selected.some(({ input, edge }) => edge === candidate && input.role === DECLARATION_ROLE_DECLARATION));
-  const typed = facets.find((facet) => facet.kinds !== undefined);
-  // Declared in branches of a discriminator alone, none of which applies: nothing restricts the value.
-  const declares = selected.some(({ input }) => input.role === DECLARATION_ROLE_DECLARATION && !input.admissionOnly);
-  const isUnrestricted = !declares && (plan.isBranchOnly || selected.some(({ input }) => input.admissionOnly));
-  const staticKinds = isUnrestricted ? readAddressKinds(plan.candidates) : plan.kinds;
-  const type = readSelectedType(typed?.kinds?.names ?? staticKinds);
-  const field = leading ? plan.twins.find((id) => graph.ntype[id] === type) ?? -1 : -1;
-  const edge = leading ?? plan.candidates[0];
-  const typedEdge = selected.find(({ input }) => input === typed)?.edge;
-  const { kinds, conflict } = solveKinds(facets, staticKinds);
-  const facts: SelectedFacts = Object.freeze({
-    field, edge, typedEdge: edge === typedEdge ? undefined : typedEdge, selections, kinds, hasTypeConflict: conflict !== undefined, conflict,
+  // The place of a template can put the contributions, or their settings, in another order.
+  const isOwnOrder =
+    !settings &&
+    only?.contributions.length === selected.length &&
+    selected.every(({ input }, index) => input === only.contributions[index]);
+  const { field, placeTypes, edge, rowEdge, rowContribution, decidingContribution, kinds, namedKinds, openKinds, isWhole, conflict, sources, facets: placeFacets, deciders } =
+    placeSelection(graph, plan, applied, isOwnOrder ? only.contributions : undefined);
+  const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
+  const facets = isOwnOrder && !types && !conflict ? placeFacets : selectFacets(selections, hasSeveralShapes);
+  const rules = readSelectedRules(selected, facets, settings);
+  const facts = layOutByValue(graph, plan, {
+    key, field, placeTypes, edge, typedEdge: rowEdge, selections,
+    settings: settings && Object.freeze(settings),
+    written: written && Object.freeze(written),
+    hasSeveralShapes, typedContribution: rowContribution, kinds, namedKinds,
+    hasTypeConflict: conflict !== undefined, conflict,
     activeGatedBranches: readActiveBranches(selections),
-    accept: readAcceptedKinds(kinds, isUnrestricted, conflict !== undefined),
-    emptyStart: readEmptyStart(facets),
+    accept: conflict ? 0 : openKinds,
+    openKinds,
+    isEditedWhole: isWhole ? true : undefined,
+    emptyStart: readEmptyStart(sources),
     flags: readStaticFlags(facets),
-    ...readSelectedRules(selected, new Set<ContributionInput>(facets)),
-  });
-  plan.facts.set(key, facts);
+    flagCells: rules.flagCells,
+    derived: rules.derived,
+    isDerived: rules.isDerived,
+    handler: rules.handler,
+    watch: rules.watch,
+    default: rules.default,
+    omitEmpty: rules.omitEmpty,
+    omitTrailingEmpty: rules.omitTrailingEmpty,
+    requiredNames: rules.requiredNames,
+  }, selected, { deciders, decidingContribution });
+  keepMemo(plan.facts, key, facts);
   return facts;
-}
-
-/** Read the kinds of a value the address takes. Declarations without a type in common take none. */
-function readAcceptedKinds(kinds: SelectedFacts['kinds'], isUnrestricted: boolean, isConflict: boolean): number {
-  if (isConflict) return 0;
-  return isUnrestricted ? K_EVERY : kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0);
 }

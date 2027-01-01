@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 
 import { Form, registerPlugin } from '@canard/schema-form';
+import { plugin as ajv8Plugin } from '@canard/schema-form-ajv8-plugin/2020';
 import { plugin } from '@canard/schema-form-antd6-plugin';
 
 import DemoWrapper from '../DemoWrapper';
 
 registerPlugin(plugin);
+registerPlugin(ajv8Plugin);
 
 const schema = {
   type: 'object',
@@ -39,7 +41,9 @@ const schema = {
     visaInformation: {
       type: 'string',
       title: 'Visa Information',
-      presentation: { FieldInputProps: { placeholder: 'e.g. B-1 Business Visa' } },
+      presentation: {
+        FieldInputProps: { placeholder: 'e.g. B-1 Business Visa' },
+      },
       description: 'Required for international adult participants',
     },
     nationalIdNumber: {

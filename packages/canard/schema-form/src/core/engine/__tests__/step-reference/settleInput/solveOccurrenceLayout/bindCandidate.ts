@@ -58,6 +58,9 @@ export function bindCandidate(
         lineage: birth,
       },
     );
+  // The value is the address's: a node of another type without children reads what the last one kept.
+  else if (isLeafType(slot.nodeType) && isLeafType(type))
+    entering.raw = slot.raw;
   supplied.delete(slot);
   Object.assign(slot, {
     // decisions.md: “The length of an array is the array's”.
@@ -74,3 +77,7 @@ export function bindCandidate(
     delete slot.pendingChildren;
   return true;
 }
+
+/** Tell whether a node of this type holds a value and no children. */
+const isLeafType = (type: Slot['nodeType']): boolean =>
+  type === 'string' || type === 'number' || type === 'boolean';

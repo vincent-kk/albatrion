@@ -7,7 +7,7 @@ import type { Dictionary, Nullable } from '@aileron/declare';
 export type InjectContext<Schema> = {
   /** Data path of the source node. */
   dataPath: string;
-  /** Authored schema location of the source declaration. */
+  /** Authored schema location of the declaration that holds the handler. */
   schemaPath: string;
   /** Effective schema of the source node. */
   jsonSchema: Schema;
@@ -23,7 +23,7 @@ export type InjectContext<Schema> = {
   context: Dictionary;
 };
 
-/** Control keys of a `controls.fields` entry and of a fragment (allOf, then, else, oneOf or anyOf branch). */
+/** Control keys of a `controls.fields` entry. */
 export type ChildSchemaControls = {
   /**
    * Existence gate: a boolean or an expression; an inactive node leaves the shape and the output (default: true).
@@ -56,10 +56,8 @@ export type CommittedDeclarationKey = {
   key: string;
 };
 
-/** Key of a `controls.fields` entry or fragment `controls`. */
-
 /**
- * Controls of a node schema: the child keys plus declarations and cross-node injection.
+ * Controls of a node schema and of its fragments (allOf, then, else, oneOf or anyOf branch): the child keys plus declarations and cross-node injection.
  * @typeParam Schema - Schema type that `inject` receives in its context
  */
 type SchemaControlsBase<Schema> = ChildSchemaControls & {

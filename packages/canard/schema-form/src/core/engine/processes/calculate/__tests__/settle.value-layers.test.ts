@@ -40,7 +40,8 @@ describe('settled value rule layers', () => {
     ]).toEqual(['second', 'second']);
   });
 
-  it('CONTROLS-077 fragment derived reaches direct children only', () => {
+  // CONTROLS-077: a fragment controls its host. A child rule belongs on the child.
+  it('CONTROLS-077 a child formula in a fragment affects its own field only', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -49,9 +50,8 @@ describe('settled value rule layers', () => {
       },
       allOf: [
         {
-          controls: { derived: './source' },
           properties: {
-            inside: { type: 'string' },
+            inside: { type: 'string', controls: { derived: '../source' } },
           },
         },
       ],

@@ -16,8 +16,10 @@ export interface InputEntry {
         readonly length: number;
         /** The load data. */
         readonly loadData: ModelValue;
+        /** Whether the form was given data. */
+        readonly hasReceivedData: boolean;
         /** Rules that threw and run again in the next operation. */
-        readonly pending: readonly number[];
+        readonly pendingRules: readonly number[];
         /** Number of live fields. */
         readonly liveCount: number;
       }

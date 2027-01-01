@@ -10,6 +10,9 @@ export const SCHEMA_STEP_ARGUMENT_INDEX = 'index';
 /** Failing keyword label emitted by validators for boolean `false` schemas. */
 export const FALSE_SCHEMA_KEYWORD = 'false schema';
 
+/** A fragment location that ends in a union branch: the location of the union and the decimal index. */
+export const UNION_BRANCH_LOCATION = /^(.*)\/(?:oneOf|anyOf)\/(\d+)$/;
+
 /** Discriminant kind for a resolved `StepChild` subschema result. */
 export const STEP_CHILD_KIND_CHILD = 'child';
 

@@ -1,0 +1,150 @@
+table	form	lift	first step	first difference	D	O	F	H	Q	X	E	O+F	Core	Core+X+E	All
+answers	injects 5	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 20	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 24	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 25	different	3	/t	0	0	0	0	1	0	0	0	1	1	1
+answers	injects 39	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 41	different	2	/o/q	0	0	0	0	1	0	0	0	1	1	1
+answers	injects 47	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 48	different	4	/v	0	0	0	0	1	0	0	0	1	1	1
+answers	injects 64	different	3	/t	0	0	0	0	1	0	0	0	1	1	1
+answers	injects 69	throw	3	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 81	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 123	different	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 149	different	1	/x	0	0	0	0	1	0	0	0	1	1	1
+answers	injects 152	throw	1	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 157	different	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 163	throw	0	output	0	0	0	0	0	0	0	0	1	1	1
+answers	injects 181	different	0	output	1	0	0	0	0	0	0	0	1	1	1
+answers	injects 198	throw	0	output	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/key/5	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/key/34	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/outside/59	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/raw/84	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/converted/88	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/key/93	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/missing/110	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/missing/111	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/raw/113	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/outside/132	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/missing/145	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/outside/157	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/outside/179	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/outside/186	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/key/199	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/missing/208	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/converted/229	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/raw/233	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/key/275	different	1	/b/l	1	0	0	0	0	0	0	0	1	1	1
+boundary	row-law/random/outside/291	different	1	/b	1	0	0	0	0	0	0	0	1	1	1
+object	give-object/60	different	0	/b/l/0/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/72	different	1	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/89	different	2	/b/l	0	0	0	0	0	0	0	0	0	1	1
+object	give-object/120	different	1	/b/n	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/135	different	3	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/136	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/176	different	2	/b/n/l/0/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/235	different	2	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/298	different	4	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/332	different	2	/b/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/342	different	2	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/356	different	1	/b/u	0	0	0	0	0	0	0	0	0	0	1
+object	give-object/358	different	4	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/361	different	1	/b/l/0/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/396	different	3	/b/h	0	0	0	0	0	1	0	0	0	1	1
+object	give-object/407	different	1	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/431	different	4	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/443	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/554	different	3	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/560	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/561	different	2	/b/n/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/578	different	2	/b/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/585	different	2	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/660	different	2	/b/n/p	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/692	different	1	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/698	different	1	/b/n/l/0/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/749	different	2	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/764	different	4	/b/l/0	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/769	different	2	/b/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/780	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/794	different	2	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/798	different	3	/b	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/840	different	4	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/905	different	1	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/929	different	3	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/937	different	4	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/946	different	1	/b/l/1/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/991	different	5	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/994	different	4	/b/l/0/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1044	different	4	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1047	different	0	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1056	different	0	/b/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1059	different	2	/b/n	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1174	different	3	/b/n/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1205	different	4	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1208	different	4	/b/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1214	different	2	/b/n/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1276	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1322	different	1	/b/u	0	0	0	0	0	0	0	0	0	0	1
+object	give-object/1353	different	4	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1357	different	4	/b/n/l/1/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1421	different	4	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1465	different	2	/b	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1480	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1483	different	1	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1513	different	2	/b/n/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1540	different	1	/b/n/l/0/r	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1574	different	3	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1581	different	3	/b/n/l/0/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1614	different	3	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1618	different	1	/b/n/l/0/r	0	0	0	0	0	0	0	1	1	1	1
+object	give-object/1639	different	2	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1708	different	2	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1718	different	4	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1722	different	1	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1751	different	3	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1831	different	1	/b/n/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1839	different	3	/b/h	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1880	different	4	/b/l	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1896	different	3	output	0	0	0	0	0	0	1	0	0	1	1
+object	give-object/1926	different	2	/b/u	0	1	0	0	0	0	0	1	1	1	1
+object	give-object/1939	different	2	/b/n/p	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1954	different	2	/b/l/1/q	0	0	1	1	0	0	0	1	1	1	1
+object	give-object/1957	different	1	/b/u	0	1	0	0	0	0	0	1	1	1	1
+list	give-list/own/2	different	1	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/own/4	different	1	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/own/7	different	1	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/own/9	different	1	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/frag/32	different	1	/l/0/h	0	1	0	0	0	0	0	1	1	1	1
+list	give-list/frag/34	different	1	/l/0/h	0	1	0	0	0	0	0	1	1	1	1
+list	give-list/item/42	different	2	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/item/43	different	2	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/item/44	different	2	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/item/47	different	2	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/item/48	different	2	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/item/49	different	2	/l/0/h	0	0	1	1	0	0	0	1	1	1	1
+list	give-list/item/52	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/item/53	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/item/54	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/item/56	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/item/57	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/item/58	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/item/59	different	2	/l/0/h	0	0	0	1	0	0	0	0	1	1	1
+list	give-list/outer/80	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/81	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/82	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/83	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/84	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/86	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/87	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/88	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/89	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/90	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/92	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/93	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/94	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/95	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/96	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/97	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/98	different	1	output	1	0	0	0	0	0	0	0	1	1	1
+list	give-list/outer/99	different	1	output	1	0	0	0	0	0	0	0	1	1	1

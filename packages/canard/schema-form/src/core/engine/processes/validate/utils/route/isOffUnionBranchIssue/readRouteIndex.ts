@@ -1,6 +1,7 @@
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import type { Blueprint } from '../../../../../structures/blueprint';
+import { UNION_BRANCH_LOCATION } from '../../../constants/schemaRouting';
 import { collectOpenRoots } from './collectOpenRoots';
 import {
   type ReferenceOccurrence,
@@ -16,7 +17,7 @@ const indexes = new WeakMap<Blueprint, RouteIndex>();
 /**
  * Read the routing index of a blueprint's authored document, building it on first use.
  * @param blueprint - Immutable analysis whose `schema` is the authored document and whose fragments are indexed by id.
- * @returns The chain objects by written reference, each once, the rest positions of every base, the open roots and the fragment parents.
+ * @returns The chain objects by written reference, each once, the rest positions of every base and the open roots.
  */
 export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
   let index = indexes.get(blueprint);
@@ -37,14 +38,10 @@ export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
     if (listed) addChainObjects(occurrence.chain, listed);
     else chains.set(occurrence.key, [...occurrence.chain]);
   }
-  const parents = new Map<number, number[]>();
-  for (const fragment of blueprint.fragments)
-    for (const child of fragment.children) {
-      const listed = parents.get(child);
-      if (listed) listed.push(fragment.id);
-      else parents.set(child, [fragment.id]);
-    }
   index = {
+    hasUnionBranches: blueprint.fragments.some(({ schemaPath }) =>
+      UNION_BRANCH_LOCATION.test(schemaPath),
+    ),
     chains,
     positions: indexRestPositions(bases),
     openRoots: references
@@ -53,7 +50,6 @@ export const readRouteIndex = (blueprint: Blueprint): RouteIndex => {
     referenceApplications: references
       ? indexReferenceApplications(blueprint.fragments, references, bases)
       : new Map(),
-    parents,
   };
   indexes.set(blueprint, index);
   return index;

@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -38,7 +38,7 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   const kind = state.kind[layout];
   if (kind === LEAF) return stored;
   let next: unknown = stored;
-  if (kind === ARRAY && Array.isArray(stored)) {
+  if (kind === ARRAY && isArray(stored)) {
     const items = state.items[layout]!;
     const list = new Array<unknown>(state.members[layout]);
     for (let listIndex = 0; listIndex < list.length; listIndex++) list[listIndex] = readAssembledSource(engineState, state, resolveLiveItem(state, items[listIndex]));
@@ -46,7 +46,7 @@ export function readAssembledSource(engineState: EngineState, state: State, id: 
   }
   else if (kind !== ARRAY && isPlainObject(stored)) {
     const out: Record<string, unknown> = { ...readSourcePair(engineState, state, layout, ref)[1] };
-    const byKey = state.template[layout].childByKey[state.local[layout]]!;
+    const byKey = state.contentTemplate[layout].childByKey[state.contentLocal[layout]]!;
     for (const [name, alternatives] of byKey) {
       const child = findSourceChild(state, layout, name, alternatives, out);
       if (child < 0) continue;

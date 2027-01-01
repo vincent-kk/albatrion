@@ -1,63 +1,59 @@
-import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { State } from '../../../../../structures/state/types/state';
-import { hasNullContainerSource } from '../../../../../structures/state/utils/readings/hasNullContainerSource';
-import { storeHidden } from '../../../utils/install/storeHidden';
+import { holdOwnPlace } from '../../../utils/install/holdOwnPlace';
 import { divideLoaded } from './divideLoaded';
-import { grantField } from './grantField';
+import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
 import { holdEntry } from './holdEntry';
-import { holdOwnRows } from './holdOwnRows';
+import { isBelowCutList } from './isBelowCutList';
+import { joinProposal } from './joinProposal';
 import { readDecided } from './readDecided';
 import { startInsertedItem } from './startInsertedItem';
-import { takeEach } from './takeEach';
+import { takePortions } from './takePortions';
 
 /**
  * Give every field that appears its value at once: what the input supplies for it or the source it kept, else its
- * default. A value a rule wrote to the address before the field appeared counts only when there is neither. Whatever
- * value a field appears with is protected from the rules until the input settles.
- * @param state - The state after a layout step; empties `entering`, stores sources, journaled.
+ * default. A value a rule wrote to the address before the field appeared counts only when there is neither; what it says
+ * of names and rows without a field joins the others. Any value but the rule's is protected from the rules until the
+ * input settles; the empty container a row without a value starts as is not.
+ * @param state - The state after a layout step; empties `enteringFields`, stores sources, journaled.
  * @param isInput - Whether the step is the first one of the caller's input.
  */
-export function grantEntries(
-  state: State,
-  isInput: boolean,
-): void {
-  const entered = takeEntering(state);
-  const closed = new Set<number>();
-  for (const id of entered)
-    if (!closeBelowNull(state, id, closed)) grantField(state, id, isInput);
+export function grantEntries(state: State, isInput: boolean): void {
+  const { enteringFields, rows, loadedContainers } = state.work;
+  let step: GrantedStep | undefined;
+  // Most steps show no field, so what one needs is made for those that do.
+  if (enteringFields.size > 0) {
+    step = {
+      isInput,
+      claimedFields: [],
+      proposedValues: [],
+      closureByField: new Map(),
+      cutByField: new Map(),
+    };
+    enteringFields.takeByDepth(state, grantEntry, step);
+  }
   const read = readDecided(state);
-  holdOwnRows(state, takeEach(state, state.work.rows), read);
-  startInsertedItem(state);
+  if (rows.size > 0) rows.takeEach(state, holdOwnPlace, read);
   // Some values came with the fields that took them; a row that still waits is divided as no condition of it applies.
-  divideLoaded(state, takeEach(state, state.work.loaded), read);
-  for (const id of entered) holdEntry(state, id);
+  if (loadedContainers.size > 0) loadedContainers.takeEach(state, divideLoaded, read);
+  if (step) {
+    for (const id of step.claimedFields) holdEntry(state, id);
+    for (const [id, value] of step.proposedValues) joinProposal(state, id, value);
+    if (state.work.listCutContainers.size > 0) endBelowCutLists(state, step);
+  }
+  // Nobody gave the empty container a new row starts as, so it comes after what is protected.
+  startInsertedItem(state);
 }
 /**
- * Give nothing to a field below a null: it leaves with the next step. What was written there still ends the source it kept.
- * @param state - The state after a layout step; journals the cleared source.
- * @param id - A live field that appears; its parent has been handled.
- * @param closed - The fields this step gives nothing; gains the field.
- * @returns Whether the field lies below a null.
+ * Let what does not show inside a container that appeared below a list given anew have what the rule gave it, or nothing:
+ * the container keeps the value it appeared with, but does not go on. The other layouts of its address do not show, so they end as well.
  */
-function closeBelowNull(
+function endBelowCutLists(
   state: State,
-  id: number,
-  closed: Set<number>,
-): boolean {
-  const parent = state.parent[id];
-  if (!closed.has(parent) && !hasNullContainerSource(state, parent))
-    return false;
-  closed.add(id);
-  const written = state.work.parked.get(state.slot[id]);
-  if (written) storeHidden(state, id, written.value);
-  return true;
-}
-/** Empty `entering` into the order the fields take their values: a field after its parent. */
-function takeEntering(state: State): readonly number[] {
-  if (state.work.entering.size === 0) return EMPTY_LIST;
-  const levels: number[][] = [];
-  for (const id of state.work.entering)
-    if (state.live[id]) (levels[state.depth[id]] ??= []).push(id);
-  state.work.entering.clear();
-  return levels.flat();
+  { claimedFields, proposedValues }: GrantedStep,
+): void {
+  const given = new Map(proposedValues);
+  for (const id of claimedFields)
+    if (isBelowCutList(state, id))
+      for (const twin of state.selectionAt[id]?.twins ?? [state.local[id]])
+        takePortions(state, state.instanceMap[id][twin], given.get(id)?.value);
 }

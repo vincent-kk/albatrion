@@ -1,3 +1,4 @@
+import { createBlueprintGate } from '../../../../../../structures/blueprint';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
 import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
@@ -7,6 +8,7 @@ import {
   DECLARATION_ROLE_OVERLAY,
 } from '@/schema-form/core/engine/foundations/constants/declaration';
 import {
+  SCHEMA_KEYWORD_ALL_OF,
   SCHEMA_KEYWORD_ANY_OF,
   SCHEMA_KEYWORD_ELSE,
   SCHEMA_KEYWORD_IF,
@@ -16,8 +18,6 @@ import {
 
 import type { MutableFragment, SchemaInput } from '../../../../types/analysis';
 import type { BlueprintGate } from '../../../../../../structures/blueprint';
-import { readSchemaObject } from '../../../../utils/analyze/readSchemaObject';
-import { createBlueprintGate } from '../../gates/createBlueprintGate';
 import type { BlueprintSchema } from '../../../../../../structures/blueprint';
 
 /** What a contribution passes on to the fragments it holds. */
@@ -55,7 +55,9 @@ interface AuthoredFragment {
  * @param input - The owner's contribution
  * @param owner - What the owner passes on
  * @param authored - The fragment
- * @returns The contribution; a union branch without a condition of its own only declares
+ * @returns The contribution. A tag, `then` and `else` choose it, so it takes part in the field whatever stands around it;
+ *   its own `active` is the caller's to ask. Any other union branch only declares, and an `allOf` does as its owner. What the
+ *   copy of a tag holds only admits values as well.
  */
 export const createFragmentInput = (
   input: SchemaInput,
@@ -78,7 +80,8 @@ export const createFragmentInput = (
         condition: discriminator,
       }),
     );
-  if (keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE)
+  const isConditional = keyword === SCHEMA_KEYWORD_THEN || keyword === SCHEMA_KEYWORD_ELSE;
+  if (isConditional)
     nestedGates.push(
       createBlueprintGate({
         kind: GATE_KIND_IF,
@@ -88,10 +91,9 @@ export const createFragmentInput = (
       }),
     );
   const branch = keyword === SCHEMA_KEYWORD_ONE_OF || keyword === SCHEMA_KEYWORD_ANY_OF;
-  const active = readSchemaObject(child).controls?.active;
+  const isChosen = isConditional || discriminator !== undefined;
   const declarationOnly =
-    input.context === DECLARATION_CONTEXT_DECLARATION ||
-    (branch && active === undefined && discriminator === undefined);
+    !isChosen && (branch || input.context === DECLARATION_CONTEXT_DECLARATION);
   return {
     schema: child,
     schemaPath: childPath,
@@ -99,14 +101,14 @@ export const createFragmentInput = (
     gates: nestedGates,
     context: declarationOnly ? DECLARATION_CONTEXT_DECLARATION : DECLARATION_CONTEXT_CONJUNCTION,
     order: [...input.order, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-    ...(priority && {
-      referencePriority: {
-        ...priority,
-        rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
-        referenceDepth: 0,
-      },
-    }),
+    referencePriority: priority && {
+      ...priority,
+      rank: [...priority.rank, rank, keyword === SCHEMA_KEYWORD_ELSE ? 1 : index],
+      referenceDepths: [...priority.referenceDepths, 0],
+    },
     fragment,
     isFragment: true,
+    isAdmissionOnly: input.isAdmissionOnly,
+    isShapePart: keyword === SCHEMA_KEYWORD_ALL_OF && (!input.isFragment || input.isShapePart) ? true : undefined,
   };
 };

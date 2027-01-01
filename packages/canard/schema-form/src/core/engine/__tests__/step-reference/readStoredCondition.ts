@@ -1,6 +1,7 @@
 import { arrayItemTemplate } from './arrayItemTemplate';
 import { arraySlots } from './arraySlots';
 import { isRecord } from './isRecord';
+import { readInput } from './readInput';
 import type { Projection } from './project';
 import type { Field, Slot, Template, Value } from './types';
 
@@ -22,6 +23,15 @@ export function readStoredCondition(
     if (owner.template.hasDerivedTarget) return undefined;
   return filter(field.slot.raw, field.template, field.slot);
 
+  /** Read what a child holds, a value without children by the type that applies to it. */
+  function readOwn({ id, raw }: Slot): Value {
+    const child = projection.bySlot.get(id) ?? projection.closingChildren.get(id);
+    const isLeaf = child?.strategy === 'terminal' && child.nodeType !== 'union';
+    return child?.isLive && isLeaf && !isRecord(raw) && !Array.isArray(raw)
+      ? readInput(raw, child.accepts ?? child.types)
+      : raw;
+  }
+
   /**
    * Filter split storage or opaque data using the same typed templates.
    * @param value - Own raw source, or a value embedded in an opaque payload.
@@ -38,7 +48,7 @@ export function readStoredCondition(
         (_, index) => {
           const child = split && arraySlots(split).get(String(index));
           return filter(
-            child ? child.raw : value[index],
+            child ? readOwn(child) : value[index],
             template && arrayItemTemplate(template, index),
             child,
           );
@@ -51,7 +61,7 @@ export function readStoredCondition(
       if (part !== undefined) entries.set(name, part);
     }
     for (const [name, child] of split?.children ?? []) {
-      const part = filter(child.raw, template?.properties.get(name), child);
+      const part = filter(readOwn(child), template?.properties.get(name), child);
       if (part !== undefined) entries.set(name, part);
     }
     return Object.fromEntries(entries);

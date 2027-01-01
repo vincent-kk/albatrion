@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import { VIRTUAL } from '../../../../graph/constants/occurrenceKinds';
@@ -26,20 +26,24 @@ export function isOwnRecord(
     !record &&
     source !== null &&
     typeof source === 'object' &&
-    !Array.isArray(source)
+    !isArray(source)
   )
     return value === source;
   const given = isPlainObject(value) ? value : undefined;
   if (!given && (record || value !== undefined)) return false;
-  const template = state.template[id];
+  const template = state.contentTemplate[id];
   let matched = 0;
-  for (const local of template.children[state.local[id]]) {
-    const child = state.instanceMap[id][local];
+  for (const local of template.children[state.contentLocal[id]]) {
+    const child = state.contentMap[id][local];
     if (!state.live[child] || state.kind[child] === VIRTUAL) continue;
     const key = template.key[local];
     const isGiven = given !== undefined && hasOwnProperty(given, key);
-    if (!isOwn(state, child, isGiven ? given[key] : undefined)) return false;
-    if (isGiven && given[key] !== undefined) matched++;
+    const portion = isGiven ? given[key] : undefined;
+    // A source that no type reads shows nothing, and an object without the name ends it.
+    if (portion === undefined && state.stored[state.slot[child]] !== undefined)
+      return false;
+    if (!isOwn(state, child, portion)) return false;
+    if (portion !== undefined) matched++;
   }
   if (record) {
     for (const key of Object.keys(record))

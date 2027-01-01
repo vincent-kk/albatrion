@@ -215,7 +215,7 @@ it('declares the limits of waves, structure, recursion and feedback once, and ca
     ],
     [
       join(engine, 'processes/calculate/processes/settle/constants/structureLimit.ts'),
-      ['STRUCTURE_LIMIT', 'RECURSION_DEPTH_LIMIT'],
+      ['STRUCTURE_LIMIT', 'RECURSION_DEPTH_LIMIT', 'RECURSION_GROWTH_LIMIT'],
     ],
     [join(engine, 'processes/dispatch/constants/feedbackLimit.ts'), ['FEEDBACK_LIMIT']],
   ]);

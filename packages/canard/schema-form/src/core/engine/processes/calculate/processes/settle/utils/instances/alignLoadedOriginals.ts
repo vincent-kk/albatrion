@@ -1,3 +1,5 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { ARRAY, OBJECT } from '../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../structures/state/types/state';
 import { journalWrite } from '../journal/journalWrite';
@@ -18,12 +20,12 @@ export function alignLoadedOriginals(state: State, id: number): void {
     const data = readOriginal(state, id);
     for (const [index, item] of state.items[id]!.entries()) {
       journalWrite(state, 'original', item);
-      state.original[item] = copyLoadData(Array.isArray(data) ? data[index] : undefined);
+      state.original[item] = copyLoadData(isArray(data) ? data[index] : undefined);
       alignLoadedOriginals(state, item);
     }
     return;
   }
   if (state.kind[id] !== OBJECT) return;
-  const instanceMap = state.instanceMap[id];
-  for (const child of state.template[id].children[state.local[id]]) alignLoadedOriginals(state, instanceMap[child]);
+  const instanceMap = state.contentMap[id];
+  for (const child of state.contentTemplate[id].children[state.contentLocal[id]]) alignLoadedOriginals(state, instanceMap[child]);
 }

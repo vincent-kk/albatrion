@@ -7,7 +7,9 @@ import type { State } from '../../../../structures/state/types/state';
  */
 export function touchChildren(state: State, id: number): void {
   for (const item of state.items[id] ?? []) state.work.layoutQueue.add(item);
-  const map = state.instanceMap[id];
-  for (const child of state.template[id].children[state.local[id]])
+  const map = state.contentMap[id];
+  for (const child of state.contentTemplate[id].children[
+    state.contentLocal[id]
+  ])
     state.work.layoutQueue.add(map[child]);
 }

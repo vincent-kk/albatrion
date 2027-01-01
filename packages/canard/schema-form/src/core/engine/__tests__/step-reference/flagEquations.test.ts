@@ -780,7 +780,11 @@ describe('a flag expression is an equation of the relation, a sink', () => {
         },
       },
       controls: {
-        fields: [{ targets: ['x', 'y'], controls: { disabled: '../y > 0' } }],
+        fields: [{
+          targets: ['x', 'y'],
+          // DECISIONS.md: a fields entry reads from its owner. A step above the root has no value.
+          controls: { disabled: './y > 0', readOnly: '../y > 0' },
+        }],
       },
     });
     let next = 0;
@@ -791,7 +795,7 @@ describe('a flag expression is an equation of the relation, a sink', () => {
     const flags = [...rules.keys()].filter(
       (index) => rules[index].kind === 'flag',
     );
-    expect(flags).toHaveLength(3);
+    expect(flags).toHaveLength(4);
     expect(
       graph
         .filter(({ isLoop }) => isLoop)
@@ -820,6 +824,7 @@ describe('a flag expression is an equation of the relation, a sink', () => {
         '#/controls/fields/0/controls/disabled',
         ['gate /x', 'gate /y', 'derived /y'],
       ],
+      ['#/controls/fields/0/controls/readOnly', ['gate /x', 'gate /y']],
       ['#/properties/h/controls/visible', ['derived /x']],
       ['#/properties/h/controls/readOnly', []],
     ]);

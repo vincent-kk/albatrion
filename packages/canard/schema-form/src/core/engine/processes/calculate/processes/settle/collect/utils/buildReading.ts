@@ -1,9 +1,14 @@
+import { isArray } from '@winglet/common-utils/filter';
+
+import { NODE_STRATEGY_TERMINAL } from '@/schema-form/constants/fieldNodeStrategies';
+
 import type { Reading } from '../../../../structures/contract/types/calculator';
-import { ARRAY, LEAF } from '../../../../structures/graph/constants/occurrenceKinds';
+import { ARRAY } from '../../../../structures/graph/constants/occurrenceKinds';
 import { sameList } from '../../../../../../foundations/utils/compute/sameList';
 import type { EngineState } from '../../../../structures/state/types/engineState';
 import type { State } from '../../../../structures/state/types/state';
 import { findSourceLayout } from '../../../../structures/state/utils/selections/findSourceLayout';
+import { readAbsentRows } from '../../../../structures/state/utils/selections/readAbsentRows';
 import { readSelection } from '../../../../structures/state/utils/selections/readSelection';
 import { isDeepSame } from '../../../../structures/state/utils/values/isDeepSame';
 import { readPresentation } from './buildReading/readPresentation';
@@ -14,7 +19,6 @@ import { readExtent } from '../../../../structures/state/utils/readings/readExte
 import { isSameReading } from './isSameReading';
 import { readFacts } from '../../utils/lifetimes/readFacts';
 import { readRef } from '../../utils/lifetimes/readRef';
-import { readRequired } from '../../utils/lifetimes/readRequired';
 import { readSegments } from '../../utils/lifetimes/readSegments';
 import { readSourcePair } from './readSourcePair';
 import { readFieldOutput } from '../../utils/lifetimes/readFieldOutput';
@@ -29,7 +33,7 @@ import { toOccurrenceRef } from '../../utils/lifetimes/toOccurrenceRef';
  * stored source and extras, its flags (the static part joined with each flag expression's solved value),
  * its required and misfit marks, an array's extent as `itemCount`, and its live children in layout
  * order (an array's items in position order). Rebuild a child list when a direct child lifetime changes or
- * an array's membership changes (`State.itemsAt`), and retain the previous list when its refs still agree. The previous address is kept when
+ * an array's membership changes (`State.itemsAt`), also when the field shows an object now, and retain the previous list when its refs still agree. The previous address is kept when
  * equal in content. The previous reading itself is returned when every member is the same (the identity promise
  * of contract `Reading`: a reading is a new object exactly when it differs).
  * @param engineState - The engine state; reads the compiled facts, the refs and the previous reading.
@@ -43,21 +47,25 @@ export function buildReading(engineState: EngineState, state: State, id: number,
   const selected = state.template[id].selections?.has(state.local[id]) ? readSelection(state, id) : undefined;
   const value = state.published[id];
   // An installed item list shows its members' sources. A rejected record takes the ordinary own-source path.
-  const [source, extras] = Array.isArray(state.stored[state.slot[id]]) && state.kind[findSourceLayout(state, id)] === ARRAY
+  const [source, extras] = isArray(state.stored[state.slot[id]]) && state.kind[findSourceLayout(state, id)] === ARRAY
     ? [readAssembledSource(engineState, state, id), readUndeclaredRows(state, id, engineState.readings.get(ref)?.extras)] : readSourcePair(engineState, state, id, ref);
   const previous = engineState.readings.get(ref);
   const groups = selected?.activeGatedBranches;
   const kinds = selected?.kinds ?? facts.kinds;
-  const childRefs = state.kind[id] === LEAF ? null : readLiveChildren(engineState, state, id, previous?.childRefs);
+  const strategy = selected?.isEditedWhole ? NODE_STRATEGY_TERMINAL : facts.strategy;
+  const childRefs = strategy === NODE_STRATEGY_TERMINAL ? null : readLiveChildren(engineState, state, id, previous?.childRefs);
   const segments = keepSegments(previous?.segments, readSegments(engineState, state, id));
   const { isVisible, isReadOnly, isDisabled, isRequired } = readPresentation(
-    state, id, facts, selected, state.graph.hasRecursiveLayout ? readRequired(engineState, state, id, facts.isRequired) : facts.isRequired,
+    state, id, facts, selected, facts.isRequired,
   );
+  // Every member is always there: a spread in the literal makes the engine add those after it one by one, for each reading.
   const reading: Reading = {
-    edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections,
-    kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
-    conflict: selected?.conflict, activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
-    segments, parentRef: id === 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy: facts.strategy,
+    edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections, settings: selected?.settings, written: selected?.written,
+    hasSeveralShapes: selected?.hasSeveralShapes, typedContribution: selected?.typedContribution, canTakeRows: selected?.canTakeRows,
+    kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, namedKinds: selected?.namedKinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
+    placeTypes: selected?.placeTypes, conflict: selected?.conflict, absentRows: state.template[id].absentRows?.has(state.local[id]) ? readAbsentRows(state, id) : undefined,
+    activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
+    segments, parentRef: state.parent[id] < 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy,
     value, output: readFieldOutput(state, id), source, extras, itemCount: state.kind[id] === ARRAY ? readExtent(state, id) : 0,
     isVisible, isReadOnly, isDisabled, isRequired,
     isMisfit: isMisfit(state, id), childRefs,

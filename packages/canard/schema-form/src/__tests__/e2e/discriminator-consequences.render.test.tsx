@@ -5,23 +5,19 @@ import type { JSONSchema } from '@/schema-form';
 import { renderForm } from '../renderForm';
 
 describe('discriminator selection in the rendered form', () => {
-  it('C7 selects both anyOf branches sharing one tag and closes both on another value', async () => {
+  it('C7 selects both anyOf branches that one condition opens and closes both on another value', async () => {
+    const isShared = { active: "./kind === 'shared'" };
     const schema = {
       type: 'object',
-      controls: { discriminator: 'kind' },
       properties: { kind: { type: 'string' } },
       anyOf: [
         {
-          properties: {
-            kind: { const: 'shared' },
-            first: { type: 'string', default: 'first' },
-          },
+          controls: isShared,
+          properties: { first: { type: 'string', default: 'first' } },
         },
         {
-          properties: {
-            kind: { const: 'shared' },
-            second: { type: 'string', default: 'second' },
-          },
+          controls: isShared,
+          properties: { second: { type: 'string', default: 'second' } },
         },
       ],
     } satisfies JSONSchema;

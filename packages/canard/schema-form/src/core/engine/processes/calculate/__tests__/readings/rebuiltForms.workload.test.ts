@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
-import { readOpeningAnswers } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
+import {
+  readBoundaryAnswers,
+  readModelAnswers,
+} from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 
@@ -9,7 +12,7 @@ import { rebuildAnswerForm } from './fixtures/rebuildAnswerForm';
 const readPlace = (difference: string): string =>
   difference.split(': held ')[0]!.replace(/ \(\d+\)$/, '');
 
-const { parts, names, judged } = divideForms(readOpeningAnswers());
+const { parts, names, judged } = divideForms(readModelAnswers());
 const compared = { forms: 0, inputs: 0 };
 
 it.each(parts)(
@@ -31,5 +34,22 @@ it.each(parts)(
 /** Counted by the tests above, so it holds only when all of them run. */
 it('compares every form that opens once', () => {
   expect(judged).toEqual(names);
-  expect(compared).toEqual({ forms: 4569, inputs: 18_978 });
+  expect(compared).toEqual({ forms: 5675, inputs: 24_453 });
+});
+
+/**
+ * The forms of the boundary table whose object holds the value at the name of a hidden field itself. An output of which only
+ * the places that changed are made again has to keep that value.
+ */
+const OWN_NAMES = readBoundaryAnswers('own-name');
+
+it('holds what it derives again where an object holds the name of a hidden field itself', () => {
+  const different: Record<string, readonly string[]> = {};
+  for (const answer of OWN_NAMES) {
+    const { refusal, differences } = rebuildAnswerForm(answer);
+    if (refusal || differences.length)
+      different[answer.name] = refusal ? [refusal] : differences;
+  }
+  expect(different).toEqual({});
+  expect(OWN_NAMES.length).toBe(720);
 });

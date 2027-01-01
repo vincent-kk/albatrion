@@ -1,4 +1,5 @@
 import {
+  ABSENT_ROWS,
   GATE,
   LEAF,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
@@ -10,24 +11,23 @@ import {
 } from '../../../../../settle';
 import { bindArgumentReaders } from './bindEquations/bindArgumentReaders';
 
-/** Attach each equation's argument traversal, evaluator and any gate prerequisites. */
-export function bindEquations(graph: Graph, contractGates: boolean): void {
+/** Attach each equation's argument traversal and evaluator. */
+export function bindEquations(graph: Graph): void {
   graph.evaluate = new Array<NonNullable<Graph['evaluate']>[number]>(
     graph.count,
   ).fill(evaluate);
   for (let local = 0; local < graph.count; local++) {
     if (!graph.formula[local]) continue;
     const kind = graph.kind[local];
-    if (kind === LEAF) continue;
+    // What a list shows and where a declaration stands is no yes or no.
+    if (
+      kind === LEAF ||
+      kind === ABSENT_ROWS ||
+      graph.standingCells?.has(local)
+    )
+      continue;
     graph.evaluate[local] =
-      kind === GATE && contractGates
-        ? evaluateContractGate.bind(
-            undefined,
-            (graph.gatePrerequisites?.get(local) ?? []).map((required) =>
-              graph.reads[local].indexOf(required),
-            ),
-          )
-        : evaluateDecision;
+      kind === GATE ? evaluateContractGate : evaluateDecision;
   }
   bindArgumentReaders(graph);
 }

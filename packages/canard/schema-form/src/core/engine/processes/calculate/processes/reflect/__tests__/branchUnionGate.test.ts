@@ -4,7 +4,7 @@ import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSO
 
 import { step } from '../../../../../__tests__/step-reference/step';
 
-it('keeps the branch and its named source when a gate narrows away object', () => {
+it('keeps its named source and edits a text while a gate narrows away object', () => {
   const schema = {
     type: 'object',
     properties: {
@@ -31,7 +31,7 @@ it('keeps the branch and its named source when a gate narrows away object', () =
     });
     expect(root.outputValue).toEqual(reference.readings.get('')?.output);
     expect(root.find('/u')).toBe(union);
-    expect(union.strategy).toBe('branch');
+    expect(union.strategy).toBe(narrow ? 'terminal' : 'branch');
     expect(union.type).toBe('union');
     const effective = union.jsonSchema;
     if (typeof effective === 'boolean') throw Error('Expected a schema record');
@@ -42,7 +42,7 @@ it('keeps the branch and its named source when a gate narrows away object', () =
     expect(child.isLive).toBe(!narrow);
     if (child.isLive) expect(union.find('/u/a')?.value).toEqual(child.value);
     else {
-      expect(union.children).toEqual([]);
+      expect(union.children).toBeNull();
       expect(union.find('/u/a')).toBeNull();
       expect(union.inactiveValues).toContainEqual({
         path: '/u/a',

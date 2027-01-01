@@ -1,7 +1,7 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
 import { type Random, createRandom } from '../../fixtures/createRandom';
-import { readOpeningAnswers } from '../../fixtures/modelAnswers';
+import { readModelAnswers } from '../../fixtures/modelAnswers';
 import type { Form } from './playForm';
 
 /** A form with a source of draws of its own, so that a form added to the answers changes no other. */
@@ -15,7 +15,7 @@ interface DrawnForm extends Pick<Form, 'name'> {
  * @returns The forms, each with its draws not yet begun.
  */
 export const listObjectForms = (): DrawnForm[] =>
-  readOpeningAnswers()
+  readModelAnswers()
     .filter(
       ({ schema, initial }) =>
         schema.type === 'object' && isPlainObject(initial),

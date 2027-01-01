@@ -141,20 +141,12 @@ const cases = [
   [
     'branch-unconstrained',
     { anyOf: [{ const: 'a' }, { type: 'object' }] },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/anyOf/0',
-    },
+    { status: 'constructs' },
   ],
   [
     'branch-container-union',
     { anyOf: [{ type: 'object' }, { type: 'array' }] },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#',
-    },
+    { status: 'constructs' },
   ],
   [
     'branch-intersection-empty',
@@ -173,7 +165,11 @@ const cases = [
   [
     'branch-cycle-with-exit',
     { anyOf: [{ $ref: '#' }, { type: 'object' }] },
-    { status: 'constructs' },
+    {
+      status: 'refuses',
+      code: FormErrorCode.CircularFragment,
+      schemaPath: '#/anyOf/0',
+    },
   ],
   [
     'branch-cyclic-target-with-exit',
@@ -181,15 +177,19 @@ const cases = [
       $defs: { loop: { type: 'array', $ref: '#/$defs/loop' } },
       anyOf: [{ $ref: '#/$defs/loop' }, { type: 'object' }],
     },
-    { status: 'constructs' },
+    {
+      status: 'refuses',
+      code: FormErrorCode.CircularFragment,
+      schemaPath: '#/$defs/loop',
+    },
   ],
   [
     'branch-only-cycle',
     { anyOf: [{ $ref: '#' }] },
     {
       status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#',
+      code: FormErrorCode.CircularFragment,
+      schemaPath: '#/anyOf/0',
     },
   ],
   ['literal-null', { const: null }, { status: 'constructs' }],
@@ -215,11 +215,7 @@ const cases = [
   [
     'root-structure',
     { properties: { a: { type: 'string' } } },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#',
-    },
+    { status: 'constructs' },
   ],
   [
     'structure-items',
@@ -245,11 +241,7 @@ const cases = [
         mode: { type: 'string' },
       },
     },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/properties/x',
-    },
+    { status: 'constructs' },
   ],
   [
     'field-discriminator',
@@ -271,11 +263,7 @@ const cases = [
         },
       },
     },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/properties/x',
-    },
+    { status: 'constructs' },
   ],
   [
     'branch-address-already-visited',
@@ -293,11 +281,7 @@ const cases = [
   [
     'boolean-branch-unconstrained',
     { anyOf: [true, { type: 'object' }] },
-    {
-      status: 'refuses',
-      code: FormErrorCode.UnknownJsonSchema,
-      schemaPath: '#/anyOf/0',
-    },
+    { status: 'constructs' },
   ],
   [
     'explicit-nullable',

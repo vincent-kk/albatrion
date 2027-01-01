@@ -12,31 +12,43 @@ import type { EngineState } from '../../../../../structures/state/types/engineSt
 import type { State } from '../../../../../structures/state/types/state';
 import type { VerbEffect } from '../../types/verbEffect';
 import { readExtent } from '../../../../../structures/state/utils/readings/readExtent';
+import { findLayoutTwin } from '../../../../../structures/state/utils/selections/findLayoutTwin';
 import { readSegments } from '../../../utils/lifetimes/readSegments';
+import { editWholeList } from './editWholeList';
 import { insertVerbItem } from './insertVerbItem';
 import { removeVerbItems } from './removeVerbItems';
 import { updateVerbItem } from './updateVerbItem';
 
 /**
- * Run one array verb at a live array (contract `OperationInput` kind `array`, `ArrayVerb`). Precondition: the
- * target's kinds include `array`; the entry refuses any other target with `ARRAY_METHOD_ON_NON_ARRAY` before `operate`
- * (`canEditItems`), so this only asserts it.
+ * Run one array verb at a live field (contract `OperationInput` kind `array`, `ArrayVerb`). Precondition: the
+ * target takes or shows a list; the entry refuses any other target with `ARRAY_METHOD_ON_NON_ARRAY` before `operate`
+ * (`canEditItems`). A target that takes an object too and shows no list has no row: `insertItem`
+ * turns it to a list, and the verbs that need a row leave it as it is. Where conditions choose among fields of several kinds, the
+ * list is another field of the address, which the insertion makes the one that shows. An address without any list that shows one is edited
+ * whole (`editWholeList`).
  * @param engineState - The engine state.
  * @param state - The core state.
  * @param input - The verb.
- * @param array - The live target occurrence.
+ * @param target - The live target occurrence.
  * @param touches - Gains the caller's touches.
- * @param candidates - Gains the new and the moved occurrences.
  * @returns What the verb did.
- * @throws Error when the target is not an array field (an internal error: the entry's check was skipped).
  */
-export function runArrayVerb(engineState: EngineState, state: State, input: Extract<OperationInput, { kind: 'array' }>, array: number,
-  touches: Touch[], candidates: number[]): VerbEffect {
-  if (state.kind[array] !== ARRAY) throw new Error('internal: an array verb at a field whose kinds exclude array');
+export function runArrayVerb(engineState: EngineState, state: State, input: Extract<OperationInput, { kind: 'array' }>, target: number,
+  touches: Touch[]): VerbEffect {
   const { verb } = input;
-  const segments = readSegments(engineState, state, array);
-  if (verb.kind === ARRAY_METHOD_PUSH) return insertVerbItem(engineState, state, array, readExtent(state, array), verb.value, segments, touches, candidates);
-  if (verb.kind === ARRAY_METHOD_INSERT) return insertVerbItem(engineState, state, array, verb.index, verb.value, segments, touches, candidates);
-  if (verb.kind === ARRAY_METHOD_UPDATE) return updateVerbItem(engineState, state, array, verb.index, verb.value, segments, touches, candidates);
-  return removeVerbItems(engineState, state, array, verb.kind, verb.kind === ARRAY_METHOD_REMOVE ? verb.index : -1, segments, touches, candidates);
+  const list = findListTarget(state, target);
+  if (list < 0)
+    return editWholeList(state, target, verb, readSegments(engineState, state, target), touches);
+  const segments = readSegments(engineState, state, list);
+  if (verb.kind === ARRAY_METHOD_PUSH) return insertVerbItem(engineState, state, list, readExtent(state, list), verb.value, segments, touches);
+  if (verb.kind === ARRAY_METHOD_INSERT) return insertVerbItem(engineState, state, list, verb.index, verb.value, segments, touches);
+  if (verb.kind === ARRAY_METHOD_UPDATE) return updateVerbItem(state, list, verb.index, verb.value, segments, touches);
+  return removeVerbItems(engineState, state, list, verb.kind, verb.kind === ARRAY_METHOD_REMOVE ? verb.index : -1, segments, touches);
+}
+
+/** Find the field that has the rows: the target itself, or the list among the fields of its address; -1 without one. */
+function findListTarget(state: State, target: number): number {
+  return state.kind[target] === ARRAY
+    ? target
+    : findLayoutTwin(state, target, ARRAY);
 }

@@ -14,6 +14,12 @@ export type {
   MisfitRuntime,
   WarningRuntime,
 } from './types/runtime';
+export type {
+  HeldIssue,
+  HeldVerdict,
+  IssueChanges,
+  VerdictPlace,
+} from './types/heldVerdict';
 export { EMPTY_REVISION_LEDGER } from './constants/emptyRevisionLedger';
 export { FieldNodeRevisionLedger } from './utils/FieldNodeRevisionLedger';
 export { advanceFieldNodeRevision } from './utils/advanceFieldNodeRevision';

@@ -21,6 +21,12 @@ export const K_ARRAY = 32;
 /** Every kind: a value is read as it is. */
 export const K_EVERY = K_STRING | K_NUMBER | K_BOOLEAN | K_NULL | K_OBJECT | K_ARRAY;
 
+/** The kinds of a value with children. */
+export const K_CONTAINERS = K_OBJECT | K_ARRAY;
+
+/** The kinds of a value without children besides null. */
+export const K_SCALARS = K_EVERY & ~(K_CONTAINERS | K_NULL);
+
 /**
  * The bit of each kind name (contract type `Kind`), for folding a kind list into a set: `integer` shares the bit of
  * `number`, so two lists that differ only by that spelling or by order fold to the same set.

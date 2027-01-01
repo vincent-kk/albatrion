@@ -2,7 +2,7 @@ import type { ExpressionInput, HostInput } from './expressionInput';
 
 /**
  * One condition a contribution must pass, bound for that contribution. Its evaluation identity is the
- * authored address, the condition shape and the resolved host.
+ * authored address, condition shape, resolved host and chain of prerequisites.
  */
 export interface GateInput {
   /** Authored address of the condition. */
@@ -25,13 +25,17 @@ export interface GateInput {
    * condition; any other one belongs to a fragment, which takes no part before it is chosen.
    */
   readonly isOfField: boolean;
+  /** It counts as passed while no condition is decided (`BlueprintGate.isAssumed`). */
+  readonly isAssumed?: true;
+  /** It holds unless the condition does with its polarity, so also while there is no decision (`BlueprintGate.isRefused`). */
+  readonly isRefused?: true;
   /** Gates that must hold before this one is evaluated, bound for the same contribution. */
   readonly prerequisites: readonly GateInput[];
   /** What decides the gate. */
   readonly condition: GateConditionInput;
 }
 
-/** The four shapes of what decides a gate. */
+/** The shapes of what decides a gate. */
 export type GateConditionInput =
   | {
       /** An authored expression decides; its truthiness is the decision. */
@@ -54,4 +58,23 @@ export type GateConditionInput =
       readonly values: readonly unknown[];
       /** True when the host's declared tag kinds make every value unreachable. */
       readonly unreachable: boolean;
+    }
+  | {
+      /**
+       * The place that uses the template answers, by the index of the question: whether the conditions around the template
+       * let a declaration of its root apply, or whether one that a recursive property states itself holds.
+       */
+      readonly answer: number;
+      /** Whether the answer is yes whenever the field that uses the template shows. */
+      readonly isImplied: boolean;
+      /** The authored addresses of those conditions. */
+      readonly authoredPaths: readonly string[];
+    }
+  | {
+      /** One of several lists of conditions has to hold. Equal for conditions that ask the same lists. */
+      readonly ways: string;
+      /** An open alternative asks it before it gives children (`GateWays.after`), so it chooses no declaration. */
+      readonly isAdmission?: true;
+      /** The conditions of each list, told from the host of this one. */
+      readonly lists: readonly (readonly GateInput[])[];
     };

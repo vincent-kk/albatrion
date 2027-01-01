@@ -1,6 +1,6 @@
 /**
  * Print the forms drawn for the origin `redesign-audit`, one JSON form per line, without the model's answers:
- * `node tools/model-scenes/boundary-generators/redesign-audit.mjs`. `boundary-answers.jsonl` holds a part of them, with
+ * `node tools/model-scenes/boundary-generators/redesign-audit.mjs`. `boundary-answers/` holds a part of them, with
  * the origin before each name. One seed is shared by the families in the order they are declared.
  */
 let seed = 442270;

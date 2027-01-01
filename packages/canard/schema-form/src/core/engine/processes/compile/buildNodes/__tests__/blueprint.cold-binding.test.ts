@@ -3,9 +3,17 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { captureBlueprintObservables } from '@/schema-form/core/__tests__/fixtures/captureBlueprintObservables';
 
+import { expectLiteralConditionCapture } from '../../../../__tests__/fixtures/expectLiteralConditionCapture';
+import { expectMixedBranchesCapture } from '../../../../__tests__/fixtures/expectMixedBranchesCapture';
 import { expectOpenOptionsCapture } from '../../../../__tests__/fixtures/expectOpenOptionsCapture';
+import { expectPieceWatchCapture } from '../../../../__tests__/fixtures/expectPieceWatchCapture';
 import { expectRecursiveBlueprint } from '../../__tests__/fixtures/expectRecursiveBlueprint';
-import { omitRetiredMetadata } from '../../__tests__/fixtures/omitRetiredMetadata';
+import { expectRecursiveList } from '../../__tests__/fixtures/expectRecursiveList';
+import { readExpectedBlueprint } from '../../__tests__/fixtures/readExpectedBlueprint';
+import {
+  joinTargets,
+  separateTargets,
+} from '../../__tests__/fixtures/separateTargets';
 import { blueprint } from '../../compile';
 import type { BlueprintDiagnostic } from '../../../../structures/blueprint';
 import type { BlueprintGate } from '../../../../structures/blueprint';
@@ -77,18 +85,26 @@ describe('cold blueprint child declaration binding', () => {
     expect(recursion.node.childEntries[0].node.item).toBe(recursion.node);
   });
 
-  it('preserves pinned structure, errors and warnings except the accepted open-options case', () => {
+  it('preserves pinned structure, errors and warnings except the accepted open-options, literal-condition, fragment-watch and mixed-branch cases', () => {
     expect(head.corpus).toBe(14);
     expect(head.edges).toBe(45);
     expect(head.cases).toHaveLength(59);
     for (const sample of head.cases) {
-      const schema = structuredClone(sample.schema) as BlueprintSchema;
+      const schema = separateTargets(
+        sample.label,
+        structuredClone(sample.schema) as BlueprintSchema,
+      );
       const before = structuredClone(schema);
       if (
         sample.label === '89C-03-edge-23' ||
         sample.label === '89C-03-edge-24'
       ) {
         expectRecursiveBlueprint(schema, true);
+        expect(schema, sample.label).toEqual(before);
+        continue;
+      }
+      if (sample.label === '89C-03-edge-25') {
+        expectRecursiveList(schema, true);
         expect(schema, sample.label).toEqual(before);
         continue;
       }
@@ -113,15 +129,21 @@ describe('cold blueprint child declaration binding', () => {
         };
       }
       if (sample.label === '89C-03-edge-28') expectOpenOptionsCapture(actual);
+      else if (sample.label === '89C-03-edge-13') expectLiteralConditionCapture(actual);
+      else if (sample.label === '89C-03-edge-36') expectPieceWatchCapture(actual);
+      else if (sample.label === '89C-03-edge-12') expectMixedBranchesCapture(actual);
       else
         expect(
-          JSON.parse(
-            JSON.stringify(actual, (key, value) =>
-              key === 'stack' ? undefined : value,
+          joinTargets(
+            sample.label,
+            JSON.parse(
+              JSON.stringify(actual, (key, value) =>
+                key === 'stack' ? undefined : value,
+              ),
             ),
           ),
           sample.label,
-        ).toEqual(omitRetiredMetadata(sample.expected));
+        ).toEqual(readExpectedBlueprint(sample.label, sample.expected));
       expect(schema, sample.label).toEqual(before);
     }
   });

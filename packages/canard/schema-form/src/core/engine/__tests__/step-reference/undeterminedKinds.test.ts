@@ -45,24 +45,6 @@ it.each([
 });
 
 it.each([
-  {
-    name: 'a container keyword only',
-    schema: rootShapes.structural,
-  },
-  {
-    name: 'a gated alternative only',
-    schema: rootShapes.gated,
-  },
-])('refuses the root with $name', ({ schema }) => {
-  const failure = expect.objectContaining({
-    code: FormErrorCode.UnknownJsonSchema,
-    details: expect.objectContaining({ schemaPath: '#' }),
-  });
-  expect(() => blueprint(schema)).toThrow(failure);
-  expect(() => compileSchema(schema)).toThrow(failure);
-});
-
-it.each([
   { name: 'a nullable primitive enum', field: { enum: [1, 2, null] } },
   {
     name: 'a typed mixed enum',
@@ -91,29 +73,16 @@ it('accepts a typeless overlay when another declaration supplies the kind', () =
   expect(() => compileSchema(schema)).not.toThrow();
 });
 
-it.each([
-  {
-    name: 'an inferred container and primitive union',
-    schema: rootShapes.mixed,
-    path: '#',
-  },
-  {
-    name: 'an inferred alternative with only a literal',
-    schema: rootShapes.literals,
-    path: '#/anyOf/0',
-  },
-  {
-    name: 'a nested alternative with only gated branches',
-    schema: rootShapes.nestedGated,
-    path: '#/oneOf/0',
-  },
-])('refuses $name at $path', ({ schema, path }) => {
-  const failure = expect.objectContaining({
-    code: FormErrorCode.UnknownJsonSchema,
-    details: expect.objectContaining({ schemaPath: path }),
-  });
-  expect(() => blueprint(schema)).toThrow(failure);
-  expect(() => compileSchema(schema)).toThrow(failure);
+it('opens a form that is an object or a text itself as one node, which stays while its value turns', () => {
+  const schema: Schema = rootShapes.mixed;
+  const root = buildFieldNodeTree({ jsonSchema: schema });
+  for (const value of [{ x: 1 }, 'text', { x: 2 }]) {
+    mountFieldNode(root, value);
+    const reference = step(schema, undefined, { kind: 'load', value });
+    expect(reference.readings.get('')?.output).toEqual(value);
+    expect(root.outputValue).toEqual(value);
+    expect(root.type).toBe('union');
+  }
 });
 
 it.each([{ enum: [1, 'text'] }, { enum: [] }, { const: {} }])(
@@ -145,6 +114,40 @@ it.each([{ enum: [1, 'text'] }, { enum: [] }, { const: {} }])(
   },
 );
 
+it.each([
+  { name: 'a gated alternative only', field: rootShapes.gated },
+  {
+    name: 'a string alternative gated by a sibling',
+    field: {
+      oneOf: [{ type: 'string', controls: { active: '../m === 1' } }],
+    },
+  },
+  {
+    name: 'a nested alternative with only gated branches',
+    field: rootShapes.nestedGated,
+  },
+  { name: 'alternatives of literals', field: rootShapes.literals },
+  { name: 'a container and a primitive alternative', field: rootShapes.mixed },
+])('takes the kind of a field from $name', ({ field }) => {
+  const schema = nestedSchema(field);
+  expect(() => blueprint(schema)).not.toThrow();
+  expect(() => compileSchema(schema)).not.toThrow();
+});
+
+it.each([
+  { name: 'its fields', schema: rootShapes.structural, kind: 'object' },
+  { name: 'literals of its branches', schema: rootShapes.literals, kind: 'number' },
+  { name: 'an alternative with a condition', schema: rootShapes.gated, kind: 'object' },
+  {
+    name: 'an alternative with only gated branches',
+    schema: rootShapes.nestedGated,
+    kind: 'object',
+  },
+])('takes the kind of the root from $name', ({ schema, kind }) => {
+  expect(blueprint(schema).root.kind).toBe(kind);
+  expect(() => compileSchema(schema)).not.toThrow();
+});
+
 it('accepts structural evidence at a nested address as an object', () => {
   const schema = nestedSchema(rootShapes.structural);
   const field = blueprint(schema).root.childEntries.find(
@@ -157,42 +160,4 @@ it('accepts structural evidence at a nested address as an object', () => {
   }).readings.get('/f');
   expect(reference?.isLive).toBe(true);
   expect(reference?.types).toStrictEqual(['object']);
-});
-
-it.each([
-  {
-    name: 'a gated alternative only',
-    field: rootShapes.gated,
-    path: '#/properties/f',
-  },
-  {
-    name: 'a string alternative gated by a sibling',
-    field: {
-      oneOf: [{ type: 'string', controls: { active: '../m === 1' } }],
-    },
-    path: '#/properties/f',
-  },
-  {
-    name: 'a container mixed with a primitive',
-    field: rootShapes.mixed,
-    path: '#/properties/f',
-  },
-  {
-    name: 'a literal-only alternative',
-    field: rootShapes.literals,
-    path: '#/properties/f/anyOf/0',
-  },
-  {
-    name: 'a nested alternative with only gated branches',
-    field: rootShapes.nestedGated,
-    path: '#/properties/f/oneOf/0',
-  },
-])('refuses $name at the nested path $path', ({ field, path }) => {
-  const schema = nestedSchema(field);
-  const failure = expect.objectContaining({
-    code: FormErrorCode.UnknownJsonSchema,
-    details: expect.objectContaining({ schemaPath: path }),
-  });
-  expect(() => blueprint(schema)).toThrow(failure);
-  expect(() => compileSchema(schema)).toThrow(failure);
 });

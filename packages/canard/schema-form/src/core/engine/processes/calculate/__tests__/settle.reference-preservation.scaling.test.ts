@@ -49,6 +49,7 @@ describe('H2 reference preservation', () => {
       expect(Reflect.get(Object(root.__outputValue__), leaf.name)).toBe(-1);
       expect(calls).toBeLessThanOrEqual(3);
       // Module spies miss sameValue's local recursion; key enumeration exposes that work.
+      // The spread that copies an output lists its names natively, so this does not count it.
       expect(wholeKeys).toBe(0);
     },
   );

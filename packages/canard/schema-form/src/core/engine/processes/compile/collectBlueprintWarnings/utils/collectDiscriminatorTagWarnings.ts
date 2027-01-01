@@ -1,3 +1,4 @@
+import { listGates } from '../../../../structures/blueprint';
 import { isArray } from '@winglet/common-utils/filter';
 
 import { FORM_ERROR_LEVEL_WARNING } from '@/schema-form/constants/formError';
@@ -28,19 +29,17 @@ export function collectDiscriminatorTagWarnings(
   declaration: PropertyDeclaration,
   emit: (diagnostic: BlueprintDiagnostic) => void,
 ): void {
-  for (const gate of declaration.gates) {
+  for (const gate of listGates(declaration.gates)) {
     if (gate.kind !== CONTROL_KEY.discriminator) continue;
     const descriptor = gate.condition;
-    if (descriptor.isKindUnreachable || descriptor.values.length === 0) {
+    if (descriptor.isKindUnreachable) {
       emit({
         code: FormWarningCode.DiscriminatorBranchUnreachable,
         level: FORM_ERROR_LEVEL_WARNING,
         schemaPath: gate.schemaPath,
         details: {
           propertyName: descriptor.propertyName,
-          reason: descriptor.isKindUnreachable
-            ? DISCRIMINATOR_UNREACHABLE_KIND
-            : 'empty',
+          reason: DISCRIMINATOR_UNREACHABLE_KIND,
         },
       });
       continue;

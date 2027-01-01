@@ -1,4 +1,5 @@
 import type { State } from '../../../../structures/state/types/state';
+import { findRoot } from '../../../../structures/state/utils/selections/findRoot';
 import { WAVE_LIMIT } from '../../constants/waveLimit';
 import { failSettlement } from '../../utils/errors/failSettlement';
 import { type Overtime, createOvertime } from './createOvertime';
@@ -8,6 +9,7 @@ import { followLayout } from './entry/followLayout';
 import { settleFlags } from './flags/settleFlags';
 import { installRequests } from './install/installRequests';
 import { observeRules } from './observe/observeRules';
+import { publishUnseen } from './observe/publishUnseen';
 import { retryPending } from './observe/retryPending';
 import { publishWave } from './publish/publishWave';
 import { evaluateStructure } from './structure/evaluateStructure';
@@ -27,25 +29,24 @@ export function settleWaves(state: State): void {
   let overtime: Overtime | undefined;
   for (let wave = 0; ; wave++) {
     const requests = observeRules(state);
-    if (!requests && !evaluateStructure(state)) break;
+    if (!requests && !evaluateStructure(state, false)) break;
     if (wave >= WAVE_LIMIT) {
       state.work.waves = wave;
       overtime ??= createOvertime(state);
       if (!overtime.isAdvancing()) failSettlement(state, 'waveLimit');
     }
-    state.work.restless.length = 0;
+    state.work.restlessRules.length = 0;
     state.work.restlessHandlers.length = 0;
     if (requests) {
       installRequests(state, requests);
       publishWave(state);
-      evaluateStructure(state);
+      evaluateStructure(state, false);
     }
-    followLayout(state);
+    followLayout(state, false);
     overtime?.noteRows();
     completeWave(state, false);
   }
-  state.work.restless.length = 0;
-  state.work.restlessHandlers.length = 0;
-  state.work.waves = 0;
+  // What no handler looked at has to be up to date for the first one of the next input.
+  if (state.injections) publishUnseen(state, findRoot(state), new Map());
   settleFlags(state);
 }

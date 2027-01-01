@@ -1,9 +1,11 @@
+import { isArray } from '@winglet/common-utils/filter';
+
 import { DESCRIPTOR_VALUE_KEY } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/conditions';
 
 import { CYCLIC } from '../../../../../structures/state/constants/cyclic';
 import { isContainer } from '../../../../../structures/state/utils/values/isContainer';
 import { readInjectionInputKeys } from './readInjectionInput/readInjectionInputKeys';
-import type { InputField } from './readInjectionInput/readInjectionInputKeys';
+import type { InputField } from '../../types/inputField';
 
 /** A container awaiting its next own key in the depth-first copy. */
 interface InputFrame {
@@ -15,17 +17,20 @@ interface InputFrame {
 /**
  * Isolate a handler's input to an elementary write, reading recognized own keys once.
  * @param value - The proposed write.
- * @param field - Its declaration in the frozen target graph.
+ * @param field - Its declaration in the frozen target graph, undefined below a field.
  * @returns A private copy, or CYCLIC for a recognized back edge.
  */
-export function readInjectionInput(value: unknown, field: InputField): unknown {
+export function readInjectionInput(
+  value: unknown,
+  field: InputField | undefined,
+): unknown {
   const active = new Set<object>();
   const stack: InputFrame[] = [];
   const enter = (
     input: Readonly<Record<string, unknown>>,
     declaration?: InputField,
   ) => {
-    const copy = Array.isArray(input) ? new Array<unknown>(input.length) : {};
+    const copy = isArray(input) ? new Array<unknown>(input.length) : {};
     active.add(input);
     stack.push({
       source: input,
@@ -55,7 +60,7 @@ export function readInjectionInput(value: unknown, field: InputField): unknown {
     if (isChildContainer && active.has(child)) return CYCLIC;
     Object.defineProperty(copy, key, {
       value: isChildContainer ? enter(child, declaration) : child,
-      enumerable: !Array.isArray(copy) || descriptor.enumerable,
+      enumerable: !isArray(copy) || descriptor.enumerable,
       writable: true,
       configurable: true,
     });

@@ -1,9 +1,9 @@
 import {
   CELL,
-  FLAG,
   GATE,
   SELECTION,
 } from '../../../../structures/graph/constants/occurrenceKinds';
+import { IS_PRESENTATION } from '../../../../structures/graph/constants/presentationKinds';
 import type { State } from '../../../../structures/state/types/state';
 
 /**
@@ -19,9 +19,9 @@ export function enqueue(state: State, id: number): void {
     state.queuedAt[id] = state.revision;
     state.work.heap.push(id);
   } else if (kind === CELL) state.work.cellQueue.add(id);
-  else if (kind === FLAG) state.work.flagQueue.add(id);
+  else if (IS_PRESENTATION[kind]) state.work.flagQueue.add(id);
   else if (state.queuedAt[id] !== state.observation) {
     state.queuedAt[id] = state.observation;
-    state.work.ruleQueue.push(id);
+    state.work.ruleQueue.add(id);
   }
 }

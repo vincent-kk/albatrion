@@ -1,5 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
-import { copyLoadData } from '../../../../../structures/state/utils/values/copyLoadData';
+import { setLoadData } from '../setLoadData';
 import { resetSubtree } from './resetSubtree';
 
 /**
@@ -15,6 +15,6 @@ export function load(
   value: unknown,
   context?: Readonly<Record<string, unknown>>,
 ) {
-  state.loadData = copyLoadData(value);
+  setLoadData(state, value);
   resetSubtree(state, 0, context);
 }

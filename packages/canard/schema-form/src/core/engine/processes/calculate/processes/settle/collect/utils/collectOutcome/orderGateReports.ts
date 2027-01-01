@@ -1,87 +1,85 @@
-import {
-  OPERATION_REPORT_BUDGET,
-  OPERATION_REPORT_FAILURE,
-  OPERATION_REPORT_TYPE_CONFLICT,
-} from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
+import { OPERATION_REPORT_TYPE_CONFLICT } from '@/schema-form/core/engine/processes/calculate/structures/contract/constants/outcome';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
+import { compareNumberLists } from '../../../../../../../foundations/utils/compute/compareNumberLists';
 import type { Report } from '../../../../../structures/contract/types/operationOutcome';
+import { readCandidates } from '../../../../../structures/graph/utils/ranks/readCandidates';
 import { EMPTY_LIST } from '../../../../../structures/state/constants/empty';
 import type { EngineState } from '../../../../../structures/state/types/engineState';
+import type {
+  DeclarationReport,
+  OperationReports,
+  PlacedReport,
+} from '../../../../../structures/state/types/operationReports';
+import type { ReactionPath } from '../../../../../structures/state/types/reactionPath';
+import type { State } from '../../../../../structures/state/types/state';
+import { readSegments } from '../../../utils/lifetimes/readSegments';
+import { createRankReader } from '../../../utils/ranks/createRankReader';
 import { compareReactionPaths } from '../compareReactionPaths';
+import { findDeclaration } from './orderGateReports/findDeclaration';
 
-type Conflict = Extract<Report, { kind: 'typeConflict' }>;
-type Failure = Extract<Report, { kind: 'failure' }>;
-type Declaration = Conflict | Failure;
+/** A report with what decides its turn. */
+interface RankedReport {
+  /** The report to give. */
+  readonly report: DeclarationReport;
+  /** The rank of the declaration that is wrong, from the root of the form. */
+  readonly rank: readonly number[];
+  /** What decides between reports of one rank. */
+  readonly path: ReactionPath;
+}
 
 /**
- * Order the surviving declaration reports together, between operation warnings and the settlement error.
- * @param engineState - The engine's committed readings and authored declaration comparator.
- * @param reports - Warnings and failures already collected for this operation.
+ * Put what the rules did wrong in the order the declarations are written, behind the warnings about the input. Each use of
+ * a shared definition has its own place in that order, as if it were written out there; the rows of a list share the one of
+ * their declaration and follow by position.
+ * @param engineState - The compiled ranks and the committed readings, which name the declaration of a conflict.
+ * @param state - The state whose occurrences the reports name.
+ * @param reports - What the operation had to say.
  * @param conflicts - The declaration conflicts found at the published readings.
  * @returns Reports in delivery order.
  */
 export function orderGateReports(
   engineState: EngineState,
-  reports: readonly Report[] = EMPTY_LIST,
-  conflicts?: readonly Conflict[],
+  state: State,
+  reports?: OperationReports,
+  conflicts?: readonly PlacedReport[],
 ): readonly Report[] {
-  if (
-    !conflicts &&
-    (reports.length < 2 || !engineState.compiled.graph.contractGates)
-  )
-    return reports;
-  const declarations: Declaration[] = reports.filter(
-    (report): report is Failure => report.kind === OPERATION_REPORT_FAILURE,
-  );
-  if (conflicts) declarations.push(...conflicts);
-  declarations.sort((left, right) =>
-    compareDeclarations(engineState, left, right),
-  );
-  const warnings = reports.filter(
-    (report) =>
-      report.kind !== OPERATION_REPORT_FAILURE &&
-      report.kind !== OPERATION_REPORT_BUDGET,
-  );
-  const errors = reports.filter(
-    (report) => report.kind === OPERATION_REPORT_BUDGET,
-  );
-  return [...warnings, ...declarations, ...errors];
+  const placed = [...(reports?.failures ?? []), ...(conflicts ?? [])];
+  const warnings = reports?.warnings ?? EMPTY_LIST;
+  if (placed.length < 2)
+    return [...warnings, ...placed.map(({ report }) => report)];
+  const { readRank } = createRankReader(state);
+  const ranked = placed.map(({ id, report }): RankedReport => {
+    const declaration = findDeclaration(engineState, state, id, report);
+    const edges = readCandidates(engineState.compiled.facts, {
+      graph: state.template[id],
+      local: state.local[id],
+    });
+    const edge = edges.find(({ contributions }) =>
+      contributions.includes(declaration),
+    );
+    return {
+      report,
+      rank: readRank(
+        id,
+        edge ?? edges[0],
+        declaration,
+        report.kind === OPERATION_REPORT_TYPE_CONFLICT ? 'first' : 'last',
+      ),
+      path: readSegments(engineState, state, id),
+    };
+  });
+  ranked.sort(compareReports);
+  return [...warnings, ...ranked.map(({ report }) => report)];
 }
 
-/** Use the authored clause's declaration, falling back to the reporting host's declaration. */
-function declarationOf(engineState: EngineState, report: Declaration) {
-  if (report.kind === OPERATION_REPORT_TYPE_CONFLICT)
-    return engineState.readings.get(report.ref)!.conflict!;
-  const { contributions } = report.host.edge;
-  return (
-    contributions.find(
-      (item) =>
-        item.gates.some((gate) => gate.schemaPath === report.schemaPath) ||
-        item.derived?.expression.schemaPath === report.schemaPath,
-    ) ?? contributions[0]
-  );
-}
-
-/** Order occurrences of a declaration by typed layout address, then authored clause. */
-function compareDeclarations(
-  engineState: EngineState,
-  left: Declaration,
-  right: Declaration,
-): number {
-  const order = engineState.compiled.compareContributions(
-    declarationOf(engineState, left),
-    declarationOf(engineState, right),
-  );
-  if (order) return order;
-  const leftRef =
-    left.kind === OPERATION_REPORT_TYPE_CONFLICT ? left.ref : left.host.ref;
-  const rightRef =
-    right.kind === OPERATION_REPORT_TYPE_CONFLICT ? right.ref : right.host.ref;
-  const path = compareReactionPaths(
-    engineState.readings.get(leftRef ?? -1)?.segments ?? [],
-    engineState.readings.get(rightRef ?? -1)?.segments ?? [],
-  );
-  if (path || left.schemaPath === right.schemaPath) return path;
-  return (left.schemaPath ?? $.Root) < (right.schemaPath ?? $.Root) ? -1 : 1;
+/** Compare by declaration, then by address, then by clause. */
+function compareReports(left: RankedReport, right: RankedReport): number {
+  const order =
+    compareNumberLists(left.rank, right.rank) ||
+    compareReactionPaths(left.path, right.path);
+  const clause = left.report.schemaPath ?? $.Root;
+  const other = right.report.schemaPath ?? $.Root;
+  if (order || clause === other) return order;
+  return clause < other ? -1 : 1;
 }

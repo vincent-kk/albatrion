@@ -1,7 +1,7 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
 import { commit } from '../../../commit';
-import { settle } from '../settle';
+import { settleWaves } from '../../../wave';
 import { beginOperation } from '../writes/beginOperation';
 import { installContext } from './installContext';
 
@@ -25,6 +25,6 @@ export function setContext(
     return;
   beginOperation(state);
   installContext(state, context);
-  settle(state);
+  settleWaves(state);
   commit(state);
 }

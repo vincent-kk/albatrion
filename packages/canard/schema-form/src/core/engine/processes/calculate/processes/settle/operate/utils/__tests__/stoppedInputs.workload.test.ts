@@ -1,12 +1,11 @@
-import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { createRandom } from '@/schema-form/core/engine/__tests__/fixtures/createRandom';
 import { divideForms } from '@/schema-form/core/engine/__tests__/fixtures/divideForms';
 import {
   type ModelAnswer,
+  readBoundaryAnswers,
   readModelAnswers,
-  readOpeningAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
 
 import { REPORT, listReportingCalls } from './fixtures/listReportingCalls';
@@ -14,12 +13,6 @@ import { pickStops } from './fixtures/pickStops';
 import { recordInputs } from './fixtures/recordInputs';
 import { CLOSE, countCalculationCalls } from './fixtures/stopInputs';
 import { stopRecordedInputs } from './fixtures/stopRecordedInputs';
-
-/** The answered forms at the edges of the rules. Only these have inputs that do not settle. */
-const BOUNDARY = resolve(
-  __dirname,
-  '../../../../../../../../../../tools/model-scenes/boundary-answers.jsonl',
-);
 
 /** How many forms a part has whose inputs are stopped at every call, or run up to a limit: far fewer than others take. */
 const NAMED_PART = 15;
@@ -54,8 +47,8 @@ function stopForms(
   for (const answer of answers) {
     const recorded = recordInputs(answer);
     if (typeof recorded === 'string') continue;
-    const { stops, differences } = stopRecordedInputs(recorded, (calls) => {
-      const chosen = listStops(calls);
+    const { stops, differences } = stopRecordedInputs(recorded, (calls, index) => {
+      const chosen = listStops(calls, index);
       found.chosen += chosen.length;
       return chosen;
     });
@@ -74,7 +67,7 @@ beforeAll(countCalculationCalls, 60_000);
 
 describe('a form written for one rule', () => {
   const { parts, names, judged } = divideForms(
-    readOpeningAnswers().filter(isNamed),
+    readModelAnswers().filter(isNamed),
     NAMED_PART,
   );
   const total = { forms: 0, inputs: 0, closing: 0 };
@@ -98,14 +91,14 @@ describe('a form written for one rule', () => {
   /** Counted by the tests above, so it holds only when all of them run. */
   it('is stopped once, whichever it is', () => {
     expect(judged).toEqual(names);
-    expect(total).toEqual({ forms: 115, inputs: 329, closing: 329 });
+    expect(total).toEqual({ forms: 119, inputs: 341, closing: 341 });
   });
 });
 
 /** A sample: a defect that shows at a few calls can be missed here; the named forms are stopped at every call. */
 describe('a random form', () => {
   const { parts, names, judged } = divideForms(
-    readOpeningAnswers().filter((answer) => !isNamed(answer)),
+    readModelAnswers().filter((answer) => !isNamed(answer)),
   );
   const total = { forms: 0, inputs: 0, stops: 0 };
   /** One source for all parts: a part that runs without those before it draws other calls. */
@@ -130,16 +123,17 @@ describe('a random form', () => {
   it('is stopped once, whichever it is', () => {
     expect(judged).toEqual(names);
     expect(total).toEqual({
-      forms: 4454,
-      inputs: 18_649,
-      stops: 2 * 18_649,
+      forms: 5556,
+      inputs: 24_112,
+      stops: 2 * 24_112,
     });
   });
 });
 
 describe('a form whose input exceeds a limit', () => {
   const { parts, names, judged } = divideForms(
-    readModelAnswers(BOUNDARY).filter(({ discarded }) => discarded),
+    // Only the forms at the edges of the rules have inputs that do not settle.
+    readBoundaryAnswers().filter(({ discarded }) => discarded),
     ENDLESS_PART,
   );
   const total = { forms: 0 };

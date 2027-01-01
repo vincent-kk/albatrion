@@ -3,7 +3,6 @@ import type { FieldNodeRecord } from '../../../../../structures/record';
 import type { ValidationIssue } from '../../../../validate';
 import { publishRootExternalErrors } from './publishRootExternalErrors';
 import { collectContributionChanges } from './rebuildRootExternalErrors/collectContributionChanges';
-import { createChangedOwnerCheck } from './rebuildRootExternalErrors/createChangedOwnerCheck';
 
 /** Annotates the lazily created `externalContributions`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ExternalContributions = Map<unknown, readonly { dataPath: string }[]>;
@@ -15,11 +14,11 @@ const NO_ISSUES: readonly ValidationIssue[] = [];
 
 /**
  * Rebuild the root's external list once from every non-root node changed since the last rebuild.
- * An entry leaves the root list when the
- * node contributed that reference before or when its dataPath routes to the node's own errors; an
- * entry of the node's current list already present by reference keeps its place and the rest
- * are appended in first-change order. A node detached since its change only retires what it
- * contributed. When nothing changes no event is queued, so a form-level apply that placed the
+ * An entry leaves the root list when a changed node contributed that reference before and no node that contributed
+ * it holds it any more, whatever address its dataPath names; the root itself is the place of the list, not a holder.
+ * An entry of the node's current list already present by reference keeps its place and the rest are appended once in
+ * first-change order. A node detached since its change only retires what it
+ * contributed and held. When nothing changes no event is queued, so a form-level apply that placed the
  * same references at the root costs one pass. An empty result removes the root entry.
  * @param root - Live form root owning the aggregate external list and the pending set
  * @returns Nothing; a changed root list queues UpdateError and UpdateGlobalError on the root
@@ -37,12 +36,11 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
   if (!nodes.length) return;
   const contributions: ExternalContributions =
     (runtime.externalContributions ??= new Map());
-  const { placed, retired, changedNodes } = collectContributionChanges(
+  const { placed, retired } = collectContributionChanges(
     runtime,
     nodes,
     contributions,
   );
-  const belongsToChangedNode = createChangedOwnerCheck(root, changedNodes);
   const current = runtime.nodeErrors?.get(root) ?? NO_ISSUES;
   const present = new Set<ValidationIssue>();
   const next: ValidationIssue[] = [];
@@ -52,8 +50,7 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
     if (placed.has(issue)) {
       present.add(issue);
       next.push(issue);
-    } else if (retired.has(issue) || belongsToChangedNode(issue.dataPath))
-      changed = true;
+    } else if (retired.has(issue)) changed = true;
     else next.push(issue);
   }
   for (let index = 0; index < nodes.length; index++) {
@@ -63,6 +60,7 @@ export const rebuildRootExternalErrors = <Self extends FieldNodeRecord<Self>>(
     if (list) {
       for (let at = 0; at < list.length; at++)
         if (!present.has(list[at])) {
+          present.add(list[at]);
           next.push(list[at]);
           changed = true;
         }

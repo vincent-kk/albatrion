@@ -34,7 +34,9 @@ Use this guide as a conversion checklist, then consult the linked current contra
 | `options.omitTrailing`          | `options.omitTrailingEmpty`                      |
 | `virtual / type: 'virtual'`     | `options.virtual: { <name>: { fields: [...] } }` |
 
-Use the [authoring groups](./schema-reference#authoring-groups) for library settings and their extension rules. Move input settings to presentation.FieldInputProps and check [branch selection](./schema-reference#composition) rather than assuming oneOf chooses one form branch automatically.
+Use the [authoring groups](./schema-reference#authoring-groups) for library settings and their extension rules. Move input settings to presentation.FieldInputProps and check [branch selection](./schema-reference#composition) rather than assuming oneOf chooses one form branch automatically. A branch that `&if: true` switched on has no condition now: its settings count only while nothing else declares the field. Move them to an `allOf` entry, or give the branch a condition.
+
+Check [presentation keys](./schema-reference#authoring-groups) on reused fields and fragments. A new `inputType` can inherit the earlier `FieldInputProps`. Supply `FieldInputProps: {}` to clear them or provide the complete props for the new input. For [watch lists](./schema-reference#controls), include every path you still need.
 
 ## Component, type, hook, and node names {#consumer-names}
 
@@ -100,6 +102,8 @@ Use [raw issue data](./validation#issues-messages) for validation results and [e
 - Match virtual inputs using the [current test hint](./schema-reference#input-resolution).
 - Supply a complete [validator object](./validation#validator-contract).
 - Use the string ErrorVisibility enum and its AfterEdit / AfterEditAndTouch policies. Check [error visibility](./validation#visibility) for the default policy, display conditions, and Form errorVisibility prop/handle behavior.
+- Move each control that a fragment sets for the children it declares to those children: it now governs [the field containing the fragment](./schema-reference#controls). An expression moved to a child needs one more `../` in its relative paths.
+- Write a `type` on each field that must refuse `null`: a field whose kind only follows from its other keywords now [reads `null`](./schema-reference#value-states).
 - Review properties that state `active` both on the field and in an `allOf` fragment: 0.x followed only the fragment, and a field now needs [every applied `active`](./schema-reference#controls).
 - Use `parentJSONSchema` and `rootJSONSchema` in the `controls.inject` handler context.
 - Read `origin` on the inferred onError callback record, using the [occurrence contract](./error-reference#occurrences).

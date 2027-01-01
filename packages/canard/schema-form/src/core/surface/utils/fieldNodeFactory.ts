@@ -38,6 +38,7 @@ import {
   collectBlueprintWarnings,
   compileEntryGuards,
   createFormErrorRecord,
+  listGates,
   mergeEffectiveSchema,
   readValidationEntry,
   selectBehavior,
@@ -89,6 +90,8 @@ export type FieldNodeRuntimeSeed = PartialBy<
     | 'validationTargets'
     | 'validationChangedNodes'
     | 'unboundValidationErrors'
+    | 'verdict'
+    | 'issueChanges'
     | 'unboundValidationChangedNodes'
     | 'unboundExternalErrors'
     | 'combinedUnboundErrors'
@@ -147,6 +150,7 @@ const createFieldNode = (
     mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
       mode: EFFECTIVE_SCHEMA_MODE_RUNTIME,
       isAtomic: runtime.blueprint?.isAtomic,
+      inputs: runtime.blueprint?.inputs,
     }),
     {},
   );
@@ -244,11 +248,11 @@ export function fieldNodeFactory(
     analysis.nodes.some(
       (node) =>
         node.declarations.some((declaration) =>
-          declaration.gates.some((gate) => gate.kind === GATE_KIND_IF),
+          listGates(declaration.gates).some((gate) => gate.kind === GATE_KIND_IF),
         ) ||
         node.childEntries.some((child) =>
           child.declarations.some((declaration) =>
-            declaration.gates.some((gate) => gate.kind === GATE_KIND_IF),
+            listGates(declaration.gates).some((gate) => gate.kind === GATE_KIND_IF),
           ),
         ),
     )

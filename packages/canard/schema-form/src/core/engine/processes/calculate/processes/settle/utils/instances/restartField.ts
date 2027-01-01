@@ -16,7 +16,7 @@ export function restartField(state: State, id: number): boolean {
   const slot = state.slot[id];
   forgetObservation(state, slot);
   enqueueRules(state, id);
-  state.work.entering.add(id);
+  state.work.enteringFields.add(id);
   if (state.kind[id] !== LEAF) {
     markChanged(state, id);
     return true;

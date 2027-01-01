@@ -6,3 +6,5 @@ export const READ_ONLY_BIT_SHIFT = 2;
 export const DISABLED_BIT_SHIFT = 3;
 /** Bit position of the published type mismatch in the packed snapshot. */
 export const MISFIT_BIT_SHIFT = 4;
+/** Bit position of `isNullable` in the packed snapshot. */
+export const NULLABLE_BIT_SHIFT = 5;

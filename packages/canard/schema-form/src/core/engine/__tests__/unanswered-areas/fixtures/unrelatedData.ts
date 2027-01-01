@@ -1,10 +1,13 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import type { Random } from '../../fixtures/createRandom';
 import type { InputReading } from './playForm';
 
 /** Starts the names of the fields added beside those of a form. */
 const PREFIX = 'unrelated';
+/** Tell a name or an address of such a field, or an address below one. A form that names its root has them in each expansion. */
+export const isUnrelated = (address: string): boolean =>
+  address.split('/').some((name) => name.startsWith(PREFIX));
 const NUMBER = { type: 'number' };
 
 /** Fields no expression of a form reads: a number, rows with a condition, and an object and rows it hides. */
@@ -72,12 +75,13 @@ export const omitUnrelated = (
     output: omitFields(output),
   }));
 
-/** Leave the unrelated names or addresses out of an object. */
-const omitFields = (value: unknown): unknown =>
-  isPlainObject(value)
-    ? Object.fromEntries(
-        Object.entries(value).filter(
-          ([name]) => !name.replace('/', '').startsWith(PREFIX),
-        ),
-      )
-    : value;
+/** Leave the unrelated names or addresses out of a value, also inside it: a form that names its root has them there. */
+const omitFields = (value: unknown): unknown => {
+  if (isArray(value)) return value.map(omitFields);
+  if (!isPlainObject(value)) return value;
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([name, each]) =>
+      isUnrelated(name) ? [] : [[name, omitFields(each)]],
+    ),
+  );
+};

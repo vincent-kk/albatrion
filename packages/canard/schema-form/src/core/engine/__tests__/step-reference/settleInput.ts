@@ -182,6 +182,9 @@ export function settleInput(
         undefined,
         'all',
       );
+  // A load or a reset of the whole form starts over, whatever a write took away before.
+  if (isLoad || resetPath === '')
+    sources.wasGiven = loadSnapshot !== undefined;
   const start =
     resetTargets === undefined
       ? (baseline?.committed ?? new Map<string, Reading>())
@@ -260,6 +263,9 @@ export function settleInput(
         },
       ]),
   );
+  const hadData =
+    sources.raw !== undefined ||
+    Object.keys(Object(start.get('')?.value)).length > 0;
   let seen = startByInstance;
   const writeContext = {
     template,
@@ -444,6 +450,13 @@ export function settleInput(
     }
   } else throw new OutsideReferenceError(String(kind));
   if (!isEffective && baseline) return unchangedResult(baseline);
+  const writtenPath =
+    !('kind' in operation) || operation.kind === 'update'
+      ? pointer('', operation.path)
+      : heldPath;
+  // A write of nothing to the form itself takes its data away.
+  if (hadData && writtenPath === '' && sources.raw === undefined)
+    sources.wasGiven = true;
   for (const { slot } of work.fields)
     if (work.supplied.has(slot))
       work.callerSupplied.set(slot, readSuppliedSource(slot, work.supplied));

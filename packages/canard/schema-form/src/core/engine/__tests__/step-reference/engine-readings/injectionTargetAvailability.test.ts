@@ -10,7 +10,10 @@ import { step } from '../step';
 interface TargetCase {
   name: string;
   entries: [string, string][];
+  /** What the step reference refuses. The engine follows the model and writes a name nobody declares (DECISIONS.md, "모델"). */
   refusal?: { address: string; target: string };
+  /** The name leads nowhere, so the engine drops the entry as well. */
+  isDropped?: true;
   allowsExtras?: true;
   includesExtra?: true;
   loads?: true;
@@ -21,6 +24,7 @@ const cases: TargetCase[] = [
     name: 'child of a scalar source',
     entries: [['../source/child', 'X']],
     refusal: { address: '../source/child', target: '/source/child' },
+    isDropped: true,
   },
   {
     name: 'undeclared sibling',
@@ -70,7 +74,7 @@ const cases: TargetCase[] = [
 describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
   'injections from $parentPath/source',
   ({ parentPath }) => {
-    it.each(cases)('refuses only the entry without a target: $name', (scenario) => {
+    it.each(cases)('writes every entry with a place, declared or not: $name', (scenario) => {
       const row = {
         type: 'object',
         additionalProperties: scenario.allowsExtras ?? false,
@@ -145,15 +149,17 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         }
       }
 
-      // The step reference drops a return with a refused entry whole; the engine drops only that entry.
-      const applied = scenario.refusal
-        ? Object.fromEntries(
-            scenario.entries
-              .filter(([address]) => address !== scenario.refusal!.address)
-              .map(([address, value]) => [address.slice('../'.length), value]),
-          )
-        : {};
-      const appliedRow = { ...expectedRow, ...applied };
+      const appliedRow = {
+        ...expectedRow,
+        ...(scenario.refusal &&
+          !scenario.isDropped &&
+          Object.fromEntries(
+            scenario.entries.map(([address, value]) => [
+              address.slice('../'.length),
+              value,
+            ]),
+          )),
+      };
       expect(root.outputValue).toEqual(
         isNested ? { rows: [untouchedRow, appliedRow] } : appliedRow,
       );
@@ -162,10 +168,12 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
         ? loaded
         : step(schema, loaded.state, { path: sourcePath, value: 'A' });
       expect(result.error).toBeUndefined();
+      const codes = scenario.isDropped ? [FormErrorCode.InjectTargetMissing] : [];
+      expect(reports.map(({ code }) => code)).toEqual(codes);
+      if (scenario.isDropped) expect(thrown).toContain(codes[0]);
+      else expect(thrown).toBeUndefined();
       if (scenario.refusal) {
         const { address, target } = scenario.refusal;
-        expect(thrown).toBe(origin + ' ' + FormErrorCode.InjectTargetMissing);
-        expect(reports).toHaveLength(1);
         const report = {
           level: 'error',
           code: FormErrorCode.InjectTargetMissing,
@@ -173,13 +181,10 @@ describe.each([{ parentPath: '' }, { parentPath: '/rows/1' }])(
           path: parentPath + target,
           details: { cause: address, sourcePath },
         };
-        expect(reports[0]).toMatchObject(report);
         expect(result.readings.get('')?.output).toEqual(expected);
         expect(result.failures).toHaveLength(1);
         expect(result.failures?.[0]).toMatchObject(report);
       } else {
-        expect(thrown).toBeUndefined();
-        expect(reports).toEqual([]);
         expect(root.find(parentPath + '/box')?.source).toEqual({});
         expect(root.find(parentPath + '/box/child')?.source).toBe('X');
         expect(result.failures).toBeUndefined();

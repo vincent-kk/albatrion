@@ -1,4 +1,4 @@
-import { isPlainObject } from '@winglet/common-utils/filter';
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { setDataProperty } from '@winglet/common-utils/object';
 
 import { CYCLIC } from '../../../../../../structures/state/constants/cyclic';
@@ -17,7 +17,7 @@ import { copyDeclaredArray } from './copyDeclaredArray';
  * @returns The copied portion or the cycle marker.
  */
 export function copyDeclaredInput(graph: Graph, local: number, value: unknown, path: object[], merge: boolean): unknown {
-  if (Array.isArray(value)) return copyDeclaredArray(graph, local, value, path, merge, copyDeclaredInput);
+  if (isArray(value)) return copyDeclaredArray(graph, local, value, path, merge, copyDeclaredInput);
   const layout = graph.copyObject![local];
   if (!layout) return copyOnEntry(value, path, true);
   if (!isPlainObject(value)) return value;
@@ -30,7 +30,7 @@ export function copyDeclaredInput(graph: Graph, local: number, value: unknown, p
     const key = keys[keyIndex];
     const read = value[key];
     const item = read !== null && typeof read === 'object'
-      ? copyChild(graph, named.get(key)?.[0], read, path, merge)
+      ? copyChild(layout.graph, named.get(key)?.[0], read, path, merge)
       : read;
     if (item === CYCLIC) return CYCLIC;
     setDataProperty(copy, key, item);

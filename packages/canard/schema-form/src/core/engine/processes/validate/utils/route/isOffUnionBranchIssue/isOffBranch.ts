@@ -1,9 +1,7 @@
 import type { SchemaFragment } from '../../../../../structures/blueprint';
 import type { FieldNodeRecord } from '../../../../../structures/record';
+import { UNION_BRANCH_LOCATION } from '../../../constants/schemaRouting';
 import { readBoundFragments } from './readBoundFragments';
-
-/** A fragment location ending in a union branch: the union's location and the decimal index. */
-const BRANCH = /^(.*)\/(?:oneOf|anyOf)\/(\d+)$/;
 
 /**
  * Report whether a fragment is a union branch that is not committed while another branch of
@@ -20,14 +18,14 @@ export const isOffBranch = <Self extends FieldNodeRecord<Self>>(
   fragments: readonly SchemaFragment[],
   isActive: (fragment: SchemaFragment, host: Self) => boolean,
 ): boolean => {
-  const match = BRANCH.exec(fragment.schemaPath);
+  const match = UNION_BRANCH_LOCATION.exec(fragment.schemaPath);
   if (!match) return false;
   const bound = readBoundFragments(host, fragments);
   const copies = bound.filter((copy) => copy.schemaPath === fragment.schemaPath);
   if (!copies.length || copies.some((copy) => isActive(copy, host)))
     return false;
   return bound.some((sibling) => {
-    const other = BRANCH.exec(sibling.schemaPath);
+    const other = UNION_BRANCH_LOCATION.exec(sibling.schemaPath);
     return (
       other !== null &&
       other[1] === match[1] &&

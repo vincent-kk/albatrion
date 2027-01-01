@@ -1,32 +1,11 @@
 /** Compilation refusal name indicating a virtual group declaration or usage is outside the admitted layout. */
 export const REFUSAL_VIRTUAL_GROUP = 'virtualGroup';
 
-/**
- * The reason the first compilation, which binds no condition, stops at one. It names no refused form: `compileGraph`
- * compiles a form with a condition again under the rules that bind it.
- */
-export const REFUSAL_UNBOUND_CONDITION = 'unboundCondition';
-
-/** Compilation refusal name indicating `controls.inject` handlers are unsupported in the current compilation mode. */
-export const REFUSAL_CONTROLS_INJECT = 'controls.inject';
-
-/** Compilation refusal name indicating recursive `$ref` edges are unsupported in the current compilation mode. */
-export const REFUSAL_RECURSIVE_REFERENCE = 'ref';
-
-/** Compilation refusal name indicating an expression or gate argument could not be resolved to a declared field. */
-export const REFUSAL_DEPENDENCY = 'dependency';
-
 /** Compilation refusal name indicating `options.terminal` is unsupported in the current compilation mode. */
 export const REFUSAL_OPTIONS_TERMINAL = 'options.terminal';
 
-/** Compilation refusal name indicating multiple candidate edges share one address without direct gate selection. */
-export const REFUSAL_SEVERAL_BINDINGS = 'severalBindings';
-
-/** Compilation refusal name indicating a `derived` formula is authored on a container field without reference admission. */
+/** Compilation refusal name indicating a `derived` formula is authored on a container field that cannot accept a calculated value. */
 export const REFUSAL_DERIVED_CONTAINER = 'derivedContainer';
 
 /** Compilation refusal name indicating a field resolved to no JSON Schema types. */
 export const REFUSAL_NO_TYPE = 'noType';
-
-/** Compilation refusal name indicating a field's active contributions have conflicting types. */
-export const REFUSAL_TYPE_CONFLICT = 'typeConflict';

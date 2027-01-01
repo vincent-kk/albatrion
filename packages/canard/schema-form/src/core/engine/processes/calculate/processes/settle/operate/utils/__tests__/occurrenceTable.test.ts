@@ -15,6 +15,7 @@ import { clearItems } from '../inputs/clearItems';
 import { insertItem } from '../inputs/insertItem';
 import { removeItem } from '../inputs/removeItem';
 import { write } from '../inputs/write';
+import { startNextInput } from './fixtures/startNextInput';
 
 /** The columns compared with `kind`. */
 const COMPARED = OCCURRENCE_COLUMNS.filter((column) => column !== 'kind');
@@ -47,7 +48,7 @@ function listLive(state: State, keep: (id: number) => boolean): number[] {
  * update of an item, else a write to a live field.
  */
 function operate(state: State, random: () => number): void {
-  state.sourceTouched.length = state.sourceBefore.length = 0;
+  startNextInput(state);
   const arrays = listLive(state, (id) => state.kind[id] === ARRAY);
   const array = arrays[Math.floor(random() * arrays.length)];
   const value = VALUES[Math.floor(random() * VALUES.length)];

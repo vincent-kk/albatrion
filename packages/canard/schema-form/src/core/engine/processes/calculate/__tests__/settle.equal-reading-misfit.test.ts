@@ -5,7 +5,7 @@ import { mountPublicTree } from './fixtures/mountPublicTree';
 // MODEL.md, How a write is judged.
 it('A write equal to the working value clears the source at an addressed misfit', () => {
   for (const [schema, rejected, reading, recovery] of [
-    [{ type: 'array', items: { type: 'string' } }, 'ab', [], ['accepted']],
+    [{ type: 'array', items: { type: 'string' } }, 'ab', undefined, ['accepted']],
     [{ type: 'number' }, 'x', undefined, 7],
   ] as const) {
     const { root } = mountPublicTree(schema, rejected);

@@ -38,6 +38,12 @@ The same control value checks apply inside fields entries and fragments, within 
 | `options` | Reserved engine options use the types above; custom keys are allowed |
 | `controls` | The controls listed below; input-specific settings do not belong here |
 
+Properties beside a `$ref` add fields to its target. The target's fields come first, in the target's own order, and the added fields follow. A field declared in both places stays where the target has it, and names that look like whole numbers, such as `1`, still come before all others, as in every JavaScript object.
+
+The form combines `presentation` one key at a time. If a `$ref` target has `{ inputType: 'target' }` and the field beside the reference has `{ required: true }`, the input still matches `target` and displays the required indicator. For the same key, the referring field wins over the target, an applied fragment wins over the field, and a later fragment wins over an earlier one of the same rank. A key set to `undefined` counts as omitted. When a fragment stops applying, its unique keys disappear and earlier settings return.
+
+The merge stops at the first level. For example, a fragment that supplies `FieldInputProps: { placeholder: 'Search' }` replaces all earlier `FieldInputProps`. Include any other props the input still needs. The same rule applies to `style`, `errorMessages` and custom keys.
+
 `presentation.required` sets the display indicator shared by renderer and input; see [the required override contract](./api-reference#composition). It is independent of `presentation.controlled`.
 
 `options.trim` trims the stored string on blur, not on every keystroke. `omitTrailingEmpty` removes the trailing run of empty items (`null`, `undefined`, `''`, `[]`, `{}`) from normalized array output without deleting their raw child nodes. The rule ignores the item schema, so a trailing `null` is removed even when items accept null. The check is shallow on each item's output: `{ name: '' }` stays in a terminal array, but a branch item whose fields are all omitted outputs `{}` and is removed. To keep a placeholder at the tail, leave the option off for that array or emit a value that is not empty, such as `false`, `0` or `{ placeholder: true }`. `omitEmpty` defaults to false for a direct array item and to true everywhere else; `trim` and `omitTrailingEmpty` default to false. See the [array output example](./examples/array-output-filters).
@@ -56,7 +62,7 @@ An explicit `false` keeps a branch when another selected declaration votes `true
 
 ## Nullable, empty, and misfit values {#value-states}
 
-Use `nullable: true` or include `'null'` in `type` to let a field read `null`. `undefined` clears a field. `omitEmpty` can omit empty strings and empty containers during output, while an accepted `null` remains a value. `omitTrailingEmpty` can trim it from an array's tail.
+Use `nullable: true` or include `'null'` in `type` to let a field with a written `type` read `null`. A field reads `null` without either when no applied declaration writes a `type` and its kind comes from `properties`, `items`, `prefixItems`, `enum` or `const`; validation then reports a `null` that the `enum` or `const` does not list. Write a `type` to refuse `null`. An `enum` or `const` without a `type` converts no value either: beside `enum: [5, 6]`, `"5"` stays the string `"5"` until you state `type: 'number'`. A field with only `properties`, `items` or `prefixItems` likewise shows a string or a number whole, without its child fields, until you state `type: 'object'` or `type: 'array'`. `undefined` clears a field. `omitEmpty` can omit empty strings and empty containers during output, while an accepted `null` remains a value. `omitTrailingEmpty` can trim it from an array's tail.
 
 An object or array below the root that has no value, or a source it cannot read, reads `undefined` until a child supplies a value; its input component receives `{}` or `[]` only when the field holds one. Its declared children can appear, take defaults and supply the resulting value. A terminal field with an unread source reads `undefined`. An accepted `null` reads as `null` and admits no children. Handle `undefined`, and `null` where it is accepted, in a custom branch input before using `value.map(…)` or `Object.keys(value)`. An effective write to a declared descendant can create the container and admit its children. A load protects an accepted `null`.
 
@@ -66,7 +72,7 @@ An object or array below the root that has no value, or a source it cannot read,
 
 ### Defaults when fields appear {#appearance-defaults}
 
-A default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active, a new array item and replacement with a different node type. The fill replaces the unread value. A field that stays active and keeps its node type gets no new fill when cleared or when a different default is selected. Use `controls.derived` for a value that should follow changes to other fields. An expression that returns `undefined` or `NaN` asks for no change, so the field keeps its value.
+A default fills a place whose value is absent or unread when the field appears. This includes a load or reset, a field becoming active and a new array item. The fill replaces the unread value. A field that stays active gets no new fill when it is cleared, when a different default is selected or when its type changes. A value that the new type cannot read stays stored and unread. When the type changes to an object, its children appear and take their own defaults. Use `controls.derived` for a value that should follow changes to other fields. An expression that returns `undefined` or `NaN` asks for no change, so the field keeps its value.
 
 A load protects the parts of the data that their fields read. Defaults, formulas and injections can fill unprotected places. An accepted array also keeps the extent supplied by the data. When a pending default affects whether another pending default applies or which value it supplies, the dependent default waits for it. In an acyclic dependency between two defaults, their declaration order does not determine that wait.
 
@@ -86,7 +92,9 @@ Persist `getValue()` when you need the form's output. It omits unread and inacti
 
 ## Controls and declaration layers {#controls}
 
-A node has the following 12 control keys. `controls.fields[].controls` and fragment controls accept only the first eight keys in the list below, ending with `resetInteraction`; they cannot nest `fields`, `inject`, `discriminator`, or `watch`.
+A node and a fragment have the following 12 control keys. `controls.fields[].controls` accepts only the first eight keys in the list below, ending with `resetInteraction`; it cannot nest `fields`, `inject`, `discriminator`, or `watch`.
+
+A fragment contributes to the schema of the field that contains it. Its `controls.active` determines when the fragment applies. Its other controls govern that field even when the fragment declares children. For example, `controls: { readOnly: true }` sets the object's own lock, and its children stay editable. A fragment's `inject` or `watch` becomes the field's while the fragment applies and no later one states its own, and its `discriminator` selects among the `oneOf` and `anyOf` branches written in the same fragment. To lock its child `x`, write the control in `properties.x.controls`. To lock each row, use `items: { type: 'number', controls: { readOnly: true } }` in the fragment. Within a fragment, `controls.default` wins over `default`. Use `derived: ''` to turn off the field's formula. An expression reads a relative path from the field that has the control, so a control moved from the fragment to a child needs one more `../`: `derived: './source'` on the fragment becomes `derived: '../source'` in `properties.x.controls` or `items.controls`, and `'../source'` becomes `'../../source'`.
 
 | Key | Meaning |
 | --- | --- |
@@ -105,7 +113,9 @@ A node has the following 12 control keys. `controls.fields[].controls` and fragm
 
 Standard `readOnly` and controls `readOnly`/`disabled` layers combine by OR for the target node's local input lock; `visible` layers combine by AND. The default branch-object input does not forward its local lock to child inputs; declaring that lock produces `LockOnNonTerminalObject`. Apply locks to direct children with `controls.fields`, or use Form `readOnly`/`disabled` for the whole form.
 
-A single-valued control such as `default` or `derived` comes from the last applicable declaration in this declaration order, weakest first: what the parent declares for the field through `controls.fields`; the field's own declaration, where `controls.default` wins over the standard `default`; the fragments inside the field (`allOf`, `then`/`else`, `oneOf`, `anyOf`, each in entry order); what a [virtual group](#authoring-groups) declares for the field; what the parent's fragments declare for the field; the fragments of outer ancestors. A declaration whose value is `undefined` still wins and supplies nothing.
+A single-valued control such as `default` or `derived` comes from the last applicable declaration in this declaration order, weakest first: what the parent declares for the field through `controls.fields`; the field's own declaration, where `controls.default` wins over the standard `default`; the fragments inside the field (`allOf`, `then`/`else`, `oneOf`, `anyOf`, each in entry order); what a [virtual group](#authoring-groups) declares for the field; what the parent's fragments declare for the field; the fragments of outer ancestors. A key set to `undefined` counts as omitted.
+
+The selected `watch` list replaces the whole earlier list. Switching only the list preserves a manual edit. If the list changes from `['/a']` to `['/b']`, the next change to `/b` runs the formula. A change to `/a` can still run it if the formula itself reads `/a`.
 
 `active` combines by AND instead: a field exists only while the `active` of every applied declaration holds, and a fragment that is not applied does not count. `inject` is single-valued, so a field runs only the last applied handler.
 
@@ -125,7 +135,40 @@ The parent's type determines the node kind. A branch's different type does not r
 
 `if` synchronously tests the host value and selects `then` or `else`. Without a validator both remain off. A guard compile/evaluation failure also turns both off and records `GuardFailed`; it is not a false verdict. A missing or non-object host is tested as `{}`: include `required` in a condition that requires a value. A host that cannot admit object warns with `IfOnNonObjectHost`; move the condition to an object host.
 
-For nullable `oneOf`, include one null branch and explicitly declare `type: 'object'` on object branches so null can match exactly one branch. The null branch is validator-only: fields and active controls in it do not create form shape. The value decides nullness while gates decide the displayed object branch. The form does not warn merely because a nullable `oneOf` rejects null, so check that schema yourself; `anyOf` has no exactly-one condition.
+For nullable `oneOf`, include one null branch and explicitly declare `type: 'object'` on object branches so null can match exactly one branch. `properties` in the null branch make no fields. An `active` control on it counts as on any other branch: while it holds, the field takes only `null`. The value decides nullness unless the selected branches exclude `null`, and gates decide the displayed object branch. The form does not warn merely because a nullable `oneOf` rejects null, so check that schema yourself; `anyOf` has no exactly-one condition.
+
+### What the validator applies {#validator-fragments}
+
+`controls.active` decides which fields the form shows and how it reads them. The validator does not read it: it applies every fragment to the form value as JSON Schema does, including the fragments that are off in the form.
+
+- **`allOf`**: every entry must hold. When two entries give one field types that have no value in common, no value of that field is valid, whichever entry is on. A field that an entry requires is reported as missing while that entry is off, too.
+- **`oneOf` and `anyOf`**: the validator looks for a matching branch by the value alone, exactly one for `oneOf` and at least one for `anyOf`. It accepts a value that matches a branch the form does not show, so a field that the shown branch requires can be missing without an error. When a value matches two `oneOf` branches, it reports `oneOf`.
+- **`required` of the object**: a field that its own `controls.active` turns off is reported as missing while the object's `required` names it. Name it in the `required` of a `then` instead, under an `if` with the same condition.
+
+Use `controls.active` alone only for a fragment that the value also satisfies while it is off, such as an `allOf` entry that adds an optional field. Otherwise write the condition where the validator reads it too: as `const` or `enum` tags with [`controls.discriminator`](#discriminator) when one property chooses the branch, or as `if` and `then` for other conditions. Neither a tag nor an `if` reads `context`: when `@` has to choose between such types, copy the condition into a field with `controls.derived` and test that field in the `if`. The copy is part of the form value. In this schema, a repetition ends after a number of times or on a date, and the tag tells both the form and the validator which type `limit` has:
+
+```ts
+const schema = {
+  type: 'object',
+  properties: {
+    ends: { type: 'string', enum: ['after', 'on'], default: 'after' },
+  },
+  controls: { discriminator: 'ends' },
+  oneOf: [
+    {
+      properties: { ends: { const: 'after' }, limit: { type: 'number' } },
+      required: ['limit'],
+    },
+    {
+      properties: { ends: { const: 'on' }, limit: { type: 'string' } },
+      required: ['limit'],
+    },
+  ],
+} satisfies JSONSchema;
+// Valid: { ends: 'after', limit: 5 } and { ends: 'on', limit: '2027-01-31' }
+```
+
+With two `allOf` entries that carry `controls.active` instead of the tags, the form shows the same fields, but validation reports the `type` of `limit` for both values.
 
 ## Discriminator selection and limits {#discriminator}
 
@@ -137,17 +180,16 @@ Declare `controls.discriminator` as a nonempty string on an object or nullable-o
 | Known non-object host | Ignored without reading the tag, reason `host` |
 | No branch gives the key a `const`/`enum` tag | `DiscriminatorMismatch`, reason `missing` |
 | Only some branches have tags | Untagged branches keep their own active controls without a discriminator gate |
-| Overlapping `oneOf` tags | Mismatch, reason `overlap` |
-| Repeated `anyOf` tags | All matching branches participate |
+| Overlapping tags in one `oneOf` or `anyOf` | Mismatch, reason `overlap` |
 | No host tag type, incompatible branch tag kinds | Mismatch, reason `kind` |
 | Host tag type is a union admitting the tag kinds | Allowed |
 | No host tag type and no matching branch | The key shows the value it received without converting it; its node `type` covers the tag kinds of every branch |
 | Branch tag kind lies outside host type | Unreachable warning, reason `kind`; no tag promotion |
-| Empty `const`/`enum` tag intersection | Unreachable warning, reason `empty`; always-off gate |
+| The `const` and `enum` tags of a branch have no value in common | Mismatch, reason `empty` |
 
 Comparison uses `===` and combines with the branch's `controls.active` using AND. A reachable branch-only tag property is promoted to an always-mounted child. An empty tag intersection still counts as a tag, and unreachable declarations do not augment an existing host child.
 
-An untyped union host reads the tag but does not infer its own type from a gated branch. An ignored discriminator creates no gate, does not itself deactivate branchless paths, and performs no extra host-enum exclusion check.
+An untyped union host reads the tag and takes its own type from its branches, also from those that the tag or a condition chooses. An ignored discriminator creates no gate, does not itself deactivate branchless paths, and performs no extra host-enum exclusion check.
 
 Diagnostics include `propertyName` and `reason`, not tag values. Ignored warnings report once per declaration at `controls/discriminator`; unreachable warnings point to the branch schema location.
 
@@ -155,7 +197,7 @@ Diagnostics include `propertyName` and `reason`, not tag values. Ignored warning
 
 `controls.derived` maintains a target from its dependencies. `controls.inject` copies a changed source to other paths without preventing later edits at the targets. It is a function, returning a path/value map, an ordered array of `[path, value]` entries, or null to skip. Relative and absolute target paths can be mixed.
 
-The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. Rules that keep changing each other never settle: the whole write is discarded, the caller's own value included, the form keeps the values it had before, and the write throws [`FormErrorCode.BudgetExceeded`](./error-reference#error-codes). A chain of rules without a cycle settles however long it is. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
+The handler receives the source value separately; its context contains `dataPath`, `schemaPath`, `jsonSchema`, `parentValue`, `parentJSONSchema`, `rootValue`, `rootJSONSchema`, and form `context`. `schemaPath` is the place of the declaration that holds the handler: for a handler in an `allOf`, `then`, `else`, `oneOf` or `anyOf` entry it is the place in that entry, such as `#/allOf/0/properties/source`. Rules that keep changing each other never settle: the whole write is discarded, the caller's own value included, the form keeps the values it had before, and the write throws [`FormErrorCode.BudgetExceeded`](./error-reference#error-codes). A chain of rules without a cycle settles however long it is. A throwing handler skips that round's rule, leaves expression-degraded diagnostics, and reports `ExpressionThrew` to the caller.
 
 ## Input resolution {#input-resolution}
 
@@ -203,7 +245,7 @@ The first matching key in `Object.keys` order wins regardless of kind; an exact 
 
 An unmatched key is ignored without diagnostics, whether caused by a typo, a renamed property, or a node not rendered yet (an empty array or inactive branch). If the input changes stored values through units, masks or normalization, cover its key with a test. Only an uncompilable `^` pattern produces `FormErrorCode.FieldInputMap`: the entire replacement map is rejected and the tree keeps its last committed valid map, including unchanged inputs; on first load there is no valid map and the form displays its load fallback. Replace the map reference with a valid one to recover; see [configuration failures](./error-reference#occurrences) and the [migration table](./migration-from-0x#input-map-keys).
 
-`FieldInputTestObject` accepts a single value or list for `type`, `schemaType`, `path`, `format`, and `inputType`, plus boolean `required` and `nullable`. Omitted conditions do not restrict matching. A virtual node has `type: 'virtual'` and `schemaType: undefined`; do not match `schemaType: 'virtual'`.
+`FieldInputTestObject` accepts a single value or list for `type`, `schemaType`, `path`, `format`, and `inputType`, plus boolean `required` and `nullable`. `nullable` is `node.isNullable`: whether the types that apply now take `null`. While an active condition adds `type: 'number'` to a field with `type: ['number', 'null']`, it is false, and a test on it can choose another input until the condition ends. Omitted conditions do not restrict matching. A virtual node has `type: 'virtual'` and `schemaType: undefined`; do not match `schemaType: 'virtual'`.
 
 Use `presentation.FieldInputProps` for input-specific settings because it is forwarded to the input. Custom settings such as `lazy`, `protocols`, or `minRows` in `options` are accepted, but an input must explicitly read them from the node schema. A direct schema `inputType` or `FieldInput` is not a substitute for the presentation group.
 

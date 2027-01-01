@@ -255,3 +255,32 @@ it('leaves the name of a fragment that does not apply a key of a form without a 
   ]);
   expect(outputs.slice(1)).toEqual([{ g: 0, v: 5 }, { g: 1 }]);
 });
+
+/** `z` shows while `k` has an `e`, and its handler notes in `seen` that it did. */
+const watched = (type: object) =>
+  object({
+    seen: number,
+    k: { properties: { e: object({ f: number }) }, ...type },
+    z: {
+      ...number,
+      default: 5,
+      controls: {
+        active: '/k/e !== undefined',
+        inject: (value: unknown) => (value === 5 ? { '/seen': 1 } : undefined),
+      },
+    },
+  });
+
+it.each<[string, object, unknown, unknown]>([
+  ['null', { type: ['object', 'null'] }, null, null],
+  ['a number', {}, 3, 'seven'],
+  ['a list', {}, [1], {}],
+])(
+  'shows no condition what a field cannot read as a key of an object that arrives where %s was',
+  (_, type, former, f) => {
+    const { outputs } = replayInputs(watched(type), { k: former }, [
+      { merge: { k: { e: { f } } } },
+    ]);
+    expect(outputs.at(-1)).toEqual({});
+  },
+);

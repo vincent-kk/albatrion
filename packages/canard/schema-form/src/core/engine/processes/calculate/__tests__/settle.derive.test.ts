@@ -168,7 +168,8 @@ describe('settle derivation', () => {
     expect(root.__childrenByName__?.target?.source).toBe('A');
   });
 
-  it('CONTROLS-077 fragment derived uses the fragment host for each direct child', () => {
+  // CONTROLS-077: a fragment controls its host. A child rule belongs on the child.
+  it('CONTROLS-077 a fragment child reads the source beside it', () => {
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -176,9 +177,8 @@ describe('settle derivation', () => {
       },
       allOf: [
         {
-          controls: { derived: './source' },
           properties: {
-            target: { type: 'string' },
+            target: { type: 'string', controls: { derived: '../source' } },
           },
         },
       ],

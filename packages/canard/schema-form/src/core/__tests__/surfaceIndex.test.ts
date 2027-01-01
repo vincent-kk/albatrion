@@ -28,6 +28,7 @@ describe('FieldNode PR-2 surface', () => {
       'mountFieldNode',
       'observeFieldNodeReports',
       'readFieldNodeInteractionEpoch',
+      'readFieldNodeOwnSchema',
       'readFieldNodeRevealBaseline',
       'readFieldNodeRevealPolicy',
       'readFieldNodeRevealVersion',

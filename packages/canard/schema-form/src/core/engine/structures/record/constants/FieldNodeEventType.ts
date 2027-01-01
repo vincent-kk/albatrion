@@ -37,7 +37,7 @@ export enum FieldNodeEventType {
   UpdateGlobalError = BIT_FLAG_06,
   /** The direct children changed. */
   UpdateChildren = BIT_FLAG_07,
-  /** Calculated state or watched values changed. */
+  /** Calculated state, `isNullable` or watched values changed. */
   UpdateControlledProperties = BIT_FLAG_08,
   /** The input gained focus. */
   Focused = BIT_FLAG_09,
@@ -51,7 +51,10 @@ export enum FieldNodeEventType {
   RequestRefresh = BIT_FLAG_13,
   /** Ask the renderer to remount this subtree. */
   RequestRemount = BIT_FLAG_14,
-  /** The effective schema reference changed. */
+  /**
+   * The settings of the field itself changed, `items` among them. A change of a child is an event of the child alone. The
+   * payload holds these settings, for an object without `properties`.
+   */
   UpdateJsonSchema = BIT_FLAG_15,
   /** Root settlement diagnostics changed. */
   UpdateDiagnostics = BIT_FLAG_16,

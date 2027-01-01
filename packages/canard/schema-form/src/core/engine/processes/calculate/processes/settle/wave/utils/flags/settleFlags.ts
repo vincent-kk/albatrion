@@ -1,11 +1,7 @@
-import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
-
+import { ABSENT_ROWS } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
-import { THREW } from '../../../constants/threw';
-import { markChanged } from '../../../utils/cells/markChanged';
-import { journalWrite } from '../../../utils/journal/journalWrite';
-import { renewDecision } from '../decision/renewDecision';
-import { isSelectedRule } from './isSelectedRule';
+import { settleAbsentRows } from './settleFlags/settleAbsentRows';
+import { settleFlag } from './settleFlags/settleFlag';
 
 /**
  * Decide the reached presentation rules on the settled values. Nothing calculates from them, so they run once and only
@@ -13,30 +9,12 @@ import { isSelectedRule } from './isSelectedRule';
  * @param state - The settled state; empties `flagQueue` and journals the decisions.
  */
 export function settleFlags(state: State): void {
-  for (const id of state.work.flagQueue) {
-    if (state.work.ended.has(id)) continue;
-    if (
-      state.template[id].selectedRules?.has(state.local[id]) &&
-      !isSelectedRule(state, id)
-    )
-      continue;
-    const result = renewDecision(state, id);
-    if (result === undefined) continue;
-    const decision =
-      result === THREW ? isVisibleFlag(state, id) : result === true;
-    if (decision === state.solved[id]) continue;
-    journalWrite(state, 'solved', id);
-    state.solved[id] = decision;
-    markChanged(state, id);
-  }
-  state.work.flagQueue.clear();
+  const { flagQueue } = state.work;
+  if (flagQueue.size > 0) flagQueue.takeEach(state, settleRule, undefined);
 }
-/** A rule that throws contributes nothing: `visible` then stays true, `readOnly` and `disabled` stay false. */
-function isVisibleFlag(state: State, id: number): boolean {
-  const graph = state.template[id];
-  const local = state.local[id];
-  const name = graph.flagNames?.get(local);
-  return name
-    ? name === CONTROL_KEY.visible
-    : graph.flagOf[graph.owner[local]] === local;
-}
+
+/** Settle one entry of the queue, which holds flags and the rows that are not there. */
+const settleRule = (state: State, id: number): void =>
+  state.kind[id] === ABSENT_ROWS
+    ? settleAbsentRows(state, id)
+    : settleFlag(state, id);

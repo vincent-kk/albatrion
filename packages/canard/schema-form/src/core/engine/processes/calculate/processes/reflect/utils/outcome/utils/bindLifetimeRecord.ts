@@ -6,7 +6,7 @@ import {
 import { joinPointer } from '@/schema-form/helpers/jsonPointer';
 
 import { readEntry } from '../../schema/readEntry';
-import { readRow } from '../../schema/readRow';
+import { readRow } from '../../../../../structures/contract/utils/rows/readRow';
 import type { FieldNodeRecord, Publication } from '../../../../../../../structures/record';
 import type { OccurrenceRef, Reading } from '../../../../../structures/contract/types/calculator';
 import type { RecordBinding } from '../../../../../structures/binding/types/recordBinding';

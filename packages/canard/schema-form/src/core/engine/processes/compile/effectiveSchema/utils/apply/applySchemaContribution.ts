@@ -8,9 +8,6 @@ import {
   SCHEMA_KEYWORD_NULLABLE,
 } from '@/schema-form/core/engine/processes/compile/effectiveSchema/constants/schemaKeywords';
 import {
-  DECLARATION_SCOPE_NODE,
-} from '@/schema-form/core/engine/foundations/constants/declaration';
-import {
   SCHEMA_KEYWORD_ALL_OF,
   SCHEMA_KEYWORD_CONST,
   SCHEMA_KEYWORD_ENUM,
@@ -86,7 +83,7 @@ export const applySchemaContribution = (
         options.isAtomic,
       );
     else if (key === SCHEMA_GROUP.controls) {
-      if (declaration.scope === DECLARATION_SCOPE_NODE) applyControlHints(state.schema, value);
+      applyControlHints(state.schema, value);
     } else if (key === SCHEMA_KEYWORD_READ_ONLY)
       state.schema.readOnly = state.schema.readOnly === true || value === true;
     else if (key === SCHEMA_KEYWORD_REQUIRED && isArray(value)) {
@@ -109,7 +106,9 @@ export const applySchemaContribution = (
         ...value,
       ];
       ownedSchemaValues.add(state.schema.allOf);
-    } else state.schema[key] = value;
+    } else if (key === SCHEMA_GROUP.presentation && state.schema[key] !== undefined)
+      state.hasMultiplePresentations = true;
+    else state.schema[key] = value;
   }
   applyConstraintKeywords(state, schema, declaration.schemaPath, options);
 };

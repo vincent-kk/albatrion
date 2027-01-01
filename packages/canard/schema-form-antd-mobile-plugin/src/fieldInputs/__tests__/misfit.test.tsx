@@ -133,9 +133,7 @@ it.each([
     expect(invalid()).toBeNull();
     act(() => ref.current!.setValue(bad as never));
     expect(control()).not.toBeNull();
-    expect(ref.current!.getValue()).toEqual(
-      jsonSchema.type === 'array' ? [] : undefined,
-    );
+    expect(ref.current!.getValue()).toBeUndefined();
     expect(invalid()).not.toBeNull();
     act(() => ref.current!.setValue(good as never));
     expect(control()).not.toBeNull();

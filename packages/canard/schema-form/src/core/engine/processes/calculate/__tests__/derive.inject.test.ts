@@ -92,12 +92,20 @@ describe('inject and same-target settlement', () => {
       type: 'object',
       allOf: [
         {
-          controls: { derived: './seed + " first"' },
-          properties: { target: { type: 'string' } },
+          properties: {
+            target: {
+              type: 'string',
+              controls: { derived: '../seed + " first"' },
+            },
+          },
         },
         {
-          controls: { derived: './seed + " second"' },
-          properties: { target: { type: 'string' } },
+          properties: {
+            target: {
+              type: 'string',
+              controls: { derived: '../seed + " second"' },
+            },
+          },
         },
       ],
       properties: { seed: { type: 'string' } },
@@ -191,7 +199,7 @@ describe('inject and same-target settlement', () => {
   });
 
   it('CONTROLS-079 target missing consumes the edge and degrades after commit', () => {
-    const inject = vi.fn(() => ({ '../absent': 'X' }));
+    const inject = vi.fn(() => ({ '../absent/@': 'X' }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -214,8 +222,10 @@ describe('inject and same-target settlement', () => {
     expect(inject).toHaveBeenCalledOnce();
   });
 
-  it('CONTROLS-053 latent target receives injection before it becomes active', () => {
-    const inject = vi.fn(() => ({ '../target': 'latent' }));
+  it('CONTROLS-053 a hidden target takes no injection', () => {
+    const inject = vi.fn((value: unknown) => ({
+      '../target': 'from ' + value,
+    }));
     const { root } = createTestTree({
       type: 'object',
       properties: {
@@ -232,8 +242,16 @@ describe('inject and same-target settlement', () => {
       FieldNodeWriteKind.Input,
       WriteOption.Overwrite,
     );
-    expect(root.__childrenByName__?.target?.source).toBe('latent');
+    const target = root.__childrenByName__!.target!;
+    expect(target.source).toBeUndefined();
     expect(inject).toHaveBeenCalledOnce();
+    writeFieldNode(
+      root.__childrenByName__!.source,
+      'B',
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(root.__childrenByName__!.target!.source).toBe('from B');
   });
 
   it('CONTROLS-054 inactive source does not call inject', () => {

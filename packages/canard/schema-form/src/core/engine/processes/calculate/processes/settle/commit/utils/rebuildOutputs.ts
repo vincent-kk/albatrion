@@ -1,63 +1,72 @@
+import { hasHandlers } from '../../../../structures/graph/utils/hasHandlers';
+import type { FormerOutput } from '../../../../structures/state/types/formerOutput';
 import type { State } from '../../../../structures/state/types/state';
-import { buildOutput } from '../../../../structures/state/utils/readings/buildOutput';
-import { trimsOutput } from '../../../../structures/state/utils/readings/trimsOutput';
-import { isSameOutput } from '../../../../structures/state/utils/values/isSameOutput';
 import { journalWrite } from '../../utils/journal/journalWrite';
-import { copyTwin } from './copyTwin';
+import type { DirtyOutputs } from '../../utils/outputs/collectDirty';
+import { isOutputRead } from '../../utils/outputs/isOutputRead';
+import { isSameTwin } from '../../utils/outputs/isSameTwin';
+import { repairOutput } from '../../utils/outputs/repairOutput';
 import { keepOutput } from './keepOutput';
-import { readShownOutput } from './keepOutput/readShownOutput';
 import { listTrimmedItems } from './listTrimmedItems';
-import { refreshTwin } from './refreshTwin';
+import { showsTwin } from './showsTwin';
 
 /**
- * Rebuild the output of every listed container, deepest first, and append each container whose output
- * object differs from its published one to `notify`. A container that keeps a twin brings it up to date from the kids
- * that changed (`refreshTwin`) and publishes a copy of it; any other is built with `buildOutput`. The value the waves left
- * is not relied on: nothing keeps it up to date once its last reader left (`isOutputRead`). An output that equals the one
- * standing at its place keeps that object (`keepOutput`).
- * @param state - The mounted state at commit. Drains `buckets` (filled by `listRebuilds`), emptying each bucket and each
- * drained container's `childOccurrences`; reads `live` and `published`; sets `solved` and `twin` of each live listed
- * container.
+ * Publish the output of every container an input changed something in, deepest first, and append each one whose output
+ * object is another one to `notify`. A container that ends the input as it began keeps the object it published, and one that
+ * changed the object at its place where that is equal (`keepOutput`). Rules and handlers go on reading the output the waves
+ * left them. A container none of them reads has one output for both.
+ * @param state - The mounted state at commit, whose leaves are published; journals `published` and `solved`, sets `twin` and
+ *   `twinEnd` and stamps `builtAt`.
+ * @param dirty - The containers, each with the children that changed over the whole input.
  * @param notify - The occurrences to publish; this function appends to it.
  */
-export function rebuildOutputs(state: State, notify: number[]) {
-  const buckets = state.buckets;
-  for (let index = buckets.length - 1; index >= 0; index--) {
-    const bucket = buckets[index];
-    if (bucket === undefined) continue;
-    for (let bucketIndex = 0; bucketIndex < bucket.length; bucketIndex++) {
-      const id = bucket[bucketIndex];
-      if (state.live[id]) {
-        // Any other value is one the waves made or cleared: it can be out of date, and its objects are not published.
-        const isPublished = state.solved[id] === state.published[id];
-        journalWrite(state, 'solved', id);
-        const twin = refreshTwin(state, id, state.childOccurrences[id]);
-        if (typeof twin === 'boolean') {
-          if (twin || !isPublished)
-            state.solved[id] = copyTwin(state.twin[id]!);
-        } else {
-          const out = twin ?? buildOutput(state, id);
-          if (!isPublished || !isSameOutput(state.solved[id], out))
-            state.solved[id] = twin === null ? out : copyTwin(twin);
+export function rebuildOutputs(
+  state: State,
+  dirty: DirtyOutputs,
+  notify: number[],
+): void {
+  const read = new Map<number, boolean>();
+  for (let depth = dirty.length - 1; depth >= 0; depth--)
+    for (const [id, children] of dirty[depth] ?? []) {
+      const former: FormerOutput = {
+        twin: state.twin[id],
+        places: undefined,
+        end: state.twinEnd[id],
+      };
+      const isPatched = repairOutput(state, id, children, 'twin', former);
+      state.builtAt[id] = state.operation;
+      const isKept =
+        isPatched === undefined
+          ? isFormer(state, id, former) && showsTwin(state, id, null)
+          : !isPatched && showsTwin(state, id, children);
+      const output = isKept
+        ? state.published[id]
+        : state.live[id]
+          ? keepOutput(state, id, former)
+          : undefined;
+      // Most containers have no reader; one without its own copy needs no question.
+      const hasReaders =
+        state.solvedTwin[id] !== null &&
+        (hasHandlers(state.graph) || isOutputRead(state, id, read));
+      if (!hasReaders) {
+        state.solvedTwin[id] = null;
+        if (state.solved[id] !== output) {
+          journalWrite(state, 'solved', id);
+          state.solved[id] = output;
         }
-        if (
-          !isPublished ||
-          state.published[id] === undefined ||
-          trimsOutput(state, id) ||
-          readShownOutput(state.published[id]) !== state.published[id]
-        )
-          keepOutput(
-            state,
-            id,
-            typeof twin === 'boolean' ? state.childOccurrences[id] : null,
-          );
       }
-      if (state.published[id] !== state.solved[id]) {
-        listTrimmedItems(state, id, notify);
-        notify.push(id);
-      }
-      state.childOccurrences[id].length = 0;
+      if (state.published[id] === output) continue;
+      listTrimmedItems(state, id, output, former, notify);
+      notify.push(id);
+      state.replacedOutputs.set(id, state.published[id]);
+      journalWrite(state, 'published', id);
+      state.published[id] = output;
     }
-    bucket.length = 0;
-  }
+}
+/** Tell whether a twin made anew shows what the one before did. */
+function isFormer(state: State, id: number, { twin }: FormerOutput): boolean {
+  const now = state.twin[id];
+  return (
+    twin !== null && now !== null && isSameTwin(state, id, twin, now, 'twin')
+  );
 }

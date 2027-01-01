@@ -96,7 +96,7 @@ it.each([
 );
 
 it.each([513, 600])(
-  'activating a retained deep list creates no node below depth 512 (input depth %i)',
+  'refuses the input that shows a hidden list past the depth limit, and keeps the form as it is (input depth %i)',
   (depth) => {
     const onError = vi.fn();
     vi.stubGlobal('reportError', vi.fn());
@@ -106,17 +106,15 @@ it.each([513, 600])(
       onError,
     });
     expect(root.find('/list')).toBeNull();
-    expect(onError.mock.calls.map(([record]) => record.code)).toEqual([
-      FormErrorCode.BudgetExceeded,
-    ]);
-    onError.mockClear();
+    expect(onError).not.toHaveBeenCalled();
     const switchNode = root.find('/on');
     if (!switchNode) throw new Error('Expected the list switch');
 
-    expect(() => act(() => switchNode.setValue(true))).not.toThrow();
+    expect(() => act(() => switchNode.setValue(true))).toThrow(
+      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+    );
 
-    expect(onError).not.toHaveBeenCalled();
-    expect(root.diagnostics.status).toBe('stable');
-    expect(deepestDepth(root)).toBe(512);
+    expect(switchNode.value).toBe(false);
+    expect(root.find('/list')).toBeNull();
   },
 );

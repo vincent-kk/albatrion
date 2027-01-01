@@ -7,15 +7,15 @@ import { journalWrite } from '../../utils/journal/journalWrite';
 /**
  * Publish the tuple of every virtual group whose liveness changed or one of whose members published a change. A group
  * that is not live publishes `undefined`, and one whose tuple equals its published one publishes nothing.
- * @param state - The mounted state at commit. Reads `changed`; sets `published` of each group whose tuple changed,
+ * @param state - The mounted state at commit. Reads `changedOccurrences`; sets `published` of each group whose tuple changed,
  *   journaled.
- * @param notify - The occurrences this commit published.
+ * @param notify - The occurrences this commit published; gains each group whose tuple changed.
  */
 export function publishGroups(state: State, notify: number[]) {
-  const { changed } = state;
+  const { changedOccurrences } = state;
   let groups: number[] | null = null;
-  for (let index = 0; index < changed.length; index++)
-    if (state.kind[changed[index]] === VIRTUAL) (groups ??= []).push(changed[index]);
+  for (let index = 0; index < changedOccurrences.length; index++)
+    if (state.kind[changedOccurrences[index]] === VIRTUAL) (groups ??= []).push(changedOccurrences[index]);
   for (let notifyIndex = 0; notifyIndex < notify.length; notifyIndex++) {
     const id = notify[notifyIndex];
     const mg = state.template[id].memberGroups[state.local[id]];
@@ -29,6 +29,6 @@ export function publishGroups(state: State, notify: number[]) {
       if (isSameOutput(state.published[group], tuple)) continue;
       journalWrite(state, 'published', group);
       state.published[group] = tuple;
-      if (state.injections) notify.push(group);
+      notify.push(group);
     }
 }

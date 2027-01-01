@@ -8,6 +8,27 @@ import { createRenderValidator } from '../helpers/createRenderValidator';
 
 afterEach(cleanup);
 
+it('keeps null available to the enum and const validators without a type', async () => {
+  const ref = createRef<FormHandle>();
+  render(
+    <Form
+      ref={ref}
+      jsonSchema={{
+        type: 'object',
+        properties: { choice: { enum: [1, 2] }, fixed: { const: 1 } },
+      }}
+      defaultValue={{ choice: null, fixed: null }}
+      validatorFactory={createRenderValidator()}
+    />,
+  );
+  await act(async () => {
+    await ref.current!.validate();
+  });
+  expect(ref.current!.getValue()).toEqual({ choice: null, fixed: null });
+  expect(ref.current!.findNode('/choice')?.errors.map((issue) => issue.keyword)).toEqual(['enum']);
+  expect(ref.current!.findNode('/fixed')?.errors.map((issue) => issue.keyword)).toEqual(['const']);
+});
+
 /** Distinguish optional absence, invalid accepted numbers and required absence. */
 const schema = {
   type: 'object',

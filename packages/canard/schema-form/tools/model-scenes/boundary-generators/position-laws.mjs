@@ -1,7 +1,7 @@
 /**
  * Print the forms drawn for the origin `position-laws`, one JSON form per line, without the model's answers:
  * `node tools/model-scenes/boundary-generators/position-laws.mjs`. Each form aims at one, two or more rules of a position read,
- * which its name lists. `boundary-answers.jsonl` holds all but four, whose schema the interpreter refuses.
+ * which its name lists. `boundary-answers/` holds all but four, whose schema the interpreter refuses.
  */
 import {
   array,

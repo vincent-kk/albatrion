@@ -18,12 +18,6 @@ const ENDLESS = {
   'rows 231': 'input 3 ' + FormErrorCode.BudgetExceeded,
 };
 
-/** Pairs that open on one side only, for the reason `unrelatedData.workload.test.ts` gives. */
-const REFUSED = {
-  'opens | controls.inject': 2,
-  'overlay | opens': 1,
-};
-
 const { parts, names, judged } = divideForms(listObjectForms());
 const comparison = createPlayComparison();
 
@@ -53,6 +47,6 @@ it('compares every form once and leaves out only what is listed', () => {
   const { failed, refused, distinct } = comparison;
   expect(judged).toEqual(names);
   expect(failed).toEqual(ENDLESS);
-  expect(refused).toEqual(REFUSED);
-  expect(distinct.size).toBe(3057);
+  expect(refused).toEqual({});
+  expect(distinct.size).toBe(3529);
 });

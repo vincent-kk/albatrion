@@ -22,11 +22,15 @@ export function listPlacesBelow(
     found.set(graph, known);
     for (const id of ids) known.add(id);
   };
-  for (const [graph, id] of places)
+  for (const [owner, local] of places) {
+    const region = owner.propertyRegions?.get(local);
+    const graph = region ?? owner;
+    const id = region ? 0 : local;
     if (typeof step === 'number' && graph.kind[id] === ARRAY) {
       const template = graph.prefix[id]?.[step] ?? graph.template[id];
       if (template) add(template, readTwinCoordinates(template, 0));
     } else add(graph, graph.childByKey[id]?.get(String(step)) ?? []);
+  }
   return [...found].flatMap(([graph, ids]) =>
     [...ids].map((id): Place => [graph, id]),
   );

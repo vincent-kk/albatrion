@@ -42,6 +42,7 @@ import {
   readFieldNodeInactiveValues,
   readFieldNodeIsDivergent,
   readFieldNodeIsMisfit,
+  readFieldNodeJsonSchema,
   readFieldNodeMisfits,
   readFieldNodeWatchValues,
 } from '../../engine';
@@ -74,8 +75,14 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   /** Backing field for `outputValue`, written directly by the engine. */
   __outputValue__: unknown;
 
-  /** Effective schema merged from the active declarations; `jsonSchema` reads its `schema`. */
+  /** Settings of the field itself, merged from the active declarations. */
   __schema__: EffectiveSchema;
+  /** Memo of `jsonSchema`, for a field that shows the schemas of its children. */
+  __jsonSchema__: FieldNodeRecord<FieldNode>['__jsonSchema__'];
+  /** Whether `jsonSchema` has `properties` without a child too. */
+  __hasAuthoredProperties__: boolean;
+  /** Whether `__jsonSchema__` has to be compared with the children again. */
+  __isJsonSchemaStale__: boolean;
   /** Current output at this path retained by the divergence read memo. */
   __divergenceCurrent__: unknown;
   /** Concrete path whose parsed segments this occurrence retains. */
@@ -196,6 +203,9 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
     this.__value__ = undefined;
     this.__outputValue__ = undefined;
     this.__schema__ = schema;
+    this.__jsonSchema__ = undefined;
+    this.__hasAuthoredProperties__ = false;
+    this.__isJsonSchemaStale__ = false;
     this.__divergenceCurrent__ = undefined;
     this.__divergencePath__ = undefined;
     this.__divergenceSegments__ = undefined;
@@ -264,11 +274,11 @@ export class FieldNode implements FieldNodeRecord<FieldNode> {
   get schemaType() {
     return this.__blueprintNode__.schemaType;
   }
-  /** Effective JSON Schema merged from the currently active declarations. */
+  /** Settings merged from the active declarations, with the schema of each child that is there. A change of a child sends no event of this node. */
   get jsonSchema() {
-    return this.__schema__.schema;
+    return readFieldNodeJsonSchema<FieldNode>(this);
   }
-  /** Whether the fixed type permits null, through `type: [..., 'null']` or `nullable: true`. */
+  /** Whether the field takes null now: false while a type that applies excludes it, whether the null was written or inferred. */
   get isNullable() {
     return this.__blueprintNode__.isNullable;
   }

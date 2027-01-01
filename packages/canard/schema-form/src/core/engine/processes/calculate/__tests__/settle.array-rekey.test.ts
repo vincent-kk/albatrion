@@ -192,14 +192,23 @@ describe('array path movement', () => {
     if (!(caught instanceof SchemaFormError))
       throw new Error('Missing budget failure');
     expect(caught.code).toBe('SCHEMA_FORM_ERROR.BUDGET_EXCEEDED');
-    expect(root.__childrenByName__!.a.__value__).toBe(0);
-    const host = root.__childrenByName__!.items;
-    expect(host.__value__).toEqual([]);
-    expect(readRetiredObservation(host, '__nextItemKey__')).toBe(0);
+    expect(root.__childrenByName__!.a.__value__).toBeUndefined();
+    expect(root.__childrenByName__!.items).toBeUndefined();
     armed = false;
+    writeSettlementFixture(
+      root.__childrenByName__!.a,
+      0,
+      FieldNodeWriteKind.CallerReplace,
+      WriteOption.Overwrite,
+    );
+    const host = root.__childrenByName__!.items;
+    expect(host.__value__).toEqual(['filled']);
     settleFieldNodeItems(host, { kind: 'push', value: 'caller' });
-    expect(host.__value__).toEqual(['caller']);
-    expect(readRetiredObservation(host.children![0], '__itemKey__')).toBe(0);
-    expect(readRetiredObservation(host, '__nextItemKey__')).toBe(1);
+    expect(host.__value__).toEqual(['filled', 'caller']);
+    // The keys are those of a form that never failed.
+    expect(
+      host.children!.map((row) => readRetiredObservation(row, '__itemKey__')),
+    ).toEqual([0, 1]);
+    expect(readRetiredObservation(host, '__nextItemKey__')).toBe(2);
   });
 });

@@ -1,4 +1,5 @@
 import type { SchemaDeclaration } from './compiledTemplate';
+import { inferChosenKinds } from './inferChosenKinds';
 import { inferKindEvidence } from './inferKindEvidence';
 import type { localReferences } from './localReferences';
 import { readExplicitKinds } from './readExplicitKinds';
@@ -53,7 +54,9 @@ export function assertKindEvidence(
   for (const input of inputs) {
     if (input.controlGroup) continue;
     if (
-      inferKindEvidence(input, resolve, discriminated, unusableLiteral)?.length
+      inferKindEvidence(input, resolve, discriminated, unusableLiteral)
+        ?.length ||
+      inferChosenKinds(input, resolve, discriminated, unusableLiteral).length
     )
       hasKind = true;
   }

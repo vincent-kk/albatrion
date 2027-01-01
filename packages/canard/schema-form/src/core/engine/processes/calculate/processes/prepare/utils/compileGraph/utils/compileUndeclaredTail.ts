@@ -1,3 +1,4 @@
+import { createStandings } from './standings/createStandings';
 import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 
 import { LEAF } from '../../../../../structures/graph/constants/occurrenceKinds';
@@ -20,22 +21,18 @@ export function compileUndeclaredTail(
   units: CompileUnit[],
 ): Graph {
   const graph = createGraph();
-  graph.level = unit.graph.level + 1;
   graph.isUndeclared = true;
   addOccurrence(graph, LEAF, unit.graph.pointer[id], $.Root, -1, 0);
   units.push({
-    directGates: unit.directGates,
     compareContributions: unit.compareContributions,
-    fixedInjections: unit.fixedInjections,
-    ungatedReferences: unit.ungatedReferences,
-    recursiveProperties: unit.recursiveProperties,
     graph,
     drafts: [],
     parent: unit,
-    array: id,
+    parentOccurrence: id,
     sites: new Map(),
     holders: [],
-    cells: new Map(),
+    ...createStandings(),
+    compilation: unit.compilation,
   });
   return graph;
 }

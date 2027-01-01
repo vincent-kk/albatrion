@@ -13,6 +13,7 @@ import type { PathKeyedSet } from '../../../foundations/utils/pathIndex/PathKeye
 import type {
   ValidationCadence,
 } from '../../../foundations/types/validationCadence';
+import type { HeldVerdict, IssueChanges } from './heldVerdict';
 import type { FieldNodeFactory } from './behavior';
 import type { Publication } from './publication';
 import type { FieldNodeDelivery, FieldNodeRecord } from './record';
@@ -263,6 +264,10 @@ export interface IssueRuntime<Self> {
   globalErrors?: readonly { dataPath: string }[];
   /** Latest ordered validator issues, including ownerless and hidden issues. */
   routedValidationErrors?: readonly { dataPath: string }[];
+  /** What the form keeps of its validations; absent before the first one and once the errors are cleared. */
+  verdict?: HeldVerdict;
+  /** What became of the shown issues since the last delivery while the form changed. */
+  issueChanges?: IssueChanges<Self>;
   /** Last displayed validator issues, separate from external errors. */
   validationErrors?: Map<unknown, readonly unknown[]>;
   /** Nodes whose displayed validator issues changed in the last result. */
@@ -368,6 +373,20 @@ export interface FieldNodeRuntime<Self>
    * @returns True when the callback records and refuses this write
    */
   refuseSettlementCallbackWrite?: (path: string) => boolean;
+  /**
+   * Read the declarations that apply to a field as its place brings them, where several places share its template: its published
+   * selection names those of the place the template was built for.
+   * @param node - The record of the field.
+   * @returns Their authored identities, or undefined where `__selectedDeclarationIds__` tells them.
+   */
+  readPlacedDeclarationIds?: (node: Self) => readonly number[] | undefined;
+  /**
+   * Read which conditions told from a field hold. A declaration that several ways bring has the conditions of all of them, so it
+   * does not tell itself which way is open.
+   * @param node - The record of the field.
+   * @returns Their authored addresses.
+   */
+  readHeldConditions?: (node: Self) => readonly string[];
   /** Number of current-shape nodes with a truthy value for each state key. */
   globalStateCounts: Map<string, number>;
   /** Stable aggregate of keys whose count is positive. */

@@ -5,11 +5,14 @@ import { FieldNodeState } from '@/schema-form/core/engine/foundations/types/stat
 
 import { createFragmentArrayTree } from './fixtures/createFragmentArrayTree';
 
+/** CONTROLS-077 assigns a fragment's controls to its host. Each row reads the sibling of its list. */
+const item = { type: 'string', controls: { derived: '../../source' } };
+
 // filid:contract derive-fragment-array-derived
 describe('CONTROLS-077 fragment derived array targets', () => {
-  it('derives every item from the fragment formula on the array host', () => {
+  it('derives every item from the formula in the fragment items', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree({ items: item });
     expect(list.value).toEqual(['A', 'A', 'A']);
     root.find('/source')?.setValue('B');
     expect(list.value).toEqual(['B', 'B', 'B']);
@@ -18,8 +21,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
   it('derives tuple and additional items through a change in the host formula input', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
-      'derived',
-      { items: [{ type: 'string' }], additionalItems: { type: 'string' } },
+      { items: [item], additionalItems: item },
       { items: [{ type: 'string' }], additionalItems: { type: 'string' } },
     );
     expect(list.value).toEqual(['A', 'A', 'A']);
@@ -30,8 +32,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
   it('derives legacy tuple slots and keeps additional items the fragment does not declare', () => {
     /** Public array occurrence addressed by the fragment. */
     const { list } = createFragmentArrayTree(
-      'derived',
-      { items: [{ type: 'string' }, { type: 'string' }] },
+      { items: [item, item] },
       {
         items: [{ type: 'string' }, { type: 'string' }],
         additionalItems: { type: 'string' },
@@ -43,8 +44,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
   it('derives prefix items and keeps the list tail the fragment does not declare when the host input changes', () => {
     /** Mounted tree and public operations for this rule scenario. */
     const { root, list } = createFragmentArrayTree(
-      'derived',
-      { prefixItems: [{ type: 'string' }, { type: 'string' }] },
+      { prefixItems: [item, item] },
       {
         prefixItems: [{ type: 'string' }, { type: 'string' }],
         items: { type: 'string' },
@@ -65,7 +65,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
           list: {
             type: 'array',
             allOf: [
-              { items: { type: 'string' }, controls: { derived: '../source' } },
+              { items: { type: 'string', controls: { derived: '../../source' } } },
             ],
           },
         },
@@ -84,7 +84,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('push keeps the edited item and derives the newly appeared item', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree({ items: item });
     root.find('/list/0')?.setValue('manual');
     list.push('new');
     expect(list.value).toEqual(['manual', 'A', 'A', 'A']);
@@ -92,7 +92,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('remove derives the surviving items when the host input changes', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree({ items: item });
     /** Retained reference used to observe a removed item after detachment. */
     const retired = root.find('/list/1');
     /** Last committed value that a detached item must retain. */
@@ -105,7 +105,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('derives the items again when the fragment is reselected', () => {
     /** Mounted tree and public operations for this rule scenario. */
-    const { root, list } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree({ items: item });
     root.find('/enabled')?.setValue(false);
     root.find('/source')?.setValue('B');
     expect(list.value).toEqual(['A', 'A', 'A']);
@@ -130,7 +130,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
 
   it('FRAGMENT-050 derives the value pushed after selecting the array fragment', () => {
     /** Stable base items remain mounted while the fragment is deselected. */
-    const { root, list } = createFragmentArrayTree('derived');
+    const { root, list } = createFragmentArrayTree({ items: item });
     root.find('/enabled')?.setValue(false);
     root.find('/source')?.setValue('B');
     root.batch(() => {
@@ -142,10 +142,9 @@ describe('CONTROLS-077 fragment derived array targets', () => {
   });
 
   it('CONTROLS-077 lets the later fragment rule decide over each item node own derived rule', () => {
-    /** Distinct host and item expressions compete for every item target. */
+    /** Distinct base and fragment expressions compete for every item target. */
     const { root, list } = createFragmentArrayTree(
-      'derived',
-      { items: { type: 'string' } },
+      { items: item },
       {
         items: {
           type: 'string',
@@ -158,7 +157,7 @@ describe('CONTROLS-077 fragment derived array targets', () => {
     for (const child of list.children ?? []) expect(child.value).toBe('B');
   });
 
-  it('CONTROLS-077 lets the later of two host formulas decide every item', () => {
+  it('CONTROLS-077 lets the later of two item formulas decide every item', () => {
     /** Both fragments declare every item and read the same changing source. */
     const { root } = makeFieldNodeTree({
       type: 'object',
@@ -168,12 +167,10 @@ describe('CONTROLS-077 fragment derived array targets', () => {
           type: 'array',
           allOf: [
             {
-              items: { type: 'string' },
-              controls: { derived: '../source + "-first"' },
+              items: { type: 'string', controls: { derived: '../../source + "-first"' } },
             },
             {
-              items: { type: 'string' },
-              controls: { derived: '../source + "-last"' },
+              items: { type: 'string', controls: { derived: '../../source + "-last"' } },
             },
           ],
         },

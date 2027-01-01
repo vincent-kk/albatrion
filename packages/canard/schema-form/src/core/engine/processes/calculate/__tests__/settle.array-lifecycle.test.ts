@@ -7,6 +7,7 @@ import {
   WriteOption,
 } from '@/schema-form/core/engine/foundations/types/value';
 import { mountFieldNode } from '@/schema-form/core/surface';
+import { FormErrorCode } from '@/schema-form/errors';
 
 import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
 import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
@@ -378,6 +379,7 @@ describe('array settlement lifecycle', () => {
     const tuple = root.__childrenByName__!.tuple;
     const tupleFirst = tuple.children![0];
     const previousExtras = tuple.extras;
+    const before = root.__value__;
     expect(() =>
       writeFieldNode(
         root,
@@ -385,7 +387,19 @@ describe('array settlement lifecycle', () => {
         FieldNodeWriteKind.CallerReplace,
         WriteOption.Overwrite,
       ),
-    ).not.toThrow();
+    ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+    expect(root.__value__).toEqual(before);
+    expect(host.children).toHaveLength(1);
+    expect(host.children![0]).toBe(first);
+    expect(tuple.children![0]).toBe(tupleFirst);
+    expect(tuple.extras).toEqual(['extra']);
+
+    writeFieldNode(
+      root.__childrenByName__!.flag,
+      true,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(host.children).toEqual([
       expect.objectContaining({ path: '/items/0', source: 'injected' }),
@@ -448,10 +462,25 @@ describe('array settlement lifecycle', () => {
     const host = root.__childrenByName__!.items;
     const item = host.children![1];
     const name = item.__childrenByName__!.name;
+    // `a` reads as "0" under one fragment and as a boolean under the other, so no wave is the last one.
+    const before = root.__value__;
     expect(() =>
       write({ a: 0, flag: true, items: [{ name: 'x' }, { name: 'y' }] }),
-    ).not.toThrow();
-    expect(inject).toHaveBeenCalled();
+    ).toThrow(expect.objectContaining({ code: FormErrorCode.BudgetExceeded }));
+    expect(root.__value__).toEqual(before);
+    expect(host.children![1]).toBe(item);
+    expect(item.__childrenByName__!.name).toBe(name);
+    expect([item.isDetached, name.isDetached]).toEqual([false, false]);
+
+    inject.mockClear();
+    writeFieldNode(
+      root.__childrenByName__!.flag,
+      true,
+      FieldNodeWriteKind.Input,
+      WriteOption.Overwrite,
+    );
+    expect(inject).toHaveBeenCalledOnce();
+    expect(host.__value__).toEqual([{ name: 'x' }]);
     expect(root.runtime.diagnostics).toMatchObject({ status: 'stable' });
     expect(host.children![1]).toBeUndefined();
     expect(item.isDetached).toBe(true);

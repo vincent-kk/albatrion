@@ -1,3 +1,4 @@
+import { BOUND_RANKS } from '../../../../../foundations/utils/ranks/boundRanks';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
 
 /**
@@ -23,6 +24,7 @@ export function deferNodeChildren(
     itemCandidates: { get: () => layout?.itemCandidates },
     prefixItems: { get: () => layout?.prefixItems },
     prefixItemCandidates: { get: () => layout?.prefixItemCandidates },
+    [BOUND_RANKS]: { get: () => layout?.[BOUND_RANKS] },
     materializeChildren: {
       value() {
         if (layout) return;
@@ -38,8 +40,10 @@ export function deferNodeChildren(
               context.templates.delete(key);
           context.nodes.length = nodeCount;
           context.fragments.length = fragmentCount;
-          for (let id = declarationId; id < context.declarationId; id++)
+          for (let id = declarationId; id < context.declarationId; id++) {
             context.declarationOwners?.delete(id);
+            context.layoutPlaces?.delete(id);
+          }
           context.declarationId = declarationId;
           throw error;
         }
