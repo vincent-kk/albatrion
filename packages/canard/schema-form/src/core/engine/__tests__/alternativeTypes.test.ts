@@ -614,9 +614,21 @@ describe('the node of a field whose types stand under conditions', () => {
     ['object', { type: ['object', 'null'], properties: { x: number } }],
     ['array', { type: ['array', 'null'], items: number }],
   ])('is the first one that applies where a later one states an %s', (kind, later) => {
-    const pieces = (['./a === 1', './b === 1'] as const).map((condition, at) => when(condition, open([none, later][at])));
-    const read = (a: number, b: number) => openField({ properties: { a: number, b: number }, allOf: pieces }, { a, b, p: null }).type;
-    expect([read(1, 1), read(1, 0), read(0, 1)]).toEqual(['null', 'null', kind]);
+    const $defs = { first: none, second: later };
+    for (const fields of [[none, later], [{ $ref: '#/$defs/first' }, { $ref: '#/$defs/second' }]]) {
+      const pieces = (['./a === 1', './b === 1'] as const).map((condition, at) => when(condition, open(fields[at])));
+      const read = (a: number, b: number) => openField({ $defs, properties: { a: number, b: number }, allOf: pieces }, { a, b, p: null }).type;
+      expect([read(1, 1), read(1, 0), read(0, 1)]).toEqual(['null', 'null', kind]);
+    }
+  });
+
+  it('reports that a list and a null by a reference conflict, beside fields by a reference', () => {
+    const refer = (name: string) => open({ $ref: '#/$defs/' + name });
+    const $defs = { fields: { properties: { e: number } }, none, rows: { type: 'array', items: number } };
+    const allOf = [when('/a === 1', refer('fields')), when('/b === 1', refer('none')), when('/a === 1', refer('rows'))];
+    const read = (b: number) => openField({ $defs, properties: { a: number, b: number }, allOf }, { a: 1, b, p: [7] }).value;
+    expect(() => read(1)).toThrow('Active declarations conflict at /p');
+    expect(read(0)).toEqual([7]);
   });
 
   const closed = (type: Json) => ({ allOf: [when('/c === 1', type)] });

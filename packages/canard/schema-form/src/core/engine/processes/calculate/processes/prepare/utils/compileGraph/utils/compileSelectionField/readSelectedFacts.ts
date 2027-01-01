@@ -1,5 +1,6 @@
 import { keepMemo } from '../../../../../../../../foundations/utils/cache/keepMemo';
 import { readMemo } from '../../../../../../../../foundations/utils/cache/readMemo';
+import { isNullOnlyType } from '../../../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
 import { KIND_BITS, K_CONTAINERS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
@@ -50,8 +51,9 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const staticKinds = isUnchosenTag ? readAddressKinds(plan.candidates) : leads.shape.kinds;
   const typing = types ?? inputs;
   const typingFacets = selectFacets(typing, hasSeveralShapes);
-  const { kinds, isStated, conflict, sources, nodeKinds, typedContribution, statedContribution } =
-    solveSelectedKinds(typing, typingFacets, staticKinds, within);
+  const hasNullNode = selected.some(({ edge: { shape } }) => isNullOnlyType(shape.kinds));
+  const { kinds, isStated, conflict, sources, nodeKinds, typedContribution, statedContribution, isBesideNull } =
+    solveSelectedKinds(typing, typingFacets, staticKinds, within, hasNullNode);
   const deciding = isFixedConjunction(plan.candidates) ? kinds : nodeKinds;
   // Without a stated type nothing restricts the value.
   const accept = conflict ? 0 : isStated || !(isUnchosenTag || declares) ? foldKinds(kinds) : K_EVERY;
@@ -79,8 +81,8 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
   const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
   const facets = selections === typing ? typingFacets : selectFacets(selections, hasSeveralShapes);
   const rules = readSelectedRules(selected, facets, settings);
-  // Where the ways tell it, the deciding declaration is told, and null stands for none.
-  const told = decider !== typedContribution ? (decider ?? null) : within ? (statedContribution ?? null) : undefined;
+  // The deciding declaration is told where the declarations alone do not tell it, and null stands for none.
+  const told = decider !== typedContribution ? (decider ?? null) : within || isBesideNull ? (statedContribution ?? null) : undefined;
   const facts = layOutByValue(graph, plan, {
     key, field, edge, typedEdge: rowEdge, selections,
     settings: settings && Object.freeze(settings),

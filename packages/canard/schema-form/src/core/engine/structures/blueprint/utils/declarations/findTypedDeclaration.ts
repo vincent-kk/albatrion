@@ -1,4 +1,3 @@
-import { DECLARATION_ROLE_OVERLAY } from '../../../../foundations/constants/declaration';
 import type { PropertyDeclaration } from '../../types/node';
 import { findKindSource } from './findKindSource';
 
@@ -10,12 +9,11 @@ import { findKindSource } from './findKindSource';
 export const findTypedDeclaration = (
   declarations: readonly PropertyDeclaration[],
 ): PropertyDeclaration | undefined =>
-  findKindSource(declarations, ({ ownTypes, within, schema, role }) =>
+  findKindSource(declarations, ({ ownTypes, within, schema }) =>
     ownTypes === undefined || (within && !within.includes(undefined))
       ? undefined
       : {
           names: ownTypes,
           isStated: typeof schema === 'object' && schema.type !== undefined,
-          isOverlay: role === DECLARATION_ROLE_OVERLAY,
         },
   );
