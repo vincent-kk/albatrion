@@ -13,8 +13,9 @@ import { readReach } from '../relive/readReach';
 export function closeNames(state: State, id: number): void {
   const names = readSelection(state, id)?.byValue?.names;
   if (!names) return;
+  // Without names the layout is another one of the address, such as the place without children.
   const object = state.instanceMap[id][names.field];
-  if (object !== id && readReach(state, object) >= 0) closeBelow(state, object);
+  if (state.kind[object] === OBJECT && readReach(state, object) >= 0) closeBelow(state, object);
 }
 
 /** Note every name that applies below an object, and on below the objects among them. */

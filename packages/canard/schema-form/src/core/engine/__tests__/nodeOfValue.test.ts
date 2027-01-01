@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
-import type { FieldNode } from '@/schema-form/core/surface';
+import { type FieldNode, setContext } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
@@ -195,4 +195,16 @@ describe('the node of a field that states several kinds in one type', () => {
     expect(read()).toEqual(['union', ['/e'], { e: 2 }]);
     expect(root.find('/e')!.value).toBe(2);
   });
+});
+
+it('turns the form itself from a value without children into a list, where its alternatives have no names', () => {
+  const text = { anyOf: [string, when('(@).a === 1', rows)] };
+  const list = { allOf: [{ type: ['boolean', 'null'] }, when('(@).b === 1', { type: ['array', 'null'], ...rows })] };
+  const form = nodeFromJSONSchema({
+    jsonSchema: { oneOf: [when('(@).a === 1', text)], allOf: [when('(@).b === 1', list)] } as AuthoredSchema,
+    defaultValue: [9] as never,
+    context: {},
+  }) as FieldNode;
+  setContext(form, { a: 1 });
+  expect([form.type, form.value]).toEqual(['array', [9]]);
 });
