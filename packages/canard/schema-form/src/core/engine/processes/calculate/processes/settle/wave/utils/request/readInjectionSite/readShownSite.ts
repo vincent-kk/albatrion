@@ -6,8 +6,8 @@ import {
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
 import { closesFields } from '../../../../../../structures/state/utils/readings/closesFields';
+import { CONTAINER_NAMES } from '../../../../constants/containerNames';
 import { readChildren } from '../../../../utils/lifetimes/readChildren';
-import { readContainer } from '../../../../utils/lifetimes/readContainer';
 import { readDeclaredSite } from './readDeclaredSite';
 
 /**
@@ -26,7 +26,7 @@ export function readShownSite(
   const isList = state.kind[id] === ARRAY;
   const shown: ShownSite = {
     ...site,
-    container: readContainer(state, id),
+    container: CONTAINER_NAMES[state.kind[id]],
     children: {
       isList,
       hasAny: () =>

@@ -34,8 +34,9 @@ export function installLayout(
   writer: Writer,
 ): void {
   if (!state.live[id]) return parkValue(state, id, value, writer);
-  if (writer === 'input') endWaiting(state, id, value);
-  noteTakenData(state, id, value);
+  if (writer === 'input' && state.unplaced[state.slot[id]])
+    endWaiting(state, id, value);
+  if (value === undefined) noteTakenData(state, id);
   const isReceived =
     writer !== 'rule' && !isPlainObject(state.stored[state.slot[id]]);
   if (state.selectionAt[id]) {

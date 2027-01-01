@@ -25,8 +25,9 @@ export function installValue(
   writer: Writer,
 ): void {
   if (!state.live[id]) return parkValue(state, id, value, writer);
-  if (writer === 'input') endWaiting(state, id, value);
-  noteTakenData(state, id, value);
+  if (writer === 'input' && state.unplaced[state.slot[id]])
+    endWaiting(state, id, value);
+  if (value === undefined) noteTakenData(state, id);
   const kind = state.kind[id];
   if (kind === LEAF) return installLeaf(state, id, value);
   if (kind === ARRAY) return installArray(state, id, value, writer);

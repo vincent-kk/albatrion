@@ -16,8 +16,8 @@ import { readKinds } from './buildReading/readKinds';
 import { readLiveChildren } from './buildReading/readLiveChildren';
 import { isMisfit } from '../../../../structures/state/utils/readings/isMisfit';
 import { readExtent } from '../../../../structures/state/utils/readings/readExtent';
+import { CONTAINER_NAMES } from '../../constants/containerNames';
 import { isSameReading } from './isSameReading';
-import { readContainer } from '../../utils/lifetimes/readContainer';
 import { readFacts } from '../../utils/lifetimes/readFacts';
 import { readRef } from '../../utils/lifetimes/readRef';
 import { readSegments } from '../../utils/lifetimes/readSegments';
@@ -64,7 +64,7 @@ export function buildReading(engineState: EngineState, state: State, id: number,
     edge: selected?.edge ?? facts.edge, typedEdge: selected?.typedEdge, selections: selected?.selections ?? facts.selections, settings: selected?.settings, written: selected?.written,
     hasSeveralShapes: selected?.hasSeveralShapes, typedContribution: selected?.typedContribution, canTakeRows: selected?.canTakeRows,
     kinds: previous && previous.kinds !== kinds ? readKinds(previous.kinds, kinds) : kinds, hasTypeConflict: selected?.hasTypeConflict ?? false,
-    container: readContainer(state, id), conflict: selected?.conflict, absentRows: state.template[id].absentRows?.has(state.local[id]) ? readAbsentRows(state, id) : undefined,
+    container: CONTAINER_NAMES[state.kind[id]], conflict: selected?.conflict, absentRows: state.template[id].absentRows?.has(state.local[id]) ? readAbsentRows(state, id) : undefined,
     activeGatedBranches: groups && isDeepSame(previous?.activeGatedBranches, groups) ? previous?.activeGatedBranches : groups,
     segments, parentRef: state.parent[id] < 0 ? undefined : toOccurrenceRef(readRef(engineState, state, state.parent[id])), strategy,
     value, output: readFieldOutput(state, id), source, extras, itemCount: state.kind[id] === ARRAY ? readExtent(state, id) : 0,
