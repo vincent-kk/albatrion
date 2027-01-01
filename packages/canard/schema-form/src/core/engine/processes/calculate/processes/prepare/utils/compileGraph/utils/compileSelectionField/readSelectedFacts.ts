@@ -3,7 +3,7 @@ import { readMemo } from '../../../../../../../../foundations/utils/cache/readMe
 import { isNullOnlyType } from '../../../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { isShape } from '../../../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, Kind } from '../../../../../../structures/contract/types/graphInput';
-import { KIND_BITS, K_CONTAINERS, K_EVERY, K_NULL } from '../../../../../../structures/contract/utils/kinds/kindBits';
+import { KIND_BITS, K_CONTAINERS, K_EVERY } from '../../../../../../structures/contract/utils/kinds/kindBits';
 import type { Graph } from '../../../../../../structures/graph/types/graph';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../structures/graph/types/selection';
 import { findLeadingCandidate } from './findLeadingCandidate';
@@ -21,6 +21,7 @@ import { readSelectedRules } from '../../../../../../structures/state/utils/sele
 import { readSelectedType } from '../../../../../../structures/state/utils/selections/readSelectedType';
 import { findChildlessPlace } from './readSelectedFacts/findChildlessPlace';
 import { findDecider } from './readSelectedFacts/findDecider';
+import { findKeptPlace } from './readSelectedFacts/findKeptPlace';
 import { findStandingNode } from './readSelectedFacts/findStandingNode';
 import { layOutByValue } from './readSelectedFacts/layOutByValue';
 import { listDeclarations } from './readSelectedFacts/listDeclarations';
@@ -61,22 +62,18 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
     return plan.twins.find((id) => graph.ntype[id] === type) ?? -1;
   };
   const hasPlace = (names: readonly Kind[]) => findField(names) >= 0;
-  // Types that share nothing are reported, and the node stays that of the first one. One that a type always hides has no node.
-  const isKept = conflict && typedContribution?.kinds?.explicit;
-  const isHidden = !hasPlace(nodeKinds) && (foldKinds(nodeKinds) & foldKinds(leads.shape.kinds) & ~K_NULL) === 0;
-  const keptContribution = isKept && isHidden
-    ? typing.find(({ kinds: own }) => own?.explicit && hasPlace(own.names))
-    : undefined;
-  const decidingContribution = keptContribution ?? typedContribution;
-  const deciding = isFixedConjunction(plan.candidates) ? kinds : (keptContribution?.kinds?.names ?? nodeKinds);
+  const kept = conflict ? findKeptPlace(typing, plan.candidates, hasPlace) : undefined;
+  const decidingContribution = kept?.contribution ?? typedContribution;
+  const deciding = isFixedConjunction(plan.candidates) ? kinds : (kept?.contribution.kinds?.names ?? nodeKinds);
   const decided = findField(deciding);
   const places = listNodeKinds(leads.shape.kinds);
   const isChildless = accept !== 0 && (accept & K_CONTAINERS) === 0;
   const standing =
-    (!isKept && isChildless && (foldKinds(deciding) & K_CONTAINERS) !== 0
+    kept ??
+    (isChildless && (foldKinds(deciding) & K_CONTAINERS) !== 0
       ? findChildlessPlace(accept, leads, selected, plan.candidates, hasPlace)
       : undefined) ??
-    (isKept || (decided < 0 && places.length < 2 && !isChildless)
+    (decided < 0 && places.length < 2 && !isChildless
       ? undefined
       : findStandingNode(deciding, accept, leads, selected)) ??
     (decided < 0
@@ -84,14 +81,14 @@ export function readSelectedFacts(graph: Graph, plan: Pick<SelectionPlan, 'facts
       : undefined);
   const edge = standing?.edge ?? leads;
   const field = !leading ? -1 : standing ? findField(standing.kinds) : decided;
-  const decider = standing ? findDecider(selected, decidingContribution, standing.kinds, edge) : decidingContribution;
+  const decider = standing && !kept ? findDecider(selected, decidingContribution, standing.kinds, edge) : decidingContribution;
   const isOtherDecider = decider !== decidingContribution;
   const rowEdge = isOtherDecider ? edge : decidingContribution && findRowEdge(selected, decidingContribution, edge, later);
   const selections = isOwnOrder ? only.contributions : listDeclarations(selected, rowEdge);
   const facets = selections === typing ? typingFacets : selectFacets(selections, hasSeveralShapes);
   const rules = readSelectedRules(selected, facets, settings);
   // Null stands for none. The row takes this declaration and looks for no other one, so it has the kind of the node that is chosen here.
-  const rowContribution = (isOtherDecider ? decider : (keptContribution ?? statedContribution)) ?? null;
+  const rowContribution = (isOtherDecider ? decider : (kept?.contribution ?? statedContribution)) ?? null;
   const facts = layOutByValue(graph, plan, {
     key, field, edge, typedEdge: rowEdge, selections,
     settings: settings && Object.freeze(settings),

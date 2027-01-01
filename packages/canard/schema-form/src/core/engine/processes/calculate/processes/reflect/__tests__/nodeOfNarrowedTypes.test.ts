@@ -160,3 +160,41 @@ it('keeps the node of several kinds while a condition adds a type that shares no
   root.find('/on')!.setValue(false as never);
   expect([root.find('/p') === node, node.type, node.value]).toEqual([true, 'union', { x: 1 }]);
 });
+
+it('keeps the list of the first type while a condition adds a text, although another piece gives the field names', () => {
+  const root = openFieldForm(
+    {
+      properties: { x: { type: 'number' } },
+      allOf: [
+        { type: ['array', 'number'], items: { type: 'number' } },
+        { type: 'string', controls: { active: '../on' } },
+      ].map((piece, at) => (at === 0 ? { ...piece, controls: { active: '../list' } } : piece)),
+    },
+    { list: true, on: false, p: [4] },
+  );
+  const former = readFieldLayout(root).slice(0, 2);
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
+  expect(readFieldLayout(root).slice(0, 2)).toEqual(former);
+});
+
+it.each([
+  ['number', 'string', 4],
+  ['string', 'number', 't'],
+  ['boolean', 'number', true],
+  ['number', 'object', 4],
+])('keeps the same node of a %s while a condition adds the type %s', (first, second, value) => {
+  const root = openFieldForm(
+    {
+      allOf: [
+        { type: first, controls: { active: '../first' } },
+        { type: second, controls: { active: '../on' } },
+      ],
+    },
+    { first: true, on: false, p: value },
+  );
+  const node = root.find('/p')!;
+  expect(() => root.find('/on')!.setValue(true as never)).toThrow('Active declarations conflict at /p');
+  expect([root.find('/p') === node, node.type]).toEqual([true, first]);
+  root.find('/on')!.setValue(false as never);
+  expect([root.find('/p') === node, node.value]).toEqual([true, value]);
+});
