@@ -15,6 +15,8 @@ it.each([
   ['an object, a list and a number of four types', { type: ['object', 'array', 'number', 'string'], allOf: [when('on', ['object', 'array', 'number'])] }, 4, 4],
   ['a number of a list and a number after one of a number and a text', { allOf: [when('off', ['array', 'number']), when('on', ['number', 'string'])] }, 4, 4],
   ['a number and a text in a list, without a literal and a text', { items: NUMBER, allOf: [{ enum: ['s'], controls: { active: '../off === true' } }, { type: ['number', 'string'], controls: { active: '../on !== 1' } }, when('off', 'string')] }, 's', 's'],
+  ['null beside a number that another condition gives', { allOf: [when('off', 'number'), when('on', 'null')] }, null, undefined],
+  ['null beside a number and a text that another condition gives', { allOf: [when('on', 'null'), when('off', ['number', 'string'])] }, null, undefined],
 ])('keeps the node of a field while a condition leaves %s', (_, field, value, former) => {
   const root = openFieldForm(field, { on: false, off: true, p: value });
   const node = root.find('/p')!;

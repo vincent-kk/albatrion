@@ -1,7 +1,6 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 import {
   SCHEMA_TYPE_ARRAY,
-  SCHEMA_TYPE_NULL,
   SCHEMA_TYPE_OBJECT,
 } from '@/schema-form/constants/jsonSchemaTypes';
 
@@ -18,6 +17,7 @@ import { listNodeKinds } from '../../../../../../structures/contract/utils/kinds
 import { readKindBits } from '../readKindBits';
 import { selectFacets } from '../selectFacets';
 import { cutToNode } from '../../../../../../../../foundations/utils/nodeIdentity/cutToNode';
+import { isNullOnlyType } from '../../../../../../../../foundations/utils/nodeIdentity/isNullOnlyType';
 import { needsStaticKinds } from './collectSelectionRows/needsStaticKinds';
 import { isFixedConjunction } from './isFixedConjunction';
 import { readAddressKinds } from './readAddressKinds';
@@ -59,10 +59,13 @@ export function collectSelectionRows(
     // Rows or names that a type hides ask for the node of their container, though no declaration has its kind.
     const places = listNodeKinds(edge.shape.kinds);
     if ((!isFixed || places.length > 1) && holdsChildren(edge)) kinds.push(edge.shape.kinds);
-    for (const [given, place] of kinds.flatMap((given) => places.map((place) => [given, place] as const))) {
-      const names = cutToNode(given, place);
-      // Null alone asks for no place where the node has several.
-      if (names.length === 0 || (places.length > 1 && names.every((kind) => kind === SCHEMA_TYPE_NULL))) continue;
+    const asked = kinds.flatMap((given) => places.map((place) => cutToNode(given, place)));
+    // Null belongs to every place, so null alone asks for one only in a node of its own and where nothing else asks for one.
+    const hasOther =
+      !isNullOnlyType(edge.shape.kinds) &&
+      (places.length > 1 || asked.some((names) => names.length > 0 && !isNullOnlyType(names)));
+    for (const names of asked) {
+      if (names.length === 0 || (hasOther && isNullOnlyType(names))) continue;
       const bits = readKindBits(names);
       if (typeof bits === 'string') return bits;
       const type = readSelectedType(names);
