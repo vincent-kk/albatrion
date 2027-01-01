@@ -161,7 +161,6 @@
 | 목록을 통째로 편집하는 입력이 그 안의 오류를 보입니다. | `validation.route-hidden-twins.test.ts`, `strategyTurnErrors.test.ts`, `validation.kept-verdicts.test.ts`, `createPlaceLedger.ts` |
 | 자식이 없는 타입만 적용되는 동안 필드는 자식을 나누지 않습니다. | `branchUnionGate.test.ts`, `continuedTypes.test.ts`, `arraySource.workload.test.ts`의 비교 수 |
 | 깊이의 한도를 넘는 숨은 목록은 그것을 보이는 입력을 거부합니다. | `engineDiagnostics.workload.test.tsx` |
-| 게시하는 사본은 이름을 한 번 나열합니다. | `settle.reference-preservation.scaling.test.ts`, `growing-functions.tsv`의 69행 |
 | 거부하는 폼의 이름과 수가 바뀌었습니다. | `boundaryAnswers.workload.test.ts`, `nodesOfTurnedForms.workload.test.ts` |
 
 ## 확인하지 않은 것
