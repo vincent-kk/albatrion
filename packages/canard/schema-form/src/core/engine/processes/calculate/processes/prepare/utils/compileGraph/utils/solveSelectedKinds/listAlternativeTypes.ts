@@ -10,7 +10,7 @@ import type { OpenPlaces } from './readWithin';
  * types of its branches together. One whose branches take any value now is left out.
  * @param selections - The declarations that apply, in total order.
  * @param places - The alternatives around the pieces by their open ways.
- * @returns For each a copy of the declaration that states it, with these types.
+ * @returns For each a copy of the declaration that states it, with these types and this one group of alternatives.
  */
 export const listAlternativeTypes = (
   selections: readonly ContributionInput[],
@@ -23,7 +23,7 @@ export const listAlternativeTypes = (
     if (!alternatives || isOnlyWithin(input, places) || admissionOnly || host.climbSteps > 0) return [];
     return alternatives.flatMap((group) => {
       const names = resolveGroup(group, selections, places, known);
-      return names ? [{ ...input, kinds: { names, explicit: true } }] : [];
+      return names ? [{ ...input, alternatives: [group], kinds: { names, explicit: true } }] : [];
     });
   });
 };

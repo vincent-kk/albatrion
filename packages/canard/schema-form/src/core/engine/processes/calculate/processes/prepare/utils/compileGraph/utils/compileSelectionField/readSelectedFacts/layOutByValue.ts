@@ -17,11 +17,12 @@ import {
   OBJECT,
 } from '../../../../../../../structures/graph/constants/occurrenceKinds';
 import type { Graph } from '../../../../../../../structures/graph/types/graph';
-import type { ContributionInput, Kind } from '../../../../../../../structures/contract/types/graphInput';
+import type { Kind } from '../../../../../../../structures/contract/types/graphInput';
 import type { AppliedContributions, SelectedFacts, SelectionPlan } from '../../../../../../../structures/graph/types/selection';
 import { readSelectedType } from '../../../../../../../structures/state/utils/selections/readSelectedType';
 import { findDecider } from './findDecider';
 import { listDeclarations } from './listDeclarations';
+import type { PlacedSelection } from './placeSelection';
 
 /**
  * Let the value choose the field where the declarations that apply give rows or names of a kind the types take, and the address has a
@@ -33,7 +34,7 @@ import { listDeclarations } from './listDeclarations';
  *   its type.
  * @param facts - The selection with the field that the declarations choose.
  * @param selected - The declarations that apply, each with the node that holds it.
- * @param typed - The declaration that decides that field.
+ * @param placed - Those of them that choose a node (`placeSelection`), and the one that decides that field.
  * @returns The selection, with `byValue` where a value can choose another field.
  */
 export function layOutByValue(
@@ -41,25 +42,25 @@ export function layOutByValue(
   { twins, candidates }: Pick<SelectionPlan, 'twins' | 'candidates'>,
   facts: SelectedFacts,
   selected: AppliedContributions['contributions'],
-  typed: ContributionInput | undefined,
+  { deciders, decidingContribution: typed }: Pick<PlacedSelection, 'deciders' | 'decidingContribution'>,
 ): SelectedFacts {
-  const { field, accept, selections } = facts;
+  const { field, placeKinds, selections } = facts;
   if (field < 0 || twins.length < 2) return Object.freeze(facts);
   const find = (kind: number) => twins.find((id) => graph.kind[id] === kind);
   // A stated container has its place whether or not its children are written.
-  const isStated = accept !== K_EVERY;
+  const isStated = placeKinds !== K_EVERY;
   const rows =
-    (accept & K_ARRAY) !== 0 &&
+    (placeKinds & K_ARRAY) !== 0 &&
     (isStated || selections.some(({ children }) => children?.hasRows))
       ? find(ARRAY)
       : undefined;
   const names =
-    (accept & K_OBJECT) !== 0 &&
+    (placeKinds & K_OBJECT) !== 0 &&
     (isStated || selections.some(({ children }) => children?.hasNames))
       ? find(OBJECT)
       : undefined;
   // Without a stated type no value asks for a node without children.
-  const scalars = accept === K_EVERY ? 0 : accept & K_SCALARS;
+  const scalars = placeKinds === K_EVERY ? 0 : placeKinds & K_SCALARS;
   const readScalars = (kinds: readonly Kind[]) =>
     kinds.filter((kind) => (KIND_BITS[kind] & scalars) !== 0);
   const findLeaf = (kinds: readonly Kind[]) =>
@@ -95,7 +96,7 @@ export function layOutByValue(
       selections: listDeclarations(selected, edge),
       // The declaration that gives the node its row is one that gives this container.
       typedEdge: edge,
-      typedContribution: findDecider(selected, typed, [kind], edge) ?? null,
+      typedContribution: findDecider(deciders, typed, [kind], edge) ?? null,
       kinds: listKinds(facts.kinds, kind, isStated ? edge.shape.kinds : undefined),
     });
   };
@@ -119,7 +120,7 @@ export function layOutByValue(
       edge,
       selections: listDeclarations(selected, edge),
       typedEdge: edge,
-      typedContribution: findDecider(selected, typed, facts.kinds.filter(takes), edge) ?? null,
+      typedContribution: findDecider(deciders, typed, facts.kinds.filter(takes), edge) ?? null,
       kinds: cutKinds(facts.kinds, edge.shape.kinds),
     });
   }

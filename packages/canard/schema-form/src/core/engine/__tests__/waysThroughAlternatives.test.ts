@@ -182,7 +182,8 @@ it('shows the type in one spelling while the types of a field have nothing in co
       validator: createTestValidator(),
     }) as unknown as FieldNode;
     expect(readConflict(() => mountFieldNode(root))).toBeDefined();
-    expect((root.find('/p')!.jsonSchema as Schema).type).toEqual(['number']);
+    const { type, jsonSchema } = root.find('/p')!;
+    expect([type, (jsonSchema as Schema).type]).toEqual(['number', 'number']);
   }
 });
 

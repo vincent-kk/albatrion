@@ -25,8 +25,9 @@ export function chooseByValue(
   const source =
     parked && (isInput || kept === undefined) ? parked.value : kept;
   if (isArray(source)) return facts.byValue.rows;
-  // What the types that apply do not take is no value of the field (`readAs`), whatever waits there for another type.
-  return isPlainObject(source) || readAs(facts.accept, source) === undefined
+  // What the types do not take is no value of the field (`readAs`), whatever waits there for another type. In a conflict the types that
+  // stay are asked, so the input that the value had goes on.
+  return isPlainObject(source) || readAs(facts.placeKinds, source) === undefined
     ? facts.byValue.names
     : facts.byValue.rest;
 }

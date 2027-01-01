@@ -198,8 +198,10 @@ export interface SelectedFacts extends SchemaSite, BoundFormula {
   readonly canTakeRows?: true;
   /** One input edits the value whole, also an object or a list (`isEditedWhole`). */
   readonly isEditedWhole?: true;
-  /** Bit set of the accepted kinds. */
+  /** Bit set of the accepted kinds; empty while the types that apply share no value. */
   readonly accept: number;
+  /** Bit set of the kinds that choose the node: the accepted ones, or those that the types which stay in a conflict leave (`placeSelection`). */
+  readonly placeKinds: number;
   /** The empty container (`OBJECT` or `ARRAY`) an item inserted without a value starts as, when its kinds allow only that one. */
   readonly emptyStart: number | undefined;
   /** Joined static flags. */

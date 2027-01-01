@@ -9,6 +9,7 @@ import {
   K_SCALARS,
 } from '../../../../../../../structures/contract/utils/kinds/kindBits';
 import type { AppliedContributions } from '../../../../../../../structures/graph/types/selection';
+import { foldKinds } from './foldKinds';
 
 /** The node that stands for a field, with the kinds it is chosen by. */
 export interface StandingNode {
@@ -64,10 +65,6 @@ export function findStandingNode(
   if (own === 0) return accept === 0 ? { edge: leading, kinds } : undefined;
   return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
 }
-
-/** Fold kinds into a bit set of the `K_*` constants. */
-const foldKinds = (kinds: readonly Kind[]): number =>
-  kinds.reduce((mask, kind) => mask | KIND_BITS[kind], 0);
 
 /** Pick the kinds that a bit set of the `K_*` constants has. */
 const pickKinds = (kinds: readonly Kind[], mask: number): readonly Kind[] =>
