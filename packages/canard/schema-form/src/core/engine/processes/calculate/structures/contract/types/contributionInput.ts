@@ -62,8 +62,13 @@ export interface ContributionInput {
   readonly isUnstatedTag?: true;
   /** Authored as or inside a fragment (`allOf`, `then`, `else`, `oneOf`, `anyOf`). */
   readonly inFragment: boolean;
-  /** Where its expressions evaluate and report; `{ climbSteps: 0 }` for the field's own declaration. */
+  /**
+   * Where its author stands, and where the gates of a group element evaluate; `{ climbSteps: 0 }` for the field's own declaration. What
+   * its settings read starts at the field all the same (`liftReads`), except for a group element.
+   */
   readonly host: HostInput;
+  /** One element of the tuple a virtual group states for its members. The engine does not calculate it yet. */
+  readonly isGroupElement?: true;
   /** Conditions, outermost first. */
   readonly gates: readonly GateInput[];
   /** The innermost `oneOf` branch containing this contribution, when one of its gates is authored inside that branch. */
@@ -118,7 +123,7 @@ export interface ContributionInput {
   readonly watch?: readonly ReadInput[];
   /** Interaction reset rule. */
   readonly resetInteraction?: boolean | ExpressionInput;
-  /** A fragment states `unsetValue`, which would clear the field that holds it. The engine does not calculate this yet. */
+  /** A fragment of the field or the field around it states `unsetValue`, which would clear the field. The engine does not calculate this yet. */
   readonly shouldUnsetHost?: true;
   /** Handler the engine calls guarded with a copy of the value. */
   readonly inject?: {

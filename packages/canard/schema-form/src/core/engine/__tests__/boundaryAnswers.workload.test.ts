@@ -16,7 +16,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'aimed-ways': {
     ALL_OF_TYPE_REDEFINITION: 6,
     TERMINAL_OPTION_UNSUPPORTED: 4,
-    addressedControl: 6,
     derivedContainer: 2,
     'options.terminal': 4,
   },
@@ -37,9 +36,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'first-layout-audit': {
     'options.terminal': 40,
   },
-  'gate-review': {
-    addressedControl: 18,
-  },
   'null-by-intersection': {
     SHARED_NODE_KIND_CONFLICT: 36,
   },
@@ -50,9 +46,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   partners: {
     ALL_OF_TYPE_REDEFINITION: 27,
-  },
-  'piece-fields': {
-    addressedControl: 216,
   },
   'placed-handlers-review': {
     DISCRIMINATOR_MISMATCH: 3,
@@ -81,7 +74,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'two-ways': {
     ALL_OF_TYPE_REDEFINITION: 98,
-    addressedControl: 128,
     derivedItemRoot: 140,
   },
   'types-left-out': {

@@ -21,6 +21,7 @@ import { buildGates } from './buildGates';
 import { buildWays } from './buildWays';
 import { createGivingReader } from './createGivingReader';
 import { readChildren } from './readChildren';
+import { liftReads } from './liftReads';
 import { readControlFacets } from './readControlFacets';
 
 /** How one declaration binds to the edge that carries it. */
@@ -63,6 +64,8 @@ export function buildContribution(
   const facets: ReturnType<typeof readControlFacets> = declaration.isAdmissionOnly
     ? {}
     : readControlFacets(scope, schema, declaration.schemaPath, binding.source);
+  // A group element keeps its reads until groups are bound (`element`).
+  const lifted = binding.isOwn || binding.element ? facets : liftReads(facets, binding.host.climbSteps);
   const authoredWays = binding.isOwn
     ? (declaration.ways ??
       scope.blueprint.fragments[declaration.fragmentId].ways)
@@ -120,10 +123,11 @@ export function buildContribution(
     if (strategyVote !== undefined) contribution.strategy = strategyVote;
   }
   if (readGiving) contribution.readGiving = readGiving;
-  if (isFragment && controls?.unsetValue !== undefined)
+  if ((isFragment || !binding.isOwn) && controls?.unsetValue !== undefined)
     contribution.shouldUnsetHost = true;
+  if (binding.element) contribution.isGroupElement = true;
   if (schema === false) contribution.forbidding = true;
-  Object.assign(contribution, facets);
+  Object.assign(contribution, lifted);
   if (facets.derived && binding.element)
     contribution.derived = Object.freeze({
       ...facets.derived,
