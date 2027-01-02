@@ -158,6 +158,7 @@ const CONTAINERS = {
   object: [{ type: 'object', properties: { x: N } }, { x: 2 }, { x: '3', k: 1 }],
   list: [{ type: 'array', items: N }, [2], ['3', 4]],
   'object with settings': [{ type: 'object', properties: { x: N, y: N }, controls: give({ default: 7 }, ['y']) }, { x: 2 }, { x: '3' }],
+  'object with a condition': [{ type: 'object', properties: { w: N, x: N }, controls: give({ active: './w === 1' }, ['x']) }, { w: 1, x: 2 }, { w: 2, x: '3' }],
   rows: [{ type: 'array', items: { type: 'object', properties: { x: N } } }, [{ x: 2 }], [{}, { x: '3' }]],
 };
 const CLOSED = {

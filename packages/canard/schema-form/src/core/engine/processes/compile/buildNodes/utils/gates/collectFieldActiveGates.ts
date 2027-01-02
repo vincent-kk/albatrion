@@ -13,9 +13,11 @@ import {
 } from '../../../../../structures/blueprint';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { statesCondition } from '../../../utils/analyze/statesCondition';
+import { listInheritedGates } from '../../../utils/children/listInheritedGates';
 
 /**
- * Compile the active clause of each child-addressed control at its owner's frame.
+ * Compile the active clause of each child-addressed control at its owner's frame. It waits for what makes the owner apply, and not for
+ * what the parent of the field asks of it: below a field that this hides nothing shows.
  * @param owner - Declaration containing the fields groups and their enclosing gates.
  * @returns One optional gate per authored group, or undefined when there are no groups.
  */
@@ -28,6 +30,7 @@ export function collectFieldActiveGates(
     appendSegment(owner.schemaPath, SCHEMA_GROUP.controls),
     CONTROL_KEY.fields,
   );
+  const appliesWhen = listInheritedGates(owner.gates);
   return Object.freeze(
     map(
       groups,
@@ -43,7 +46,7 @@ export function collectFieldActiveGates(
               ),
               condition: active,
               isFieldsEntry: true,
-              ...(owner.gates.length ? { appliesWhen: owner.gates } : {}),
+              ...(appliesWhen.length ? { appliesWhen } : {}),
             });
       },
     ),
