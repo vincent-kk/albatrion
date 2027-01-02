@@ -9,6 +9,10 @@
  * option   where the option stands: on the declaration, in a piece beside it, or behind a reference
  * opened   what the form opens with at the field
  * written  what an input or a handler gives the field or a place below it
+ *
+ * Two smaller products follow. `read` asks what a path reads below a list that is edited whole: a place is spelled as a JSON Pointer spells
+ * it, and a list that leaves its empty end out has nothing there. `tuple` moves rows between places of which one may be edited whole, at
+ * the row or below it.
  */
 const N = { type: 'number' };
 const X = { properties: { x: { ...N, default: 8 }, y: N } };
@@ -80,3 +84,66 @@ for (const [place, [path, lay, hold]] of Object.entries(PLACES))
             }),
           );
         }
+
+const PATHS = { place: '/1', 'zero before it': '/01', exponent: '/1e0', negative: '/-1', name: '/x' };
+const LISTS = {
+  empty: [],
+  'one place': [1],
+  'an empty end': [1, null],
+  'two empty ends': [1, null, null],
+  'an empty start': [null, 2],
+  full: [1, 2],
+  object: { x: 4 },
+};
+for (const [place, [path, lay, hold]] of Object.entries(PLACES).slice(0, 3))
+  for (const ends of ['keeps', 'leaves out'])
+    for (const [spelled, step] of Object.entries(PATHS))
+      for (const [opened, value] of Object.entries(LISTS)) {
+        const p = { type: 'array', items: N, options: { terminal: true, ...(ends === 'leaves out' && { omitTrailingEmpty: true }) } };
+        const at = path + step;
+        console.log(
+          JSON.stringify({
+            name: ['one-input', 'read', place, ends + ' its empty end', spelled, opened].join('/'),
+            schema: {
+              type: 'object',
+              properties: {
+                a: N,
+                ...lay(p),
+                given: { ...N, controls: { derived: at } },
+                empty: { ...N, default: 7, controls: { active: at + ' === null' } },
+                absent: { ...N, default: 6, controls: { active: at + ' === undefined' } },
+              },
+            },
+            initial: { a: 1, ...hold({ p: value }) },
+            steps: [[1, 2, 3], [1, 2, null], value].map((given) => ({ merge: hold({ p: given }) })),
+            inject: {},
+          }),
+        );
+      }
+
+const CHILD = { type: 'object', properties: { x: N } };
+const WHOLE = { type: 'object', properties: { x: { ...N, default: 8 } }, ...ONE };
+const ROWS = {
+  divided: CHILD,
+  whole: WHOLE,
+  'object or text': { type: ['object', 'string'] },
+  number: N,
+  'number that asks': { ...N, ...ONE },
+  'divided below': { type: 'object', properties: { p: CHILD } },
+  'whole below': { type: 'object', properties: { p: WHOLE } },
+  'list of whole': { type: 'array', items: WHOLE },
+  'list of divided': { type: 'array', items: CHILD },
+};
+const VALUES = { objects: { x: '1' }, 'objects below': { p: { x: '1' } }, lists: [{ x: '1' }], numbers: 1 };
+for (const [first, head] of Object.entries(ROWS))
+  for (const [second, rest] of Object.entries({ ...ROWS, nothing: undefined }))
+    for (const [held, value] of Object.entries(VALUES))
+      console.log(
+        JSON.stringify({
+          name: ['one-input', 'tuple', first + ' before ' + second, held].join('/'),
+          schema: { type: 'object', properties: { r: { type: 'array', prefixItems: [head], items: rest } } },
+          initial: { r: [value, value] },
+          steps: [{ remove: ['r', 0] }, { insert: ['r', 0, value] }, { remove: ['r', 1] }],
+          inject: {},
+        }),
+      );

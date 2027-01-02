@@ -57,6 +57,9 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'placed-handlers-review': {
     DISCRIMINATOR_MISMATCH: 3,
   },
+  'one-input': {
+    'options.terminal': 176,
+  },
   'position-laws': {
     'options.terminal': 6,
   },

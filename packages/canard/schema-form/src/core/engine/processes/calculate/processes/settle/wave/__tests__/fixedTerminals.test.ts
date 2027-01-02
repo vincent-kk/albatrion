@@ -108,10 +108,10 @@ describe('a container that one input edits whole', () => {
 
   it('is looked for below a row that comes back in itself under a condition', () => {
     const node = { $ref: '#/$defs/node' };
-    const open = (leaf: object) =>
+    const open = (leaf: object, items: object = object({ k: number })) =>
       nodeFromJSONSchema({
         jsonSchema: {
-          ...object({ r: { type: 'array', prefixItems: [node], items: node } }),
+          ...object({ r: { type: 'array', prefixItems: [node], items } }),
           $defs: {
             node: {
               ...object({ k: number, leaf }),
@@ -125,6 +125,9 @@ describe('a container that one input edits whole', () => {
     const leaf = object({ x: number });
     expect(open(leaf).find('/r/0/all/0/leaf/x')?.value).toBe(1);
     expect(() => open({ ...leaf, ...terminal })).toThrow('options.terminal');
+    // Rows that refer to one definition are laid out alike, so no value has to be divided.
+    const alike = open({ ...leaf, ...terminal }, node);
+    expect(alike.find('/r/0/all/0/leaf')?.strategy).toBe('terminal');
   });
 
   it('stays whole where a condition asks for what its types give it anyway', () => {
