@@ -86,3 +86,42 @@ describe('the rows of a list that shows with the value it is given', () => {
     ]);
   });
 });
+
+  it.each([
+    ['a handler outside the field', { v: 1 }, number],
+    [
+      'the handler of a name that showed for a wave',
+      {},
+      { ...number, controls: { inject: () => ({ '/p/0': 9 }) } },
+    ],
+  ])('keep what a row that is off was given where %s writes to it', (_by, more, x) => {
+    const writer = (writes: object) => ({
+      ...number,
+      controls: {
+        inject: (value: unknown) => (value === 1 ? writes : undefined),
+      },
+    });
+    const opening = Object.fromEntries(
+      Object.entries(more).map(([name, value]) => ['/' + name, value]),
+    );
+    const show = (gate: object) => {
+      const rows = { items: { ...number, ...active('/b === 1') }, ...gate };
+      const p = { ...active('/a === 1'), allOf: [{ properties: { x } }, rows] };
+      const schema = object({
+        a: number,
+        b: number,
+        u: writer({ '/a': 1, ...opening, '/p': [5] }),
+        v: writer({ '/p/0': 9 }),
+        p,
+      }) as AuthoredSchema;
+      const { outputs } = replayInputs(schema, { a: 0, b: 0 }, [
+        { set: ['/u', 1] },
+        { set: ['/b', 1] },
+      ]);
+      return outputs.slice(1).map((output) => (output as { p: unknown }).p);
+    };
+    // The row had the 5 as the handler gave it, for its declaration was in effect.
+    expect(show({})).toEqual([[undefined], [5]]);
+    // The list had it, for the piece brings the row in the same step, and the row takes nothing from the list.
+    expect(show(active('/a === 1'))).toEqual([[5], [undefined]]);
+  });
