@@ -39,6 +39,18 @@ test("every shard has the table files, and every other tracked unit candidate be
   );
 });
 
+test("a run that does not find a table file fails instead of passing without its share", () => {
+  for (const missing of tableFiles)
+    assert.throws(
+      () =>
+        partitionSchemaFormUnitFiles(
+          candidates.filter((path) => path !== missing),
+          3,
+        ),
+      (error) => error.message.includes(missing),
+    );
+});
+
 test("the table files are those that take a share of a table", () => {
   const root = new URL(
     "../../../packages/canard/schema-form/",

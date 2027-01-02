@@ -143,14 +143,14 @@ test("only pre-release runs the complete scale range", () => {
   }
 });
 
-test("only a step that names a share of the answer tables judges a part of them", () => {
+test("only a step that names a share of the answer tables judges a part of them, and no step judges one test group", () => {
   const scratch = mkdtempSync(join(tmpdir(), "ci-table-share-"));
   try {
     const output = join(scratch, "environment.txt");
     const yarn = join(scratch, "yarn");
     writeFileSync(
       yarn,
-      '#!/bin/sh\nprintf "%s" "${SCHEMA_FORM_TABLE_SHARE-unset}" > "$CI_ENV_OUTPUT"\n',
+      '#!/bin/sh\nprintf "%s %s" "${SCHEMA_FORM_TABLE_SHARE-unset}" "${SCHEMA_FORM_TEST_GROUP-unset}" > "$CI_ENV_OUTPUT"\n',
     );
     chmodSync(yarn, 0o755);
     for (const share of [undefined, "2/12"]) {
@@ -158,6 +158,7 @@ test("only a step that names a share of the answer tables judges a part of them"
         PATH: scratch,
         CI_ENV_OUTPUT: output,
         SCHEMA_FORM_TABLE_SHARE: "inherited",
+        SCHEMA_FORM_TEST_GROUP: "behavior",
       };
       const step = { kind: "test", label: "unit", args: ["test"] };
       if (share) step.env = { SCHEMA_FORM_TABLE_SHARE: share };
@@ -168,7 +169,7 @@ test("only a step that names a share of the answer tables judges a part of them"
         log: () => {},
       });
       assert.equal(result.exitCode, 0);
-      assert.equal(readFileSync(output, "utf8"), share ?? "unset");
+      assert.equal(readFileSync(output, "utf8"), `${share ?? "unset"} unset`);
       assert.equal(env.SCHEMA_FORM_TABLE_SHARE, "inherited");
     }
   } finally {

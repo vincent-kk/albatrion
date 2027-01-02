@@ -144,15 +144,20 @@ export const tableFiles = [
  * @param {string[]} paths Unique POSIX file paths relative to the schema-form workspace.
  * @param {number} count Positive number of shards.
  * @returns {string[][]} Files in each shard: the table files, then the others by descending estimated cost.
+ * @throws When a table file is not among the paths, as in a run of one test group.
  */
 export function partitionSchemaFormUnitFiles(paths, count) {
-  const tables = tableFiles.filter((path) => paths.includes(path));
+  const missing = tableFiles.filter((path) => !paths.includes(path));
+  if (missing.length > 0)
+    throw new Error(
+      `The run does not find ${missing.join(", ")}, so no shard would judge its table`,
+    );
   const shards = Array.from({ length: count }, () => ({
-    paths: [...tables],
+    paths: [...tableFiles],
     milliseconds: 0,
   }));
   const files = paths
-    .filter((path) => !tables.includes(path))
+    .filter((path) => !tableFiles.includes(path))
     .map((path) => ({
       path,
       milliseconds: fileMilliseconds + (testMilliseconds[path] ?? 0),

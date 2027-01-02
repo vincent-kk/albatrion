@@ -16,8 +16,9 @@ export function runPlanSteps(shards, { root, env, dryRun, log, tier = "pr" }) {
   // The schema-form scale tables measure 4,096 fields only in the complete range, which pre-release runs.
   if (tier === "pre-release") commandEnv.SCHEMA_FORM_SCALE_RANGE = "complete";
   else delete commandEnv.SCHEMA_FORM_SCALE_RANGE;
-  // Only a step that names a share of the answer tables judges a part of them.
+  // Only a step that names a share of the answer tables judges a part of them, and a step judges every test group.
   delete commandEnv.SCHEMA_FORM_TABLE_SHARE;
+  delete commandEnv.SCHEMA_FORM_TEST_GROUP;
   const results = [];
   let exitCode = 0;
   for (const shard of shards) {
