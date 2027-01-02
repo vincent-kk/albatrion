@@ -6,7 +6,6 @@ import type { Optional } from '@aileron/declare';
 import { RESERVED_SCHEMA_KEYS } from '@/schema-form/constants/reservedSchemaKeys';
 import { FormErrorCode } from '@/schema-form/errors';
 import { appendSegment } from '@/schema-form/helpers/jsonPointer';
-import { SCHEMA_TYPE_NULL } from '@/schema-form/constants/jsonSchemaTypes';
 import {
   DISCRIMINATOR_UNREACHABLE_KIND,
 } from '@/schema-form/core/engine/foundations/constants/declarationEvidence';
@@ -107,7 +106,12 @@ export const readDiscriminatorBranches = (
           branchTypes,
           readAllowedTypes(part.schema, part.schemaPath, context.options),
         );
-      if (branchTypes?.every((type) => type === SCHEMA_TYPE_NULL)) continue;
+      // A branch that takes no object has no tag: chosen by one, it would end the object that holds the tag.
+      if (
+        branchTypes !== undefined &&
+        (foldAllowedTypes(branchTypes) & TYPE_MASK.object) === 0
+      )
+        continue;
       const tag = readBranchTag(context, parts, propertyName);
       if (tag === undefined) continue;
       const { values, tagTypes } = tag;
