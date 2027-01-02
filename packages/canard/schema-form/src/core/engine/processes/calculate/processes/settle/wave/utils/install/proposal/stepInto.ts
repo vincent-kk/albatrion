@@ -13,6 +13,7 @@ import { findNamedField } from './findNamedField';
 import { makeContainer } from './makeContainer';
 import { isDivided } from './stepInto/isDivided';
 import { openClosedProperty } from './stepInto/openClosedProperty';
+import { listOwnRows } from './stepInto/listOwnRows';
 import { readKept } from './stepInto/readKept';
 
 /**
@@ -46,7 +47,7 @@ export function stepInto(
     );
   // Where nothing shows the edit is no value of the field yet, and waits for the grant with the rest of what the address keeps.
   else if (node.edit.form === 'stands' && !isDivided(state, id, step))
-    node.edit = { form: 'whole', value: held, isEdited: state.live[id] };
+    node.edit = { form: 'whole', value: listOwnRows(state, id, held), isEdited: state.live[id] };
   if (node.edit.form === 'whole') return undefined;
   const container = node.edit.form === 'made' ? node.edit.container : held;
   let next: ProposalNode;

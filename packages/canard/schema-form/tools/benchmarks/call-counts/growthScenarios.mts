@@ -237,6 +237,7 @@ export const growthScenarios: Record<string, GrowthScenario> = {
   'few-rows-in-place-of-a-number-beside-fields': { touches: 'constant', schema: (n) => flat(n, replacing({ type: 'array', items: gatedRow })), value: (n) => ({ ...keyed(n, (i) => i), ...numbered }), input: replace(gatedRows(4)) },
   'number-in-place-of-a-hidden-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 2, place: counted(n) }), input: (root) => { const node = root.find('/phase'); node.setValue(0); return (i) => node.setValue(i % 2); } },
   'number-in-place-of-a-text-that-holds-a-list': { touches: 'constant', schema: () => taking, value: (n) => ({ phase: 3, place: counted(n) }), input: write(() => '/phase', (i) => (i % 2 ? 1 : 3)) },
+  'injected-row-of-a-hidden-list': { touches: 'constant', schema: () => ({ type: 'object', properties: { a: num, s: { ...num, controls: { inject: (value: number) => ({ '/p/0': value }) } }, p: { ...active('/a === 1'), allOf: [{ items: num }, { properties: { x: num } }] } } }), value: (n) => ({ a: 0, s: 0, p: counted(n) }), input: write(() => '/s', (i) => 1e6 + i) },
   'field-beside-a-number-that-hides-a-list': { touches: 'constant', schema: () => ({ ...taking, properties: { phase: num, side: num } }), value: (n) => ({ phase: 1, side: 0, place: counted(n) }), input: write(() => '/side', (i) => 1e6 + i) },
   'flags-read-rows-in-two-ways': readingRowsInTwoWays('visible'),
   'conditions-read-rows-in-two-ways': readingRowsInTwoWays('active'),
