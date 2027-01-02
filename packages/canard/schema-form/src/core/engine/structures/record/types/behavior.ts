@@ -34,6 +34,8 @@ export type FieldNodeFactory<Self> = Fn<
     entry: BlueprintChildEntry | BlueprintNode,
     parent: Nullable<Self>,
     runtime: FieldNodeRuntime<Self>,
+    template: BlueprintNode,
+    strategy: NodeStrategy,
   ],
   Self
 >;

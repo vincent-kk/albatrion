@@ -30,6 +30,7 @@ import { placeLifetimeRecord } from './placeLifetimeRecord';
 export function bindLifetimeRecord<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, ref: OccurrenceRef, reading: Reading, delivery: Publication<Self>): Self {
   const isItem = reading.edge.kind === EDGE_KIND_ITEM || reading.edge.kind === EDGE_KIND_PREFIX;
   const position = reading.segments[reading.segments.length - 1];
+  const row = readRow(reading);
   let node = binding.records.get(ref);
   if (!node && reading.parentRef === undefined && reading.segments.length === 0) {
     node = delivery.root;
@@ -39,12 +40,12 @@ export function bindLifetimeRecord<Self extends FieldNodeRecord<Self>>(binding: 
     const parent = reading.parentRef === undefined ? undefined : binding.records.get(reading.parentRef);
     const entry = readEntry(reading.edge, isItem ? Number(position) : undefined);
     if (!parent || !entry) throw new Error(`No parent record or child entry for an arriving lifetime at ${joinPointer(reading.segments.map(String))}`);
-    node = createPublishedChild(parent, entry);
+    node = createPublishedChild(parent, entry, row, reading.strategy);
     if (node.name !== String(position)) placeLifetimeRecord(node, reading.segments, parent, false, delivery);
     binding.records.set(ref, node);
     binding.refs.set(node, ref);
   }
-  bindSelectedTemplate(node, readRow(reading), reading.strategy);
+  bindSelectedTemplate(node, row, reading.strategy);
   delivery.enteredNodes.add(node);
   return node;
 }
