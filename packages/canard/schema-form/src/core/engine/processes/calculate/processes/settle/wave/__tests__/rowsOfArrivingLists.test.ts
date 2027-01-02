@@ -107,6 +107,32 @@ describe('the rows of a list that shows with the value it is given', () => {
   });
 
   it.each([
+    ['[[9]]', [[9]], [[9]]],
+    ['a list of the same length with more in its row', [[9, 8]], [[9]]],
+    ['a row that is no list', [9], [[undefined]]],
+    ['a row without a value', [[]], [[undefined]]],
+  ])('have what a later wave gives the field anew before the list shows: %s', (_, again, expected) => {
+    const writer = (writes: object) => ({
+      ...number,
+      controls: {
+        inject: (value: unknown) => (value === 1 ? writes : undefined),
+      },
+    });
+    const schema = object({
+      a: number,
+      u: writer({ '/a': 1, '/v': 1, '/p': [[5]] }),
+      v: writer({ '/p': again }),
+      p: {
+        ...active('/a === 1'),
+        allOf: [{ properties: { x: number } }, { items: list(number) }],
+      },
+    }) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { a: 0 }, [{ set: ['/u', 1] }]);
+    // The row that appears keeps its length, as its own value says, and what lies in it has what the new list gave.
+    expect((outputs.at(-1) as { p: unknown }).p).toEqual(expected);
+  });
+
+  it.each([
     ['a handler outside the field', { v: 1 }, number],
     [
       'the handler of a name that showed for a wave',
