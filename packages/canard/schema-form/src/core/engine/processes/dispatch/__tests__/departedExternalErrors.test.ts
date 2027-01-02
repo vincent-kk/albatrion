@@ -210,6 +210,24 @@ describe('a list given after a field left or let go of its error', () => {
   });
 });
 
+it.each([
+  { how: 'none', gives: false },
+  { how: 'the same ones', gives: true },
+])('the next errors of a form, $how, take back what a row was given before it moved and the form was rebuilt', ({ gives }) => {
+  const schema = list({ items: number });
+  const errors = [{ dataPath: '/rows/1', message: 'X' }];
+  const root = open(schema, { rows: [1, 2] });
+  const next = open(schema, { rows: [2, 3] });
+  applyFieldNodeFormErrors(root, errors, [], 'load');
+  rows(root).remove(0);
+  adoptFieldNodeTree(root, next);
+  expect(next.find('/rows/0')!.errors).toEqual(errors);
+  applyFieldNodeFormErrors(next, gives ? errors : [], errors, 'write');
+  expect(next.find('/rows/0')!.errors).toEqual([]);
+  expect(next.find('/rows/1')!.errors).toEqual(gives ? errors : []);
+  expect(next.globalErrors).toEqual(gives ? errors : []);
+});
+
 it('a field that left in an open batch hands no error to the form that replaces its own', () => {
   const schema = list({ items: number });
   const root = open(schema, { rows: [1, 2] });

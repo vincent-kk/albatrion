@@ -43,6 +43,7 @@ export const dispatchMount = <Self extends FieldNodeRecord<Self>>(
         captureChainError(root.runtime, error);
       }
       root.runtime.adoptedExternalErrors = undefined;
+      root.runtime.adoptedFormErrorPaths = undefined;
       const runtime = root.runtime;
       if (
         runtime.errorReporter?.hasConsumer() &&

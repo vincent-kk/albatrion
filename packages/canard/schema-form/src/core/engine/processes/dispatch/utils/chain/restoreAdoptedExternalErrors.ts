@@ -10,6 +10,8 @@ import { updateFieldNodeGlobalErrors } from '../../../validate';
 type NodeErrors = Map<unknown, readonly { dataPath: string }[]>;
 /** Annotates the lazily created `externalContributions`; an argument-less `new Map()` would be `Map<any, any>`. */
 type ExternalContributions = Map<unknown, readonly { dataPath: string }[]>;
+/** Annotates the lazily created `formExternalErrorGroups`; an argument-less `new Map()` would be `Map<any, any>`. */
+type FormErrorGroups<Self> = Map<Self, readonly { dataPath: string }[]>;
 
 /**
  * Resolve handed-over path keys against the replacement's committed shape.
@@ -27,6 +29,11 @@ export const restoreAdoptedExternalErrors = <
     if (!node) continue;
     const nodeErrors: NodeErrors = (runtime.nodeErrors ??= new Map());
     nodeErrors.set(node, errors);
+    if (runtime.adoptedFormErrorPaths?.has(path)) {
+      const groups: FormErrorGroups<Self> = (runtime.formExternalErrorGroups ??=
+        new Map());
+      groups.set(node, errors);
+    }
     try {
       if (node === root) updateFieldNodeGlobalErrors(root);
       else {
@@ -42,6 +49,8 @@ export const restoreAdoptedExternalErrors = <
     }
     queueNonSettleEvent(node, FieldNodeEventType.UpdateError, errors);
   }
-  if (!runtime.adoptedExternalErrors?.size)
+  if (!runtime.adoptedExternalErrors?.size) {
     runtime.adoptedExternalErrors = undefined;
+    runtime.adoptedFormErrorPaths = undefined;
+  }
 };
