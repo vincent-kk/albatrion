@@ -71,8 +71,8 @@ test("the table files are those that take a share of a table", () => {
 test("the three most expensive files that no share divides land in different shards", () => {
   const models = [
     "src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/stoppedInputs.workload.test.ts",
-    "src/core/engine/__tests__/unanswered-areas/unrelatedDeclarations.workload.test.ts",
-    "src/core/engine/processes/validate/__tests__/validation.route-moved-definitions.workload.test.ts",
+    "src/core/engine/__tests__/unanswered-areas/referenceSpellings.workload.test.ts",
+    "src/core/engine/__tests__/nodesOfTurnedForms.workload.test.ts",
   ];
   assert.ok(models.every((path) => candidates.includes(path)));
   const shards = partitionSchemaFormUnitFiles(candidates, 3);

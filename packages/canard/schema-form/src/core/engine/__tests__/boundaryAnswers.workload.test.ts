@@ -1,5 +1,6 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
+import { divideForms } from './fixtures/divideForms';
 import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readBoundaryAnswers } from './fixtures/modelAnswers';
@@ -164,6 +165,9 @@ const DIFFERENT_PLACES = Object.values(DEFERRED).flatMap(
   Object.entries<string>,
 );
 
+/** The input and the place where a form differs, by its name. */
+const PLACE_BY_NAME = new Map(DIFFERENT_PLACES);
+
 /** The origin of a form, the review or design it was written for, is the first part of its name. */
 const readOrigin = (name: unknown) => String(name).split('/')[0];
 
@@ -187,30 +191,37 @@ const BY_SIZE = [...ORIGINS].sort(
   (one, other) => SIZES.get(other)! - SIZES.get(one)!,
 );
 
-it.each(takeTableShare(BY_SIZE))(
-  'settles the forms of %s as the model answers',
-  (origin) => {
-    const refused: Record<string, number> = {};
+describe.each(takeTableShare(BY_SIZE))('the forms of %s', (origin) => {
+  const { parts, names, judged } = divideForms(
+    ANSWERS.filter(({ name }) => readOrigin(name) === origin),
+  );
+  const refused: Record<string, number> = {};
+
+  it.each(parts)('settle as the model answers, from %s on', (_, forms) => {
     const different = new Map<string, string>();
-    for (const answer of ANSWERS) {
-      if (readOrigin(answer.name) !== origin) continue;
+    const expected = new Map<string, string>();
+    for (const answer of forms) {
+      const name = String(answer.name);
+      const place = PLACE_BY_NAME.get(name);
+      if (place) expected.set(name, place);
       const verdict = judgeModelAnswer(answer);
       if (verdict.kind === 'refused')
         refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
       else if (verdict.kind === 'different')
         different.set(
-          String(answer.name),
+          name,
           `input ${verdict.index} ${verdict.error ?? verdict.path}`,
         );
     }
-    expect({ different: Object.fromEntries(different), refused }).toEqual({
-      different: Object.fromEntries(
-        DIFFERENT_PLACES.filter(([name]) => readOrigin(name) === origin),
-      ),
-      refused: REFUSED[origin] ?? {},
-    });
-  },
-);
+    expect(Object.fromEntries(different)).toEqual(Object.fromEntries(expected));
+  });
+
+  /** Counted by the tests above, so it holds only when all of them run. */
+  it('are all judged, and refused as often as listed', () => {
+    expect(judged).toEqual(names);
+    expect(refused).toEqual(REFUSED[origin] ?? {});
+  });
+});
 
 it('shows every virtual group as the values of its members and the other fields as the model answers', () => {
   const groups = Object.keys(DEFERRED['shared-virtual-group']!);
