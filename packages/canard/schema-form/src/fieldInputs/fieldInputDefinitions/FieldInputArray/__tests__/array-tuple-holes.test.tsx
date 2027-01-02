@@ -49,8 +49,11 @@ describe('a tuple that leaves a place out', () => {
     expect(list.read()).toEqual(left);
   });
 
-  it('draws the empty positions behind what the array holds, each with its own input', () => {
-    const schema = { prefixItems: [, STRING], items: NUMBER, minItems: 2, maxItems: 2 };
+  it.each([
+    { written: 'prefixItems', tuple: { prefixItems: [, STRING], items: NUMBER } },
+    { written: 'a list of items', tuple: { items: [, STRING], additionalItems: NUMBER } },
+  ])('draws the empty positions behind what the array holds, each with its own input, the tuple being $written', ({ tuple }) => {
+    const schema = { ...tuple, minItems: 2, maxItems: 2 };
     const list = renderList(schema, ['x']);
     expect(list.slots().map(({ type }) => type)).toEqual(['text']);
     act(() => void fireEvent.change(list.slots()[0], { target: { value: 'ab' } }));
@@ -61,5 +64,9 @@ describe('a tuple that leaves a place out', () => {
     cleanup();
     const empty = renderList(schema, []);
     expect([empty.fills().length, empty.slots().map(({ type }) => type)]).toEqual([1, ['text']]);
+
+    cleanup();
+    const three = renderList({ ...tuple, minItems: 3 }, []);
+    expect(three.slots().map(({ type }) => type)).toEqual(['text', 'number']);
   });
 });
