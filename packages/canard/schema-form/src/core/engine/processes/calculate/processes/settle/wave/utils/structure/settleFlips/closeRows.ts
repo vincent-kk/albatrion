@@ -8,7 +8,8 @@ import { readSelection } from '../../../../../../structures/state/utils/selectio
 import { findContainerPlace } from '../findContainerPlace';
 
 /**
- * Note the rows of a list that no field showed at an address whose first field shows names (`SettlementWork.closedRows`).
+ * Note the rows of a list that no field showed at an address whose first field shows something else: names, a text or a number
+ * (`SettlementWork.closedRows`).
  * @param state - The state after a layout step; the snapshot has the form before it.
  * @param id - A field that appears and is no list.
  */

@@ -1,5 +1,6 @@
 import {
   ARRAY,
+  LEAF,
   OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
@@ -17,6 +18,8 @@ import { readDecided } from './readDecided';
  * @param at - An occurrence at the address of the value.
  */
 export function divideKept(state: State, at: number): void {
+  // A field of one type without children has nothing to divide.
+  if (state.kind[at] === LEAF && !state.selectionAt[at]) return;
   const id = findSourceLayout(state, at);
   // The value is divided here, so no later step divides it once more (`divideLoaded`).
   state.work.loadedContainers.delete(id);

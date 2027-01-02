@@ -4,7 +4,7 @@ import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSch
 import { type Input, replayInputs } from './fixtures/replayInputs';
 import { number, object } from './fixtures/schemaPieces';
 
-/** Opens `p`, which is a number until then, and writes below it in the same wave. */
+/** Opens `p` and writes below it in the same wave. */
 const open = (write: object) => ({
   ...number,
   controls: {

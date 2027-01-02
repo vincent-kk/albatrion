@@ -11,10 +11,21 @@ export function mapLeft(
   state: State,
   flips: readonly number[],
 ): Map<number, number> {
-  const gone = new Set<number>();
-  for (const id of flips)
-    if (!state.live[id] && !gone.delete(id)) gone.add(id);
   const left = new Map<number, number>();
-  for (const id of gone) left.set(state.slot[id], id);
+  const turned: number[] = [];
+  for (const id of flips) {
+    if (state.live[id]) continue;
+    // The places of an address of several types share its slot, so they are counted one by one below.
+    if (state.selectionAt[id]) turned.push(id);
+    else if (!left.delete(state.slot[id])) left.set(state.slot[id], id);
+  }
+  for (const id of listOdd(turned)) left.set(state.slot[id], id);
   return left;
+}
+
+/** List the fields that occur an odd number of times. */
+function listOdd(ids: readonly number[]): Iterable<number> {
+  const odd = new Set<number>();
+  for (const id of ids) if (!odd.delete(id)) odd.add(id);
+  return odd;
 }
