@@ -26,7 +26,7 @@ const testMilliseconds = {
   "src/core/engine/__tests__/absentRows.workload.test.ts": 61100,
   "src/core/engine/__tests__/alternativeTypes.test.ts": 3800,
   "src/core/engine/__tests__/blueprint.branchless-differential.scaling.test.ts": 4400,
-  "src/core/engine/__tests__/boundaryTable.test.ts": 7300,
+  "src/core/engine/__tests__/boundaryTable.workload.test.ts": 7300,
   "src/core/engine/__tests__/declarativeWriteRoutingModel.test.ts": 10600,
   "src/core/engine/__tests__/differential-probe/causalBudgetBranching.workload.test.ts": 35900,
   "src/core/engine/__tests__/differential-probe/probe.workload.test.ts": 21000,
