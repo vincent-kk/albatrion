@@ -153,6 +153,51 @@ for (const keyword of ['oneOf', 'anyOf'])
             );
           }
 
+// The condition of an author that is closed, or gives no children, says nothing of what lies below the child.
+const CONTAINERS = {
+  object: [{ type: 'object', properties: { x: N } }, { x: 2 }, { x: '3', k: 1 }],
+  list: [{ type: 'array', items: N }, [2], ['3', 4]],
+  'object with settings': [{ type: 'object', properties: { x: N, y: N }, controls: give({ default: 7 }, ['y']) }, { x: 2 }, { x: '3' }],
+  rows: [{ type: 'array', items: { type: 'object', properties: { x: N } } }, [{ x: 2 }], [{}, { x: '3' }]],
+};
+const CLOSED = {
+  'a closed piece': (p, controls) => ({ properties: { v: N, p }, allOf: [{ properties: { p }, controls: { active: './v === 1', ...controls } }] }),
+  'a piece in a closed piece': (p, controls) => ({
+    properties: { v: N, p },
+    allOf: [{ controls: { active: './v === 1' }, allOf: [{ properties: { p }, controls }] }],
+  }),
+  'a closed reference': (p, controls) => ({ properties: { v: N, p }, allOf: [{ $ref: '#/$defs/D', controls: { active: './v === 1' } }], defs: { D: { properties: { p }, controls } } }),
+  'a branch for null': (p, controls) => ({ properties: { v: N, p }, oneOf: [{ type: 'null', properties: { p }, controls }] }),
+  'a chosen branch': (p, controls) => ({
+    properties: { v: N, p },
+    controls: { discriminator: 'v' },
+    oneOf: [{ properties: { v: { const: 1 }, p }, controls }, { properties: { v: { const: 2 }, p } }],
+  }),
+  'the field and a closed piece': (p, controls) => ({ properties: { v: N, p }, controls: give({ active: './v !== 3' }), allOf: [{ properties: { p }, controls: { active: './v === 1', ...controls } }] }),
+};
+for (const [author, write] of Object.entries(CLOSED))
+  for (const [kind, [p, held, next]] of Object.entries(CONTAINERS))
+    for (const [condition, active] of Object.entries({ never: './v === 9', 'while on': '../on === 1', 'with the child': './v === 1' }))
+      for (const place of ['object', 'row']) {
+        // The model knows a tag by the name `kind` alone.
+        const rename = (value) => (author === 'a chosen branch' ? JSON.parse(JSON.stringify(value).replaceAll('"v"', '"kind"').replaceAll('/v ', '/kind ')) : value);
+        const { defs, ...o } = write(p, give({ active }));
+        const own = { type: ['object', 'null'], ...o };
+        const hold = (value) => (place === 'row' ? { r: [value, { v: 2, p: held }] } : { o: value });
+        print(
+          ['closed authors', author, kind, 'shown ' + condition, place],
+          rename({ type: 'object', properties: { on: N, ...(place === 'row' ? { r: { type: 'array', items: own } } : { o: own }) }, ...(defs && { $defs: defs }) }),
+          rename({ on: 0, ...hold({ v: 2, p: held }) }),
+          rename([
+            { merge: { on: 1 } },
+            { overwrite: { on: 1, ...hold({ v: 1, p: held }) } },
+            { overwrite: { on: 0, ...hold({ v: 1, p: next }) } },
+            ...(place === 'row' ? [{ remove: ['r', 0] }, { insert: ['r', 0, { v: 1, p: next }] }, { insert: ['r', 0, { v: 2, p: next }] }] : [{ merge: { o: { v: 2 } } }, { merge: { o: { p: next } } }, { merge: { o: { v: 1 } } }]),
+            { merge: { on: 1 } },
+          ]),
+        );
+      }
+
 const LEVEL = (controls, stated) => ({
   type: 'object',
   properties: { v: N, p: { ...N, ...stated }, next: { $ref: '#/$defs/level', controls: { active: '../v === 1' } } },

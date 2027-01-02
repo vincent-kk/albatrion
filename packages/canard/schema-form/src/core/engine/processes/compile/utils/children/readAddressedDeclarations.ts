@@ -14,6 +14,7 @@ import {
   type PropertyDeclaration,
 } from '../../../../structures/blueprint';
 import { descendGateHosts } from './descendGateHosts';
+import { listInheritedGates } from './listInheritedGates';
 import { readEntryGate } from './readEntryGate';
 
 /**
@@ -43,7 +44,7 @@ export function readAddressedDeclarations(
     if (owner.isValidationOnly || typeof schema !== 'object' || !isPlainObject(schema.controls)) continue;
     const { fields } = schema.controls;
     if (!isArray(fields)) continue;
-    const gates = childGates?.has(owner.id) ? childGates.get(owner.id) : owner.gates;
+    const gates = childGates?.has(owner.id) ? childGates.get(owner.id) : listInheritedGates(owner.gates);
     if (!gates) continue;
     fields.forEach((group: unknown, index) => {
       if (!isPlainObject(group) || !isArray(group.targets) || !group.targets.includes(name) || !isPlainObject(group.controls)) return;
