@@ -36,5 +36,5 @@ it('compares every form once and leaves out only what is listed', () => {
   expect(judged).toEqual(names);
   expect(failed).toEqual({});
   expect(refused).toEqual({});
-  expect(distinct.size).toBe(5675);
+  expect(distinct.size).toBe(5684);
 });
