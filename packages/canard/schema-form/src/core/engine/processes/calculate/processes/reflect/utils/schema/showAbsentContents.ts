@@ -2,7 +2,9 @@ import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
 
 import type { EffectiveSchema } from '../../../../../../structures/blueprint';
 import type { AbsentSite } from '../../../../structures/contract/types/calculator';
+import { readTupleKeyword } from './readTupleKeyword';
 import { listWritten } from './showAbsentContents/listWritten';
+import { omitTuple } from './showAbsentContents/omitTuple';
 import { readShown } from './showAbsentContents/readShown';
 import { showFields } from './showAbsentContents/showFields';
 import { showRows } from './showAbsentContents/showRows';
@@ -33,11 +35,14 @@ export function showAbsentContents(
   ]);
   if (held.effective) return held.effective;
   const declared = isWritten ? listWritten(site) : [];
+  const rows = absentRows && showRows(schema, absentRows, declared, read);
   held.effective = Object.freeze({
     ...own,
     schema: Object.freeze({
-      ...schema,
-      ...(absentRows && showRows(schema, absentRows, declared, read)),
+      ...(rows && !(readTupleKeyword(schema) in rows)
+        ? omitTuple(schema)
+        : schema),
+      ...rows,
       ...(absentFields && showFields(schema, absentFields, declared, read)),
     }),
   });

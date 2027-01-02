@@ -64,6 +64,9 @@ describe('a place of a tuple without a schema', () => {
 
   it('is not shown at the end of a list that declares no row behind it', () => {
     expect(open({ prefixItems: [STRING, ,] }, []).rows.jsonSchema).toMatchObject({ prefixItems: [STRING] });
+    for (const keyword of ['prefixItems', 'items'])
+      for (const rows of [[], [1, 'y', 3]])
+        expect(open({ [keyword]: [, ,] }, rows).rows.jsonSchema).not.toHaveProperty(keyword);
   });
 
   it('takes what a row showed that moves there, as a place behind the tuple does', () => {
