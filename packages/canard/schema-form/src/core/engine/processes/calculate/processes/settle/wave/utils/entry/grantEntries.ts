@@ -1,4 +1,7 @@
+import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+
 import type { State } from '../../../../../structures/state/types/state';
+import type { ParkedValue } from '../../../../../structures/state/types/parkedValue';
 import { holdOwnPlace } from '../../../utils/install/holdOwnPlace';
 import { divideLoaded } from './divideLoaded';
 import { type GrantedStep, grantEntry } from './grantEntries/grantEntry';
@@ -43,6 +46,15 @@ export function grantEntries(state: State, isInput: boolean): void {
   // Nobody gave the empty container a new row starts as, so it comes after what is protected.
   startInsertedItem(state);
 }
+/** Read what a rule gave the places inside a field that appeared: nothing where the field came back without a container. */
+function readGiven(
+  state: State,
+  id: number,
+  given: ReadonlyMap<number, ParkedValue>,
+): unknown {
+  const source = state.stored[state.slot[id]];
+  return isArray(source) || isPlainObject(source) ? given.get(id)?.value : undefined;
+}
 /**
  * Let what does not show inside a container that appeared below a list given anew have what the rule gave it, or nothing:
  * the container keeps the value it appeared with, but does not go on. The other layouts of its address do not show, so they end as well.
@@ -55,5 +67,5 @@ function endBelowCutLists(
   for (const id of claimedFields)
     if (isBelowCutList(state, id))
       for (const twin of state.selectionAt[id]?.twins ?? [state.local[id]])
-        takePortions(state, state.instanceMap[id][twin], given.get(id)?.value);
+        takePortions(state, state.instanceMap[id][twin], readGiven(state, id, given));
 }
