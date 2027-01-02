@@ -39,12 +39,14 @@ const FieldInputArray = ({
       ? jsonSchema.prefixItems.length
       : Infinity,
   );
-  const length = node.children?.length ?? node.value?.length ?? 0;
+  // A position that nothing declares has no child, so there can be fewer children than positions.
+  const length = isArray(node.value) ? node.value.length : 0;
   const handleClick = useHandle(() => {
     node.push();
   });
-  const handleRemoveClick = useHandle((index: number) => {
-    node.remove(index);
+  const handleRemoveClick = useHandle((order: number) => {
+    const child = node.children?.[order];
+    if (child) node.remove(Number(child.name));
   });
   return (
     <div
