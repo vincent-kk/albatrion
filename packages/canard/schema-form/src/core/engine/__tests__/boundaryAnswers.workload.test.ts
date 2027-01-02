@@ -74,7 +74,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   },
   'two-ways': {
     ALL_OF_TYPE_REDEFINITION: 98,
-    derivedItemRoot: 140,
+    derivedItemRoot: 144,
   },
   'types-left-out': {
     ALL_OF_TYPE_REDEFINITION: 26,
