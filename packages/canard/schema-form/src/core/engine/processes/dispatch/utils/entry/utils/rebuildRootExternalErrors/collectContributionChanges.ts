@@ -7,21 +7,22 @@ import type { ValidationIssue } from '../../../../../validate';
 interface ContributionChanges {
   /** Issues the live changed nodes hold now. */
   readonly placed: ReadonlySet<ValidationIssue>;
-  /** Issues a changed node contributed before, or held when it left, and no unchanged node holds. */
+  /** Issues a changed node contributed before, or held or showed when it left, and no other node has. */
   readonly retired: ReadonlySet<ValidationIssue>;
 }
 
 /**
  * Compare what each changed node contributed to the root's external list with what it holds now.
  * A node that left gives up what it holds with what it contributed, since the root can have been given the same
- * references in the entry it left in.
- * @param runtime - Tree that holds the nodes' external issues; loses those of a detached node
+ * references in the entry it left in. It gives up as well what the form was given for a name below it that no field has,
+ * because nothing shows that any more.
+ * @param runtime - Tree that holds the nodes' external issues, their own and unbound ones; loses those of a detached node
  * @param nodes - Nodes whose external issues changed since the last rebuild
  * @param contributions - Lists of the last rebuild, with what a node took and gave up since; the entry of a detached node is removed
  * @returns The issues placed and retired, by reference
  */
 export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
-  runtime: Pick<IssueRuntime<Self>, 'nodeErrors'>,
+  runtime: Pick<IssueRuntime<Self>, 'nodeErrors' | 'unboundExternalErrors'>,
   nodes: readonly Self[],
   contributions: Map<unknown, readonly { dataPath: string }[]>,
 ): ContributionChanges => {
@@ -33,16 +34,21 @@ export const collectContributionChanges = <Self extends FieldNodeRecord<Self>>(
     if (previous)
       for (let at = 0; at < previous.length; at++) retired.add(previous[at]);
     if (node.isDetached) {
-      for (const issue of runtime.nodeErrors?.get(node) ?? EMPTY_ARRAY)
-        retired.add(issue);
-      runtime.nodeErrors?.delete(node);
+      for (const lists of [runtime.nodeErrors, runtime.unboundExternalErrors]) {
+        for (const issue of lists?.get(node) ?? EMPTY_ARRAY) retired.add(issue);
+        lists?.delete(node);
+      }
       contributions.delete(node);
       continue;
     }
     const list = runtime.nodeErrors?.get(node);
     if (list) for (let at = 0; at < list.length; at++) placed.add(list[at]);
   }
-  if (retired.size) keepSharedIssues(retired, contributions, new Set(nodes));
+  if (retired.size) {
+    keepSharedIssues(retired, contributions, new Set(nodes));
+    for (const list of runtime.unboundExternalErrors?.values() ?? EMPTY_ARRAY)
+      for (const issue of list) retired.delete(issue);
+  }
   return { placed, retired };
 };
 

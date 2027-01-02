@@ -6,6 +6,8 @@ import {
   type FieldNode,
   adoptFieldNodeTree,
 } from '@/schema-form/core/surface';
+import { applyFieldNodeFormErrors } from '@/schema-form/core/surface/utils/binding/applyFieldNodeFormErrors';
+import { FieldNodeEventType } from '@/schema-form/core/engine/structures/record';
 
 type Schema = Parameters<typeof nodeFromJSONSchema>[0]['jsonSchema'];
 
@@ -133,6 +135,53 @@ describe.each(DEPARTURES)('when $how', ({ schema, value, at, leave }) => {
       leave(root);
     });
     expect(root.globalErrors).toEqual([issue]);
+  });
+});
+
+describe('an error the form was given for a name no field has', () => {
+  const issue = (dataPath: string) => ({ dataPath, message: dataPath });
+  const first = issue('/rows/0/unknown');
+  const second = issue('/rows/1/unknown/deep');
+  const ofForm = issue('/rows/7/v');
+  /** Open two rows and give the form its errors, as its `errors` prop does. */
+  const start = () => {
+    const root = open(list({ items: row }), { rows: [{ v: 1 }, { v: 2 }] });
+    applyFieldNodeFormErrors(root, [first, second, ofForm], [], 'load');
+    expect(root.find('/rows/0')!.unboundErrors).toEqual([first]);
+    expect(root.find('/rows/1')!.unboundErrors).toEqual([second]);
+    return root;
+  };
+
+  it('goes with the field that shows it', () => {
+    const root = start();
+    const heard: unknown[] = [];
+    root.subscribe(({ type, payload }) => {
+      if (type & FieldNodeEventType.UpdateGlobalError)
+        heard.push(payload?.[FieldNodeEventType.UpdateGlobalError]);
+    });
+    rows(root).remove(0);
+    expect(root.globalErrors).toEqual([second, ofForm]);
+    expect(heard).toEqual([[second, ofForm]]);
+    expect(root.find('/rows/0')!.unboundErrors).toEqual([second]);
+  });
+
+  it('stays when the form is given it again and another field shows it', () => {
+    const root = start();
+    root.batch(() => {
+      rows(root).remove(0);
+      applyFieldNodeFormErrors(root, [first], [], 'write');
+    });
+    expect(root.find('/rows/0')!.unboundErrors).toEqual([first]);
+    expect(root.globalErrors).toEqual([first]);
+  });
+
+  it('goes as well when it is given and the field leaves in one batch', () => {
+    const root = open(list({ items: row }), { rows: [{ v: 1 }, { v: 2 }] });
+    root.batch(() => {
+      applyFieldNodeFormErrors(root, [first, second], [], 'write');
+      rows(root).remove(1);
+    });
+    expect(root.globalErrors).toEqual([first]);
   });
 });
 

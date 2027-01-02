@@ -135,7 +135,7 @@ view.rerender(<Form ref={formRef} {...formProps} errors={serverErrors} />);
 act(() => formRef.current!.revealErrors());
 ```
 
-A successful schema validation does not clear external issues. Replace the prop with an empty list when the server error is no longer relevant; assert both `getErrors()` and the message after adding and clearing it.
+A successful schema validation does not clear external issues. A field that leaves the form, with its row or by a condition, takes the server errors it showed with it, also out of `getErrors()`. Replace the prop with an empty list when the server error is no longer relevant; assert both `getErrors()` and the message after adding and clearing it.
 
 Use an empty `dataPath` for a root issue; `/` addresses a child with an empty name. For a node-local message, use its `setExternalErrors`/`clearExternalErrors`; these issues also appear in form-wide `getErrors()`, and clearing them removes them from that aggregate. Typing into the affected field clears its server error through the input’s `onChange`. A rerender that passes an `errors` array with unchanged content does not bring that error back; pass different content to show a new server error.
 
