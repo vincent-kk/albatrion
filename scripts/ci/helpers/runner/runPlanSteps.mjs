@@ -16,6 +16,8 @@ export function runPlanSteps(shards, { root, env, dryRun, log, tier = "pr" }) {
   // The schema-form scale tables measure 4,096 fields only in the complete range, which pre-release runs.
   if (tier === "pre-release") commandEnv.SCHEMA_FORM_SCALE_RANGE = "complete";
   else delete commandEnv.SCHEMA_FORM_SCALE_RANGE;
+  // Only a step that names a share of the answer tables judges a part of them.
+  delete commandEnv.SCHEMA_FORM_TABLE_SHARE;
   const results = [];
   let exitCode = 0;
   for (const shard of shards) {
@@ -23,7 +25,8 @@ export function runPlanSteps(shards, { root, env, dryRun, log, tier = "pr" }) {
       if (
         !Array.isArray(step.args) ||
         step.args.some((arg) => typeof arg !== "string") ||
-        typeof step.label !== "string"
+        typeof step.label !== "string" ||
+        Object.values(step.env ?? {}).some((value) => typeof value !== "string")
       )
         throw new Error("Invalid check-plan command");
       const args =
@@ -37,7 +40,7 @@ export function runPlanSteps(shards, { root, env, dryRun, log, tier = "pr" }) {
         if (!dryRun) {
           const result = spawnSync("yarn", args, {
             cwd: root,
-            env: commandEnv,
+            env: { ...commandEnv, ...step.env },
             stdio: "inherit",
             shell: false,
           });

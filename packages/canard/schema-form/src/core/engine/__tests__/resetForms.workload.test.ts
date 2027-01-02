@@ -8,12 +8,13 @@ import { isNamedError } from './fixtures/isNamedError';
 import { type ModelAnswer, readBoundaryAnswers } from './fixtures/modelAnswers';
 import { openAnswerForm } from './fixtures/openAnswerForm';
 import { readEveryNode } from './fixtures/readEveryNode';
+import { takeTableShare } from './fixtures/takeTableShare';
 
 /** A context stays with the form through a reset, and a fresh form has the one it was opened with. */
 const FORMS = readBoundaryAnswers().filter(
   ({ steps }) => !steps.some((step) => 'context' in step),
 );
-const { parts, names, judged } = divideForms(FORMS);
+const { parts, names, judged } = divideForms(takeTableShare(FORMS));
 
 /** Give a form an input. One that it refuses by name is an input all the same, and the other form refuses it too. */
 function give(run: () => void): void {

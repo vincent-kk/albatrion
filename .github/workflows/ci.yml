@@ -57,7 +57,8 @@ jobs:
     needs: affected
     if: needs.affected.outputs.any == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: ${{ (inputs.tier || 'pr') == 'pr' && 15 || 90 }}
+    # A unit shard judges a share of the answer tables, which grow; the limit only stops a run that hangs.
+    timeout-minutes: ${{ (inputs.tier || 'pr') == 'pr' && (startsWith(matrix.shard.name, 'schema-form-unit') && 30 || 15) || 90 }}
     strategy:
       fail-fast: false
       matrix:

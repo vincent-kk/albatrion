@@ -14,8 +14,9 @@ import {
   createAnswerSchema,
   readBoundaryAnswers,
 } from './fixtures/modelAnswers';
+import { takeTableShare } from './fixtures/takeTableShare';
 
-const FORMS = readBoundaryAnswers();
+const FORMS = takeTableShare(readBoundaryAnswers());
 /**
  * Compiling a validator for every form takes minutes, so each test takes one of these parts. Their number follows the table,
  * and every part takes forms from all of it, because an origin of which many are refused would leave a part of its own

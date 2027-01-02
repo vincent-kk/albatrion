@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { findGroupDifference } from './fixtures/findGroupDifference';
 import { judgeModelAnswer } from './fixtures/judgeModelAnswer';
 import { readBoundaryAnswers } from './fixtures/modelAnswers';
+import { takeTableShare } from './fixtures/takeTableShare';
 
 /**
  * Forms the engine refuses, by origin and by the name of the refusal (`readRefusal`). An origin without a row has none. The
@@ -167,7 +168,11 @@ const DIFFERENT_PLACES = Object.values(DEFERRED).flatMap(
 const readOrigin = (name: unknown) => String(name).split('/')[0];
 
 const ANSWERS = readBoundaryAnswers();
-const ORIGINS = [...new Set(ANSWERS.map(({ name }) => readOrigin(name)))];
+/** How many forms each origin has. */
+const SIZES = new Map<string, number>();
+for (const { name } of ANSWERS)
+  SIZES.set(readOrigin(name), (SIZES.get(readOrigin(name)) ?? 0) + 1);
+const ORIGINS = [...SIZES.keys()];
 
 it('names only origins and forms the table holds', () => {
   const names = new Set(ANSWERS.map(({ name }) => String(name)));
@@ -177,27 +182,35 @@ it('names only origins and forms the table holds', () => {
   ).toEqual([]);
 });
 
-it.each(ORIGINS)('settles the forms of %s as the model answers', (origin) => {
-  const refused: Record<string, number> = {};
-  const different = new Map<string, string>();
-  for (const answer of ANSWERS) {
-    if (readOrigin(answer.name) !== origin) continue;
-    const verdict = judgeModelAnswer(answer);
-    if (verdict.kind === 'refused')
-      refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
-    else if (verdict.kind === 'different')
-      different.set(
-        String(answer.name),
-        `input ${verdict.index} ${verdict.error ?? verdict.path}`,
-      );
-  }
-  expect({ different: Object.fromEntries(different), refused }).toEqual({
-    different: Object.fromEntries(
-      DIFFERENT_PLACES.filter(([name]) => readOrigin(name) === origin),
-    ),
-    refused: REFUSED[origin] ?? {},
-  });
-});
+/** The long origins first, so that they fall to different shares. */
+const BY_SIZE = [...ORIGINS].sort(
+  (one, other) => SIZES.get(other)! - SIZES.get(one)!,
+);
+
+it.each(takeTableShare(BY_SIZE))(
+  'settles the forms of %s as the model answers',
+  (origin) => {
+    const refused: Record<string, number> = {};
+    const different = new Map<string, string>();
+    for (const answer of ANSWERS) {
+      if (readOrigin(answer.name) !== origin) continue;
+      const verdict = judgeModelAnswer(answer);
+      if (verdict.kind === 'refused')
+        refused[verdict.refusal] = (refused[verdict.refusal] ?? 0) + 1;
+      else if (verdict.kind === 'different')
+        different.set(
+          String(answer.name),
+          `input ${verdict.index} ${verdict.error ?? verdict.path}`,
+        );
+    }
+    expect({ different: Object.fromEntries(different), refused }).toEqual({
+      different: Object.fromEntries(
+        DIFFERENT_PLACES.filter(([name]) => readOrigin(name) === origin),
+      ),
+      refused: REFUSED[origin] ?? {},
+    });
+  },
+);
 
 it('shows every virtual group as the values of its members and the other fields as the model answers', () => {
   const groups = Object.keys(DEFERRED['shared-virtual-group']!);

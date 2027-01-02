@@ -95,7 +95,8 @@ for (const tier of ["pr", "pre-release"])
       plan.shards
         .filter(({ name }) => name.startsWith("schema-form"))
         .map(({ affected }) => affected),
-      Array.from({ length: tier === "pr" ? 4 : 1 }, () => [
+      // Twelve unit shards and the render job.
+      Array.from({ length: tier === "pr" ? 13 : 1 }, () => [
         "@canard/schema-form",
       ]),
     );
