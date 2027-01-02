@@ -11,7 +11,6 @@ import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
-import { closeNames } from '../structure/closeNames';
 import { findLostList } from '../structure/findLostList';
 import { endKept } from './grantField/endKept';
 import { endObject } from './grantField/endObject';
@@ -101,7 +100,6 @@ export function grantField(
   if (isInput && written && !isReceived && !written.isPartial && !isPlainObject(written.value))
     endObject(state, id);
   if (!isObject) {
-    if (state.selectionAt[id] && !isPlainObject(value)) closeNames(state, id);
     if (written && !isClaimed) keepGivenNames(state, id, written, kept);
     return isClaimed;
   }

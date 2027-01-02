@@ -43,12 +43,11 @@ export function applySelection(
   const slot = state.slot[next];
   if (after.byValue && chooseByValue(after, readWrittenSource(state, slot)) !== after)
     askLayout(state, slot);
-  // A value that a type hid shows again in the same field, which `settleFlips` does not see. A field that appears has yet to take one.
+  // A value that a type hid shows again in the same field, which `settleFlips` does not see.
   if (
     after.byValue &&
     state.kind[next] !== OBJECT &&
-    before.field === after.field &&
-    state.snapshot.live[next]
+    before.field === after.field
   )
     closeNames(state, next);
   updateSelectedOutput(state, next, before, after);

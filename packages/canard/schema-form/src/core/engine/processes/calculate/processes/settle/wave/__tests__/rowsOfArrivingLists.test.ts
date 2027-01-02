@@ -52,6 +52,26 @@ describe('the rows of a list that shows with the value it is given', () => {
     expect(outputs.at(-1)).toEqual({ a: 0, p: [{ x: 1 }] });
   });
 
+  it('stay with the field of a declaration whose type hides the list as it comes', () => {
+    const schema = object(
+      { h: number },
+      {
+        allOf: [
+          {
+            properties: {
+              p: { allOf: [{ type: 'string', items: number, ...active('/h === 1') }] },
+            },
+          },
+        ],
+      },
+    ) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { h: 0, p: [1, 2] }, [
+      { overwrite: { h: 1, p: [3] } },
+      { set: ['/h', 0] },
+    ]);
+    expect(outputs.slice(1)).toEqual([{ h: 1 }, { h: 0, p: [undefined] }]);
+  });
+
   it('leave a name of a handler to the field that had it as the wave started', () => {
     const open = {
       ...number,
@@ -85,7 +105,6 @@ describe('the rows of a list that shows with the value it is given', () => {
       { a: 0, b: 1, open: 1, p: [{ x: 1 }] },
     ]);
   });
-});
 
   it.each([
     ['a handler outside the field', { v: 1 }, number],
@@ -125,3 +144,4 @@ describe('the rows of a list that shows with the value it is given', () => {
     // The list had it, for the piece brings the row in the same step, and the row takes nothing from the list.
     expect(show(active('/a === 1'))).toEqual([[5], [undefined]]);
   });
+});

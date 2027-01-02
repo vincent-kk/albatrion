@@ -26,8 +26,8 @@ export function returnNames(state: State, changes: SelectionChange[]): void {
   for (let index = 0; index < changes.length; index++) {
     const [id, before, after] = changes[index];
     const object = findContainerPlace(state, id, after, OBJECT);
-    if (object < 0 || state.instanceMap[id][after.field] === object) continue;
     const list = findContainerPlace(state, id, after, ARRAY);
+    if (object < 0 || list < 0 || state.instanceMap[id][after.field] !== list) continue;
     const isCut =
       cutContainers.holds(state, object) ||
       (list >= 0 && cutContainers.holds(state, list));
