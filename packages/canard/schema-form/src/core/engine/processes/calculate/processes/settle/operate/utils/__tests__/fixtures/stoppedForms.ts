@@ -146,6 +146,29 @@ export const FORMS: Record<string, Form> = {
       { push: ['rows', { o: { a: 3 }, l: ['y', ''] }] },
     ],
   },
+  'a row whose hidden key shows for a step where it arrives': {
+    schema: {
+      type: 'object',
+      properties: {
+        read: { ...NUMBER, controls: { active: '/rows === undefined' } },
+        rows: {
+          type: 'array',
+          items: {
+            type: ['object', 'null'],
+            properties: { x: NUMBER },
+            allOf: [
+              {
+                controls: { active: './x === undefined' },
+                properties: { v: NUMBER },
+              },
+            ],
+          },
+        },
+      },
+    },
+    initial: { rows: [{ x: 1, v: 5 }, { v: 5, y: 6 }] },
+    steps: [{ insert: ['rows', 0, null] }],
+  },
   'a list that leaves its empty end out': {
     schema: { type: 'object', properties: { rows: TRIMMED } },
     initial: { rows: ['x', '', 'y'] },

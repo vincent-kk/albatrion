@@ -5,6 +5,8 @@ import { buildOutput } from '../../../../../../structures/state/utils/readings/b
 import { isSelectedFacts } from '../../../../../../structures/state/utils/selections/isSelectedFacts';
 import { isSameOutput } from '../../../../../../structures/state/utils/values/isSameOutput';
 import { SHOWN_TYPE } from '../../../../constants/shownType';
+import { holdListing } from '../../../../utils/cells/holdListing';
+import { journalCall } from '../../../../utils/journal/journalCall';
 import { OccurrenceList } from '../../../../utils/lists/OccurrenceList';
 import { isOutputRead } from '../../../../utils/outputs/isOutputRead';
 import { listUnreadContainers } from '../../../../utils/outputs/listUnreadContainers';
@@ -65,6 +67,8 @@ export function projectLayout(state: State, layout: Layout): void {
     const own = id < 0 ? undefined : divideShown(state, id);
     if (!own) continue;
     cover(state.slot[id]);
+    // The snapshot lists its keys where the state does, and only the wave ends this source.
+    journalCall(state, holdListing(state, state.slot[id]));
     stored[state.slot[id]] = own;
     if (isOutputRead(state, id)) containers.add(id);
   }
