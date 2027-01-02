@@ -54,6 +54,32 @@ describe('a container that one input edits whole', () => {
     expect(outputs.at(-1)).toEqual({ r: [empty] });
   });
 
+  it('is read below by the positions of its list, without those it trims at its end', () => {
+    const schema = object({
+      p: {
+        ...list(number),
+        options: { terminal: true, omitTrailingEmpty: true },
+      },
+      second: { ...number, controls: { derived: '/p/1' } },
+      spelled: { ...number, controls: { derived: '/p/01' } },
+      q: { ...number, default: 7, ...active('/p/1 === null') },
+      w: {
+        type: 'string',
+        controls: { derived: "/p/1 === null ? 'yes' : 'no'" },
+      },
+    }) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { p: [1, null] }, [
+      { set: ['/p', [1, 2]] },
+      { set: ['/p', [1, null]] },
+    ]);
+    // A formula that finds nothing leaves what it gave before.
+    expect(outputs).toEqual([
+      { p: [1], w: 'no' },
+      { p: [1, 2], second: 2, w: 'no' },
+      { p: [1], second: 2, w: 'no' },
+    ]);
+  });
+
   it('becomes a list by a push where it shows none, and no other verb touches it', () => {
     const jsonSchema = object({
       p: { type: 'array', items: number, ...terminal },
