@@ -3,6 +3,7 @@ import { isArray } from '@winglet/common-utils/filter';
 import { ARRAY } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { installInitial } from '../../instances/installInitial';
+import { installInitialItems } from '../../instances/installInitial/installInitialItems';
 import { isProtected } from '../isProtected';
 import { installArray } from './installArray';
 
@@ -30,7 +31,11 @@ export function installRows(
     if (isRule && isArray(value)) {
       installArray(state, list, value, 'rule');
       if (!isProtected(state, list)) state.work.cutContainers.set(list, value);
-    } else installInitial(state, list, value, 'keep');
+    } else {
+      // The other places of the address stay as they are, which `installInitial` would start anew with a row.
+      installInitialItems(state, list, value, 'keep', installInitial);
+      if (isArray(value)) state.work.loadedContainers.add(list);
+    }
   }
   // Every layout shares the slot, and the live one still has to see the source it replaces.
   state.stored[slot] = source;
