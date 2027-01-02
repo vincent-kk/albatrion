@@ -210,6 +210,25 @@ describe('a list given after a field left or let go of its error', () => {
   });
 });
 
+it('the root holds no error that was cleared in the batch that gave it to a field, as apart', () => {
+  const issue = { dataPath: '/rows/1', message: 'X' };
+  for (const clear of [
+    (root: FieldNode) => root.clearExternalErrors(),
+    (root: FieldNode) => root.setExternalErrors([]),
+  ])
+    for (const isJoined of [false, true]) {
+      const root = open(list({ items: number }), { rows: [1, 2] });
+      const change = () => {
+        root.find('/rows/1')!.setExternalErrors([issue]);
+        clear(root);
+      };
+      if (isJoined) root.batch(change);
+      else change();
+      expect(root.globalErrors).toEqual([]);
+      expect(root.find('/rows/1')!.errors).toEqual([issue]);
+    }
+});
+
 it.each([
   { how: 'none', gives: false },
   { how: 'the same ones', gives: true },
