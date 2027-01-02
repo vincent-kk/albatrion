@@ -7,6 +7,8 @@ import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 import type { BlueprintSchema } from '../../../../structures/blueprint';
 import { SCHEMA_GROUP } from '../../../../foundations/constants/schemaGroup';
 import {
+  SCHEMA_KEYWORD_ITEMS,
+  SCHEMA_KEYWORD_PREFIX_ITEMS,
   SCHEMA_LIST_KEYWORDS,
   SCHEMA_MAP_KEYWORDS,
   SCHEMA_SINGLE_KEYWORDS,
@@ -29,8 +31,14 @@ const SCHEMA_MAP_KEYS = new Set(SCHEMA_MAP_KEYWORDS);
 /** Ordered arrays whose entries are authored subschemas. */
 const SCHEMA_ARRAY_KEYS = new Set(SCHEMA_LIST_KEYWORDS);
 
+/** Tell the rows of a tuple, whose places a validator counts. */
+const isTuple = (key: string, value: unknown): value is readonly unknown[] =>
+  (key === SCHEMA_KEYWORD_PREFIX_ITEMS || key === SCHEMA_KEYWORD_ITEMS) &&
+  isArray(value);
+
 /**
- * Deep-copy authored schema data while excluding form extensions at schema positions.
+ * Deep-copy authored schema data while excluding form extensions at schema positions. A place of a tuple that is left out takes any
+ * value, so the rows behind it keep their places.
  * @param authored - Root schema whose nested annotation data must remain intact.
  * @returns An independent validator input without rewriting required fields.
  */
@@ -87,7 +95,14 @@ export const createValidatorCopy = (
       if (!child) {
         child = isArray(value) ? [] : {};
         copiesByKind[childKind].set(value, child);
-        pending.push({ source: value, target: child, kind: childKind });
+        pending.push({
+          source:
+            current.kind === VALIDATOR_COPY_KIND_SCHEMA && isTuple(key, value)
+              ? Array.from(value, (row) => (row === undefined ? {} : row))
+              : value,
+          target: child,
+          kind: childKind,
+        });
       }
       Object.defineProperty(current.target, key, {
         value: child,

@@ -1,8 +1,18 @@
+/* eslint-disable no-sparse-arrays -- a place of a tuple without a schema is one of the cases */
 import { describe, expect, it } from 'vitest';
 
 import { createValidatorCopy } from '../utils/copy/createValidatorCopy';
 
 describe('validator schema copy', () => {
+  it.each([
+    { keyword: 'prefixItems', rows: [, { type: 'string' }], copied: [{}, { type: 'string' }] },
+    { keyword: 'prefixItems', rows: [{ type: 'string' }, ,], copied: [{ type: 'string' }, {}] },
+    { keyword: 'items', rows: [undefined, { type: 'string' }], copied: [{}, { type: 'string' }] },
+  ])('keeps the places of a tuple in $keyword where one is left out', ({ keyword, rows, copied }) => {
+    const copy = createValidatorCopy({ type: 'array', [keyword]: rows, const: [, 1] });
+    expect(copy).toStrictEqual({ type: 'array', [keyword]: copied, const: [, 1] });
+  });
+
   it('VALIDATE-034 VALIDATE-050 strips extensions only at schema positions and leaves required intact', () => {
     const authored = {
       type: 'object',
