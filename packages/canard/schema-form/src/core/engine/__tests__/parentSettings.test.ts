@@ -120,6 +120,21 @@ describe('settings a field gives its child', () => {
     },
   );
 
+  it('make no field of a name that no declaration in effect has', () => {
+    const o = (controls: object) => ({
+      type: 'object',
+      properties: { v: NUMBER },
+      allOf: [{ controls: { active: '/on === 1' }, properties: { p: NUMBER } }],
+      controls,
+    });
+    const value = { v: 1, p: 'kept' };
+    for (const controls of [{}, toChild({ default: 5 })]) {
+      const root = open(o(controls), value);
+      expect(root.outputValue).toEqual({ on: 0, o: value });
+      expect(root.find('/o/p')).toBeNull();
+    }
+  });
+
   it('yield to what the child states, except that every condition has to hold', () => {
     const root = open(
       {
