@@ -97,8 +97,8 @@ export function grantField(
   if (!isClaimed && isArray(value)) proposeRows(state, id, value);
   // What a rule gave is divided already, by the declarations of the wave's start (`readRest`).
   if (written && !isObject) keepWhole(state, id, isReceived && isClaimed);
-  // What the input wrote ends the names of the address, also where a default takes its place or a field of another kind shows it.
-  if (isInput && written && !written.isPartial && !isPlainObject(written.value))
+  // What the input wrote ends the object that the address kept, also where a default takes its place or a field of another kind shows it.
+  if (isInput && written && !isReceived && !written.isPartial && !isPlainObject(written.value))
     endObject(state, id);
   if (!isObject) {
     if (state.selectionAt[id] && !isPlainObject(value)) closeNames(state, id);

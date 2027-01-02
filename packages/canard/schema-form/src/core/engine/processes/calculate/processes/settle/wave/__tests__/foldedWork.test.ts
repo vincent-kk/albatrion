@@ -1,5 +1,6 @@
 import { expect, it, vi } from 'vitest';
 
+import { SetValueOption } from '@/schema-form/core';
 import {
   type FieldNode,
   buildFieldNodeTree,
@@ -8,11 +9,22 @@ import {
 
 import type * as finding from '../../../../structures/state/utils/address/findLiveChild';
 import type * as installing from '../../utils/install/installAt';
+import type * as hiding from '../../utils/install/storeHidden';
 import type * as comparing from '../utils/install/installProposal/countChangedNames';
 import type * as folding from '../utils/install/proposal/foldWrite';
 
-/** How often each part of the fold ran. */
-const calls = vi.hoisted(() => ({ fold: 0, compare: 0, install: 0, find: 0 }));
+/** How often each part of the fold ran, and how often a hidden address was stored. */
+const none = vi.hoisted(() => ({ fold: 0, compare: 0, install: 0, find: 0, hide: 0 }));
+const calls = vi.hoisted(() => ({ ...none }));
+vi.mock('../../utils/install/storeHidden', async (load) => {
+  const { storeHidden } = await load<typeof hiding>();
+  return {
+    storeHidden: (...call: Parameters<typeof storeHidden>) => {
+      calls.hide++;
+      storeHidden(...call);
+    },
+  };
+});
 vi.mock(
   '../../../../structures/state/utils/address/findLiveChild',
   async (load) => {
@@ -60,7 +72,7 @@ const open = (schema: object, initial: object) => {
     defaultValue: initial,
   }) as unknown as FieldNode;
   mountFieldNode(root);
-  Object.assign(calls, { fold: 0, compare: 0, install: 0, find: 0 });
+  Object.assign(calls, none);
   return root;
 };
 /** A field whose handler returns the entries while it is 1. */
@@ -127,4 +139,25 @@ it.each([
   const root = open({ properties: { s: number, d, ...more } }, { s: 1 });
   root.find('/s')!.setValue(-1);
   expect((root.outputValue as { d: number }).d).toBe(-0);
+});
+
+it.each([
+  ['visits no hidden name', 'hi', 0],
+  ['ends every hidden name of the object it replaces', { f0: 1 }, 30],
+])('%s when a text shows its field', (_title, kept, visited) => {
+  const names = Object.fromEntries(
+    Array.from({ length: 30 }, (_, index) => ['f' + index, number]),
+  );
+  const p = {
+    controls: { active: '/p === "go"' },
+    allOf: [
+      { items: number },
+      { properties: names },
+      { type: ['object', 'array', 'string'] },
+    ],
+  };
+  const root = open({ properties: { a: number, p } }, { a: 0, p: kept });
+  root.setValue({ p: 'go' }, SetValueOption.Merge);
+  expect(root.value).toEqual({ a: 0, p: 'go' });
+  expect(calls.hide).toBe(visited);
 });
