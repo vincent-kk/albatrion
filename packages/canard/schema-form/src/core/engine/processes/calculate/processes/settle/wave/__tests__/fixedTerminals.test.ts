@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { ArrayNode } from '@/schema-form/core/surface';
+import type { ArrayNode, FieldNode } from '@/schema-form/core/surface';
 
 import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
 import { replayInputs } from './fixtures/replayInputs';
@@ -78,6 +78,20 @@ describe('a container that one input edits whole', () => {
       { p: [1, 2], second: 2, w: 'no' },
       { p: [1], second: 2, w: 'no' },
     ]);
+  });
+
+  it.each([
+    ['object', {}],
+    ['array', []],
+  ])('reads as an empty %s at the root of a form that was given no data', (type, empty) => {
+    const jsonSchema = { type, ...terminal } as AuthoredSchema;
+    const root = nodeFromJSONSchema({ jsonSchema }) as FieldNode;
+    expect([root.value, root.outputValue, root.source]).toEqual([empty, empty, undefined]);
+    root.setValue(empty as never);
+    root.setValue(undefined as never);
+    expect(root.outputValue).toBeUndefined();
+    root.resetSubtree();
+    expect(root.outputValue).toEqual(empty);
   });
 
   it('becomes a list by a push where it shows none, and no other verb touches it', () => {
