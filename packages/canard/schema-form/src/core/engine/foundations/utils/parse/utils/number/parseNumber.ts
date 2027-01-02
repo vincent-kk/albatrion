@@ -1,18 +1,15 @@
 import type { Optional } from '@aileron/declare';
 
-/** Entire JSON number text, excluding legacy octal and non-finite spellings. */
-const JSON_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?$/;
-
-/** A decimal point or exponent mark that makes a number text non-integer. */
-const DECIMAL_OR_EXPONENT_MARK = /[.eE]/;
-
-/** Parse a whole numeric string while rejecting unsafe integer notation. */
+/**
+ * Read a text as a number the way the `Number` cast does, for every reader of a source or a draft.
+ * @param value - The text; spaces around the number do not count.
+ * @returns The number, or undefined where the cast gives no finite one and for a text without anything but spaces, which
+ *   the cast would read as 0.
+ */
 export const parseNumber = (value: string): Optional<number> => {
-  const text = value.trim();
-  if (!JSON_NUMBER.test(text)) return undefined;
-  const parsed = Number(text);
-  if (!Number.isFinite(parsed)) return undefined;
-  if (!DECIMAL_OR_EXPONENT_MARK.test(text) && !Number.isSafeInteger(parsed))
+  const parsed = Number(value);
+  // Only a text that reads as 0 can be empty.
+  if (!Number.isFinite(parsed) || (parsed === 0 && value.trim() === ''))
     return undefined;
   return parsed;
 };

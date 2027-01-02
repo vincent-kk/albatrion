@@ -7,19 +7,18 @@ import {
   BOOLEAN_STRING_FALSE,
   BOOLEAN_STRING_TRUE,
 } from '@/schema-form/core/engine/foundations/constants/booleanString';
+import { parseNumber } from '@/schema-form/core/engine/foundations/utils/parse/utils/number/parseNumber';
 
 import { K_BOOLEAN, K_NUMBER, K_STRING } from '../../../contract/utils/kinds/kindBits';
 import { isAccepted } from './isAccepted';
-
-const PLAIN_INTEGER = /^\s*-?\d+\s*$/;
 
 /**
  * Read a source as one of the accepted kinds: kept as is when accepted, else converted between
  * string, number and boolean when the mask allows it.
  * @param mask - The field's accepted kinds, a bit set of the `K_*` constants.
  * @param value - The stored source.
- * @returns The accepted reading, or ⊥ (undefined) when none exists. A numeric string converts only when it parses
- *   to a finite number, and a plain integer string only when it is a safe integer.
+ * @returns The accepted reading, or ⊥ (undefined) when none exists. A text converts to the finite number that
+ *   it spells (`parseNumber`).
  */
 export function readAs(mask: number, value: unknown): unknown {
   if (value === undefined) return undefined;
@@ -33,18 +32,8 @@ export function readAs(mask: number, value: unknown): unknown {
   if ((mask & K_NUMBER) !== 0) {
     if (valueType === SCHEMA_TYPE_BOOLEAN) return value ? 1 : 0;
     if (typeof value === 'string') {
-      let parsedValue: unknown;
-      try {
-        parsedValue = JSON.parse(value);
-      } catch {
-        parsedValue = undefined;
-      }
-      if (
-        typeof parsedValue === 'number' &&
-        Number.isFinite(parsedValue) &&
-        (!PLAIN_INTEGER.test(value) || Number.isSafeInteger(parsedValue))
-      )
-        return parsedValue;
+      const parsed = parseNumber(value);
+      if (parsed !== undefined) return parsed;
     }
   }
   if ((mask & K_BOOLEAN) !== 0) {
