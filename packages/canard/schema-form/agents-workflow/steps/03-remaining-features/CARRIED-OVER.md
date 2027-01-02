@@ -61,7 +61,7 @@
 
 ## 여는 모양이 스키마의 한도에 닿는지 봅니다
 
-서로를 여러 조건 아래에서 부르는 정의는 새 조합이 끝없이 생기므로, 되풀이한 선언이 30,000개를 넘으면 거부합니다(`REPEAT_LIMIT`, [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 두 정답표의 198,840개 가운데 가장 큰 폼은 약 3,100개입니다. 한 자리에 여러 타입이나 전략이 서면 틀의 조합이 늘어 같은 폼이 더 많이 셉니다. 컨테이너의 여러 타입과 `options.terminal`을 연 뒤에 `createRepeatCounter`가 세는 수를 정답표에서 다시 재고, 한도의 절반을 넘는 폼이 있으면 한도를 올리기 전에 무엇이 늘었는지 봅니다. 한도는 시간과 메모리(선언 하나에 약 0.1ms와 30KB)로 정한 것입니다.
+서로를 여러 조건 아래에서 부르는 정의는 새 조합이 끝없이 생기므로, 되풀이한 선언이 30,000개를 넘으면 거부합니다(`REPEAT_LIMIT`, [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 두 정답표의 폼 가운데 가장 큰 것은 약 3,100개입니다. 한 자리에 여러 타입이나 전략이 서면 틀의 조합이 늘어 같은 폼이 더 많이 셉니다. 컨테이너의 여러 타입과 `options.terminal`을 연 뒤에 `createRepeatCounter`가 세는 수를 정답표에서 다시 재고, 한도의 절반을 넘는 폼이 있으면 한도를 올리기 전에 무엇이 늘었는지 봅니다. 한도는 시간과 메모리(선언 하나에 약 0.2ms와 40KB)로 정한 것입니다.
 
 ## 기능을 열 때 검사가 보지 못하는 것
 
@@ -87,7 +87,7 @@
 처리기와 계산식이 객체, 배열, 글자와 `null`을 읽는 폼에도 모델 도구가 답합니다. 그런데 다음은 표에 폼이 하나도 없어서, 엔진이 틀려도 알려 주는 것이 없습니다. 해당 기능을 열거나 고치기 전에 폼과 답부터 만듭니다.
 
 - **`controls.fields`가 자식에게 준 계산식 가운데 글자나 컨테이너를 읽는 것.** 표에 있는 것은 숫자만 읽습니다. 처리기는 `controls.fields`에 적을 수 없습니다(`UNKNOWN_GROUP_KEY`).
-- **자식의 값으로 스스로 터미널이 되는 객체.** `p: {properties: {a: {type: 'number'}}, allOf: [{controls: {active: './a === 1'}, options: {terminal: true}}]}`입니다. `a`가 1이면 `p`가 터미널이 되어 `a`가 필드가 아니게 되므로, 자기 조건의 근거를 없앱니다. 모델은 숫자 1과 2에 답합니다([답](records/inputs/unasked-forms/terminal-by-its-own-number.answers.jsonl)). 1이면 `p`가 터미널로 남습니다. 글자 `"1"`로 열면 모델 도구가 제한 시간 안에 답하지 않습니다([물을 폼](records/inputs/unasked-forms/terminal-by-its-own-number.open.jsonl)). 순환인지 오래 걸리는 것인지부터 확인하고, `options.terminal`을 열기 전에 세 폼을 표에 넣습니다.
+- **자식의 값으로 스스로 터미널이 되는 객체.** `p: {properties: {a: {type: 'number'}}, allOf: [{controls: {active: './a === 1'}, options: {terminal: true}}]}`입니다. `a`가 1이면 `p`가 터미널이 되어 `a`가 필드가 아니게 되므로, 자기 조건의 근거를 없앱니다. 모델은 숫자 1과 2에 답합니다([답](records/inputs/unasked-forms/terminal-by-its-own-number.answers.jsonl)). 1이면 `p`가 터미널로 남습니다. 글자 `"1"`로 열면 정착하지 않습니다([폼](records/inputs/unasked-forms/terminal-by-its-own-number.open.jsonl)). 숫자 1로 읽혀 터미널이 되고, 터미널에서는 원본 `"1"`이 보여 조건이 꺼집니다. 파동의 한도를 1에서 24까지 바꾸어 물어도 모두 정착하지 않는다고 답합니다. 도구가 한도 64로 다시 묻는 동안 제한 시간을 넘기므로 이 폼은 표에 넣지 못합니다. `options.terminal`을 열 때 앞의 두 폼은 표에 넣고, 이 폼은 한도 오류로 입력을 버리는지 시험으로 확인합니다.
 
 다음은 모델 도구(`tools/model-scenes/Answers.lean`)가 받지 못하므로, 폼보다 도구를 먼저 넓힙니다. 모델은 값을 정하고 있습니다.
 
