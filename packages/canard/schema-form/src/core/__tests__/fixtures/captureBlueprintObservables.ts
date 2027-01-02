@@ -25,7 +25,7 @@ export const captureBlueprintObservables = (
       node: entry.node.id,
     })),
     item: node.item?.id,
-    prefixItems: node.prefixItems?.map((item) => item.id),
+    prefixItems: node.prefixItems?.map((item) => item?.id),
   })),
   fragments: analysis.fragments,
   dependencies: Reflect.get(analysis, 'dependencies'),

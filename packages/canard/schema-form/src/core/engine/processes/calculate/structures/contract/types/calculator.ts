@@ -184,7 +184,8 @@ export interface Reading extends SchemaSite {
   /**
    * Stored entries outside the layout. An array: the values of the positions beyond its fixed prefix when it has no
    * tail template, which are ordered raw extras with no field, in position order, so entry `i` is position
-   * `prefix length + i`. An object: its surplus properties. Undefined when there are none.
+   * `prefix length + i`; a place inside the prefix without a schema shows its value in `value` and `output` alone.
+   * An object: its surplus properties. Undefined when there are none.
    */
   readonly extras: readonly unknown[] | Readonly<Record<string, unknown>> | undefined;
   /** The number of positions the array offers: its own length, or 0 when there is no array source. */

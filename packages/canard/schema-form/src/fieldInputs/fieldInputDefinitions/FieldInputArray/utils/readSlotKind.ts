@@ -14,7 +14,7 @@ export type SlotKind = 'text' | 'number' | 'checkbox' | 'fill';
 
 /**
  * Choose the control for one empty slot from the schema of its position.
- * @param jsonSchema - Effective array schema; `prefixItems[index]` wins over `items`.
+ * @param jsonSchema - Effective array schema; `items` declares only the positions past `prefixItems`.
  * @param index - Slot position in the array.
  * @param itemSchema - Selected live candidate schema, when the slot already has a node.
  * @returns `text`, `number` or `checkbox` for a plain primitive position, otherwise `fill`.
@@ -24,8 +24,10 @@ export const readSlotKind = (
   index: number,
   itemSchema?: FieldInputProps<any[]>['node']['jsonSchema'],
 ): SlotKind => {
+  const { prefixItems, items } = jsonSchema;
   const schema =
-    itemSchema ?? jsonSchema.prefixItems?.[index] ?? jsonSchema.items;
+    itemSchema ??
+    (prefixItems && index < prefixItems.length ? prefixItems[index] : items);
   if (!schema || typeof schema !== 'object' || schema.enum || schema.format)
     return SLOT_KIND_FILL;
   const type = [schema.type].flat().find((item) => item !== SCHEMA_TYPE_NULL);

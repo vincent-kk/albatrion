@@ -130,7 +130,7 @@ describe('array settlement writes', () => {
     expect(root.extras).toEqual(['c', 'd']);
     expect(root.__value__).toEqual(['a', 2, 'c', 'd']);
     expect(root.children![0].schemaType).toBe(
-      root.blueprintNode.prefixItems![0].schemaType,
+      root.blueprintNode.prefixItems![0]!.schemaType,
     );
   });
 

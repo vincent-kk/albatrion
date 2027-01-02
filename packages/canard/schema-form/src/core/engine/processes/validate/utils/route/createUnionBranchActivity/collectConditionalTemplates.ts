@@ -1,3 +1,5 @@
+import { EMPTY_ARRAY } from '@winglet/common-utils/constant';
+
 import type {
   Blueprint,
   BlueprintNode,
@@ -24,7 +26,8 @@ export const collectConditionalTemplates = (
         conditional.add(entry.node);
     if (node.item) children.push(node.item);
     if (node.itemCandidates) children.push(...node.itemCandidates);
-    if (node.prefixItems) children.push(...node.prefixItems);
+    for (const place of node.prefixItems ?? EMPTY_ARRAY)
+      if (place) children.push(place);
     if (node.prefixItemCandidates)
       for (const candidates of node.prefixItemCandidates)
         children.push(...candidates);

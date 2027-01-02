@@ -45,7 +45,7 @@ it('assigns an items tuple fixed positions and gives additionalItems the list ta
     items: [{ type: 'string', default: 'empty' }, { type: 'number' }],
     additionalItems: { type: 'number' },
   });
-  expect(blueprint.root.prefixItems?.map(({ path }) => path)).toEqual([
+  expect(blueprint.root.prefixItems?.map((place) => place?.path)).toEqual([
     '/0',
     '/1',
   ]);

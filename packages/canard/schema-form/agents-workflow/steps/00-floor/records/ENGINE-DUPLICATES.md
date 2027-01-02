@@ -17,7 +17,7 @@
 | `resolveGateHost`와 `resolveRead`의 `climb` | 최상위를 넘어 올라갈 때 앞은 `undefined`, 뒤는 위치 `-1`을 돌려줍니다. | 읽음 |
 | `copyOnEntry`, `copyCallerInput`, `copyDeclaredInput`, `copyLoadData`, `freezeValueCopy` | 순환, `undefined`, 배열의 빈칸을 다르게 다룹니다. | 읽음 |
 
-청사진 쪽의 두 쌍은 [BLUEPRINT-INPUT-DIFFERENCES.md](BLUEPRINT-INPUT-DIFFERENCES.md)에 있습니다.
+경로 해석 한 쌍은 [BLUEPRINT-INPUT-DIFFERENCES.md](BLUEPRINT-INPUT-DIFFERENCES.md)에 있습니다.
 
 ## 절차가 달라 합치면 더 어려운 것
 

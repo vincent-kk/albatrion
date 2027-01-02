@@ -28,6 +28,7 @@ export { describeGate } from './utils/gates/describeGate';
 export { joinGates } from './utils/gates/joinGates';
 export { listGates } from './utils/gates/listGates';
 export { getItemEntries } from './utils/itemEntry/getItemEntries';
+export { readPositionCandidates } from './utils/itemEntry/readPositionCandidates';
 export type {
   Blueprint,
   BlueprintCacheEntry,

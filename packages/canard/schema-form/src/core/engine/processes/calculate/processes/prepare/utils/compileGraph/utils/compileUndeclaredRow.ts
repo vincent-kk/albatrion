@@ -8,14 +8,15 @@ import { addOccurrence } from './addOccurrence';
 import { createGraph } from './createGraph';
 
 /**
- * Compile the template of the positions past a prefix that no `items` declares. Such a position holds a value of the
- * array and is no field: it never shows, so it has no node, no rule and no default (`Graph.isUndeclared`).
+ * Compile the template of the positions that no declaration offers: those past a tuple without `items`, and a place of the tuple
+ * without a schema. Such a position holds a value of the array and is no field: it never shows, so it has no node, no rule and no
+ * default (`Graph.isUndeclared`).
  * @param unit - The unit of the array.
  * @param id - The array.
  * @param units - Every unit; gains the template.
  * @returns The graph of the template.
  */
-export function compileUndeclaredTail(
+export function compileUndeclaredRow(
   unit: CompileUnit,
   id: number,
   units: CompileUnit[],

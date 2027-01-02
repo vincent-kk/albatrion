@@ -300,10 +300,10 @@ export interface BlueprintNode {
   /** Repeated candidates in authored fold order, present only for multiple folds. */
   readonly itemCandidates?: readonly BlueprintNode[];
   /**
-   * First tuple candidate at each position.
+   * First tuple candidate at each position; undefined at one that no declaration offers, which the repeated item does not cover.
    * First candidate; paths that distinguish folds use the candidate list (itemCandidates / prefixItemCandidates / getItemEntries).
    */
-  readonly prefixItems?: readonly BlueprintNode[];
+  readonly prefixItems?: readonly (BlueprintNode | undefined)[];
   /** Tuple candidates in authored fold order, present when any position has multiple folds. */
   readonly prefixItemCandidates?: readonly (readonly BlueprintNode[])[];
   /** Ordered real-field names backing a virtual node. */
