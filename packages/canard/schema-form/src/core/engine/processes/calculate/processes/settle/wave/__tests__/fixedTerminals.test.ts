@@ -106,6 +106,27 @@ describe('a container that one input edits whole', () => {
     expect(root.outputValue).toEqual({ p: [5] });
   });
 
+  it('is looked for below a row that comes back in itself under a condition', () => {
+    const node = { $ref: '#/$defs/node' };
+    const open = (leaf: object) =>
+      nodeFromJSONSchema({
+        jsonSchema: {
+          ...object({ r: { type: 'array', prefixItems: [node], items: node } }),
+          $defs: {
+            node: {
+              ...object({ k: number, leaf }),
+              // Each way in binds the conditions of the definition anew, so no two levels share their edges.
+              allOf: [{ ...active('./k === 1'), properties: { all: { type: 'array', items: node } } }],
+            },
+          },
+        } as AuthoredSchema,
+        defaultValue: { r: [{ k: 1, all: [{ leaf: { x: 1 } }] }] },
+      });
+    const leaf = object({ x: number });
+    expect(open(leaf).find('/r/0/all/0/leaf/x')?.value).toBe(1);
+    expect(() => open({ ...leaf, ...terminal })).toThrow('options.terminal');
+  });
+
   it('stays whole where a condition asks for what its types give it anyway', () => {
     const schema = object({
       a: number,
