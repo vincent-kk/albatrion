@@ -6,7 +6,6 @@ import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
-import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
 import { divideWholeRecord } from '../../../utils/install/divideWholeRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
@@ -14,6 +13,7 @@ import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { findLostList } from '../structure/findLostList';
 import { endKept } from './grantField/endKept';
+import { endObject } from './grantField/endObject';
 import { isBelowCutList } from './isBelowCutList';
 import { isReservedInStep } from './isReservedInStep';
 import { keepGivenNames } from './keepGivenNames';
@@ -94,13 +94,15 @@ export function grantField(
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
   if (!isClaimed && isArray(value)) proposeRows(state, id, value);
-  if (written && !isObject) keepWhole(state, id, isReceived);
+  // What a rule gave is divided already, by the declarations of the wave's start (`readRest`).
+  if (written && !isObject) keepWhole(state, id, isReceived && isClaimed);
+  // What the input wrote ends the names of the address, also where a default takes its place or a field of another kind shows it.
+  if (isInput && written && !written.isPartial && !isPlainObject(written.value))
+    endObject(state, id);
   if (!isObject) {
     if (written && !isClaimed) keepGivenNames(state, id, written, kept);
     return isClaimed;
   }
-  if (isInput && written && !written.isPartial && !isPlainObject(value))
-    clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
   if (!isClaimed) keepHiddenPortions(state, id, kept, value);
   return isClaimed;
