@@ -6,7 +6,7 @@
 
 ## 범위
 
-01과 02가 맡지 않은 모든 거부 이름을 맡습니다. 이름과 단계의 대응은 [거부 목록](../../../tools/engine-tests/lists/refusals.tsv)에 있습니다. 다음은 이미 엽니다. `omitEmpty`와 `omitTrailingEmpty`, `null`을 받아들이는 객체와 배열, 객체와 배열의 기본값, `prefixItems`만 있는 배열, `items`가 없는 배열과 `watch`입니다.
+01과 02가 맡지 않은 모든 거부 이름을 맡습니다. 이름과 단계의 대응은 [거부 목록](../../../tools/engine-tests/lists/refusals.tsv)에 있습니다. 다음은 이미 엽니다. `omitEmpty`와 `omitTrailingEmpty`, `null`을 받아들이는 객체와 배열, 객체와 배열의 기본값, `prefixItems`만 있는 배열, `items`가 없는 배열, `watch`와 언제나 통째로 입력받는 컨테이너(`options.terminal`)입니다.
 
 02는 폼 전체의 모양을 보는 물음을 하나만 남기고 이 단계에 넘깁니다. 가상 그룹은 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열립니다. 이 단계가 모든 폼에서 열면서 물음을 지웁니다([넘어온 일](CARRIED-OVER.md#폼-전체를-보는-물음을-지웁니다)). 남기면 같은 선언이 폼의 다른 곳에 무엇이 있는지에 따라 열리거나 거부됩니다.
 
@@ -17,10 +17,10 @@
 이 순서의 이유는 둘입니다. 조건에 따라 바뀌는 터미널과 계산식을 가진 컨테이너는 객체의 원본을 모으고, 나누고, 보호하는 같은 코드를 고치므로 잇달아 하고 설계를 하나로 합니다. 가상 그룹은 값의 계산과 겹치지 않으므로 뒤로 미루어도 다시 고칠 것이 없습니다.
 
 1. **02의 마지막 수정을 확인했습니다.** 모든 기능이 이 코드 위에 섭니다. 돌리지 못했던 묶음(무거운 묶음, 크기 묶음, 스토리북, 프로덕션)에 [목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 없는 실패가 없습니다. 배치 규칙의 [검토](records/inputs/reviews/layout-rule.md)가 찾은 차단 셋을 고쳤습니다. 필요한지 몰랐던 일곱 줄 가운데 여섯은 어느 폼과 시험도 요구하지 않아 지웠고, `installRows`의 한 줄은 `rowsOfArrivingLists.test.ts`가 지킵니다.
-2. **통째로 입력받는 컨테이너 가운데 고정된 것(`options.terminal`).** 노드는 읽기가 고른 전략으로 만듭니다. 판정할 폼은 정답표의 `terminals` 묶음과 `terminal-`로 시작하는 이름 있는 폼에 있습니다.
+2. **통째로 입력받는 컨테이너 가운데 고정된 것(`options.terminal`)을 열었습니다.** 통째인 행과 나뉜 행이 한 튜플에 섞인 배열은 5와 함께 엽니다([규칙](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 노드는 읽기가 고른 전략으로 만듭니다. 판정할 폼은 정답표의 `terminals` 묶음과 `terminal-`로 시작하는 이름 있는 폼에 있습니다.
 3. **부모가 자식에게 주는 설정(`addressedControl`).** `controls.fields`를 적은 부모의 설정을 대상 필드에 적용합니다. 필드에 직접 적은 설정이 부모의 `controls.fields`를 이깁니다. `active`만은 모두 참이어야 합니다. 부모의 조각에 적은 `controls.fields`도 부모의 것입니다. 출처 `piece-fields`의 216개가 모델의 답을 갖고 있으며, 열 때까지 거부로 셉니다. 조각의 `unsetValue`는 지금 거부하지만 `controls.fields` 안의 것은 이 이름이 가리고 있으므로, 열면서 `controls.unsetValue`로 거부합니다. 그러지 않으면 조용히 무시됩니다.
 4. **계산식을 가진 컨테이너와 항목(`derivedContainer`, `derivedItemRoot`).** `derivedContainer`를 열면 호출 수의 시나리오 `loop-discovery`를 비로소 셀 수 있으므로 [`call-counts.tsv`](../02-gates-with-injection-and-recursion/records/inputs/lifted-refusals/call-counts.tsv)에 거부 이름이 적힌 두 칸을 채웁니다. `SCHEMA_FORM_SCALE_RANGE=complete`를 읽는 시험도 이 시나리오 하나뿐입니다(`scaleTable.scaling.test.ts`). 이 시험은 지금 엔진에 없는 계산 단계의 횟수를 세므로, 거부를 풀어도 `measureScenario`가 셀 수 없다는 오류를 던집니다. 호출 수의 시나리오가 같은 것을 확인하면 시험을 지웁니다. `scheduleEquivalence.test.ts`의 여덟 폼은 이 모양이라 거부되며, 열어야 비로소 비교합니다. 제목은 지금 엔진에 없는 계산 순서를 말하므로, 열 때 제목을 폼의 모양으로 바꾸고 기대 실패 목록의 행을 지웁니다.
-5. **조건에 따라 방식이 바뀌는 컨테이너(`options.terminal`).** 방식이 바뀌어도 필드와 핸들은 그대로입니다.
+5. **조건에 따라 방식이 바뀌는 컨테이너(`options.terminal`)와, 통째인 행과 나뉜 행이 섞인 튜플.** 방식이 바뀌어도 필드와 핸들은 그대로입니다.
 6. **가상 그룹(`virtualGroup`).** Vincent가 확정한 축소 계약을 따릅니다. 튜플, 순서가 있는 구성원 쓰기, 지우기, 길이 오류 거부, 초기화, 노드 설정과 그룹 자체의 감시를 구현합니다. 조건이 없고 `inject`나 `$ref`가 있는 폼에서는 튜플, 구성원 쓰기와 지우기가 이미 되고, 길이 오류의 거부, 객체 칸의 병합과 초기화가 되지 않습니다([결함](KNOWN-DEFECTS.md)). 그룹의 `default`, `derived`, `inject`와 `required`에 넣은 그룹 이름은 스키마 작성 오류로 처리합니다. 모델 도구는 폼의 루트에 있는 그룹에 쓰고 지우는 입력(`virtual`, `clearVirtual`)에만 답하므로, 나머지는 결정 목록과 [가상 그룹 장면](records/inputs/vgroup-points/REPORT.md)으로 판정합니다.
 7. **나머지(`controls.resetInteraction`, `options.propertyOrder`, `forbidding` 등).** 거부 목록에서 이 단계가 맡은 이름이 모두 없어질 때까지 엽니다.
    - `forbidding`은 다른 선언이 있는 필드의 자리에 `false`를 더한 스키마입니다. `{properties: {x: {type: 'string'}}, allOf: [{properties: {x: false}}]}`가 그렇습니다. `false`만 적은 필드는 타입이 없어 `UNKNOWN_JSON_SCHEMA`로 거부하고, `items: false`는 이미 엽니다. 준비 단계의 `buildContribution.ts`가 표시하며, 실패 목록에 49줄이 있습니다. 시험은 `validation.false-schema-*`와 `validation.route-*`입니다.

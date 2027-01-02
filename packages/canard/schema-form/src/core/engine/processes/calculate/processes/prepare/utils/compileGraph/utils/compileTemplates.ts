@@ -1,7 +1,9 @@
+import { REFUSAL_OPTIONS_TERMINAL } from '../../../constants/compileRefusal';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
 import { compileUndeclaredTail } from './compileUndeclaredTail';
+import { mixesFixedTerminals } from './mixesFixedTerminals';
 import { readItemCandidates } from '../../../../../structures/graph/utils/ranks/readItemCandidates';
 
 /**
@@ -25,6 +27,11 @@ export function compileTemplates(
   if (isPropertyRegion)
     return compilePropertyRegion(unit, id, owners, units, pending);
   const layout = readItemCandidates(owners);
+  if (
+    layout.prefix.length > 0 &&
+    mixesFixedTerminals(layout.items ? [...layout.prefix, layout.items] : layout.prefix)
+  )
+    return REFUSAL_OPTIONS_TERMINAL;
   const prefix: CompileUnit[] = [];
   for (const [position, candidates] of layout.prefix.entries()) {
     const feature = compileItemTemplate(

@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest';
+
+import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+
+import type { ArrayNode } from '@/schema-form/core/surface';
+
+import type { AuthoredSchema } from '../../../../../../foundations/types/jsonSchema';
+import { replayInputs } from './fixtures/replayInputs';
+import { active, list, number, object } from './fixtures/schemaPieces';
+
+const terminal = { options: { terminal: true } };
+const names = { x: { ...number, default: 8 }, y: number };
+
+/** Every value is the answer of the Lean model; the boundary table holds the full product (`one-input`). */
+describe('a container that one input edits whole', () => {
+  it.each([
+    ['its own declaration', { ...object(names), ...terminal }],
+    ['a piece beside it', { ...object(names), allOf: [terminal] }],
+  ])('keeps its value as it comes where %s asks for it', (_by, p) => {
+    const schema = object({ p }) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { p: { x: '1', z: 2 } }, [
+      { set: ['/p', { y: '3' }] },
+    ]);
+    // A field for each name would read numbers, and give `x` its default.
+    expect(outputs).toEqual([{ p: { x: '1', z: 2 } }, { p: { y: '3' } }]);
+  });
+
+  it('is read and written below by a formula and a handler', () => {
+    const schema = object({
+      u: {
+        ...number,
+        controls: {
+          inject: (value: unknown) => (value === 1 ? { '/p/x': 9 } : undefined),
+        },
+      },
+      p: { ...object(names), ...terminal },
+      below: { ...number, controls: { derived: '/p/x' } },
+    }) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { u: 0, p: { x: 1, z: 2 } }, [
+      { set: ['/u', 1] },
+    ]);
+    expect(outputs).toEqual([
+      { u: 0, p: { x: 1, z: 2 }, below: 1 },
+      { u: 1, p: { x: 9, z: 2 }, below: 9 },
+    ]);
+  });
+
+  it.each([
+    ['an object', object(names), {}],
+    ['a list', list(number), []],
+  ])('starts as %s that is empty in a row without a value', (_kind, row, empty) => {
+    const schema = object({ r: list({ ...row, ...terminal }) }) as AuthoredSchema;
+    const { outputs } = replayInputs(schema, { r: [] }, [{ push: ['/r'] }]);
+    expect(outputs.at(-1)).toEqual({ r: [empty] });
+  });
+
+  it('becomes a list by a push where it shows none, and no other verb touches it', () => {
+    const jsonSchema = object({
+      p: { type: 'array', items: number, ...terminal },
+    }) as AuthoredSchema;
+    const { root } = replayInputs(jsonSchema, { p: 17 }, []);
+    const p = root.find('/p') as ArrayNode;
+    expect(p.pop()).toBeUndefined();
+    expect(p.source).toBe(17);
+    expect(p.push(5)).toBe(1);
+    expect(root.outputValue).toEqual({ p: [5] });
+  });
+
+  it.each([
+    [
+      'a condition can divide it',
+      { p: { ...object(names), allOf: [{ ...active('/a === 1'), ...terminal }] } },
+    ],
+    [
+      'rows beside it are divided',
+      {
+        p: {
+          type: 'array',
+          prefixItems: [{ ...object(names), ...terminal }],
+          items: object(names),
+        },
+      },
+    ],
+  ])('is refused by name while %s', (_why, properties) => {
+    const jsonSchema = object({ a: number, ...properties }) as AuthoredSchema;
+    expect(() => nodeFromJSONSchema({ jsonSchema })).toThrow('options.terminal');
+  });
+});

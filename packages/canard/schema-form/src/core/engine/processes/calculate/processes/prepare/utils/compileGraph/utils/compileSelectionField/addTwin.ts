@@ -11,7 +11,7 @@ import { ARRAY, LEAF, OBJECT } from '../../../../../../structures/graph/constant
 import type { CompileUnit } from '../../../../types/compileUnit';
 import { addOccurrence } from '../addOccurrence';
 
-/** Allocate the occurrence and its draft for one type that the selection can pick. */
+/** Allocate the occurrence and its draft for one type that the selection can pick; one input edits a container whole if `isTerminal`. */
 export function addTwin(
   unit: CompileUnit,
   type: number,
@@ -20,8 +20,15 @@ export function addTwin(
   segments: readonly string[],
   pointer: string,
   required: readonly string[] | undefined,
+  isTerminal: boolean,
 ): number {
-  const kind = type === NT_OBJECT ? OBJECT : type === NT_ARRAY ? ARRAY : LEAF;
+  const kind = isTerminal
+    ? LEAF
+    : type === NT_OBJECT
+      ? OBJECT
+      : type === NT_ARRAY
+        ? ARRAY
+        : LEAF;
   const id = addOccurrence(
     unit.graph,
     kind,

@@ -24,12 +24,11 @@ import { write } from '../inputs/write';
  * row has a lifetime here, so nothing moves. The bounds and the answers are those of the verbs at an array
  * (`insertVerbItem`, `removeVerbItems`, `updateVerbItem`).
  * @param state - The core state.
- * @param field - The live field; its source is a list.
+ * @param field - The live field. One that shows no list is an empty one, as an array without a value is.
  * @param verb - The verb.
  * @param segments - The field's address.
  * @param touches - Gains the caller's touch.
  * @returns What the verb did.
- * @throws Error when the field shows no list (an internal error: `canEditItems` was skipped).
  */
 export function editWholeList(
   state: State,
@@ -39,9 +38,7 @@ export function editWholeList(
   touches: Touch[],
 ): VerbEffect {
   const source = state.stored[state.slot[field]];
-  if (!isArray(source))
-    throw new Error('internal: an array verb at a field that shows no list');
-  const list = [...source];
+  const list: unknown[] = isArray(source) ? [...source] : [];
   const count = list.length;
   const isInsertion =
     verb.kind === ARRAY_METHOD_PUSH || verb.kind === ARRAY_METHOD_INSERT;

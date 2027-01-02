@@ -25,7 +25,7 @@ export function compileVirtualField(
 ): string | undefined {
   if (!unit.compilation.admission.canHoldVirtualGroups || parent < 0 || !edge.members)
     return REFUSAL_VIRTUAL_GROUP;
-  const feature = readBindingFeature(unit, edge, parent, false);
+  const feature = readBindingFeature(unit, edge, parent, false, false);
   if (feature) return feature;
   if (
     edge.contributions.some(

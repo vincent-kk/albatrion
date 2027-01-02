@@ -25,13 +25,17 @@ import { solveSelectedKinds } from '../solveSelectedKinds';
 import { readOfferedKinds } from '../readOfferedKinds';
 import { isOnlyWithin } from '../solveSelectedKinds/isOnlyWithin';
 
-/** Group every reachable type's owners, allowing back edges only at reserved property shells. */
+/**
+ * Group every reachable type's owners, allowing back edges only at reserved property shells. A fixed terminal has one place for all the
+ * kinds of a node, because no value divides it.
+ */
 export function collectSelectionRows(
   unit: CompileUnit,
   edges: readonly EdgeInput[],
   parent: number,
   coordinates: Map<number, EdgeInput[]>,
   shells: readonly EdgeInput[] | undefined,
+  isTerminal: boolean,
 ): string | undefined {
   const isFixed = isFixedConjunction(edges);
   // Only a declaration that admits and declares nothing asks for them.
@@ -41,7 +45,7 @@ export function collectSelectionRows(
     if (!shells?.includes(edge)) assertExpandable(unit, parent, edge);
     const kinds: (readonly Kind[])[] = [];
     for (const contribution of edge.contributions) {
-      const refusal = readContributionFeature(contribution);
+      const refusal = readContributionFeature(contribution, isTerminal);
       if (refusal) return refusal;
       if (isFixed) continue;
       if (isOnlyWithin(contribution)) continue;
@@ -57,7 +61,7 @@ export function collectSelectionRows(
       if (edge.contributions.some(({ admissionOnly }) => admissionOnly)) kinds.push(addressKinds ??= readAddressKinds(edges));
     }
     // Rows or names that a type hides ask for the node of their container, though no declaration has its kind.
-    const places = listNodeKinds(edge.shape.kinds);
+    const places = isTerminal ? [edge.shape.kinds] : listNodeKinds(edge.shape.kinds);
     if ((!isFixed || places.length > 1) && holdsChildren(edge)) kinds.push(edge.shape.kinds);
     const asked = kinds.flatMap((given) => places.map((place) => cutToNode(given, place)));
     // Null belongs to every place, so null alone asks for one only in a node of its own and where nothing else asks for one.

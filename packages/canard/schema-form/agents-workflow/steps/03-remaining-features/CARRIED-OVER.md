@@ -50,7 +50,8 @@
 
 ## `options.terminal`을 열 때 더 볼 것
 
-- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 `options.terminal: true`를 쓸 수 있다고 적지만, 엔진은 아직 `UNKNOWN_JSON_SCHEMA`로 거부합니다. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 씁니다. 이 단계 전에 배포하면 그 문서와 `troubleshooting.md`에 한계를 적고, 열면 이 항목을 지웁니다.
+- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 `options.terminal: true`를 조건 안에서도 쓸 수 있다고 적지만, 엔진은 조건에 따라 바뀌는 것과 통째인 행과 나뉜 행이 섞인 튜플을 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 이 단계 전에 배포하면 그 문서와 `troubleshooting.md`에 한계를 적고, 열면 이 항목을 지웁니다.
+- **거부가 풀린 뒤 다른 이유로 실패하는 시험이 있습니다.** 기대 실패 목록에 `options.terminal`로 남은 시험 가운데 약 40개는 이제 거부가 아니라 옛 참조 구현과의 차이로 실패합니다. 대부분 `step-reference/engine-readings`에 있습니다. 조건부 터미널을 열 때 하나씩 모델이나 계약과 견주어, 새 동작을 확인하는 것만 남깁니다.
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다. 기록의 `union`과 `array` 거부는 02에서 없어졌고, `options.terminal` 거부만 남아 있습니다.
 
 ## 어느 표도 아직 묻지 않는 폼

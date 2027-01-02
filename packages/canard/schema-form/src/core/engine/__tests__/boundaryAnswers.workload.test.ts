@@ -18,7 +18,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     TERMINAL_OPTION_UNSUPPORTED: 4,
     addressedControl: 6,
     derivedContainer: 2,
-    'options.terminal': 6,
+    'options.terminal': 4,
   },
   'always-true': {
     ALL_OF_TYPE_REDEFINITION: 23,
@@ -46,7 +46,6 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
   'overlay-02': {
     derivedContainer: 2,
     derivedItemRoot: 4,
-    'options.terminal': 2,
     virtualGroup: 2,
   },
   partners: {
@@ -59,10 +58,7 @@ const REFUSED: Record<string, Readonly<Record<string, number>>> = {
     DISCRIMINATOR_MISMATCH: 3,
   },
   'position-laws': {
-    'options.terminal': 16,
-  },
-  'position-ownership': {
-    'options.terminal': 4,
+    'options.terminal': 6,
   },
   'review-shared-ref': {
     derivedContainer: 13,
