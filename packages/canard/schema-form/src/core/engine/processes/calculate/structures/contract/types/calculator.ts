@@ -125,9 +125,10 @@ export interface AbsentFields {
 export interface AbsentRows {
   /**
    * The facts by tuple position, with the repeated row after the last one. No selected contribution where nothing declares the
-   * row now; undefined for a definition that comes back to itself inside a row, which is shown as it is written.
+   * row now, and null for a tuple position that no declaration offers; undefined for a definition that comes back to itself inside a
+   * row, which is shown as it is written.
    */
-  readonly sites: readonly (AbsentSite | undefined)[];
+  readonly sites: readonly (AbsentSite | null | undefined)[];
   /** Number of tuple positions. */
   readonly tupleLength: number;
 }

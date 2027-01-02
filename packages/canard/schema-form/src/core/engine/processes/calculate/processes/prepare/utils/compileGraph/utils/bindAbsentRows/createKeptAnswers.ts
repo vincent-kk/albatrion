@@ -1,3 +1,5 @@
+import type { Nullable, Optional } from '@aileron/declare';
+
 import { ANSWERS_LIMIT } from '../../../../../../../../foundations/constants/answersLimit';
 import { type InputCount, type InputMemo } from '../../../../../../../../foundations/types/inputMemo';
 import { createInputMemo } from '../../../../../../../../foundations/utils/cache/createInputMemo';
@@ -20,10 +22,10 @@ const DIRECT_ANSWERS = 3;
 export function createKeptAnswers<Answer extends object>(
   inputs: InputCount,
 ): (
-  parts: readonly (object | undefined)[],
+  parts: readonly Optional<Nullable<object>>[],
   create: () => Answer,
 ) => Answer {
-  type Parts = readonly (object | undefined)[];
+  type Parts = readonly Optional<Nullable<object>>[];
   const direct: { readonly parts: Parts; readonly answer: Answer }[] = [];
   let table: InputMemo<Answer> | undefined;
   const keep = (parts: Parts, answer: Answer): Answer => {
@@ -49,5 +51,5 @@ export function createKeptAnswers<Answer extends object>(
 }
 
 /** Name an answer by the objects it is made of. */
-const nameParts = (parts: readonly (object | undefined)[]): string =>
+const nameParts = (parts: readonly Optional<Nullable<object>>[]): string =>
   parts.map(nameFact).join();

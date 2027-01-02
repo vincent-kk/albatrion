@@ -53,6 +53,19 @@ describe('a place of a tuple without a schema', () => {
     expect(root.outputValue).toEqual({ rows: ['1', '2', 3] });
   });
 
+  it.each([
+    { how: 'before a row', prefixItems: [, STRING], rows: [], shown: [{}, STRING] },
+    { how: 'between two', prefixItems: [STRING, , STRING], rows: ['a', 1], shown: [STRING, {}, STRING] },
+    { how: 'before the repeated row', prefixItems: [STRING, ,], rows: [], shown: [STRING, {}] },
+  ])('is shown empty by the list $how, so that each row is shown where it stands', ({ prefixItems, rows, shown }) => {
+    const list = open({ prefixItems, items: NUMBER }, rows).rows;
+    expect(list.jsonSchema).toMatchObject({ prefixItems: shown, items: NUMBER });
+  });
+
+  it('is not shown at the end of a list that declares no row behind it', () => {
+    expect(open({ prefixItems: [STRING, ,] }, []).rows.jsonSchema).toMatchObject({ prefixItems: [STRING] });
+  });
+
   it('takes what a row showed that moves there, as a place behind the tuple does', () => {
     const { root, rows } = open({ prefixItems: [, STRING], items: NUMBER }, [0, 1, 2]);
     rows.remove(0);
