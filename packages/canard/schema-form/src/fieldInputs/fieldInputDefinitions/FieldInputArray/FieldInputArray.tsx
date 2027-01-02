@@ -1,5 +1,7 @@
 import type { ReactElement } from 'react';
 
+import { isArray } from '@winglet/common-utils/filter';
+
 import type { FieldInputProps } from '@/schema-form/types';
 
 import { ArrayItems } from './components/ArrayItems';
@@ -22,6 +24,6 @@ export const FieldInputArray = ({
     ChildFields={ChildFields}
     style={style}
     onChange={onChange}
-    childCount={node.children?.length ?? 0}
+    length={isArray(node.value) ? node.value.length : 0}
   />
 );
