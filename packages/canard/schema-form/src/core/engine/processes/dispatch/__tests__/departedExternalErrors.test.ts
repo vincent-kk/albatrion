@@ -185,6 +185,31 @@ describe('an error the form was given for a name no field has', () => {
   });
 });
 
+describe('a list given after a field left or let go of its error', () => {
+  const issue = { dataPath: '/rows/1', message: 'X' };
+  const giveForm = (root: FieldNode) =>
+    applyFieldNodeFormErrors(root, [issue], [issue], 'write');
+  const giveRoot = (root: FieldNode) => root.setExternalErrors([issue]);
+  it.each([
+    { how: 'the form is given it again', first: (root: FieldNode) => rows(root).remove(1), give: giveForm },
+    { how: 'the form is given it again while the field stands elsewhere', first: (root: FieldNode) => rows(root).remove(0), give: giveForm },
+    { how: 'the root is given it', first: (root: FieldNode) => rows(root).remove(1), give: giveRoot },
+    { how: 'the field let go of it', first: (root: FieldNode) => root.find('/rows/1')!.setExternalErrors([]), give: giveRoot },
+  ])('keeps it, in one batch and apart: $how', ({ first, give }) => {
+    for (const isJoined of [false, true]) {
+      const root = open(list({ items: number }), { rows: [1, 2] });
+      applyFieldNodeFormErrors(root, [issue], [], 'load');
+      const change = () => {
+        first(root);
+        give(root);
+      };
+      if (isJoined) root.batch(change);
+      else change();
+      expect(root.globalErrors).toEqual([issue]);
+    }
+  });
+});
+
 it('a field that left in an open batch hands no error to the form that replaces its own', () => {
   const schema = list({ items: number });
   const root = open(schema, { rows: [1, 2] });

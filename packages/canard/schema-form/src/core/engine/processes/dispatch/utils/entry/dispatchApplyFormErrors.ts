@@ -61,7 +61,6 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
     () => {
       const runtime = root.runtime;
       const priorGroups = runtime.formExternalErrorGroups;
-      dispatchSetExternalErrors(root, errors);
       for (const [node, group] of own) dispatchSetExternalErrors(node, group);
       if (priorGroups) {
         for (const node of priorGroups.keys())
@@ -77,6 +76,8 @@ export const dispatchApplyFormErrors = <Self extends FieldNodeRecord<Self>>(
         }
       }
       runtime.formExternalErrorGroups = own;
+      // Last, so that what the recipients of the previous list give up takes nothing out of this one.
+      dispatchSetExternalErrors(root, errors);
       replaceUnboundExternalErrors(root, unbound);
     },
     origin,
