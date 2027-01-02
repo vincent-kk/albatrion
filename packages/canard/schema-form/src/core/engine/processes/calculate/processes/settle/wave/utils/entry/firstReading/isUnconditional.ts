@@ -1,6 +1,7 @@
 import type { ReadDecision } from '../../../../../../structures/state/types/readDecision';
 import type { State } from '../../../../../../structures/state/types/state';
 import { chooseByValue } from '../../../../../../structures/state/utils/selections/chooseByValue';
+import { readWrittenSource } from '../../../../../../structures/state/utils/selections/readWrittenSource';
 import { collectOffered } from './collectOffered';
 
 /**
@@ -21,10 +22,8 @@ export function isUnconditional(
   const { applied, isStated } = collectOffered(state, id, plan, decide);
   if (isStated) return false;
   const facts = chooseByValue(
-    state,
-    state.slot[id],
     plan.resolve(applied),
-    true,
+    readWrittenSource(state, state.slot[id]),
   );
   return facts.field === state.local[id];
 }

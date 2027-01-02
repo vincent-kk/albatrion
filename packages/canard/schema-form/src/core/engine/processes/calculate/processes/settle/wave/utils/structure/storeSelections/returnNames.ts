@@ -14,10 +14,10 @@ import { setDecision } from '../setDecision';
 import type { SelectionChange } from './storeSelection';
 
 /**
- * Let an address show its names again where a rule proposed a list in this wave and a name that appears has an original to return to. The
- * proposal cut one of the two containers of the address, whichever showed as the wave started.
- * What returns goes before what a rule proposed, so the value of the address becomes an object. A default does not: the list leaves
- * it no place.
+ * Let an address show its names again where a rule proposed a value of another kind in this wave and a name that appears has an original to
+ * return to. The proposal cut a container of the address.
+ * What returns goes before what a rule proposed, so the value of the address becomes an object. A default does not: the proposal
+ * leaves it no place.
  * @param state - The state with every selection of the step stored, because the selections of the names are asked; journals the decision.
  * @param changes - The selections that the step changes; an address that turns gets its new facts.
  */
@@ -25,10 +25,12 @@ export function returnNames(state: State, changes: SelectionChange[]): void {
   const { cutContainers } = state.work;
   for (let index = 0; index < changes.length; index++) {
     const [id, before, after] = changes[index];
-    const list = findContainerPlace(state, id, after, ARRAY);
     const object = findContainerPlace(state, id, after, OBJECT);
-    if (list < 0 || object < 0 || state.instanceMap[id][after.field] !== list) continue;
-    const isCut = cutContainers.holds(state, list) || cutContainers.holds(state, object);
+    if (object < 0 || state.instanceMap[id][after.field] === object) continue;
+    const list = findContainerPlace(state, id, after, ARRAY);
+    const isCut =
+      cutContainers.holds(state, object) ||
+      (list >= 0 && cutContainers.holds(state, list));
     if (!isCut || readReach(state, object) < 0) continue;
     if (!listFields(state, object).some((field) => returns(state, field)))
       continue;

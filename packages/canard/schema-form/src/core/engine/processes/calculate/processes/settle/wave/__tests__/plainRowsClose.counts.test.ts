@@ -14,8 +14,8 @@ vi.mock('../utils/structure/settleFlips/closeRows', async (load) => {
     },
   };
 });
-vi.mock('../utils/structure/settleFlips/closeNames', async (load) => {
-  const actual = await load<typeof import('../utils/structure/settleFlips/closeNames')>();
+vi.mock('../utils/structure/closeNames', async (load) => {
+  const actual = await load<typeof import('../utils/structure/closeNames')>();
   return {
     closeNames: (...given: Parameters<typeof actual.closeNames>) => {
       asked.names++;

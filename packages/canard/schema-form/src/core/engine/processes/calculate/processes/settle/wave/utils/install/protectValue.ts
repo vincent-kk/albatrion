@@ -4,6 +4,7 @@ import { closesFields } from '../../../../../structures/state/utils/readings/clo
 import { readHeldRecord } from '../../../utils/install/readHeldRecord';
 import { CONNECTED } from '../../constants/connection';
 import type { Standing } from '../../types/standing';
+import { findWaitingList } from '../structure/findWaitingList';
 import { joinHeld } from './joinHeld';
 import { cutOtherLayouts } from './protectValue/cutOtherLayouts';
 import { isCut } from './protectValue/isCut';
@@ -37,9 +38,11 @@ export function protectValue(
   const isHeld = state.heldAt[slot] === state.operation;
   const isObject = state.kind[id] === OBJECT;
   const hasFields = isObject || state.items[id] !== undefined;
+  const waiting = isHeld ? findWaitingList(state, id) : -1;
   let kept: unknown;
+  if (waiting >= 0) kept = protectList(state, waiting, value, standing, protectValue);
   // No field below a value that shows whole protects a part of it.
-  if (!hasFields || (isHeld && closesFields(state, id)))
+  else if (!hasFields || (isHeld && closesFields(state, id)))
     kept = isHeld
       ? state.stored[slot] &&
         joinHeld(readHeldRecord(state, slot) ?? state.stored[slot], value)

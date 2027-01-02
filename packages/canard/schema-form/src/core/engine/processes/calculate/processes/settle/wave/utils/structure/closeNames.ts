@@ -1,15 +1,15 @@
-import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
-import type { State } from '../../../../../../structures/state/types/state';
-import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
-import { listFields } from '../../../../utils/install/listFields';
-import { findContainerPlace } from '../findContainerPlace';
-import { isEligible } from '../relive/isEligible';
-import { readReach } from '../relive/readReach';
+import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../../structures/state/types/state';
+import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
+import { listFields } from '../../../utils/install/listFields';
+import { findContainerPlace } from './findContainerPlace';
+import { isEligible } from './relive/isEligible';
+import { readReach } from './relive/readReach';
 
 /**
  * Note the names that begin to apply while a value of another kind shows at their address (`SettlementWork.closedNames`).
  * @param state - The state after a layout step.
- * @param id - A field without names that begins to show its value.
+ * @param id - A field without names that begins to show a value.
  */
 export function closeNames(state: State, id: number): void {
   const object = findContainerPlace(state, id, readSelection(state, id), OBJECT);

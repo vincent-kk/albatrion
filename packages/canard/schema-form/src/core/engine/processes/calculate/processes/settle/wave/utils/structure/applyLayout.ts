@@ -29,7 +29,7 @@ export function applyLayout(
     if (layoutQueue.size === 0) break;
     // A list that shows can bring rows no condition has seen, and so can a recursive property that opens bring fields.
     // They are decided by the same snapshot, in the same step.
-    evaluateStructure(state, isInput);
+    evaluateStructure(state);
     // One by one: a step can store more selections than a call takes arguments.
     for (const change of storeSelections(state)) all.push(change);
   }

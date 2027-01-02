@@ -1,4 +1,5 @@
 import type { State } from '../../../../../structures/state/types/state';
+import { askLayout } from '../../../utils/queue/askLayout';
 import { publishWave } from '../publish/publishWave';
 import { evaluateStructure } from '../structure/evaluateStructure';
 import { completeWave } from './completeWave';
@@ -15,7 +16,9 @@ export function followInput(state: State): void {
   const layout = listFirstLayout(state);
   publishWave(state);
   showFirstLayout(state, layout);
-  evaluateStructure(state, true);
+  // What it wrote to an address without a field is a value there, and can choose another place.
+  for (const slot of state.work.parkedValues.keys()) askLayout(state, slot);
+  evaluateStructure(state);
   followLayout(state, true);
   // A field of a moved row that this step does not show appears anew later, also to its rules.
   state.work.carriedMemories.clear();

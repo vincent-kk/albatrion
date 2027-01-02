@@ -58,6 +58,33 @@ describe('the place that a value chooses at an address of several types', () => 
     },
   );
 
+  it('is that of the names that return, whatever a handler gave', () => {
+    const schema = form({
+      a: writer({ '/a': 0, '/p': '7' }),
+      p: {
+        allOf: [
+          { type: 'array', ...active('/a === 1') },
+          { type: ['string', 'object'], properties: { x: number } },
+        ],
+      },
+    });
+    expect(show(schema, { p: { x: 1 } }, { set: ['/a', 1] })).toEqual({
+      a: 0,
+      p: { x: 1 },
+    });
+  });
+
+  it('lets a default that takes the place of a list bring the defaults of its names', () => {
+    const schema = form({
+      v: writer({ '/p': [[]] }),
+      p: { items: { allOf: [{ items: number }, { default: {} }, withDefault] } },
+    });
+    expect(show(schema, {}, { set: ['/v', 1] })).toEqual({
+      v: 1,
+      p: [{ x: 8 }],
+    });
+  });
+
   it('ends the entrance of a name that begins to apply while a text shows', () => {
     const root = buildFieldNodeTree({
       jsonSchema: form({ a: number, u: writer({ '/p/q': 9 }) }, [

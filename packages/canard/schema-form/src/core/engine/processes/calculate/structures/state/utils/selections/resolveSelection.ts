@@ -3,6 +3,8 @@ import type { SelectedFacts, SelectionPlan } from '../../../graph/types/selectio
 import type { State } from '../../types/state';
 import { chooseByValue } from './chooseByValue';
 import { isSelectedFacts } from './isSelectedFacts';
+import { readShownSource } from './readShownSource';
+import { readWrittenSource } from './readWrittenSource';
 import { selectFacts } from './resolveSelection/selectFacts';
 
 /** The kinds of values that a selection is laid out for. */
@@ -14,21 +16,17 @@ const LAYOUTS = ['rows', 'names', 'rest'] as const;
  * @param state - The active Solve.
  * @param id - The mounted selector.
  * @param plan - The address's ordered gates and the facts that were used lately.
- * @param isInput - Whether the step is the first one of the caller's input.
  * @returns The fact record for the decisions currently attached to the selector.
  */
 export function resolveSelection(
   state: State,
   id: number,
   plan: SelectionPlan,
-  isInput: boolean,
 ): SelectedFacts {
-  const facts = chooseByValue(
-    state,
-    state.slot[state.instanceMap[id][plan.twins[0]]],
-    selectFacts(state, id, plan),
-    isInput,
-  );
+  const selected = selectFacts(state, id, plan);
+  const facts = selected.byValue
+    ? chooseByValue(selected, readSource(state, id, plan, selected))
+    : selected;
   const installed = state.solved[id];
   return isSelectedFacts(installed) &&
     installed.key === facts.key &&
@@ -36,6 +34,22 @@ export function resolveSelection(
     isSameLayout(installed, facts)
     ? installed
     : facts;
+}
+
+/**
+ * Read the value that an address is laid out for: what it shows. In a conflict nothing shows, and what the address keeps goes on in its
+ * node, so that the input in it stays.
+ */
+function readSource(
+  state: State,
+  id: number,
+  plan: SelectionPlan,
+  selected: SelectedFacts,
+): unknown {
+  const slot = state.slot[state.instanceMap[id][plan.twins[0]]];
+  return selected.hasTypeConflict
+    ? readWrittenSource(state, slot)
+    : readShownSource(state.snapshot, slot);
 }
 
 /** Tell whether two selections by the same decisions are laid out for the same kind of value, for which one field can show several. */

@@ -10,6 +10,7 @@ import { findLiveChild } from '../../../../../../../structures/state/utils/addre
 import { resolveLiveItem } from '../../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { wasFieldKey } from '../../../../../utils/install/wasFieldKey';
 import { wasFieldName } from '../../../../../utils/install/wasFieldName';
+import { findWaitingList } from '../../../structure/findWaitingList';
 
 /**
  * Tell whether a value has a part for a name or a row whose field has yet to appear, while the object or the list shows a value there itself.
@@ -23,8 +24,10 @@ export function awaitsFields(
   id: number,
   value: unknown,
 ): boolean {
-  if (state.kind[id] === ARRAY && isArray(value))
-    return state.items[id]!.some((item, index) => {
+  if (isArray(value)) {
+    const list = state.kind[id] === ARRAY ? id : findWaitingList(state, id);
+    if (list < 0) return false;
+    return state.items[list]!.some((item, index) => {
       if (value[index] === undefined) return false;
       const row = resolveLiveItem(state, item);
       return state.live[row]
@@ -32,6 +35,7 @@ export function awaitsFields(
         : state.ownRows[state.slot[row]] !== undefined &&
             wasFieldName(state, row);
     });
+  }
   if (state.kind[id] !== OBJECT || !isPlainObject(value)) return false;
   const record = state.stored[state.slot[id]];
   return Object.keys(value).some((name) => {

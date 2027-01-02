@@ -45,8 +45,9 @@ export function installProposal(
       isMade,
     );
     if (!settled) continue;
-    if (state.kind[id] === ARRAY)
-      holdRow(state, state.items[id]![Number(below.name)], settled.value);
+    // The container of the address can be a list that shows next (`findWaitingList`).
+    if (state.kind[below.id] === ARRAY)
+      holdRow(state, state.items[below.id]![Number(below.name)], settled.value);
     else keys.push([below.name, settled.value]);
   }
   if (keys.length > 0) writeOwnKeys(state, id, keys);

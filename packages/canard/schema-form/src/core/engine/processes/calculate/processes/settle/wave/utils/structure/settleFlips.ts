@@ -11,7 +11,7 @@ import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
-import { closeNames } from './settleFlips/closeNames';
+import { closeNames } from './closeNames';
 import { closeRows } from './settleFlips/closeRows';
 import { mapLeft } from './settleFlips/mapLeft';
 import { resumeRules } from './settleFlips/resumeRules';
@@ -46,7 +46,8 @@ export function settleFlips(state: State, flips: readonly number[]): void {
       (former !== undefined && !state.work.enteringFields.has(former));
     // Only an address with a selection can have shown a value of another kind before.
     if (state.selectionAt[id]) {
-      if (state.kind[id] !== OBJECT) closeNames(state, id);
+      // A field that appears closes them with the value it takes (`grantField`).
+      if (isContinuing && state.kind[id] !== OBJECT) closeNames(state, id);
       if (state.kind[id] !== ARRAY) closeRows(state, id);
     }
     if (!isContinuing) state.work.enteringFields.add(id);

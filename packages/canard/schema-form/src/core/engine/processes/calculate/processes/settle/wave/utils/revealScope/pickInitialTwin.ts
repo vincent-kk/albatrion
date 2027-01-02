@@ -1,5 +1,6 @@
 import type { State } from '../../../../../structures/state/types/state';
 import { chooseByValue } from '../../../../../structures/state/utils/selections/chooseByValue';
+import { readWrittenSource } from '../../../../../structures/state/utils/selections/readWrittenSource';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueue } from '../../../utils/queue/enqueue';
 
@@ -16,7 +17,10 @@ export function pickInitialTwin(state: State, id: number): number | undefined {
   if (!plan) return id;
   const map = state.instanceMap[id];
   const selector = plan.occurrence < 0 ? -1 : map[plan.occurrence];
-  const facts = chooseByValue(state, state.slot[id], plan.loading, true);
+  const facts = chooseByValue(
+    plan.loading,
+    readWrittenSource(state, state.slot[id]),
+  );
   if (selector >= 0 && state.solved[selector] !== facts) {
     journalWrite(state, 'solved', selector);
     state.solved[selector] = facts;
