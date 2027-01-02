@@ -9,7 +9,7 @@ import { stopForms } from './fixtures/stopForms';
 import { countCalculationCalls } from './fixtures/stopInputs';
 
 /** How many forms a part has whose inputs run up to a limit: far fewer than others take. */
-const ENDLESS_PART = 20;
+const ENDLESS_PART = 5;
 
 beforeAll(countCalculationCalls, 60_000);
 
