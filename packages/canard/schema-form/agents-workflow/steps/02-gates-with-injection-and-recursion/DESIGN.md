@@ -1,0 +1,140 @@
+# 02의 설계: 조건과 주입, 공유 참조, 재귀를 한 번에 컴파일합니다
+
+주소마다 선언으로 계산 방법을 정합니다. 무관한 조건을 더해도 값·수명·진단·주입 순서가 같아야 합니다. 고정 선언과 선택 선언을 구분해 단순한 쓰기에 선택 비용을 더하지 않습니다.
+
+기준은 `models/Wave/StepWave/Engine.lean`과 그 파일에서 불러오는 정의입니다. 모델이 다루지 않는 동작은 `agents-workflow/behavior/DECISIONS.md`의 결정에 따릅니다. 경로는 `packages/canard/schema-form` 기준입니다. `src/core/engine/processes/calculate` 아래에서 컴파일은 `processes/prepare/utils/compileGraph/utils`, 정착은 `processes/settle`, 읽기는 `structures/state/utils`에서 찾습니다. 별도 표기가 없으면 함수명으로 파일을 찾습니다. 찾을 수 없는 이름은 이 단계에서 없앤 함수입니다.
+
+## 범위와 순서
+
+`compileGraph`는 `readAdmissionFeatures`로 선언을 한 번 훑고 모든 폼을 한 번 컴파일합니다. 조건, 주입, 참조와 재귀가 함께 있다는 이유로 거부하는 폼은 없습니다.
+
+**03까지 두 예외를 유지합니다.** 객체·배열 겸용 필드와 가상 그룹은 조건이 없고 주입이나 `$ref`가 있는 폼에서만 열립니다. 조건이 있는 폼에서는 열지 않습니다. 컨테이너의 계산식은 재귀가 있는 폼을 포함해 모든 폼에서 `derivedContainer`로 거부합니다. 조건을 추가해 새로 열릴 조합은 `array`, `virtualGroup`, `derivedContainer` 등 해당 이유로 거부합니다. `union`, `options.terminal`과 `SelectionPlan.twins`의 종류 선택 개편도 03에 남깁니다.
+
+**두 예외를 여는 조건은 이름 있는 물음 하나로 모읍니다.** 주입 없이 숫자 필드를 공유 `$ref`로 쓰기만 해도 형제인 겸용 필드와 가상 그룹이 열립니다. 위의 조건은 폼에서 한 번 읽는 함수가 정하고, 겸용 필드와 가상 그룹의 허용은 그 답만 봅니다. 마지막 단계까지 남는 폼 전체의 표시는 이것뿐이며 03이 지웁니다.
+
+## 1. 판정할 폼과 기준값을 먼저 마련합니다
+
+`boot`와 `attempt`가 정착한 결과만 게시합니다. 결정의 ‘첫 조건을 판정할 때의 읽기’대로 `readLoadingFacts`는 자기 조건만 있는 선언도 포함합니다. 직접 선언, 조건 없는 조각과 조건 없는 참조 대상은 처음부터 타입과 출력 설정을 적용합니다. 조건부 조각에만 있는 타입은 선택 전까지 적용하지 않습니다. `followInput`의 새 행과 옮긴 행을 포함해 첫 읽기 차이도 모두 판정합니다.
+
+- **폼은 두 표에 있습니다.** `answers.jsonl`의 묶음 `givenObjects`(처리기나 계산식이 객체를 통째로 주는 폼이며, 조건은 있을 수도 없을 수도 있습니다)와 `gatedRecursions`(조건이 있는 재귀)가 200개씩이고, 나머지 시드는 6번과 7번에서 `node tools/model-scenes/answers.mjs givenObjects 2000 2 <저장소 밖의 파일>`처럼 답을 받아 모두 비교합니다. `boundary-answers/`에는 출처 `give-list`(배열을 통째로 주는 폼 100개), `undeclared-name`(14개), `lifted-refusals`(원인마다 작은 폼), `recursive-positions`(재귀를 지나 배열의 자리를 읽는 폼), `review-judge`(1번의 검토가 겨눈 58개)가 있습니다. `review-judge`에는 재귀 안팎의 두 처리기가 같은 이름에 쓰는 폼, 배열 재귀가 두 층까지 되풀이되는 조각, `default`·`enum`·`const`라는 이름의 필드가 있습니다. `if`로 바꾸는 폼은 `if-reading/review-judge/`에 있습니다. 아직 거부하는 폼은 두 시험의 `REFUSED`에 이유별 수로 적혀 있으며, 여는 조각에서 줄입니다.
+- **작은 모양은 생성기가 정한 축을 빠짐없이 조합합니다.** 출처 `gated-shapes`의 [생성기](../../../tools/model-scenes/boundary-generators/gated-shapes.mjs)가 조건이 주입이나 재귀와 만나는 작은 폼을 만듭니다. 조건을 적는 자리, 속성과 배열, 읽는 키가 안이나 밖에 있는지와 선언되었는지, 처리기의 자리와 쓰는 것, 선언 순서, 첫 입력이 불러오기인지 쓰기인지를 조합합니다. 재귀 안의 처리기는 둘째 층에서도 값을 씁니다. `pair`에서는 둘째 층의 처리기와 루트의 처리기가 같은 필드에 쓰며, 모델의 답에서는 한 입력에 함께 쓰면 나중에 선언한 쪽이 이깁니다. 784개는 표에 있습니다. 조건이 선언된 키를 읽는 주입과 재귀 안의 나머지 처리기 1,456개는 인수 `rest`로 출력되며 6번과 7번에서 저장소 밖에 답을 받아 비교합니다. 그중 이름이 `both/<조건>/property/outside/<키>/next/key`인 16개는 처리기가 켠 재귀가 끝나지 않아 구조 한도를 넘으므로 모델의 답이 없습니다. 재귀 안에서 조건이 있는 필드에 붙은 처리기와 객체나 배열을 통째로 주는 처리기는 생성기에 없고, 앞의 것은 `review-judge`에만 있습니다.
+- `injects`는 객체나 배열을 통째로 주지 않습니다. 객체는 `givenObjects`가, 배열은 `give-list`가 맡습니다. `injects`를 바꾸면 200개를 모두 다시 뽑아야 하기 때문입니다.
+- `node tools/model-scenes/answers.mjs --file <폼.jsonl> <정답.jsonl>`로 경계 폼의 답을 얻습니다. `node tools/model-scenes/answers.mjs injects 3000 1 <정답.jsonl>`처럼 관련 묶음마다 3,000개를 비교합니다. `Answers.lean`의 식·입력 거절과 생성 결과의 `steps` 누락을 기록합니다. `if`는 같은 뜻의 `active`로 답을 얻은 뒤 `if-reading/`과 `writeConditionsAsIf`로 변환할 수 있는 경우만 비교합니다.
+- `src/core/engine/__tests__/fixtures`의 `readModelAnswers(file)`과 `judgeModelAnswer`로 매 입력의 살아 있는 주소, 자기 값, 전체 출력과 실패 뒤 상태를 대조합니다. `modelAnswers.workload.test.ts`와 `boundaryAnswers.workload.test.ts`의 `REFUSED`, `DEFERRED`를 나눠 기록합니다. `modelScenes.test.ts`에서는 요청 순서와 한도 뒤 보존값도 확인합니다.
+- `node --import tsx tools/benchmarks/call-counts/counts.mts leaf-write 64,256,1024 <결과.json>`으로 변경 전 호출 수를 남깁니다. 조건과 주입이 없는 폼의 객체 병합, 행 추가·제거, 로드와 재설정도 같은 입력으로 비교합니다. 계측 대상이 사라지면 검사를 실패시킵니다.
+
+거부와 표시는 유지합니다. 최초 차이와 호출 수가 재현되고 규칙을 깨면 검사가 실패해야 합니다.
+
+## 2. 입력 기록의 경계와 끝난 행의 검사를 먼저 고칩니다
+
+결정의 ‘한도를 넘긴 입력’대로 실패하면 직전 정착 상태를 유지하고 최초 실패는 폼을 남기지 않습니다. 끝난 행의 대기 작업이 새 행을 바꾸면 안 됩니다.
+
+입력 하나의 기록은 `InputRecord` 하나이며, 보고와 복구가 끝난 뒤 `closeInput`에서 모든 칸을 바꿉니다. `EngineState`의 `isSettling`, `childLayouts`와 저널은 기록이 아니지만 같은 함수가 비웁니다. 정착의 할 일은 반복자가 없는 목록(`WorkList`, `WorkMap`, `WorkHeap`)에 있어, 끝난 행인지 묻지 않고는 읽을 수 없습니다. 규칙과 이유는 [settle/DETAIL.md](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#입력-하나의-기록)에 있고, 비용과 고르지 않은 방법은 [알고리즘](ALGORITHMS.md#고른-방법)에 있습니다. 뒤의 절이 지킬 것은 셋입니다.
+
+- 6번과 7번이 더하는 칸은 `InputRecord`나 `SettlementWork`에 둡니다. 비우는 줄은 따로 더하지 않습니다. 다음 입력이 읽을 것이면 기록에 두지 않고, 실패했을 때 되돌리는 방법을 함께 정합니다.
+- 더하는 목록은 `WorkList`로 둡니다. 이미 관측한 주입의 요청에는 끝난 행인지 묻지 않습니다. 끝난 행에서 새로 실행할 작업과 다릅니다.
+- 재귀를 지나는 읽기는 스냅숏으로 읽다가도 독자 등록을 옮기고 저널에 적습니다(`readRecursiveConsumed`). 버린 입력의 등록은 저널이 되돌립니다. `stoppedInputs`가 조건이 있는 재귀(`gatedRecursions`)도 멈추어 확인합니다.
+
+확인은 `stoppedInputs`, `stoppedCalls`, `captureForm.ts`와 `rebuiltForms`로 합니다. 최초 입력, 실패 전후의 성공과 행 재사용을 봅니다.
+
+## 3. 명시적인 조건 없이 조각을 쓰는 폼을 엽니다
+
+`readContributionFeature.ts`의 `readDirectFeature`가 `overlay`, `fragment`, `declarationContext`, `admissionOnly`를, `compileChildren`과 `compileTemplates`가 `severalBindings`를 반환합니다. `compileField`는 `directGates`일 때만 `needsSelection`을 묻습니다. 그래서 같은 `allOf`가 무관한 `active: true` 하나에 따라 거부되거나 열립니다. `discriminator`로 이미 선택되는 폼도 있습니다.
+
+결정의 ‘선언 순서’와 ‘조건 없는 anyOf와 oneOf’를 따릅니다. 제약은 함께 적용하고 설정은 뿌리부터 순위를 비교합니다. 조건·판별자가 없는 갈래는 검증 성공만으로 고르지 않고 주소의 모양이 하나일 때만 설정을 줍니다.
+
+`needsSelection`, `compileSelectionField`와 `bindSelectionPlan`으로 다섯 거부의 원인을 없앱니다. 검사만 빼면 선언을 잃습니다. 재귀 거부는 7까지 유지합니다. `tags`와 조건 유무만 바꾼 폼에서 값과 갈래를 비교합니다. AJV 6·7·8 플러그인의 `customKeywordBranchSelection.test.tsx`에서 `createValidator`와 `bind`가 모두 통과해야 합니다.
+
+## 4. 조건과 공유 참조를 함께 엽니다
+
+`isReferenceEdge`가 `holder`만으로도 일반·조건 경로의 `readBindingFeature`와 `collectSelectionRows`에서 `ref`를 유발합니다. 참조 경로는 `hasUnsupportedReferenceRules`로 유한 참조의 컨테이너 기본값과 계산식을 막고 `resolveArgument`에서 `KEY`를 건너뜁니다.
+
+유한 공유와 조상으로 돌아가는 참조를 구별합니다. `referenceFacets`는 `edge.holder`에서 정하고 선택 후보에도 유한 참조를 허용합니다. `hasUnsupportedReferenceRules`를 없애 기본값을 열고 계산식에는 `derivedContainer`를 남깁니다. `bindOuterRead`와 `bindKeyRead`로 바깥 읽기와 미선언 키를 연결해 유한 참조의 `ref`와 `dependency`를 없앱니다. 거부만 풀면 표의 폼 72개가 모두 맞고 4개가 `dependency`로 남습니다. 작은 폼은 [측정](records/inputs/lifted-refusals/report.md)의 `dependency`입니다.
+
+`Form/Binding/RefOrder.lean`의 `selected`와 결정의 ‘$ref 옆의 형제 설정’에 따라 같은 단일 설정은 참조하는 자리가 이깁니다. 적용된 조각은 조각 순위로 경쟁하고 `required`는 누적하며 양쪽의 적용된 `active`는 모두 참이어야 합니다. 설정값 `undefined`는 생략이고 `derived: ''`는 계산식을 끕니다.
+
+| 확인할 값 | 현재 경로와 완료 조건 |
+| --- | --- |
+| `omitEmpty`, `omitTrailingEmpty` | `bindFieldRules`가 `bindProjectionOptions`에 정렬 전 `draft.facets`를 줍니다. `readSelectedRules`처럼 `orderReferenceSettings` 순서를 적용합니다. 대상과 자리의 참·거짓 및 키 순서를 뒤집어도 사용하는 자리의 빈 값 생략과 끝자리 자르기를 따릅니다. |
+| `derived` | `readControlFacets`가 빈 식을 값이 `undefined`인 키로 전달합니다. `bindValueRules`는 참인 값만 보고 두 식이면 `severalDerived`로 거부합니다. `readSelectedRules`처럼 키 존재를 구별해 대상 식의 유지·해제·교체를 확인합니다. |
+| `watch` | `readFieldNodeWatchValues`는 유효 스키마를 읽습니다. `mergeSchemaContributions`가 부르는 `applyReferenceSettingHints`는 `controls`에서 노드의 `default`만 다시 정합니다. `watchValues`와 전달 경로가 사용하는 자리의 목록을 따르게 합니다. `bindWatchReads`는 여러 목록을 합치며 `bindContributions`도 모든 후보의 목록을 식에 더합니다. **목록도 단일 설정 하나이므로 식은 이긴 목록만 구독합니다**(결정의 ‘$ref 옆의 형제 설정’). 적용되지 않은 조각의 목록도 구독하지 않습니다. 화면의 목록과 식의 재실행을 따로 확인합니다. |
+
+`output-setting-beside-a-reference`, `active-reference-and-use`, `rank-reference-use`, `rank-reference-fragment`와 속성·행이 대상을 공유하는 폼에서 전환과 이동을 확인합니다. `bindFieldRules`의 `severalFlagExpressions` 등 새 거부가 생기면 최초 원인과 이름을 보고합니다.
+
+## 5. 파동과 커밋에서 컨테이너 값을 한 방법으로 만듭니다
+
+결정의 ‘파동’과 ‘동등성과 읽기’대로 모든 규칙이 파동 시작 시점의 공개값을 읽습니다. 같은 수명의 동등한 값은 참조를 유지하고 이전에 건넨 값은 변하지 않습니다.
+
+컨테이너마다 엔진의 사본 하나를 두고, 규칙의 파동, 처리기의 관측과 커밋이 모두 `repairOutput`으로 바뀐 자식의 자리만 고칩니다. 달라졌으면 사본과 함께 새 출력(`solved`)을 냅니다. 규칙과 처리기는 이 출력 하나를 함께 읽습니다. 커밋은 입력 전체의 변화로 다시 고쳐 게시합니다. 실패한 입력이 고친 사본은 `discardInput`이 버리고, 다음 커밋이 전체로 만듭니다. 방법을 고른 까닭과 횟수는 [고칠 알고리즘](ALGORITHMS.md#컨테이너의-값을-만들기)에 있습니다.
+
+같은 주소의 여러 좌표 중 보이는 자식으로만 키를 놓고 행 위치는 `slot`에서 읽습니다. 규칙이 읽지 않는 컨테이너의 변화는 조상까지 적어 두었다가(`noteUnseen`), 견줄 처리기가 있는 파동에서만 게시합니다. 끝을 자르는 배열은 끝이 움직여 다른 행의 처리기를 깨울 수 있으므로 먼저 게시합니다(`observeEnd`).
+
+거부를 유지합니다. 연속 파동과 실패 후 재시도에서 참조, 키 순서, 미선언 키와 빈자리를 확인합니다. 넓은 객체의 자식 하나를 바꾸고 식의 전체 읽기와 처리기 실행 여부에 따른 조립과 복사를 셉니다. 05도 이 변경 목록을 씁니다.
+
+## 6. 조건과 주입을 함께 엽니다
+
+거부만 풀면 표와 생성한 폼 2,183개 가운데 149개가 틀립니다. 원인별 수와 작은 폼은 [측정](records/inputs/lifted-refusals/report.md)에 있습니다. 처리기가 객체나 배열을 통째로 줄 때가 111개로 가장 많고, 규칙 하나로 모두 고쳐지지 않습니다.
+
+**처리기가 준 이름의 주인부터 정합니다.** `Form/Input/Calculation.lean`의 `cut`, `put`, `update`는 필드가 차지하지 않은 첫 부분부터 부모의 값 안에 쓰고 같은 이름으로 숨은 필드의 원본은 따로 보존합니다. 결정의 ‘새로 들어온 객체의 꺼진 필드’, ‘나타난 값의 보호’, ‘기본값’도 적용합니다.
+
+- `installObjectValue`는 입력이면 `isShownName`, 규칙이면 이미 `isReservedName`으로 나눕니다. 경로별 쓰기와 보관까지 같은 판단을 잇습니다. 자기 조건으로 숨은 필드는 원본을 갖고 선택되지 않은 조각에만 있는 이름은 부모 키입니다. `receiveObject`, `parkValue`, `grantField`, `divideLoaded`, `holdEntry`, `completeWave`를 추적합니다. `ParkedValue`의 값과 부분 쓰기 여부만으로는 이번 파동에 도착한 객체를 구별할 수 없습니다. `writer === 'input'`인 첫 배치는 처리기에 적용하지 않습니다.
+- 나타난 입력값·보관값·기본값을 보호합니다. 부모 키 유무와 다시 켜지는 파동을 바꿔 봅니다. 배열 교체는 새 행이고 이동은 관측을 이어받습니다. 길이 밖에는 쓰지 않습니다. 숨은 행에 쓸 때 `markSourceAncestors`가 같은 주소의 다른 종류의 `source`도 갱신하는지 확인합니다. **어떤 선언에도 없는 이름에 쓴 값은 부모의 키로 남기고 알리지 않습니다**([결정](../../behavior/DECISIONS.md#모델)의 ‘선언되지 않은 이름에 쓰는 주입’). 조건 없는 폼은 이렇게 하며, 배열에 없는 자리에 쓴 항목만 `InjectTargetMissing`으로 보고합니다([settle](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#고정-경로의-주입)). 조건을 열 때 더할 세 곳은 [파동의 제안](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md#파동의-제안)에 있습니다.
+
+**선택된 처리기를 관측합니다.** `Integrated/Observation.lean`의 `seenH`와 `request`는 현재 처리기의 식별자와 그 필드의 공개값을 이전 관측과 비교합니다. 결정의 ‘주입의 실행’대로 마지막으로 적용된 처리기 하나가 처음 나타나거나 다시 나타날 때, 값이 바뀔 때, 값이 같아도 처리기 선언이 바뀔 때 실행합니다. 루트의 다른 값을 읽는 일은 구독을 만들지 않습니다.
+
+`addTwin`은 종류별 첫 후보만 보관하고 `bindInjectionDeclarations`는 그 목록에서 처리기를 찾습니다. 각 좌표에 `SelectionPlan.contributions`의 모든 해당 후보를 연결해 `readSelectedHandler`가 고르게 합니다. `applySelection`에서 값이 같아도 처리기 교체 시 처리기를 대기열에 넣고 `settleFlips`의 이탈·재등장도 봅니다. `readInjectionSite`와 그 안의 `readSchemaSite`의 정적 정보와 `hasTypeConflict: false`를 자신·부모·루트에서 결정된 선언과 종류·충돌로 바꿉니다.
+
+`followInjectionPath`와 `readInjectionStep`은 첫 후보를, `stepInto`는 살아 있는 속성을 우선합니다. 요청과 적용 모두 보이는 종류를 따르고 숨었으면 선언 경로인지 확인해 보관합니다. ‘쓰기 순서’대로 계산식 뒤에 주입을 `orderFirings`의 선언 순위·행 위치·방문 순서와 반환 순서로 적용합니다. 마지막 쓰기만 남기면 먼저 지운 객체의 보관값이 되살아납니다. `isAdmitted`, `readTypedPath`, `readRecursiveLayoutKey` 안의 `readChildPosition`은 자기 좌표의 위치를 봅니다. 위치는 대표 좌표에만 있으므로 종류별 행을 두 순서로 검사합니다.
+
+`compileGraph`의 동시 거부와 `readContributionFeature`·`collectSelectionRows`의 처리기 차단을 없앱니다. `fixedInjections`와 무관하게 처리기를 연결하되 재귀와 조건의 조합은 7번이 엽니다. `injects`, `rowTypes`, `hidden-inject-then-open`, `frozen-inject`, `entry-default-over-inject`, `last-inject-only`, `inject-reads-wave-start`, `inject-beyond-length`, `object-deleted-and-written-in-one-wave`, `object-written-in-one-wave`를 확인합니다. `publicationRefreshDefinition.test.tsx`는 ‘같은 값 쓰기’대로 원본 `'2'`에 숫자 `2`를 쓰면 원본도 숫자가 되는지와 입력 갱신을 검증합니다.
+
+## 7. 선택 전에 재귀를 끊고 조건과 위치 읽기를 엽니다
+
+**틀은 자기 자리에 묻습니다.** 재귀를 이루는 속성은 자리만 만들고 자식은 영역으로 미루므로, 선택된 객체에서도 컴파일이 끝납니다. 행의 틀과 영역은 바깥의 조건을 찾지 않고 자신을 쓰는 자리에 뿌리의 선언이 적용되는지만 묻습니다. 묻는 것과 틀을 함께 쓰는 기준은 [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#template-place--틀은-자기-자리에-묻습니다)에 있습니다.
+
+다음 세 방법은 고르지 않았습니다.
+
+- **조건을 조상에서 찾아 올라가는 방법.** 여러 자리가 틀 하나를 함께 쓰면 조건까지의 거리가 자리마다 다릅니다. 조건을 찾지 못한 자리에서는 입력이 실패하거나 필드가 사라집니다.
+- **조건의 조합마다 틀을 따로 두는 방법.** 한 정의를 쓰는 자리마다 다른 틀이 생기고 그 아래에서 다시 갈라져, 틀의 수가 자리의 순열만큼 늘어납니다.
+- **한 정의로 오는 길마다 선언을 따로 두는 방법.** 재귀 아래에서 길이 다시 만나므로 단계마다 길이 곱해집니다. 조각 16개가 한 정의를 데려올 때 행 하나를 더하는 호출이 선언 하나로 묶을 때의 다섯 배를 넘습니다([센 수](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md#blueprint-input-order--선언과-참조-순서)). 묶을 때 사라지는 첫 길과 길의 개수는 둘째 선언으로 지킵니다.
+
+결정의 ‘조건 없이 자신을 참조하는 객체’대로 값이 없어도 자식은 나타납니다. 기본값 `null`은 자식이 나타난 뒤에 적용되므로 재귀를 끊지 못합니다. 수용한 `null`, 거짓 조건이나 배열 끝에서 멈춥니다. 재귀 깊이 512와 생존 필드 1,000,000개는 켜진 필드로 세며, 넘으면 입력 전체를 버립니다. 나타난 `null` 아래에서 한 단계만 켜졌다가 떠나는 필드의 깊이는 그 `null`부터 셉니다.
+
+**두 결함과 위치 읽기를 함께 봅니다.** ‘끝자리 자르기’와 ‘항목을 따르는 동일성’대로 행은 이동해도 같은 행이며 식은 그 위치의 새 공개값을 봅니다.
+
+| 증거 | 고칠 경계와 판정값 |
+| --- | --- |
+| `recursive-property-read-whole` | `expandPropertyRegion`이 껍질을 통째로 읽던 구독을 같은 출현의 외부 독자로 등록합니다. `wave/__tests__/recursion.test.ts`에서 `/top/next/x`를 2에서 8로 바꾸면 `seen`은 8이어야 합니다. 이 자바스크립트 식은 정답 도구 범위 밖입니다. |
+| `recursive/relative-position` | `resolveRead`가 상대 읽기를 재귀에 넘기기 전에 `resolvePosition`으로 보냅니다. 실제 출현에서 올라가 그 배열 인스턴스의 셀에 묶습니다. 바깥 행의 `d`는 2, 안쪽은 4입니다. |
+| `recursive/shell-then-position` | 처음 닫힌 영역을 펼치면 `flushRebinds`에서 경로와 구독을 함께 갱신합니다. `d`는 빈 값, 7, 10 순입니다. |
+| `recursive/trimmed-position` | `markTrimmedPositions`의 `listPlacesBelow`는 영역 안으로 내려가지 않습니다. 끝을 자른 배열의 공개값과 길이를 읽고, 끝에서 잘린 `null`을 읽는 `d`는 비어야 합니다. |
+| `recursive/row-inserted-before` | 재귀 속성이나 배열을 지나는 경로는 셀에 묶고(`resolvePosition`), 셀이 지나온 위치마다 구독합니다. `/branch/next/r` 앞에 3을 끼우면 `d`는 2에서 4가 됩니다. |
+
+재귀를 지나 위치를 읽는 식은 조건이 있는 폼에서도 거부하지 않습니다. 이 식을 고칠 때는 경계 표의 출처 `recursive`와 `recursive-positions`의 정답과 `models/Checks/Scenes/RecursiveGate.lean`, `RecursiveGateLimit.lean`의 조건을 확인합니다. 재귀를 유한하게 펼친 대조 폼, 다시 닫았다 여는 폼과 한도 실패 뒤 정상 입력도 비교합니다.
+
+## 8. 수명을 한 방법으로 기록하고 통째로 읽는 객체를 고칩니다
+
+결정의 ‘로드와 마운트’, ‘배열’, ‘비활성 목록 순서’를 따릅니다. 같은 수명은 핸들을 유지하고 떠난 필드는 이전 원본과 순서를 남깁니다. 수명을 정하는 기록과 순서는 [settle](../../../src/core/engine/processes/calculate/processes/settle/DETAIL.md#불변식과-각각이-막는-실패)에 적었습니다.
+
+조건이 있는지에 따라 기록을 달리 두는 표시는 없습니다. 비활성 목록과 읽기 후보를 모든 폼이 가지며, 바뀐 것이 없으면 할 일도 없습니다.
+
+## 9. 한 번만 컴파일합니다
+
+‘선언 순서’, ‘현재 속성’, ‘결과 재사용’에 따라 `compileGraph.ts`는 `compileRoot`를 한 번만 부릅니다. 선언 방문 중 처리기를 모으고 틀이 다 모이면 읽기를 연결해 `finalize`와 `bindCoordinates`로 마칩니다. 선언을 묶을 때 폼에 조건이나 주입이 있는지 묻지 않습니다. 03 경계는 보존합니다.
+
+합치기 전에 고정·조건 경로 모두로 열리는 폼의 선언·좌표·읽기·결과를 대조합니다. `inheritsSelectedGate`는 선택된 조상의 조건을 상속할 때 필요합니다. 시험용 `Instrument`와 `readTarget`의 `segments` 유지 여부와 파일 배치는 마지막에 정합니다.
+
+### 폼 전체를 보는 표시와 읽는 곳
+
+폼 전체의 모양으로 규칙을 바꾸는 물음은 `canHoldVirtualGroups` 하나입니다. 새 규칙이 폼에 무엇이 있는지 알아야 할 것 같으면 그 선언이나 그 틀에 묻습니다. 폼에 물으면 무관한 선언을 더한 것만으로 결과가 달라질 수 있습니다. 두 정답표의 모든 계열을 무관한 선언 13종 옆에서 견주는 `unrelatedDeclarations` 시험 둘이 이것을 확인합니다.
+
+| 표시 | 누가 읽고 무엇을 정하는가 |
+| --- | --- |
+| `Admission.canHoldVirtualGroups` | `compileVirtualField`가 가상 그룹을 엽니다. 조건이 없고 주입이나 참조가 있을 때 참입니다. 03이 지웁니다. |
+| `hasHandlers`(`injectionFacts`) | 일만 줄입니다. 처리기가 없는 폼은 처리기가 읽을 것을 적지 않고(`beginOperation`), 계산식을 제안으로 모으지 않고 하나씩 설치하며(`installRequests`), 규칙이 읽지 않는 컨테이너의 사본을 따로 두지 않습니다(`rebuildOutputs`). 모든 폼에서 켜면 `load`가 64행에서 5,833번, 256행에서 24,333번, 잎 하나 쓰기가 354번 늘어 [기준](records/inputs/lifted-refusals/call-counts.tsv)을 넘습니다(셈). |
+
+자신에 대한 답만 가진 표시는 폼 전체의 물음이 아닙니다. 순환 위의 속성인지(`recursiveProperties`에 이름으로 묻습니다), 아무것도 고르지 않는 갈래를 자신이나 아래에 가진 선언인지(`alternativeBearers`에 주소로 묻습니다), 틀이 되풀이되는지(`Graph.repeats`), 선언이 서는 곳을 자리에 묻는지(`placeOrders`), 둘레의 컨테이너가 기본값이나 처리기를 가졌는지(`hasDefaultAround`, `hasHandlerAround`), 목록의 빈 끝이 행의 처리기를 가릴 수 있는지(`hidingLists`)가 그렇습니다.
+
+청사진을 만드는 `processes/compile`의 `hasChildTargets`, `hasExpressions`, `hasWatch`와 `isBranchless`는 그래프를 만들기 전의 일만 줄입니다. 없애면 늘어나는 일의 크기는 재지 않았습니다.
+
+단계마다 바뀌는 `DETAIL.md`를 먼저 고치고 해당 시험, 모델 비교와 `yarn bench:growth`를 실행합니다. 마지막에 `tools/engine-tests/lists/failing-tests.tsv`의 02 행과 정답표·장면의 02 사유가 없어야 합니다. 단순 폼의 호출 수는 늘지 않아야 합니다. 거부 이름이 바뀌면 실제 폼과 새 원인을 기록합니다. `../00-floor/WAVE-ENGINE.md`의 ‘평가 기준’과 저장소 `TESTPOLICY.md`대로 전체 시험과 기대 실패를 양방향으로 대조하고 빌드, 린트, 타입 검사를 확인합니다. 보고 순서처럼 모델이 정하지 않은 차이는 실제 폼과 양쪽 결과를 제시하고 결정합니다.

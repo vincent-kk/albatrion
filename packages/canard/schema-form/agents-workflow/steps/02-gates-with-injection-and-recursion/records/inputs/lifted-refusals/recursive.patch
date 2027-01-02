@@ -1,0 +1,25 @@
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph.ts
+@@ -31,7 +31,8 @@
+ 
+   const features = readAdmissionFeatures(input.root);
+   if (features.hasGate && features.hasInjection) return REFUSAL_CONTROLS_INJECT;
+-  if (features.hasGate && features.hasRecursiveReference) return REFUSAL_RECURSIVE_REFERENCE;
++  if (features.hasGate && features.hasRecursiveReference)
++    return compileRoot(input, true, false, features.recursiveProperties);
+   if (features.hasGate) return compileRoot(input, true);
+ 
+   let candidate = ordinary;
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileField.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/prepare/utils/compileGraph/utils/compileField.ts
+@@ -58,6 +58,10 @@
+   pending: PendingArray[],
+   candidates: readonly EdgeInput[] = [edge],
+ ): string | undefined {
++  // Measurement only. Stop unbounded selection before it exhausts the process.
++  if (unit.directGates && unit.ungatedReferences && parent >= 0 &&
++      unit.drafts[parent].segments.length >= 60)
++    throw new Error('recursive selection depth limit (60)');
+   if (unit.directGates && needsSelection(unit, parent, candidates))
+     return compileSelectionField(
+       unit,

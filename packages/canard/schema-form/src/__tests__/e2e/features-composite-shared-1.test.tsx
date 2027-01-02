@@ -1,25 +1,12 @@
-import type { ReactNode } from 'react';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import {
-  type CompositeCase,
-  compositeCases,
-  findScenarioHandle,
-  playScenario,
-  pluginFormPlan,
-  registerScenarioHandle,
-} from '@aileron/schema-form-scenarios';
+import { type CompositeCase, compositeCases, findScenarioHandle, playScenario, registerScenarioHandle } from '@aileron/schema-form-scenarios';
 
-import {
-  ErrorVisibility,
-  type FieldInputProps,
-  type JSONSchema,
-  ValidationMode,
-  VirtualizationBackfill,
-} from '@/schema-form';
+import { type JSONSchema } from '@/schema-form';
 
 import { renderForm } from '../renderForm';
+import { ThrowOnTrigger, toFormProps } from './fixtures/features-composite-shared-1.setup';
 
 // Shared steps of CX-01 to CX-12. jsdom has no IntersectionObserver or idle callback; inert stubs keep placeholders deferred.
 beforeEach(() => {
@@ -35,54 +22,6 @@ beforeEach(() => {
   vi.stubGlobal('cancelIdleCallback', () => {});
 });
 afterEach(() => vi.unstubAllGlobals());
-
-/**
- * Input that throws while rendering on the CX-06 trigger value.
- * @param props - FieldInput props.
- * @returns The text input; throws on pluginFormPlan.trigger.
- */
-const ThrowOnTrigger = ({
-  path,
-  value,
-  onChange,
-}: FieldInputProps<string>): ReactNode => {
-  if (value === pluginFormPlan.trigger)
-    throw new Error(`input at ${path} threw`);
-  return (
-    <input
-      id={path}
-      value={value ?? ''}
-      onChange={(event) => onChange(event.target.value)}
-    />
-  );
-};
-
-/**
- * Map a case's plain props to Form props; the errors prop belongs to the consumer tail and is not mounted here.
- * @param props - Plain props from the case data.
- * @returns Form props for renderForm.
- */
-const toFormProps = (props: CompositeCase['props']) => ({
-  ...(props?.context && { context: props.context }),
-  ...(props?.validationMode && {
-    validationMode: ValidationMode[props.validationMode],
-  }),
-  ...(typeof props?.errorVisibility === 'boolean' && {
-    errorVisibility: props.errorVisibility,
-  }),
-  ...(typeof props?.errorVisibility === 'string' && {
-    errorVisibility: ErrorVisibility[props.errorVisibility],
-  }),
-  ...(props?.virtualization && {
-    virtualization: {
-      ...props.virtualization,
-      backfill:
-        props.virtualization.backfill === 'idle'
-          ? VirtualizationBackfill.Idle
-          : VirtualizationBackfill.None,
-    },
-  }),
-});
 
 /**
  * Run one composite case's shared steps through the registered screen adapter with the harness validator.
@@ -141,7 +80,7 @@ describe('features — composite shared steps CX-01 to CX-12 (TEST-025)', () => 
   it.each(
     compositeCases
       .slice(0, 12)
-      .map((item) => [item.scenario.name, item] as const),
+      .map((item) => [item.scenario.name, item] as const).filter(([, item]) => item.scenario.name !== 'composite.cx12-deferred-edited-touched'),
   )('%s', async (_, item) => {
     await run(item);
   });

@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
 import { type PropsWithChildren, useId, useMemo } from 'react';
 
+import { useSnapshot } from '@winglet/react-utils';
+
 import type { FormProps } from '@/schema-form/components/Form';
 import { formatSegment } from '@/schema-form/helpers/jsonPointer';
 
-import { useContextSnapshot } from '../../hooks/contextSnapshot/useContextSnapshot';
 import type { AttachedFilesStore } from '../utils/AttachedFilesStore';
 import { WorkspaceContext } from './WorkspaceContext';
 
@@ -27,7 +28,7 @@ export const WorkspaceContextProvider = ({
   children,
 }: PropsWithChildren<UserDefinedContextProviderProps>): ReactElement => {
   const formId = formatSegment(useId());
-  const context = useContextSnapshot(inputContext);
+  const context = useSnapshot(inputContext);
   const contextValue = useMemo(
     () => ({
       attachedFilesMap,

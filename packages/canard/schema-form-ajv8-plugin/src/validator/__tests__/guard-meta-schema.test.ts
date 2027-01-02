@@ -4,10 +4,10 @@ import Ajv2019 from 'ajv/dist/2019.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ajvValidatorPlugin as plugin2019 } from '../../2019/validatorPlugin';
-import { ajvValidatorPlugin as plugin2020 } from '../../2020/validatorPlugin';
-import { ajvValidatorPlugin } from '../../default/validatorPlugin';
-import * as sibling from '../utils/makeSibling';
+import { ajvValidatorPlugin as plugin2019 } from '../../2019/utils/validatorPlugin';
+import { ajvValidatorPlugin as plugin2020 } from '../../2020/utils/validatorPlugin';
+import { ajvValidatorPlugin } from '../../default/utils/validatorPlugin';
+import * as sibling from '../utils/schemaRoot/makeSibling';
 import { unrelatedViolation } from './utils/unrelatedViolation';
 
 /** Valid `if` condition shared by the roots below: `kind` must equal `'a'`. */

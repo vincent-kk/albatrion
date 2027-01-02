@@ -302,21 +302,23 @@ return <ExpensiveChild onClick={handleClick} />;
 
 ### useSnapshot
 
-Returns a stable object reference that updates only when the object's contents change (deep comparison).
+Reuses the committed snapshot when the input compares equal. The default is deep equality from `@winglet/common-utils`.
 
 ```typescript
 function useSnapshot<T extends object | undefined>(
   input: T,
   omit?: Set<keyof T> | Array<keyof T>,
+  comparator?: SnapshotComparator<T>,
 ): T;
 ```
 
 **Parameters**:
 
 - `input` — The object to track.
-- `omit` — Optional. Properties to exclude from deep comparison.
+- `omit` — Optional keys passed to the comparator as a `Set`. The default comparison excludes them.
+- `comparator` — Optional pure function that returns `true` to reuse the committed reference and decides how to apply `omit`.
 
-**Returns**: The same object reference as long as the deep content is unchanged.
+Both options are captured by the first comparison that commits. Keep any supplied `Set` and the comparator's captured values stable for the component's lifetime.
 
 ```tsx
 // Effect only re-runs when config content actually changes
@@ -335,26 +337,27 @@ const stableResponse = useSnapshot(apiResponse, ['timestamp', 'requestId']);
 
 ### useSnapshotReference
 
-Same deep-comparison logic as `useSnapshot`, but returns a ref object.
+Uses the same comparison policy as `useSnapshot` and returns a stable ref object.
 
 ```typescript
 function useSnapshotReference<T extends object | undefined>(
   input: T,
   omit?: Set<keyof T> | Array<keyof T>,
+  comparator?: SnapshotComparator<T>,
 ): RefObject<T>;
 ```
 
 **Parameters**:
 
 - `input` — The object to track.
-- `omit` — Optional. Properties to exclude from deep comparison.
+- `omit` and `comparator` — Use the same options as [useSnapshot](#usesnapshot).
 
-**Returns**: A `RefObject<T>` whose `current` updates only on content change. The new snapshot is published during commit, so during the render that receives changed input `current` still holds the previous committed snapshot, and a render that never commits does not change it.
+**Returns** a `RefObject<T>` whose `current` updates when an input that compares unequal commits. An update render observes the previous committed snapshot until its commit, and a suspended render leaves `current` intact.
 
 ```tsx
 const dataRef = useSnapshotReference(complexData);
 
-// Stable callback — only recreates when data structure changes
+// Stable callback that reads the latest committed snapshot.
 const processData = useCallback(() => {
   const result = expensiveComputation(dataRef.current);
   onProcess(result);

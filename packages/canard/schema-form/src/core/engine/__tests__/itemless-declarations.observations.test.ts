@@ -18,8 +18,6 @@ it.each([
   'schema-default',
   'no-default',
   'explicit-undefined',
-  'disable-auto-true',
-  'disable-auto-false',
   'children-reference-bits',
   'extras-snapshot-alias',
   'first-listener-commit',

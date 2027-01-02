@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { expect, it } from 'vitest';
 
 // filid:contract surface-detached
-it('keeps detached and inactive-resolver writes inert and silent in each production runtime bundle', () => {
+it('keeps detached and handler writes inert and silent in each production runtime bundle', () => {
   const packageRoot = process.cwd();
   const script = `
     import assert from 'node:assert/strict';
@@ -26,8 +26,8 @@ it('keeps detached and inactive-resolver writes inert and silent in each product
           leaf: { type: 'string', controls: { active: '../open' } },
           list: { type: 'array', items: { type: 'string' }, controls: { active: '../open' } },
         },
-      }), { diagnostics: { status: 'stable' }, misfitPaths: new M.PathKeyedSet(), unsetOnInactive: false });
-      M.mountFieldNode(root, { open: true, leaf: 'held', list: ['a'] }, M.SetValueOption.Overwrite);
+      }), { diagnostics: { status: 'stable' }, misfitPaths: new M.PathKeyedSet() });
+      M.mountFieldNode(root, { open: true, leaf: 'held', list: ['a'] });
       const old = root.find('/leaf');
       const list = root.find('/list');
       root.find('/open').setValue(false);
@@ -40,34 +40,40 @@ it('keeps detached and inactive-resolver writes inert and silent in each product
       assert.deepEqual(root.find('/list').value, ['a']);
       assert.equal(warnings.length, 0);
       console.log('B11_PRODUCTION_INERT_SILENT');
-      let exitRoot;
+      let handlerRoot;
       let calls = 0;
       let batches = 0;
-      const resolve = () => {
-        calls++;
-        exitRoot.find('/stable').setValue('ignored');
-        const items = exitRoot.find('/list');
-        items.push('ignored'); items.pop(); items.insert(0, 'ignored');
-        items.remove(0); items.update(0, 'ignored'); items.clear();
-        exitRoot.batch(() => batches++);
-        exitRoot.resetSubtree();
-        return 'retained';
-      };
-      exitRoot = M.fieldNodeFactory(M.blueprint({
+      let isArmed = false;
+      const attempts = [
+        () => handlerRoot.find('/stable').setValue('leaked'),
+        () => handlerRoot.find('/list').push('leaked'),
+        () => handlerRoot.find('/list').pop(),
+        () => handlerRoot.find('/list').insert(0, 'leaked'),
+        () => handlerRoot.find('/list').remove(0),
+        () => handlerRoot.find('/list').update(0, 'leaked'),
+        () => handlerRoot.find('/list').clear(),
+        () => handlerRoot.batch(() => batches++),
+        () => handlerRoot.resetSubtree(),
+      ];
+      handlerRoot = M.fieldNodeFactory(M.blueprint({
         type: 'object', properties: {
-          open: { type: 'boolean' },
+          turn: { type: 'number', controls: { inject: (turn) => {
+            if (isArmed) { calls++; attempts[turn](); }
+            return {};
+          } } },
           stable: { type: 'string' },
           list: { type: 'array', items: { type: 'string' } },
-          value: { type: 'string', controls: { active: '../open', inactiveValue: resolve } },
         },
       }), { diagnostics: { status: 'stable' }, misfitPaths: new M.PathKeyedSet() });
-      M.mountFieldNode(exitRoot, { open: true, stable: 'held', list: ['a'], value: 'before' }, M.SetValueOption.Overwrite);
-      exitRoot.find('/value').onInactive(() => { resolve(); return undefined; });
-      exitRoot.find('/open').setValue(false);
-      assert.equal(calls, 2);
+      M.mountFieldNode(handlerRoot, { turn: -1, stable: 'loaded', list: ['loaded'] });
+      handlerRoot.setValue({ turn: -1, stable: 'held', list: ['a'] });
+      isArmed = true;
+      for (let turn = 0; turn < attempts.length; turn++) {
+        handlerRoot.find('/turn').setValue(turn);
+        assert.equal(calls, turn + 1);
+        assert.deepEqual(handlerRoot.value, { turn, stable: 'held', list: ['a'] });
+      }
       assert.equal(batches, 0);
-      assert.deepEqual(exitRoot.value, { open: false, stable: 'held', list: ['a'] });
-      assert.deepEqual(exitRoot.inactiveValues, [{ path: '/value', value: 'retained' }]);
       assert.equal(warnings.length, 0);
       console.log('B12_PRODUCTION_INERT_SILENT');
     } finally { fs.rmSync(target, { force: true }); }

@@ -20,7 +20,6 @@ export interface RemountWrite {
   path?: string;
   value?: unknown;
   index?: number;
-  option?: number;
   key?: string;
   writes?: readonly RemountWrite[];
 }

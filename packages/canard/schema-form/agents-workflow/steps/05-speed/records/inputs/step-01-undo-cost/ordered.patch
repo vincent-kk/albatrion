@@ -1,0 +1,131 @@
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/occurrenceTable.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/types/occurrenceTable.ts
+@@ -1,3 +1,4 @@
++import type { ReaderList } from '../utils/ReaderList';
+ import type { ModelValue } from '@/schema-form/core/engine/processes/calculate/structures/contract/types/modelData';
+ 
+ import type { ContributionInput } from '../../contract/types/graphInput';
+@@ -71,7 +72,7 @@
+    */
+   readonly itemsAt: number[];
+   /** Readers of an occurrence in item instances of an enclosed template, registered per instance. Kind: instance structure. */
+-  readonly extReaders: (Set<number> | undefined)[];
++  readonly extReaders: (ReaderList | undefined)[];
+   /**
+    * Per address slot, position k ↦ the position cells whose address reads position k of the array instance
+    * there; undefined when none. Journaled. Kind: instance structure.
+--- /dev/null
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/structures/state/utils/ReaderList.ts
+@@ -0,0 +1,39 @@
++interface Link {
++  readonly reader: number;
++  left?: Link;
++  right?: Link;
++}
++
++/** Iteration order determines the order of formula calls on the next input. */
++export class ReaderList implements Iterable<number> {
++  private readonly links = new Map<number, Link>();
++  private first?: Link;
++  private last?: Link;
++
++  get size(): number {
++    return this.links.size;
++  }
++
++  *[Symbol.iterator]() {
++    for (let link = this.first; link; link = link.right) yield link.reader;
++  }
++
++  /** Capture neighbors before unlinking. Reverse replay restores those neighbors first. */
++  toggle(reader: number, isOn: boolean, save: (undo: () => void) => void): void {
++    const existing = this.links.get(reader);
++    if (Boolean(existing) === isOn) return;
++    const link = existing ?? { reader, left: this.last };
++    save(() => this.place(link, !isOn));
++    this.place(link, isOn);
++  }
++
++  private place(link: Link, isOn: boolean): void {
++    const { reader, left, right } = link;
++    if (isOn) this.links.set(reader, link);
++    else this.links.delete(reader);
++    if (left) left.right = isOn ? link : right;
++    else this.first = isOn ? link : right;
++    if (right) right.left = isOn ? link : left;
++    else this.last = isOn ? link : left;
++  }
++}
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/readers/toggleReader.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/readers/toggleReader.ts
+@@ -1,3 +1,4 @@
++import { ReaderList } from '../../../../structures/state/utils/ReaderList';
+ import type { FormReading } from '../../../../structures/state/types/formReading';
+ import { journalCall } from '../journal/journalCall';
+ 
+@@ -16,14 +17,6 @@
+   reader: number,
+   isOn: boolean,
+ ): void {
+-  const readers = state.extReaders[target] ?? new Set<number>();
+-  if (readers.has(reader) === isOn) return;
+-  journalCall(state, () => setReader(readers, reader, !isOn));
+-  state.extReaders[target] = readers;
+-  setReader(readers, reader, isOn);
++  const readers = (state.extReaders[target] ??= new ReaderList());
++  readers.toggle(reader, isOn, (undo) => journalCall(state, undo));
+ }
+-/** Add a reader to a set or take it out. */
+-function setReader(readers: Set<number>, reader: number, isOn: boolean): void {
+-  if (isOn) readers.add(reader);
+-  else readers.delete(reader);
+-}
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/captureForm.ts
+@@ -1,3 +1,4 @@
++import { ReaderList } from '../../structures/state/utils/ReaderList';
+ import { SNAPSHOT_COLUMNS } from '../../structures/state/constants/snapshotColumns';
+ import type { EngineState } from '../../structures/state/types/engineState';
+ import { OCCURRENCE_COLUMNS } from '../../structures/state/types/occurrenceTable';
+@@ -89,6 +90,7 @@
+ /** Copy containers and collections; keep every other value, definitions and compiled entries included, by identity. */
+ function copy(value: unknown): unknown {
+   if (Array.isArray(value)) return value.map(copy);
++  if (value instanceof ReaderList) return value.size ? [...value] : undefined;
+   if (value instanceof Set) return value.size ? new Set(value) : undefined;
+   if (value instanceof Map)
+     return new Map([...value].map(([key, entry]) => [key, copy(entry)]));
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/rollback.test.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/rollback.test.ts
+@@ -1,3 +1,4 @@
++import { toggleReader } from '../../../utils/readers/toggleReader';
+ import { expect, it } from 'vitest';
+ 
+ import {
+@@ -29,19 +30,19 @@
+   );
+   const state = engineState.state!;
+   const [reader, left, entered] = [1, 0, 2];
+-  state.extReaders[left] = new Set([reader]);
++  toggleReader(state, left, reader, true);
+   beginOperation(state);
+   setWorkingContainerRoute(state, 0, ARRAY);
+   updateSubscriptions(state, reader, new Set([left]), new Set([entered]));
+   expect([
+     state.kind[0],
+-    state.extReaders[left],
+-    state.extReaders[entered],
+-  ]).toStrictEqual([ARRAY, new Set(), new Set([reader])]);
++    [...state.extReaders[left]!],
++    [...state.extReaders[entered]!],
++  ]).toStrictEqual([ARRAY, [], [reader]]);
+   rollback(state, state.kind.length);
+   expect([
+     state.kind[0],
+-    state.extReaders[left],
+-    state.extReaders[entered],
+-  ]).toStrictEqual([OBJECT, new Set([reader]), new Set()]);
++    [...state.extReaders[left]!],
++    [...state.extReaders[entered]!],
++  ]).toStrictEqual([OBJECT, [reader], []]);
+ });

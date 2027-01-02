@@ -10,6 +10,7 @@ import type {
   FieldInputPropsWithSchema,
   StringSchema,
 } from '@/schema-form/types';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
 
 import type { RadioLabelsContext } from './type';
 import { readEnumOptionValue } from '../../utils/readEnumOptionValue';
@@ -39,7 +40,7 @@ export const FieldInputStringRadio = ({
     () =>
       jsonSchema.enum
         ? map(jsonSchema.enum, (rawValue: Nullable<string>) => {
-            const value = '' + rawValue;
+            const value = EMPTY_STRING + rawValue;
             return {
               value,
               rawValue,

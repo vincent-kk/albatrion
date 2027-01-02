@@ -1,0 +1,1 @@
+export { polynomialHash } from './polynomialHash';

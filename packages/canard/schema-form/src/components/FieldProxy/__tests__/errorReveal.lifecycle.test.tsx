@@ -9,7 +9,7 @@ import { readFieldNodeRuntime } from '@/schema-form/__tests__/helpers/readFieldN
 import { settleValidation } from '@/schema-form/__tests__/helpers/settleValidation';
 import { Form, type FormHandle } from '@/schema-form/components/Form';
 import { FieldNodeState, ValidationMode } from '@/schema-form/core';
-import { releaseFieldNodeRevealHistory } from '@/schema-form/core/engine/validation';
+import { releaseFieldNodeRevealHistory } from '@/schema-form/core/engine/processes/validate';
 import { useFieldErrors } from '@/schema-form/hooks';
 import {
   ErrorVisibility,

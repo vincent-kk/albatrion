@@ -1,0 +1,41 @@
+path	what_was_removed	lines
+src/core/engine/behaviors/__tests__/rows.test.ts	Case assembles virtual sibling values but emits no virtual field only asserts the removed v1 member or slot.	22
+src/core/engine/behaviors/__tests__/rows.test.ts	Case preserves terminal object identity and omits only an empty object only asserts the removed v1 member or slot.	10
+src/core/engine/behaviors/__tests__/rows.test.ts	Case returns static and gated blueprint child declarations without evaluating gates only asserts the removed v1 member or slot.	20
+src/core/engine/behaviors/__tests__/rows.test.ts	Case assembles current object children in propertyOrder, declaration, extras order only asserts the removed v1 member or slot.	27
+src/core/engine/blueprint/__tests__/blueprint.gate-location.test.ts	Case SETTLE-045 distinguishes root # from the empty-name child (/) only asserts the removed v1 member or slot.	4
+src/core/engine/blueprint/__tests__/blueprint.gate-location.test.ts	Case SETTLE-045 p location: /p and #/p relocate to p only asserts the removed v1 member or slot.	4
+src/core/engine/blueprint/__tests__/blueprint.gate-location.test.ts	Case SETTLE-045 at excluded: @ leaves the declaration host intact only asserts the removed v1 member or slot.	3
+src/core/engine/blueprint/compileBlueprintExpressions/__tests__/blueprint.expressions.test.ts	Case preserves arbitrary watch strings that match object prototype names only asserts the removed v1 member or slot.	18
+src/core/engine/blueprint/effectiveSchema/index.ts	Removed the unconsumed internal re-export selectFacetDeclarations. The implementation or diagnostic type has its existing direct reader.	1
+src/core/engine/blueprint/index.ts	Removed the unconsumed internal re-export selectFacetDeclarations. The implementation or diagnostic type has its existing direct reader.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed capabilities.hasAliasedDependencies. Enable occurrence-level v1 dependency rebinding.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed capabilities.hasLeafItems. Skip v1 empty-leaf settlement work if possible.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed capabilities.hasState. Enable v1 state-key target indexing.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed capabilities.hasDependencies. Report that a v1 reverse dependency bucket was registered.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed Blueprint.isTerminal. Expose the renderer predicate redundantly on a finished Blueprint.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed Blueprint.dependencies. Reverse path-to-declaration map for the v1 solver.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintFeatureNodeIndex.derivedNodes. Precompute v1 formula targets.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintFeatureNodeIndex.getDerivedChildren. Memoize the v1 addressed derived child map.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintFeatureNodeIndex.stateKeyNodes. Precompute templates with authored v1 flags.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintFeatureNodeIndex.stateKeyChildren. Precompute children targeted by v1 flags.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintExpression.declarationId. Redundant source number on a compiled expression.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintExpression.hostPath. Redundant first-host origin on a compiled expression.	1
+src/core/engine/blueprint/types/blueprint.ts	Removed BlueprintExpression.key. Redundant authoring key on a compiled expression.	1
+src/core/engine/blueprint/types/node.ts	Removed PropertyDeclaration.isInherited. Forward the v1 inherited-overlay marker.	1
+src/core/engine/blueprint/types/node.ts	Removed PropertyDeclaration.hostPath. Redundant v1 first-host path annotation.	1
+src/core/engine/blueprint/types/node.ts	Removed SchemaFragment.inheritedOverlays. Retain v1 inherited overlay IDs per fragment.	1
+src/core/engine/blueprint/types/node.ts	Removed BlueprintNode.hasCandidateDescendants. V1 guard for source and candidate scans.	1
+src/core/engine/blueprint/types/node.ts	Removed BlueprintNode.hasKeepDescendants. V1 guard for inactive retention scans.	1
+src/core/engine/blueprint/types/node.ts	Removed BlueprintNode.hasInactiveValue. V1 resolver reach guard.	1
+src/core/engine/blueprint/types/node.ts	Removed BlueprintChildEntry.hostPath. Redundant v1 first-host path annotation.	1
+src/core/engine/blueprint/types/node.ts	Removed BlueprintGateBase.evaluationReads. V1 location-agnostic dependency fingerprint.	1
+src/core/engine/blueprint/types/node.ts	Removed SchemaFragment.context, the duplicate contribution scope on an authored fragment.	1
+src/core/engine/record/index.ts	Removed the unconsumed internal re-export SettlementFailureCause. The implementation or diagnostic type has its existing direct reader.	1
+src/core/engine/record/index.ts	Removed the unconsumed internal re-export shallowPatch. The implementation or diagnostic type has its existing direct reader.	1
+src/core/engine/record/types/behavior.ts	Removed unused v1 interpret, assemble, project, declareChildren and arrange slots and their result plan types.	55
+src/core/engine/record/types/record.ts	Removed unread v1 array item counters and shape and item-entry memos.	31
+src/core/engine/record/types/runtime.ts	Removed the v1 suspended record registry, which had only disposal and seed exclusions.	2
+src/core/engine/types/staticChoices.ts	Removed cached choices for omission and property order. Input completion still reads trim.	6
+src/core/engine/utils/cache/valueMemos.ts	Removed the v1 object size and scalar and union restriction maps.	12
+src/core/surface/runtime/FieldNode.ts	Removed v1 item nonce fields and shape and item-entry memo declarations and initializers.	20

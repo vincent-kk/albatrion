@@ -2,6 +2,10 @@ import type { Optional } from '@aileron/declare';
 
 import { FormErrorCode, SchemaFormError } from '@/schema-form/errors';
 import type { FormErrorService } from '@/schema-form/providers/FormErrorContext';
+import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_ORIGIN_SUBMIT,
+} from '@/schema-form/constants/formError';
 
 /** Report caller-owned degraded failures and retain handler exceptions in their rejection. */
 export const reportSubmitFailure = (
@@ -16,12 +20,12 @@ export const reportSubmitFailure = (
   ) {
     try {
       reporter.report({
-        level: 'error',
+        level: FORM_ERROR_LEVEL_ERROR,
         code: error.code,
         message: error.message,
         details: error.details,
         error,
-        origin: 'submit',
+        origin: FORM_ERROR_ORIGIN_SUBMIT,
       });
     } catch (handlerError) {
       throw new SchemaFormError(
@@ -30,5 +34,5 @@ export const reportSubmitFailure = (
         { errors: [error, handlerError] },
       );
     }
-  } else if (native) reporter?.capture(error, 'submit');
+  } else if (native) reporter?.capture(error, FORM_ERROR_ORIGIN_SUBMIT);
 };

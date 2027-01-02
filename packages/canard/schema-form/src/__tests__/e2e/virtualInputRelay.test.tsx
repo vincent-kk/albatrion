@@ -111,3 +111,52 @@ describe('a virtual group input relays its own tuple like a branch array', () =>
     },
   );
 });
+
+it('keeps the virtual group focused when the root writes its members separately', () => {
+  const ref = { current: null as FormHandle | null };
+  let mounts = 0;
+  const Tuple = ({ defaultValue, onChange }: FieldInputProps<string[]>) => {
+    useState(() => ++mounts);
+    return (
+      <input
+        aria-label="Tuple"
+        defaultValue={JSON.stringify(defaultValue)}
+        onChange={() => onChange(['x', 'y'])}
+      />
+    );
+  };
+  const Root = ({ ChildFields }: FieldInputProps) => (
+    <>
+      {ChildFields.filter((Child) => Child.field === 'list').map((Child) => (
+        <Child
+          key={Child.key}
+          onChange={(value) => {
+            if (!Array.isArray(value)) return;
+            ref.current!.findNode('/start')!.setValue(value[0]);
+            ref.current!.findNode('/end')!.setValue(value[1]);
+          }}
+        />
+      ))}
+    </>
+  );
+  const view = render(
+    <Form
+      ref={(handle) => {
+        ref.current = handle;
+      }}
+      jsonSchema={schemas.virtual}
+      defaultValue={defaults.virtual}
+      fieldInputMap={{ '': Root, '/list': Tuple }}
+      validationMode={ValidationMode.None}
+    />,
+  );
+  const input = view.getByRole('textbox', { name: 'Tuple' });
+  input.focus();
+  fireEvent.change(input, { target: { value: '["x","y"]' } });
+  expect(ref.current!.findNode('/list')!.value).toEqual(['x', 'y']);
+  const shown = view.getByRole('textbox', { name: 'Tuple' });
+  expect(shown).toHaveProperty('value', '["x","y"]');
+  expect(shown).toBe(input);
+  expect(document.activeElement).toBe(input);
+  expect(mounts).toBe(1);
+});

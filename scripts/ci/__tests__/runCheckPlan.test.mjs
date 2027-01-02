@@ -106,6 +106,35 @@ test("only PR plans select bounded plugin ranges and pre-release clears inherite
   }
 });
 
+test("only pre-release runs the complete scale range", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "ci-scale-range-"));
+  try {
+    const output = join(scratch, "environment.txt");
+    const yarn = join(scratch, "yarn");
+    writeFileSync(
+      yarn,
+      '#!/bin/sh\nprintf "%s" "${SCHEMA_FORM_SCALE_RANGE-unset}" > "$CI_ENV_OUTPUT"\n',
+    );
+    chmodSync(yarn, 0o755);
+    for (const tier of ["pr", "pre-release"]) {
+      const env = {
+        PATH: scratch,
+        CI_ENV_OUTPUT: output,
+        SCHEMA_FORM_SCALE_RANGE: "inherited",
+      };
+      const result = runPlanSteps(
+        [{ name: "scale", steps: [{ kind: "test", label: "widths", args: ["test"] }] }],
+        { root: scratch, env, tier, dryRun: false, log: () => {} },
+      );
+      assert.equal(result.exitCode, 0);
+      assert.equal(readFileSync(output, "utf8"), tier === "pr" ? "unset" : "complete");
+      assert.equal(env.SCHEMA_FORM_SCALE_RANGE, "inherited");
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
 test("PR keeps a 10-minute budget with a 15-minute runaway stop and pre-release keeps 90 minutes", () => {
   const workflow = readFileSync(
     new URL("../../../.github/workflows/ci.yml", import.meta.url),

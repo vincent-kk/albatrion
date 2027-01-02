@@ -1,0 +1,1 @@
+export { setDataProperty } from './setDataProperty';

@@ -44,7 +44,7 @@ it('REACT-033 interprets drafts using the current effective type list', () => {
     isMember: true,
   });
   expect(interpretFieldNodeDraft(field, 'invalid')).toEqual({
-    value: 'invalid',
+    value: undefined,
     isMember: false,
   });
   expect(field.value).toBeUndefined();

@@ -1,0 +1,1 @@
+export { getDataProperty } from './getDataProperty';

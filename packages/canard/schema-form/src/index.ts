@@ -35,9 +35,6 @@ export type {
 } from './helpers/virtualization';
 
 export {
-  type InactiveValue,
-  type InactiveValueResolver,
-  type InactiveValueContext,
   type FieldNode,
   type InferFieldNode,
   type ArrayNode,
@@ -86,7 +83,7 @@ export type {
   FieldNodeType,
   JSONSchema,
   InferValueType,
-  InjectToHandler,
+  InjectHandler,
   ValidatorFactory,
   ValidateFunction,
   ValidationIssue,

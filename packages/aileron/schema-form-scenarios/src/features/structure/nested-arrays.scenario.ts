@@ -12,7 +12,7 @@ const ordersSchema = {
 /** Verbs on an outer array move whole nested subtrees; verbs on an inner array leave siblings alone. */
 export const nestedArraysScenario: FormScenario = {
   name: 'structure.nested-array-verbs',
-  description: 'NODE-051 verbs keep item identity and shift references; WRITE-095 and 18C-105 snapshot slots follow the verb (push stores its value, remove and pop cut the slot, update keeps it); TEST-018 nested arrays repeat the contract at every level.',
+  description: 'NODE-051 verbs move surviving item identities and their original values; WRITE-095 and 18C-105 keep each array\'s original membership; TEST-018 checks both rules in nested arrays.',
   schema: ordersSchema,
   initialValue: { orders: [{ id: 'A', lines: [{ sku: 'a1' }] }, { id: 'B', lines: [{ sku: 'b1' }, { sku: 'b2' }] }] },
   steps: [
@@ -30,7 +30,7 @@ export const nestedArraysScenario: FormScenario = {
     { action: 'remove', path: '/orders', index: 0, expect: {
       identity: { '/orders/0': '/orders/1', '/orders/0/lines/1': '/orders/1/lines/1' },
       shape: { '/orders/1': 'absent' }, values: { '/orders/0/id': 'B' },
-      defaultValues: { '/orders': [{ id: 'B', lines: [{ sku: 'b1' }, { sku: 'b2' }] }], '/orders/0/lines/1': { sku: 'b2' } },
+      defaultValues: { '/orders': [{ id: 'A', lines: [{ sku: 'a1' }] }, { id: 'B', lines: [{ sku: 'b1' }, { sku: 'b2' }] }], '/orders/0/lines/1': { sku: 'b2' } },
       outputValue: { orders: [{ id: 'B', lines: [{ sku: 'b1', qty: 1 }, { sku: 'b2', qty: 1 }] }] },
     } },
     { action: 'update', path: '/orders/0/lines', index: 1, value: { sku: 'b2x', qty: 5 }, expect: {
@@ -42,7 +42,7 @@ export const nestedArraysScenario: FormScenario = {
     } },
     { action: 'pop', path: '/orders/0/lines', expect: {
       result: { sku: 'b2x', qty: 5 }, shape: { '/orders/0/lines/1': 'absent' }, identity: { '/orders/0/lines/0': '/orders/0/lines/0' },
-      defaultValues: { '/orders/0/lines': [{ sku: 'b1' }] },
+      defaultValues: { '/orders/0/lines': [{ sku: 'b1' }, { sku: 'b2' }] },
       outputValue: { orders: [{ id: 'B', lines: [{ sku: 'b1', qty: 3 }] }] },
     } },
     { action: 'push', path: '/orders', value: { id: 'C' }, expect: {

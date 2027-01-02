@@ -7,6 +7,7 @@ import {
 } from 'react';
 
 import type { Dictionary } from '@aileron/declare';
+import { useSnapshot } from '@winglet/react-utils';
 
 import { getScopedPluginManager } from '@/schema-form/app/plugin';
 import type { ValidationMode } from '@/schema-form/core';
@@ -22,7 +23,6 @@ import type {
   ValidatorFactory,
 } from '@/schema-form/types';
 
-import { useContextSnapshot } from '../../hooks/contextSnapshot/useContextSnapshot';
 import { ExternalFormContext } from './ExternalFormContext';
 import { ExternalInputContext } from './ExternalInputContext';
 
@@ -218,7 +218,7 @@ export const ExternalFormContextProvider = ({
         : undefined,
     [fieldInputDefinitions],
   );
-  const context = useContextSnapshot(inputContext);
+  const context = useSnapshot(inputContext);
   const externalInputContext = useMemo(
     () => ({ fromExternalFieldInputDefinitions, InputRenderer, pluginManager }),
     [fromExternalFieldInputDefinitions, InputRenderer, pluginManager],

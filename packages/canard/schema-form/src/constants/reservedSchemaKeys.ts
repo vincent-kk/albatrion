@@ -29,31 +29,25 @@ export const RESERVED_SCHEMA_KEYS = {
     derived: {
       shallow: 'string',
       child: true,
-      expression: 5,
+      expression: 4,
       derive: 0,
       writeRank: 3,
     },
     unsetValue: {
       shallow: 'boolean | string',
       child: true,
-      expression: 6,
+      expression: 5,
       derive: 1,
       writeRank: 4,
     },
     resetInteraction: {
       shallow: 'boolean | string',
       child: true,
-      expression: 7,
+      expression: 6,
       derive: 2,
     },
-    unsetOnInactive: {
-      shallow: 'boolean | string',
-      child: true,
-      expression: 4,
-    },
-    inactiveValue: { shallow: 'unknown', child: true },
     fields: { shallow: 'array', child: false },
-    injectTo: { shallow: 'function', child: false, derive: 3, writeRank: 2 },
+    inject: { shallow: 'function', child: false, derive: 3, writeRank: 2 },
     discriminator: { shallow: 'string', child: false },
     watch: { shallow: 'string | string[]', child: false, hint: 0 },
   },
@@ -93,11 +87,11 @@ export type ReservedShallowType = {
     : never;
 }[keyof typeof RESERVED_SCHEMA_KEYS];
 
-/** Fixed node-control traversal order, allocated once at module initialization. */
+/** Fixed traversal order of the keys a field and a fragment may state, allocated once at module initialization. */
 export const RESERVED_CONTROL_KEYS = getObjectKeys(
   RESERVED_SCHEMA_KEYS.controls,
 );
-/** Child/fragment controls share one scope flag in the canonical declaration. */
+/** The keys an entry of `controls.fields` may give its children. */
 export const CHILD_CONTROL_KEYS = RESERVED_CONTROL_KEYS.filter(
   (key): key is RoleKeys<ControlRules, 'child'> =>
     RESERVED_SCHEMA_KEYS.controls[key].child,

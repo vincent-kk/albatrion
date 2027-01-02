@@ -18,10 +18,6 @@ export const SchemaFormWarningSpecific = {
   Misfit: 'MISFIT',
   DialectMismatch: 'DIALECT_MISMATCH',
   DetachedNodeWrite: 'DETACHED_NODE_WRITE',
-  /** A retained-value declaration conflicts with literal exit clearing. */
-  InactiveValueWithUnsetOnInactive: 'INACTIVE_VALUE_WITH_UNSET_ON_INACTIVE',
-  /** A synchronous exit resolver attempts to write to its resolving tree. */
-  WriteInInactiveResolver: 'WRITE_IN_INACTIVE_RESOLVER',
   /** A valid discriminator cannot select branches on this declaration. */
   DiscriminatorIgnoredForForm: 'DISCRIMINATOR_IGNORED_FOR_FORM',
   /** An `if` on a host whose allowed types do not include object is evaluated against `{}`; its then/else cannot read the host value. */

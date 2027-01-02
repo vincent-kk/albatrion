@@ -4,7 +4,7 @@ import {
   type LegacyVersion,
   loadDistEngine,
   loadLegacyEngine,
-} from '../../../../canard/schema-form/bench/distEngine/loadDistEngine';
+} from '../../../../canard/schema-form/benchmarks/distEngine/loadDistEngine';
 
 /**
  * Exposes the existing core factory from each installed bundle without rewriting its implementation.

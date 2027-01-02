@@ -6,7 +6,8 @@ import type { BoundaryScene, Observation } from './types';
 
 /**
  * Run a scene and assert the readings its state demands: `expected` in every mode, or the exact `known` or
- * `pinned` readings of every mode. Outside `open`, `expected` names exactly the readings the modes take, and a
+ * `pinned` readings of every mode. A `decided` entry of an `expected` scene
+ * takes the place of `expected`. Outside `open`, `expected` names exactly the readings the modes take, and a
  * `known` entry must differ from `expected` in some mode, so a removed difference cannot stay recorded as known.
  * @param scene - The scene to check
  * @returns Resolves when checked; fails the running test on a mismatch
@@ -38,7 +39,9 @@ export const assertBoundaryScene = async (
     ]),
   );
   if (scene.state === 'expected') {
-    expect(observed).toStrictEqual(expected);
+    expect(observed).toStrictEqual(scene.decided ?? expected);
+    if (scene.decided)
+      expect(scene.decided, 'a decided entry must differ').not.toEqual(expected);
     return;
   }
   expect(observed).toStrictEqual(scene.known);

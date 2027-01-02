@@ -1,9 +1,9 @@
 import type { JSONSchema, ValidatorPlugin } from '@canard/schema-form';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ajvValidatorPlugin as plugin2019 } from '../../2019/validatorPlugin';
-import { ajvValidatorPlugin as plugin2020 } from '../../2020/validatorPlugin';
-import { ajvValidatorPlugin } from '../../default/validatorPlugin';
+import { ajvValidatorPlugin as plugin2019 } from '../../2019/utils/validatorPlugin';
+import { ajvValidatorPlugin as plugin2020 } from '../../2020/utils/validatorPlugin';
+import { ajvValidatorPlugin } from '../../default/utils/validatorPlugin';
 
 describe('BLUEPRINT-044 TEST-077 VALIDATE-051 union types', () => {
   it.each<readonly [string, ValidatorPlugin]>([

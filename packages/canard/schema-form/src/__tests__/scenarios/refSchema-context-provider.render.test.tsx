@@ -123,7 +123,7 @@ const ContextProbe: FC<FieldInputProps<any>> = (props) => (
     data-context={JSON.stringify(props.context ?? null)}
     data-readonly={String(!!props.readOnly)}
     defaultValue={props.value?.toString() ?? ''}
-    onChange={(e) => props.onChange?.(e.target.value)}
+    onChange={(event) => props.onChange?.(event.target.value)}
   />
 );
 

@@ -1,0 +1,314 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for additionalItems fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/list/0",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list/1",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list/2",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "list": [
+        "head",
+        "tail",
+        "rest",
+      ],
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for gated fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": false,
+      "t": "x",
+    },
+  },
+  {
+    "flags": [
+      [
+        "",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": true,
+      "t": "x",
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for items fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/list/0",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/list/1",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "list": [
+        "p",
+        "q",
+      ],
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for nested fragments 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        true,
+        true,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/a",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "a": "x",
+      "flag": true,
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for prefixItems fragment 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/tuple",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/tuple/0",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/tuple/1",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "tuple": [
+        "a",
+        1,
+      ],
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for property named properties 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        true,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/properties",
+        true,
+        false,
+        true,
+      ],
+      [
+        "/properties/properties",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": true,
+      "properties": {
+        "properties": "x",
+      },
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for sibling prefixes 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        true,
+        true,
+        true,
+      ],
+      [
+        "/flag",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/u",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "flag": true,
+      "t": "x",
+      "u": "y",
+    },
+  },
+]
+`;
+
+exports[`CONTROLS-077 fragment controls belong to the host > gives the local states for unselected child declaration and ordered field groups 1`] = `
+[
+  {
+    "flags": [
+      [
+        "",
+        false,
+        false,
+        true,
+      ],
+      [
+        "/t",
+        false,
+        false,
+        true,
+      ],
+    ],
+    "outputValue": {
+      "t": "retained",
+    },
+  },
+]
+`;

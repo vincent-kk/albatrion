@@ -11,7 +11,7 @@ const first: FormErrorRecord = {
   message: 'Unreachable discriminator branch',
   schemaPath: '#/oneOf/0',
   origin: 'load',
-  details: { propertyName: 'kind', reason: 'empty' },
+  details: { propertyName: 'kind', reason: 'kind' },
 };
 
 it('delivers each schema location once and starts a fresh scope for a new load', () => {

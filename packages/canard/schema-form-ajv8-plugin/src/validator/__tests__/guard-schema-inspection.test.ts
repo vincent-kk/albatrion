@@ -3,11 +3,11 @@ import Ajv2019 from 'ajv/dist/2019.js';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { ajvValidatorPlugin as plugin2019 } from '../../2019/validatorPlugin';
-import { ajvValidatorPlugin as plugin2020 } from '../../2020/validatorPlugin';
-import { ajvValidatorPlugin } from '../../default/validatorPlugin';
-import { isSelfContainedGuard } from '../utils/isSelfContainedGuard';
-import { resolveGuardSchema } from '../utils/resolveGuardSchema';
+import { ajvValidatorPlugin as plugin2019 } from '../../2019/utils/validatorPlugin';
+import { ajvValidatorPlugin as plugin2020 } from '../../2020/utils/validatorPlugin';
+import { ajvValidatorPlugin } from '../../default/utils/validatorPlugin';
+import { isSelfContainedGuard } from '../utils/guard/isSelfContainedGuard';
+import { resolveGuardSchema } from '../utils/guard/resolveGuardSchema';
 
 describe.each([
   { dialect: 'default', plugin: ajvValidatorPlugin, Constructor: Ajv },

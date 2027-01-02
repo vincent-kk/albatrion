@@ -31,8 +31,8 @@ const BATCH = 10; // distinct fields mutated per drain
 const flatSchema: JSONSchema = {
   type: 'object',
   properties: Object.fromEntries(
-    Array.from({ length: FIELD_COUNT }, (_, i) => [
-      `f${i}`,
+    Array.from({ length: FIELD_COUNT }, (_, index) => [
+      `f${index}`,
       { type: 'string' as const, default: '' },
     ]),
   ),
@@ -73,7 +73,7 @@ const oneOfSchema: JSONSchema = {
 };
 
 const noop = () => {};
-const drain = () => new Promise<void>((r) => setTimeout(r, 0));
+const drain = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const flatNode: FieldNode = nodeFromJSONSchema({
   jsonSchema: flatSchema,
@@ -105,9 +105,9 @@ describe('dispatch: public writes (legacy macrotask drain retained)', () => {
     `flat batch: ${BATCH} setValue on distinct fields + 1 drain`,
     async () => {
       counter++;
-      for (let i = 0; i < BATCH; i++) {
-        (flatNode.find(`f${i}`) as StringNode | null)?.setValue(
-          `v${counter}_${i}`,
+      for (let index = 0; index < BATCH; index++) {
+        (flatNode.find(`f${index}`) as StringNode | null)?.setValue(
+          `v${counter}_${index}`,
         );
       }
       await drain();

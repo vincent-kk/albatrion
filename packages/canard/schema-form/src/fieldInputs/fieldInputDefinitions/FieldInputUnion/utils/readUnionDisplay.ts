@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 /** Display of an absent or empty-null union value. */
 const EMPTY_DISPLAY = { text: '', structured: false, invalid: false };
 
@@ -16,7 +18,7 @@ export const readUnionDisplay = (value: unknown, nullable: boolean) => {
     return { text: String(value), structured: false, invalid: false };
   try {
     const text = JSON.stringify(value);
-    return { text: text ?? '', structured: true, invalid: text === undefined };
+    return { text: text ?? EMPTY_STRING, structured: true, invalid: text === undefined };
   } catch {
     return INVALID_DISPLAY;
   }

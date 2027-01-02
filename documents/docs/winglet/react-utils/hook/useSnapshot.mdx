@@ -8,33 +8,10 @@ import WingletPlayground from '@site/src/components/WingletPlayground';
 
 # useSnapshot
 
-Creates a stable object reference that only changes when the object's contents actually change through deep comparison.
-This hook performs deep equality comparison to detect genuine content changes versus
-reference changes, returning the same object reference when contents are identical.
-It's essential for breaking the "new object every render" pattern that breaks memoization.
-### Core Problem it Solves
-React components often create new objects on every render:
-```typescript
-// These create new references even with identical content:
-const config = { theme: 'dark', size: 'large' };
-const user = { ...userData, isOnline: checkOnlineStatus() };
-const settings = processSettings(rawSettings);
-```
-Even identical contents break `useMemo`, `useCallback`, and `React.memo` optimizations.
-### When to Use vs useRestProperties
-- **useSnapshot**: Deep comparison for nested objects, complex data structures
-- **useRestProperties**: Shallow comparison for flat objects, better performance
-### Deep Comparison Features
-- **Nested Object Support**: Compares deeply nested properties
-- **Array Handling**: Compares array contents and nested objects within arrays
-- **Property Exclusion**: Skip volatile properties from comparison
-- **Null/Undefined Safety**: Handles edge cases gracefully
-- **Type Preservation**: Maintains TypeScript types perfectly
-### Performance Considerations
-- **Time Complexity**: O(n) where n = total properties in object tree
-- **Memory**: Stores one previous reference per hook instance
-- **Best for**: Complex nested objects, API responses, configuration objects
-- **Avoid for**: Large arrays, frequently changing data
+Reuses the last committed snapshot when the input compares equal.
+The default comparator is `equals` from `@winglet/common-utils`. A custom
+comparator can define equality for the input. An input that is already the
+committed snapshot bypasses the comparison.
 
 ## Import
 
@@ -46,7 +23,7 @@ import { useSnapshot } from '@winglet/react-utils';
 ## Signature
 
 ```typescript
-const useSnapshot: <Input extends object | undefined>(input: Input, omit?: Set<keyof Input> | Array<keyof Input>) => Input
+const useSnapshot: <Input extends object | undefined>(input: Input, omit?: Set<keyof Input> | Array<keyof Input>, comparator?: SnapshotComparator<Input>) => Input
 ```
 
 ## Parameters
@@ -54,11 +31,12 @@ const useSnapshot: <Input extends object | undefined>(input: Input, omit?: Set<k
 | Name | Type | Description |
 |------|------|-------------|
 | `input` | `-` | The object to create a deep-compared snapshot of |
-| `omit` | `-` | Properties to exclude from deep comparison (as Set or Array) |
+| `omit` | `-` | Keys passed to the comparator as a Set. The default comparator excludes them. |
+| `comparator` | `-` | Pure function returning true to retain the previous snapshot. A custom comparator decides how to apply the supplied keys. |
 
 ## Returns
 
-A stable reference that only changes when object contents actually change
+The snapshot for the current render.
 
 ## Examples
 
@@ -340,3 +318,37 @@ const TodoList = ({ todos, filters }) => {
   );
 };`}
 />
+
+## Notes
+
+The first comparison that commits captures `omit` and `comparator`
+together. Later arguments are ignored. Keep the comparator pure and its
+captured values stable. Leave any supplied `Set` unchanged. Suspended or
+abandoned renders leave the committed snapshot and policy intact.
+
+### Core Problem it Solves
+React components often create new objects on every render:
+```typescript
+// These create new references even with identical content:
+const config = { theme: 'dark', size: 'large' };
+const user = { ...userData, isOnline: checkOnlineStatus() };
+const settings = processSettings(rawSettings);
+```
+Even identical contents break `useMemo`, `useCallback`, and `React.memo` optimizations.
+
+### When to Use vs useRestProperties
+- **useSnapshot**: Deep comparison for nested objects, complex data structures
+- **useRestProperties**: Shallow comparison for flat objects, better performance
+
+### Deep Comparison Features
+- **Nested Object Support**: Compares deeply nested properties
+- **Array Handling**: Compares array contents and nested objects within arrays
+- **Property Exclusion**: Skip volatile properties from comparison
+- **Null/Undefined Safety**: Handles edge cases gracefully
+- **Type Preservation**: Maintains TypeScript types perfectly
+
+### Performance Considerations
+- **Time Complexity**: O(n) where n = total properties in object tree
+- **Memory**: Stores one previous reference per hook instance
+- **Best for**: Complex nested objects, API responses, configuration objects
+- **Avoid for**: Large arrays, frequently changing data

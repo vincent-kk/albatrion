@@ -9,5 +9,5 @@ Conditions written on an array item now apply to that item. An item schema's own
 - When an item's branch changes, its `node.jsonSchema` follows and the item receives `FieldNodeEventType.UpdateJsonSchema`.
 - When a condition turns off, the declarations it gave to fields several levels below it are removed as well.
 - A `controls.active` expression that throws while a write turns a condition above it is reported with `FormErrorCode.ExpressionThrew`, instead of the form silently keeping the schema it had before.
-- An item whose own branch declares a type that conflicts with the item's node kind is reported with `FormErrorCode.SharedNodeConflict`, and the same report appears whether the item reaches that state at load, through a write or after a later unrelated `push`.
+- A field of an item to which the item's own branch gives a conflicting type is reported with `FormErrorCode.SharedNodeConflict`, and the same report appears whether the item reaches that state at load, through a write or after a later unrelated `push`.
 - `FieldNodeEventType.UpdateJsonSchema` is not delivered when a node's new schema has the same content as its previous one, including when only the declarations that produced it differ. `node.jsonSchema` can then return a new object with equal content, so compare schema content rather than object identity when you cache by it.

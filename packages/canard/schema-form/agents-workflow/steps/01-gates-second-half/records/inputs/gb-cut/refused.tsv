@@ -1,0 +1,31 @@
+name	raised_at	judge_scenes	random_forms	repository_tests	repository_tests_only_label	repository_root_attachments	additional_probe_scenes	scope_and_reduced_witness
+contract:gate	settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts:18; settle/propagation/graph/utils/compileFormInput.ts:24	0	0	847	753	2612	17	GB subset masked; plain pass returns gate, gated loop at compileRoot.ts:58 or ranking failure
+contract:loop	settle/propagation/graph/utils/compileFormInput/utils/classifyRankingRefusal.ts:10; settle/propagation/graph/utils/rankCrossLoops/utils/collectInnerMembers.ts:46–47	0	0	1	1	1	1	Adjacent ungated flag/array witness; literal gate-loop and gate-late-read do not occur
+contract:position-reader-inside	settle/propagation/graph/utils/compileFormInput/utils/resolveRead/utils/resolvePosition.ts:24	0	0	16	14	30	2	GB, inside/same and inside/other
+contract:position-feeds-items	settle/propagation/graph/utils/compileFormInput/utils/resolveRead/utils/resolvePosition.ts:25; settle/propagation/graph/utils/collectCellReach.ts:26	0	0	5	5	10	3	GB, inside/relative-origin, feeds/feed and feeds/cycle
+contract:position-container	settle/propagation/graph/utils/compileFormInput/utils/resolveRead/utils/resolvePosition.ts:34,39,48	0	0	3	3	3	2	GB, container/declared and container/key
+contract:position-gated-chain	settle/propagation/graph/utils/compileFormInput/utils/readPositionGateRefusal.ts:14	0	0	0	0	0	1	GB, chain/gated
+contract:options.terminal	settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts:23	400	0	225	195	407	1	Mixed; 16/400 judge schemas switch strategy, 384 static-terminal schemas outside GB; strategy/switch
+contract:controls.inject	settle/propagation/graph/utils/compileFormInput.ts:20; settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts:24; settle/propagation/graph/utils/compileFormInput/utils/compileRoot.ts:63	11	0	323	295	8656	1	Mixed; 2/11 judge schemas select a handler, 9 have fixed handlers; inject/attach is the same-live-field witness
+contract:ref	settle/propagation/graph/utils/compileFormInput.ts:21; settle/propagation/graph/utils/compileFormInput/utils/readBindingFeature.ts:15	4	0	164	91	906	0	Outside this cut; recursive gate composition has separate scope
+contract:addressedControl	settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts:19	0	0	67	54	86	0	Other
+contract:overlay	settle/propagation/graph/utils/compileFormInput/utils/readContributionFeature.ts:30	0	0	107	83	317	0	Other
+contract:virtualGroup	settle/propagation/graph/utils/compileFormInput/utils/compileVirtualField.ts:16,20	0	0	112	110	145	0	Other
+contract:tuple	settle/propagation/graph/utils/compileFormInput/utils/compileTemplates.ts:24	0	0	191	178	272	0	Other
+contract:union	settle/propagation/graph/utils/compileFormInput/utils/readKindBits.ts:17	0	0	59	45	318	0	Other
+contract:nullableArray	settle/propagation/graph/utils/compileFormInput/utils/readKindBits.ts:18	0	0	4	4	4	0	Other
+contract:nullableObject	settle/propagation/graph/utils/compileFormInput/utils/readKindBits.ts:19	0	0	12	11	138	0	Other
+contract:array	settle/propagation/graph/utils/compileFormInput/utils/compileChildren.ts:20	0	0	46	25	331	0	Other
+contract:bareArray	settle/propagation/graph/utils/compileFormInput/utils/compileTemplates.ts:24	0	0	33	32	33	0	Other
+contract:containerDefault	settle/propagation/graph/utils/compileFormInput/utils/bindValueRules.ts:32; settle/propagation/graph/utils/compileFormInput/utils/compileSelectionField/bindSelectionRules.ts:10	0	0	35	35	46	0	Other
+contract:derivedContainer	settle/propagation/graph/utils/compileFormInput/utils/bindValueRules.ts:34; settle/propagation/graph/utils/compileFormInput/utils/compileSelectionField/bindSelectionRules.ts:12	0	0	59	34	100	0	Other alone; calculated layout can also mask mixed gates
+contract:derivedWithDefault	settle/propagation/graph/utils/compileFormInput/utils/bindValueRules.ts:33	0	0	3	2	3	0	Other
+contract:derivedItemRoot	settle/propagation/graph/utils/compileFormInput/utils/compileItemTemplate.ts:11	0	0	11	11	14	0	Other alone
+contract:controls.watch	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:12	0	0	32	28	32	0	Other
+contract:controls.inactiveValue	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:13	0	0	1	1	1	0	Other
+contract:controls.unsetOnInactive	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:14	0	0	1	1	1	0	Other
+contract:controls.resetInteraction	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:15	0	0	10	9	10	0	Other
+contract:options.omitEmpty	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:16	0	0	62	49	81	0	Other
+contract:options.omitTrailingEmpty	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:17	0	0	45	36	48	0	Other
+contract:options.propertyOrder	settle/propagation/graph/utils/compileFormInput/utils/readContributionOptions.ts:18	0	0	1	1	1	0	Other
+disableAutomaticWrites	harness/router.mts:59	0	0	18	18	29396	0	Other

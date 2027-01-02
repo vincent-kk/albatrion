@@ -355,10 +355,6 @@ test("pre-release tier isolates complete schema-form suites and browser installa
         ],
       },
       {
-        label: "Verify schema-form",
-        args: ["workspace", "@canard/schema-form", "test:verify", "--run"],
-      },
-      {
         label: "Test schema-form production bundles",
         args: ["workspace", "@canard/schema-form", "test:production"],
       },

@@ -1,0 +1,24 @@
+{
+  "$defs": {
+    "first": {
+      "required": ["kind", "x"],
+      "properties": {
+        "kind": { "const": 0 },
+        "x": { "type": "number", "default": 7 }
+      }
+    },
+    "codes": { "enum": [1, 2] }
+  },
+  "type": "object",
+  "controls": { "discriminator": "kind" },
+  "properties": { "common": { "type": "number" } },
+  "oneOf": [
+    { "$ref": "#/$defs/first" },
+    {
+      "properties": {
+        "kind": { "$ref": "#/$defs/codes" },
+        "y": { "type": "number", "default": 8 }
+      }
+    }
+  ]
+}

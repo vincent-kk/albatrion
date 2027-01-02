@@ -27,9 +27,7 @@ for (const scenario of exitScenarios)
       defaultValue: scenario.initialValue,
     });
     await playScenario(scenario, form.container);
-    expect(form.value('/secret')).toBe(
-      scenario.name.includes('retain') ? 'held' : '',
-    );
+    expect(form.value('/secret')).toBe('held');
   });
 
 it(branchExitScenario.name, async () => {

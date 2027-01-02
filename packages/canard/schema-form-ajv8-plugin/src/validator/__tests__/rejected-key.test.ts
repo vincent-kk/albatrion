@@ -1,7 +1,7 @@
 import type { ErrorObject } from 'ajv';
 import { describe, expect, it } from 'vitest';
 
-import { transformErrors } from '../utils/transformErrors';
+import { transformErrors } from '../utils/validationIssue/transformErrors';
 
 /** Builds an AJV issue with the routing fields relevant to the case. */
 const issue = (keyword: string, instancePath: string, schemaPath: string, params: Record<string, unknown>): ErrorObject => ({

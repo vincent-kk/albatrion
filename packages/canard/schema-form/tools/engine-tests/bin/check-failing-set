@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Compare an enriched Vitest JSON report with the committed failing-test list."""
+
+import argparse
+import csv
+import json
+import re
+from collections import Counter, defaultdict
+from pathlib import Path
+from typing import NamedTuple
+
+
+TOOL_ROOT = Path(__file__).resolve().parents[1]
+PACKAGE_ROOT = TOOL_ROOT.parents[1]
+FAILING_LIST = TOOL_ROOT / "lists/failing-tests.tsv"
+
+
+class TestKey(NamedTuple):
+    project: str
+    file: str
+    title: str
+    occurrence: int
+
+
+def package_path(filename):
+    """Keep test identifiers independent of the absolute checkout location."""
+    file = Path(filename)
+    if not file.is_absolute():
+        return file.as_posix()
+    try:
+        return file.relative_to(PACKAGE_ROOT).as_posix()
+    except ValueError:
+        marker = f"/{PACKAGE_ROOT.relative_to(PACKAGE_ROOT.parents[2]).as_posix()}/"
+        if marker not in filename:
+            raise ValueError(f"File is outside the schema-form package: {filename}") from None
+        return filename.split(marker, 1)[1]
+
+
+def report_tests(report):
+    """Read failed assertions and file-level failures, preserving duplicate titles."""
+    if report.get("runReason") == "interrupted" or not report["testResults"]:
+        raise ValueError("The report has no completed test run.")
+    failed = []
+    statuses = defaultdict(set)
+    occurrences = Counter()
+    assertion_failures = 0
+    for suite in report["testResults"]:
+        project = suite.get("project")
+        if not project:
+            raise ValueError("The report is missing project names. Use project-json-reporter.mjs.")
+        file = package_path(suite["name"])
+        assertion_failed = False
+        for assertion in suite["assertionResults"]:
+            title = " > ".join([*assertion["ancestorTitles"], assertion["title"]])
+            identity = (project, file, title)
+            occurrences[identity] += 1
+            key = TestKey(*identity, occurrences[identity])
+            status = assertion["status"]
+            statuses[key].add(status)
+            if status == "failed":
+                assertion_failed = True
+                assertion_failures += 1
+                failed.append((key, assertion["failureMessages"]))
+        if suite["status"] == "failed" and (suite["message"] or not assertion_failed):
+            key = TestKey(project, file, "<suite failure>", 1)
+            statuses[key].add("failed")
+            failed.append((key, [suite["message"]]))
+        elif suite["status"] == "passed":
+            statuses[TestKey(project, file, "<suite failure>", 1)].add("passed")
+    if assertion_failures != report["numFailedTests"]:
+        raise ValueError("Failed assertion count disagrees with the reporter totals.")
+    return failed, statuses
+
+
+def listed_tests():
+    """Read the project, file and full title from each registered failure."""
+    with FAILING_LIST.open(newline="", encoding="utf-8") as source:
+        rows = csv.DictReader(source, delimiter="\t")
+        columns = ("project", "file", "title", "occurrence")
+        if not rows.fieldnames or any(column not in rows.fieldnames for column in columns):
+            raise ValueError("The failing-test list is missing its identity columns.")
+        keys = set()
+        for row in rows:
+            values = [row[column] for column in columns]
+            if not all(values):
+                raise ValueError(f"Missing test identity at TSV row {rows.line_num}.")
+            key = TestKey(*values[:3], int(values[3]))
+            if key.occurrence < 1 or key in keys:
+                raise ValueError(f"Invalid occurrence at TSV row {rows.line_num}.")
+            keys.add(key)
+        return keys
+
+
+def main():
+    """Return success only when a complete report matches the registered failing set."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("report", type=Path, help="Result from project-json-reporter.mjs")
+    args = parser.parse_args()
+    try:
+        report = json.loads(args.report.read_text(encoding="utf-8"))
+        failed, statuses = report_tests(report)
+        actual = {key for key, _ in failed}
+        listed = listed_tests()
+        with (TOOL_ROOT / "lists/refusals.tsv").open(newline="", encoding="utf-8") as source:
+            refusals = {row["refusal"] for row in csv.DictReader(source, delimiter="\t")}
+    except (KeyError, OSError, TypeError, ValueError) as error:
+        parser.exit(2, f"{error}\n")
+
+    regressions = actual - listed
+    absent = listed - actual
+    for key in sorted(regressions):
+        print("Unlisted failure", *key, sep="\t")
+    for key in sorted(absent):
+        label = "Listed test now passes" if "passed" in statuses[key] else "Listed test did not run and fail"
+        print(label, *key, sep="\t")
+    unhandled = report.get("unhandledErrors", [])
+    recognized = 0
+    for error in unhandled:
+        message = error.get("message") or ""
+        refusal = re.fullmatch(r"([\w.-]+) at #[^;\n]*; not served by the engine yet", message)
+        if error.get("name") == "JSON_SCHEMA_ERROR" and refusal and refusal[1] in refusals:
+            recognized += 1
+            continue
+        print("Unhandled runner error", error.get("message") or error.get("name"), sep="\t")
+    if recognized:
+        print(f"Runner also reported {recognized} named construction refusals outside test results.")
+    if regressions or absent or recognized != len(unhandled):
+        return 1
+    print(f"Failing sets match ({len(actual)} distinct test identities).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

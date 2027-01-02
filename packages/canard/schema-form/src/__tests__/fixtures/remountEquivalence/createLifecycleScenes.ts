@@ -34,32 +34,13 @@ export function createLifecycleScenes(): RemountScene[] {
           source: {
             type: 'string',
             controls: {
-              injectTo: (value: unknown) => ({ '../target': value }),
+              inject: (value: unknown) => ({ '../target': value }),
             },
           },
           target: { type: 'string' },
         },
       },
       initial: { source: 'source' },
-      value: 'manual',
-    },
-    {
-      id: 'unset',
-      target: 'cleared',
-      fresh: undefined,
-      clause: 'CONTROLS-028/SETTLE-046',
-      reads: ['/on'],
-      schema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          cleared: {
-            type: 'string',
-            controls: { unsetValue: '../on === true' },
-          },
-        },
-      },
-      initial: { on: true },
       value: 'manual',
     },
   ];

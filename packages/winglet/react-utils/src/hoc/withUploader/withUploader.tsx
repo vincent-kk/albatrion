@@ -14,7 +14,7 @@ import { isFunction } from '@winglet/common-utils/filter';
 
 import type { Fn } from '@aileron/declare';
 
-import { useCommittedReference } from '../../hooks/utils/useCommittedReference';
+import { useCommittedReference } from '../../hooks/useCommittedReference';
 import { openFilePicker } from './utils/openFilePicker';
 
 interface BaseProps {

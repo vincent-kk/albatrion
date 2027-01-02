@@ -1,47 +1,34 @@
 import { expect, it } from 'vitest';
 
-import type { JSONSchema } from '../../index';
+import { type JSONSchema, SetValueOption } from '../../index';
 import { mountEngineForm } from './fixtures/mountEngineForm';
 
-it.each([
-  { name: 'keep', controls: {}, expected: 'latest' },
-  { name: 'unset', controls: { unsetOnInactive: true }, expected: undefined },
-  {
-    name: 'replace',
-    controls: { inactiveValue: 'resolved' },
-    expected: 'resolved',
-  },
-])(
-  'applies the $name exit policy to a named live write',
-  ({ controls, expected }) => {
-    const root = mountEngineForm({
-      jsonSchema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          source: {
-            type: 'boolean',
-            controls: {
-              injectTo: (value) =>
-                value ? { '../on': false, '../o': { y: 'latest' } } : {},
-            },
-          },
-          o: {
-            type: 'object',
-            controls: { active: '/on === true' },
-            properties: { y: { type: 'string', controls } },
+it('keeps a named live write to a field that leaves', () => {
+  const root = mountEngineForm({
+    jsonSchema: {
+      type: 'object',
+      properties: {
+        on: { type: 'boolean' },
+        source: {
+          type: 'boolean',
+          controls: {
+            inject: (value) =>
+              value ? { '../on': false, '../o': { y: 'latest' } } : {},
           },
         },
+        o: {
+          type: 'object',
+          controls: { active: '/on === true' },
+          properties: { y: { type: 'string' } },
+        },
       },
-      defaultValue: { on: true, o: { y: 'y0' } },
-    });
-    root.find('/source')!.setValue(true);
-    expect(root.find('/o')).toBeNull();
-    expect(root.inactiveValues).toEqual(
-      expected === undefined ? [] : [{ path: '/o/y', value: expected }],
-    );
-  },
-);
+    },
+    defaultValue: { on: true, o: { y: 'y0' } },
+  });
+  root.find('/source')!.setValue(true);
+  expect(root.find('/o')).toBeNull();
+  expect(root.inactiveValues).toEqual([{ path: '/o', value: { y: 'latest' } }]);
+});
 
 it.each([false, true])(
   'the last named write determines the exit after an omission (name last=%s)',
@@ -54,7 +41,7 @@ it.each([false, true])(
           source: {
             type: 'boolean',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 value
                   ? {
                       '../o': nameLast
@@ -73,7 +60,7 @@ it.each([false, true])(
             type: 'boolean',
             controls: {
               derived: nameLast ? '/o/z === "mid"' : '/o/y === "latest"',
-              injectTo: (value) =>
+              inject: (value) =>
                 value
                   ? {
                       '../on': false,
@@ -91,8 +78,7 @@ it.each([false, true])(
     root.batch(() => root.find('/source')!.setValue(true));
     expect(root.find('/o')).toBeNull();
     expect(root.inactiveValues).toEqual([
-      { path: '/o/y', value: nameLast ? 'latest' : 'y0' },
-      { path: '/o/z', value: 'mid' },
+      { path: '/o', value: { z: 'mid', ...(nameLast && { y: 'latest' }) } },
     ]);
   },
 );
@@ -102,7 +88,7 @@ it.each([
   { shape: 'object', named: false },
   { shape: 'object', named: true },
 ] as const)(
-  'keeps a new named descendant and its slot through a $shape exit (held named=$named)',
+  'keeps what the rules wrote into a new $shape that leaves, and nothing of the old one (held named=$named)',
   ({ shape, named }) => {
     const isArray = shape === 'array';
     const address = isArray ? '/o/0' : '/o';
@@ -132,7 +118,7 @@ it.each([
           source: {
             type: 'boolean',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 value
                   ? { '../o': isArray ? [{ z: 'mid' }] : { z: 'mid' } }
                   : {},
@@ -149,7 +135,7 @@ it.each([
             type: 'string',
             controls: {
               derived: `${address}/z === "mid" ? "closed" : /end`,
-              injectTo: (value) =>
+              inject: (value) =>
                 value === 'closed'
                   ? {
                       '../on': false,
@@ -165,18 +151,12 @@ it.each([
     });
     root.find('/source')!.setValue(true);
     expect(root.find('/o')).toBeNull();
-    expect(
-      Object.fromEntries(
-        root.inactiveValues.map(({ path, value }) => [path, value]),
-      ),
-    ).toEqual(
-      isArray
-        ? { '/o': [{ z: 'mid', n: { y: 'latest' } }] }
-        : {
-            '/o/z': 'mid',
-            '/o/n/y': 'latest',
-            '/o/n/held': named ? 'held1' : 'held0',
-          },
-    );
+    const n = { y: 'latest', ...(named && { held: 'held1' }) };
+    const kept = { z: 'mid', n };
+    expect(root.inactiveValues).toEqual([
+      { path: '/o', value: isArray ? [kept] : kept },
+    ]);
+    root.setValue({ on: true, hold: true }, SetValueOption.Merge);
+    expect(root.find(address)!.value).toEqual(kept);
   },
 );

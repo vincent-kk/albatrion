@@ -1,0 +1,11 @@
+refusal	place_thrown	serving_step
+addressedControl	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+controls.resetInteraction	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+controls.unsetValue	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+derivedContainer	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+derivedItemRoot	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+forbidding	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+noType	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	none
+options.propertyOrder	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+options.terminal	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03
+virtualGroup	src/core/engine/processes/calculate/processes/prepare/utils/attachEngineBinding.ts	03

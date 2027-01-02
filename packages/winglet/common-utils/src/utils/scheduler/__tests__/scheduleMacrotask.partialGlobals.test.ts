@@ -24,14 +24,14 @@ describe('scheduler modules with a partial setImmediate polyfill', () => {
   });
 
   it('should import scheduleMacrotask without a clearImmediate global', async () => {
-    const module = await import('../scheduleMacrotask');
+    const module = await import('../scheduleMacrotask/scheduleMacrotask');
 
     expect(typeof module.scheduleMacrotask).toBe('function');
     expect(typeof module.cancelMacrotask).toBe('function');
   });
 
   it('should import scheduleMacrotaskSafe without a clearImmediate global', async () => {
-    const module = await import('../scheduleMacrotaskSafe');
+    const module = await import('../scheduleMacrotaskSafe/scheduleMacrotaskSafe');
 
     expect(typeof module.scheduleMacrotaskSafe).toBe('function');
     expect(typeof module.cancelMacrotaskSafe).toBe('function');

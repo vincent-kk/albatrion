@@ -1,3 +1,5 @@
+import { readRetiredObservation } from '@/schema-form/core/__tests__/fixtures/readRetiredObservation';
+
 import { expect } from 'vitest';
 
 import type {
@@ -6,14 +8,12 @@ import type {
 } from '@aileron/schema-form-scenarios';
 
 import type { BlueprintSchema } from '@/schema-form/core/engine';
-import {
-  PathKeyedSet,
-  blueprint,
-  loadFieldNodeAtMount,
-} from '@/schema-form/core/engine';
-import { SetValueOption, fieldNodeFactory } from '@/schema-form/core/surface';
+import { PathKeyedSet, blueprint } from '@/schema-form/core/engine';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '@/schema-form/core/engine/processes/calculate';
+import { fieldNodeFactory } from '@/schema-form/core/surface/utils/fieldNodeFactory';
 
 import { createTestValidator } from '../../fixtures/createTestValidator';
+import { numberArrayItems } from '../../fixtures/numberArrayItems';
 import type {
   TestFieldNode,
   TestPublicFieldNode,
@@ -41,8 +41,9 @@ export function createCoreScenarioAdapter(
     createTestValidator(),
   );
   if (!isTestFieldNode(root)) throw new Error('Expected a runtime FieldNode');
+  numberArrayItems(root);
   const record: TestFieldNode = root;
-  loadFieldNodeAtMount(record, scenario.initialValue, SetValueOption.Overwrite);
+  loadFieldNodeAtMount(record, scenario.initialValue);
   const priorNodes = new Map<
     string,
     { node: TestPublicFieldNode; itemKey: number | null }
@@ -56,7 +57,7 @@ export function createCoreScenarioAdapter(
         const node = root.find(path);
         if (!node || !isTestFieldNode(node))
           throw new Error(`Scenario identity source missing at ${path}`);
-        priorNodes.set(path, { node, itemKey: node.__itemKey__ });
+        priorNodes.set(path, { node, itemKey: readRetiredObservation(node, '__itemKey__') });
       }
       actionResult = executeCoreScenarioStep(root, scenario, step);
     },
@@ -71,7 +72,7 @@ export function createCoreScenarioAdapter(
         const current = root.find(path);
         expect(root.find(path), `identity ${path}`).toBe(prior?.node);
         expect(
-          isTestFieldNode(current) ? current.__itemKey__ : undefined,
+          isTestFieldNode(current) ? readRetiredObservation(current, '__itemKey__') : undefined,
           `item key ${path}`,
         ).toBe(prior?.itemKey);
       }

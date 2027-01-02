@@ -38,11 +38,11 @@ export const resolveErrorVisibility = (
     Object.is(history ? history.value : policy, policy)
   )
     return live;
-  let i = 0,
-    j = 0;
+  let index = 0,
+    innerIndex = 0;
   while (true) {
-    const nodeEntry = entries[i];
-    const policyEntry = history?.entries[j];
+    const nodeEntry = entries[index];
+    const policyEntry = history?.entries[innerIndex];
     const beforePolicy = policyEntry
       ? policyEntry.value
       : history
@@ -56,7 +56,7 @@ export const resolveErrorVisibility = (
     if (!nodeEntry && !policyEntry) return true;
     const nodeGeneration = nodeEntry?.generation ?? Infinity;
     const policyGeneration = policyEntry?.generation ?? Infinity;
-    if (nodeGeneration <= policyGeneration) i++;
-    if (policyGeneration <= nodeGeneration) j++;
+    if (nodeGeneration <= policyGeneration) index++;
+    if (policyGeneration <= nodeGeneration) innerIndex++;
   }
 };

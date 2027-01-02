@@ -2,7 +2,7 @@ import type { JSONSchema } from '@canard/schema-form';
 import Ajv from 'ajv';
 import { describe, expect, it, vi } from 'vitest';
 
-import { ajvValidatorPlugin } from '../../default/validatorPlugin';
+import { ajvValidatorPlugin } from '../../default/utils/validatorPlugin';
 
 describe('VALIDATE-019 release', () => {
   it('leaves the bound instance untouched when only a guard was compiled', () => {

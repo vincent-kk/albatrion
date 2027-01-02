@@ -113,12 +113,10 @@ it('LANDING-141 Overwrite combined with Merge throws INVALID_WRITE_OPTION', asyn
   expect(form.getValue()).toBe('kept');
 });
 
-it('LANDING-021 write options expose four independent bits', () => {
+it('LANDING-021 write options expose two independent bits', () => {
   expect(SetValueOption).toEqual({
     Overwrite: 1,
     Merge: 2,
-    DisableAutomaticWrites: 4,
-    EnableAutomaticWrites: 8,
   });
 });
 

@@ -9,7 +9,6 @@ import type {
 import type { LiteralPrimitiveKind } from '@/schema-form/types';
 
 import type { BlueprintSchema, NodeStrategy, SchemaTypeName } from '../engine';
-import type { InactiveValueResolver } from '../engine';
 import type { FieldNodeListener } from '../engine';
 import type { FieldNodeRuntime } from '../engine';
 import type { FieldNodeEventType, FieldNodeRequestType } from '../engine';
@@ -17,17 +16,12 @@ import type { NodeStateFlags } from '../engine';
 import { WriteOption } from '../engine';
 import type { ValidationIssue } from '../engine';
 
-/** The four caller-facing flags understood by the first settlement engine. */
+/** How a value write treats the keys it omits: `Overwrite` drops them, `Merge` keeps them. */
 export const SetValueOption: Readonly<
-  Pick<
-    typeof WriteOption,
-    'Overwrite' | 'Merge' | 'DisableAutomaticWrites' | 'EnableAutomaticWrites'
-  >
+  Pick<typeof WriteOption, 'Overwrite' | 'Merge'>
 > = Object.freeze({
   Overwrite: WriteOption.Overwrite,
   Merge: WriteOption.Merge,
-  DisableAutomaticWrites: WriteOption.DisableAutomaticWrites,
-  EnableAutomaticWrites: WriteOption.EnableAutomaticWrites,
 });
 export type SetValueOption =
   (typeof SetValueOption)[keyof typeof SetValueOption];
@@ -54,7 +48,7 @@ export type ValueForKind<Kind extends UnionMemberType> = Kind extends 'string'
           ? readonly unknown[]
           : never;
 
-/** Shared PR-2 surface; record storage remains behind the runtime class. */
+/** Surface every node kind shares; record storage remains behind the runtime class. */
 export interface NodeSurface<
   Kind extends string,
   Strategy extends NodeStrategy,
@@ -66,9 +60,20 @@ export interface NodeSurface<
   readonly type: Kind;
   readonly strategy: Strategy;
   readonly schemaType: SchemaType;
+  /**
+   * What the field shows: its settings merged from the declarations that apply, with the `jsonSchema` of each child that is
+   * there under `properties` and at the places of a tuple. A child that a condition closed has no entry. `items` holds what every
+   * new row will show; read a row that exists from the row. It is another object after a change of a child, of which this node
+   * sends no event: subscribe to the child to follow its settings.
+   */
   readonly jsonSchema: BlueprintSchema;
   /** Whether the effective declaration requires this occurrence. */
   readonly isRequired: boolean;
+  /**
+   * Whether the field takes null now. It is false while a type that applies excludes null, one under a condition included, and
+   * true again when that type no longer applies; a change sends `UpdateControlledProperties`. The type parameter says what the
+   * declaration allows, so the literal `true` does not promise it for the present.
+   */
   readonly isNullable: Nullable;
   readonly depth: number;
   readonly isRoot: boolean;
@@ -78,7 +83,7 @@ export interface NodeSurface<
   readonly escapedName: string;
   readonly path: string;
   readonly children: Children;
-  /** Interpreted terminal source or a branch's non-plain source; an empty item at a non-nullable leaf item position stores null, which `value` reads as undefined. */
+  /** Kept raw source. An array includes installed positions, and an object branch has its own presence and opaque entries. An empty non-nullable item stores null. */
   readonly source: unknown;
   /** Undeclared object keys retained in incoming own-key order. */
   readonly extras: unknown;
@@ -112,7 +117,7 @@ export interface NodeSurface<
   readonly isTouched: boolean;
   /**
    * Whether current form output differs from the last root load at this path or any constituent storage address of a virtual group.
-   * False before the first load and after detach. Array positions and key order matter.
+   * False before the first load and after detach. Array positions matter; the order of an object's keys does not.
    * Re-read on the root node's UpdateValue, UpdateState or RequestRefresh and this node's UpdatePath; rebind when the root or node changes. Both root-load paths deliver RequestRefresh, including a same-output reset. Detached references do not gain new events.
    */
   readonly isDivergent: boolean;
@@ -127,15 +132,13 @@ export interface NodeSurface<
    * From a live node only nodes in the current shape are visited; from a detached node, the
    * subtree it was detached with. Terminals are leaves, a node reached twice through a reference
    * is visited once, and nodes created during the walk may be missed. Returning `false` skips
-   * that node's descendants. The walk batches like `batch`: value writes are marked and settle
-   * once when it ends, so value reads during the walk see the last committed values; state and
-   * external-error changes apply at once while their events wait; a form reset and
-   * `resetSubtree()` still settle their load at once. Inside an enclosing batch, everything waits
-   * for that batch's end instead.
+   * that node's descendants. The walk batches like `batch`: every write applies at its call, so reads
+   * later in the walk see it, and the deliveries wait until the walk ends, or until an enclosing
+   * batch ends.
    */
   visitSubtree(visitor: Fn<[node: FieldNode], void | boolean>): void;
   setValue(value: unknown, option?: SetValueOption): void;
-  resetSubtree(option?: SetValueOption): void;
+  resetSubtree(): void;
   /** Local interaction flags, patched through the dispatcher on assignment. */
   state: NodeStateFlags;
   /** Patch this occurrence's interaction flags. */
@@ -164,28 +167,24 @@ export interface NodeSurface<
   validate(): Promise<readonly ValidationIssue[]>;
   /** Subscribe to future event deliveries. */
   subscribe(listener: FieldNodeListener): Fn;
-  /** Resolve the retained value synchronously at this instance's normal keep-policy gate exit; returns cleanup. */
-  onInactive(listener: InactiveValueResolver<unknown>): Fn;
   /** Read the accumulated delivery revision for selected event bits. */
   revision(mask?: FieldNodeEventType): number;
   /** Request one renderer action. */
   request(kind: FieldNodeRequestType): void;
   /**
    * Group synchronous writes in one outer delivery boundary: event deliveries, validation
-   * requests and `onChange` wait until the outermost write or batch ends and are delivered there.
-   * Value writes are marked and settle together at that end, so ordinary reads inside the batch
-   * see the last commit while an updater passed to `setValue` sees the earlier marks. An array
-   * method (`push`, `pop`, `update`, `remove`, `insert`, `clear`) first settles the earlier marks,
-   * then applies and settles its arrangement at the call as it does outside a batch: it returns
-   * its usual result, later reads see the arranged array, and surviving item nodes keep their
-   * identity. A form reset and `resetSubtree()` also load at the call. A batch therefore merges
-   * deliveries but does not reduce the cost of many array method calls; one `setValue` of the
-   * final array settles once.
+   * requests and `onChange` wait until the outermost write or batch ends and are delivered there,
+   * once for all writes; a value that is back where it was delivers nothing. The writes themselves
+   * do not wait. Each value write, array method, form reset and `resetSubtree()` settles at its call
+   * as it does outside a batch, with the defaults, formulas and handlers it sets off, so reads and
+   * updaters inside the batch see the last completed call, an array method returns its usual result
+   * and surviving item nodes keep their identity. A batch therefore merges deliveries but does not
+   * reduce the cost of many writes; one `setValue` of the final value settles once.
    * @param fn - Synchronous writes to group; a nested `batch` joins the outer boundary
-   * @throws Only as the outermost write: after the work it marked or applied is committed and delivered,
+   * @throws Only as the outermost write: after the calls it completed are delivered,
    * the failure `fn` threw, or one `FormErrorCode.MultipleErrors` error when settlement, listener or
    * callback failures were also collected, which can throw even when `fn` returns. A batch nested in
-   * another batch rethrows a failure of `fn` at once, before commit; a batch started inside another
+   * another batch rethrows a failure of `fn` at once, before the deliveries; a batch started inside another
    * write's callbacks returns and leaves its failures to that write.
    */
   batch(fn: Fn): void;
@@ -278,6 +277,7 @@ export type VirtualNode = NodeSurface<
   readonly FieldNode[]
 >;
 
+/** A multiple-kind node whose strategy determines whether it owns child fields. */
 export type UnionNode<
   Types extends UnionSchemaType = UnionSchemaType,
   Nullable extends boolean = boolean,
@@ -286,9 +286,7 @@ export type UnionNode<
       'union',
       'terminal',
       Types,
-      Optional<
-        ValueForKind<Types[number]> | (Nullable extends true ? null : never)
-      >,
+      UnionValue<Types, Nullable>,
       null,
       Nullable
     > & {
@@ -298,7 +296,49 @@ export type UnionNode<
   | (NodeSurface<'union', 'terminal', Types, unknown, null, Nullable> & {
       /** The retained source value lies outside the accepted union members. */
       readonly isMisfit: true;
-    });
+    })
+  | ('array' extends Types[number]
+      ?
+          | ArrayBranchUnionNode<Types, Nullable, false>
+          | ArrayBranchUnionNode<Types, Nullable, true>
+      : 'object' extends Types[number]
+        ?
+            | BranchUnionNode<Types, Nullable, false>
+            | BranchUnionNode<Types, Nullable, true>
+        : never);
+
+/** A branch reads the matching value type only when the source fits. */
+interface BranchUnionNode<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+  Misfit extends boolean,
+> extends NodeSurface<
+    'union',
+    'branch',
+    Types,
+    Misfit extends true ? unknown : UnionValue<Types, Nullable>,
+    readonly FieldNode[],
+    Nullable
+  > {
+  /** Whether the retained source lies outside the accepted union members. */
+  readonly isMisfit: Misfit;
+}
+
+/** A union branch with declared array positions supports ordinary array edits. */
+interface ArrayBranchUnionNode<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+  Misfit extends boolean,
+> extends BranchUnionNode<Types, Nullable, Misfit>,
+    ArrayNodeMethods<unknown> {}
+
+/** Value of a union whose source matches its allowed kinds. */
+type UnionValue<
+  Types extends UnionSchemaType,
+  Nullable extends boolean,
+> = Optional<
+  ValueForKind<Types[number]> | (Nullable extends true ? null : never)
+>;
 
 /** Union input sees the misfit lamp without accepting a misfitting write. */
 export type FieldNodeInputProps<

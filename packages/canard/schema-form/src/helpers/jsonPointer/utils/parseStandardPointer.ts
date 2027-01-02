@@ -1,6 +1,11 @@
 import { BaseError } from '@winglet/common-utils/error';
 import { unescapeSegment } from '@winglet/json/pointer-escape';
 
+import {
+  PERCENT_ESCAPE_PREFIX,
+  TILDE_ESCAPE_PREFIX,
+} from '@/schema-form/constants/pointerEscape';
+
 import { JSONPointer as $ } from '../constants/JSONPointer';
 
 /** Raised when a non-root pointer string lacks a `/` or `#/` prefix; carries the code INVALID_POINTER_TYPE. */
@@ -29,8 +34,8 @@ export const parseStandardPointer = (pointer: string): readonly string[] => {
   const segments = pointer.slice(fragment ? 2 : 1).split($.Separator);
   for (let index = 0; index < segments.length; index++) {
     let name = segments[index];
-    if (fragment && name.indexOf('%') !== -1) name = decodeURIComponent(name);
-    segments[index] = name.indexOf('~') !== -1 ? unescapeSegment(name) : name;
+    if (fragment && name.indexOf(PERCENT_ESCAPE_PREFIX) !== -1) name = decodeURIComponent(name);
+    segments[index] = name.indexOf(TILDE_ESCAPE_PREFIX) !== -1 ? unescapeSegment(name) : name;
   }
   return segments;
 };

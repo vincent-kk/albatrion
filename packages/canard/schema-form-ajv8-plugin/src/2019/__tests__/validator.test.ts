@@ -1,7 +1,7 @@
 import Ajv from 'ajv/dist/2019';
 import { describe, expect, it } from 'vitest';
 
-import { ajvValidatorPlugin } from '../../2019/validatorPlugin';
+import { ajvValidatorPlugin } from '../utils/validatorPlugin';
 
 describe('ajvValidatorPlugin (2019)', () => {
   describe('기본 검증 동작', () => {

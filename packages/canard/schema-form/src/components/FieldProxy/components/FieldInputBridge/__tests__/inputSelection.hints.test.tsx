@@ -7,11 +7,11 @@ let form: FormHarness;
 afterEach(() => form?.unmount());
 
 const NormalInput = (props: FieldInputProps) => {
-  return <input data-testid="normal-input" id={props.path} value={String(props.value ?? '')} onChange={e => props.onChange(e.target.value)} />;
+  return <input data-testid="normal-input" id={props.path} value={String(props.value ?? '')} onChange={event => props.onChange(event.target.value)} />;
 };
 
 const MisfitInput = (props: FieldInputProps) => {
-  return <input data-testid="misfit-input" id={props.path} value={String(props.value ?? '')} onChange={e => props.onChange(e.target.value)} />;
+  return <input data-testid="misfit-input" id={props.path} value={String(props.value ?? '')} onChange={event => props.onChange(event.target.value)} />;
 };
 
 const customDefinitions: FieldInputDefinition[] = [

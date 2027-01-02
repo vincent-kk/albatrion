@@ -15,7 +15,7 @@ const copyOf = (schema: object) => JSON.parse(JSON.stringify(schema)) as JSONSch
 describe.each([true, false])('VALIDATE-047 guard reference forms, directGuardCompile=%s', (directGuardCompile) => {
   it('keeps $recursiveRef an ignored unknown keyword on the draft-07 entry point', async () => {
     vi.resetModules();
-    const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+    const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
     ajvValidatorPlugin.configure({ directGuardCompile });
     const root = copyOf({
       type: 'object',

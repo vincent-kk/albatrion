@@ -1,9 +1,9 @@
 import type { JSONSchema, ValidatorPlugin } from '@canard/schema-form';
 import { describe, expect, it } from 'vitest';
 
-import { ajvValidatorPlugin as defaultPlugin } from '../../default/validatorPlugin';
-import { ajvValidatorPlugin as plugin2019 } from '../../2019/validatorPlugin';
-import { ajvValidatorPlugin as plugin2020 } from '../../2020/validatorPlugin';
+import { ajvValidatorPlugin as defaultPlugin } from '../../default/utils/validatorPlugin';
+import { ajvValidatorPlugin as plugin2019 } from '../../2019/utils/validatorPlugin';
+import { ajvValidatorPlugin as plugin2020 } from '../../2020/utils/validatorPlugin';
 
 describe('VALIDATE-043 routing shapes', () => {
   it.each<readonly [string, ValidatorPlugin]>([

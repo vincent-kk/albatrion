@@ -33,14 +33,13 @@ export const reentrySteps = [
 ] as const;
 
 /**
- * 197C-01 R1 as a consumer tail: leave the string branch, give /value a number through a partial Merge write (which keeps
- * the latent string, unlike a whole write at /value that clears every kind in its range), then re-enter the string branch
- * in a batch with another write; the latent string returns as a single re-entry would return it.
+ * 197C-01 R1 as a consumer tail: leave the string branch, give /value a number through a partial Merge write,
+ * then re-enter the string branch in a batch with another write. The change of node type discarded the old string.
  */
 export const reentryTail = [
   { act: 'write', path: '/mode', value: 'num' },
   { act: 'merge', value: { value: 5 } },
   { act: 'values', values: { '/value': 5 } },
   { act: 'batch', writes: [{ path: '/mode', value: 'text' }, { path: '/note', value: 'z' }] },
-  { act: 'values', values: { '/value': 's', '/note': 'z' } },
+  { act: 'values', values: { '/value': undefined, '/note': 'z' } },
 ] as const;

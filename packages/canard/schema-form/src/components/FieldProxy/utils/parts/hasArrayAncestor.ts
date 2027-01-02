@@ -1,4 +1,5 @@
 import type { FieldNode } from '@/schema-form/core';
+import { SCHEMA_TYPE_ARRAY } from '@/schema-form/constants/jsonSchemaTypes';
 
 /**
  * Check whether an immutable ancestor chain permits address changes by array rekeying.
@@ -7,6 +8,6 @@ import type { FieldNode } from '@/schema-form/core';
  */
 export const hasArrayAncestor = (node: FieldNode): boolean => {
   for (let parent = node.parentNode; parent; parent = parent.parentNode)
-    if (parent.type === 'array') return true;
+    if (parent.type === SCHEMA_TYPE_ARRAY) return true;
   return false;
 };

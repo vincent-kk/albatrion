@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '@/schema-form/core/__tests__/makeFieldNodeTree';
+import { FieldNodeEventType } from '@/schema-form/core/engine';
 import {
-  FieldNodeEventType,
-  loadFieldNodeAtMount,
-  resetFieldNodeForm,
-} from '@/schema-form/core/engine';
+  settleFieldNodeFormReset as resetFieldNodeForm,
+  settleFieldNodeMount as loadFieldNodeAtMount,
+} from '@/schema-form/core/engine/processes/calculate';
 
 import { FieldNode } from '../runtime/FieldNode';
 import { SetValueOption } from '../type';
@@ -65,7 +65,6 @@ describe('detached FieldNode references', () => {
     loadFieldNodeAtMount(
       runtimeRoot,
       { flag: true, target: 'bad' },
-      SetValueOption.Overwrite,
     );
     const target = root.find('/target');
     if (!target) throw new Error('Expected the loaded target');
@@ -73,7 +72,6 @@ describe('detached FieldNode references', () => {
     resetFieldNodeForm(
       runtimeRoot,
       { flag: false, target: 'other' },
-      SetValueOption.Overwrite,
     );
     expect(Reflect.get(target, 'isDetached')).toBe(true);
     expect(target.isMisfit).toBe(true);
@@ -131,8 +129,9 @@ describe('detached FieldNode references', () => {
     });
     root.setValue({
       flag: true,
-      group: { enabled: false, leaf: 'old latent' },
+      group: { enabled: true, leaf: 'old latent' },
     });
+    root.find('/group/enabled')?.setValue(false);
     const group = root.find('/group');
     if (!group) throw new Error('Expected the active group');
     expect(root.find('/group/leaf')).toBeNull();
@@ -203,7 +202,7 @@ describe('detached FieldNode references', () => {
     leaf.setValue('older latent');
     group.setValue('replaced', SetValueOption.Merge);
     root.find('/flag')?.setValue(true);
-    expect(root.find('/group')?.source).toBeUndefined();
+    expect(root.find('/group')?.source).toEqual({});
     expect(root.find('/group/leaf')?.source).toBe('before');
   });
 
@@ -216,7 +215,7 @@ describe('detached FieldNode references', () => {
     const diagnostics = {
       status: 'degraded' as const,
       cause: 'budget' as const,
-      exceededBudget: 'hostWheel' as const,
+      exceededBudget: 'solve' as const,
       iterations: 2,
       commit: 3,
     };
@@ -225,21 +224,25 @@ describe('detached FieldNode references', () => {
   });
 
   it('freezes mismatch and load reads on an old reference across re-entry', () => {
-    const { root, runtime } = makeFieldNodeTree(
-      {
-        type: 'object',
-        properties: {
-          flag: { type: 'boolean' },
-          group: {
-            type: 'object',
-            controls: { active: '../flag' },
-            properties: {
-              target: { type: 'object' },
-            },
+    const { root } = makeFieldNodeTree({
+      type: 'object',
+      properties: {
+        flag: { type: 'boolean' },
+        group: {
+          type: 'object',
+          controls: { active: '../flag' },
+          properties: {
+            target: { type: 'object' },
           },
         },
       },
-      { snapshot: { group: { target: { seed: 'loaded' } } } },
+    });
+    if (!(root instanceof FieldNode))
+      throw new Error('Expected a runtime FieldNode');
+    const runtimeRoot: FieldNode = root;
+    loadFieldNodeAtMount(
+      runtimeRoot,
+      { flag: true, group: { target: { seed: 'loaded' } } },
     );
     root.setValue({ flag: true, group: { target: 42 } });
     const target = root.find('/group/target');
@@ -255,9 +258,10 @@ describe('detached FieldNode references', () => {
     root.find('/flag')?.setValue(false);
     expect(target.isMisfit).toBe(before.isMisfit);
     expect(target.misfits).toBe(before.misfits);
-    Reflect.set(runtime, 'loadSnapshot', {
-      group: { target: { seed: 'changed' } },
-    });
+    resetFieldNodeForm(
+      runtimeRoot,
+      { flag: false, group: { target: { seed: 'changed' } } },
+    );
     root.setValue({ flag: true, group: { target: { updated: true } } });
     const current = root.find('/group/target');
     expect(current).not.toBe(target);
@@ -284,7 +288,8 @@ describe('detached FieldNode references', () => {
         },
       },
     });
-    root.setValue({ flag: true, group: { enabled: false, hidden: 'held' } });
+    root.setValue({ flag: true, group: { enabled: true, hidden: 'held' } });
+    root.find('/group/enabled')?.setValue(false);
     const group = root.find('/group');
     if (!group) throw new Error('Expected the active group');
     const before = group.inactiveValues;
@@ -439,7 +444,7 @@ describe('detached FieldNode references', () => {
     if (!current || current === old) throw new Error('Expected a new group');
     const commit = Reflect.get(runtime, 'commitNumber');
     old.setValue({ leaf: 'x' }, SetValueOption.Merge);
-    expect(current.source).toBeUndefined();
+    expect(current.source).toEqual({});
     expect(root.find('/group/leaf')?.source).toBe('initial');
     expect(Reflect.get(runtime, 'commitNumber')).toBe(commit);
     expect(root.inactiveValues).toEqual([]);

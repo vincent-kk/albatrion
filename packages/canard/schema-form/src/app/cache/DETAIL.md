@@ -26,7 +26,7 @@
 
 ### blueprint-consumers — 공유 때문에 소비자의 진단을 생략하지 않습니다
 
-재사용하는 청사진도 별도 경고 수집자에게 진단을 전달해야 둘째 폼의 작성 오류가 숨지 않습니다. 수집자별 재생과 약한 수신자 보유의 실행 계약은 [blueprint](../../core/engine/blueprint/DETAIL.md)가 소유합니다.
+재사용하는 청사진도 별도 경고 수집자에게 진단을 전달해야 둘째 폼의 작성 오류가 숨지 않습니다. 수집자별 재생과 약한 수신자 보유의 실행 계약은 [blueprint](../../core/engine/processes/compile/DETAIL.md)가 소유합니다.
 
 ### form-rebuild — 무효화와 트리 교체는 별개의 책임입니다
 
@@ -34,9 +34,9 @@
 
 ### cache-ownership — 다른 수명의 상태를 도메인에 합치지 않습니다
 
-검증 자원은 참조 계수·해제 대기·실패 메모를 갱신하므로 값 불변·resolve 멱등 도메인에 맞지 않으며 [validation](../../core/engine/validation/DETAIL.md)이 소유합니다. 플러그인 구성은 재계산할 메모가 아니므로 [plugin](../plugin/DETAIL.md)에 남깁니다.
+검증 자원은 참조 계수·해제 대기·실패 메모를 갱신하므로 값 불변·resolve 멱등 도메인에 맞지 않으며 [validation](../../core/engine/processes/validate/DETAIL.md)이 소유합니다. 플러그인 구성은 재계산할 메모가 아니므로 [plugin](../plugin/DETAIL.md)에 남깁니다.
 
-엔진 파생·값 메모·모드의 배치는 [engine](../../core/engine/DETAIL.md), 트리 수명 메모의 보유·초기화는 [record](../../core/engine/record/DETAIL.md)가 소유합니다. 이 도메인의 clear를 서로 다른 수명의 전역 초기화로 확대하지 않습니다.
+엔진 파생·값 메모·모드의 배치는 [engine](../../core/engine/DETAIL.md), 트리 수명 메모의 보유·초기화는 [record](../../core/engine/structures/record/DETAIL.md)가 소유합니다. 이 도메인의 clear를 서로 다른 수명의 전역 초기화로 확대하지 않습니다.
 
 ## Last Updated
 

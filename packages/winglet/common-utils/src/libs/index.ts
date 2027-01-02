@@ -5,3 +5,7 @@ export { getKeys } from './getKeys';
 export { getTypeTag } from './getTypeTag';
 export { hasOwnProperty } from './hasOwnProperty';
 export { getRandomBoolean, getRandomNumber, getRandomString } from './random';
+export { hasBuiltinSlots } from './hasBuiltinSlots';
+export { isSameValueZero } from './isSameValueZero';
+export { Heap } from './Heap';
+export { RankedIndexHeap } from './RankedIndexHeap';

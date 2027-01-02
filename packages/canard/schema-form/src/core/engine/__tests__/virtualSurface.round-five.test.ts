@@ -2,8 +2,8 @@ import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 it.each([{}])(
   'invalid virtual input %j is rejected before storage changes',
@@ -126,7 +126,7 @@ it('virtual output paths stay absent to expressions and parent JSON writes', () 
   expect(root.find('/seen')!.value).toBe(true);
   expect(root.find('/group')!.outputValue).toBeUndefined();
   root.setValue({ group: ['ignored'] });
-  expect(root.value).toEqual({});
+  expect(root.value).toEqual({ seen: true });
 });
 it('external errors and subtree interaction keep their distinct node scopes', () => {
   const root = nodeFromJSONSchema({
@@ -143,7 +143,7 @@ it('external errors and subtree interaction keep their distinct node scopes', ()
   });
   const group = root.find('/group')!;
   group.setExternalErrors([{ dataPath: '/group', keyword: 'external' }]);
-  expect(group.errors.map((e) => e.keyword)).toEqual(['external']);
+  expect(group.errors.map((error) => error.keyword)).toEqual(['external']);
   expect(root.find('/a')!.errors).toEqual([]);
   group.clearExternalErrors();
   expect(group.errors).toEqual([]);
@@ -171,7 +171,7 @@ it('validation keeps inactive issues global without moving them to tuple neighbo
   });
   const group = root.find('/group')!;
   await group.validate();
-  expect(root.globalErrors.map((e) => e.dataPath)).toEqual(['/b']);
+  expect(root.globalErrors.map((error) => error.dataPath)).toEqual(['/b']);
   expect(group.errors).toEqual([]);
   expect(root.find('/a')!.errors).toEqual([]);
 });

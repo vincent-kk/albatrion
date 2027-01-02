@@ -55,7 +55,7 @@ it.for([false, true])(
     const ref = createRef<FormHandle>();
     const user = userEvent.setup();
     const view = render(<App formRef={ref} fresh={fresh} />);
-    expect(ref.current!.getErrors().map((e) => e.keyword)).toEqual(['server']);
+    expect(ref.current!.getErrors().map((error) => error.keyword)).toEqual(['server']);
     const input = view.container.querySelector('input') as HTMLInputElement;
     await user.type(input, 'x');
     expect(ref.current!.getValue()).toEqual({ name: 'takenx' });

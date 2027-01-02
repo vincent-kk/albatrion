@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 import { createTestValidator } from '@/schema-form/core/__tests__/fixtures/createTestValidator';
 
-import { FieldNodeEventType } from '../record';
-import { ValidationMode } from '../types/state';
+import { FieldNodeEventType } from '../structures/record';
+import { ValidationMode } from '../foundations/types/state';
 
 /*
  * A schema event comes only when a child's schema changes in content: a child the
@@ -149,14 +149,14 @@ describe('a schema event only when the content differs', () => {
     expect(Object.fromEntries(events)).toEqual({ '/c': 0 });
   });
 
-  it('a decision that changes the content still delivers one schema event', () => {
+  it('a decision that changes a field of the item delivers one schema event of the field and none of the item', () => {
     const root = mount(twoEqualDecisions, {
       list: [{ p: '1', q: '0', v: 'a' }],
     });
     const events = watchSchemaEvents(root, ['/list/0', '/list/0/v']);
     root.find('/list/0/p')?.setValue('0');
     expect(Object.fromEntries(events)).toEqual({
-      '/list/0': 1,
+      '/list/0': 0,
       '/list/0/v': 1,
     });
   });

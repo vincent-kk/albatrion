@@ -1,10 +1,11 @@
 import { expect, it, vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
+import { FormWarningCode, type FormErrorRecord } from '@/schema-form/errors';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
 type Target = 'own path' | 'parent object' | 'virtual group';
@@ -15,35 +16,25 @@ type Neighbor =
   | 'caller'
   | 'subtree reset'
   | 'live overwrite';
-type Policy = 'default' | 'unsetOnInactive' | 'inactiveValue' | 'onInactive';
 
 /** A source writes a fixed value when given a nonempty input. */
 const inject = (target: string, value: unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) => (source ? { [target]: value } : {}),
+    inject: (source: unknown) => (source ? { [target]: value } : {}),
   },
 });
 
 /** The first gate closes in caller compute, then two separate reactions reopen and close it. */
 const createSchema = (
   target: Target,
-  policy: Policy,
   neighbor?: Neighbor,
   extraProperties?: Record<string, AuthoredSchema>,
 ): AuthoredSchema => {
   const nested = neighbor === 'nested address';
   const address = nested ? '/o/n/y' : '/o/y';
   const object = nested ? { n: { y: 'new' } } : { y: 'new' };
-  const leaf: AuthoredSchema = {
-    type: 'string',
-    controls:
-      policy === 'unsetOnInactive'
-        ? { unsetOnInactive: true }
-        : policy === 'inactiveValue'
-          ? { inactiveValue: 'resolved' }
-          : {},
-  };
+  const leaf: AuthoredSchema = { type: 'string' };
   return {
     type: 'object',
     options: { virtual: { group: { fields: ['o'] } } },
@@ -70,7 +61,7 @@ const createSchema = (
         type: 'string',
         controls: {
           derived: `${address} === "new" ? "closed" : /closeAgain`,
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             value === 'closed'
               ? {
                   '../on': false,
@@ -88,7 +79,7 @@ const createSchema = (
               controls: {
                 derived:
                   '/closeAgain === "closed" && /on === false ? "opened" : /openAgain',
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   value === 'opened' ? { '../on': true } : {},
               },
             },
@@ -101,7 +92,7 @@ const createSchema = (
               controls: {
                 derived:
                   '/closeAgain === "closed" && /on === false ? "late" : /late',
-                injectTo: (value: unknown) =>
+                inject: (value: unknown) =>
                   value === 'late' ? { '../o/y': 'later' } : {},
               },
             },
@@ -134,14 +125,12 @@ const FORMS = [
 /** Observe the retained write, the gate, and any settlement diagnostics. */
 const observe = (
   target: Target,
-  policy: Policy,
   write: (root: Root) => void,
   neighbor?: Neighbor,
 ) => {
-  const report = vi.fn();
-  const resolver = vi.fn(() => 'resolved');
+  const report = vi.fn<(record: FormErrorRecord) => void>();
   const root = nodeFromJSONSchema({
-    jsonSchema: createSchema(target, policy, neighbor),
+    jsonSchema: createSchema(target, neighbor),
     defaultValue: {
       on: true,
       o: neighbor === 'nested address' ? { n: { y: 'y0' } } : { y: 'y0' },
@@ -149,10 +138,6 @@ const observe = (
     validationMode: ValidationMode.None,
     errorReporter: { hasConsumer: () => true, report },
   });
-  if (policy === 'onInactive') {
-    const address = neighbor === 'nested address' ? '/o/n/y' : '/o/y';
-    root.find(address)!.onInactive(resolver);
-  }
   write(root);
   return {
     on: root.find('/on')!.value,
@@ -161,31 +146,25 @@ const observe = (
     retained: Object.fromEntries(
       root.inactiveValues.map(({ path, value }) => [path, value]),
     ),
-    resolverCalls: resolver.mock.calls.length,
-    diagnostics: report.mock.calls,
+    diagnostics: report.mock.calls.map(([record]) => record.code),
   };
 };
 
-it.each(['default', 'unsetOnInactive', 'inactiveValue', 'onInactive'] as const)(
-  'retains the revived declarative value on the second exit under %s',
-  (policy) => {
-    for (const [form, write] of FORMS) {
-      const ownPath = observe('own path', policy, write);
-      expect.soft(ownPath, `${form}, own path`).toEqual({
+it('retains the revived declarative value on the second exit', () => {
+  for (const [form, write] of FORMS)
+    for (const target of [
+      'own path',
+      'parent object',
+      'virtual group',
+    ] as const)
+      expect.soft(observe(target, write), `${form}, ${target}`).toEqual({
         on: false,
         o: undefined,
         closeAgain: 'closed',
         retained: { '/o/y': 'new' },
-        resolverCalls: policy === 'onInactive' ? 1 : 0,
         diagnostics: [],
       });
-      for (const target of ['parent object', 'virtual group'] as const)
-        expect
-          .soft(observe(target, policy, write), `${form}, ${target}`)
-          .toEqual(ownPath);
-    }
-  },
-);
+});
 
 it.each([
   ['second revival', true, { y: 'new' }, {}],
@@ -195,7 +174,7 @@ it.each([
   ['subtree reset', false, undefined, { '/o/y': 'new' }],
   ['live overwrite', false, undefined, { '/o/y': 'latest' }],
 ] as const)(
-  'keeps the same revived write when exercising %s',
+  'observes the revived write when exercising %s',
   (neighbor, on, o, retained) => {
     const combined =
       neighbor === 'caller'
@@ -205,112 +184,48 @@ it.each([
     const batch = (root: Root) =>
       root.batch(() => {
         const object = root.find('/o')!;
+        const leaf = root.find('/o/y');
         writeFields(root);
-        if (neighbor === 'caller') root.find('/o/y')!.setValue('caller');
+        if (neighbor === 'caller') leaf!.setValue('caller');
         if (neighbor === 'subtree reset') object.resetSubtree();
       });
-    const expected = observe('own path', 'default', merge, neighbor);
+    const expected = observe('own path', merge, neighbor);
     expect(expected).toEqual({
       on,
       o,
       closeAgain: 'closed',
       retained,
-      resolverCalls: 0,
       diagnostics: [],
     });
+    const batchRetained =
+      neighbor === 'caller' || neighbor === 'live overwrite'
+        ? { '/o/y': 'new' }
+        : retained;
+    const batchExpected = {
+      ...expected,
+      retained: batchRetained,
+      diagnostics:
+        neighbor === 'subtree reset' || neighbor === 'caller'
+          ? [FormWarningCode.DetachedNodeWrite]
+          : [],
+    };
     for (const target of [
       'own path',
       'parent object',
       'virtual group',
     ] as const) {
       expect
-        .soft(
-          observe(target, 'default', merge, neighbor),
-          `one Merge, ${target}`,
-        )
+        .soft(observe(target, merge, neighbor), `one Merge, ${target}`)
         .toEqual(expected);
       expect
-        .soft(observe(target, 'default', batch, neighbor), `batch, ${target}`)
-        .toEqual(expected);
+        .soft(observe(target, batch, neighbor), `batch, ${target}`)
+        .toEqual(batchExpected);
       expect
         .soft(
-          observe(
-            target,
-            'default',
-            (root) => root.batch(() => batch(root)),
-            neighbor,
-          ),
+          observe(target, (root) => root.batch(() => batch(root)), neighbor),
           `nested batch, ${target}`,
         )
-        .toEqual(expected);
-    }
-  },
-);
-
-it('lets the exit policy decide a value replaced by a later live write', () => {
-  for (const [form, write] of FORMS)
-    for (const target of [
-      'own path',
-      'parent object',
-      'virtual group',
-    ] as const)
-      expect(
-        observe(target, 'inactiveValue', write, 'live overwrite'),
-        `${form}, ${target}`,
-      ).toEqual({
-        on: false,
-        o: undefined,
-        closeAgain: 'closed',
-        retained: { '/o/y': 'resolved' },
-        resolverCalls: 0,
-        diagnostics: [],
-      });
-});
-
-it.each([
-  'second revival',
-  'higher rank',
-  'nested address',
-  'caller',
-  'subtree reset',
-  'live overwrite',
-] as const)(
-  'matches the own-path write through %s under exit policies (WRITE-079)',
-  (neighbor) => {
-    for (const policy of [
-      'unsetOnInactive',
-      'inactiveValue',
-      'onInactive',
-    ] as const) {
-      const combined =
-        neighbor === 'caller'
-          ? { ...CALLER_VALUES, o: { y: 'caller' } }
-          : CALLER_VALUES;
-      const merge = (root: Root) => root.setValue(combined, WriteOption.Merge);
-      const batch = (root: Root) =>
-        root.batch(() => {
-          const object = root.find('/o')!;
-          writeFields(root);
-          if (neighbor === 'caller') root.find('/o/y')!.setValue('caller');
-          if (neighbor === 'subtree reset') object.resetSubtree();
-        });
-      const expected = observe('own path', policy, merge, neighbor);
-      expect(expected.diagnostics).toEqual([]);
-      for (const target of [
-        'own path',
-        'parent object',
-        'virtual group',
-      ] as const) {
-        for (const [form, write] of [
-          ['Merge', merge],
-          ['batch', batch],
-          ['nested batch', (root: Root) => root.batch(() => batch(root))],
-        ] as const)
-          expect(
-            observe(target, policy, write, neighbor),
-            `${policy}, ${target}, ${form}`,
-          ).toEqual(expected);
-      }
+        .toEqual(batchExpected);
     }
   },
 );
@@ -323,76 +238,62 @@ it.each(['leaf', 'container'] as const)(
       'parent object',
       'virtual group',
     ] as const)
-      for (const policy of [
-        'default',
-        'unsetOnInactive',
-        'inactiveValue',
-        'onInactive',
-      ] as const)
-        for (const [form, write] of FORMS) {
-          const controls = { active: '/on === true && /src === "s"' };
-          const z: AuthoredSchema =
-            kind === 'container'
-              ? {
-                  type: 'object',
-                  default: { x: 'D' },
-                  controls,
-                  properties: { x: { type: 'string' } },
-                }
-              : { type: 'string', default: 'D', controls };
-          const root = nodeFromJSONSchema({
-            jsonSchema: createSchema(target, policy, undefined, { z }),
-            defaultValue: { on: true, o: { y: 'y0' } },
-            validationMode: ValidationMode.None,
-          });
-          if (policy === 'onInactive')
-            root.find('/o/y')!.onInactive(() => 'resolved');
-          write(root);
-          expect(root.inactiveValues, `${target}, ${policy}, ${form}`).toEqual([
-            { path: '/o/y', value: 'new' },
-          ]);
-        }
-  },
-);
-
-it.each(['default', 'unsetOnInactive', 'inactiveValue', 'onInactive'] as const)(
-  'rolls back unlatched automatic writes when the cycle exhausts the budget (SETTLE-011, %s)',
-  (policy) => {
-    for (const target of [
-      'own path',
-      'parent object',
-      'virtual group',
-    ] as const)
       for (const [form, write] of FORMS) {
-        const schema = createSchema(target, policy);
-        schema.properties!.reopen!.controls!.derived =
-          '/on === false ? "r" : ""';
-        schema.properties!.closeAgain!.controls!.derived =
-          '/o/y === "new" ? "closed" : ""';
-        const report = vi.fn();
+        const controls = { active: '/on === true && /src === "s"' };
+        const z: AuthoredSchema =
+          kind === 'container'
+            ? {
+                type: 'object',
+                default: { x: 'D' },
+                controls,
+                properties: { x: { type: 'string' } },
+              }
+            : { type: 'string', default: 'D', controls };
         const root = nodeFromJSONSchema({
-          jsonSchema: schema,
+          jsonSchema: createSchema(target, undefined, { z }),
           defaultValue: { on: true, o: { y: 'y0' } },
           validationMode: ValidationMode.None,
-          errorReporter: { hasConsumer: () => true, report },
         });
-        if (policy === 'onInactive')
-          root.find('/o/y')!.onInactive(() => 'resolved');
-        const message = `${target}, ${form}`;
-        let thrown: unknown;
-        try {
-          write(root);
-        } catch (error) {
-          thrown = error;
-        }
-        expect(
-          [thrown, ...report.mock.calls.flat()].map(String).join(' '),
-          message,
-        ).toMatch(/budget|derive/i);
-        expect(root.inactiveValues, message).toEqual([
-          { path: '/o/y', value: 'y0' },
+        write(root);
+        expect(root.inactiveValues, `${target}, ${form}`).toEqual([
+          { path: '/o/y', value: 'new' },
         ]);
-        expect(root.find('/on')!.value, message).toBe(false);
       }
   },
 );
+
+it('rolls back unlatched automatic writes when the cycle exhausts the budget (SETTLE-011)', () => {
+  for (const target of [
+    'own path',
+    'parent object',
+    'virtual group',
+  ] as const)
+    for (const [form, write] of FORMS) {
+      const schema = createSchema(target);
+      schema.properties!.reopen!.controls!.derived = '/on === false ? "r" : ""';
+      schema.properties!.closeAgain!.controls!.derived =
+        '/o/y === "new" ? "closed" : ""';
+      const report = vi.fn();
+      const root = nodeFromJSONSchema({
+        jsonSchema: schema,
+        defaultValue: { on: true, o: { y: 'y0' } },
+        validationMode: ValidationMode.None,
+        errorReporter: { hasConsumer: () => true, report },
+      });
+      const message = `${target}, ${form}`;
+      let thrown: unknown;
+      try {
+        write(root);
+      } catch (error) {
+        thrown = error;
+      }
+      expect(
+        [thrown, ...report.mock.calls.flat()].map(String).join(' '),
+        message,
+      ).toMatch(/budget|derive/i);
+      expect(root.inactiveValues, message).toEqual(
+        form === 'one Merge' ? [{ path: '/o/y', value: 'y0' }] : [],
+      );
+      expect(root.find('/on')!.value, message).toBe(form !== 'one Merge');
+    }
+});

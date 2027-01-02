@@ -1,6 +1,6 @@
 import { submitOutcomes } from '@aileron/schema-form-scenarios';
 
-import { FieldNodeState, SetValueOption } from '../../../../src';
+import { FieldNodeState } from '../../../../src';
 import type { HandleAction, HandleExampleName } from '../types';
 
 /**
@@ -275,15 +275,6 @@ export function getHandleActions(
           args: [],
           run: (handle) => {
             handle.reset();
-            return handle.getValue();
-          },
-        },
-        {
-          label: 'Reset without automatic writes',
-          method: 'reset',
-          args: [SetValueOption.DisableAutomaticWrites],
-          run: (handle) => {
-            handle.reset(SetValueOption.DisableAutomaticWrites);
             return handle.getValue();
           },
         },

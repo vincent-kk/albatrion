@@ -1,0 +1,89 @@
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
+import { CONTROL_KEY } from '@/schema-form/core/engine/foundations/constants/controlKey';
+
+import { canWriteFormula } from '../../../../../structures/contract/utils/declarations/canWriteFormula';
+import { pickSuppliers } from '../../../../../structures/contract/utils/declarations/pickSuppliers';
+import { FLAG } from '../../../../../structures/graph/constants/occurrenceKinds';
+import type { CompileUnit } from '../../../types/compileUnit';
+import type {
+  FieldDraft,
+  FieldFacts,
+  FlagCells,
+} from '../../../../../structures/graph/types/compiledGraph';
+import { FAILURE_SUBJECT_FLAG } from '../../../../../structures/contract/constants/outcome';
+import { addOccurrence } from './addOccurrence';
+import { bindExpression } from './bindExpression';
+import { bindFormula } from './bindFormula';
+import { bindProjectionOptions } from './bindProjectionOptions';
+import { bindValueRules } from './bindValueRules';
+import { readEmptyStart } from './readEmptyStart';
+import { FLAG_NAMES, readFlagExpression } from './readFlagExpression';
+
+/** The flag occurrences of a field with no flag expression, shared by every such field. */
+const NO_FLAG_CELLS: FlagCells = Object.freeze({
+  visible: -1,
+  readOnly: -1,
+  disabled: -1,
+});
+
+/**
+ * Bind the rules of one compiled field: its output options, its default (the last facet stating one), its formula
+ * (the facet stating `derived`), which also observes the watched paths, and one flag occurrence per flag a facet states as an expression. Refuses, by name, a
+ * rule outside the compiled scope.
+ * @param unit - The field's unit; sets `defaults`, output options, a template root's `emptyStart`, formulas and reads in its graph, and appends flag occurrences.
+ * @param draft - The field's draft.
+ * @param id - The field's occurrence.
+ * @param contextSlot - The occurrence of the whole form context in the form's unit.
+ * @returns The field's complete facts, or the short name of the first unsupported rule.
+ */
+export function bindFieldRules(
+  unit: CompileUnit,
+  draft: FieldDraft,
+  id: number,
+  contextSlot: number,
+): FieldFacts | string {
+  const { graph } = unit;
+  const suppliers = pickSuppliers(draft.facets);
+  bindProjectionOptions(graph, id, suppliers);
+  if (id === 0) graph.emptyStart = readEmptyStart(draft.typeSources);
+  const formula = bindValueRules(unit, suppliers, id);
+  if (typeof formula === 'string') return formula;
+  const derived = formula?.derived?.expression;
+  const isDerived = formula !== undefined && canWriteFormula(formula);
+  const watch = isDerived ? suppliers.watch?.watch : undefined;
+  if (derived) bindFormula(unit, id, derived, watch, contextSlot);
+  let cells: Record<keyof FlagCells, number> | undefined;
+  for (const name of FLAG_NAMES) {
+    const expression = readFlagExpression(draft.facets, name);
+    if (!expression) continue;
+    const flag = addOccurrence(graph, FLAG, graph.pointer[id], $.Root, -1, 0);
+    graph.owner[flag] = id;
+    if (name === CONTROL_KEY.visible) graph.flagOf[id] = flag;
+    bindExpression(
+      unit,
+      flag,
+      { field: id, subject: FAILURE_SUBJECT_FLAG, expression },
+      name,
+      contextSlot,
+    );
+    (cells ??= { visible: -1, readOnly: -1, disabled: -1 })[name] = flag;
+  }
+  if (cells)
+    (graph.fixedFlags ??= new Map()).set(
+      id,
+      Object.values(cells).filter((flag) => flag >= 0),
+    );
+  const { edge, selections, kinds, strategy, segments, isRequired, flags } =
+    draft;
+  return Object.freeze({
+    edge,
+    selections,
+    kinds,
+    strategy,
+    segments,
+    isRequired,
+    flags,
+    flagCells: cells ? Object.freeze(cells) : NO_FLAG_CELLS,
+    isDerived,
+  });
+}

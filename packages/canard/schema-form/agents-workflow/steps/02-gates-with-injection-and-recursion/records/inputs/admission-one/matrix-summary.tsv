@@ -1,0 +1,43 @@
+Refusal	Rows	P served/same-name/other	G served/same-name/other	I served/same-name/other	IR served/same-name/other	R served/same-name/other	GI served/same-name/other	GR served/same-name/other	GIR served/same-name/other	Same form splits	Example
+THROW RangeError: Maximum call stack size exceeded	1	0/0/1	0/0/1	0/0/1	0/0/1	0/0/1	0/0/1	0/1/0	0/1/0	False	logs/probe-supplement-matrix.jsonl:13
+addressedControl	4	0/3/1	0/4/0	0/3/1	0/3/1	0/3/1	0/4/0	0/4/0	0/4/0	False	logs/probe-tests-matrix.jsonl:344
+admissionOnly	1	0/1/0	0/0/1	0/1/0	0/1/0	0/1/0	0/0/1	0/0/1	0/0/1	False	logs/contract-cells-v3-matrix.jsonl:4
+array	7	0/3/4	0/7/0	1/0/6	2/0/5	0/3/4	0/4/3	0/7/0	0/4/3	True	logs/witnesses-v2-matrix.jsonl:18
+arrayProperties	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/contract-cells-v3-matrix.jsonl:6
+bareArray	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/probe-supplement-matrix.jsonl:10
+containerDefault	4	0/2/2	0/3/1	0/2/2	0/0/4	1/0/3	0/4/0	0/1/3	0/1/3	True	logs/witnesses-v2-matrix.jsonl:41
+controls.inactiveValue	4	0/2/2	1/3/0	0/2/2	0/2/2	0/2/2	0/3/1	1/3/0	1/3/0	True	logs/witnesses-v2-matrix.jsonl:11
+controls.inject	2420	62/9/2349	2315/27/78	7/70/2343	78/0/2342	62/10/2348	11/2327/82	2315/29/76	2330/7/83	True	logs/witnesses-v2-matrix.jsonl:1
+controls.resetInteraction	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/probe-supplement-matrix.jsonl:9
+controls.unsetOnInactive	2	0/2/0	1/0/1	0/2/0	0/2/0	0/2/0	0/0/2	1/0/1	1/0/1	True	logs/probe-supplement-matrix.jsonl:3
+controls.watch	3	0/2/1	0/2/1	0/2/1	0/3/0	0/3/0	0/2/1	0/3/0	0/3/0	False	logs/probe-tests-matrix.jsonl:55
+declarationContext	1	0/1/0	0/0/1	0/1/0	0/1/0	0/1/0	0/0/1	0/0/1	0/0/1	False	logs/contract-cells-v3-matrix.jsonl:3
+dependency	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/contract-cells-v3-matrix.jsonl:10
+derivedContainer	2	0/2/0	0/2/0	0/2/0	0/0/2	0/0/2	0/2/0	0/0/2	0/0/2	False	logs/witnesses-v2-matrix.jsonl:42
+derivedItemRoot	2	0/1/1	0/2/0	0/1/1	0/1/1	0/1/1	0/2/0	0/2/0	0/2/0	False	logs/probe-supplement-matrix.jsonl:8
+derivedWithDefault	9	0/1/8	0/8/1	0/1/8	0/2/7	0/2/7	0/8/1	0/9/0	0/9/0	False	logs/probe-tests-matrix.jsonl:260
+forbidding	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/contract-cells-v3-matrix.jsonl:1
+fragment	3	0/2/1	1/0/2	0/2/1	0/3/0	0/3/0	0/0/3	1/0/2	1/0/2	True	logs/contract-cells-v3-matrix.jsonl:2
+gate	2922	63/2808/51	2263/82/577	9/2812/101	89/2814/19	79/2810/33	11/94/2817	2266/101/555	2281/114/527	True	logs/witnesses-v2-matrix.jsonl:1
+loop	20	0/2/18	0/20/0	0/2/18	2/0/18	2/0/18	0/20/0	0/18/2	0/18/2	True	logs/witnesses-v2-matrix.jsonl:39
+noType	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/contract-cells-v3-matrix.jsonl:5
+nullableArray	3	0/3/0	0/3/0	1/0/2	3/0/0	0/3/0	0/0/3	0/3/0	0/0/3	True	logs/witnesses-v2-matrix.jsonl:16
+nullableObject	4	0/3/1	0/4/0	1/0/3	3/0/1	0/3/1	0/0/4	0/4/0	0/0/4	True	logs/witnesses-v2-matrix.jsonl:13
+old:compileError:Maximum call stack size exceeded	1	0/0/1	0/0/1	0/0/1	0/0/1	0/0/1	0/0/1	0/0/1	0/0/1	False	logs/probe-supplement-matrix.jsonl:13
+options.omitEmpty	7	0/4/3	0/7/0	1/3/3	1/3/3	0/4/3	0/6/1	0/7/0	0/6/1	True	logs/witnesses-v2-matrix.jsonl:24
+options.omitTrailingEmpty	6	0/4/2	0/6/0	1/1/4	2/1/3	0/4/2	0/3/3	0/6/0	0/3/3	True	logs/witnesses-v2-matrix.jsonl:27
+options.propertyOrder	1	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	0/1/0	False	logs/probe-supplement-matrix.jsonl:1
+options.terminal	406	0/3/403	0/406/0	0/3/403	0/3/403	0/3/403	0/406/0	0/406/0	0/406/0	False	logs/witnesses-v2-matrix.jsonl:33
+overlay	62	0/62/0	48/0/14	0/62/0	0/62/0	0/62/0	0/0/62	48/0/14	48/0/14	True	logs/witnesses-v2-matrix.jsonl:43
+position-container	4	0/3/1	0/4/0	0/3/1	0/3/1	0/3/1	0/4/0	0/4/0	0/4/0	False	logs/witnesses-v2-matrix.jsonl:35
+position-feeds-items	5	0/3/2	0/5/0	0/3/2	0/3/2	0/3/2	0/5/0	0/5/0	0/5/0	False	logs/probe-tests-matrix.jsonl:305
+position-gated-chain	2	0/0/2	0/2/0	0/0/2	0/0/2	0/0/2	0/0/2	0/2/0	0/2/0	False	logs/witnesses-v2-matrix.jsonl:34
+position-reader-inside	6	0/4/2	0/6/0	0/4/2	0/4/2	0/4/2	0/6/0	0/6/0	0/6/0	False	logs/witnesses-v2-matrix.jsonl:36
+ref	26	0/20/6	0/22/4	0/20/6	15/3/8	15/2/9	0/22/4	3/1/22	4/2/20	True	logs/witnesses-v2-matrix.jsonl:41
+severalBindings	1	0/1/0	1/0/0	0/1/0	0/1/0	0/1/0	0/0/1	1/0/0	1/0/0	True	logs/contract-cells-v3-matrix.jsonl:7
+severalDerived	1	0/0/1	0/0/1	0/0/1	0/1/0	0/1/0	0/0/1	0/0/1	0/0/1	False	logs/judge-matrix.jsonl:2247
+severalFlagExpressions	1	0/1/0	0/0/1	0/1/0	0/1/0	0/1/0	0/0/1	0/0/1	0/0/1	False	logs/contract-cells-v3-matrix.jsonl:9
+tuple	52	0/14/38	0/50/2	0/16/36	0/16/36	0/14/38	0/52/0	0/50/2	0/52/0	False	logs/witnesses-v2-matrix.jsonl:28
+typeConflict	11	1/0/10	0/1/10	3/0/8	9/0/2	1/0/10	0/11/0	0/1/10	0/11/0	True	logs/witnesses-v2-matrix.jsonl:13
+union	41	0/5/36	0/41/0	0/5/36	0/5/36	0/5/36	0/41/0	0/41/0	0/41/0	False	logs/witnesses-v2-matrix.jsonl:20
+virtualGroup	5	0/2/3	0/5/0	0/0/5	2/0/3	0/2/3	0/0/5	0/5/0	3/0/2	True	logs/witnesses-v2-matrix.jsonl:21

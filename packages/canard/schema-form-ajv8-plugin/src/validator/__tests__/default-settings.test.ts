@@ -5,14 +5,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 describe.each([true, false])('directGuardCompile=%s', (directGuardCompile) => {
   afterEach(async () => {
-    (await import('../../default/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
-    (await import('../../2019/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
-    (await import('../../2020/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../default/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../2019/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../2020/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
   });
 it.each([
-  ['default', Ajv, () => import('../../default/validatorPlugin')],
-  ['2019', Ajv2019, () => import('../../2019/validatorPlugin')],
-  ['2020', Ajv2020, () => import('../../2020/validatorPlugin')],
+  ['default', Ajv, () => import('../../default/utils/validatorPlugin')],
+  ['2019', Ajv2019, () => import('../../2019/utils/validatorPlugin')],
+  ['2020', Ajv2020, () => import('../../2020/utils/validatorPlugin')],
 ] as const)('VALIDATE-003 keeps the documented Ajv 8 %s default profile', async (_dialect, Constructor, load) => {
   vi.resetModules();
   const compile = vi.spyOn(Constructor.prototype, 'compile');
@@ -27,7 +27,7 @@ it.each([
 
 it('does not register or retain an ID-free legacy root in Ajv', async () => {
   vi.resetModules();
-  const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
   ajvValidatorPlugin.configure({ directGuardCompile });
   ajvValidatorPlugin.compile({ type: 'string' });
   const addSchema = vi.spyOn(Ajv.prototype, 'addSchema');
@@ -38,7 +38,7 @@ it('does not register or retain an ID-free legacy root in Ajv', async () => {
 
 it('keeps a bound format after the shared compiler rolls over', async () => {
   vi.resetModules();
-  const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
   ajvValidatorPlugin.configure({ directGuardCompile });
   const instance = new Ajv({ strictSchema: false, validateFormats: true });
   instance.addFormat('only-x', /^x$/);
@@ -51,7 +51,7 @@ it('keeps a bound format after the shared compiler rolls over', async () => {
 });
 
 it('keeps bound schemas and bare keywords after 65 fresh compiles', async () => {
-  const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
   ajvValidatorPlugin.configure({ directGuardCompile });
   const instance = new Ajv({ allErrors: true, strict: true });
   const definitionId = 'https://example.test/ajv8/bound-definition';
@@ -70,7 +70,7 @@ it('keeps bound schemas and bare keywords after 65 fresh compiles', async () => 
 });
 
 it('VALIDATE-033 resolves a bound schema in a first-error guard sibling', async () => {
-  const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
   ajvValidatorPlugin.configure({ directGuardCompile });
   const instance = new Ajv({ allErrors: true, strict: true });
   const definitionId = 'https://example.test/ajv8/guard-definition';
@@ -83,7 +83,7 @@ it('VALIDATE-033 resolves a bound schema in a first-error guard sibling', async 
 });
 
 it('VALIDATE-046 resolves a bound schema in a same-id conflict sibling', async () => {
-  const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
   ajvValidatorPlugin.configure({ directGuardCompile });
   const instance = new Ajv({ allErrors: true, strict: true });
   const definitionId = 'https://example.test/ajv8/conflict-definition';
@@ -103,7 +103,7 @@ it('VALIDATE-046 resolves a bound schema in a same-id conflict sibling', async (
 
 it('keeps default guard and 2020 tuple compilation quiet', async () => {
   vi.resetModules();
-  const { ajvValidatorPlugin } = await import('../../2020/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../2020/utils/validatorPlugin');
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   try {
     const root = { properties: { guard: { required: ['name'] } } };

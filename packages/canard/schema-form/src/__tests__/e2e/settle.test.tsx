@@ -51,7 +51,7 @@ it('TEST-020 mount settlement exposes trimmed defaults without onChange', async 
       strictMode: true,
     },
   );
-  expect(form.getValue()).toEqual([null, 'kept']);
+  expect(form.getValue()).toEqual([undefined, 'kept']);
   expect(form.exists('/2')).toBe(true);
   expect(onChange).not.toHaveBeenCalled();
   expect(onDiagnosticsChange).not.toHaveBeenCalled();

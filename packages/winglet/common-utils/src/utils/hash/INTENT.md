@@ -2,7 +2,7 @@
 
 ## Purpose
 
-문자열·바이너리(`ArrayBuffer`, `Uint8Array`) 입력에 대한 비암호화 해시 알고리즘 두 종 — 증분 해싱을 지원하는 32비트 `Murmur3` 클래스와 Java의 `String.hashCode()`를 본뜬 `polynomialHash` 고정 길이 식별자 함수 — 를 함수/클래스당 1파일로 소유한다.
+문자열·바이너리(`ArrayBuffer`, `Uint8Array`) 입력에 대한 비암호화 해시 알고리즘 두 종 — 증분 해싱을 지원하는 32비트 `Murmur3` 클래스와 Java의 `String.hashCode()`를 본뜬 `polynomialHash` 고정 길이 식별자 함수 — 를 각각 독립 하위 fractal로 소유한다.
 
 ## Conventions
 

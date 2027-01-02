@@ -3,9 +3,8 @@ import type {
   FormScenarioStep,
 } from '@aileron/schema-form-scenarios';
 
-import { resetFieldNodeForm } from '@/schema-form/core/engine';
+import { settleFieldNodeFormReset as resetFieldNodeForm } from '@/schema-form/core/engine/processes/calculate';
 import type { ArrayNode } from '@/schema-form/core/surface';
-import { SetValueOption } from '@/schema-form/core/surface';
 
 import type {
   TestFieldNode,
@@ -28,14 +27,7 @@ export function executeCoreScenarioStep(
   try {
     if (step.action === 'reset') {
       const record: TestFieldNode = root;
-      resetFieldNodeForm(
-        record,
-        scenario.initialValue,
-        SetValueOption.Overwrite |
-          (step.automaticWrites === 'disabled'
-            ? SetValueOption.DisableAutomaticWrites
-            : 0),
-      );
+      resetFieldNodeForm(record, scenario.initialValue);
     } else if (step.action === 'resetSubtree') {
       const node = root.find(step.path);
       if (!node) throw new Error(`Scenario node missing at ${step.path}`);

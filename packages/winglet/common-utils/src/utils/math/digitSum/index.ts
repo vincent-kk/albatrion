@@ -1,0 +1,1 @@
+export { digitSum } from './digitSum';

@@ -1,0 +1,1 @@
+export { removePrototype } from './removePrototype';

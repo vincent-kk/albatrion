@@ -31,7 +31,7 @@ test("three model-heavy files land in different shards", () => {
   const models = [
     "src/core/engine/__tests__/batchDeclarativeWrites.test.ts",
     "src/core/engine/__tests__/batchCallerReviewModel.test.ts",
-    "src/core/engine/settle/__tests__/settle.presence-index.test.ts",
+    "src/core/engine/__tests__/virtualStorageModel.round-five.test.ts",
   ];
   assert.ok(models.every((path) => candidates.includes(path)));
   const shards = partitionSchemaFormUnitFiles(candidates, 3);

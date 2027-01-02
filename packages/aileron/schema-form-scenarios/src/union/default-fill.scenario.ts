@@ -1,11 +1,11 @@
 import type { FormScenario } from '../types';
 
-/** A union default is loaded as a whole value and not refilled by an edit. */
+/** An incompatible array default is unread on load and edit. */
 export const defaultFillUnionScenario = {
   name: 'union.default-fill',
-  schema: { type: ['string', 'boolean'], default: 0 },
+  schema: { type: ['string', 'boolean'], default: [] },
   steps: [
-    { action: 'reset', expect: { values: { '': 0 }, outputValue: 0 } },
+    { action: 'reset', expect: { values: { '': undefined }, outputValue: undefined } },
     { action: 'setValue', path: '', value: undefined,
       expect: { values: { '': undefined }, outputValue: undefined } },
   ],

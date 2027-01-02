@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 /** Loads a fresh Draft 2020 plugin for each default or custom binding case. */
 const load2020Plugin = async (mode: 'default' | 'bind', directGuardCompile: boolean) => {
   vi.resetModules();
-  const { ajvValidatorPlugin } = await import('../../2020/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../2020/utils/validatorPlugin');
   if (mode === 'bind') ajvValidatorPlugin.bind(new Ajv2020({ strictSchema: false }));
   ajvValidatorPlugin.configure({ directGuardCompile });
   return ajvValidatorPlugin;
@@ -15,7 +15,7 @@ const load2020Plugin = async (mode: 'default' | 'bind', directGuardCompile: bool
 /** Loads a fresh Draft 2019 plugin for each default or custom binding case. */
 const load2019Plugin = async (mode: 'default' | 'bind', directGuardCompile: boolean) => {
   vi.resetModules();
-  const { ajvValidatorPlugin } = await import('../../2019/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../2019/utils/validatorPlugin');
   if (mode === 'bind') ajvValidatorPlugin.bind(new Ajv2019({ strictSchema: false }));
   ajvValidatorPlugin.configure({ directGuardCompile });
   return ajvValidatorPlugin;
@@ -23,9 +23,9 @@ const load2019Plugin = async (mode: 'default' | 'bind', directGuardCompile: bool
 
 describe.each([true, false])('directGuardCompile=%s', (directGuardCompile) => {
   afterEach(async () => {
-    (await import('../../default/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
-    (await import('../../2019/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
-    (await import('../../2020/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../default/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../2019/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../2020/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
   });
 describe('VALIDATE-047 guard scope', () => {
   it('VALIDATE-033 carries custom formats and keywords into guard instances', async () => {

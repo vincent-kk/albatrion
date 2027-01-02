@@ -1,19 +1,19 @@
 import { afterEach, expect, it, vi } from 'vitest';
 
-import type { BlueprintSchema } from '../blueprint';
-import * as records from '../record';
-import type { FieldNodeDelivery } from '../record';
+import type { BlueprintSchema } from '../structures/blueprint';
+import * as records from '../structures/record';
+import type { FieldNodeDelivery } from '../structures/record';
 import {
   dispatchMount,
   dispatchSetValue,
   readFieldNodeRevision,
   subscribeFieldNode,
-} from '../write';
+} from '../processes/dispatch';
 import { createDispatchTree } from './fixtures/createDispatchTree';
 
 const counts = vi.hoisted(() => ({ constructors: 0 }));
-vi.mock('../record', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../record')>();
+vi.mock('../structures/record', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../structures/record')>();
   return {
     ...actual,
     FieldNodeRevisionLedger: class extends actual.FieldNodeRevisionLedger {
@@ -30,33 +30,6 @@ afterEach(() => {
   counts.constructors = 0;
 });
 
-it.each([100, 1000])(
-  'omits unobserved mount envelopes for %i children without losing revisions',
-  (count) => {
-    const properties: Record<string, BlueprintSchema> = {};
-    const input: Record<string, number> = {};
-    for (let i = 0; i < count; i++) {
-      properties['k' + i] = { type: 'number' };
-      input['k' + i] = i;
-    }
-    const { root } = createDispatchTree({ type: 'object', properties });
-    const marks = vi.spyOn(records, 'markFieldNodeEvent');
-    dispatchMount(root, input, undefined, { deferValidation: true });
-    expect(marks).toHaveBeenCalledTimes(0);
-    expect(root.runtime.deliveries?.size).toBe(0);
-    expect(root.__value__).toEqual(input);
-    for (const node of [root, ...root.children!]) {
-      expect(
-        readFieldNodeRevision(node, records.FieldNodeEventType.UpdateValue),
-      ).toBe(1);
-      expect(
-        readFieldNodeRevision(node, records.FieldNodeEventType.RequestRefresh),
-      ).toBe(1);
-      expect(node.__pendingRevisionMask__).toBe(0);
-    }
-  },
-);
-
 it('shares immutable unobserved first-load transitions and releases the memo', () => {
   const { root } = createDispatchTree({
     type: 'object',
@@ -65,7 +38,7 @@ it('shares immutable unobserved first-load transitions and releases the memo', (
       b: { type: 'number', default: 2 },
     },
   });
-  dispatchMount(root, undefined, undefined, { deferValidation: true });
+  dispatchMount(root, undefined, { deferValidation: true });
   const ledger = root.__revisionLedger__;
   expect(
     root.children!.every((child) => child.__revisionLedger__ === ledger),
@@ -115,7 +88,6 @@ it.each(['generic', 'static-first'])(
     dispatchMount(
       root,
       route === 'generic' ? { a: 0, b: 0, c: 0 } : undefined,
-      undefined,
       { deferValidation: true },
     );
     expect(counts.constructors).toBe(4);
@@ -159,7 +131,7 @@ it('retains payloads permanently after the first revision read', () => {
 it('retains an existing pending previous instead of entering bit-only mode', () => {
   // The injected private pending envelope belongs to the shipping tree alone.
   const { root } = createDispatchTree({ type: 'number' });
-  dispatchMount(root, 0, undefined, { deferValidation: true });
+  dispatchMount(root, 0, { deferValidation: true });
   root.__pendingDelivery__ = {
     type: records.FieldNodeEventType.UpdateValue,
     payload: {
@@ -174,4 +146,28 @@ it('retains an existing pending previous instead of entering bit-only mode', () 
   );
   expect(value?.[2]).toEqual({ previous: -1, current: 1 });
   expect(root.runtime.revisionTransitions).toBeUndefined();
+});
+
+it('omits unobserved mount envelopes for 3 children without losing revisions', () => {
+  const properties: Record<string, BlueprintSchema> = {};
+  const input: Record<string, number> = {};
+  for (let index = 0; index < 3; index++) {
+    properties['k' + index] = { type: 'number' };
+    input['k' + index] = index;
+  }
+  const { root } = createDispatchTree({ type: 'object', properties });
+  const marks = vi.spyOn(records, 'markFieldNodeEvent');
+  dispatchMount(root, input, { deferValidation: true });
+  expect(marks).toHaveBeenCalledTimes(0);
+  expect(root.runtime.deliveries?.size).toBe(0);
+  expect(root.__value__).toEqual(input);
+  for (const node of [root, ...root.children!]) {
+    expect(
+      readFieldNodeRevision(node, records.FieldNodeEventType.UpdateValue),
+    ).toBe(1);
+    expect(
+      readFieldNodeRevision(node, records.FieldNodeEventType.RequestRefresh),
+    ).toBe(0);
+    expect(node.__pendingRevisionMask__).toBe(0);
+  }
 });

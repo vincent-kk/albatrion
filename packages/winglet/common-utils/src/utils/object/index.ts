@@ -14,7 +14,7 @@ export { isReservedName } from './isReservedName';
 export { merge } from './merge';
 export type { MergeOptions } from './merge';
 export { removePrototype } from './removePrototype';
-export { removeUndefined } from './removeUndefined';
+export { removeUndefined, type RemoveUndefinedOptions } from './removeUndefined';
 export {
   stringifyGraph,
   parseGraph,
@@ -36,3 +36,4 @@ export { shallowClone } from './shallowClone';
 export { sortObjectKeys } from './sortObjectKeys';
 export { transformKeys } from './transformKeys';
 export { transformValues } from './transformValues';
+export { getOwnProperty } from './getOwnProperty';

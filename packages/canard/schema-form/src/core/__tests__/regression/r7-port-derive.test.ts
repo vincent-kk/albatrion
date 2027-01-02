@@ -10,7 +10,7 @@ const e3Tree = () =>
         src: {
           type: 'string',
           controls: {
-            injectTo: (value: unknown) => ({ '../tgt': `f(${value})` }),
+            inject: (value: unknown) => ({ '../tgt': `f(${value})` }),
           },
         },
         tgt: { type: 'string' },
@@ -36,17 +36,17 @@ describe('round7 derive port', () => {
   it('r7-port.mjs:340 X3c commit-reference sequential edges end at f(x)', () => {
     expect(sequentialEdges().find('/tgt')?.source).toBe('f(x)');
   });
-  it('r7-port.mjs:351 X3L fires injectTo at mount and reset', () => {
+  it('r7-port.mjs:351 X3L writes the target on a source edge and protects it on reset', () => {
     const root = e3Tree();
     root.setValue({ src: 'x', tgt: 'custom' });
-    expect(root.find('/tgt')?.source).toBe('f(x)');
+    expect(root.find('/tgt')?.source).toBe('custom');
     root.find('/tgt')?.setValue('mine');
     root.find('/src')?.setValue('z');
     expect(root.find('/tgt')?.source).toBe('f(z)');
     root.resetSubtree();
-    expect(root.outputValue).toEqual({ src: 'x', tgt: 'f(x)' });
+    expect(root.outputValue).toEqual({ src: 'x', tgt: 'custom' });
   });
-  it('r7-port.mjs:427 X15 discards an intermediate fragment injection', () => {
+  it('r7-port.mjs:427 X15 keeps what a field wrote that a later wave removes', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
@@ -61,7 +61,7 @@ describe('round7 derive port', () => {
               type: 'string',
               default: 'X',
               controls: {
-                injectTo: (value: unknown) => ({
+                inject: (value: unknown) => ({
                   '../y': value === undefined ? undefined : `d(${value})`,
                 }),
               },
@@ -71,9 +71,9 @@ describe('round7 derive port', () => {
       ],
     });
     root.setValue({});
-    expect(root.outputValue).toEqual({ kind: 'b' });
+    expect(root.outputValue).toEqual({ kind: 'b', y: 'd(X)' });
     expect(root.find('/x')).toBeNull();
-    expect(root.find('/y')?.source).toBeUndefined();
+    expect(root.find('/y')?.source).toBe('d(X)');
     expect(root.diagnostics.status).toBe('stable');
   });
   it('r7-port.mjs:444 FRAGMENT-050 29C-01 X16 keeps the birth-edge write after retracting c', () => {
@@ -90,7 +90,7 @@ describe('round7 derive port', () => {
               type: 'string',
               default: 'C',
               controls: {
-                injectTo: (value: unknown) => ({ '../t': `from-${value}` }),
+                inject: (value: unknown) => ({ '../t': `from-${value}` }),
               },
             },
           },
@@ -98,39 +98,30 @@ describe('round7 derive port', () => {
       ],
     });
     root.setValue({});
-    expect(root.outputValue).toEqual({ t: 'from-undefined' });
+    expect(root.outputValue).toEqual({ t: 'from-C' });
     expect(root.find('/c')).toBeNull();
     expect(root.diagnostics.status).toBe('stable');
   });
-  it('r7-port.mjs:463 ERROR-070 XA4 commits original B after changed-source feedback', () => {
+  it('r7-port.mjs:463 ERROR-070 XA4 settles bounded source feedback', () => {
+    let isArmed = false;
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         n: {
           type: 'number',
           controls: {
-            injectTo: (value: unknown) => ({
-              '../n': Math.min(30, Number(value) + 1),
-            }),
+            inject: (value: unknown) =>
+              isArmed ? { '../n': Math.min(30, Number(value) + 1) } : {},
           },
         },
       },
     });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = true;
     root.setValue({ n: 0 });
-    (
-      Reflect.get(root, 'runtime') as { disableAutomaticWrites: boolean }
-    ).disableAutomaticWrites = false;
+    isArmed = true;
     root.find('/n')?.setValue(0);
     expect(root.outputValue).toEqual({ n: 0 });
-    expect(() => root.find('/n')?.setValue(1)).toThrow();
-    expect(root.outputValue).toEqual({ n: 1 });
-    expect(root.diagnostics).toMatchObject({
-      status: 'degraded',
-      exceededBudget: 'derive',
-      iterations: 25,
-    });
+    expect(() => root.find('/n')?.setValue(1)).not.toThrow();
+    expect(root.outputValue).toEqual({ n: 30 });
+    expect(root.diagnostics.status).toBe('stable');
   });
 });

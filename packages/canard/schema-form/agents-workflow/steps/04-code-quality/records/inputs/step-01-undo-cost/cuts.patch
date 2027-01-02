@@ -1,0 +1,182 @@
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalWrite.ts
+@@ -31,5 +31,7 @@
+   state.savedColumns[at] |= bit;
+   state.journalColumn.push(column);
+   state.journalAt.push(at);
++  globalThis.__cut?.('writeAt');
+   state.journalBefore.push(state[column][at]);
++  globalThis.__cut?.('saved');
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalCall.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/journal/journalCall.ts
+@@ -15,6 +15,8 @@
+ ): void {
+   state.journalColumn.push(undefined);
+   state.journalAt.push(state.journalUndo.length);
++  globalThis.__cut?.('callAt');
+   state.journalBefore.push(undefined);
+   state.journalUndo.push(undo);
++  globalThis.__cut?.('callback');
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/readers/toggleReader.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/readers/toggleReader.ts
+@@ -21,6 +21,7 @@
+   journalCall(state, () => setReader(readers, reader, !isOn));
+   state.extReaders[target] = readers;
+   setReader(readers, reader, isOn);
++  globalThis.__cut?.('reader');
+ }
+ /** Add a reader to a set or take it out. */
+ function setReader(readers: Set<number>, reader: number, isOn: boolean): void {
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/positions/rebindCell/utils/toggleWatch.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/positions/rebindCell/utils/toggleWatch.ts
+@@ -15,6 +15,7 @@
+   const next = isOn ? [...list, cell] : list.filter((other) => other !== cell);
+   journalCall(state, () => setWatch(state, array, occurrence, list));
+   setWatch(state, array, occurrence, next);
++  globalThis.__cut?.('watch');
+ }
+ 
+ /** Replace the cells that read one position, unjournaled. */
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/positions/rebindCell.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/positions/rebindCell.ts
+@@ -28,6 +28,7 @@
+   for (let index = from; index < way.length; index++) toggle(way, index, true);
+   journalWrite(state, 'chain', cell);
+   state.chain[cell] = way;
++  globalThis.__cut?.('way');
+   if (state.instrument?.positions) state.instrument.positions.rebinds++;
+   enqueue(state, cell);
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/positions/flushRebinds.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/positions/flushRebinds.ts
+@@ -9,4 +9,5 @@
+ export function flushRebinds(state: State): void {
+   for (const cell of state.rebinds) rebindCell(state, cell);
+   state.rebinds.clear();
++  globalThis.__cut?.('rebound');
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/snapshot/advanceSnapshot.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/snapshot/advanceSnapshot.ts
+@@ -10,6 +10,7 @@
+   for (const id of staleOccurrences.keys())
+     if (id < state.live.length) copyOccurrence(state, id);
+   staleOccurrences.clear();
++  globalThis.__cut?.('advanced');
+   snapshot.work.rows.clear();
+   for (const row of state.work.rows) snapshot.work.rows.add(row);
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/instantiate.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/instantiate.ts
+@@ -38,6 +38,7 @@
+       free[place] = base;
+     });
+     free.pop();
++  globalThis.__cut?.('reused');
+   }
+   const templateCount = graph.count;
+   const map = new Array<number>(templateCount + graph.externals.length);
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/retireItem.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/utils/instances/retireItem.ts
+@@ -46,6 +46,7 @@
+     // The ended row is no address of the form, so nothing that read it is asked again.
+     copyOccurrence(state, id);
+     state.staleOccurrences.delete(id);
++  globalThis.__cut?.('retired');
+     state.work.coveredEntries.delete(id);
+     state.pending.delete(id);
+     state.work.flagQueue.delete(id);
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/firstReading/projectLayout.ts
+@@ -65,5 +65,6 @@
+       cover(reader);
+       solved[reader] = readCell(snapshot, reader);
+       changed.add(reader);
++  globalThis.__cut?.('coverCell');
+     }
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/showFirstLayout.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/entry/showFirstLayout.ts
+@@ -15,6 +15,7 @@
+   if (arrivals.size === 0) return;
+   projectLayout(state, listFirstLayout(state));
+   arrivals.clear();
++  globalThis.__cut?.('cover');
+   retired.clear();
+   queueUnreached(
+     state,
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/restoreSnapshot.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/snapshot/restoreSnapshot.ts
+@@ -8,6 +8,7 @@
+   const { snapshot, work } = state;
+   for (const [id, [live, solved]] of work.coveredEntries) {
+     snapshot.live[id] = live;
++  globalThis.__cut?.('restore');
+     snapshot.solved[id] = solved;
+   }
+   work.coveredEntries.clear();
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/settleCell.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/settleCell.ts
+@@ -15,5 +15,6 @@
+   if (Object.is(state.solved[cell], value)) return;
+   journalWrite(state, 'solved', cell);
+   state.solved[cell] = value;
++  globalThis.__cut?.('cell');
+   enqueueReaders(state, cell);
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/publishWave.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/publish/publishWave.ts
+@@ -25,5 +25,6 @@
+   enqueueChangedReaders(state, state.staleOccurrences.keys());
+   for (const cell of cellQueue) settleCell(state, cell);
+   cellQueue.clear();
++  globalThis.__cut?.('publishedCells');
+   advanceSnapshot(state);
+ }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/wave/utils/settleWaves.ts
+@@ -35,6 +35,7 @@
+     }
+     state.work.restless.length = 0;
+     state.work.restlessHandlers.length = 0;
++  globalThis.__cut?.('wave');
+     if (requests) {
+       installRequests(state, requests);
+       publishWave(state);
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/listRebuilds.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/listRebuilds.ts
+@@ -21,11 +21,13 @@
+         ? id
+         : state.parent[id];
+     if (up >= 0) (childOccurrences[up] ??= []).push(id);
++  globalThis.__cut?.('firstChild');
+     while (up >= 0 && state.builtAt[up] !== operation) {
+       state.builtAt[up] = operation;
+       (buckets[state.depth[up]] ??= []).push(up);
+       const next = state.parent[up];
+       if (next >= 0) (childOccurrences[next] ??= []).push(up);
++  globalThis.__cut?.('upChild');
+       up = next;
+     }
+   }
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/rebuildOutputs.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/utils/rebuildOutputs.ts
+@@ -26,6 +26,7 @@
+       if (state.live[id]) {
+         journalWrite(state, 'solved', id);
+         const twin = refreshTwin(state, id, state.childOccurrences[id]);
++  globalThis.__cut?.('twin');
+         if (typeof twin === 'boolean') {
+           if (twin) state.solved[id] = copyTwin(state.twin[id]!);
+         } else {
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/commit.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/settle/commit/commit.ts
+@@ -20,6 +20,7 @@
+   state.lastNotify = state.changed.length ? publishChanges(state) : EMPTY_LIST;
+   // What the commit writes is no change a condition has to see.
+   advanceSnapshot(state);
++  globalThis.__cut?.('closing');
+   settleBaseline(state);
+   freeRetired(state);
+ }

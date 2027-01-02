@@ -1,59 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import { mountFieldNode } from '@/schema-form/core/surface';
+
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
 // filid:contract factory-single-path
 describe('round9 derive edge cases', () => {
-  for (const [name, missingTitle, initial] of [
-    [
-      'edge-cases.mjs:12 missing self-dependent unset settles',
-      'edge-cases.mjs:13 missing self-dependent unset leaves x missing',
-      {},
-    ],
-    [
-      'edge-cases.mjs:12 present self-dependent unset settles',
-      'edge-cases.mjs:13 present self-dependent unset leaves x missing',
-      { x: 'D' },
-    ],
-  ] as const) {
-    it(name, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          x: {
-            type: 'string',
-            default: 'D',
-            controls: { unsetValue: '../x === "D"' },
-          },
-        },
-      });
-      root.setValue(initial);
-      expect(root.diagnostics.status).toBe('stable');
-    });
-    it(missingTitle, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          x: {
-            type: 'string',
-            default: 'D',
-            controls: { unsetValue: '../x === "D"' },
-          },
-        },
-      });
-      root.setValue(initial);
-      expect(root.find('/x')?.source).toBeUndefined();
-    });
-  }
 
-  const clearedObject = () => {
+  const hiddenObject = () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         clear: { type: 'boolean' },
         group: {
           type: 'object',
-          controls: { unsetValue: '../clear === true' },
+          controls: { active: '../clear !== true' },
           properties: { x: { type: 'string', default: 'D' } },
         },
       },
@@ -63,19 +24,21 @@ describe('round9 derive edge cases', () => {
     return root;
   };
 
-  it('edge-cases.mjs:31 cleared object descendants are not refilled', () => {
-    expect(clearedObject().find('/group/x')?.source).toBeUndefined();
+  it('edge-cases.mjs:31 a departing object keeps its loaded source', () => {
+    expect(hiddenObject().inactiveValues).toEqual([
+      { path: '/group', value: { x: 'loaded' } },
+    ]);
   });
-  it('edge-cases.mjs:32 cleared object emits no value', () => {
-    expect(clearedObject().outputValue).toEqual({ clear: true });
+  it('edge-cases.mjs:32 a departed object emits no value', () => {
+    expect(hiddenObject().outputValue).toEqual({ clear: true });
   });
-  it('edge-cases.mjs:40 automatic injectTo overwrite does not refill a child', () => {
+  it('edge-cases.mjs:40 automatic inject overwrite does not refill a child', () => {
     const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         src: {
           type: 'string',
-          controls: { injectTo: () => ({ '../group': {} }) },
+          controls: { inject: () => ({ '../group': {} }) },
         },
         group: {
           type: 'object',
@@ -88,56 +51,41 @@ describe('round9 derive edge cases', () => {
     expect(root.find('/group/x')?.source).toBeUndefined();
   });
 
-  for (const [name, schema] of [
-    [
-      'edge-cases.mjs:57 SETTLE-004 derived first uses unsetValue priority',
-      { derived: '../src * 2', unsetValue: 'true' },
-    ],
-    [
-      'edge-cases.mjs:57 SETTLE-004 unset first uses unsetValue priority',
-      { unsetValue: 'true', derived: '../src * 2' },
-    ],
-  ] as const) {
-    it(name, () => {
-      const { root } = makeFieldNodeTree({
-        type: 'object',
-        properties: {
-          src: { type: 'number' },
-          x: { type: 'number', default: 0, controls: schema },
-        },
-      });
-      root.setValue({ src: 2, x: 9 });
-      expect(root.find('/x')?.source).toBeUndefined();
-    });
-  }
-
-  const budgetTree = () =>
-    makeFieldNodeTree({
+  /** Mounted first: a value written by the input that mounts a form is protected, and the cycle could not run. */
+  const budgetTree = () => {
+    const { root } = makeFieldNodeTree({
       type: 'object',
       properties: {
         a: {
           type: 'number',
           controls: {
             derived: '../b + 1',
-            injectTo: (value: unknown) => ({ '../b': Number(value) + 1 }),
+            inject: (value: unknown) => ({ '../b': Number(value) + 1 }),
           },
         },
         b: { type: 'number' },
       },
-    }).root;
+    });
+    mountFieldNode(root);
+    return root;
+  };
 
   it('edge-cases.mjs:76 ERROR-070 throws on a derive budget breach', () => {
     const root = budgetTree();
     expect(() => root.setValue({ a: 0, b: 0 })).toThrow();
   });
-  it('edge-cases.mjs:77 ERROR-070 keeps the caller base after the throw', () => {
+  it('edge-cases.mjs:77 ERROR-070 discards the write that exhausts the budget', () => {
     const root = budgetTree();
     try {
       root.setValue({ a: 0, b: 0 });
     } catch {
       /* expected budget error */
     }
-    expect(root.outputValue).toEqual({ a: 0, b: 0 });
+    expect(root.outputValue).toEqual({});
+    expect([root.find('/a')?.value, root.find('/b')?.value]).toEqual([
+      undefined,
+      undefined,
+    ]);
   });
   it('edge-cases.mjs:78 ERROR-070 leaves a committed tree after the throw', () => {
     const root = budgetTree();
@@ -148,7 +96,7 @@ describe('round9 derive edge cases', () => {
     }
     expect(root.diagnostics).toMatchObject({
       status: 'degraded',
-      exceededBudget: 'derive',
+      exceededBudget: 'wave',
     });
   });
 });

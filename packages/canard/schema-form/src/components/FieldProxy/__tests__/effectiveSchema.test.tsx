@@ -4,11 +4,95 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 import { Form, type FormHandle } from '@/schema-form/components/Form';
-import { ErrorVisibility } from '@/schema-form/types';
+import { ErrorVisibility, type FieldInputProps } from '@/schema-form/types';
 
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+});
+
+/** Only the target input definition renders this marker. */
+const TargetInput = ({ placeholder }: FieldInputProps & { placeholder?: string }) => (
+  <input data-testid="target" placeholder={placeholder} />
+);
+
+it('uses the target input type with the placeholder supplied beside the reference', () => {
+  const view = render(
+    <Form
+      jsonSchema={{
+        type: 'object',
+        $defs: { base: { type: 'string', presentation: { inputType: 'target' } } },
+        properties: {
+          field: {
+            $ref: '#/$defs/base',
+            presentation: { FieldInputProps: { placeholder: 'from the use' } },
+          },
+        },
+      }}
+      fieldInputDefinitions={[{ test: { inputType: 'target' }, Component: TargetInput }]}
+    />,
+  );
+  expect(view.getByTestId('target').getAttribute('placeholder')).toBe('from the use');
+});
+
+it('uses the nested reference at the outer use to choose the input', () => {
+  const view = render(
+    <Form
+      jsonSchema={{
+        type: 'object',
+        $defs: {
+          h: {
+            type: 'object',
+            properties: {
+              f: {
+                type: 'string',
+                presentation: { inputType: 'other', FieldInputProps: { placeholder: 'inherited' } },
+              },
+            },
+          },
+          d: { type: 'string', presentation: { inputType: 'target' } },
+        },
+        properties: {
+          o: { $ref: '#/$defs/h', properties: { f: { $ref: '#/$defs/d' } } },
+        },
+      }}
+      defaultValue={{ o: { f: 'value' } }}
+      fieldInputDefinitions={[{ test: { inputType: 'target' }, Component: TargetInput }]}
+    />,
+  );
+  expect(view.getByTestId('target').getAttribute('placeholder')).toBe('inherited');
+});
+
+it('keeps the selected input when a piece changes only its props and then leaves', () => {
+  const ref = createRef<FormHandle>();
+  const view = render(
+    <Form
+      ref={ref}
+      jsonSchema={{
+        type: 'object',
+        properties: {
+          flag: { type: 'boolean' },
+          field: {
+            type: 'string',
+            presentation: { inputType: 'target', FieldInputProps: { placeholder: 'base' } },
+          },
+        },
+        allOf: [{
+          controls: { active: '/flag === true' },
+          properties: { field: { presentation: { FieldInputProps: { placeholder: 'piece' } } } },
+        }],
+      }}
+      defaultValue={{ flag: false, field: 'value' }}
+      fieldInputDefinitions={[{ test: { inputType: 'target' }, Component: TargetInput }]}
+    />,
+  );
+  const placeholder = () => view.getByTestId('target').getAttribute('placeholder');
+  const flag = ref.current!.findNode('/flag')!;
+  expect(placeholder()).toBe('base');
+  act(() => flag.setValue(true));
+  expect(placeholder()).toBe('piece');
+  act(() => flag.setValue(false));
+  expect(placeholder()).toBe('base');
 });
 
 it('REACT-012 changes input selection when an active fragment changes only presentation', () => {

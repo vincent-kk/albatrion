@@ -2,7 +2,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { isTestFieldNode } from '../../__tests__/fixtures/testFieldNode';
 import { buildFieldNodeTree, mountFieldNode } from '../../surface';
-import * as entries from '../blueprint';
+import * as entries from '../structures/blueprint';
 
 /** Per-form observations emitted for the independent fail-first evidence parser. */
 const rows: unknown[] = [];

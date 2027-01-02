@@ -1,6 +1,6 @@
 import type { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { WriteOption } from '../../types/value';
+import { WriteOption } from '../../foundations/types/value';
 
 /** Submit the caller values that start the budget scenario in the requested call form. */
 export const writeRetainedBudgetInputs = (

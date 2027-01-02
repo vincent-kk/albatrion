@@ -1,0 +1,29 @@
+---
+title: 'RemoveUndefinedOptions'
+sidebar_label: 'RemoveUndefinedOptions'
+---
+<!-- sync-winglet-docs:auto -->
+
+import WingletPlayground from '@site/src/components/WingletPlayground';
+
+# RemoveUndefinedOptions
+
+Options for copying acyclic values while removing undefined record properties.
+
+## Import
+
+```typescript
+import type { RemoveUndefinedOptions } from '@winglet/common-utils/object';
+import type { RemoveUndefinedOptions } from '@winglet/common-utils';
+```
+
+## Signature
+
+```typescript
+interface RemoveUndefinedOptions {
+    /** Compact undefined elements, preserve array positions, or keep arrays by reference. */
+    arrays?: 'compact' | 'preserve' | 'retain';
+    /** Preserve null prototypes or normalize copied records to ordinary objects. */
+    objectPrototype?: 'preserve' | 'ordinary';
+}
+```

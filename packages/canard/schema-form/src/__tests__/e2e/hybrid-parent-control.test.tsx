@@ -367,7 +367,7 @@ it('H13 blocks overridden callbacks on readOnly and disabled children', async ()
   expect(form.getValue()).toEqual(before);
 });
 
-it('H14 refreshes a relayed child rewritten by injectTo in the same settlement', async () => {
+it('H14 refreshes a relayed child rewritten by inject in the same settlement', async () => {
   const Source = ({
     ChildFields,
     onChange,
@@ -385,7 +385,7 @@ it('H14 refreshes a relayed child rewritten by injectTo in the same settlement',
     pairSchema({ type: 'string' }, Source, {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) => ({ '../a': String(value).toUpperCase() }),
+        inject: (value: unknown) => ({ '../a': String(value).toUpperCase() }),
       },
     }),
   );

@@ -2,7 +2,7 @@
 
 Codex loads this file. The guidance it relies on lives in three other files, which this file does not copy; read all three before any task:
 
-- `CLAUDE.md`: project structure, commands, agent assets, module contract principles, repository requirements and the development workflow. It applies to Codex as written.
+- `CLAUDE.md`: project structure, commands, agent assets, module contract principles, repository requirements, the verification discipline and the development workflow. It applies to Codex as written.
 - `DOCUMENTATION.md`: the principles for the documents this repository writes, within the scope it states.
 - `NAMING_CONVENTIONS.md`: the part of speech of member names in every package.
 
@@ -11,7 +11,7 @@ Codex loads this file. The guidance it relies on lives in three other files, whi
 <!-- FILID:START:filid_fractal-boundaries.md -->
 # Fractal Boundaries
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults — the higher source wins. Fractal Context Architecture organizes a codebase as nested independent modules: a fractal owns a contract and a public boundary; an organ is an internal compartment owned by exactly one fractal. The tree is read before the code: one listing should tell modules from their supporting compartments, and a unit's path should tell how far a change to it can reach. Applies when the repository has adopted FCA — module documents or a filid configuration are present.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults. Fractal Context Architecture organizes a codebase as nested independent modules: a fractal owns a contract and a public boundary; an organ is an internal compartment owned by exactly one fractal. One listing should tell modules from their supporting compartments, and a unit's path should tell how far a change to it can reach. Applies when the repository has adopted FCA — module documents or a filid configuration are present.
 
 ## 1. Classification comes from files that exist
 
@@ -24,17 +24,19 @@ Codex loads this file. The guidance it relies on lives in three other files, whi
 
 Resolve in this strict order: (1) `INTENT.md` present → fractal; (2) `DETAIL.md` present → fractal — a missing-INTENT signal; (3) double-underscore-wrapped or dot-prefixed infrastructure name → organ; (4) name in the known organ list → organ; (5) a registered adapter reports a **module** index → fractal; (6) a leaf directory with no fractal children → organ; (7) an adapter proves both statelessness and no side effects → pure-function; (8) otherwise → organ. Only module entries classify; executable, framework, manifest and `entryPointOverrides` entries feed the entry-point surface instead. A leaf that never claimed isolation is an organ even when nothing in it has an effect.
 
-- Default organ names: `components`, `utils`, `types`, `hooks`, `helpers`, `lib`, `styles`, `assets`, `constants`, `test`, `tests`, `spec`, `specs`, `fixtures`, `e2e`; config extends the list via `structure.additionalOrganNames`. Docs-as-code names (`references`, `docs`, `plans`) stay off it — one would silently reclassify a real code module of that name. Verification organs — directories whose name is in `verification.organNames` (default: `__tests__`, `__benchmarks__`, `test`, `tests`, `spec`, `specs`, `fixtures`, `e2e`) — hold verification code; every file under one is verification code, suffix or not.
+- Default organ names: `components`, `utils`, `types`, `hooks`, `helpers`, `lib`, `styles`, `assets`, `constants`, `test`, `tests`, `spec`, `specs`, `fixtures`, `e2e`; config extends the list via `structure.additionalOrganNames`. Docs-as-code names (`references`, `docs`, `plans`) stay off it, because one would reclassify a real code module of that name. Verification organs — directories whose name is in `verification.organNames` (default: `__tests__`, `__benchmarks__`, `test`, `tests`, `spec`, `specs`, `fixtures`, `e2e`) — hold verification code; every file under one is verification code, suffix or not.
 
 ## 2. Classification describes; it never prescribes
 
-Traversal continues inside organs: a nested directory with its own documents or module index is its own fractal. `hybrid` is never auto-assigned, and unproven purity stays an organ. What a node _should_ be is a rule result, not a classification: an organ consumed from outside its owner's subtree is reported with the consumer paths as evidence, never silently reclassified — which is what lets a non-FCA codebase be adopted.
+Traversal continues inside organs: a nested directory with its own documents or module index is its own fractal. `hybrid` is never auto-assigned, and unproven purity stays an organ. What a node _should_ be is a rule result, not a classification: an organ consumed from outside its owner's subtree is reported with the consumer paths as evidence, never silently reclassified.
 
-When the shape is yours to decide: a directory that others call by name while its internals stay free to change is a fractal — whether or not the package publishes it — and a fractal owns the implementation of its contract. An entry point that only re-exports a parent's organs is a facade, not a fractal: move the implementation in, or drop the claim. Dropping the claim is a demotion: remove the entry point, then delete `INTENT.md` and `DETAIL.md` and record the demotion in the parent's `DETAIL.md`.
+When the shape is yours to decide: a directory that others call by name while its internals stay free to change is a fractal — whether or not the package publishes it — and a fractal owns the implementation of its contract. An entry point that only re-exports a parent's organs is a facade, not a fractal: move the implementation in, or drop the claim. Dropping the claim is a demotion, documents first: state in the parent's `DETAIL.md`, as the parent's present decision, what the parent now owns and why that directory is not a fractal — the parent adds the document for this purpose if it has none — then remove the entry point and delete the directory's `INTENT.md` and any `DETAIL.md`.
 
 ## 3. A fractal is crossed through its entry point
 
-Every fractal and hybrid has an adapter-reported module, executable, framework or manifest entry point — a package manifest that declares the public surface IS the boundary; it states a surface, it does not classify — and organs and pure-function nodes need none. An enumerated surface declares its exports by name, and widening it is a contract change; an opaque or unsupported framework surface keeps its uncertainty instead of passing. Sibling fractals import the sibling's entry point — never an internal file, and never a shared parent barrel that re-exports the sibling — while inside one fractal, files import concrete internal peers directly, not their own local entry point. No unit uses its own fractal's entry point or any ancestor's entry point. An ancestor's entry point is a window for units outside the lineage: it re-exposes the unit's siblings, so using it from inside sees a sibling through the parent's facade. This holds for verification code too; the verification exemption in §5 covers placement, not this rule.
+Every fractal and hybrid has an adapter-reported module, executable, framework or manifest entry point — a package manifest that declares the public surface IS the boundary; it states a surface, it does not classify — and organs and pure-function nodes need none. An enumerated surface declares its exports by name, and widening it is a contract change; an opaque or unsupported framework surface keeps its uncertainty instead of passing. Sibling fractals import the sibling's entry point — never an internal file, and never a shared parent barrel that re-exports the sibling — while inside one fractal, files import concrete internal peers directly, not their own local entry point. No unit uses its own fractal's entry point or any ancestor's entry point. This holds for verification code too; the verification exemption in §5 covers placement, not this rule.
+
+A descendant fractal may directly import any non-entry-point file the ancestor fractal itself owns, including its root files and organ files; ancestor entry points and another fractal's internals remain forbidden. This boundary allowance does not change dependency-edge collection or cycle policy.
 
 A published subpath is an address for outside consumers, not a unit of ownership. When in-package consumers need more than the public gets, separate the published facade from the fractal's entry point — never lift the implementation out to keep the surface small.
 
@@ -42,13 +44,13 @@ A published subpath is an address for outside consumers, not a unit of ownership
 
 A fractal root contains its documents, adapter-reported entry points, at most one eponymous implementation, and adapter-confirmed framework peers. Any other implementation file belongs in an organ or a child fractal, unless config grants a scoped allowed-peer override.
 
-A fractal's root is its first image: the entry point and the files beside it are what a reader sees first, at the highest attention. Every root file and every entry-point name has a consumer outside the fractal; one without is a defect, not leftover code. A consumer is product code outside the fractal's subtree — the parent is outside — and verification, benchmark and demonstration code is not one, except code declared to exercise the package's public surface, which consumes the root entry point only.
+Every root file and every entry-point name has a consumer outside the fractal; one without is a defect, not leftover code. A consumer is product code outside the fractal's subtree — the parent is outside — and verification, benchmark and demonstration code is not one, except code declared to exercise the package's public surface, which consumes the root entry point only.
 
 Beside those, a fractal's level shows two kinds of directory, told apart by name alone: child fractals, named for their responsibility, and compartments under conventional organ names (§1's list). A topic-named organ sits inside a compartment, not beside the child fractals. Compartments may be several and may hold fractals; a level that exists to tell kinds apart is judged only by whether the listing got easier to read.
 
 ## 5. Organ access is judged by where the consumer sits
 
-An organ has no entry point, so "route through the entry point" cannot apply to it. An organ offers the units at its top; its nested directories serve those units and are reached from nowhere else.
+An organ has no entry point; it offers the units at its top, and its nested directories serve those units and are reached from nowhere else.
 
 | Consumer                   | Path                            | Verdict                            |
 | -------------------------- | ------------------------------- | ---------------------------------- |
@@ -56,10 +58,10 @@ An organ has no entry point, so "route through the entry point" cannot apply to 
 | Outside                    | the owner fractal's entry point | allowed — needs a retention reason |
 | Outside                    | organ file, directly            | violation — unless exempted        |
 
-- Inside the owner's subtree a nested fractal may import an organ's concrete files directly — that is the shape lowest-common-fractal placement produces.
+- Inside the owner's subtree a nested fractal may import an organ's concrete files directly.
 - A unit with external consumers belongs at _their_ lowest common fractal, so staying put is a deliberate choice that carries a reason; a direct import from outside is sometimes correct — the standing case is a build whose target the entry point cannot represent — but it is declared, not assumed. Both declarations live in the owning fractal's `DETAIL.md`, each with its reason. An organ consumed from outside with neither declaration is a finding that names both resolutions — promote it to a fractal, or move it to its consumers' lowest common fractal — and cites the consumer paths. The same declaration covers a fractal's internals: a consumer barred from the entry point by something the boundary cannot represent declares the exemption rather than widening the contract; undeclared, it stays a violation.
-- **An organ does not use the fractal's direct child fractals, neither their entry points nor their internals.** A child may use the parent's organs and the parent may use the child's entry point; the moment a parent's organ uses the child, a layer cycle (organ → child → organ) becomes possible. Only the fractal's own body — its eponymous implementation and its entry-point wiring — assembles its children. Exempt: verification organs, which nothing uses, and fractals nested inside the organ itself, which are that organ's internals.
-- **Verification code is not a consumer and is not judged by this rule, wherever it sits.** Checking an internal unit means reaching it; the alternative exports internals for tests alone. Verification code — tests, benchmarks, and the scaffolding beside them under a verification organ — imports what it verifies directly, in any fractal, and its references do not close a cycle. It lives inside the fractal nearest to what it verifies, so a reach into another fractal's internals is a placement signal, not a violation. The cost is accepted: a test coupled to an internal breaks the moment the internal changes, which is cheap because it is visible; a test that stays green while the code it covers is wrong is the dangerous one and is deleted. Which directories are verification organs comes from configuration, confirmed once at setup; outside them, which files are verification code comes from the adapter.
+- **An organ does not use the fractal's direct child fractals, neither their entry points nor their internals.** A child may use the parent's organs and the parent may use the child's entry point; a parent's organ that uses the child makes a layer cycle (organ → child → organ) possible. Only the fractal's own body — its eponymous implementation and its entry-point wiring — assembles its children. Exempt: verification organs, which nothing uses, and fractals nested inside the organ itself, which are that organ's internals.
+- **Verification code is not a consumer and is not judged by this rule, wherever it sits.** Checking an internal unit means reaching it; the alternative exports internals for tests alone. Verification code — tests, benchmarks, and the scaffolding beside them under a verification organ — imports what it verifies directly, in any fractal, and its references do not close a cycle. It lives inside the fractal nearest to what it verifies, so a reach into another fractal's internals is a placement signal, not a violation. A test that breaks when its internal changes is an accepted cost; a test that stays green while the code it covers is wrong is deleted. Which directories are verification organs comes from configuration, confirmed once at setup; outside them, which files are verification code comes from the adapter.
 
 ## 6. The graph is acyclic and depth is a toll
 
@@ -79,35 +81,35 @@ paths:
 
 # Module Documents
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults — the higher source wins. INTENT records the boundary; DETAIL records the current contract and, when a change is worth remembering, the history behind it. Applies when you are creating or editing an `INTENT.md` or a `DETAIL.md`.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults. INTENT records the boundary; DETAIL records the current contract; neither records history. Applies when you are creating or editing an `INTENT.md` or a `DETAIL.md`.
 
 ## 1. INTENT records the boundary; DETAIL records the contract
 
-Two documents, two jobs — neither substitutes for the other. The section headings `Purpose`, `Conventions`, `Boundaries`, `Always do`, `Ask first` and `Never do` in INTENT — plus `Structure` and `Dependencies` only under the conditions §2 sets — and `Requirements`, `API Contracts`, `Acceptance Criteria` and `Last Updated` in DETAIL, stay in English; descriptive content follows `[filid:lang]`, defaulting to English. INTENT records only this fractal's own purpose, ownership and boundaries — never a copy of an ancestor's — and updates only when the public boundary or contract changes.
+Neither document substitutes for the other. Every fractal has an `INTENT.md`; `DETAIL.md` is optional and exists only when the fractal has contract content that §2 requires or another rule requires the document: acceptance groups that verification files bind (`filid_verification-records` §5), a boundary exemption (§7), or a child's demotion record. A fractal whose maintainer derives the whole contract from the entry point and the tests has none, and its absence is not a finding; a `DETAIL.md` that holds nothing §2 requires and that no other rule requires is deleted rather than kept as a shell. The section headings `Purpose`, `Conventions`, `Boundaries`, `Always do`, `Ask first` and `Never do` in INTENT — plus `Structure` and `Dependencies` only under the conditions §2 sets — and `Requirements`, `API Contracts`, `Acceptance Criteria` and `Last Updated` in DETAIL, stay in English; descriptive content follows `[filid:lang]`, defaulting to English. INTENT records only this fractal's own purpose, ownership and boundaries — never a copy of an ancestor's — and updates only when the public boundary or contract changes.
 
-## 2. A document states what tools cannot derive
+## 2. A document records what its reader cannot establish and omits what that reader derives
 
-Anything a reader's tools answer in one command is not content — it is a second copy that drifts. File and directory inventories, export lists, dependency rosters and counts of any of these come from `ls`, a symbol index or the package manifest, and are never written into INTENT or DETAIL; the documents keep what no tool can print — boundary decisions, reasons, invariants, and warnings about what the tree misleads on. `Structure` and `Dependencies` are therefore conditional sections: `Structure` appears only to defuse what the tree cannot say — a name trap, a generated-vs-canonical split, a misleading conventional name; `Dependencies` appears only for a coupling the manifest cannot show. A path reference that must stay carries its reason beside it, the way an exemption does (§7); three or more path tokens in one section read as an inventory, and the scanner flags them.
+A document records every mental model, policy, invariant, rejected alternative, known limit and other idea that its reader cannot establish from what they hold, with its reason; a policy or invariant also names the failure it prevents. The reader of INTENT and DETAIL is a maintainer who holds the source and the tests. Reasons and change permissions stay even when the behavior they govern is visible in the code, and anything the reader would not establish unambiguously stays in. What that reader derives directly, such as inventories, signatures, the steps a function takes and values a test already pins, is a second copy that drifts and stays out. For a sentence that the first part of this section does not require, ask whether deleting it raises the chance that a competent newcomer holding only the code and the tests makes a wrong change; if it does not, delete it. `Structure` and `Dependencies` are therefore conditional sections: `Structure` appears only to defuse what the tree cannot say — a name trap, a generated-vs-canonical split, a misleading conventional name; `Dependencies` appears only for a coupling the manifest cannot show. A path reference that must stay carries its reason beside it, the way an exemption does (§7); three or more path tokens in one section read as an inventory, and the scanner flags them.
 
 ## 3. INTENT is at most 50 lines and names its three boundaries
 
-A boundary document that needs scrolling is not a boundary document. `INTENT.md` is at most 50 lines and contains `Always do`, `Ask first` and `Never do` sections — a boundary with no "never" has not been decided yet.
+`INTENT.md` is at most 50 lines and contains `Always do`, `Ask first` and `Never do` sections — a boundary with no "never" has not been decided yet.
 
 ## 4. An organ has no INTENT
 
-Independent documentation is a claim to an independent contract. An organ does not contain `INTENT.md`, and does not use INTENT as local documentation. If a directory genuinely needs its own boundary document, that is the signal to reclassify it as a fractal — with an entry point — not to add the file where it stands.
+An organ does not contain `INTENT.md`, and does not use INTENT as local documentation. If a directory genuinely needs its own boundary document, that is the signal to reclassify it as a fractal — with an entry point — not to add the file where it stands.
 
 ## 5. DETAIL's contract sections are current state, not an append-only ledger
 
-Restructure the contract sections to the currently intended behavior on every update; a superseded clause is removed, not left standing beside its replacement. Update DETAIL before the code it describes. Acceptance groups carry stable IDs, unique within that document. `DETAIL.md` is the sole acceptance-criteria ledger; a legacy `.filid/criteria.md` is reported as such — never auto-deleted, never silently migrated.
+Restructure the contract sections to the currently intended behavior on every update; a superseded clause is removed, not left standing beside its replacement. Update DETAIL before the code it describes. Acceptance groups carry stable IDs, unique within that document. `Acceptance Criteria` declares only the groups a verification file binds or that state a contract the tests do not; when the tests pin every criterion, the section says so in one sentence and declares none. `DETAIL.md` is the sole acceptance-criteria ledger; a legacy `.filid/criteria.md` is reported as such — never auto-deleted, never silently migrated. The body of `## Last Updated` states what triggers an update of this document, for example "with every change to the acceptance criteria", never a date; the date is in version control.
 
-## 6. History has one address, and the contract is not it
+## 6. History lives in version control, not in the documents
 
-INTENT carries no history — no changelog, no dated notes; a retired boundary leaves by deletion, not by annotation. The code carries none either. `## History` in DETAIL is the one place the past is written down: optional, below the contract sections and above `## Last Updated`, entries newest first, recording the decision and the reason it was taken or reversed — the diff itself is version control's job. An entry that no longer informs a present decision is dropped, not archived deeper. A history entry accompanies the contract change that produced it; an edit that only appends an entry is the append-only pattern §5 rejects.
+INTENT and DETAIL carry no history section, dated note or "previously": a decision and its reason are written as present facts in the contract sections, and when or how the decision was reached stays in the commit that made the change. A retired clause is deleted, not annotated.
 
 ## 7. An exemption without a reason is a disabled rule in costume
 
-`Reason` is the load-bearing field. `Boundary Exemptions` is conditional — present only when this fractal actually grants one (`## Organ Exemptions` is the same syntax under this section's former name and is still read); a fractal that needs one and has no `DETAIL.md` adds the document for this purpose. The target is an organ path or a path inside this fractal — a path names itself and everything under it. Write the target path, each consumer and the direct-import verdict inside a code span: a markdown formatter reads a bare `__tests__` as emphasis and silently corrupts the heading; the span survives the formatter, and the parser strips it before comparing. An entry uses the acceptance-group shape, so one parser reads both:
+`Boundary Exemptions` is conditional — present only when this fractal actually grants one (`## Organ Exemptions` is the same syntax under this section's former name and is still read); a fractal that needs one and has no `DETAIL.md` adds the document for this purpose. The target is an organ path or a path inside this fractal — a path names itself and everything under it. Write the target path, each consumer and the direct-import verdict inside a code span, because a markdown formatter corrupts a bare `__tests__`; the parser strips the span before comparing. An entry uses the acceptance-group shape:
 
 ```md
 ## Boundary Exemptions
@@ -124,7 +126,7 @@ A missing or empty `Reason` is an unmet contract, not a granted exemption.
 
 ---
 
-**This rule is working if:** every fractal's boundary fits on one screen, nothing in it repeats what `ls` can print, and the only past tense in the tree sits under a `## History` heading. **This rule is wrong for you if:** the directory is an organ, or a part of the tree that has not adopted FCA — then it has no contract of its own to document, and adding one is the wrong move.
+**This rule is working if:** every fractal's boundary fits on one screen, nothing in either document restates what a maintainer derives from the source and the tests, and neither carries a history section, a dated note or a "previously". **This rule is wrong for you if:** the directory is an organ, or a part of the tree that has not adopted FCA — then it has no contract of its own to document, and adding one is the wrong move.
 <!-- FILID:END:filid_module-documents.md -->
 
 <!-- FILID:START:filid_verification-records.md -->
@@ -149,15 +151,15 @@ paths:
 
 # Verification Records
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults — the higher source wins. A verification file serves one of two roles: a spec-document is the current executable contract; a test-record is QA, regression and incident history. Applies when you are creating or editing a verification file.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults. A verification file serves one of two roles: a spec-document is the current executable contract; a test-record is QA, regression and incident history. Applies when you are creating or editing a verification file.
 
 ## 1. Verification files hold roles, not ranks
 
-The adapter assigns the role from the file's content, independent of its filename. Test-records are never promoted into spec-documents — a record of what once broke is not a statement of what must hold.
+The adapter assigns the role from the file's content, independent of its filename. Test-records are never promoted into spec-documents.
 
 ## 2. A spec-document holds 15 cases; a test-record holds 32 per file
 
-The cap is per file, and it caps cases — not coverage. Project-wide test-record file and case totals are unlimited: nothing here limits how much you verify.
+The cap is per file, and it caps cases — not coverage. Project-wide test-record file and case totals are unlimited.
 
 ## 3. What cannot be counted is indeterminate, never a pass
 
@@ -165,7 +167,7 @@ A normal case, a skip or a todo counts as one. Statically enumerable parameter r
 
 ## 4. Never remove coverage to meet a cap
 
-Curate by splitting and merging, never by discarding: split test-records by behavior or by incident; organize spec-documents by non-overlapping acceptance groups. Deleting a case to get under a cap trades real verification for a green number.
+Curate by splitting and merging, never by discarding: split test-records by behavior or by incident; organize spec-documents by non-overlapping acceptance groups.
 
 ## 5. Multiple spec-documents bind to distinct acceptance groups
 
@@ -183,11 +185,11 @@ It sits in the test directory — `__tests__/`, or the repository's own conventi
 <!-- FILID:START:filid_code-placement.md -->
 # Code Placement
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults — the higher source wins. Where a unit sits decides who may reach it: placement is a boundary decision, not a filing decision. Applies when the repository has adopted FCA and you are adding a unit or moving one; prefer the move at a natural seam, not mid-task.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > filid defaults. Placement is a boundary decision, not a filing decision. Applies when the repository has adopted FCA and you are adding a unit or moving one; prefer the move at a natural seam, not mid-task.
 
 ## 1. A unit sits with the contract it implements; shared code sits at its users' lowest common fractal
 
-A unit belongs to the fractal whose contract it implements. Only a unit serving the implementations of two or more fractals is shared: compute the lowest common fractal of the owners that use it and place the unit under it — their common ancestor is the address; anything higher is a guess. A consumer is product code outside the unit's fractal subtree; verification, benchmark and demonstration code is not a consumer and never pulls a unit upward. Count the consumers that use the unit: code that merely constructs it and hands it on is wiring, and counting wiring pulls everything up to the composition root. A unit with one using owner is an organ of that owner — one user is not shared code. A unit with a contract of its own, published or not, becomes a child fractal instead, with its intent, detail and entry-point artifacts.
+A unit belongs to the fractal whose contract it implements. Only a unit serving the implementations of two or more fractals is shared: compute the lowest common fractal of the owners that use it and place the unit under it, never higher. A consumer is product code outside the unit's fractal subtree; verification, benchmark and demonstration code is not a consumer and never pulls a unit upward. Count the consumers that use the unit: code that merely constructs it and hands it on is wiring and is not counted here, because counting it pulls everything up to the composition root. A unit with one using owner is an organ of that owner. A unit with a contract of its own, published or not, becomes a child fractal instead, with its intent and entry-point artifacts, and a detail document when it has a contract to record.
 
 ## 2. An organ cannot be a lowest common ancestor
 
@@ -203,7 +205,7 @@ A functionally working but different result is a failed restructure. The restruc
 
 ## 5. The document changes before the code does
 
-Contracts lead; implementations follow: before changing a fractal, update DETAIL, and update INTENT only when its public boundary changes. Run Filid scans and validations once at the pull-request or merge-track seam, after implementation and accepted review fixes — earlier only when explicitly requested; ordinary development checks and edits never trigger them. At the seam, record warnings as findings and note any deviation from the plan.
+Before changing a fractal, update its DETAIL when the change alters what it records — adding one when the change gives it contract content to record — and update INTENT only when its public boundary changes. Run Filid scans and validations once at the pull-request or merge-track seam, after implementation and accepted review fixes — earlier only when explicitly requested; ordinary development checks and edits never trigger them. At the seam, record warnings as findings and note any deviation from the plan.
 
 ---
 
@@ -213,7 +215,7 @@ Contracts lead; implementations follow: before changing a fractal, update DETAIL
 <!-- SEIRI:START:seiri_agent-legible.md -->
 # Agent-Legible Code
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Code is read by agents and newcomers with no tribal memory: what a file does not show, they guess. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Code is read by agents and newcomers with no tribal memory: what a file does not show, they guess. Applies when the change will land in version control.
 
 ## 1. State the invisible wiring
 
@@ -239,7 +241,7 @@ When a direct call and an indirect mechanism are equally capable, choose direct 
 <!-- SEIRI:START:seiri_public-contract.md -->
 # Public Contract
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. What a module exports is a promise to every present and future consumer. Applies when the language or module system in use has an export or visibility mechanism.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. What a module exports is a promise to every present and future consumer. Applies when the language or module system in use has an export or visibility mechanism.
 
 ## 1. Export only what has a consumer
 
@@ -259,7 +261,7 @@ A file the framework calls by convention — routes, pages, handlers, plugin man
 
 ---
 
-**This rule is working if:** the public surface can be enumerated by reading entry points, who may import a file can be predicted from its path and a search confirms it, and removing an internal symbol breaks no consumer. **This rule is wrong for you if:** the code is a single-file script or notebook with no module boundary — there is no contract to keep small.
+**This rule is working if:** reading entry points enumerates the public surface, a file's path predicts who may import it and a search confirms it, and removing an internal symbol breaks no consumer. **This rule is wrong for you if:** the code is a single-file script or notebook with no module boundary.
 <!-- SEIRI:END:seiri_public-contract.md -->
 
 <!-- SEIRI:START:seiri_test-validity.md -->
@@ -284,7 +286,7 @@ paths:
 
 # Test Validity
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. A passing test is evidence only if it could have failed. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. A passing test is evidence only if it could have failed. Applies when the change will land in version control.
 
 ## 1. A test proves a change only by failing without it
 
@@ -300,7 +302,7 @@ A snapshot captured from buggy code certifies the bug. A regenerated snapshot is
 
 ## 4. Every clause of a fix is load-bearing
 
-For each clause, some test breaks when it is removed; a clause no test requires is untested or unnecessary. The same check applies to defensive code in module internals — a guard no internal path can reach is scope creep in a safety vest. Trust-boundary validation (public APIs, user input, external data) is exempt: exported symbols cannot enumerate their callers.
+For each clause, some test breaks when it is removed; a clause no test requires is untested or unnecessary. The same check applies to defensive code in module internals: a guard no internal path can reach is scope creep. Trust-boundary validation (public APIs, user input, external data) is exempt: exported symbols cannot enumerate their callers.
 
 ## 5. Tests are curated, not accumulated
 
@@ -308,13 +310,13 @@ A per-file or per-suite limit this repository declares wins. Otherwise a growing
 
 ---
 
-**This rule is working if:** your tests fail before your fixes and pass after; snapshot diffs are explained; skipped tests say why. **This rule is wrong for you if:** the code is a throwaway spike that will never be committed — then remember only that a test you never saw fail proves nothing either way.
+**This rule is working if:** your tests fail before your fixes and pass after; snapshot diffs are explained; skipped tests say why. **This rule is wrong for you if:** the code is a throwaway spike that will never be committed — then remember only that a test you never saw fail proves nothing.
 <!-- SEIRI:END:seiri_test-validity.md -->
 
 <!-- SEIRI:START:seiri_reuse-first.md -->
 # Reuse First
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. The best code for this repository usually already exists in it. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. The best code for this repository usually already exists in it. Applies when the change will land in version control.
 
 ## 1. Search first, compose second, write last
 
@@ -336,13 +338,13 @@ Every changed line traces to the request. Remove what YOUR change orphaned; leav
 
 ---
 
-**This rule is working if:** diffs read as direct answers to their requests, and the utility you almost wrote turns out to already exist, found. **This rule is wrong for you if:** you are scaffolding a greenfield repository — there is nothing to reuse yet; apply §2 and return here once the first patterns exist.
+**This rule is working if:** diffs read as direct answers to their requests, and the utility you almost wrote turns out to already exist. **This rule is wrong for you if:** you are scaffolding a greenfield repository — apply §2 and return here once the first patterns exist.
 <!-- SEIRI:END:seiri_reuse-first.md -->
 
 <!-- SEIRI:START:seiri_naming.md -->
 # Naming
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Names are the primary index of a codebase: what search finds, what imports show, what readers guess by. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Applies when the change will land in version control.
 
 ## 1. Mirror the siblings
 
@@ -358,69 +360,69 @@ Avoid `common`, `misc`, `util2`, `temp`, `new`, `stuff`, `extra` and their kin �
 
 ## 4. Derived names follow their source
 
-Tests, specs, fixtures, and generated companions are named for what they verify or accompany, and rename with their source — a base name that matches nothing is a name trap (`seiri_agent-legible` §3).
+Tests, specs, fixtures, and generated companions are named for what they verify or accompany, and rename with their source — a base name that matches nothing is a name trap.
 
 ---
 
-**This rule is working if:** you can locate a feature by guessing its name, and new files look native to their directory. **This rule is wrong for you if:** a generator names these files — the generator's convention IS the sibling convention; configure the generator, don't fight its output.
+**This rule is working if:** you can locate a feature by guessing its name, and new files look native to their directory. **This rule is wrong for you if:** a generator names these files — its convention is the sibling convention; configure the generator, don't fight its output.
 <!-- SEIRI:END:seiri_naming.md -->
 
 <!-- SEIRI:START:seiri_structure.md -->
 # Structure
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Structure is the cost model of reading: every hop, level, and cycle is paid by whoever comes next. Directions only — where this repository or its architecture tooling declares concrete limits, those limits win. Applies when the change will land in version control; prefer structural moves at natural seams, not mid-task.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Directions only: concrete limits this repository or its architecture tooling declares win. Applies when the change will land in version control; prefer structural moves at natural seams, not mid-task.
 
 ## 1. Dependencies form a DAG
 
-A cycle is two units pretending to be one — no reading order exists. Extract the shared piece into a third unit, invert one edge behind an interface or event, or merge the two honestly. Trace the edges you touched; do not certify acyclicity by tooling you have not run.
+Break a cycle by extracting the shared piece into a third unit, inverting one edge behind an interface or event (DIP), or merging the two honestly. Trace the edges you touched; do not certify acyclicity by tooling you have not run.
 
 ## 2. Group by purpose before minimizing depth
 
-Group related files in subdirectories named for their topic or responsibility, including inside directories such as `utils/` and `helpers/`. When adding a file, reuse its topic's directory or create one for a distinct responsibility. Flatten only levels that add no topic or ownership boundary; a single child alone is not a reason to collapse a directory.
+Group related files in subdirectories named for their topic or responsibility, including inside directories such as `utils/` and `helpers/`. When adding a file, reuse its topic's directory or create one for a distinct responsibility. Flatten only levels that add no topic, ownership or role boundary: a level that separates a directory's modules from the code supporting them earns its place even when it names no topic, and topic names continue inside it. A single child alone is not a reason to collapse a directory.
 
 ## 3. Cohesion splits, complexity compresses
 
-Parts of a unit that share no state or purpose are several units — split where the seams already show. A unit that branches beyond what a reader can simulate is compressed: extract steps, replace condition ladders with tables or dispatch, name the phases. Recurring growth in one file is a responsibility wanting out — split along that seam, never at an arbitrary line count.
+SRP: parts of a unit that share no state or purpose split where the seams already show. Compress a unit that branches beyond what a reader can simulate: Extract Function, replace condition ladders with tables or dispatch, name the phases. Recurring growth in one file is a responsibility wanting out — split along that seam, never at an arbitrary line count.
 
 ---
 
-**This rule is working if:** directory names reveal responsibilities, call chains rarely reverse direction, and splits land at recognizable seams. **This rule is wrong for you if:** the tree is vendored or generated — a generator owns that structure; change the generator or leave it be (`seiri_context-efficiency` §1).
+**This rule is working if:** directory names reveal responsibilities, call chains rarely reverse direction, and splits land at recognizable seams. **This rule is wrong for you if:** the tree is vendored or generated — change the generator or leave it be.
 <!-- SEIRI:END:seiri_structure.md -->
 
 <!-- SEIRI:START:seiri_function-boundaries.md -->
 # Function Boundaries
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. A function is the smallest unit a reader can hold whole — and the cheapest one to get wrong, because the cost lands on its callers. Applies when you are writing or moving a function. Purity moves effects, it does not remove them: push effects outward until they sit in one named place, not until every layer needs a wrapper.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Applies when you are writing or moving a function. Push effects outward until they sit in one named place, not until every layer needs a wrapper.
 
 ## 1. Inputs arrive as parameters
 
-The signature is the full list of what a function can see. Compute from arguments; module state read at call time, ambient config, the clock, and the environment are passed in, not reached for. When a dependency genuinely cannot be passed — a framework injects it, a runtime owns it — say so at the function or its file head (`seiri_agent-legible` §1) instead of reaching through it silently.
+The signature is the full list of what a function can see: module state read at call time, ambient config, the clock, and the environment are passed in, not reached for. When a dependency genuinely cannot be passed — a framework injects it, a runtime owns it — say so at the function or its file head.
 
 ## 2. Effects live at the edge
 
-Pure by default; effectful on purpose, in one named place. I/O, module-state writes, and mutation of what the caller owns stay in functions whose names announce them, called from the outer layer — not sprinkled through the computation they serve. Mutating an argument is an unwritten output: return the new value, or make the mutation the function's stated purpose. A function that both computes and persists is two functions and a caller.
+Functional core, imperative shell: I/O, module-state writes, and mutation of what the caller owns stay in functions whose names announce them, called from the outer layer. Return the new value instead of mutating an argument, or make the mutation the function's stated purpose. A function that both computes and persists is two functions and a caller.
 
 ## 3. One file, one exported function
 
-Name a function file for the function it exports, and export that one only (`seiri_naming` §2); a second export earns its place only when the two cannot be read apart. At most two unexported helpers may share the file, and each helper's implementation body must be 8 lines or fewer; its declaration or signature and enclosing braces do not count. A longer helper is its own file (`seiri_structure` §3). At most three types, newly defined here; derived types — aliases, narrowings, unions over what already exists — stay with their source, and type-only files are outside this budget. These counts are defaults; a budget this repository declares wins.
+Name a function file for the function it exports, and export that one only; a second export earns its place only when the two cannot be read apart. At most two unexported helpers may share the file, and each helper's implementation body must be 8 lines or fewer; its declaration or signature and enclosing braces do not count. A longer helper is its own file. At most three types, newly defined here; derived types — aliases, narrowings, unions over what already exists — stay with their source, and type-only files are outside this budget. These counts are defaults; a budget this repository declares wins.
 
 ## 4. A helper that moves out moves down
 
-Extraction is not relocation to the same shelf. Helpers pulled out of a function do not become its flat neighbors: give the function a directory and file them one level under it — `utils/` or `helpers/` while their only claim is "these serve the function above", renamed for the topic once the set has one (`seiri_naming` §3). The path states which function is served and which serves.
+Extraction is not relocation to the same shelf. Helpers pulled out of a function do not become its flat neighbors: give the function a directory and file them one level under it — `utils/` or `helpers/` while their only claim is "these serve the function above", renamed for the topic once the set has one. The path states which function is served and which serves.
 
 ---
 
-**This rule is working if:** tests call functions without building a world first, and the caller of a helper sits one directory up, every time. **This rule is wrong for you if:** the framework owns the unit — components, route handlers, and generated clients follow their framework's shape; apply §1 and §2 inside them and leave the file layout to the convention.
+**This rule is working if:** tests call functions without building a world first, and the caller of a helper sits one directory up, every time. **This rule is wrong for you if:** the framework owns the unit (components, route handlers, generated clients) — follow its framework's shape, apply §1 and §2 inside it, and leave the file layout to the convention.
 <!-- SEIRI:END:seiri_function-boundaries.md -->
 
 <!-- SEIRI:START:seiri_context-efficiency.md -->
 # Context Efficiency
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. Context is the scarcest resource in an agent session: performance degrades as it fills, and every wasted read crowds out instructions already given. These rules bias toward fewer, deliberate reads — when genuinely disoriented, one broad read beats three wrong guesses.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Performance degrades as context fills, so prefer fewer, deliberate reads.
 
 ## 1. Generated artifacts are search-only
 
-Build output is not source: search it to trace a symbol, never read it wholesale, never edit it — an edit there disappears on the next build, and the deliverable for a wrong generated file is a change to its generator or template. Dependency sources and type definitions are canonical references; a lockfile is never hand-edited — change the manifest and regenerate through the package manager.
+Search build output to trace a symbol; never read it wholesale and never edit it — the deliverable for a wrong generated file is a change to its generator or template. Dependency sources and type definitions are canonical references; a lockfile is never hand-edited — change the manifest and regenerate through the package manager.
 
 ## 2. Capture once, re-read with a reason
 
@@ -434,15 +436,15 @@ Re-running a command to re-read its output pays twice: capture long output once 
 <!-- SEIRI:START:seiri_code-comments.md -->
 # Code Comments
 
-> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults — the higher source wins. A comment is the one thing in a file nothing checks: no compiler reads it, no test goes red when it lies — and it is believed anyway. Applies when the change will land in version control.
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. Nothing checks a comment, and readers believe it anyway. Applies when the change will land in version control.
 
 ## 1. A comment states the current spec, never its history
 
-When the code changes, its comment changes in the same edit. No changelog lines, no dated notes, no "previously" or "used to", no commented-out predecessor kept for reference — nothing verifies any of it, so it rots silently and then misleads with the authority of a comment. History that must be kept goes where this repository keeps it (the version-control trail, a changelog, a decision record, a module document) — never the source. Delete the code, delete its comment with it.
+When the code changes, its comment changes in the same edit; delete the code, delete its comment with it. No changelog lines, no dated notes, no "previously" or "used to", no commented-out predecessor. History that must be kept goes to the version-control trail or to the change records the repository keeps, such as a changelog; never the source, and never a document that describes current behavior.
 
 ## 2. An inline comment is a last resort — three lines at most, for what the code cannot say
 
-A truer name, a smaller function, or an extracted constant beats an explanation (`seiri_naming` §2, `seiri_structure` §3), and what a declaration needs said belongs in its documentation comment (§3). A comment that must sit on the code states only what the code itself cannot — the invariant no type can express, the workaround and its external trigger, the effect that lands elsewhere — and it stays within 3 lines. What the code already shows, no comment repeats: a paraphrase of the next line is a second copy that nothing checks and the next edit orphans (§1). There is no orientation exception: a line summarizing the block below it restates what reading the block shows, and it goes.
+A truer name, a smaller function, or an extracted constant beats an explanation, and what a declaration needs said belongs in its documentation comment (§3). A comment that must sit on the code states only what the code itself cannot — the invariant no type can express, the workaround and its external trigger, the effect that lands elsewhere — and it stays within 3 lines. No comment repeats what the code already shows: neither a paraphrase of the next line nor an orientation line summarizing the block below.
 
 ## 3. A function's documentation comment names its parameters, its result, and its purpose
 
@@ -458,5 +460,27 @@ Take the form from the language and the siblings around the file; an inline comm
 
 ---
 
-**This rule is working if:** bodies read nearly bare while every declaration the form reaches explains itself, a reader trusts a comment without checking the code against it, and the past tense lives in the history, never in the source. **This rule is wrong for you if:** the language has no documentation-comment convention and the repository has not adopted one — then §1 and §2 still bind, and the rest has no form to follow.
+**This rule is working if:** bodies read nearly bare, every declaration the form reaches explains itself, and a reader trusts a comment without checking the code against it. **This rule is wrong for you if:** the language has no documentation-comment convention and the repository has not adopted one — then only §1 and §2 bind.
 <!-- SEIRI:END:seiri_code-comments.md -->
+
+<!-- SEIRI:START:seiri_code-smells.md -->
+# Code Smells
+
+> **Precedence**: repository instructions (CLAUDE.md, project rules) > repository conventions > this rule > seiri defaults. A smell is a reason to look, not a verdict. Applies to the code your change writes or edits.
+
+## 1. Knowledge that changes together has one home
+
+DRY: when your change edits the same rule in several product-code places (Shotgun Surgery, Duplicated Code, Repeated Switches), give it one home where this repository puts shared code and make the edited places use it. Code that only looks alike and changes for different reasons stays separate.
+
+## 2. Behavior sits with the data it reads
+
+A decision computed from another unit's fields belongs to that unit, unless it implements the reader's own contract (Feature Envy, Insider Trading, Message Chains). In signatures your change introduces, values that always travel together become one parameter (Data Clumps, Long Parameter List), and a value with rules of its own gets a type (Primitive Obsession).
+
+## 3. The cure stays smaller than the smell
+
+Remove the smells your change introduces; remove an existing one only when the request would otherwise repeat it; mention the others and leave them. An abstraction with a single use is Speculative Generality, unless it breaks a dependency cycle or is a type §2 calls for; a helper extracted for readability is not one.
+
+---
+
+**This rule is working if:** changing one fact edits one place, and no diff carries a refactor its request did not need. **This rule is wrong for you if:** a generator or framework dictates the shape — follow its shape and apply the rest inside it.
+<!-- SEIRI:END:seiri_code-smells.md -->

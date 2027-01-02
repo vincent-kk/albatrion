@@ -61,69 +61,63 @@ const UnionTagInput = ({
 );
 
 describe('discriminator union selection through the public Form', () => {
-  it.each([false, true])(
-    'U1 submits only active fields and applies unsetOnInactive=%s on re-entry',
-    async (unsetOnInactive) => {
-      const onSubmit = vi.fn();
-      const form = await renderForm(declaredTagSchema, {
-        validationMode: ValidationMode.None,
-        defaultValue: { kind: 'a', a: 'initial-a' },
-        unsetOnInactive,
-        onSubmit,
+  it('U1 submits only active fields and restores kept values on re-entry', async () => {
+    const onSubmit = vi.fn();
+    const form = await renderForm(declaredTagSchema, {
+      validationMode: ValidationMode.None,
+      defaultValue: { kind: 'a', a: 'initial-a' },
+      onSubmit,
+    });
+    try {
+      expect(form.field('/kind')).not.toBeNull();
+      expect(form.value('/kind')).toBe('a');
+      expect(form.value('/a')).toBe('initial-a');
+      expect(form.exists('/b')).toBe(false);
+      expect(form.handle.getValue()).toEqual({ kind: 'a', a: 'initial-a' });
+      await act(async () => {
+        await form.handle.submit();
       });
-      try {
-        expect(form.field('/kind')).not.toBeNull();
-        expect(form.value('/kind')).toBe('a');
-        expect(form.value('/a')).toBe('initial-a');
-        expect(form.exists('/b')).toBe(false);
-        expect(form.handle.getValue()).toEqual({ kind: 'a', a: 'initial-a' });
-        await act(async () => {
-          await form.handle.submit();
-        });
-        expect(onSubmit).toHaveBeenNthCalledWith(1, {
-          kind: 'a',
-          a: 'initial-a',
-        });
+      expect(onSubmit).toHaveBeenNthCalledWith(1, {
+        kind: 'a',
+        a: 'initial-a',
+      });
 
-        await form.type('/a', 'edited-a');
-        await form.selectOption('/kind', 'b');
-        expect(form.exists('/a')).toBe(false);
-        expect(form.field('/b')).not.toBeNull();
-        expect(form.handle.getValue()).not.toHaveProperty('a');
-        await form.type('/b', 'edited-b');
-        expect(form.handle.getValue()).toEqual({ kind: 'b', b: 'edited-b' });
-        await act(async () => {
-          await form.handle.submit();
-        });
-        expect(onSubmit).toHaveBeenNthCalledWith(2, {
-          kind: 'b',
-          b: 'edited-b',
-        });
+      await form.type('/a', 'edited-a');
+      await form.selectOption('/kind', 'b');
+      expect(form.exists('/a')).toBe(false);
+      expect(form.field('/b')).not.toBeNull();
+      expect(form.handle.getValue()).not.toHaveProperty('a');
+      await form.type('/b', 'edited-b');
+      expect(form.handle.getValue()).toEqual({ kind: 'b', b: 'edited-b' });
+      await act(async () => {
+        await form.handle.submit();
+      });
+      expect(onSubmit).toHaveBeenNthCalledWith(2, {
+        kind: 'b',
+        b: 'edited-b',
+      });
 
-        await form.selectOption('/kind', 'a');
-        expect(form.field('/a')).not.toBeNull();
-        expect(form.exists('/b')).toBe(false);
-        expect(form.value('/a')).toBe(unsetOnInactive ? '' : 'edited-a');
-        const restored = unsetOnInactive
-          ? { kind: 'a' }
-          : { kind: 'a', a: 'edited-a' };
-        expect(form.handle.getValue()).toEqual(restored);
-        expect(form.handle.getValue()).not.toHaveProperty('b');
-        await act(async () => {
-          await form.handle.submit();
-        });
-        expect(onSubmit).toHaveBeenNthCalledWith(3, restored);
-        expect(onSubmit).toHaveBeenCalledTimes(3);
+      await form.selectOption('/kind', 'a');
+      expect(form.field('/a')).not.toBeNull();
+      expect(form.exists('/b')).toBe(false);
+      expect(form.value('/a')).toBe('edited-a');
+      const restored = { kind: 'a', a: 'edited-a' };
+      expect(form.handle.getValue()).toEqual(restored);
+      expect(form.handle.getValue()).not.toHaveProperty('b');
+      await act(async () => {
+        await form.handle.submit();
+      });
+      expect(onSubmit).toHaveBeenNthCalledWith(3, restored);
+      expect(onSubmit).toHaveBeenCalledTimes(3);
 
-        await form.selectOption('/kind', 'b');
-        expect(form.value('/b')).toBe(unsetOnInactive ? '' : 'edited-b');
-        expect(form.errorRecords()).toEqual([]);
-        expect(form.caughtErrors()).toEqual([]);
-      } finally {
-        form.unmount();
-      }
-    },
-  );
+      await form.selectOption('/kind', 'b');
+      expect(form.value('/b')).toBe('edited-b');
+      expect(form.errorRecords()).toEqual([]);
+      expect(form.caughtErrors()).toEqual([]);
+    } finally {
+      form.unmount();
+    }
+  });
 
   it('U2 mounts a lifted tag before selection and selects a branch when a value arrives', async () => {
     const form = await renderForm(liftedTagSchema, {
@@ -191,23 +185,22 @@ describe('discriminator union selection through the public Form', () => {
     }
   });
 
-  it('U3 C7 shows both anyOf branches for their shared tag and one for each exclusive tag', async () => {
+  it('U3 C7 shows both anyOf branches for a value they share by a condition and one for each value of its own', async () => {
     const schema = {
       type: 'object',
-      controls: { discriminator: 'kind' },
       properties: {
         kind: { type: 'string', enum: ['shared', 'left', 'right'] },
       },
       anyOf: [
         {
+          controls: { active: './kind !== "right"' },
           properties: {
-            kind: { enum: ['shared', 'left'] },
             left: { type: 'string', default: 'L' },
           },
         },
         {
+          controls: { active: './kind !== "left"' },
           properties: {
-            kind: { enum: ['shared', 'right'] },
             right: { type: 'string', default: 'R' },
           },
         },
@@ -221,7 +214,7 @@ describe('discriminator union selection through the public Form', () => {
     });
     try {
       const tag = form.handle.findNode('/kind');
-      if (!tag) throw new Error('Expected the declared discriminator input');
+      if (!tag) throw new Error('Expected the declared input');
       expect(form.value('/left')).toBe('L');
       expect(form.value('/right')).toBe('R');
       expect(form.handle.getValue()).toEqual({

@@ -308,21 +308,23 @@ return <ExpensiveChild onClick={handleClick} />;
 
 ### useSnapshot
 
-객체의 내용이 변경될 때만 업데이트되는 안정적인 객체 참조를 반환합니다 (깊은 비교).
+입력이 동등하면 커밋된 스냅샷 참조를 재사용합니다. 기본 비교는 `@winglet/common-utils`의 깊은 비교를 사용합니다.
 
 ```typescript
 function useSnapshot<T extends object | undefined>(
   input: T,
   omit?: Set<keyof T> | Array<keyof T>,
+  comparator?: SnapshotComparator<T>,
 ): T;
 ```
 
 **매개변수**:
 
 - `input` — 추적할 객체.
-- `omit` — 선택적. 깊은 비교에서 제외할 프로퍼티.
+- `omit` — 비교 함수에 `Set`으로 전달할 선택적 키. 기본 비교는 이 키들을 제외합니다.
+- `comparator` — 커밋된 참조를 재사용할 때 `true`를 반환하는 선택적 순수 함수. `omit`의 적용 방식도 이 함수가 정합니다.
 
-**반환값**: 내용이 깊이 동일하면 동일한 객체 참조를 반환.
+첫 비교가 커밋될 때 두 옵션이 함께 고정됩니다. 전달한 `Set`과 비교 함수가 캡처한 값은 컴포넌트 수명 동안 유지합니다.
 
 ```tsx
 // 설정 내용이 실제로 변경될 때만 effect 재실행
@@ -341,26 +343,27 @@ const stableResponse = useSnapshot(apiResponse, ['timestamp', 'requestId']);
 
 ### useSnapshotReference
 
-`useSnapshot`과 동일한 깊은 비교 로직이지만 ref 객체를 반환합니다.
+`useSnapshot`과 같은 비교 정책을 사용하고 안정적인 ref 객체를 반환합니다.
 
 ```typescript
 function useSnapshotReference<T extends object | undefined>(
   input: T,
   omit?: Set<keyof T> | Array<keyof T>,
+  comparator?: SnapshotComparator<T>,
 ): RefObject<T>;
 ```
 
 **매개변수**:
 
 - `input` — 추적할 객체.
-- `omit` — 선택적. 깊은 비교에서 제외할 프로퍼티.
+- `omit`과 `comparator` — [useSnapshot](#usesnapshot)과 같은 옵션을 사용합니다.
 
-**반환값**: 내용이 변경될 때만 `current`가 업데이트되는 `RefObject<T>`. 새 스냅샷은 커밋 단계에서 반영되므로 변경된 입력을 받은 렌더 도중에는 `current`가 이전에 커밋된 스냅샷이며, 커밋되지 않은 렌더는 `current`를 바꾸지 않습니다.
+**반환값**은 비교 결과가 다르다고 판정된 입력이 커밋될 때 `current`를 갱신하는 `RefObject<T>`입니다. 업데이트 렌더 중에는 직전 커밋의 스냅샷을 읽으며, 중단된 렌더에서 `current`는 그대로 유지됩니다.
 
 ```tsx
 const dataRef = useSnapshotReference(complexData);
 
-// 안정적인 콜백 — 데이터 구조가 변경될 때만 재생성
+// Stable callback that reads the latest committed snapshot.
 const processData = useCallback(() => {
   const result = expensiveComputation(dataRef.current);
   onProcess(result);

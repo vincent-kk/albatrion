@@ -63,7 +63,7 @@ const buildInstrumentedDefinitions = (
         id={props.inputId}
         data-mount={ordinal}
         defaultValue={props.value?.toString() ?? ''}
-        onChange={(e) => props.onChange?.(e.target.value)}
+        onChange={(event) => props.onChange?.(event.target.value)}
       />
     );
   };
@@ -80,7 +80,7 @@ const buildInstrumentedDefinitions = (
             ? undefined
             : props.value
         }
-        onChange={(e) => props.onChange?.(e.target.valueAsNumber)}
+        onChange={(event) => props.onChange?.(event.target.valueAsNumber)}
       />
     );
   };
@@ -92,7 +92,7 @@ const buildInstrumentedDefinitions = (
         type="checkbox"
         data-mount={ordinal}
         defaultChecked={props.value ?? undefined}
-        onChange={(e) => props.onChange?.(e.target.checked)}
+        onChange={(event) => props.onChange?.(event.target.checked)}
       />
     );
   };
@@ -296,7 +296,7 @@ export const renderForm = async (
     await settleValidation(() => ref.current?.node);
     if (initialFlushMs > 0)
       await act(async () => {
-        await new Promise((r) => setTimeout(r, initialFlushMs));
+        await new Promise((resolve) => setTimeout(resolve, initialFlushMs));
       });
   } else {
     // Skip the extra host wait while retaining the settled engine snapshot.
@@ -311,7 +311,7 @@ export const renderForm = async (
     await settleValidation(() => ref.current?.node);
     if (ms > 0)
       await act(async () => {
-        await new Promise((r) => setTimeout(r, ms));
+        await new Promise((resolve) => setTimeout(resolve, ms));
       });
   };
 
@@ -350,31 +350,31 @@ export const renderForm = async (
     renderedPaths: () =>
       Array.from(
         container.querySelectorAll('[data-path]:not([data-deferred])'),
-      ).map((el) => (el as HTMLElement).dataset.path ?? ''),
+      ).map((innerElement) => (innerElement as HTMLElement).dataset.path ?? ''),
     deferred: (path) =>
       container.querySelector(`[data-path="${path}"][data-deferred]`) !== null,
     deferredPaths: () =>
       Array.from(container.querySelectorAll('[data-path][data-deferred]')).map(
-        (el) => (el as HTMLElement).dataset.path ?? '',
+        (innerElement) => (innerElement as HTMLElement).dataset.path ?? '',
       ),
 
     field: (path) => byId(container, path),
     value: (path) => {
-      const el = byId(container, path);
-      return el ? ((el as HTMLInputElement).value ?? '') : '';
+      const innerElement = byId(container, path);
+      return innerElement ? ((innerElement as HTMLInputElement).value ?? '') : '';
     },
     checked: (path) => {
-      const el = byId(container, path) as HTMLInputElement | null;
-      return el ? el.checked : false;
+      const innerElement = byId(container, path) as HTMLInputElement | null;
+      return innerElement ? innerElement.checked : false;
     },
     mountOrdinal: (path) => {
-      const el = byId(container, path);
-      const mountText = el?.getAttribute('data-mount');
+      const innerElement = byId(container, path);
+      const mountText = innerElement?.getAttribute('data-mount');
       return mountText == null ? NaN : Number(mountText);
     },
     errorTexts: () =>
       Array.from(container.querySelectorAll('em'))
-        .map((el) => el.textContent?.trim() ?? '')
+        .map((innerElement) => innerElement.textContent?.trim() ?? '')
         .filter(isTruthy),
 
     node: (path) => ref.current?.findNode(path) ?? null,
@@ -383,28 +383,28 @@ export const renderForm = async (
     attachedFilesMap: () => ref.current!.getAttachedFilesMap(),
 
     type: async (path, text) => {
-      const el = byId(container, path);
-      if (!el) throw new Error(`type: no field at "${path}"`);
-      await user.clear(el);
-      if (text !== '') await user.type(el, text);
+      const innerElement = byId(container, path);
+      if (!innerElement) throw new Error(`type: no field at "${path}"`);
+      await user.clear(innerElement);
+      if (text !== '') await user.type(innerElement, text);
       await flush();
     },
     clear: async (path) => {
-      const el = byId(container, path);
-      if (!el) throw new Error(`clear: no field at "${path}"`);
-      await user.clear(el);
+      const innerElement = byId(container, path);
+      if (!innerElement) throw new Error(`clear: no field at "${path}"`);
+      await user.clear(innerElement);
       await flush();
     },
     selectOption: async (path, optionValue) => {
-      const el = byId(container, path);
-      if (!el) throw new Error(`selectOption: no field at "${path}"`);
-      await user.selectOptions(el, optionValue);
+      const innerElement = byId(container, path);
+      if (!innerElement) throw new Error(`selectOption: no field at "${path}"`);
+      await user.selectOptions(innerElement, optionValue);
       await flush();
     },
     toggle: async (path) => {
-      const el = byId(container, path);
-      if (!el) throw new Error(`toggle: no field at "${path}"`);
-      await user.click(el);
+      const innerElement = byId(container, path);
+      if (!innerElement) throw new Error(`toggle: no field at "${path}"`);
+      await user.click(innerElement);
       await flush();
     },
     addItem: async (arrayPath) => {

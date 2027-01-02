@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import type { DateInputType } from '../type';
 
 /** HTML time components with optional seconds and one to three fractional digits. */
@@ -26,7 +28,7 @@ export const isRenderableDateInputValue = (
   type: DateInputType,
   value: unknown,
 ): boolean => {
-  if (value === undefined || value === null || value === '') return true;
+  if (value === undefined || value === null || value === EMPTY_STRING) return true;
   if (typeof value !== 'string') return false;
   if (type === 'time') return TIME_PATTERN.test(value);
   const parts =

@@ -3,16 +3,21 @@ import { hasOwnProperty } from '@winglet/common-utils/lib';
 
 import type { Dictionary } from '@aileron/declare';
 
+import {
+  REACT_ELEMENT_TYPE_KEY,
+  REACT_REF_CURRENT_KEY,
+} from '../constants/reactAtomKeys';
+
 /** Compare authored values in key order, preserving identity of non-JSON atoms. */
 export const isSameSchema = (left: unknown, right: unknown): boolean => {
   if (Object.is(left, right)) return true;
   if (!left || !right || typeof left !== 'object' || typeof right !== 'object')
     return false;
   if (
-    hasOwnProperty(left, '$$typeof') ||
-    hasOwnProperty(right, '$$typeof') ||
-    hasOwnProperty(left, 'current') ||
-    hasOwnProperty(right, 'current')
+    hasOwnProperty(left, REACT_ELEMENT_TYPE_KEY) ||
+    hasOwnProperty(right, REACT_ELEMENT_TYPE_KEY) ||
+    hasOwnProperty(left, REACT_REF_CURRENT_KEY) ||
+    hasOwnProperty(right, REACT_REF_CURRENT_KEY)
   )
     return false;
   if (isArray(left) !== isArray(right)) return false;

@@ -235,7 +235,7 @@ type SchemaBase<Controls> = {
   controls?: Controls;
   /** Open consumer metadata; reserved engine options retain their declared types. */
   options?: {
-    /** Omit empty values from form data (default: true) */
+    /** Omit an empty string, object or array from form data (default: false for a direct array item, true elsewhere) */
     omitEmpty?: boolean;
     [alt: string]: any;
   };

@@ -2,13 +2,12 @@ import { vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../../types/jsonSchema';
-import { ValidationMode } from '../../types/state';
-import { WriteOption } from '../../types/value';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
+import { ValidationMode } from '../../foundations/types/state';
+import { WriteOption } from '../../foundations/types/value';
 import type { FORMS } from './liveWholeCases';
 
 type Target = 'own path' | 'parent' | 'virtual';
-type Policy = 'default' | 'unsetOnInactive' | 'inactiveValue' | 'onInactive';
 type Scenario =
   | 'single rule'
   | 'repeat exit'
@@ -24,7 +23,6 @@ type Scenario =
 export const observeLiveWholeWriteExit = (
   scenario: Scenario,
   target: Target,
-  policy: Policy,
   form: (typeof FORMS)[number],
 ) => {
   const nested = scenario === 'nested object';
@@ -43,12 +41,6 @@ export const observeLiveWholeWriteExit = (
   const leaf: AuthoredSchema = {
     type: 'string',
     ...(scenario === 'schema default' ? { default: 'D' } : {}),
-    controls:
-      policy === 'unsetOnInactive'
-        ? { unsetOnInactive: true }
-        : policy === 'inactiveValue'
-          ? { inactiveValue: 'resolved' }
-          : {},
   };
   const appearance = scenario === 'appearance fill';
   const repeat = scenario === 'repeat exit';
@@ -65,7 +57,7 @@ export const observeLiveWholeWriteExit = (
               type: 'string',
               controls: {
                 derived: '/o/y === "latest" ? "low" : /low',
-                injectTo: (value) => (value === 'low' ? close('lower') : {}),
+                inject: (value) => (value === 'low' ? close('lower') : {}),
               },
             },
           }
@@ -73,7 +65,7 @@ export const observeLiveWholeWriteExit = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) => {
+          inject: (value) => {
             if (!value || appearance) return {};
             if (caller) return { '../on': false };
             if (repeat) return nameValue('new');
@@ -115,7 +107,7 @@ export const observeLiveWholeWriteExit = (
             reopen: {
               type: 'string',
               controls: {
-                injectTo: (value) => (value ? { '../on': true } : {}),
+                inject: (value) => (value ? { '../on': true } : {}),
               },
             },
           }
@@ -128,8 +120,7 @@ export const observeLiveWholeWriteExit = (
                 derived: repeat
                   ? '/o/y === "new" ? "closed" : /closeAgain'
                   : '/o/z/x === "D" ? "closed" : /closeAgain',
-                injectTo: (value) =>
-                  value === 'closed' ? close('latest') : {},
+                inject: (value) => (value === 'closed' ? close('latest') : {}),
               },
             },
           }
@@ -150,7 +141,6 @@ export const observeLiveWholeWriteExit = (
     validationMode: ValidationMode.None,
     errorReporter: { hasConsumer: () => true, report },
   });
-  if (policy === 'onInactive') root.find(address)!.onInactive(() => 'resolved');
   const fields = repeat ? { on: false, src: 's', reopen: 'r' } : { src: 's' };
   const writeFields = () => {
     if (caller) {

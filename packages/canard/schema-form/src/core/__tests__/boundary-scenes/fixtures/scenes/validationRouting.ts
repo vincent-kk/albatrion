@@ -4,9 +4,9 @@ import type { AuthoredSchema } from '../../../../engine';
 import type { BoundaryScene } from '../types';
 
 /** Error schema path of the `x` branch, relative to the item definition. */
-const BRANCH_X = '#/oneOf/0/properties/value/minLength';
+const firstBranchPointer = '#/oneOf/0/properties/value/minLength';
 /** Error schema path of the `y` branch, relative to the item definition. */
-const BRANCH_Y = '#/oneOf/1/properties/value/minLength';
+const secondBranchPointer = '#/oneOf/1/properties/value/minLength';
 
 /**
  * Union host selected by `kind`: branch `x` requires `value` of `minLength: 3`, branch `y` requires `value` matching `^y`.
@@ -74,9 +74,9 @@ export const validationRoutingScenes: readonly BoundaryScene[] = [
     modes: ['sequential'],
     state: 'expected',
     expected: {
-      'errors /0/value': [BRANCH_X],
-      'errors /0/children/0/value': [BRANCH_Y],
-      'errors /0/children/2/value': [BRANCH_Y],
+      'errors /0/value': [firstBranchPointer],
+      'errors /0/children/0/value': [secondBranchPointer],
+      'errors /0/children/2/value': [secondBranchPointer],
     },
   },
   {

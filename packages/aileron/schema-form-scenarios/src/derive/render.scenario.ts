@@ -31,10 +31,10 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
   },
   {
     name: 'derive.sibling-injection-branch',
-    description: 'injectTo: LANDING-004 no automatic const selection; LANDING-030 source edges may form a chain.',
+    description: 'inject: LANDING-004 no automatic const selection; LANDING-030 source edges may form a chain.',
     schema: { type: 'object', properties: {
-      source: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../kind': value }) } },
-      kind: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../copy': value }) } },
+      source: { type: 'string', controls: { inject: (value: unknown) => ({ '../kind': value }) } },
+      kind: { type: 'string', controls: { inject: (value: unknown) => ({ '../copy': value }) } },
       copy: { type: 'string' },
     }, oneOf: [{ controls: { active: './kind === "a"' }, properties: { a: { type: 'string', default: 'A' } } }] },
     initialValue: { source: 'off' },
@@ -44,10 +44,10 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
   },
   {
     name: 'derive.parent-array-injection',
-    description: 'injectTo: source-relative parent and array paths receive the settled emitted value.',
+    description: 'inject: source-relative parent and array paths receive the settled emitted value.',
     schema: { type: 'object', properties: {
       group: { type: 'object', properties: { source: { type: 'string', controls: {
-        injectTo: (value: unknown) => ({ '../../target': value, '../../rows/0': value }),
+        inject: (value: unknown) => ({ '../../target': value, '../../rows/0': value }),
       } } } }, target: { type: 'string' }, rows: { type: 'array', items: { type: 'string' } },
     } }, initialValue: { group: { source: 'A' }, rows: ['old'] },
     steps: [{ action: 'setValue', path: '/group/source', value: 'B', expect: {
@@ -56,16 +56,16 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
     } }],
   },
   {
-    name: 'derive.injection-preserves-null-ancestor',
-    description: 'nullable.object-write-provenance and pending-read: injectTo renders the child value without promoting null.',
+    name: 'derive.injection-promotes-null-ancestor',
+    description: 'nullable.object-write-provenance and pending-read: An inject write below null creates its object ancestor.',
     schema: { type: 'object', properties: {
-      source: { type: 'string', controls: { injectTo: (value: unknown) => ({ '../target/name': value }) } },
+      source: { type: 'string', controls: { inject: (value: unknown) => ({ '../target/name': value }) } },
       target: { type: ['object', 'null'], properties: { name: { type: 'string' } } },
     } }, initialValue: { source: 'initial', target: null },
     steps: [
       { action: 'batch', steps: [{ action: 'setValue', path: '/target', value: null }], expect: { outputValue: { source: 'initial', target: null } } },
       { action: 'setValue', path: '/source', value: 'automatic', expect: {
-        values: { '/target/name': 'automatic' }, outputValue: { source: 'automatic', target: null },
+        values: { '/target/name': 'automatic' }, outputValue: { source: 'automatic', target: { name: 'automatic' } },
       } },
       { action: 'setValue', path: '/target/name', value: 'input', expect: {
         outputValue: { source: 'automatic', target: { name: 'input' } },
@@ -74,7 +74,7 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
   },
   {
     name: 'derive.derived-preserves-null-ancestor',
-    description: 'nullable.object-pending-read-readers: LANDING-139 null is preserved by automatic writes; LANDING-014 source edges settle derived children.',
+    description: 'nullable.object-pending-read-readers: A derived child stays inactive while its object ancestor is null.',
     schema: { type: 'object', properties: {
       source: { type: 'string' },
       target: { type: ['object', 'null'], properties: {
@@ -84,7 +84,7 @@ export const deriveRenderScenarios: readonly FormScenario[] = [
     steps: [
       { action: 'batch', steps: [{ action: 'setValue', path: '/target', value: null }], expect: { outputValue: { source: 'A', target: null } } },
       { action: 'setValue', path: '/source', value: 'B', expect: {
-      values: { '/target/name': 'B' }, outputValue: { source: 'B', target: null },
+      shape: { '/target/name': 'absent' }, outputValue: { source: 'B', target: null },
     } }],
   },
 ];

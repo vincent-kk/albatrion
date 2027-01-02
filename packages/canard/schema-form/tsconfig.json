@@ -15,7 +15,7 @@
     "src/**/*.tsx",
     "stories/**/*.ts",
     "stories/**/*.tsx",
-    "bench/**/*.ts",
+    "benchmarks/**/*.ts",
     "vitest.bench.config.ts"
   ],
   "exclude": ["node_modules", "dist"]

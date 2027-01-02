@@ -33,7 +33,6 @@ it.each([false, true])(
     const second = resetRootLoad(
       first,
       { jsonSchema: { type: 'number' }, validationMode: ValidationMode.None },
-      undefined,
       true,
     );
     expect(first.isPrepared).toBe(false);

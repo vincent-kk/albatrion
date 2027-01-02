@@ -36,13 +36,12 @@ export function applyCoreWrite(
   }
   if (write.action === 'reset' || write.action === 'resetSubtree')
     return node.resetSubtree();
-  if (write.action === 'same')
-    return node.setValue(node.outputValue, write.option);
+  if (write.action === 'same') return node.setValue(node.outputValue);
   if (write.action === 'bulk')
-    return node.setValue(
-      { ...(node.outputValue as object), ...(write.value as object) },
-      write.option,
-    );
+    return node.setValue({
+      ...(node.outputValue as object),
+      ...(write.value as object),
+    });
   if (
     write.action === 'setValue' ||
     write.action === 'retained' ||
@@ -50,7 +49,7 @@ export function applyCoreWrite(
   )
     return node.setValue(
       write.value,
-      write.action === 'merge' ? SetValueOption.Merge : write.option,
+      write.action === 'merge' ? SetValueOption.Merge : undefined,
     );
   if (node.type !== 'array')
     throw new Error(`SCENE_ARRAY_REQUIRED ${write.path}`);

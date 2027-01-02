@@ -1,4 +1,5 @@
 import type { FieldInputDefinition } from '@/schema-form/types';
+import { SCHEMA_TYPE_STRING } from '@/schema-form/constants/jsonSchemaTypes';
 
 import { FieldInputDateFormat } from './FieldInputDateFormat';
 
@@ -6,7 +7,7 @@ import { FieldInputDateFormat } from './FieldInputDateFormat';
 export const FieldInputDateFormatDefinition = {
   Component: FieldInputDateFormat,
   test: {
-    type: 'string',
+    type: SCHEMA_TYPE_STRING,
     format: ['month', 'week', 'date', 'time', 'datetime-local'],
   },
 } satisfies FieldInputDefinition;

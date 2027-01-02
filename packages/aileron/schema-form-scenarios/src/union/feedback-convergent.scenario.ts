@@ -1,6 +1,6 @@
 import type { FormScenario } from '../types';
 
-/** WRITE-099 feedback reaches a stable string interpretation. */
+/** The selector reads the number 0 as the string it becomes, so the string view stays selected. */
 export const convergentFeedbackScenario = {
   name: 'union.feedback-convergent',
   schema: { type: 'object', properties: {

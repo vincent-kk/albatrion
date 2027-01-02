@@ -4,14 +4,14 @@ import { EMPTY_INTERSECTION } from './constant';
 
 /**
  * Detect an impossible range without throwing a consumer-specific error.
- * @param min - Optional lower bound
- * @param max - Optional upper bound
+ * @param minimum - Optional lower bound
+ * @param maximum - Optional upper bound
  * @returns The empty marker for reversed bounds, otherwise undefined
  */
 export const validateRange = (
-  min?: number,
-  max?: number,
+  minimum?: number,
+  maximum?: number,
 ): Optional<typeof EMPTY_INTERSECTION> =>
-  min !== undefined && max !== undefined && min > max
+  minimum !== undefined && maximum !== undefined && minimum > maximum
     ? EMPTY_INTERSECTION
     : undefined;

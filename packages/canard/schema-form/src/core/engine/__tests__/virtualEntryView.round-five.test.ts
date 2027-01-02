@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
 
 const schema = {
   type: 'object',
@@ -32,14 +32,14 @@ it('inactive non-undefined tuple slots survive a multi-write batch', () => {
   root.find('/on')!.setValue(true);
   expect(root.value).toEqual({ on: true, a: 'a1', b: 'b1', outside: 'o1' });
 });
-it('the pre-call inactive classification survives a gate mark in the same batch', () => {
+it('a virtual tuple clears a constituent activated earlier in the batch', () => {
   const root = load();
   root.find('/on')!.setValue(false);
   root.batch(() => {
     root.find('/on')!.setValue(true);
     root.find('/group')!.setValue(['a1', undefined]);
   });
-  expect(root.value).toEqual({ on: true, a: 'a1', b: 'b0', outside: 'o0' });
+  expect(root.value).toEqual({ on: true, a: 'a1', outside: 'o0' });
 });
 it('same-content virtual writes preserve retained descendants of an active object slot', () => {
   const root = nodeFromJSONSchema({

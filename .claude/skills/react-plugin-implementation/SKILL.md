@@ -273,7 +273,7 @@ const FieldInputDate = ({
 ## Performance Optimization Checklist
 
 - [ ] Apply the uncontrolled component pattern (use `defaultValue`)
-- [ ] An input that draws from `value` alone and keeps no copy of it (checkbox, switch, stepper) declares `controlled: true` on its definition, so outside writes (`setValue`, reset, `derived`, `injectTo`) stop remounting it. Never declare it on a `defaultValue` input or one with a draft in state
+- [ ] An input that draws from `value` alone and keeps no copy of it (checkbox, switch, stepper) declares `controlled: true` on its definition, so outside writes (`setValue`, reset, `derived`, `inject`) stop remounting it. Never declare it on a `defaultValue` input or one with a draft in state
 - [ ] Optimize prop computation with `useMemo`
 - [ ] Memoize event handlers with `useHandle`
 - [ ] Minimize Context subscriptions

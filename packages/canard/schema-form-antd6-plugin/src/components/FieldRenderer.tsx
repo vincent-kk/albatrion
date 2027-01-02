@@ -11,7 +11,8 @@ import { TEXT_STYLE } from './styles';
 
 /**
  * Assemble plugin parts while preserving the existing group structure and empty error line.
- * A nested branch shows its name in a legend carrying `labelId`. A leaf under a
+ * A nested branch shows its name in a legend carrying `labelId`; a union that shows its children is a
+ * group with a title carrying `labelId` in the frame it has for a text. A leaf under a
  * non-array parent shows `Label`; an array item leaf instead gets a hidden title
  * carrying `labelId` and its index for the input's `aria-labelledby`.
  * @param props - Bound field parts, node strategy, indentation depth and title address.
@@ -53,7 +54,8 @@ export const FieldRenderer = ({
       </>
     );
 
-  if (isBranch) {
+  // The strategy of a union follows the kind of its value. Its frame stays, so that the input in it keeps the caret.
+  if (isBranch && node.type !== 'union') {
     return (
       <fieldset
         className={className}
@@ -73,6 +75,8 @@ export const FieldRenderer = ({
   } else {
     return (
       <div
+        role={isBranch ? 'group' : undefined}
+        aria-labelledby={isBranch ? labelId : undefined}
         className={className}
         style={{
           marginBottom: 5,
@@ -80,11 +84,11 @@ export const FieldRenderer = ({
           ...style,
         }}
       >
-        <Flex gap={10} align="center">
-          {node.parentNode && isArraySchema(node.parentNode) === false ? (
+        <Flex gap={10} vertical={isBranch} align={isBranch ? undefined : 'center'}>
+          {!isBranch && node.parentNode && isArraySchema(node.parentNode) === false ? (
             <Label />
           ) : (
-            <span hidden id={labelId}>
+            <span hidden={!isBranch} id={labelId}>
               {name}
             </span>
           )}

@@ -1,0 +1,5 @@
+.DS_Store
+.lake/
+.claude/settings.local.json
+candidate/
+/step-wave-engine.zip

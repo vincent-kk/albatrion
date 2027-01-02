@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { makeFieldNodeTree } from '../makeFieldNodeTree';
 
-const nTree = (which: 'N1' | 'N9', withDefault: boolean) => {
+const scenarioTree = (which: 'N1' | 'N9', withDefault: boolean) => {
   const first = {
     controls: { active: './x !== 1' },
     properties: {
@@ -94,28 +94,28 @@ describe('round8 PR-2 observations promoted to assertions', () => {
   });
 
   it('r8-port.mjs:364 N1 fills x once despite a gate changed by the fill', () => {
-    const root = nTree('N1', true);
+    const root = scenarioTree('N1', true);
     expect(root.find('/x')?.source).toBe(1);
     expect(root.outputValue).toEqual({ x: 1 });
     expect(root.diagnostics.status).toBe('stable');
   });
 
   it('r8-port.mjs:365 N1 without a default leaves x missing', () => {
-    const root = nTree('N1', false);
+    const root = scenarioTree('N1', false);
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.outputValue).toEqual({});
     expect(root.diagnostics.status).toBe('stable');
   });
 
   it('r8-port.mjs:366 N9 commits the stable x value', () => {
-    const root = nTree('N9', true);
+    const root = scenarioTree('N9', true);
     expect(root.find('/x')?.source).toBe(1);
     expect(root.outputValue).toEqual({ x: 1 });
     expect(root.diagnostics.status).toBe('stable');
   });
 
   it('r8-port.mjs:367 N9 without defaults leaves x missing', () => {
-    const root = nTree('N9', false);
+    const root = scenarioTree('N9', false);
     expect(root.find('/x')?.source).toBeUndefined();
     expect(root.outputValue).toEqual({});
     expect(root.diagnostics.status).toBe('stable');

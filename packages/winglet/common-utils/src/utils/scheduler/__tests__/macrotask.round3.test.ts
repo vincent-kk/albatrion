@@ -42,7 +42,7 @@ describe('round-3 browser wrapper error visibility', () => {
         const report = vi.fn();
         vi.stubGlobal('reportError', report);
         const ownError = vi.fn();
-        if (wrapperFirst) await import('../scheduleMacrotask');
+        if (wrapperFirst) await import('../scheduleMacrotask/scheduleMacrotask');
         const { MessageChannelScheduler } = await import(
           '../MessageChannelScheduler/MessageChannelScheduler'
         );
@@ -50,7 +50,7 @@ describe('round-3 browser wrapper error visibility', () => {
           custom ? { onTaskError: ownError } : undefined,
         );
         const { scheduleMacrotask, scheduleCancelableMacrotask } = await import(
-          '../scheduleMacrotask'
+          '../scheduleMacrotask/scheduleMacrotask'
         );
         direct.schedule(() => {
           throw new Error('direct');
@@ -81,7 +81,7 @@ describe('round-3 browser wrapper error visibility', () => {
   it('a singleton first created by the wrapper uses the same host default for direct tasks', async () => {
     const report = vi.fn();
     vi.stubGlobal('reportError', report);
-    const { scheduleMacrotask } = await import('../scheduleMacrotask');
+    const { scheduleMacrotask } = await import('../scheduleMacrotask/scheduleMacrotask');
     scheduleMacrotask(() => {
       throw new Error('wrapper');
     });
@@ -125,7 +125,7 @@ describe('round-3 browser wrapper error visibility', () => {
     const report = vi.fn();
     vi.stubGlobal('reportError', report);
     const { scheduleMacrotask, scheduleCancelableMacrotask } = await import(
-      '../scheduleMacrotask'
+      '../scheduleMacrotask/scheduleMacrotask'
     );
     const error = new Error('task');
     scheduleMacrotask(() => {

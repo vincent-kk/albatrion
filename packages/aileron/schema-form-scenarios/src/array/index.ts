@@ -14,7 +14,7 @@ import { extrasTailScenario } from './extras-tail.scenario';
 import { extraBecomesNodeScenario } from './extra-becomes-node.scenario';
 import { landing202Scenario } from './landing-202.scenario';
 import { emptyOutputScenario } from './empty-output.scenario';
-import { sourceBStructureScenario } from './source-b-structure.scenario';
+import { indirectSourceBStructureScenario, sourceBStructureScenario } from './source-b-structure.scenario';
 
 /** Array behavior scenes shared by core and later render adapters. */
 export const arrayScenarios: readonly FormScenario[] = [
@@ -22,6 +22,6 @@ export const arrayScenarios: readonly FormScenario[] = [
   updateSlotScenario, wholeWriteScenario, itemsPrefixScenario,
   terminalVerbsScenario, omitTrailingEmptyScenario, positionReconcileScenario,
   extrasTailScenario, extraBecomesNodeScenario, landing202Scenario,
-  emptyOutputScenario, sourceBStructureScenario,
+  emptyOutputScenario, sourceBStructureScenario, indirectSourceBStructureScenario,
   ...arrayRenderScenarios,
 ];

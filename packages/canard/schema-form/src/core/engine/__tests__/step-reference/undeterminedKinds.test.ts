@@ -1,0 +1,163 @@
+import { expect, it } from 'vitest';
+
+import { FormErrorCode } from '@/schema-form/errors';
+
+import { buildFieldNodeTree, mountFieldNode } from '../../../surface';
+import { blueprint } from '../../processes/compile';
+import { compileSchema } from './compileSchema';
+import { step } from './step';
+import type { Schema } from './types';
+
+/** Authored shapes compared both at the root and at a property. */
+const rootShapes = {
+  structural: { properties: { p: { type: 'number' } } },
+  gated: { oneOf: [{ type: 'object', controls: { active: './on' } }] },
+  mixed: { oneOf: [{ type: 'object' }, { type: 'string' }] },
+  literals: { anyOf: [{ enum: [1] }, { enum: [2] }] },
+  nestedGated: {
+    oneOf: [{ oneOf: [{ type: 'object', controls: { active: './on' } }] }],
+  },
+} satisfies Record<string, Schema>;
+
+/** Place the compared declaration beside the numeric input used by sibling gates. */
+function nestedSchema(field: Schema): Schema {
+  return { type: 'object', properties: { m: { type: 'number' }, f: field } };
+}
+
+it.each([
+  { name: 'an empty field', field: {} },
+  { name: 'a default-only field', field: { default: 1 } },
+  { name: 'a metadata-only field', field: { title: 'No kind' } },
+  { name: 'a true schema', field: true },
+  { name: 'a false schema', field: false },
+  { name: 'a mixed enum', field: { enum: [1, 'text'] } },
+  { name: 'an empty enum', field: { enum: [] } },
+  { name: 'a container literal', field: { const: { x: 1 } } },
+  { name: 'a malformed enum', field: { enum: 'word' } },
+])('refuses $name at its authored address', ({ field }) => {
+  const schema: Schema = { type: 'object', properties: { p: field } };
+  const failure = expect.objectContaining({
+    code: FormErrorCode.UnknownJsonSchema,
+    details: expect.objectContaining({ schemaPath: '#/properties/p' }),
+  });
+  expect(() => blueprint(schema)).toThrow(failure);
+  expect(() => compileSchema(schema)).toThrow(failure);
+});
+
+it.each([
+  { name: 'a nullable primitive enum', field: { enum: [1, 2, null] } },
+  {
+    name: 'a typed mixed enum',
+    field: { type: ['number', 'string'], enum: [1, 'text'] },
+  },
+  { name: 'a typed empty enum', field: { type: 'number', enum: [] } },
+  {
+    name: 'a child with structural evidence',
+    field: { properties: { x: { type: 'number' } } },
+  },
+])('accepts $name', ({ field }) => {
+  const schema: Schema = { type: 'object', properties: { p: field } };
+  expect(() => blueprint(schema)).not.toThrow();
+  expect(() => compileSchema(schema)).not.toThrow();
+});
+
+it('accepts a typeless overlay when another declaration supplies the kind', () => {
+  const schema: Schema = {
+    type: 'object',
+    properties: { p: { type: 'number' }, on: { type: 'boolean' } },
+    allOf: [
+      { controls: { active: './on' }, properties: { p: { title: 'Overlay' } } },
+    ],
+  };
+  expect(() => blueprint(schema)).not.toThrow();
+  expect(() => compileSchema(schema)).not.toThrow();
+});
+
+it('opens a form that is an object or a text itself as one node, which stays while its value turns', () => {
+  const schema: Schema = rootShapes.mixed;
+  const root = buildFieldNodeTree({ jsonSchema: schema });
+  for (const value of [{ x: 1 }, 'text', { x: 2 }]) {
+    mountFieldNode(root, value);
+    const reference = step(schema, undefined, { kind: 'load', value });
+    expect(reference.readings.get('')?.output).toEqual(value);
+    expect(root.outputValue).toEqual(value);
+    expect(root.type).toBe('union');
+  }
+});
+
+it.each([{ enum: [1, 'text'] }, { enum: [] }, { const: {} }])(
+  'admits %j beside a gated number declaration',
+  (field) => {
+    const schema: Schema = {
+      type: 'object',
+      properties: { p: field, on: { type: 'boolean' } },
+      allOf: [
+        { controls: { active: './on' }, properties: { p: { type: 'number' } } },
+      ],
+    };
+    const root = buildFieldNodeTree({ jsonSchema: schema });
+    for (const on of [false, true]) {
+      const value = { on, p: 7 };
+      mountFieldNode(root, value);
+      const reference = step(schema, undefined, { kind: 'load', value });
+      expect(reference.readings.get('/p')).toMatchObject({
+        nodeType: 'number',
+        types: ['number'],
+        value: 7,
+      });
+      expect(root.find('/p')).toMatchObject({
+        type: 'number',
+        jsonSchema: { type: 'number' },
+        value: 7,
+      });
+    }
+  },
+);
+
+it.each([
+  { name: 'a gated alternative only', field: rootShapes.gated },
+  {
+    name: 'a string alternative gated by a sibling',
+    field: {
+      oneOf: [{ type: 'string', controls: { active: '../m === 1' } }],
+    },
+  },
+  {
+    name: 'a nested alternative with only gated branches',
+    field: rootShapes.nestedGated,
+  },
+  { name: 'alternatives of literals', field: rootShapes.literals },
+  { name: 'a container and a primitive alternative', field: rootShapes.mixed },
+])('takes the kind of a field from $name', ({ field }) => {
+  const schema = nestedSchema(field);
+  expect(() => blueprint(schema)).not.toThrow();
+  expect(() => compileSchema(schema)).not.toThrow();
+});
+
+it.each([
+  { name: 'its fields', schema: rootShapes.structural, kind: 'object' },
+  { name: 'literals of its branches', schema: rootShapes.literals, kind: 'number' },
+  { name: 'an alternative with a condition', schema: rootShapes.gated, kind: 'object' },
+  {
+    name: 'an alternative with only gated branches',
+    schema: rootShapes.nestedGated,
+    kind: 'object',
+  },
+])('takes the kind of the root from $name', ({ schema, kind }) => {
+  expect(blueprint(schema).root.kind).toBe(kind);
+  expect(() => compileSchema(schema)).not.toThrow();
+});
+
+it('accepts structural evidence at a nested address as an object', () => {
+  const schema = nestedSchema(rootShapes.structural);
+  const field = blueprint(schema).root.childEntries.find(
+    ({ name }) => name === 'f',
+  );
+  expect(field?.node.schemaType).toBe('object');
+  const reference = step(schema, undefined, {
+    kind: 'load',
+    value: { m: 1, f: { p: 2 } },
+  }).readings.get('/f');
+  expect(reference?.isLive).toBe(true);
+  expect(reference?.types).toStrictEqual(['object']);
+});

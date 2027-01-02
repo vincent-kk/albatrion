@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "source": { "type": "number" },
+    "twice": {
+      "type": "number",
+      "controls": { "derived": "../source * 2" }
+    },
+    "total": {
+      "type": "number",
+      "controls": { "derived": "../source + ../twice" }
+    }
+  }
+}

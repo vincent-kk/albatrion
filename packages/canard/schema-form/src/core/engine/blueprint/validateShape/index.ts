@@ -1,1 +1,0 @@
-export { validateShape } from './validateShape';

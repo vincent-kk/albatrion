@@ -1,0 +1,1 @@
+export { selectBehavior } from './behaviors';

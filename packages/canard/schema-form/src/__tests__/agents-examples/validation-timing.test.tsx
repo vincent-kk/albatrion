@@ -38,7 +38,7 @@ const createObservedValidator = (issues: ValidationIssue[] | null = null) => {
 
 /** Lets frames, tasks and promise callbacks pass.
  * @returns Nothing; resolves after a short real delay. */
-const pass = () => act(() => new Promise<void>((r) => setTimeout(r, 120)));
+const pass = () => act(() => new Promise<void>((resolve) => setTimeout(resolve, 120)));
 
 it('an OnRequest form without if conditions compiles in the background after the first paint', async () => {
   const { compile, validatorFactory } = createObservedValidator();
@@ -249,13 +249,13 @@ it.each([
 );
 
 it.each([
-  ['a fresh function', (n: number) => ({ fn: () => n })],
+  ['a fresh function', (sampleNumber: number) => ({ fn: () => sampleNumber })],
   ['a fresh opaque instance with equal fields', () => ({ p: new Point(1, 2) })],
-  ['a Date with another time', (n: number) => ({ at: new Date(1000 + n) })],
-  ['a Map with other entries', (n: number) => ({ map: new Map([['a', n]]) })],
+  ['a Date with another time', (sampleNumber: number) => ({ at: new Date(1000 + sampleNumber) })],
+  ['a Map with other entries', (sampleNumber: number) => ({ map: new Map([['a', sampleNumber]]) })],
   [
     'a class instance with other fields',
-    (n: number) => ({ p: new Point(n, 2) }),
+    (sampleNumber: number) => ({ p: new Point(sampleNumber, 2) }),
   ],
 ])('Form treats %s as changed context', async (_, make) => {
   const seen = await observeContextSnapshots(make);

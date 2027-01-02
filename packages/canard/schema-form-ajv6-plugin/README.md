@@ -110,7 +110,7 @@ When AJV reports `false schema`, `dataPath` points to the rejected value and `re
 - An AJV instance and the validators the plugin builds from it are used within one JavaScript realm; sharing one AJV instance across worker threads is not supported.
 - **Refusal**: `compileGuard` throws a native `GuardPointerNotSchemaError` when the pointer does not locate a schema (an object or boolean): a missing location, or a value such as `/type` or `/required`. Callers discriminate it by `group` (`'UNHANDLED_ERROR'`) and `code` (`'GUARD_POINTER_NOT_SCHEMA'`); `details` carries the root's `$id` (or `''`) and the pointer.
 
-Strict options on a bound instance, such as `strictKeywords`, may make some `if` guards fail to compile. The affected condition applies neither `then` nor `else` and reports one `GUARD_FAILED` record through `onError`; a later write that re-evaluates the condition throws `GUARD_FAILED`, and a production build throws it at mount as well. The plugin does not override the consumer's options, and strict mode is not the plugin default (VALIDATE-003, VALIDATE-005, VALIDATE-033, ERROR-041).
+Strict options on a bound instance, such as `strictKeywords`, may make some `if` guards fail to compile. When a guard fails at mount, the Form applies neither branch, remains degraded, reports one `GUARD_FAILED` record through `onError`, and raises the error to the host in both development and production. A later write whose guard still fails reports and throws `GUARD_FAILED` again. The plugin does not override the consumer's options, and strict mode is not the plugin default (VALIDATE-003, VALIDATE-005, VALIDATE-033, ERROR-041).
 
 #### **`release(root)`**
 
@@ -218,7 +218,7 @@ A branch with none of the three is always part of the form. A keyword written di
 
 ### Limits
 
-- A condition AJV cannot compile fails its guard, for example on an instance with `strictKeywords: true` that lacks a keyword the condition uses. Neither `then` nor `else` applies, `onError` receives one `GUARD_FAILED` record (`FormErrorCode.GuardFailed`), and every later write that evaluates the condition again keeps its value but throws that error. A production build also raises the error, uncaught, when the Form mounts. Add every keyword before the Form compiles; without `strictKeywords`, AJV 6 ignores unknown keywords.
+- A condition AJV cannot compile fails its guard, for example on an instance with `strictKeywords: true` that lacks a keyword the condition uses. When the guard fails at mount, neither branch applies and the Form remains degraded. In both development and production, `onError` receives one `GUARD_FAILED` record (`FormErrorCode.GuardFailed`) and the host receives the error. A later write whose guard still fails keeps its value and reports and throws the error again. Add every keyword before the Form compiles; without `strictKeywords`, AJV 6 ignores unknown keywords.
 - Guards are synchronous: a condition that uses an asynchronous keyword (`async: true`) fails to compile (`async keyword in sync schema`).
 - A guard receives only the value of the object that holds the `if`; a keyword that reads parent or root data, and `$data`, see only that value.
 - The plugin refuses an instance with `coerceTypes`, `useDefaults` or `removeAdditional` enabled. It does not refuse a keyword declared with `modifying: true`; keeping such a keyword from changing the form's values is your responsibility.

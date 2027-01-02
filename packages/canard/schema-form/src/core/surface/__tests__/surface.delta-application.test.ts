@@ -26,7 +26,7 @@ describe('B2-P3 public latent and assembly contracts', () => {
         flag: { type: 'boolean' },
         [name]: {
           type: 'string',
-          controls: { active: '../flag', unsetOnInactive: false },
+          controls: { active: '../flag' },
         },
       },
     });

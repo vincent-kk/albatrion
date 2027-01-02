@@ -34,7 +34,7 @@ const expectResting = (...trees: Tree[]): void => {
       'entryDepth',
       'batchDepth',
       'visitDepth',
-      'onChangeBudget',
+      'observerDepth',
     ])
       expect(Reflect.get(runtime, key) ?? 0, key).toBe(0);
     for (const key of [
@@ -42,10 +42,10 @@ const expectResting = (...trees: Tree[]): void => {
       'chainErrors',
       'chainOccurrences',
       'enclosingChain',
-      'batchWrites',
       'chainRoot',
       'chainOrigin',
       'currentListener',
+      'isObserverLimitReached',
     ])
       expect(Reflect.get(runtime, key), key).toBeUndefined();
     expect(Reflect.get(runtime, 'isFlushingQueuedEvents') ?? false).toBe(false);
@@ -301,7 +301,7 @@ describe('adoption from a form callback or a nested chain', () => {
     expectResting(previous, next);
   });
 
-  it('an adoption inside nested onChange calls keeps the 25-call limit', () => {
+  it('an adoption inside nested onChange calls keeps the 32-call limit', () => {
     const reported: unknown[] = [];
     const previous = createTree(reported);
     const next = createTree(reported);
@@ -312,7 +312,7 @@ describe('adoption from a form callback or a nested chain', () => {
       if (calls === 5) {
         adoptFieldNodeTree(previous.root, next.root);
         active = next;
-        expect(Reflect.get(next.runtime, 'onChangeBudget')).toBe(5);
+        expect(Reflect.get(next.runtime, 'observerDepth')).toBe(5);
       }
       active.root.find('/second')?.setValue('' + calls);
     };
@@ -324,13 +324,58 @@ describe('adoption from a form callback or a nested chain', () => {
     } catch (error) {
       thrown = error;
     }
-    expect(calls).toBe(25);
+    expect(calls).toBe(32);
     expect(Reflect.get(Object(thrown), 'code')).toBe(
       FormErrorCode.FeedbackLimitExceeded,
     );
     expect(countReported(reported, thrown)).toBe(1);
     expectResting(previous, next);
   });
+
+  it.each([
+    ['before the limit', 5],
+    ['once the limit is reached', 32],
+  ])(
+    'an adoption by an onChange that writes twice keeps observers stopped, %s',
+    (_, adoptAt) => {
+      const reported: unknown[] = [];
+      const previous = createTree(reported);
+      const next = createTree(reported);
+      let calls = 0;
+      let active = previous;
+      let isWriting = true;
+      const change = () => {
+        const call = ++calls;
+        if (!isWriting || call > 1_000) return;
+        active.root.find('/first')?.setValue('first ' + call);
+        // The last call returns first, so this one comes after the limit.
+        if (call === adoptAt) {
+          adoptFieldNodeTree(previous.root, next.root);
+          active = next;
+        }
+        active.root.find('/second')?.setValue('second ' + call);
+      };
+      Reflect.set(previous.runtime, 'onChange', change);
+      Reflect.set(next.runtime, 'onChange', change);
+      let thrown: unknown;
+      try {
+        previous.root.find('/second')?.setValue('start');
+      } catch (error) {
+        thrown = error;
+      }
+      expect(calls).toBe(32);
+      expect(Reflect.get(Object(thrown), 'code')).toBe(
+        FormErrorCode.FeedbackLimitExceeded,
+      );
+      expect(reported).toEqual([thrown]);
+      expectResting(previous, next);
+
+      isWriting = false;
+      calls = 0;
+      next.root.find('/second')?.setValue('later');
+      expect(calls).toBe(1);
+    },
+  );
 });
 
 describe('two adoptions in a row', () => {
@@ -373,7 +418,7 @@ describe('two adoptions in a row', () => {
 });
 
 describe('adoption limits', () => {
-  it('a listener loop that moves to the new root keeps one 25-wave feedback budget', () => {
+  it('a listener loop that moves to the new root keeps one 32-wave feedback budget', () => {
     const previous = createTree();
     const next = createTree();
     let calls = 0;
@@ -403,7 +448,7 @@ describe('adoption limits', () => {
     expect(Reflect.get(Object(thrown), 'code')).toBe(
       FormErrorCode.FeedbackLimitExceeded,
     );
-    expect(calls).toBeLessThanOrEqual(26);
+    expect(calls).toBeLessThanOrEqual(33);
     expectResting(previous, next);
   });
 

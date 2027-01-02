@@ -1,0 +1,1 @@
+export { cacheWeakMapFactory } from './cacheWeakMapFactory';

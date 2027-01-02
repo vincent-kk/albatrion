@@ -1,0 +1,68 @@
+import type { EdgeInput, Kind } from '../../../../../../../structures/contract/types/graphInput';
+import {
+  KIND_BITS,
+  K_CONTAINERS,
+  K_EVERY,
+  K_OBJECT,
+  K_SCALARS,
+} from '../../../../../../../structures/contract/utils/kinds/kindBits';
+import type { AppliedContributions } from '../../../../../../../structures/graph/types/selection';
+import { foldKinds } from './foldKinds';
+
+/** The node that stands for a field, with the kinds it is chosen by. */
+export interface StandingNode {
+  /** The edge whose node shows the field. */
+  readonly edge: EdgeInput;
+  /** The kinds of a value for which this node shows. */
+  readonly kinds: readonly Kind[];
+}
+
+/**
+ * Find the node that stands for a field while the types that apply choose none with children: they leave several nodes open, or hide the
+ * one that the deciding declaration gives.
+ * @param deciding - The kinds that decide the node.
+ * @param accept - The kinds that the types leave open, as a bit set.
+ * @param leading - The candidate that stands for the address.
+ * @param selected - The contributions that apply.
+ * @returns The leading node, of which one container at most: the object where it has a place for both. Where the types leave a container and a type
+ *   without children, the place of the container, because no place is for both (`listNodeKinds`). Undefined where the deciding kinds stand. The
+ *   value is asked later where several nodes are open (`layOutByValue`).
+ */
+export function findStandingNode(
+  deciding: readonly Kind[],
+  accept: number,
+  leading: EdgeInput,
+  selected: AppliedContributions['contributions'],
+): StandingNode | undefined {
+  const { kinds } = leading.shape;
+  const own = foldKinds(kinds) & K_CONTAINERS;
+  const open = foldKinds(deciding) & K_CONTAINERS;
+  const scalars = foldKinds(deciding) & accept & K_SCALARS;
+  if (
+    scalars !== 0 &&
+    accept !== K_EVERY &&
+    (open === K_CONTAINERS ? own === K_CONTAINERS : open !== 0)
+  ) {
+    const edge =
+      selected.find((one) => (foldKinds(one.edge.shape.kinds) & open) !== 0)
+        ?.edge ?? leading;
+    return {
+      edge,
+      kinds: pickKinds(edge.shape.kinds, open === K_CONTAINERS ? K_OBJECT : open),
+    };
+  }
+  if (open === 0 || (open !== K_CONTAINERS && (accept & K_CONTAINERS) !== 0))
+    return undefined;
+  if (own === K_CONTAINERS && open === K_CONTAINERS)
+    return { edge: leading, kinds: pickKinds(kinds, K_OBJECT) };
+  if (open === K_CONTAINERS)
+    return own === 0
+      ? undefined
+      : { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
+  if (own === K_CONTAINERS || own === 0) return undefined;
+  return { edge: leading, kinds: pickKinds(kinds, K_CONTAINERS) };
+}
+
+/** Pick the kinds that a bit set of the `K_*` constants has. */
+const pickKinds = (kinds: readonly Kind[], mask: number): readonly Kind[] =>
+  kinds.filter((kind) => (KIND_BITS[kind] & mask) !== 0);

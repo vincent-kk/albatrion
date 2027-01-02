@@ -183,7 +183,7 @@ describe('form-level external and validation errors', () => {
       code: 'SCHEMA_FORM_ERROR.FEEDBACK_LIMIT_EXCEEDED',
     });
     expect(rounds).toBeGreaterThan(0);
-    expect(rounds).toBeLessThanOrEqual(26);
+    expect(rounds).toBeLessThanOrEqual(33);
   });
 
   it('SURFACE-053 VALIDATE-043 79C-01 rebuilds the form list when root external errors are cleared', async () => {

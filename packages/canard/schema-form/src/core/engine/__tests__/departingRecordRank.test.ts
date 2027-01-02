@@ -2,16 +2,14 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 /*
- * Settle DETAIL WRITE-079: overlapping declarative winners apply from the lowest rank up, so the
- * higher winner decides an address both name. Here a lower rule names the descendant /o/y and a
- * higher rule names the whole /o, in the settlement that makes /o leave; the leaving record and,
- * when a later rule reopens /o, the revived node both end with the higher winner's y, as the same
- * calls in sequence do.
+ * A lower rule names the descendant /o/y and a higher rule the whole /o, in the input that hides /o. Both find a hidden object,
+ * so it keeps what it had, also when another rule shows it again. While /o shows, the rules apply from the lowest rank up and
+ * the higher one decides the address both name.
  */
 
 type Mode = 'merge' | 'batch' | 'nested';
@@ -19,7 +17,7 @@ type Mode = 'merge' | 'batch' | 'nested';
 const inject = (target: string, value: unknown) => ({
   type: 'string' as const,
   controls: {
-    injectTo: (source: unknown) => (source ? { [target]: value } : {}),
+    inject: (source: unknown) => (source ? { [target]: value } : {}),
   },
 });
 
@@ -38,14 +36,14 @@ const createSchema = (isRevived: boolean): AuthoredSchema => ({
   },
 });
 
-const run = (isRevived: boolean, mode: Mode) => {
+const run = (isRevived: boolean, mode: Mode, on = false) => {
   const root = nodeFromJSONSchema({
     jsonSchema: createSchema(isRevived),
     defaultValue: { on: true, o: { x: 'x0', y: 'y0' } },
     validationMode: ValidationMode.None,
   });
   const values: Record<string, unknown> = {
-    on: false,
+    on,
     low: 'l',
     high: 'h',
     ...(isRevived ? { reopen: 'r' } : {}),
@@ -57,88 +55,98 @@ const run = (isRevived: boolean, mode: Mode) => {
   if (mode === 'merge') root.setValue(values, WriteOption.Merge);
   else if (mode === 'batch') root.batch(apply);
   else root.batch(() => root.batch(apply));
-  return {
-    o: root.find('/o')?.value,
-    retained: Object.fromEntries(
-      root.inactiveValues.map(({ path, value }) => [path, value]),
-    ),
-  };
+  return root;
 };
 
-it.each(['merge', 'batch', 'nested'] as const)(
-  'a higher whole winner over a lower descendant winner decides the leaving record (%s)',
+const MODES = ['merge', 'batch', 'nested'] as const;
+
+it.each(MODES)('an object that leaves keeps what it had (%s)', (mode) => {
+  const root = run(false, mode);
+  expect(root.find('/o')).toBeNull();
+  expect(root.inactiveValues).toEqual([
+    { path: '/o', value: { x: 'x0', y: 'y0' } },
+  ]);
+  root.find('/on')!.setValue(true);
+  expect(root.find('/o')!.value).toEqual({ x: 'x0', y: 'y0' });
+});
+
+it.each(MODES)(
+  'an object that leaves and returns keeps what it had (%s)',
   (mode) => {
-    expect(run(false, mode)).toEqual({
-      o: undefined,
-      retained: { '/o/x': 'highX', '/o/y': 'high' },
-    });
+    const root = run(true, mode);
+    expect(root.find('/o')!.value).toEqual({ x: 'x0', y: 'y0' });
+    expect(root.inactiveValues).toEqual([]);
   },
 );
 
-it.each(['merge', 'batch', 'nested'] as const)(
-  'a higher whole winner over a lower descendant winner decides the revived node (%s)',
+it.each(MODES)(
+  'the higher whole write decides an object that stays (%s)',
   (mode) => {
-    expect(run(true, mode)).toEqual({
-      o: { x: 'highX', y: 'high' },
-      retained: {},
-    });
+    const root = run(false, mode, true);
+    expect(root.find('/o')!.value).toEqual({ x: 'highX', y: 'high' });
   },
 );
 
 it.each([
-  [false, false],
-  [false, true],
-  [true, false],
-  [true, true],
+  ['descendant first', false, 'wholeY'],
+  ['descendant first', true, 'wholeY'],
+  ['parent first', false, 'low'],
+  ['parent first', true, 'low'],
 ] as const)(
-  'applies overlapping addresses from one rule in return order (WRITE-079, reverse=%s, revived=%s)',
-  (reverse, revived) => {
+  'one rule writes overlapping addresses in the order it returns them, to a live object only (%s, revived=%s)',
+  (order, revived, live) => {
     const descendant = ['../o/n/y', 'low'] as const;
     const parent = ['../o', { n: { x: 'wholeX', y: 'wholeY' } }] as const;
-    const entries = reverse ? [parent, descendant] : [descendant, parent];
-    const root = nodeFromJSONSchema({
-      jsonSchema: {
-        type: 'object',
-        properties: {
-          on: { type: 'boolean' },
-          src: {
-            type: 'string',
-            controls: {
-              injectTo: (value) => (value ? Object.fromEntries(entries) : {}),
-            },
-          },
-          o: {
-            type: 'object',
-            controls: { active: '/on === true' },
-            properties: {
-              n: {
-                type: 'object',
-                properties: { x: { type: 'string' }, y: { type: 'string' } },
+    const entries =
+      order === 'parent first' ? [parent, descendant] : [descendant, parent];
+    const write = (on: boolean) => {
+      const root = nodeFromJSONSchema({
+        jsonSchema: {
+          type: 'object',
+          properties: {
+            on: { type: 'boolean' },
+            src: {
+              type: 'string',
+              controls: {
+                inject: (value) => (value ? Object.fromEntries(entries) : {}),
               },
             },
+            o: {
+              type: 'object',
+              controls: { active: '/on === true' },
+              properties: {
+                n: {
+                  type: 'object',
+                  properties: { x: { type: 'string' }, y: { type: 'string' } },
+                },
+              },
+            },
+            ...(revived ? { reopen: inject('../on', true) } : {}),
           },
-          ...(revived ? { reopen: inject('../on', true) } : {}),
         },
-      },
-      defaultValue: { on: true, o: { n: { x: 'x0', y: 'y0' } } },
-      validationMode: ValidationMode.None,
-    });
-    root.setValue(
-      { on: false, src: 's', ...(revived ? { reopen: 'r' } : {}) },
-      WriteOption.Merge,
-    );
-    const expected = reverse ? 'low' : 'wholeY';
-    if (revived) expect(root.find('/o/n/y')!.value).toBe(expected);
-    else
-      expect(root.inactiveValues).toContainEqual({
-        path: '/o/n/y',
-        value: expected,
+        defaultValue: { on: true, o: { n: { x: 'x0', y: 'y0' } } },
+        validationMode: ValidationMode.None,
       });
+      root.setValue(
+        { on, src: 's', ...(revived ? { reopen: 'r' } : {}) },
+        WriteOption.Merge,
+      );
+      return root;
+    };
+    const kept = { n: { x: 'x0', y: 'y0' } };
+    const root = write(false);
+    expect(root.find('/o')?.value).toEqual(revived ? kept : undefined);
+    expect(root.inactiveValues).toEqual(
+      revived ? [] : [{ path: '/o', value: kept }],
+    );
+    expect(write(true).find('/o')!.value).toEqual({
+      n: { x: 'wholeX', y: live },
+    });
   },
 );
 
 it.each([false, true] as const)(
-  'overlapping aliases keep their own addressed writes (WRITE-079, reverse caller order=%s)',
+  'settles overlapping aliases in caller order (reverse=%s)',
   (reverse) => {
     const root = nodeFromJSONSchema({
       jsonSchema: {
@@ -180,7 +188,9 @@ it.each([false, true] as const)(
       for (const [path, value] of reverse ? [...callers].reverse() : callers)
         root.find(path)!.setValue(value);
     });
-    expect(root.find('/box')!.value).toEqual({ nested: { p: 'newp' } });
+    expect(root.find('/box')!.value).toEqual(
+      reverse ? {} : { nested: { p: 'newp' } },
+    );
     expect(root.inactiveValues).toEqual([
       { path: '/box/nested/q', value: 'retq' },
     ]);

@@ -1,0 +1,1 @@
+export { isPrimitiveObject } from './isPrimitiveObject';

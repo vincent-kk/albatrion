@@ -15,20 +15,8 @@ export const SideBySide: Story = createFeatureStory(findScenario(derivationFeatu
 /** Shared scenario `controls.visible-preserves-value`. */
 export const VisiblePreservesValue: Story = createFeatureStory(findScenario(controlsScenarios, 'controls.visible-preserves-value'));
 
-/** Shared scenario `exit.unset-inactive`. */
-export const UnsetInactive: Story = createFeatureStory(findScenario(exitScenarios, 'exit.unset-inactive'));
-
 /** Shared scenario `exit.retain-inactive`. */
 export const RetainInactive: Story = createFeatureStory(findScenario(exitScenarios, 'exit.retain-inactive'));
 
 /** Shared scenario `LANDING-032 branch roundtrip preserves user input and excludes inactive output`. */
 export const BranchRoundTrip: Story = createFeatureStory(findScenario([branchExitScenario], 'LANDING-032 branch roundtrip preserves user input and excludes inactive output'));
-
-/** Shared scenario `controls.fields-exit-policy-layer`. */
-export const ChildrenExitPolicyLayer: Story = createFeatureStory(findScenario(controlsScenarios, 'controls.fields-exit-policy-layer'));
-
-/** Shared scenario `controls.fragment-exit-policy-layer`. */
-export const FragmentExitPolicyLayer: Story = createFeatureStory(findScenario(controlsScenarios, 'controls.fragment-exit-policy-layer'));
-
-/** Shared scenario `controls.expression-exit-previous-commit`. */
-export const ExpressionExitPreviousCommit: Story = createFeatureStory(findScenario(controlsScenarios, 'controls.expression-exit-previous-commit'));

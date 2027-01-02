@@ -433,7 +433,7 @@ it('E14 writes directly after the hybrid parent removes its onChange', async () 
     onChange,
   }: FieldInputProps<Record<string, unknown>>) => {
     const [enabled, setEnabled] = useState(true);
-    const parentFn = (input: unknown) => {
+    const parentFunction = (input: unknown) => {
       received(input);
       onChange({ a: input });
     };
@@ -443,7 +443,7 @@ it('E14 writes directly after the hybrid parent removes its onChange', async () 
           disable parent callback
         </button>
         {ChildFields.map((Child) => (
-          <Child key={Child.key} onChange={enabled ? parentFn : undefined} />
+          <Child key={Child.key} onChange={enabled ? parentFunction : undefined} />
         ))}
       </>
     );

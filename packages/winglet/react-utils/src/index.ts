@@ -8,6 +8,7 @@ export {
   withUploader,
 } from './hoc';
 export {
+  type SnapshotComparator,
   useConstant,
   useDebounce,
   useEffectUntil,

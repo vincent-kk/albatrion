@@ -15,7 +15,7 @@ export const optionsSchema = {
 /** Literal-restricted values keep their kind; the validator rejects values outside the literal set. */
 export const literalAndFormatScenario: FormScenario = {
   name: 'values.literal-and-format',
-  description: 'LANDING-208 and BLUEPRINT-050 a typeless const is a primitive leaf of the literal kind; CONTROLS-025 and SCHEMA-002 the schema default fills on load; enum and const violations land on the node (VALIDATE-043 (4)); a numeric enum renders the number input, which shows an out-of-set value as given; the ajv8 plugin and the harness validator do not validate format by default, so a malformed email passes.',
+  description: 'LANDING-208 and BLUEPRINT-050 a typeless string const infers the string kind and restricts validation to the literal; CONTROLS-025 and SCHEMA-002 the schema default fills on load; enum and const violations land on the node (VALIDATE-043 (4)); a numeric enum renders the number input, which shows an out-of-set value as given; the ajv8 plugin and the harness validator do not validate format by default, so a malformed email passes.',
   schema: optionsSchema,
   initialValue: { version: 'v1' },
   steps: [

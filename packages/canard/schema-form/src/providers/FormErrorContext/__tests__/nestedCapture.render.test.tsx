@@ -22,21 +22,21 @@ afterEach(() => {
 });
 
 it('DR-16 red a layout write reports A and B once and preserves the boundary bundle', async () => {
-  const A = new Error('listener A');
-  const B = new Error('listener B');
-  const H = new Error('onError H');
+  const caughtError = new Error('listener A');
+  const innerCaughtError = new Error('listener B');
+  const nextCaughtError = new Error('onError H');
   const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
   const onError = vi.fn((record: FormErrorRecord) => {
-    if (record.error === A) throw H;
+    if (record.error === caughtError) throw nextCaughtError;
   });
   const Field = ({ node, path }: FieldInputProps) => {
     const [tick, setTick] = useState(0);
     useLayoutEffect(() => {
       const offA = node.subscribe((event) => {
-        if (event.type & FieldNodeEventType.UpdateState) throw A;
+        if (event.type & FieldNodeEventType.UpdateState) throw caughtError;
       });
       const offB = node.subscribe((event) => {
-        if (event.type & FieldNodeEventType.UpdateState) throw B;
+        if (event.type & FieldNodeEventType.UpdateState) throw innerCaughtError;
       });
       return () => {
         offA();
@@ -74,11 +74,11 @@ it('DR-16 red a layout write reports A and B once and preserves the boundary bun
       error: record.error,
     })),
   ).toEqual([
-    { code: FormErrorCode.ListenerThrew, origin: 'write', error: A },
-    { code: FormErrorCode.ListenerThrew, origin: 'write', error: B },
+    { code: FormErrorCode.ListenerThrew, origin: 'write', error: caughtError },
+    { code: FormErrorCode.ListenerThrew, origin: 'write', error: innerCaughtError },
   ]);
-  expect(onError.mock.calls[0][0].error).toBe(A);
-  expect(onError.mock.calls[1][0].error).toBe(B);
+  expect(onError.mock.calls[0][0].error).toBe(caughtError);
+  expect(onError.mock.calls[1][0].error).toBe(innerCaughtError);
   const boundaryCalls = consoleError.mock.calls.filter(
     ([message]) => message === 'ErrorBoundary caught an error:',
   );
@@ -87,11 +87,11 @@ it('DR-16 red a layout write reports A and B once and preserves the boundary bun
   expect(outer).toBeInstanceOf(SchemaFormError);
   expect(outer).toMatchObject({
     code: FormErrorCode.MultipleErrors,
-    details: { errors: [expect.any(SchemaFormError), H] },
+    details: { errors: [expect.any(SchemaFormError), nextCaughtError] },
   });
   const inner = (outer as SchemaFormError).details.errors as SchemaFormError[];
   const leaves = inner[0].details.errors as unknown[];
   expect(leaves).toHaveLength(2);
-  expect(leaves[0]).toBe(A);
-  expect(leaves[1]).toBe(B);
+  expect(leaves[0]).toBe(caughtError);
+  expect(leaves[1]).toBe(innerCaughtError);
 });

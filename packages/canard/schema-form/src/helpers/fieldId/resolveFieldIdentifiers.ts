@@ -1,4 +1,5 @@
 import { escapeSegment } from '@/schema-form/helpers/jsonPointer';
+import { COLON_DELIMITER } from '@/schema-form/constants/textDelimiters';
 
 /** Fast detection leaves ordinary identifiers untouched. */
 // eslint-disable-next-line no-control-regex -- Encode HTML-unsafe code units deliberately.
@@ -20,7 +21,7 @@ export function resolveFieldIdentifiers(formId: string, path: string, keyed: fal
 export function resolveFieldIdentifiers(formId: string, path: string, keyed?: true): { inputId: string; labelId: string; getInputId: (key: string | number) => string };
 /** One construction site serves both title consumers and input bindings. */
 export function resolveFieldIdentifiers(formId: string, path: string, keyed = true) {
-  const base = escapeCharacters(formId + ':' + path);
+  const base = escapeCharacters(formId + COLON_DELIMITER + path);
   const inputId = base + '~input';
   const labelId = base + '~label';
   if (!keyed) return { inputId, labelId };

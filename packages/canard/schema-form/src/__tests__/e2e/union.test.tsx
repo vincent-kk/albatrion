@@ -48,7 +48,7 @@ describe('union — TEST-011 / TEST-023 shared screen runner', () => {
     await run('union.nested-branch-round-trip');
   });
 
-  it('LANDING-139 null ancestors do not fill branch defaults before input promotion', async () => {
+  it('LANDING-139 null ancestors do not fill branch defaults before an account write', async () => {
     await run('union.null-ancestor-input-promotion');
   });
 

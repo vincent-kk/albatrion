@@ -9,7 +9,7 @@ import { plugin } from '../index';
 
 afterEach(cleanup);
 
-it('adds null as the empty value of a nullable enum array item', () => {
+it('adds a nullable enum array item without a value', () => {
   const ref = createRef<FormHandle>();
   const view = render(
     <Form
@@ -23,5 +23,5 @@ it('adds null as the empty value of a nullable enum array item', () => {
     />,
   );
   fireEvent.click(view.getByRole('button', { name: 'Add' }));
-  expect(ref.current?.getValue()).toEqual([null]);
+  expect(ref.current?.getValue()).toEqual([undefined]);
 });

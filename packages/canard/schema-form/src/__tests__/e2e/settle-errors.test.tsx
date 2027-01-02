@@ -237,7 +237,7 @@ it('TEST-020 ownerless sink uses console when ErrorEvent is unavailable', async 
   await waitFor(() => expect(form.sinkErrors()).toContain(error));
 });
 
-it('TEST-020 mount derive budget errors retain a visible form', async () => {
+it('TEST-020 mounting with both derived values supplied avoids a budget error', async () => {
   form = await renderForm(
     {
       type: 'object',
@@ -249,15 +249,14 @@ it('TEST-020 mount derive budget errors retain a visible form', async () => {
     { defaultValue: { left: 0, right: 0 } },
   );
   expect(form.handle.node?.diagnostics).toMatchObject({
-    status: 'degraded',
-    cause: 'budget',
+    status: 'stable',
   });
   expect(form.exists('/left')).toBe(true);
   expect(
     form
       .errorRecords()
       .some(({ code }) => code === 'SCHEMA_FORM_ERROR.BUDGET_EXCEEDED'),
-  ).toBe(true);
+  ).toBe(false);
 });
 
 it('TEST-020 mount injection-target errors retain a visible form', async () => {
@@ -267,7 +266,7 @@ it('TEST-020 mount injection-target errors retain a visible form', async () => {
       properties: {
         source: {
           type: 'string',
-          controls: { injectTo: () => ({ '/missing': 'x' }) },
+          controls: { inject: () => ({ '/missing/@': 'x' }) },
         },
       },
     },
@@ -314,4 +313,27 @@ it('TEST-020 mount shared conflict renders the degraded form instead of a fallba
       .some(({ code }) => code === 'SCHEMA_FORM_ERROR.SHARED_NODE_CONFLICT'),
   ).toBe(true);
   expect(form.container.textContent?.length).toBeGreaterThan(0);
+});
+
+it('a handler that writes past a list at the mount is reported once, and the form stays with what else it wrote', async () => {
+  form = await renderForm(
+    {
+      type: 'object',
+      properties: {
+        go: {
+          type: 'number',
+          controls: { inject: () => ({ '/t/0': 9, '/k': 6 }) },
+        },
+        t: { type: 'array', items: { type: 'number' } },
+      },
+    },
+    { defaultValue: { go: 1 } },
+  );
+  const isMissing = (error: unknown) =>
+    Object(error).code === 'SCHEMA_FORM_ERROR.INJECT_TARGET_MISSING';
+  expect(form.errorRecords().filter(isMissing)).toHaveLength(1);
+  expect(form.sinkErrors().filter(isMissing)).toHaveLength(1);
+  expect(form.field('/go')).not.toBeNull();
+  // The Lean model's answer: the list stays empty, and the output leaves an empty one out.
+  expect(form.handle.getValue()).toEqual({ go: 1, k: 6 });
 });

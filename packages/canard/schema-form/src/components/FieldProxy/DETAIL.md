@@ -10,7 +10,7 @@ Label의 htmlFor는 입력·렌더러가 공유하는 inputId이며 제목 id는
 
 오류 문구 선택·표시와 보류 버전·노드 추적 마스크는 FieldRendererContext의 공유 계산을 사용합니다. 프록시는 별도 오류 훅을 구독하지 않고 문구를 기존 렌더 경계 안에서 계산하여 포맷 실패의 격리를 유지합니다. 경계 타입과 실패한 경계의 복구 조건은 [getRendererBoundary](./utils/getRendererBoundary/DETAIL.md)가 소유합니다.
 
-Label과 ErrorMessage는 각각 자기 렌더러·node·jsonSchema·required에 고정된 memo 부품입니다. 두 정체성은 독립적이며 오류·표시·formatError·context 또는 경로 변경으로 교체하지 않습니다. 전달된 props를 기본값 뒤에 펼치되 node는 바꿀 수 없습니다. Label의 undefined children만 필드 키나 배열 인덱스인 name으로 대체하고 null은 비웁니다. 같은 required를 그룹에도 전달합니다. 렌더러·스키마·필수 여부 변경은 해당 부품만 새로 만듭니다.
+Label과 ErrorMessage는 각각 자기 렌더러·node·필드 자신의 설정·required에 고정된 memo 부품입니다. 필드 자신의 설정은 `readFieldNodeOwnSchema`로 읽습니다. `node.jsonSchema`는 자식의 스키마를 함께 담아 자식이 바뀌면 다른 객체가 되므로, 그것에 고정하면 부모의 라벨과 오류 부분이 자식 때문에 다시 마운트됩니다. 부품이 렌더러에 넘기는 `jsonSchema`는 렌더할 때의 `node.jsonSchema`입니다. 두 정체성은 독립적이며 오류·표시·formatError·context 또는 경로 변경으로 교체하지 않습니다. 전달된 props를 기본값 뒤에 펼치되 node는 바꿀 수 없습니다. Label의 undefined children만 필드 키나 배열 인덱스인 name으로 대체하고 null은 비웁니다. 같은 required를 그룹에도 전달합니다. 렌더러·필드 자신의 설정·필수 여부 변경은 해당 부품만 새로 만듭니다.
 
 부품 생성 때 parentNode를 따라 배열 조상 유무를 한 번 판정합니다. 살아 있는 노드의 이름·주소를 바꾸는 엔진 경로는 배열 항목 재배치뿐이고 조상 종류는 고정되므로, 배열 조상이 없는 부품은 훅과 구독 없이 node.path·node.name을 읽습니다. 배열 아래 부품만 UpdatePath를 추적하여 캐시된 요소도 새 주소를 반영하고 DOM을 유지합니다. 마운트한 부품당 경로 추적 구독 하나가 필요하며 오류·Context는 읽지 않습니다.
 
@@ -20,7 +20,7 @@ Label과 ErrorMessage는 각각 자기 렌더러·node·jsonSchema·required에 
 
 선택한 렌더러 컴포넌트가 바뀌면 그 렌더러가 소유한 UI만 재생성합니다. 포맷터 변경은 기존 오류를 다시 포맷하며 정상 경계의 입력 DOM을 유지합니다. 선택된 렌더러가 바뀌면 소유 경계를 교체합니다.
 
-- 오류 표시의 자격·보류·해제는 [FieldRendererContext](../../providers/FieldRendererContext/DETAIL.md)와 [validation](../../core/engine/validation/DETAIL.md)의 계약을 소비합니다. 현재 `errorVisibility`와 `checkErrorVisibility(node.state)`를 사용하므로 정책을 최초 마운트 값으로 고정하지 않습니다. renderer.errors는 원본 목록이며 표시 여부로 목록을 고치지 않습니다.
+- 오류 표시의 자격·보류·해제는 [FieldRendererContext](../../providers/FieldRendererContext/DETAIL.md)와 [validation](../../core/engine/processes/validate/DETAIL.md)의 계약을 소비합니다. 현재 `errorVisibility`와 `checkErrorVisibility(node.state)`를 사용하므로 정책을 최초 마운트 값으로 고정하지 않습니다. renderer.errors는 원본 목록이며 표시 여부로 목록을 고치지 않습니다.
 - ErrorBoundary를 항상 첫 자식에 두고 보류 해제 구독자를 그 뒤에 두어, 표시 대기가 시작·종료될 때 렌더러와 입력이 교체되지 않게 합니다.
 - 재귀 입력 수명은 [FieldInputBridge](./components/FieldInputBridge/DETAIL.md), 지연 DOM은 [DeferredFieldProxy](./components/DeferredFieldProxy/DETAIL.md)가 소유합니다. 재귀 렌더 props 형은 본체가 소유하고 NodeProxy prop으로 구현을 전달하여 자식의 역참조 순환을 막습니다.
 - 노드 값은 가지 렌더러에도 전달되는 계약이므로 UpdateValue 구독을 성능만을 이유로 제거하지 않습니다. 형제 입력이 memo여도 부모가 받는 value가 낡아질 수 있습니다.

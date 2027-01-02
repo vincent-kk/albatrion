@@ -65,7 +65,7 @@ const fixture = async (
       FieldRenderer={Renderer}
       fieldInputMap={{ '': Input }}
       validatorFactory={validator}
-      formatError={(e) => e.message ?? null}
+      formatError={(error) => error.message ?? null}
     />,
   );
   await settleValidation(() => ref.current?.node);
@@ -82,135 +82,135 @@ const fixture = async (
   };
 };
 it('IR-6 H a quiet reveal stays hidden until its release', async () => {
-  const f = await fixture(ErrorVisibility.Never);
+  const mountedFixture = await fixture(ErrorVisibility.Never);
   act(() =>
-    f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
+    mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
   );
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
 });
 it('IR-6 H standalone ErrorVisibility off then on never restores an earlier pending verdict', async () => {
-  const f = await fixture();
-  f.slow();
-  act(() => f.ref.current!.setValue('abc'));
+  const mountedFixture = await fixture();
+  mountedFixture.slow();
+  act(() => mountedFixture.ref.current!.setValue('abc'));
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
   act(() =>
-    f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: false }),
+    mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: false }),
   );
-  await f.clock.task();
+  await mountedFixture.clock.task();
   act(() =>
-    f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
+    mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
   );
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    f.finishes[0]([]);
-    await f.clock.task();
+    mountedFixture.finishes[0]([]);
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
 });
 it('IR-6 H one batch hides and re-reveals without losing an eligible painted error', async () => {
-  const f = await fixture();
+  const mountedFixture = await fixture();
   act(() =>
-    f.ref.current!.node!.batch(() => {
-      f.ref.current!.node!.setState({
+    mountedFixture.ref.current!.node!.batch(() => {
+      mountedFixture.ref.current!.node!.setState({
         [FieldNodeState.ErrorVisibility]: false,
       });
-      f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true });
+      mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true });
     }),
   );
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
   await act(async () => {
-    f.clock.frame();
-    expect(f.text()).toBe('too short');
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    expect(mountedFixture.text()).toBe('too short');
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
 });
 it('IR-6 D root validate releases a quiet reveal before any frame and preserves it through a write', async () => {
-  const f = await fixture(ErrorVisibility.Never);
+  const mountedFixture = await fixture(ErrorVisibility.Never);
   act(() =>
-    f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
+    mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
   );
   await act(async () => {
-    await f.ref.current!.validate();
+    await mountedFixture.ref.current!.validate();
   });
-  expect(f.text()).toBe('too short');
-  f.slow();
-  act(() => f.ref.current!.setValue('abc'));
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
+  mountedFixture.slow();
+  act(() => mountedFixture.ref.current!.setValue('abc'));
+  expect(mountedFixture.text()).toBe('too short');
   await act(async () => {
-    f.clock.frame();
-    expect(f.text()).toBe('too short');
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    expect(mountedFixture.text()).toBe('too short');
+    await mountedFixture.clock.task();
   });
   await act(async () => {
-    f.finishes[0]([]);
-    await f.clock.task();
+    mountedFixture.finishes[0]([]);
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
 });
 it('IR-6 H committed errorVisibility before clearState retains an eligible error during a pending write', async () => {
-  const f = await fixture(ErrorVisibility.Never);
+  const mountedFixture = await fixture(ErrorVisibility.Never);
   act(() =>
-    f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
+    mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true }),
   );
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('too short');
-  act(() => f.ref.current!.revealErrors());
-  act(() => f.ref.current!.clearState());
-  f.slow();
-  act(() => f.ref.current!.setValue('abc'));
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
+  act(() => mountedFixture.ref.current!.revealErrors());
+  act(() => mountedFixture.ref.current!.clearState());
+  mountedFixture.slow();
+  act(() => mountedFixture.ref.current!.setValue('abc'));
+  expect(mountedFixture.text()).toBe('too short');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
   await act(async () => {
-    f.finishes[0]([]);
-    await f.clock.task();
+    mountedFixture.finishes[0]([]);
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
 });
 it('IR-6 H limit v a same-handler policy reveal and clearState counts the unpainted combination', async () => {
-  const f = await fixture(ErrorVisibility.Never);
+  const mountedFixture = await fixture(ErrorVisibility.Never);
   act(() => {
-    f.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true });
+    mountedFixture.ref.current!.node!.setState({ [FieldNodeState.ErrorVisibility]: true });
   });
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
   act(() => {
-    f.ref.current!.revealErrors();
-    f.ref.current!.clearState();
+    mountedFixture.ref.current!.revealErrors();
+    mountedFixture.ref.current!.clearState();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
 });
 it('IR-6 H provider policy changes hold a pending previous verdict', async () => {
   const ref = createRef<FormHandle>();
@@ -227,7 +227,7 @@ it('IR-6 H provider policy changes hold a pending previous verdict', async () =>
       FieldRenderer={Renderer}
       fieldInputMap={{ '': Input }}
       validatorFactory={validator}
-      formatError={(e) => e.message ?? null}
+      formatError={(error) => error.message ?? null}
     />
   );
   const view = render(
@@ -288,7 +288,7 @@ it('IR-6 H transition layout normalization never exposes the old verdict to a sa
         FieldRenderer={Renderer}
         fieldInputMap={{ '': Normalizer }}
         validatorFactory={validator}
-        formatError={(e) => e.message ?? null}
+        formatError={(error) => error.message ?? null}
       >
         {shown ? <Form.Render path="">{Renderer}</Form.Render> : null}
         <Probe />
@@ -310,46 +310,46 @@ it('IR-6 H transition layout normalization never exposes the old verdict to a sa
 });
 
 it('IR-6 H blur stays hidden at both frame callbacks and releases after the second task', async () => {
-  const f = await fixture(ErrorVisibility.AfterTouch);
-  fireEvent.blur(f.view.getByLabelText('field'));
+  const mountedFixture = await fixture(ErrorVisibility.AfterTouch);
+  fireEvent.blur(mountedFixture.view.getByLabelText('field'));
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
-  act(() => f.clock.frame());
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
+  act(() => mountedFixture.clock.frame());
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    await f.clock.task();
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('too short');
+  expect(mountedFixture.text()).toBe('too short');
 });
 it('IR-6 H root rebuild commits its policy before a pending handle reveal', async () => {
-  const f = await fixture(ErrorVisibility.Never);
-  const old = f.ref.current!.node;
-  act(() => f.ref.current!.rebuild());
-  expect(f.ref.current!.node).not.toBe(old);
+  const mountedFixture = await fixture(ErrorVisibility.Never);
+  const old = mountedFixture.ref.current!.node;
+  act(() => mountedFixture.ref.current!.rebuild());
+  expect(mountedFixture.ref.current!.node).not.toBe(old);
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
-  f.slow();
+  mountedFixture.slow();
   act(() => {
-    f.ref.current!.setValue('abc');
-    f.ref.current!.revealErrors();
+    mountedFixture.ref.current!.setValue('abc');
+    mountedFixture.ref.current!.revealErrors();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
   await act(async () => {
-    f.clock.frame();
-    await f.clock.task();
+    mountedFixture.clock.frame();
+    await mountedFixture.clock.task();
   });
   await act(async () => {
-    f.finishes[0]([]);
-    await f.clock.task();
+    mountedFixture.finishes[0]([]);
+    await mountedFixture.clock.task();
   });
-  expect(f.text()).toBe('');
+  expect(mountedFixture.text()).toBe('');
 });
 it('IR-6 H a suspended policy render cannot replace the committed engine policy', async () => {
   const ref = createRef<FormHandle>();
@@ -374,7 +374,7 @@ it('IR-6 H a suspended policy render cannot replace the committed engine policy'
           compile: () => (value: unknown) =>
             value === 'abc' ? [] : [{ dataPath: '', message: 'too short' }],
         }}
-        formatError={(e) => e.message ?? null}
+        formatError={(error) => error.message ?? null}
       />
     </Suspense>,
   );

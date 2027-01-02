@@ -3,8 +3,8 @@ import type { AjvInstance as Ajv } from './types/AjvInstance';
 
 import { createGuardCompiler } from './createGuardCompiler';
 import { createValidatorFactory } from './createValidatorFactory';
-import { assertBindableInstance } from './utils/assertBindableInstance';
-import type { SchemaRootRegistry } from './utils/registerSchemaRoot';
+import { assertBindableInstance } from './utils/binding/assertBindableInstance';
+import type { SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
 
 /** Per-object selections of a validator built from one AJV instance. */
 export interface InstanceValidatorOptions {

@@ -9,7 +9,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createDuplicateIdValidator } from '@/schema-form/__tests__/fixtures/createDuplicateIdValidator';
 import { Form, type FormHandle } from '@/schema-form/components/Form';
 import * as core from '@/schema-form/core';
-import type { BlueprintSchema } from '@/schema-form/core/engine/blueprint';
+import type {
+  BlueprintSchema,
+} from '@/schema-form/core/engine/structures/blueprint';
 import { FormErrorCode, type FormErrorRecord } from '@/schema-form/errors';
 
 /** Slot delivery is captured at the existing core scheduling boundary. */

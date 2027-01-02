@@ -1,3 +1,5 @@
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+
 import { appendFormattedSegment } from './appendFormattedSegment';
 import { formatSegment } from './formatSegment';
 
@@ -10,4 +12,4 @@ import { formatSegment } from './formatSegment';
 export const appendSegment = (
   parentPath: string,
   name: string | number,
-): string => appendFormattedSegment(parentPath, formatSegment('' + name));
+): string => appendFormattedSegment(parentPath, formatSegment(EMPTY_STRING + name));

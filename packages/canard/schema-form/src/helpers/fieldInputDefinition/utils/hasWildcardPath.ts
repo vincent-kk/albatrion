@@ -1,4 +1,5 @@
 import {
+  JSONPointer as $,
   PointerOperator,
   parsePointer,
 } from '@/schema-form/helpers/jsonPointer';
@@ -12,7 +13,7 @@ export const hasWildcardPath = (path: string): boolean => {
   const parsed = parsePointer(path);
   return (
     parsed.isAbsolute &&
-    parsed.segments[parsed.segments.length - 1] !== '' &&
+    parsed.segments[parsed.segments.length - 1] !== $.Root &&
     parsed.segments.indexOf(PointerOperator.Wildcard) !== -1
   );
 };

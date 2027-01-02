@@ -1,0 +1,11 @@
+{
+  "type": "object",
+  "properties": {
+    "price": { "type": "number" },
+    "quantity": { "type": "number" },
+    "total": {
+      "type": "number",
+      "controls": { "derived": "../price * ../quantity" }
+    }
+  }
+}

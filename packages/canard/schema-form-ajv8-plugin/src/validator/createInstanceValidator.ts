@@ -3,7 +3,7 @@ import type { Ajv } from 'ajv';
 
 import { createGuardCompiler } from './createGuardCompiler';
 import { createValidationCompiler } from './createValidationCompiler';
-import type { SchemaRootRegistry } from './utils/registerSchemaRoot';
+import type { SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
 
 /** Per-object selections of a validator built from one AJV instance. */
 export interface InstanceValidatorOptions {

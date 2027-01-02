@@ -4,8 +4,8 @@ import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { hasSameOrderedKeys } from './fixtures/hasSameOrderedKeys';
 
 it('reads declared, priority, and extra own keys in both write orders', () => {
@@ -56,7 +56,6 @@ it('reads declared, priority, and extra own keys in both write orders', () => {
             },
             defaultValue: {},
             validationMode: ValidationMode.None,
-            disableAutomaticWrites: true,
           });
           const target = root.find('/o')!;
           const directWrites = vi.spyOn(target, 'setValue');
@@ -191,7 +190,6 @@ it('reads stored array slots and child emissions in both write orders', () => {
               other: false,
             },
             validationMode: ValidationMode.None,
-            disableAutomaticWrites: true,
           });
           const array = root.find('/arr')!;
           const slotNode = root.find('/arr/1')!;

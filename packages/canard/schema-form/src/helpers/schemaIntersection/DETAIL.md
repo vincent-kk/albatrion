@@ -6,7 +6,7 @@
 
 ## API Contracts
 
-`EMPTY_INTERSECTION`은 JSON 값이나 제약의 부재와 겹치지 않는 표시입니다. 이를 공개 스키마에 그대로 넣지 않으며, 정적 실패와 런타임 표현으로 바꾸는 책임은 [effectiveSchema](../../core/engine/blueprint/effectiveSchema/DETAIL.md)에 있습니다.
+`EMPTY_INTERSECTION`은 JSON 값이나 제약의 부재와 겹치지 않는 표시입니다. 이를 공개 스키마에 그대로 넣지 않으며, 정적 실패와 런타임 표현으로 바꾸는 책임은 [effectiveSchema](../../core/engine/processes/compile/effectiveSchema/DETAIL.md)에 있습니다.
 
 입력은 빌린 값입니다. 교차를 위해 입력을 변경하거나 깊이 복사하지 않으며, 한쪽 선언만 있으면 그 참조를 유지합니다. 결과의 소유권을 혼동하여 작성 스키마를 동결하거나 수정하지 않게 하기 위한 계약입니다.
 
@@ -16,7 +16,7 @@
 
 JSON const는 참조가 달라도 구조가 같으면 같은 제약이며, 이때 앞 선언의 참조를 유지합니다. 참조 비교만 쓰면 같은 객체·배열 값을 선언한 연언까지 충돌로 오인하기 때문입니다. enum의 얕은 비교와 깊은 비교 선택을 const에 잘못 적용하지 않습니다.
 
-정규식을 하나로 합치는 연산은 제공하지 않습니다. 전방 탐색을 이어 붙이면 서로 다른 위치에서 일치하는 패턴을 잘못 거부하고, 역참조나 같은 이름의 캡처 그룹도 망가질 수 있습니다. pattern 목록의 연언 표현과 중복 제거는 [effectiveSchema](../../core/engine/blueprint/effectiveSchema/DETAIL.md)가 소유합니다.
+정규식을 하나로 합치는 연산은 제공하지 않습니다. 전방 탐색을 이어 붙이면 서로 다른 위치에서 일치하는 패턴을 잘못 거부하고, 역참조나 같은 이름의 캡처 그룹도 망가질 수 있습니다. pattern 목록의 연언 표현과 중복 제거는 [effectiveSchema](../../core/engine/processes/compile/effectiveSchema/DETAIL.md)가 소유합니다.
 
 ### intersection-values — 잎 교차의 한계를 보존합니다
 

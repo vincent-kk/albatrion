@@ -10,10 +10,7 @@ import type { FormHandle } from '../../../src';
  */
 export function executeStoryStep(handle: FormHandle, step: FormScenarioStep): unknown {
   if (step.action === 'submit') return handle.submit();
-  if (step.action === 'reset') {
-    if (step.automaticWrites) throw new Error('FormHandle.reset has no per-call write option');
-    return handle.reset();
-  }
+  if (step.action === 'reset') return handle.reset();
   if (step.action === 'batch') return handle.node!.batch(() => {
     for (const nested of step.steps) {
       if (nested.action === 'submit') throw new Error('Cannot submit inside a synchronous batch');

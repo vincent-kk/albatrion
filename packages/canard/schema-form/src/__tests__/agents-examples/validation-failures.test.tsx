@@ -233,3 +233,39 @@ it('writes through a retained handle while hidden and shows the new value on rev
   view.rerender(hideCommittedForm(form, false));
   expect(view.getByDisplayValue('Updated while hidden')).toBeTruthy();
 });
+
+const amountSchema = {
+  type: 'object',
+  properties: { amount: { type: ['string', 'number'] } },
+  if: { properties: { amount: { enum: ['2', 2] } }, required: ['amount'] },
+  then: { properties: { amount: { type: 'number' } } },
+} satisfies JSONSchema;
+// defaultValue { amount: '2' } → { amount: 2 }
+
+it('settles an if that also holds for the value its own type reads, and no other', async () => {
+  const ref = createRef<FormHandle>();
+  const show = (jsonSchema: JSONSchema, defaultValue: object) =>
+    render(
+      <Form
+        ref={ref}
+        jsonSchema={jsonSchema}
+        defaultValue={defaultValue}
+        validatorFactory={validator}
+        validationMode={ValidationMode.OnRequest}
+      />,
+    );
+  show(amountSchema, { amount: '2' });
+  await act(async () => {});
+  expect(ref.current!.getValue()).toEqual({ amount: 2 });
+  cleanup();
+
+  const textOnly: JSONSchema = {
+    ...amountSchema,
+    if: { properties: { amount: { const: '2' } }, required: ['amount'] },
+  };
+  show(textOnly, { amount: 'x' });
+  await act(async () => {});
+  const write = () => ref.current!.findNode('/amount')!.setValue('2');
+  expect(() => act(write)).toThrow('Settlement budget exceeded at ');
+  expect(ref.current!.getValue()).toEqual({ amount: 'x' });
+});

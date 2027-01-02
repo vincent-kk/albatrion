@@ -1,0 +1,22 @@
+import type { ArrayOperation, FieldNodeRecord } from '../../../../structures/record';
+import { settleFieldNodeItems } from '../../../calculate';
+import { refuseDetachedWrite } from '../report/refuseDetachedWrite';
+import { runFieldNodeWrite } from './utils/runFieldNodeWrite';
+
+/** Array operation that removes the last item of the array. */
+const POP_OPERATION: ArrayOperation = { kind: 'pop' };
+
+/**
+ * Pop an array within the public entry chain; refused feedback does no work.
+ * @param node - Array host or a record whose arrange slot throws on non-array use
+ * @returns Removed value; undefined when entry is refused
+ * @throws Non-array or settlement failures at the outer chain end
+ */
+export const dispatchPop = <Self extends FieldNodeRecord<Self>>(
+  node: Self,
+): unknown => {
+  if (refuseDetachedWrite(node)) return;
+  return runFieldNodeWrite(node, () =>
+    settleFieldNodeItems(node, POP_OPERATION),
+  );
+};

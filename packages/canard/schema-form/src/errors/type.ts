@@ -37,13 +37,13 @@ export type FormErrorReason<Code extends FormRecordCode> = Code extends
   | typeof FormErrorCode.GuardFailed
   ? 'duplicateSchemaId'
   : Code extends typeof FormWarningCode.Misfit
-    ? 'unconvertible' | 'ambiguous'
+    ? 'unconvertible'
     : Code extends typeof FormErrorCode.DiscriminatorMismatch
-      ? 'missing' | 'kind' | 'overlap'
+      ? 'missing' | 'kind' | 'overlap' | 'empty'
       : Code extends typeof FormWarningCode.DiscriminatorIgnoredForForm
         ? 'union' | 'host'
         : Code extends typeof FormWarningCode.DiscriminatorBranchUnreachable
-          ? 'kind' | 'empty'
+          ? 'kind'
           : never;
 
 /**

@@ -3,10 +3,11 @@ import { createElement, createRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { Form, ValidationMode } from '@canard/schema-form';
+import { readInjectKey } from './support/readInjectKey.mjs';
 
 export default { pkg: '@canard/schema-form', fn: 'overlapping array writes', input: 'one trigger writing a 32-item array and its first four items', inputKind: 'repaired', kind: 'micro', setup: () => {
-  const injectTo = (value) => { if (typeof value !== 'string') return {}; const effects = { '../list': Array.from({ length: 32 }, (_, index) => value + index) }; for (let index = 0; index < 4; index++) effects[`../list/${index}`] = value + ':' + index; return effects; };
-  const jsonSchema = { type: 'object', properties: { list: { type: 'array', items: { type: 'string' } }, trigger: { type: 'string', controls: { injectTo } } } };
+  const inject = (value) => { if (typeof value !== 'string') return {}; const effects = { '../list': Array.from({ length: 32 }, (_, index) => value + index) }; for (let index = 0; index < 4; index++) effects[`../list/${index}`] = value + ':' + index; return effects; };
+  const jsonSchema = { type: 'object', properties: { list: { type: 'array', items: { type: 'string' } }, trigger: { type: 'string', controls: { [readInjectKey()]: inject } } } };
   const defaultValue = { list: Array.from({ length: 32 }, (_, index) => 'old:' + index) };
   const ref = createRef(); const root = createRoot(document.body.appendChild(document.createElement('div')));
   flushSync(() => root.render(createElement(Form, { ref, jsonSchema, defaultValue, validationMode: ValidationMode.None }, createElement('span'))));

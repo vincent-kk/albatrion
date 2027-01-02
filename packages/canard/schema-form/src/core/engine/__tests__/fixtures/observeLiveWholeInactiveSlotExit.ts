@@ -2,9 +2,9 @@ import { vi } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../../types/jsonSchema';
-import { ValidationMode } from '../../types/state';
-import { WriteOption } from '../../types/value';
+import type { AuthoredSchema } from '../../foundations/types/jsonSchema';
+import { ValidationMode } from '../../foundations/types/state';
+import { WriteOption } from '../../foundations/types/value';
 import type { FORMS, TARGETS } from './liveWholeCases';
 
 /** Observe a held slot after omitting two ancestors, optionally naming it before exit. */
@@ -48,7 +48,7 @@ export const observeLiveWholeInactiveSlotExit = (
       src: {
         type: 'string',
         controls: {
-          injectTo: (value) => (value ? whole({ z: 'mid' }) : {}),
+          inject: (value) => (value ? whole({ z: 'mid' }) : {}),
         },
       },
       o: { ...item, controls: { active: '/on === true' } },
@@ -56,7 +56,7 @@ export const observeLiveWholeInactiveSlotExit = (
         type: 'string',
         controls: {
           derived: '/o/z === "mid" ? "closed" : /end',
-          injectTo: (value) =>
+          inject: (value) =>
             value === 'closed'
               ? {
                   '../on': false,

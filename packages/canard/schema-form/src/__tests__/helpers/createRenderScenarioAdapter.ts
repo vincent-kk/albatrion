@@ -24,11 +24,7 @@ export const createRenderScenarioAdapter = (
   const priorNodes = new Map<string, FieldNode | null>();
   const imperative = (step: FormScenarioStep): unknown => {
     if (step.action === 'submit') return form.handle.submit();
-    if (step.action === 'reset') {
-      if (step.automaticWrites)
-        throw new Error('FormHandle.reset has no per-call write option');
-      return form.handle.reset();
-    }
+    if (step.action === 'reset') return form.handle.reset();
     if (step.action === 'batch')
       return form.handle.node!.batch(() => {
         for (const nested of step.steps) {

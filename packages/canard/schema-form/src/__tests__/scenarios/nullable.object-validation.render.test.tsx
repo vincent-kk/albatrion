@@ -7,12 +7,8 @@ import type { JSONSchema } from '@/schema-form';
 import { renderForm } from '../renderForm';
 
 /**
- * The form never alters a value to make it validate, so whether a preserved
- * `null` is valid is the schema's decision. These cases pin what a validator
- * says about `null` next to a composition keyword whose branches declare no
- * `type`, and about `null` written to a non-nullable object or array, which
- * stays `null` instead of becoming `{}` or `[]`. The form prints no warning
- * for the `oneOf` schema here, so this failure shows only in validation.
+ * The validator receives the published output. Accepted null reaches the
+ * composition keywords, and an empty optional branch can be omitted.
  */
 describe('nullable.object-validation.render — validity of a preserved null is the schema’s decision', () => {
   const branches: readonly JSONSchema[] = [
@@ -63,7 +59,7 @@ describe('nullable.object-validation.render — validity of a preserved null is 
     ['object', { type: 'object', properties: { a: { type: 'string' } } }],
     ['array', { type: 'array', items: { type: 'string' } }],
   ] as const)(
-    'keeps null written to a non-nullable %s as a misfit the validator rejects',
+    'validates the omitted output of a non-nullable %s written as null',
     async (_kind, field) => {
       const form = await renderForm(
         { type: 'object', properties: { field } },
@@ -73,12 +69,12 @@ describe('nullable.object-validation.render — validity of a preserved null is 
       await act(async () => form.node('/field')!.setValue(null));
       await form.flush();
 
-      expect(form.node('/field')!.value).toBeNull();
-      expect(form.lastValue()).toEqual({ field: null });
+      expect(form.node('/field')!.value).toBeUndefined();
+      expect(form.lastValue()).toEqual(undefined);
       const errors = await form.validate();
-      expect(errors.map((error) => [error.dataPath, error.keyword])).toEqual([
-        ['/field', 'type'],
-      ]);
+      expect(errors.map((error) => [error.dataPath, error.keyword])).toEqual(
+        [],
+      );
     },
   );
 });

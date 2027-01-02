@@ -177,7 +177,7 @@ describe('SURFACE-062 visitSubtree writes', () => {
     expectChainClosed(runtime);
   });
 
-  it('opens a batch at the first write and settles once when the walk ends', () => {
+  it('reads the completed value after each write during the walk', () => {
     const { root } = makeFieldNodeTree(PAIR_SCHEMA);
     root.setValue({ first: 'a', second: 'b' });
     const events = countValueEvents(root);
@@ -188,14 +188,14 @@ describe('SURFACE-062 visitSubtree writes', () => {
       seen.push(root.value);
     });
     expect(seen).toEqual([
-      { first: 'a', second: 'b' },
-      { first: 'a', second: 'b' },
+      { first: 'a!', second: 'b' },
+      { first: 'a!', second: 'b!' },
     ]);
     expect(root.value).toEqual({ first: 'a!', second: 'b!' });
     expect(events()).toBe(1);
   });
 
-  it('joins an enclosing batch and settles at its end', () => {
+  it('reads completed walk writes inside an enclosing batch', () => {
     const { root } = makeFieldNodeTree(PAIR_SCHEMA);
     root.setValue({ first: 'a', second: 'b' });
     const events = countValueEvents(root);
@@ -203,7 +203,7 @@ describe('SURFACE-062 visitSubtree writes', () => {
       root.visitSubtree((node) => {
         if (node.path !== '') node.setValue('z');
       });
-      expect(root.value).toEqual({ first: 'a', second: 'b' });
+      expect(root.value).toEqual({ first: 'z', second: 'z' });
       expect(events()).toBe(0);
     });
     expect(root.value).toEqual({ first: 'z', second: 'z' });
@@ -291,7 +291,7 @@ describe('SURFACE-062 visitSubtree writes', () => {
     expectChainClosed(runtime);
   });
 
-  it('lets a batch opened inside a walk join the walk and settle when the walk ends', () => {
+  it('reads completed batch writes from the enclosing walk', () => {
     const { root, runtime } = makeFieldNodeTree(PAIR_SCHEMA);
     root.setValue({ first: 'a', second: 'b' });
     const events = countValueEvents(root);
@@ -303,7 +303,7 @@ describe('SURFACE-062 visitSubtree writes', () => {
       });
       afterBatch = root.value;
     });
-    expect(afterBatch).toEqual({ first: 'a', second: 'b' });
+    expect(afterBatch).toEqual({ first: 'x', second: 'b' });
     expect(root.value).toEqual({ first: 'x', second: 'b' });
     expect(events()).toBe(1);
     expectChainClosed(runtime);

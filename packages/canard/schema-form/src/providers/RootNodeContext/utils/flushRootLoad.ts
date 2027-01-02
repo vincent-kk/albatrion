@@ -1,3 +1,8 @@
+import {
+  FORM_ERROR_LEVEL_ERROR,
+  FORM_ERROR_ORIGIN_LOAD,
+} from '@/schema-form/constants/formError';
+
 import { reportFailureToHost } from '../../FormErrorContext';
 import type { RootLoad } from '../type';
 import { reportBufferedRootRecord } from './reportBufferedRootRecord';
@@ -8,7 +13,7 @@ export const flushRootLoad = (load: RootLoad, errorsOnly = false): void => {
   if (load.isReported) return;
   load.isReported = true;
   for (const record of load.records.splice(0))
-    if (!errorsOnly || record.level === 'error') {
+    if (!errorsOnly || record.level === FORM_ERROR_LEVEL_ERROR) {
       try {
         reportBufferedRootRecord(load, record);
       } catch (error) {
@@ -16,7 +21,7 @@ export const flushRootLoad = (load: RootLoad, errorsOnly = false): void => {
       }
     }
   if (load.error) {
-    load.reporter?.capture(load.error, 'load');
+    load.reporter?.capture(load.error, FORM_ERROR_ORIGIN_LOAD);
     reportFailureToHost(load.error);
   }
 };

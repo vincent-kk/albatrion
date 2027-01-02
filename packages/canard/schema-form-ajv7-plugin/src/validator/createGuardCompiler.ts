@@ -2,11 +2,11 @@ import type { JSONSchema } from '@canard/schema-form';
 import type { Dictionary, Fn } from '@aileron/declare';
 
 import type { AjvInstance as Ajv } from './types/AjvInstance';
-import { GuardPointerNotSchemaError } from './utils/GuardPointerNotSchemaError';
+import { GuardPointerNotSchemaError } from './utils/guard/GuardPointerNotSchemaError';
 import { collectGuardDynamicAnchors } from './utils/dynamicScope/collectGuardDynamicAnchors';
-import { isSelfContainedGuard } from './utils/isSelfContainedGuard';
-import { registerSchemaRoot, type SchemaRootRegistry } from './utils/registerSchemaRoot';
-import { resolveGuardSchema } from './utils/resolveGuardSchema';
+import { isSelfContainedGuard } from './utils/guard/isSelfContainedGuard';
+import { registerSchemaRoot, type SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
+import { resolveGuardSchema } from './utils/guard/resolveGuardSchema';
 
 /**
  * Compile a synchronous guard directly when context-free, otherwise in its root.

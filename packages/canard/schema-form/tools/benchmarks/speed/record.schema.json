@@ -1,0 +1,151 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Schema form speed record v1",
+  "type": "object",
+  "required": [
+    "format",
+    "runId",
+    "step",
+    "mode",
+    "startedUtc",
+    "endedUtc",
+    "wallMs",
+    "diagnostic",
+    "isValid",
+    "evidence",
+    "protocol",
+    "environment",
+    "harness",
+    "arms",
+    "controls",
+    "cells",
+    "totals",
+    "diagnostics"
+  ],
+  "properties": {
+    "format": {
+      "const": "schema-form-speed/1"
+    },
+    "runId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "mode": {
+      "enum": ["focus", "standard", "full"]
+    },
+    "wallMs": {
+      "type": "number",
+      "minimum": 0
+    },
+    "diagnostic": {
+      "type": "boolean"
+    },
+    "provisional": {
+      "type": ["string", "null"]
+    },
+    "isValid": {
+      "type": "boolean"
+    },
+    "evidence": {
+      "type": ["object", "null"]
+    },
+    "controls": {
+      "type": "object",
+      "required": ["cells", "epsilon", "noisy"]
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cell"
+      }
+    }
+  },
+  "$defs": {
+    "cell": {
+      "type": "object",
+      "required": [
+        "series",
+        "id",
+        "scenarioVersion",
+        "width",
+        "inputHash",
+        "reach",
+        "base",
+        "candidate",
+        "rounds",
+        "ratio",
+        "verdict"
+      ],
+      "properties": {
+        "series": {
+          "const": "binding-diagnostic-v1"
+        },
+        "width": {
+          "enum": [64, 256, 1024, 4096]
+        },
+        "base": {
+          "$ref": "#/$defs/arm"
+        },
+        "candidate": {
+          "$ref": "#/$defs/arm"
+        },
+        "verdict": {
+          "enum": ["paired", "unpaired", "incomparable", "invalid", "notMeasured"]
+        },
+        "ratio": {
+          "type": ["object", "null"]
+        },
+        "rounds": {
+          "type": "array"
+        }
+      }
+    },
+    "arm": {
+      "type": "object",
+      "required": ["status", "refusal", "time"],
+      "properties": {
+        "status": {
+          "enum": ["ok", "refused", "incomparable", "invalid", "notMeasured"]
+        },
+        "time": {
+          "type": ["object", "null"]
+        },
+        "instructions": {
+          "type": ["object", "null"]
+        },
+        "memory": {
+          "type": ["object", "null"]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "refused"
+              }
+            }
+          },
+          "then": {
+            "required": ["phase", "code", "reason", "observationHash"],
+            "properties": {
+              "phase": {
+                "const": "load"
+              },
+              "refusal": {
+                "type": "string",
+                "minLength": 1
+              },
+              "time": {
+                "type": "null"
+              },
+              "observationHash": {
+                "type": "null"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

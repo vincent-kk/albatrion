@@ -48,7 +48,7 @@ degraded는 환경과 무관하게 제출을 거부합니다. 활성 검증의 �
 
 ### ERROR-138 — 저하를 제출 계층에서 차단합니다
 
-core가 DOM·제출을 알지 않도록 차단은 이 계층에서 수행합니다. degraded 시 자동 복구 화면을 제공하지 않으며 호스트는 diagnostics를 읽어 표시·복구를 선택합니다. 검증 판정과 실패의 의미는 [validation 계약](../../../../core/engine/validation/DETAIL.md)을 따릅니다(ERROR-140·ERROR-142·ERROR-145).
+core가 DOM·제출을 알지 않도록 차단은 이 계층에서 수행합니다. degraded 시 자동 복구 화면을 제공하지 않으며 호스트는 diagnostics를 읽어 표시·복구를 선택합니다. 검증 판정과 실패의 의미는 [validation 계약](../../../../core/engine/processes/validate/DETAIL.md)을 따릅니다(ERROR-140·ERROR-142·ERROR-145).
 
 ### ERROR-139 — 호출자와 네이티브 실패 통로
 

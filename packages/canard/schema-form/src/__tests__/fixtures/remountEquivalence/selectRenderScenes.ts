@@ -12,7 +12,7 @@ export function selectRenderScenes(
 ): RemountScene[] {
   const requirements = [
     ...requiredFeatures,
-    ...requiredPairs.map(([a, b]) => `${a}+${b}`),
+    ...requiredPairs.map(([left, right]) => `${left}+${right}`),
   ];
   const candidates = scenes.map((scene) => {
     const actual = inspectSceneFeatures(scene);

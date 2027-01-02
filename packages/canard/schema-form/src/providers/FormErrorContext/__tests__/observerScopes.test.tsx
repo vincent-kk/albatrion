@@ -162,7 +162,7 @@ it('ERROR-113 scopes reports to a replacement root after schema reset', () => {
   );
   act(() => ref.current!.reset());
   act(() => root!.setValue('invalid'));
-  expect(ref.current!.node!.value).toBe('invalid');
+  expect(ref.current!.node!.value).toBe(undefined);
   expect(refusal).toMatchObject({
     code: 'SCHEMA_FORM_ERROR.WRITE_IN_OBSERVER',
   });

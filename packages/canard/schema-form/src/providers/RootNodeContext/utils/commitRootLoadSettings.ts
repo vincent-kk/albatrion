@@ -23,8 +23,6 @@ export const commitRootLoadSettings = (
     root,
     {
       validationMode: props.validationMode,
-      unsetOnInactive: props.unsetOnInactive,
-      disableAutomaticWrites: props.disableAutomaticWrites,
       errorVisibility: policy,
     },
     () => {

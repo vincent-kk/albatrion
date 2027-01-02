@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 /** Loads an unused default binding or a fresh explicitly bound instance. */
 const loadPlugin = async (mode: 'default' | 'bind', directGuardCompile: boolean) => {
   vi.resetModules();
-  const { ajvValidatorPlugin } = await import('../../default/validatorPlugin');
+  const { ajvValidatorPlugin } = await import('../../default/utils/validatorPlugin');
   if (mode === 'bind') ajvValidatorPlugin.bind(new Ajv({ strictSchema: false }));
   ajvValidatorPlugin.configure({ directGuardCompile });
   return ajvValidatorPlugin;
@@ -21,9 +21,9 @@ const root = (kind: string): JSONSchema => JSON.parse(JSON.stringify({
 
 describe.each([true, false])('directGuardCompile=%s', (directGuardCompile) => {
   afterEach(async () => {
-    (await import('../../default/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
-    (await import('../../2019/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
-    (await import('../../2020/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../default/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../2019/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
+    (await import('../../2020/utils/validatorPlugin')).ajvValidatorPlugin.configure({ directGuardCompile: true });
   });
 describe('VALIDATE-046 same-id roots', () => {
   it.each(['default', 'bind'] as const)('(i) keeps two live roots independent with %s', async (mode) => {

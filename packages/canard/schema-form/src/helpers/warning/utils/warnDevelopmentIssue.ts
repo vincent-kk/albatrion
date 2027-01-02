@@ -3,6 +3,7 @@ import type { ErrorDetails } from '@winglet/common-utils/error';
 import { isEmptyObject } from '@winglet/common-utils/filter';
 
 import type { FormWarningCode } from '@/schema-form/errors';
+import { NEW_LINE } from '@/schema-form/constants/textDelimiters';
 
 export interface DevelopmentIssue {
   code: FormWarningCode;
@@ -32,7 +33,7 @@ export const warnDevelopmentIssue = (issue: DevelopmentIssue): void => {
   const details = issue.details ?? {};
   printWarning(
     `[@canard/schema-form] ${issue.code}`,
-    issue.message.split('\n'),
+    issue.message.split(NEW_LINE),
     isEmptyObject(details) ? undefined : { details },
   );
 };

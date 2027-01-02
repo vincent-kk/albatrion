@@ -14,9 +14,14 @@ import type { FormHarness } from '../renderForm';
  * Execute the named shared data through the registered screen adapter.
  * @param name - Stable SCN scenario name; its description carries stable contract labels.
  * @param onMount - Optional consumer instrumentation before shared screen steps.
+ * @param onFinish - Optional DOM checks after the last shared step.
  * @returns Completion after every screen expectation has been checked.
  */
-const run = async (name: string, onMount?: (form: FormHarness) => void) => {
+const run = async (
+  name: string,
+  onMount?: (form: FormHarness) => void,
+  onFinish?: (form: FormHarness) => void,
+) => {
   const scenario = controlsScenarios.find((item) => item.name === name);
   expect(scenario, name).toBeDefined();
   if (!scenario) throw new Error(`Missing scenario: ${name}`);
@@ -26,6 +31,7 @@ const run = async (name: string, onMount?: (form: FormHarness) => void) => {
   try {
     onMount?.(form);
     await playScenario(scenario, form.container);
+    onFinish?.(form);
     for (const path of form.renderedPaths()) {
       const field = form.field(path);
       const value = form.node(path)?.value;
@@ -51,7 +57,12 @@ describe('controls — TEST-011 / TEST-023 shared screen runner', () => {
   });
 
   it('CONTROLS-044 controls.fragment-scope', async () => {
-    await run('controls.fragment-scope');
+    await run('controls.fragment-scope', (form) => {
+      for (const child of ['/p/a', '/p/x'])
+        expect(form.field(child)).toHaveProperty('readOnly', false);
+    }, (form) => {
+      for (const child of ['/p/a', '/p/x']) expect(form.field(child)).toBeNull();
+    });
   });
 
   it('CONTROLS-044 controls.root-keys-do-not-inherit', async () => {
@@ -60,18 +71,6 @@ describe('controls — TEST-011 / TEST-023 shared screen runner', () => {
 
   it('CONTROLS-073 controls.fields-value-layer', async () => {
     await run('controls.fields-value-layer');
-  });
-
-  it('WRITE-031 controls.fields-exit-policy-layer', async () => {
-    await run('controls.fields-exit-policy-layer');
-  });
-
-  it('WRITE-031 controls.fragment-exit-policy-layer', async () => {
-    await run('controls.fragment-exit-policy-layer');
-  });
-
-  it('WRITE-031 controls.expression-exit-previous-commit', async () => {
-    await run('controls.expression-exit-previous-commit');
   });
 
   it('CONTROLS-022 controls.visible-preserves-value', async () => {

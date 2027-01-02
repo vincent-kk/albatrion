@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+
+import { FormErrorCode } from '../../../../../errors';
+import type { BlueprintSchema } from '../../../structures/blueprint';
+import { blueprint } from '../compile';
+
+// filid:contract type-inference-round19
+describe('round 19 untyped host inference', () => {
+  it('folds object branches after retaining null in the allowed union', () => {
+    expect(
+      blueprint({
+        anyOf: [{ type: 'object' }, { type: 'null' }],
+      }).root,
+    ).toMatchObject({
+      kind: 'object',
+      schemaType: 'object',
+      isNullable: true,
+      strategyCapability: { kind: 'branch' },
+    });
+  });
+
+  it('recurses through an untyped branch union', () => {
+    expect(
+      blueprint({
+        anyOf: [{ anyOf: [{ type: 'object' }, { type: 'object' }] }],
+      }).root,
+    ).toMatchObject({ kind: 'object', schemaType: 'object' });
+  });
+
+  it('treats an array variant host like an explicitly typed array', () => {
+    const result = blueprint({
+      oneOf: [
+        { type: 'array', items: { type: 'string' } },
+        { type: 'array', items: { type: 'string' } },
+      ],
+    });
+    expect(result.root).toMatchObject({
+      kind: 'array',
+      schemaType: 'array',
+      strategyCapability: { kind: 'branch' },
+    });
+    expect(result.root.item?.kind).toBe('string');
+  });
+
+  it('takes the kind of the host from a branch with a condition when nothing else gives one', () => {
+    const { root } = blueprint({
+      oneOf: [{ type: 'object', controls: { active: './enabled' } }],
+    });
+    expect(root.schemaType).toBe('object');
+  });
+
+  it('takes the kind of the host from the branches a tag chooses when nothing else gives one', () => {
+    expect(
+      blueprint({
+        controls: { discriminator: 'kind' },
+        oneOf: [
+          {
+            type: 'object',
+            properties: { kind: { type: 'string', const: 'cat' } },
+          },
+          {
+            type: 'object',
+            properties: { kind: { type: 'string', const: 'dog' } },
+          },
+        ],
+      }).root.schemaType,
+    ).toBe('object');
+  });
+
+  it('takes both containers from an object and an array branch', () => {
+    expect(
+      blueprint({ anyOf: [{ type: 'object' }, { type: 'array' }] }).root.schemaType,
+    ).toEqual(['object', 'array']);
+  });
+
+  it('takes the kind that one branch states where another takes any value', () => {
+    for (const open of [{ const: 'cat' }, { title: 'anything' }, true])
+      expect(blueprint({ anyOf: [open, { type: 'object' }] }).root.kind).toBe('object');
+  });
+
+  it('refuses a branch that is the schema itself before its types are inferred, whatever stands beside it', () => {
+    for (const schema of [
+      { anyOf: [{ $ref: '#' }, { type: 'object' }] },
+      {
+        $defs: { loop: { type: 'array', $ref: '#/$defs/loop' } },
+        anyOf: [{ $ref: '#/$defs/loop' }, { type: 'object' }],
+      },
+      { anyOf: [{ $ref: '#' }] },
+    ])
+      expect(() => blueprint(schema as BlueprintSchema)).toThrow(
+        expect.objectContaining({ code: FormErrorCode.CircularFragment }),
+      );
+  });
+
+  it.each([
+    [{ const: 'cat' }, 'string', 'string', true],
+    [{ enum: [1, 2, null] }, 'number', 'number', true],
+    [{ const: null }, 'null', 'null', true],
+  ] as const)(
+    'infers a single primitive or null kind from a branchless literal',
+    (schema, kind, schemaType, nullable) => {
+      expect(blueprint(schema).root).toMatchObject({
+        kind,
+        schemaType,
+        isNullable: nullable,
+        strategyCapability: { kind: 'terminal' },
+      });
+    },
+  );
+
+  it.each([[{ enum: ['cat', 1] }], [{ const: { name: 'cat' } }]] as const)(
+    'rejects mixed or object literals without an explicit type',
+    (schema) => {
+      expect(() => blueprint(schema)).toThrow(
+        expect.objectContaining({
+          code: FormErrorCode.UnknownJsonSchema,
+        }),
+      );
+    },
+  );
+});

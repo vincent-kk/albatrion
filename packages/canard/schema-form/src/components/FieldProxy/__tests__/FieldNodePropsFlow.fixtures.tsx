@@ -92,7 +92,7 @@ export const createMockFieldNode = (
       Object.assign(mockNode.state, newState);
     }),
     request: vi.fn(),
-    batch: vi.fn((fn: () => void) => fn()),
+    batch: vi.fn((callback: () => void) => callback()),
     subscribe: vi.fn(() => vi.fn()), // Returns unsubscribe function
     revision: vi.fn(() => 0), // Delivery-ledger revision (no deliveries on a mock)
     find: vi.fn(),
@@ -177,7 +177,7 @@ export const MockFieldInput = vi.fn(
         value={(value as string) ?? ''}
         disabled={disabled}
         readOnly={readOnly}
-        onChange={(e) => onChange?.(e.target.value)}
+        onChange={(event) => onChange?.(event.target.value)}
       />
     );
   },
@@ -193,7 +193,7 @@ export const CustomFieldInput = vi.fn(
         data-testid={`custom-input-${name}`}
         data-path={path}
         value={(value as string) ?? ''}
-        onChange={(e) => onChange?.(e.target.value)}
+        onChange={(event) => onChange?.(event.target.value)}
         className="custom-input"
       />
     );
@@ -210,8 +210,8 @@ export const FileFieldInput = vi.fn(
         data-testid={`file-input-${name}`}
         data-path={path}
         type="file"
-        onChange={(e) => {
-          const files = e.target.files;
+        onChange={(event) => {
+          const files = event.target.files;
           if (files && files.length > 0) {
             onFileAttach?.(files[0]);
           }

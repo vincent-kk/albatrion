@@ -4,8 +4,8 @@ import type { JSONSchema } from '@/schema-form/types';
 export const flatSchema: JSONSchema = {
   type: 'object',
   properties: Object.fromEntries(
-    Array.from({ length: 1000 }, (_, i) => [
-      `f${i}`,
+    Array.from({ length: 1000 }, (_, index) => [
+      `f${index}`,
       { type: 'string', default: 'value' },
     ]),
   ),

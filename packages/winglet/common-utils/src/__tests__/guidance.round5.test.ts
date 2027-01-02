@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { expect, it } from 'vitest';
 
 it('documents own-field limits next to the other built-in subclass limits', () => {
-  const source = readFileSync(resolve(__dirname, '../utils/object/clone.ts'), 'utf8');
+  const source = readFileSync(resolve(__dirname, '../utils/object/clone/clone.ts'), 'utf8');
   const limits = source.split('**Known Limits:**')[1]?.split('*/')[0];
   expect(limits).toMatch(/own (properties|fields)/i);
   expect(limits).toMatch(/Map.*Set.*Date.*RegExp.*Array/);

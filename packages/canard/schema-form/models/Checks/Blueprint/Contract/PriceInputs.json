@@ -1,0 +1,8 @@
+{
+  "initial": {},
+  "watch": ["price", "quantity", "total"],
+  "steps": [
+    { "merge": { "quantity": 4 } },
+    { "overwrite": { "price": 5, "quantity": 2 } }
+  ]
+}

@@ -18,6 +18,10 @@ function normalizeAliases(alias: unknown): { find: string | RegExp; replacement:
   if (Array.isArray(alias)) return alias;
   return Object.entries((alias ?? {}) as Record<string, string>).map(([find, replacement]) => ({ find, replacement }));
 }
+/** react-docgen overflows its stack on a workspace package's built file, which this plugin's node_modules-only exclude lets through; TypeScript components keep their docgen from react-docgen-typescript. */
+function isJsDocgenPlugin(plugin: unknown): boolean {
+  return typeof plugin === 'object' && plugin !== null && 'name' in plugin && plugin.name === 'storybook:react-docgen-plugin';
+}
 const config: StorybookConfig = {
   core: { disableTelemetry: true },
   stories: [
@@ -38,6 +42,7 @@ const config: StorybookConfig = {
   // The ajv8 plugin publishes only dist/; feature stories register its source entry.
   viteFinal: (viteConfig) => ({
     ...viteConfig,
+    plugins: (viteConfig.plugins ?? []).filter((plugin) => !isJsDocgenPlugin(plugin)),
     resolve: {
       ...viteConfig.resolve,
       alias: [

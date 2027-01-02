@@ -1,0 +1,1 @@
+export { intersectionBy } from './intersectionBy';

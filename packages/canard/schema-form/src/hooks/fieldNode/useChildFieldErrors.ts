@@ -9,6 +9,7 @@ import {
   useWorkspaceContext,
 } from '@/schema-form/providers';
 import { useErrorVisibility } from '@/schema-form/providers/FieldRendererContext';
+import { COLON_DELIMITER } from '@/schema-form/constants/textDelimiters';
 
 import { createChildErrorStore } from './utils/createChildErrorStore';
 
@@ -50,7 +51,7 @@ export const useChildFieldErrors = (
       (child) => !disabled && checkErrorVisibility(child.state),
     ),
   );
-  const visibility = visible.join(':');
+  const visibility = visible.join(COLON_DELIMITER);
 
   return useMemo(() => {
     const current = node.children ?? [];

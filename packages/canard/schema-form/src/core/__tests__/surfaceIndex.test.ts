@@ -12,13 +12,13 @@ describe('FieldNode PR-2 surface', () => {
       'applyFieldNodeFormErrors',
       'batchFieldNodeLoad',
       'buildFieldNodeTree',
-      'fieldNodeFactory',
       'finishFieldNodeInput',
       'interpretFieldNodeDraft',
       'isArrayNode',
       'isBooleanNode',
       'isBranchNode',
       'isFieldNode',
+      'isFieldNodeDetached',
       'isNumberNode',
       'isObjectNode',
       'isStringNode',
@@ -28,6 +28,7 @@ describe('FieldNode PR-2 surface', () => {
       'mountFieldNode',
       'observeFieldNodeReports',
       'readFieldNodeInteractionEpoch',
+      'readFieldNodeOwnSchema',
       'readFieldNodeRevealBaseline',
       'readFieldNodeRevealPolicy',
       'readFieldNodeRevealVersion',
@@ -40,11 +41,6 @@ describe('FieldNode PR-2 surface', () => {
       'updateFieldNodeSettings',
       'writeFieldNodeInput',
     ]);
-    expect(Object.keys(surface.SetValueOption)).toEqual([
-      'Overwrite',
-      'Merge',
-      'DisableAutomaticWrites',
-      'EnableAutomaticWrites',
-    ]);
+    expect(Object.keys(surface.SetValueOption)).toEqual(['Overwrite', 'Merge']);
   });
 });

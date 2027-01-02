@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { memo, useCallback, useMemo, useRef } from 'react';
+import { memo, useCallback, useInsertionEffect, useMemo, useRef } from 'react';
 
 import { isArray } from '@winglet/common-utils/filter';
 import { useMemorize, useOnUnmount } from '@winglet/react-utils/hook';
@@ -9,9 +9,12 @@ import type { Nullable, Optional } from '@aileron/declare';
 import { DISPLAY_CONTENT, NONE_ROLE } from '@/schema-form/constants/style';
 import { FieldNodeState } from '@/schema-form/core';
 import {
+  type FieldNodeInputLifetime,
   SetValueOption,
   finishFieldNodeInput,
+  isFieldNodeDetached,
   readFieldNodeInteractionEpoch,
+  readFieldNodeOwnSchema,
   relayFieldNodeInput,
   writeFieldNodeInput,
 } from '@/schema-form/core';
@@ -34,6 +37,7 @@ import { useFieldLifecycle } from './hooks/useFieldLifecycle';
 import { useTerminalChildren } from './hooks/useTerminalChildren';
 import type { FieldInputBridgeProps } from './type';
 import { readFieldInputGeneration } from './utils/readFieldInputGeneration';
+import { readInputStrategy } from './utils/readInputStrategy';
 import { resolveControlled } from './utils/resolveControlled';
 
 /** State patch that marks the field touched after blur. */
@@ -63,12 +67,14 @@ export const FieldInputBridge = memo(
       pluginManager.InputRenderer ||
       null;
     const Frame = FieldInput && !unwrapped ? InputRenderer : null;
-    const presentation = (node.jsonSchema as JSONSchema).presentation;
+    const presentation = (readFieldNodeOwnSchema(node) as JSONSchema)
+      .presentation;
     const inputProps = presentation?.FieldInputProps;
     const controlled = resolveControlled(
       PreferredFieldInput ? undefined : selected?.controlled,
       presentation?.controlled,
     );
+    const strategy = readInputStrategy(node);
     const mountedChildren = useRef(0);
     const [terminalChildren, commitTerminalChildren] =
       useTerminalChildren(node);
@@ -78,18 +84,22 @@ export const FieldInputBridge = memo(
       virtualizationManager,
       childValueRevision,
     ] = useChildFields(node, NodeProxy, mountedChildren, terminalChildren);
-    if (
-      node.strategy === 'branch' &&
-      (childValueRevision.node !== node ||
-        childValueRevision.input !== FieldInput ||
-        childValueRevision.frame !== Frame ||
-        childValueRevision.isControlled !== (controlled === true))
-    ) {
+    const hasInputSelectionChanged =
+      childValueRevision.node !== node ||
+      childValueRevision.strategy !== strategy ||
+      childValueRevision.input !== FieldInput ||
+      childValueRevision.frame !== Frame ||
+      childValueRevision.isControlled !== (controlled === true);
+    const hasControlledSelectionChanged =
+      hasInputSelectionChanged &&
+      (childValueRevision.isControlled === true || controlled === true);
+    if (hasInputSelectionChanged) {
       childValueRevision.node = node;
+      childValueRevision.strategy = strategy;
       childValueRevision.input = FieldInput;
       childValueRevision.frame = Frame;
       childValueRevision.isControlled = controlled === true;
-      childValueRevision.externalValueRevision = undefined;
+      childValueRevision.engineRefreshRevision = undefined;
     }
     const { attachedFilesMap, context, formId, inputPositions } =
       useWorkspaceContext();
@@ -106,6 +116,7 @@ export const FieldInputBridge = memo(
       committedLockRef,
     } = useInputControlContext();
     const isLive = useLiveNode(node);
+    const selectionRef = useRef<FieldNodeInputLifetime>(null);
     const [
       ref,
       generation,
@@ -113,11 +124,16 @@ export const FieldInputBridge = memo(
       handleCompositionEnd,
       update,
       releaseComposition,
+      isOwnRefreshHeld,
+      deliveredValue,
+      stageCompositionEmission,
     ] = useFieldInputControl(
       node,
       mountedChildren,
       controlled,
       childValueRevision,
+      selectionRef,
+      hasControlledSelectionChanged,
     );
     const lifecycle = useFieldLifecycleContext();
     const position = useFieldLifecycle(
@@ -135,45 +151,73 @@ export const FieldInputBridge = memo(
       attachedFilesMap,
     );
     // Each committed container and input selection owns its callback lifetime.
-    const selection = useMemorize(
+    const selection = useMemorize<FieldNodeInputLifetime>(
       () => ({ active: false }),
-      [FieldInput, position.epoch, controlled === true],
+      [FieldInput, position.epoch, controlled === true, generation],
     );
+    useInsertionEffect(() => {
+      selectionRef.current = selection;
+      return () => {
+        selectionRef.current = null;
+      };
+    }, [selection]);
+    const blurLifetime = useMemorize(
+      () => ({ isCommitted: false }),
+      [FieldInput, position, controlled === true],
+    );
+    // Publish before child layout work while the position keeps its container ref.
+    useInsertionEffect(() => {
+      blurLifetime.isCommitted = true;
+      return () => {
+        blurLifetime.isCommitted = false;
+      };
+    }, [blurLifetime]);
     const accepts = useCallback(
-      () =>
+      (acceptsOwnRefresh = false) =>
         selection.active &&
+        strategy === readInputStrategy(node) &&
         isLive() &&
         (mountedChildren.current > 0 ||
           generation ===
-            readFieldInputGeneration(
-              node,
-              controlled,
-              childValueRevision.externalValueRevision,
-            )),
+            readFieldInputGeneration(node, controlled, childValueRevision) ||
+          (acceptsOwnRefresh && isOwnRefreshHeld(selection))),
       [
         node,
         generation,
+        strategy,
         isLive,
         selection,
         controlled,
         childValueRevision,
         mountedChildren,
+        isOwnRefreshHeld,
       ],
     );
     const handleChange = useCallback<SetStateFnWithOptions<any>>(
       (value, option = SetValueOption.Overwrite) => {
+        if (!node.isActive && isFieldNodeDetached(node))
+          return writeFieldNodeInput(node, value, option, selection);
         if (
-          !accepts() ||
+          !accepts(true) ||
           committedLockRef.current ||
           node.isReadOnly ||
           node.isDisabled
         )
           return;
         const onChange = onChangeRef.current || overrideOnChangeRef?.current;
-        if (!onChange) writeFieldNodeInput(node, value, option);
-        else relayFieldNodeInput(node, value, option, onChange);
+        stageCompositionEmission(onChange ? undefined : value, selection);
+        if (!onChange) writeFieldNodeInput(node, value, option, selection);
+        else relayFieldNodeInput(node, value, option, onChange, selection);
       },
-      [accepts, committedLockRef, node, onChangeRef, overrideOnChangeRef],
+      [
+        accepts,
+        committedLockRef,
+        node,
+        onChangeRef,
+        overrideOnChangeRef,
+        selection,
+        stageCompositionEmission,
+      ],
     );
     const handleFileAttach = useCallback(
       (files: Optional<File | File[]>) => {
@@ -213,19 +257,21 @@ export const FieldInputBridge = memo(
     }, []);
     const handleBlur = useCallback(() => {
       if (!accepts()) return;
-      const reset = readFieldNodeInteractionEpoch(node);
+      const interactionEpoch = readFieldNodeInteractionEpoch(node);
+      const positionEpoch = position.epoch;
       finishFieldNodeInput(node);
       if (node.state[FieldNodeState.Touched]) return;
       requestId.current = requestAnimationFrame(() => {
         if (
-          selection.active &&
+          blurLifetime.isCommitted &&
+          position.epoch === positionEpoch &&
           isLive() &&
-          reset === readFieldNodeInteractionEpoch(node) &&
+          interactionEpoch === readFieldNodeInteractionEpoch(node) &&
           !node.state[FieldNodeState.Touched]
         )
           node.setState(TOUCHED_STATE_PATCH);
       });
-    }, [accepts, isLive, node, selection]);
+    }, [accepts, blurLifetime, isLive, node, position]);
     useOnUnmount(() => {
       // Activity hiding runs this cleanup with the DOM still connected; unmount has removed it.
       if (!attachmentOwner.current.container?.isConnected)
@@ -266,7 +312,7 @@ export const FieldInputBridge = memo(
           {...inputProps}
           {...overrideProps}
           focusRef={position.focusRef}
-          value={node.value}
+          value={deliveredValue}
           required={required}
           onChange={handleChange}
           onFileAttach={handleFileAttach}

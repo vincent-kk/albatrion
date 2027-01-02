@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Run unmarked unit tests with the expected-failure ledger."""
+
+import argparse
+import csv
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+
+CHECKER_PATH = Path(__file__).with_name("check-failing-set")
+CHECKER = runpy.run_path(str(CHECKER_PATH))
+ROOT = CHECKER["PACKAGE_ROOT"]
+VITEST = ROOT / "../../../node_modules/vitest/vitest.mjs"
+REPORTER = CHECKER_PATH.with_name("project-json-reporter.mjs")
+SCANNER = CHECKER_PATH.with_name("classify-engine-tests.mjs")
+TIMEOUT = re.compile(r"(?:test|hook) timed out|timeout of \d+|\btimeout exceeded\b", re.IGNORECASE)
+REFUSAL = re.compile(r"(?<![\w.-])([\w.-]+) at #[^;\n]*; not served by the engine yet")
+
+
+def discover(selection, directory, environment):
+    """Discover exactly the files selected by the unit project's behavior globs."""
+    output = directory / "files.json"
+    subprocess.run(
+        ["node", VITEST, "list", "--filesOnly", "--project", "unit", "--json", output, str(selection)],
+        cwd=ROOT, env=environment, check=True,
+    )
+    files = {Path(entry["file"]) for entry in json.loads(output.read_text())}
+    return sorted(file for file in files if file == selection or selection in file.parents)
+
+
+def execution_groups(files, directory, isolate):
+    """Partition the selection without persisting its file membership."""
+    if isolate:
+        return [(files, False)]
+    paths = directory / "selection.json"
+    paths.write_text(json.dumps([str(file) for file in files]))
+    output = subprocess.check_output(["node", SCANNER, paths], cwd=ROOT, text=True)
+    isolated = {Path(file) for file in json.loads(output)}
+    if not isolated.issubset(files):
+        raise ValueError("Isolation classifier returned a file outside the selection.")
+    return [
+        ([file for file in files if file in isolated], False),
+        ([file for file in files if file not in isolated], True),
+    ]
+
+
+def run_group(files, shared, directory, environment):
+    """Run one group in a fresh Vitest process and read its enriched JSON."""
+    mode = "shared" if shared else "isolated"
+    output = directory / f"{mode}.json"
+    print(f"{mode}: {len(files)} files", flush=True)
+    command = [
+        "node", VITEST, "run", "--project", "unit", "--pool", "threads",
+        "--cache", "false", "--allowOnly=false",
+        "--reporter", REPORTER, "--outputFile", output,
+    ]
+    if shared:
+        command.append("--no-isolate")
+    result = subprocess.run([*command, *files], cwd=ROOT, env=environment)
+    if not output.is_file():
+        raise ValueError(f"{mode}: Vitest exit {result.returncode} without a report")
+    report = json.loads(output.read_text())
+    assertions = sum(len(suite["assertionResults"]) for suite in report["testResults"])
+    if assertions != report["numTotalTests"]:
+        raise ValueError(f"{mode}: case count disagrees with the reporter totals")
+    expected_exit = int(not report["success"] or bool(report["unhandledErrors"]))
+    if report["runReason"] == "interrupted" or result.returncode != expected_exit:
+        raise ValueError(f"{mode}: unexpected Vitest exit {result.returncode} ({report['runReason']})")
+    return report
+
+
+def check_results(reports, files):
+    """Compare only the requested keys, including missing, skipped and mismatched refusals."""
+    expected_files = {CHECKER["package_path"](filename) for filename in files}
+    merged = {
+        "testResults": [suite for report in reports for suite in report["testResults"]],
+        "unhandledErrors": [error for report in reports for error in report["unhandledErrors"]],
+        "numFailedTests": sum(report["numFailedTests"] for report in reports),
+    }
+    failures, statuses = CHECKER["report_tests"](merged)
+    expected = {
+        key for key in CHECKER["listed_tests"]()
+        if key.project == "unit" and key.file in expected_files
+    }
+    key_type = CHECKER["TestKey"]
+    with CHECKER["FAILING_LIST"].open(newline="", encoding="utf-8") as source:
+        refusals = {
+            key_type(row["project"], row["file"], row["title"], int(row["occurrence"])): (
+                row["refusal name"], row["class"]
+            )
+            for row in csv.DictReader(source, delimiter="\t")
+            if row["refusal name"]
+        }
+    seen_files = set()
+    differences = []
+    indirect_unobserved = []
+
+    for suite in merged["testResults"]:
+        filename = CHECKER["package_path"](suite["name"])
+        if suite["project"] != "unit" or filename not in expected_files or filename in seen_files:
+            differences.append(("Unexpected or duplicate file", suite["project"], filename))
+        if not suite["assertionResults"]:
+            differences.append(("File has no completed cases", "unit", filename))
+        seen_files.add(filename)
+
+    differences.extend(("Missing file", "unit", filename) for filename in expected_files - seen_files)
+    for error in merged["unhandledErrors"]:
+        differences.append(("Unhandled runner error", error.get("message") or error.get("name")))
+
+    actual = {key for key, _ in failures}
+    for key in expected - actual:
+        label = "Listed test now passes" if "passed" in statuses[key] else "Listed test did not run and fail"
+        differences.append((label, *key))
+    for key, states in statuses.items():
+        # The unmarked unit selection has no authorized skipped cases.
+        if states - {"passed", "failed"}:
+            differences.append(("Skipped or incomplete test", *key))
+    for key, messages in failures:
+        if key not in expected:
+            differences.append(("Unlisted failure", *key))
+        if any(TIMEOUT.search(message) for message in messages):
+            differences.append(("Timeout", *key))
+        if key in refusals:
+            refusal, classification = refusals[key]
+            observed = {name for message in messages for name in REFUSAL.findall(message)}
+            if refusal in observed:
+                continue
+            if observed:
+                names = ", ".join(sorted(observed))
+                differences.append((f"Expected refusal {refusal}, observed {names}", *key))
+            elif classification == "REFUSED-INDIRECT":
+                indirect_unobserved.append(key)
+            else:
+                differences.append((f"Missing refusal {refusal}", *key))
+    return merged, sorted(differences), sorted(indirect_unobserved)
+
+
+def main():
+    """Return 0 for an exact match, 1 for run differences, and 2 for no selection."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", default="src/core/engine")
+    parser.add_argument("--isolate", action="store_true", help="Isolate every selected file")
+    parser.add_argument("--report", type=Path, help="Save the combined Vitest report")
+    arguments = parser.parse_args()
+    environment = {**os.environ, "SCHEMA_FORM_TEST_GROUP": "behavior"}
+    selection = (ROOT / arguments.path).resolve()
+    try:
+        with TemporaryDirectory(prefix="schema-form-engine-") as temporary:
+            directory = Path(temporary)
+            files = discover(selection, directory, environment)
+            if not files:
+                print(f"No unmarked unit tests selected under {selection}", file=sys.stderr)
+                return 2
+            reports = [
+                run_group(group, shared, directory, environment)
+                for group, shared in execution_groups(files, directory, arguments.isolate)
+                if group
+            ]
+            merged, differences, indirect_unobserved = check_results(reports, files)
+            if arguments.report:
+                arguments.report.write_text(json.dumps(merged), encoding="utf-8")
+    except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError) as error:
+        print(error, file=sys.stderr)
+        return 1
+    for difference in differences:
+        print(*difference, sep="\t")
+    for key in indirect_unobserved:
+        print("Indirect, refusal not observed", *key, sep="\t")
+    if indirect_unobserved:
+        print(f"Indirect, refusal not observed: {len(indirect_unobserved)} tests.")
+    if differences:
+        return 1
+    print(f"Failing sets match ({len(files)} files, {merged['numFailedTests']} failing tests).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

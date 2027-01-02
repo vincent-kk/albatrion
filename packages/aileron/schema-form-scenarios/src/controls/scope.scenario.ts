@@ -1,19 +1,34 @@
 import type { FormScenario } from '../types';
 
-/** Fragment state reaches declarations inside the fragment only. */
+/** The parent can hide both children without changing their local state. */
+const children = {
+  '/p/a': { isVisible: true, isPresent: true, isReadOnly: false },
+  '/p/x': { isVisible: true, isPresent: true, isReadOnly: false },
+};
+
+/** CONTROLS-077 assigns the fragment's visibility and lock to its host. */
 const fragmentScopeScenario = {
   name: 'controls.fragment-scope',
   schema: { type: 'object', properties: {
-    outside: { type: 'string' },
-  }, allOf: [{ controls: { visible: false, readOnly: true }, properties: {
-    inside: { type: 'string' },
-  } }] },
-  initialValue: { inside: 'I', outside: 'O' },
-  steps: [{ action: 'setValue', path: '/outside', value: 'edited',
-    expect: { states: {
-      '/inside': { isVisible: false, isPresent: false, isReadOnly: true },
-      '/outside': { isVisible: true, isPresent: true, isReadOnly: false },
-    }, outputValue: { inside: 'I', outside: 'edited' } } }],
+    hidden: { type: 'boolean' },
+    p: { type: 'object', properties: { a: { type: 'string' } }, allOf: [{
+      controls: { visible: '/hidden === false', readOnly: true },
+      properties: { x: { type: 'string' } },
+    }] },
+  } },
+  initialValue: { hidden: false, p: { a: 'O', x: 'I' } },
+  steps: [
+    { action: 'setValue', path: '/p/a', value: 'edited',
+      expect: { states: {
+        '/p': { isVisible: true, isPresent: true, isReadOnly: true },
+        ...children,
+      }, outputValue: { hidden: false, p: { a: 'edited', x: 'I' } } } },
+    { action: 'setValue', path: '/hidden', value: true,
+      expect: { states: {
+        '/p': { isVisible: false, isPresent: false, isReadOnly: true },
+        ...children,
+      }, outputValue: { hidden: true, p: { a: 'edited', x: 'I' } } } },
+  ],
 } satisfies FormScenario;
 
 /** The root's local state keys do not pass to child nodes. */
@@ -31,15 +46,15 @@ const rootLocalScenario = {
     }, outputValue: { child: 'edited' } } }],
 } satisfies FormScenario;
 
-/** A fields entry value key overrides the ordinary default. */
+/** The later property declaration supplies the selected default. */
 const childrenValueLayerScenario = {
   name: 'controls.fields-value-layer',
   schema: { type: 'object', controls: { fields: [
     { targets: ['field'], controls: { default: 'item' } },
   ] }, properties: { field: { type: 'string', default: 'ordinary' } } },
   initialValue: {},
-  steps: [{ action: 'reset', expect: { values: { '/field': 'item' },
-    outputValue: { field: 'item' } } }],
+  steps: [{ action: 'reset', expect: { values: { '/field': 'ordinary' },
+    outputValue: { field: 'ordinary' } } }],
 } satisfies FormScenario;
 
 export const scopeScenarios: readonly FormScenario[] = [

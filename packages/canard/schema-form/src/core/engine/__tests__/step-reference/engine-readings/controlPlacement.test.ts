@@ -1,0 +1,43 @@
+import { expect, it } from 'vitest';
+
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../../../processes/calculate';
+import { createTestTree } from '../../fixtures/createTestTree';
+import { defaultPlacements } from '../defaultPlacements';
+import {
+  fieldInjectionPair,
+  injectControlPlacements,
+} from '../injectControlPlacements';
+
+it.each([
+  ['node', 'fields', 'node'],
+  ['node', 'fragment', 'node'],
+  ['fields', 'fragment', 'fields'],
+] as const)(
+  'chooses between %s and %s defaults by declaration order',
+  (first, second, value) => {
+    const { root } = createTestTree(defaultPlacements(first, second));
+    loadFieldNodeAtMount(root, {});
+    expect(root.__outputValue__).toEqual({ value });
+  },
+);
+
+it.each([
+  ['node', 'fields'],
+  ['fields', 'fragment'],
+] as const)(
+  'rejects an inject pair in %s and %s control groups, because an entry of `fields` takes none',
+  (first, second) => {
+    expect(() =>
+      createTestTree(injectControlPlacements(first, second)),
+    ).toThrow(/inject/);
+  },
+);
+
+it('allows injections on field schemas declared inside a fragment', () => {
+  const { root } = createTestTree(fieldInjectionPair);
+  loadFieldNodeAtMount(root, { source: 'input' });
+  expect(root.__outputValue__).toEqual({
+    source: 'input',
+    target: 'fragment property',
+  });
+});

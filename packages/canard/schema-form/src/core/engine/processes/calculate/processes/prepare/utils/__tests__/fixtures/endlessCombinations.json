@@ -1,0 +1,339 @@
+{
+  "type": "object",
+  "properties": {
+    "k": {
+      "type": "number"
+    },
+    "r": {
+      "$ref": "#/$defs/B",
+      "controls": {
+        "active": "(@).c === 1"
+      },
+      "title": "t"
+    },
+    "l": {
+      "type": "array",
+      "items": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "x": {
+            "type": "number",
+            "controls": {
+              "active": "(@).c === 1"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "A": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "controls": {
+            "active": "../gone === 1"
+          }
+        },
+        "a": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "a": {
+              "$ref": "#/$defs/A",
+              "controls": {
+                "active": "1 === 1"
+              }
+            },
+            "kids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/A",
+                "allOf": [
+                  {
+                    "controls": {
+                      "active": "../../../../../x === 2"
+                    },
+                    "$ref": "#/$defs/C"
+                  }
+                ]
+              },
+              "controls": {
+                "active": "../../../../../x === 2"
+              }
+            }
+          },
+          "allOf": [
+            {
+              "controls": {
+                "active": "../../../../../x === 2"
+              },
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "kids": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "$ref": "#/$defs/A"
+                    }
+                  ]
+                }
+              }
+            }
+          ],
+          "controls": {
+            "active": "1 === 1"
+          }
+        },
+        "b": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "a": {
+              "$ref": "#/$defs/B"
+            }
+          }
+        },
+        "kids": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/A"
+          },
+          "prefixItems": [
+            {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "a": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    },
+                    "a": {
+                      "$ref": "#/$defs/C",
+                      "controls": {
+                        "active": "./kids/0/x === 1"
+                      }
+                    },
+                    "b": {
+                      "$ref": "#/$defs/A"
+                    },
+                    "kids": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/$defs/B",
+                        "controls": {
+                          "active": "../../../../../x === 2"
+                        }
+                      }
+                    }
+                  },
+                  "controls": {
+                    "active": "1 === 1"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    "B": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "controls": {
+            "active": "/k === 1"
+          }
+        },
+        "a": {
+          "$ref": "#/$defs/A",
+          "allOf": [
+            {
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "a": {
+                  "$ref": "#/$defs/B",
+                  "allOf": [
+                    {
+                      "$ref": "#/$defs/A"
+                    }
+                  ]
+                },
+                "b": {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    }
+                  },
+                  "controls": {
+                    "active": true
+                  }
+                },
+                "kids": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/A",
+                    "allOf": [
+                      {
+                        "controls": {
+                          "active": "/r/a/x === 1"
+                        },
+                        "$ref": "#/$defs/B"
+                      }
+                    ]
+                  },
+                  "prefixItems": [
+                    {
+                      "$ref": "#/$defs/A",
+                      "allOf": [
+                        {
+                          "controls": {
+                            "active": "./kids/0/x === 1"
+                          },
+                          "properties": {
+                            "x": {
+                              "type": "number"
+                            },
+                            "kids": {
+                              "type": "array",
+                              "controls": {
+                                "active": "/r/a/x === 1"
+                              }
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        "b": {
+          "type": "object",
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "kids": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "x": {
+                      "type": "number"
+                    }
+                  },
+                  "controls": {
+                    "active": "../x === 1"
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    },
+    "C": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "a": {
+          "$ref": "#/$defs/C"
+        }
+      },
+      "allOf": [
+        {
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "kids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/B",
+                "allOf": [
+                  {
+                    "controls": {
+                      "active": true
+                    },
+                    "$ref": "#/$defs/A"
+                  }
+                ]
+              }
+            }
+          },
+          "allOf": [
+            {
+              "$ref": "#/$defs/A"
+            }
+          ]
+        },
+        {
+          "controls": {
+            "active": "./x === 1"
+          },
+          "properties": {
+            "x": {
+              "type": "number"
+            },
+            "a": {
+              "type": "object",
+              "properties": {
+                "x": {
+                  "type": "number"
+                },
+                "b": {
+                  "$ref": "#/$defs/A",
+                  "controls": {
+                    "active": "../x === 1"
+                  }
+                }
+              },
+              "controls": {
+                "active": "../../../../../x === 2"
+              }
+            }
+          },
+          "oneOf": [
+            {
+              "properties": {
+                "x": {
+                  "type": "number",
+                  "controls": {
+                    "active": "/k === 1"
+                  }
+                }
+              }
+            },
+            {
+              "$ref": "#/$defs/A"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

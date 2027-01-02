@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { isArrayNode } from '../../surface';
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 type Root = ReturnType<typeof nodeFromJSONSchema>;
 type Call = (root: Root) => void;
@@ -21,7 +21,7 @@ const parse = (target: string, value: unknown) =>
  * y and nested.q are active while /on is true; source injects a JSON object into object and the
  * later-declared nestedSource injects into object.nested, so nestedSource ranks higher on overlap.
  */
-const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
+const jsonSchema: AuthoredSchema = {
   type: 'object',
   properties: {
     on: { type: 'boolean' },
@@ -30,7 +30,7 @@ const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
       type: 'object',
       properties: {
         x: { type: 'string' },
-        y: { type: 'string', controls: { active: '/on === true', ...y } },
+        y: { type: 'string', controls: { active: '/on === true' } },
         nested: {
           type: 'object',
           properties: {
@@ -43,17 +43,17 @@ const createSchema = (y: Record<string, unknown> = {}): AuthoredSchema => ({
     },
     source: {
       type: 'string',
-      controls: { injectTo: (value: unknown) => parse('../object', value) },
+      controls: { inject: (value: unknown) => parse('../object', value) },
     },
     nestedSource: {
       type: 'string',
       controls: {
-        injectTo: (value: unknown) => parse('../object/nested', value),
+        inject: (value: unknown) => parse('../object/nested', value),
       },
     },
   },
   options: { virtual: { group: { fields: ['object', 'other'] } } },
-});
+};
 
 const INITIAL = {
   x: 'x0',
@@ -62,9 +62,9 @@ const INITIAL = {
   list: ['l0'],
 };
 
-const create = (on: boolean, y?: Record<string, unknown>) =>
+const create = (on: boolean) =>
   nodeFromJSONSchema({
-    jsonSchema: createSchema(y),
+    jsonSchema,
     defaultValue: { on, other: false, object: INITIAL },
     validationMode: ValidationMode.None,
   });
@@ -92,13 +92,8 @@ const observe = (root: Root): Observed => {
   };
 };
 
-const runCalls = (
-  calls: readonly Call[],
-  batched: boolean,
-  on: boolean,
-  y?: Record<string, unknown>,
-) => {
-  const root = create(on, y);
+const runCalls = (calls: readonly Call[], batched: boolean, on: boolean) => {
+  const root = create(on);
   const apply = () => {
     for (const call of calls) call(root);
   };
@@ -228,29 +223,32 @@ const CASES: readonly Case[] = [
     name: 'a caller write after the trigger it overlaps',
     on: true,
     calls: [inject({ x: 'auto' }), set('/object/x', 'caller')],
-    expected: { object: { x: 'auto' }, retained: [] },
-    isSequenceEqual: false,
+    expected: { object: { x: 'caller' }, retained: [] },
+    isSequenceEqual: true,
   },
   {
     name: 'a gate closing after the trigger',
     on: true,
     calls: [inject({ y: 'newy' }), set('/on', false)],
-    expected: { object: undefined, retained: keep('newy', 'q0') },
-    isSequenceEqual: false,
+    expected: {
+      object: undefined,
+      retained: [{ path: '/object/y', value: 'newy' }],
+    },
+    isSequenceEqual: true,
   },
   {
     name: 'a source written twice',
     on: false,
     calls: [inject({ y: 'first' }), inject({ x: 'last' })],
-    expected: { object: { x: 'last' }, retained: keep('y0', 'q0') },
-    isSequenceEqual: false,
+    expected: { object: { x: 'last' }, retained: keep('first', 'q0') },
+    isSequenceEqual: true,
   },
   {
     name: 'overlapping rules triggered against their rank',
     on: true,
     calls: [injectNested({ p: 'child' }), inject({ x: 'parent' })],
-    expected: { object: { x: 'parent', nested: { p: 'child' } }, retained: [] },
-    isSequenceEqual: false,
+    expected: { object: { x: 'parent' }, retained: [] },
+    isSequenceEqual: true,
   },
   {
     name: 'a source written on both sides of an array barrier',
@@ -278,7 +276,7 @@ const CASES: readonly Case[] = [
     on: true,
     calls: [inject({ x: 'auto' }), reset('/object')],
     expected: {
-      object: { x: 'x0', y: 'y0', nested: { p: 'p0', q: 'q0' } },
+      object: INITIAL,
       retained: [],
     },
     isSequenceEqual: true,
@@ -290,36 +288,6 @@ describe('batch caller layer and reaction layer (WRITE-079, EVENT-019)', () => {
     if (isSequenceEqual) expect(runCalls(calls, false, on)).toEqual(expected);
     else expect(runCalls(calls, false, on)).not.toEqual(expected);
     expect(runCalls(calls, true, on)).toEqual(expected);
-  });
-});
-
-describe('a declarative write to a leaving field follows its exit policy first (WRITE-079)', () => {
-  it.each([
-    { policy: { unsetOnInactive: true }, written: {}, retained: [] },
-    {
-      policy: { unsetOnInactive: true },
-      written: { y: 'new' },
-      retained: [{ path: '/object/y', value: 'new' }],
-    },
-    {
-      policy: { inactiveValue: 'resolved' },
-      written: {},
-      retained: [{ path: '/object/y', value: 'resolved' }],
-    },
-    {
-      policy: { inactiveValue: 'resolved' },
-      written: { y: 'new' },
-      retained: [{ path: '/object/y', value: 'new' }],
-    },
-  ])('$policy with $written', ({ policy, written, retained }) => {
-    const calls = [set('/on', false), inject(written)];
-    for (const batched of [false, true]) {
-      const observed = runCalls(calls, batched, true, policy);
-      expect(observed.object).toBeUndefined();
-      expect(
-        observed.retained.filter(({ path }) => path === '/object/y'),
-      ).toEqual(retained);
-    }
   });
 });
 
@@ -335,7 +303,7 @@ describe('subtree reset ends a mark segment (EVENT-013)', () => {
       on: true,
       calls: [inject({ x: 'auto' }), reset('/group')],
       expected: {
-        object: { x: 'x0', y: 'y0', nested: { p: 'p0', q: 'q0' } },
+        object: INITIAL,
         retained: [],
       },
     },
@@ -369,7 +337,7 @@ describe('subtree reset ends a mark segment (EVENT-013)', () => {
         (root) => root.batch(() => root.find('/object')!.resetSubtree()),
       ],
       expected: {
-        object: { x: 'x0', y: 'y0', nested: { p: 'p0', q: 'q0' } },
+        object: INITIAL,
         retained: [],
       },
     },
@@ -405,19 +373,18 @@ describe('subtree reset ends a mark segment (EVENT-013)', () => {
     expect(runCalls(calls, true, on)).toEqual(expected);
   });
 
-  it('a detached reference does not settle the pending marks', () => {
+  it('an inert detached reset preserves the completed write in a batch', () => {
     const root = create(true);
     const detached = root.find('/object/list/0')!;
     const list = root.find('/object/list');
     if (isArrayNode(list)) list.clear();
-    const before = observe(root).object;
     let committed: unknown;
     root.batch(() => {
       inject({ x: 'auto' })(root);
       detached.resetSubtree();
       committed = observe(root).object;
     });
-    expect(committed).toEqual(before);
+    expect(committed).toEqual({ x: 'auto' });
     expect(observe(root)).toEqual({ object: { x: 'auto' }, retained: [] });
   });
 });

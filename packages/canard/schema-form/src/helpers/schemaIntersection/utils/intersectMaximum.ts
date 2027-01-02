@@ -4,15 +4,15 @@ import type { Optional } from '@aileron/declare';
 
 /**
  * Select the stricter upper bound without modifying either declaration.
- * @param baseMax - Earlier optional maximum
- * @param sourceMax - Later optional maximum
+ * @param baseMaximum - Earlier optional maximum
+ * @param sourceMaximum - Later optional maximum
  * @returns The smaller defined maximum, or undefined when both are absent
  */
 export const intersectMaximum = (
-  baseMax?: number,
-  sourceMax?: number,
+  baseMaximum?: number,
+  sourceMaximum?: number,
 ): Optional<number> => {
-  if (baseMax === undefined) return sourceMax;
-  if (sourceMax === undefined) return baseMax;
-  return minLite(baseMax, sourceMax);
+  if (baseMaximum === undefined) return sourceMaximum;
+  if (sourceMaximum === undefined) return baseMaximum;
+  return minLite(baseMaximum, sourceMaximum);
 };

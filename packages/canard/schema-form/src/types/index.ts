@@ -25,7 +25,7 @@ export type {
   ErrorMessageRendererProps,
   InputRendererProps,
 } from './field/partRenderer';
-export type { InjectToHandler } from './schema/injectTo';
+export type { InjectHandler } from './schema/inject';
 export type {
   SchemaPresentation,
   JSONSchema,

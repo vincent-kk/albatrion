@@ -7,6 +7,7 @@ import {
   type FieldInputProps,
   FieldNodeState,
   Form,
+  FormErrorCode,
   type FormHandle,
   SetValueOption,
   ValidationMode,
@@ -174,13 +175,13 @@ it('LANDING-041 OnRequest skips mount and reset validation while OnChange runs o
   expect(validate).toHaveBeenCalledTimes(2);
 });
 
-it('LANDING-044 onError observes mismatch warnings without replacing the value', async () => {
+it('LANDING-044 onError observes the warning when a rejected source is unread', async () => {
   form = await renderForm(
     { type: 'number' },
     { validationMode: ValidationMode.None },
   );
   await form.setValue('unconvertible');
-  expect(form.getValue()).toBe('unconvertible');
+  expect(form.getValue()).toBe(undefined);
   expect(form.errorRecords()).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
@@ -192,7 +193,7 @@ it('LANDING-044 onError observes mismatch warnings without replacing the value',
   expect(form.handle.node?.isMisfit).toBe(true);
 });
 
-it('LANDING-045 degraded diagnostics survive writes and subtree reset and reject submit', async () => {
+it('LANDING-045 recurring failures degrade each operation and reject submit', async () => {
   const submit = vi.fn();
   form = await renderForm(
     {
@@ -213,11 +214,17 @@ it('LANDING-045 degraded diagnostics survive writes and subtree reset and reject
     cause: 'expression',
     commit: expect.any(Number),
   });
-  await act(async () => {
-    form.node('/other')!.setValue('next');
-    form.node('/other')!.resetSubtree();
+  expect(() => act(() => form.node('/other')!.setValue('next'))).toThrow(
+    expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+  );
+  expect(() => act(() => form.node('/other')!.resetSubtree())).toThrow(
+    expect.objectContaining({ code: FormErrorCode.ExpressionThrew }),
+  );
+  expect(form.handle.node!.diagnostics).toMatchObject({
+    status: 'degraded',
+    cause: 'expression',
+    commit: expect.any(Number),
   });
-  expect(form.handle.node!.diagnostics).toBe(diagnostics);
   await expect(form.handle.submit()).rejects.toMatchObject({
     code: 'SCHEMA_FORM_ERROR.SUBMIT_WHILE_DEGRADED',
   });

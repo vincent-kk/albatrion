@@ -1,0 +1,299 @@
+diff --git a/packages/canard/schema-form/src/core/__tests__/fixtures/numberArrayItems.ts b/packages/canard/schema-form/src/core/__tests__/fixtures/numberArrayItems.ts
+--- a/packages/canard/schema-form/src/core/__tests__/fixtures/numberArrayItems.ts
++++ b/packages/canard/schema-form/src/core/__tests__/fixtures/numberArrayItems.ts
+@@ -19,8 +19,8 @@
+   };
+   count(root, 0);
+   defineHidden(root, '__itemKey__', null);
+-  Reflect.set(runtime, 'nodeFactory', (entry: unknown, host: object) => {
+-    const node = create(entry, host, runtime);
++  Reflect.set(runtime, 'nodeFactory', (entry: unknown, host: object, ...rest: unknown[]) => {
++    const node = create(entry, host, ...rest);
+     const key = readKind(host) === 'array' ? next.get(host)! : null;
+     count(node, 0);
+     defineHidden(node, '__itemKey__', key);
+diff --git a/packages/canard/schema-form/src/core/__tests__/fixtures/observationIdentity/capture.ts b/packages/canard/schema-form/src/core/__tests__/fixtures/observationIdentity/capture.ts
+--- a/packages/canard/schema-form/src/core/__tests__/fixtures/observationIdentity/capture.ts
++++ b/packages/canard/schema-form/src/core/__tests__/fixtures/observationIdentity/capture.ts
+@@ -232,8 +232,8 @@
+   };
+   register(root);
+   const factory = root.runtime.nodeFactory;
+-  root.runtime.nodeFactory = (entry, parent, runtime) => {
+-    const node = factory(entry, parent, runtime);
++  root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++    const node = factory(entry, parent, runtime, ...rest);
+     register(node);
+     return node;
+   };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayAppend.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayAppend.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayAppend.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayAppend.ts
+@@ -57,8 +57,8 @@
+       });
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayPop.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayPop.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayPop.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArrayPop.ts
+@@ -58,8 +58,8 @@
+       });
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySelection.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySelection.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySelection.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySelection.ts
+@@ -45,8 +45,8 @@
+       });
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySplice.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySplice.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySplice.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareArraySplice.ts
+@@ -58,8 +58,8 @@
+       });
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareWatchExitDeliveries.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareWatchExitDeliveries.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareWatchExitDeliveries.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/compareWatchExitDeliveries.ts
+@@ -72,8 +72,8 @@
+       });
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replayArrayEdit.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replayArrayEdit.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replayArrayEdit.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replayArrayEdit.ts
+@@ -31,8 +31,8 @@
+       subscribeFieldNode(node, (event) => delivered.push([node.path, event]));
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replaySameValueWrites.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replaySameValueWrites.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replaySameValueWrites.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/replaySameValueWrites.ts
+@@ -46,8 +46,8 @@
+       });
+     listen(root);
+     const factory = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = factory(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = factory(entry, parent, runtime, ...rest);
+       listen(node);
+       return node;
+     };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/runArrayWrite.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/runArrayWrite.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/runArrayWrite.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/fixtures/runArrayWrite.ts
+@@ -58,8 +58,8 @@
+     for (const child of node.children ?? []) visit(child);
+   };
+   const factory = root.runtime.nodeFactory;
+-  root.runtime.nodeFactory = (entry, parent, runtime) => {
+-    const node = factory(entry, parent, runtime);
++  root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++    const node = factory(entry, parent, runtime, ...rest);
+     listen(node);
+     return node;
+   };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.child-selection-switches.workload.test.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.child-selection-switches.workload.test.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.child-selection-switches.workload.test.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.child-selection-switches.workload.test.ts
+@@ -49,8 +49,8 @@
+           );
+         listen(root);
+         const factory = root.runtime.nodeFactory;
+-        root.runtime.nodeFactory = (entry, parent, runtime) => {
+-          const node = factory(entry, parent, runtime);
++        root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++          const node = factory(entry, parent, runtime, ...rest);
+           listen(node);
+           return node;
+         };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.global-state.test.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.global-state.test.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.global-state.test.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.global-state.test.ts
+@@ -20,8 +20,8 @@
+       },
+     });
+     const createNode = root.runtime.nodeFactory;
+-    root.runtime.nodeFactory = (entry, parent, runtime) => {
+-      const node = createNode(entry, parent, runtime);
++    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++      const node = createNode(entry, parent, runtime, ...rest);
+       if ('name' in entry && entry.name === 'target')
+         node.__state__ = { [FieldNodeState.Edited]: true };
+       return node;
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.mount-static-defaults.test.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.mount-static-defaults.test.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.mount-static-defaults.test.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/__tests__/settle.mount-static-defaults.test.ts
+@@ -449,8 +449,8 @@
+         });
+       listen(root);
+       const factory = root.runtime.nodeFactory;
+-      root.runtime.nodeFactory = (entry, parent, runtime) => {
+-        const node = factory(entry, parent, runtime);
++      root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
++        const node = factory(entry, parent, runtime, ...rest);
+         listen(node);
+         return node;
+       };
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/bindLifetimeRecord.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/bindLifetimeRecord.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/bindLifetimeRecord.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/outcome/utils/bindLifetimeRecord.ts
+@@ -30,6 +30,7 @@
+ export function bindLifetimeRecord<Self extends FieldNodeRecord<Self>>(binding: RecordBinding<Self>, ref: OccurrenceRef, reading: Reading, delivery: Publication<Self>): Self {
+   const isItem = reading.edge.kind === EDGE_KIND_ITEM || reading.edge.kind === EDGE_KIND_PREFIX;
+   const position = reading.segments[reading.segments.length - 1];
++  const row = readRow(reading);
+   let node = binding.records.get(ref);
+   if (!node && reading.parentRef === undefined && reading.segments.length === 0) {
+     node = delivery.root;
+@@ -39,12 +40,12 @@
+     const parent = reading.parentRef === undefined ? undefined : binding.records.get(reading.parentRef);
+     const entry = readEntry(reading.edge, isItem ? Number(position) : undefined);
+     if (!parent || !entry) throw new Error(`No parent record or child entry for an arriving lifetime at ${joinPointer(reading.segments.map(String))}`);
+-    node = createPublishedChild(parent, entry);
++    node = createPublishedChild(parent, entry, row, reading.strategy);
+     if (node.name !== String(position)) placeLifetimeRecord(node, reading.segments, parent, false, delivery);
+     binding.records.set(ref, node);
+     binding.refs.set(node, ref);
+   }
+-  bindSelectedTemplate(node, readRow(reading), reading.strategy);
++  bindSelectedTemplate(node, row, reading.strategy);
+   delivery.enteredNodes.add(node);
+   return node;
+ }
+diff --git a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/record/createPublishedChild.ts b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/record/createPublishedChild.ts
+--- a/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/record/createPublishedChild.ts
++++ b/packages/canard/schema-form/src/core/engine/processes/calculate/processes/reflect/utils/record/createPublishedChild.ts
+@@ -1,4 +1,5 @@
+-import type { BlueprintChildEntry } from '../../../../../../structures/blueprint';
++import type { BlueprintChildEntry, BlueprintNode } from '../../../../../../structures/blueprint';
++import type { NodeStrategy } from '../../../../../../foundations/types/strategy';
+ import type { FieldNodeRecord } from '../../../../../../structures/record';
+ 
+ /**
+@@ -10,7 +11,9 @@
+ export const createPublishedChild = <Self extends FieldNodeRecord<Self>>(
+   host: Self,
+   entry: BlueprintChildEntry,
++  template: BlueprintNode,
++  strategy: NodeStrategy,
+ ): Self => {
+-  const child = host.runtime.nodeFactory(entry, host, host.runtime);
++  const child = host.runtime.nodeFactory(entry, host, host.runtime, template, strategy);
+   return child;
+ };
+diff --git a/packages/canard/schema-form/src/core/engine/structures/record/types/behavior.ts b/packages/canard/schema-form/src/core/engine/structures/record/types/behavior.ts
+--- a/packages/canard/schema-form/src/core/engine/structures/record/types/behavior.ts
++++ b/packages/canard/schema-form/src/core/engine/structures/record/types/behavior.ts
+@@ -34,6 +34,8 @@
+     entry: BlueprintChildEntry | BlueprintNode,
+     parent: Nullable<Self>,
+     runtime: FieldNodeRuntime<Self>,
++    template: BlueprintNode,
++    strategy: NodeStrategy,
+   ],
+   Self
+ >;
+diff --git a/packages/canard/schema-form/src/core/surface/utils/fieldNodeFactory.ts b/packages/canard/schema-form/src/core/surface/utils/fieldNodeFactory.ts
+--- a/packages/canard/schema-form/src/core/surface/utils/fieldNodeFactory.ts
++++ b/packages/canard/schema-form/src/core/surface/utils/fieldNodeFactory.ts
+@@ -23,6 +23,7 @@
+ 
+ import { FormWarningCode } from '../../../errors';
+ import type { PendingFormErrorRecord } from '../../../errors';
++import type { NodeStrategy } from '../../engine/foundations/types/strategy';
+ import type {
+   Behavior,
+   Blueprint,
+@@ -117,22 +118,19 @@
+   entry: BlueprintChildEntry | BlueprintNode,
+   parent: Nullable<RuntimeFieldNode>,
+   runtime: FieldNodeRuntime<RuntimeFieldNode>,
++  template: BlueprintNode,
++  strategy: NodeStrategy,
+ ): RuntimeFieldNode => {
+-  const template = BLUEPRINT_CHILD_ENTRY_NODE_KEY in entry ? entry.node : entry;
+   const name = BLUEPRINT_CHILD_ENTRY_NODE_KEY in entry ? entry.name : EMPTY_STRING;
+   const escapedName = formatSegment(name);
+   const path = parent
+     ? appendFormattedSegment(parent.path, escapedName)
+     : $.Root;
+   const depth = parent ? parent.depth + 1 : 0;
+-  // A place can branch by a declaration of another kind than its template: the template itself then has no such row.
+-  const row =
+-    (template.strategyCapability.kind !== NODE_STRATEGY_TERMINAL &&
+-      selectBehavior(template, NODE_STRATEGY_BRANCH)) ||
+-    selectBehavior(template, NODE_STRATEGY_TERMINAL);
+-  if (!row) throw new Error(`Missing behavior for ${template.kind}`);
++  const row = selectBehavior(template, strategy);
++  if (!row) throw new Error(`Missing behavior for ${template.kind}/${strategy}`);
+   const behavior: Behavior<RuntimeFieldNode> = row;
+-  const isBranch = row.strategy === NODE_STRATEGY_BRANCH;
++  const isBranch = strategy === NODE_STRATEGY_BRANCH;
+   return new RuntimeFieldNode(
+     behavior,
+     runtime,
+@@ -258,7 +256,17 @@
+       validator,
+       analysis,
+     );
+-  const root = createFieldNode(analysis.root, null, runtime) satisfies RuntimeArrayVerbs;
++  // The root is there before its first reading, so only here a strategy has to be chosen without one.
++  const root = createFieldNode(
++    analysis.root,
++    null,
++    runtime,
++    analysis.root,
++    analysis.root.strategyCapability.kind !== NODE_STRATEGY_TERMINAL &&
++      selectBehavior(analysis.root, NODE_STRATEGY_BRANCH)
++      ? NODE_STRATEGY_BRANCH
++      : NODE_STRATEGY_TERMINAL,
++  ) satisfies RuntimeArrayVerbs;
+   attachEngineBinding(root);
+   return root;
+ }

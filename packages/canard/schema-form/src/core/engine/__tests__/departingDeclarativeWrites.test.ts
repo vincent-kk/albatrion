@@ -2,50 +2,30 @@ import { describe, expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import type { AuthoredSchema } from '../types/jsonSchema';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
-
-/*
- * Settle DETAIL WRITE-079: a declarative write applies to a node leaving in the same settlement as
- * the same write made after its exit, so a named value wins over every exit policy. Each shape
- * addresses the leaving occurrence by its own path instead of through a live parent object: the
- * leaving leaf, a leaving leaf under a live parent, a leaf under a leaving parent, and a virtual
- * group under a leaving parent. The gate closes and the rule fires in one batch, and in one Merge
- * write; both must leave the retained sources the two calls leave in sequence.
- */
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
 type Shape =
   | 'leaf'
   | 'leafUnderLiveParent'
   | 'leafUnderLeavingParent'
   | 'groupUnderLeavingParent';
-type Policy = 'default' | 'unsetOnInactive' | 'inactiveValue';
 
 const GATE = '/on === true';
 
-const policyFor = (policy: Policy, resolved: string | object) =>
-  policy === 'default'
-    ? {}
-    : policy === 'unsetOnInactive'
-      ? { unsetOnInactive: true }
-      : { inactiveValue: resolved };
-
 const inject = (target: string) => ({
   type: 'string' as const,
-  controls: { injectTo: (value: unknown) => ({ [target]: value }) },
+  controls: { inject: (value: unknown) => ({ [target]: value }) },
 });
 
-const createSchema = (shape: Shape, policy: Policy): AuthoredSchema => {
+const createSchema = (shape: Shape): AuthoredSchema => {
   if (shape === 'leaf')
     return {
       type: 'object',
       properties: {
         on: { type: 'boolean' },
-        y: {
-          type: 'string',
-          controls: { active: GATE, ...policyFor(policy, 'resolved') },
-        },
+        y: { type: 'string', controls: { active: GATE } },
         src: inject('../y'),
       },
     };
@@ -57,10 +37,7 @@ const createSchema = (shape: Shape, policy: Policy): AuthoredSchema => {
         o: {
           type: 'object',
           properties: {
-            y: {
-              type: 'string',
-              controls: { active: GATE, ...policyFor(policy, 'resolved') },
-            },
+            y: { type: 'string', controls: { active: GATE } },
           },
         },
         src: inject('../o/y'),
@@ -73,7 +50,7 @@ const createSchema = (shape: Shape, policy: Policy): AuthoredSchema => {
         on: { type: 'boolean' },
         o: {
           type: 'object',
-          controls: { active: GATE, ...policyFor(policy, { y: 'resolved' }) },
+          controls: { active: GATE },
           properties: { y: { type: 'string' } },
         },
         src: inject('../o/y'),
@@ -85,17 +62,14 @@ const createSchema = (shape: Shape, policy: Policy): AuthoredSchema => {
       on: { type: 'boolean' },
       o: {
         type: 'object',
-        controls: {
-          active: GATE,
-          ...policyFor(policy, { a: 'resolved', b: 'resolved' }),
-        },
+        controls: { active: GATE },
         properties: { a: { type: 'string' }, b: { type: 'string' } },
         options: { virtual: { g: { fields: ['a', 'b'] } } },
       },
       src: {
         type: 'string',
         controls: {
-          injectTo: (value: unknown) =>
+          inject: (value: unknown) =>
             typeof value === 'string' ? { '../o/g': [value, `${value}b`] } : {},
         },
       },
@@ -110,78 +84,72 @@ const DEFAULT_VALUES: Record<Shape, Record<string, unknown>> = {
   groupUnderLeavingParent: { on: true, o: { a: 'old', b: 'old' } },
 };
 
-/** Retained values the named write leaves at its own addresses, whatever the exit policy left. */
-const NAMED: Record<Shape, Record<string, unknown>> = {
-  leaf: { '/y': 'new' },
-  leafUnderLiveParent: { '/o/y': 'new' },
-  leafUnderLeavingParent: { '/o/y': 'new' },
-  groupUnderLeavingParent: { '/o/a': 'new', '/o/b': 'newb' },
+/** What every form keeps of the field that left before the rule wrote. */
+const KEPT: Record<Shape, Record<string, unknown>> = {
+  leaf: { '/y': 'old' },
+  leafUnderLiveParent: { '/o/y': 'old' },
+  leafUnderLeavingParent: { '/o': { y: 'old' } },
+  groupUnderLeavingParent: { '/o': { a: 'old', b: 'old' } },
+};
+
+/** What the rule writes where the field shows. */
+const WRITTEN: Record<Shape, Record<string, unknown>> = {
+  leaf: { y: 'new' },
+  leafUnderLiveParent: { o: { y: 'new' } },
+  leafUnderLeavingParent: { o: { y: 'new' } },
+  groupUnderLeavingParent: { o: { a: 'new', b: 'newb' } },
 };
 
 const run = (
   shape: Shape,
-  policy: Policy,
   mode: 'sequence' | 'batch' | 'merge',
+  on: boolean,
 ) => {
   const root = nodeFromJSONSchema({
-    jsonSchema: createSchema(shape, policy),
+    jsonSchema: createSchema(shape),
     defaultValue: DEFAULT_VALUES[shape],
     validationMode: ValidationMode.None,
   });
-  if (mode === 'merge')
-    root.setValue({ on: false, src: 'new' }, WriteOption.Merge);
+  if (mode === 'merge') root.setValue({ on, src: 'new' }, WriteOption.Merge);
   else {
     const calls = () => {
-      root.find('/on')!.setValue(false);
+      root.find('/on')!.setValue(on);
       root.find('/src')!.setValue('new');
     };
     if (mode === 'batch') root.batch(calls);
     else calls();
   }
-  return Object.fromEntries(
-    root.inactiveValues.map(({ path, value }) => [path, value]),
-  );
+  return root;
 };
 
-const ROWS = (
-  [
-    'leaf',
-    'leafUnderLiveParent',
-    'leafUnderLeavingParent',
-    'groupUnderLeavingParent',
-  ] as const
-).flatMap((shape) =>
-  (['default', 'unsetOnInactive', 'inactiveValue'] as const).map((policy) => ({
-    shape,
-    policy,
-  })),
-);
+const SHAPES = [
+  'leaf',
+  'leafUnderLiveParent',
+  'leafUnderLeavingParent',
+  'groupUnderLeavingParent',
+] as const;
+const MODES = ['sequence', 'batch', 'merge'] as const;
 
-describe('a declarative write that addresses a leaving node keeps its value over the exit policy (WRITE-079)', () => {
-  it.each(ROWS)('$shape with the $policy policy', ({ shape, policy }) => {
-    const sequence = run(shape, policy, 'sequence');
-    expect(sequence).toMatchObject(NAMED[shape]);
-    expect(run(shape, policy, 'batch')).toEqual(sequence);
-    expect(run(shape, policy, 'merge')).toEqual(sequence);
+/** The input hides the field before the rule runs, so the rule finds a hidden field. */
+describe('a rule leaves a field that the same input hides as it was', () => {
+  it.each(SHAPES)('%s', (shape) => {
+    for (const mode of MODES) {
+      const root = run(shape, mode, false);
+      const retained = root.inactiveValues.map(({ path, value }) => [
+        path,
+        value,
+      ]);
+      expect(Object.fromEntries(retained), mode).toEqual(KEPT[shape]);
+      root.find('/on')!.setValue(true);
+      expect(root.value, mode).toEqual({
+        ...DEFAULT_VALUES[shape],
+        src: 'new',
+      });
+      expect(run(shape, mode, true).value, mode).toEqual({
+        on: true,
+        src: 'new',
+        ...WRITTEN[shape],
+      });
+    }
   });
 });
-
-it.each(['batch', 'merge'] as const)(
-  'the direct named value wins over onInactive (WRITE-079, %s)',
-  (mode) => {
-    const root = nodeFromJSONSchema({
-      jsonSchema: createSchema('leaf', 'default'),
-      defaultValue: DEFAULT_VALUES.leaf,
-      validationMode: ValidationMode.None,
-    });
-    root.find('/y')!.onInactive(() => 'listener');
-    if (mode === 'merge')
-      root.setValue({ on: false, src: 'new' }, WriteOption.Merge);
-    else
-      root.batch(() => {
-        root.find('/on')!.setValue(false);
-        root.find('/src')!.setValue('new');
-      });
-    expect(root.inactiveValues).toEqual([{ path: '/y', value: 'new' }]);
-  },
-);

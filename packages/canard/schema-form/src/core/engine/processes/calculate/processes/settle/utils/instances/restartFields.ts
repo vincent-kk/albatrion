@@ -1,0 +1,40 @@
+import {
+  ARRAY,
+  LEAF,
+  OBJECT,
+} from '../../../../structures/graph/constants/occurrenceKinds';
+import type { State } from '../../../../structures/state/types/state';
+import { closesFields } from '../../../../structures/state/utils/readings/closesFields';
+import { findLiveTwin } from '../../../../structures/state/utils/selections/findLiveTwin';
+import { touchChildren } from '../queue/touchChildren';
+import { enterRow } from './enterRow';
+import { restartField } from './restartField';
+
+/**
+ * Let the live fields of a subtree start over from the sources just installed: they read them now, forget what their
+ * rules observed and join the fields the layout step supplies. A field that is not live waits for that step, and so do the
+ * live ones below a value read whole (`closesFields`), which the step takes away: the value tells, not what the schema
+ * allows, since any object field can receive a Date. A row the subtree did not have starts with `enterRow`.
+ * @param state - The state after the sources were installed.
+ * @param id - The root of the subtree.
+ */
+export function restartFields(state: State, id: number): void {
+  if (!state.live[id]) {
+    return void state.work.layoutQueue.add(id);
+  }
+  const kind = state.kind[id];
+  if (kind !== LEAF && kind !== OBJECT && kind !== ARRAY) return;
+  if (!restartField(state, id)) return;
+  if (closesFields(state, id)) touchChildren(state, id);
+  if (kind === ARRAY)
+    for (const item of state.items[id] ?? []) {
+      const field = findLiveTwin(state, item);
+      if (field < 0) enterRow(state, item);
+      else restartFields(state, field);
+    }
+  const map = state.contentMap[id];
+  for (const child of state.contentTemplate[id].children[
+    state.contentLocal[id]
+  ])
+    restartFields(state, map[child]);
+}

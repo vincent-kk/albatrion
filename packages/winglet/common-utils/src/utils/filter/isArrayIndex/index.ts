@@ -1,0 +1,1 @@
+export { isArrayIndex } from './isArrayIndex';

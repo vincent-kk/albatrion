@@ -1,0 +1,1 @@
+export { isOdd } from './isOdd';

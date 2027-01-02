@@ -105,12 +105,12 @@ describe('state-vocabulary output divergence', () => {
     root.resetSubtree();
     expect(root.isDivergent).toBe(false);
   });
-  it('array holes compare the contribution in the root output', () => {
+  it('an empty array item compares the contribution in the root output', () => {
     const root = makeVocabularyTree(
       { type: 'array', items: { type: 'string' } },
       ['a', '', 'c'],
     );
-    expect(root.find('/1')?.outputValue).toBeUndefined();
+    expect(root.find('/1')?.outputValue).toBe('');
     expect(root.find('/1')?.isDivergent).toBe(false);
     root.find('/1')?.setValue('filled hole');
     expect(root.find('/1')?.isDivergent).toBe(true);
@@ -178,9 +178,29 @@ describe('state-vocabulary output divergence', () => {
     expect(root.find('/a')?.isDivergent).toBe(true);
     expect(root.isDivergent).toBe(true);
   });
-  it('undeclared key order follows sameValue semantics', () => {
+  it('a write that only turns the keys of an object is no difference', () => {
     const root = makeVocabularyTree({ type: 'object' }, { a: 1, b: 2 });
     root.setValue({ b: 2, a: 1 });
+    expect(root.isDivergent).toBe(false);
+  });
+  it('the loaded content in another order of its keys is no difference', () => {
+    const root = makeVocabularyTree(
+      { type: 'object', properties: { p: { type: 'object' } } },
+      { p: { a: 1, b: { x: 2, y: 3 } } },
+    );
+    const child = root.find('/p');
+    child?.setValue({ b: { y: 3, x: 0 }, a: 1 });
+    expect([root.isDivergent, child?.isDivergent]).toEqual([true, true]);
+    child?.setValue({ b: { y: 3, x: 2 }, a: 1 });
+    expect(JSON.stringify(root.outputValue)).toBe('{"p":{"b":{"y":3,"x":2},"a":1}}');
+    expect([root.isDivergent, child?.isDivergent]).toEqual([false, false]);
+  });
+  it('the loaded rows in another order are a difference', () => {
+    const root = makeVocabularyTree(
+      { type: 'array', items: { type: 'object' } },
+      [{ a: 1 }, { a: 2 }],
+    );
+    root.setValue([{ a: 2 }, { a: 1 }]);
     expect(root.isDivergent).toBe(true);
   });
 });

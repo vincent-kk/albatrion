@@ -101,8 +101,8 @@ describe('GAP-18 ValidationMode.OnChange — error text mirrors the node tree', 
 
     // tree: minLength error on /name
     const nameErrors = form.node('/name')?.errors ?? [];
-    expect(nameErrors.some((e) => e.keyword === 'minLength')).toBe(true);
-    expect(form.getErrors().some((e) => e.dataPath === '/name')).toBe(true);
+    expect(nameErrors.some((error) => error.keyword === 'minLength')).toBe(true);
+    expect(form.getErrors().some((error) => error.dataPath === '/name')).toBe(true);
     // DOM: the <em> mirrors it
     expect(form.errorTexts()).toContain('NAME_TOO_SHORT');
     expect(form.value('/name')).toBe('ab');
@@ -138,7 +138,7 @@ describe('GAP-18 ValidationMode.OnChange — error text mirrors the node tree', 
     await form.flush();
     expect(form.value('/name')).toBe('ab');
     expect(
-      form.node('/name')?.errors.some((e) => e.keyword === 'minLength'),
+      form.node('/name')?.errors.some((error) => error.keyword === 'minLength'),
     ).toBe(true);
     expect(form.errorTexts()).toContain('NAME_TOO_SHORT');
 
@@ -190,9 +190,9 @@ describe('GAP-18 ValidationMode.None / OnRequest', () => {
     // explicit validate() surfaces the error in BOTH layers
     const errors = await form.validate();
     await form.flush();
-    expect(errors.some((e) => e.dataPath === '/name')).toBe(true);
+    expect(errors.some((error) => error.dataPath === '/name')).toBe(true);
     expect(
-      form.node('/name')?.errors.some((e) => e.keyword === 'minLength'),
+      form.node('/name')?.errors.some((error) => error.keyword === 'minLength'),
     ).toBe(true);
     expect(form.errorTexts()).toContain('NAME_TOO_SHORT');
   });
@@ -222,13 +222,13 @@ describe('GAP-18 external errors prop', () => {
     // tree: the /message node carries the external error
     const messageErrors = form.node('/message')?.errors ?? [];
     expect(
-      messageErrors.some((e) =>
-        (e.message ?? '').includes('should NOT be longer'),
+      messageErrors.some((error) =>
+        (error.message ?? '').includes('should NOT be longer'),
       ),
     ).toBe(true);
     // DOM: the <em> mirrors it
     expect(
-      form.errorTexts().some((t) => t.includes('should NOT be longer')),
+      form.errorTexts().some((errorText) => errorText.includes('should NOT be longer')),
     ).toBe(true);
   });
 });
@@ -276,8 +276,8 @@ describe('GAP-18 submit() validation gate', () => {
     await act(async () => {
       try {
         await form.handle.submit();
-      } catch (e) {
-        caught = e;
+      } catch (caughtError) {
+        caught = caughtError;
       }
     });
 
@@ -287,7 +287,7 @@ describe('GAP-18 submit() validation gate', () => {
     expect(
       form
         .getErrors()
-        .some((e) => e.dataPath === '/email' && e.keyword === 'required'),
+        .some((error) => error.dataPath === '/email' && error.keyword === 'required'),
     ).toBe(true);
     expect(form.errorTexts()).toContain('EMAIL_REQUIRED');
   });
@@ -329,12 +329,12 @@ describe('GAP-18 keyword coverage (DOM + tree)', () => {
     await form.flush();
 
     expect(
-      form.node('/email')?.errors.some((e) => e.keyword === 'required'),
+      form.node('/email')?.errors.some((error) => error.keyword === 'required'),
     ).toBe(true);
     expect(
       form
         .getErrors()
-        .some((e) => e.dataPath === '/email' && e.keyword === 'required'),
+        .some((error) => error.dataPath === '/email' && error.keyword === 'required'),
     ).toBe(true);
     expect(form.errorTexts()).toContain('EMAIL_REQUIRED');
   });
@@ -349,9 +349,9 @@ describe('GAP-18 keyword coverage (DOM + tree)', () => {
     await form.flush();
 
     expect(
-      form.node('/email')?.errors.some((e) => e.keyword === 'pattern'),
+      form.node('/email')?.errors.some((error) => error.keyword === 'pattern'),
     ).toBe(true);
-    expect(form.getErrors().some((e) => e.dataPath === '/email')).toBe(true);
+    expect(form.getErrors().some((error) => error.dataPath === '/email')).toBe(true);
     expect(form.errorTexts()).toContain('BAD_EMAIL');
   });
 
@@ -365,7 +365,7 @@ describe('GAP-18 keyword coverage (DOM + tree)', () => {
     await form.flush();
 
     // below minimum
-    expect(form.node('/age')?.errors.some((e) => e.keyword === 'minimum')).toBe(
+    expect(form.node('/age')?.errors.some((error) => error.keyword === 'minimum')).toBe(
       true,
     );
     expect(form.errorTexts()).toContain('AGE_TOO_LOW');
@@ -375,7 +375,7 @@ describe('GAP-18 keyword coverage (DOM + tree)', () => {
     await form.type('/age', '200');
     await form.flush();
     expect(form.value('/age')).toBe('200');
-    expect(form.node('/age')?.errors.some((e) => e.keyword === 'maximum')).toBe(
+    expect(form.node('/age')?.errors.some((error) => error.keyword === 'maximum')).toBe(
       true,
     );
     expect(form.errorTexts()).toContain('AGE_TOO_HIGH');
@@ -410,7 +410,7 @@ describe('GAP-18 coordinated value + error from one change', () => {
     await form.flush();
     expect(form.value('/email')).toBe('broken');
     expect(
-      form.node('/email')?.errors.some((e) => e.keyword === 'pattern'),
+      form.node('/email')?.errors.some((error) => error.keyword === 'pattern'),
     ).toBe(true);
     expect(form.errorTexts()).toContain('BAD_EMAIL');
     // value and error stayed coordinated (no split-brain)

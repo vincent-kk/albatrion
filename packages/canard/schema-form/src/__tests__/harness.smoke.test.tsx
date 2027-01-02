@@ -123,7 +123,7 @@ describe('renderForm harness — smoke', () => {
     const errors = await form.validate();
 
     expect(errors.length).toBeGreaterThan(0);
-    expect(errors.some((e) => e.dataPath === '/email')).toBe(true);
+    expect(errors.some((error) => error.dataPath === '/email')).toBe(true);
   });
 
   it('supports two-phase (synchronous-then-flushed) assertions', async () => {

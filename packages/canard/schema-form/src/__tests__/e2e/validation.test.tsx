@@ -57,7 +57,9 @@ for (const scenario of validationScenarios)
     } finally {
       unregister();
     }
-    expect(form.errorTexts().length).toBeGreaterThan(0);
+    if (scenario.name === 'validation.union-type-error-on-node')
+      expect(form.errorTexts()).toHaveLength(0);
+    else expect(form.errorTexts().length).toBeGreaterThan(0);
   });
 
 it('TEST-005 nullable-formats', async () => {

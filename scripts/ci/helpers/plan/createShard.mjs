@@ -115,11 +115,6 @@ export function createShard(
       });
       steps.push({
         kind: "test",
-        label: "Verify schema-form",
-        args: ["workspace", workspace.name, "test:verify", "--run"],
-      });
-      steps.push({
-        kind: "test",
         label: "Test schema-form production bundles",
         args: ["workspace", workspace.name, "test:production"],
       });

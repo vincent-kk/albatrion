@@ -5,4 +5,4 @@
 "@canard/schema-form": patch
 ---
 
-The READMEs now state what a condition the AJV instance cannot compile does: it applies neither `then` nor `else` and reports `GUARD_FAILED`, instead of saying the gate becomes false. The `@canard/schema-form` agent skill notes that custom keywords on the instance decide `if` conditions.
+The English and Korean AJV READMEs document how the Form handles a condition that AJV cannot compile. Both development and production mounts leave the Form degraded with neither branch applied, report `GUARD_FAILED` through `onError`, and raise the error to the host. If a later write still fails the guard, the Form reports and throws it again. The `@canard/schema-form` agent skill notes that custom keywords on the instance decide `if` conditions.

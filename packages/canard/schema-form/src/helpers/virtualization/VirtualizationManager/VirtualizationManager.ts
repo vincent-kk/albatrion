@@ -23,9 +23,9 @@ import { formatVirtualizationDisabledWarning } from './utils/formatVirtualizatio
 import { type IdleDeadlineLike, scheduleIdle } from './utils/scheduleIdle';
 
 /** Maximum reveals per idle slice, bounding the size of a single React commit */
-const MAX_REVEALS_PER_SLICE = 25;
+const MAXIMUM_REVEALS_PER_SLICE = 25;
 /** Minimum remaining idle budget (ms) required to keep revealing within a slice */
-const MIN_IDLE_BUDGET_MS = 4;
+const MINIMUM_IDLE_BUDGET_MILLISECONDS = 4;
 
 /**
  * Per-form coordinator for render-level virtualization (deferred mount).
@@ -293,9 +293,9 @@ export class VirtualizationManager {
     const iterator = this.registry.keys();
     let reveals = 0;
     while (
-      reveals < MAX_REVEALS_PER_SLICE &&
+      reveals < MAXIMUM_REVEALS_PER_SLICE &&
       this.registry.size > 0 &&
-      (deadline.didTimeout || deadline.timeRemaining() > MIN_IDLE_BUDGET_MS)
+      (deadline.didTimeout || deadline.timeRemaining() > MINIMUM_IDLE_BUDGET_MILLISECONDS)
     ) {
       const next = iterator.next();
       if (next.done) break;

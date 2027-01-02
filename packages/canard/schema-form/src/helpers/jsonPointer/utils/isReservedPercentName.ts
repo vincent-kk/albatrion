@@ -1,3 +1,10 @@
+import {
+  ESCAPED_CONTEXT_SEGMENT,
+  ESCAPED_CURRENT_SEGMENT,
+  ESCAPED_PARENT_SEGMENT,
+  ESCAPED_WILDCARD_SEGMENT,
+} from '@/schema-form/constants/pointerEscape';
+
 /**
  * Tell whether a property name equals one of the four reserved percent spellings.
  * @param name - Decoded property name as authored in a schema's `properties`.
@@ -5,4 +12,7 @@
  */
 export const isReservedPercentName = (name: string): boolean =>
   name.charCodeAt(0) === 37 &&
-  (name === '%2A' || name === '%2E' || name === '%2E%2E' || name === '%40');
+  (name === ESCAPED_WILDCARD_SEGMENT ||
+    name === ESCAPED_CURRENT_SEGMENT ||
+    name === ESCAPED_PARENT_SEGMENT ||
+    name === ESCAPED_CONTEXT_SEGMENT);

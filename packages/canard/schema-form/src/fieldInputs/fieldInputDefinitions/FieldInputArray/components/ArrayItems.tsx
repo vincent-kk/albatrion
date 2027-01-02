@@ -10,6 +10,7 @@ import {
 import type { Nullable } from '@aileron/declare';
 
 import { resolveFocusTarget } from '@/schema-form/helpers/focusTarget';
+import { JSONPointer as $ } from '@/schema-form/helpers/jsonPointer';
 import { useWorkspaceContext } from '@/schema-form/providers/WorkspaceContext';
 import type { FieldInputProps } from '@/schema-form/types';
 
@@ -30,6 +31,9 @@ const ROW_STYLE: CSSProperties = {
 
 /** Keeps the add button at its own width in the column list instead of stretching to the full row. */
 const ADD_BUTTON_STYLE: CSSProperties = { alignSelf: 'flex-start' };
+
+/** Prefix of a current-node-relative JSON Pointer. */
+const CURRENT_PREFIX = `${$.Current}${$.Separator}`;
 
 /** Rebuild rows only when their identity, structure or presentation changes. */
 export const ArrayItems = memo(function ArrayItems({
@@ -125,7 +129,7 @@ export const ArrayItems = memo(function ArrayItems({
         kind={readSlotKind(
           jsonSchema,
           index,
-          node.find('./' + index)?.jsonSchema,
+          node.find(CURRENT_PREFIX + index)?.jsonSchema,
         )}
         readOnly={readOnly}
         disabled={disabled}

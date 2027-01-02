@@ -3,10 +3,10 @@ import type Ajv from 'ajv';
 
 import type { Fn } from '@aileron/declare';
 
-import { GuardPointerNotSchemaError } from './utils/GuardPointerNotSchemaError';
-import { isSelfContainedGuard } from './utils/isSelfContainedGuard';
-import { registerSchemaRoot, type SchemaRootRegistry } from './utils/registerSchemaRoot';
-import { resolveGuardSchema } from './utils/resolveGuardSchema';
+import { GuardPointerNotSchemaError } from './utils/guard/GuardPointerNotSchemaError';
+import { isSelfContainedGuard } from './utils/guard/isSelfContainedGuard';
+import { registerSchemaRoot, type SchemaRootRegistry } from './utils/schemaRoot/registerSchemaRoot';
+import { resolveGuardSchema } from './utils/guard/resolveGuardSchema';
 
 /**
  * Compile a synchronous guard directly when context-free, otherwise in its root.

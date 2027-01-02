@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 
+import type { FieldNodeInputLifetime } from '@/schema-form/core';
 import type { FieldInputProps, FieldInputTestFn } from '@/schema-form/types';
 
 /** Private binding props; Refresh generation and selection lifetime never reach user inputs. */
@@ -11,7 +12,7 @@ export type FieldInputBindingProps = {
   /** Input-only key after composition and mounted-child generation holds. */
   inputGeneration: number;
   /** Committed selection lifetime, revoked before the raw input cleanup runs. */
-  inputSelection: { active: boolean };
+  inputSelection: FieldNodeInputLifetime;
 };
 
 /** Resolved input and matching predicate used only by schema-form's selection layer. */

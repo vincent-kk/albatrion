@@ -72,16 +72,16 @@ it.each([false, true])(
 
 it('rejects delayed file attachment writes across A to B to A', () => {
   let current!: FieldInputProps;
-  const A = (props: FieldInputProps) => {
+  const input = (props: FieldInputProps) => {
     current = props;
     return <input />;
   };
-  const B = (props: FieldInputProps) => {
+  const innerInput = (props: FieldInputProps) => {
     current = props;
     return <input />;
   };
   const ref = createRef<FormHandle>();
-  const element = (Component: typeof A) => (
+  const element = (Component: typeof input) => (
     <Form
       ref={ref}
       jsonSchema={schema}
@@ -89,14 +89,14 @@ it('rejects delayed file attachment writes across A to B to A', () => {
       validationMode={ValidationMode.None}
     />
   );
-  const view = render(element(A));
+  const view = render(element(input));
   const old = current;
   const file = new File(['current'], 'current.txt');
-  view.rerender(element(B));
+  view.rerender(element(innerInput));
   act(() => current.onFileAttach(file));
   act(() => old.onFileAttach(undefined));
   expect(ref.current!.getAttachedFilesMap().get('')).toEqual([file]);
-  view.rerender(element(A));
+  view.rerender(element(input));
   act(() => old.onFileAttach(undefined));
   expect(ref.current!.getAttachedFilesMap().get('')).toEqual([file]);
   act(() => current.onFileAttach(undefined));
@@ -148,7 +148,7 @@ it('recreates child DOM and drafts when its owning parent input changes, retaini
       ))}
     </div>
   );
-  const B = ({ ChildFields }: FieldInputProps) => (
+  const input = ({ ChildFields }: FieldInputProps) => (
     <div>
       {ChildFields.map((Child) => (
         <Child key={Child.key} />
@@ -181,7 +181,7 @@ it('recreates child DOM and drafts when its owning parent input changes, retaini
   const nodeErrors = node.errors;
   const child = view.getByLabelText('child');
   fireEvent.change(child, { target: { value: 'draft' } });
-  view.rerender(element(B));
+  view.rerender(element(input));
   expect(view.getByLabelText('child')).not.toBe(child);
   expect((view.getByLabelText('child') as HTMLInputElement).value).toBe(
     'committed',

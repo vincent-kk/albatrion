@@ -7,6 +7,19 @@ import {
   appendFormattedSegment,
   formatSegment,
 } from '@/schema-form/helpers/jsonPointer';
+import {
+  NODE_STRATEGY_BRANCH,
+  NODE_STRATEGY_TERMINAL,
+} from '@/schema-form/constants/fieldNodeStrategies';
+import {
+  FORM_ERROR_LEVEL_WARNING,
+  FORM_ERROR_ORIGIN_LOAD,
+} from '@/schema-form/constants/formError';
+import { EMPTY_STRING } from '@/schema-form/constants/textDelimiters';
+import {
+  EFFECTIVE_SCHEMA_MODE_RUNTIME,
+} from '@/schema-form/core/constants/effectiveSchemaMode';
+import { GATE_KIND_IF } from '@/schema-form/core/constants/gateKind';
 
 import { FormWarningCode } from '../../../errors';
 import type { PendingFormErrorRecord } from '../../../errors';
@@ -21,13 +34,16 @@ import type {
 } from '../../engine';
 import {
   PathKeyedSet,
+  attachEngineBinding,
   collectBlueprintWarnings,
   compileEntryGuards,
   createFormErrorRecord,
+  listGates,
   mergeEffectiveSchema,
   readValidationEntry,
   selectBehavior,
 } from '../../engine';
+import { BLUEPRINT_CHILD_ENTRY_NODE_KEY } from '../constants/fieldNodeBinding';
 import { FieldNode as RuntimeFieldNode } from '../runtime/FieldNode';
 import type {
   ArrayNode,
@@ -66,16 +82,16 @@ export type FieldNodeRuntimeSeed = PartialBy<
     FieldNodeRuntime<unknown>,
     | 'blueprint'
     | 'nodeFactory'
-    | 'settlementScratch'
-    | 'slotDirtyHosts'
     | 'chainRoot'
-    | 'batchWrites'
-    | 'inputRelays'
+    | 'inputEmissions'
+    | 'heldInputEmissions'
     | 'formExternalErrorGroups'
     | 'visitBatchEntry'
     | 'validationTargets'
     | 'validationChangedNodes'
     | 'unboundValidationErrors'
+    | 'verdict'
+    | 'issueChanges'
     | 'unboundValidationChangedNodes'
     | 'unboundExternalErrors'
     | 'combinedUnboundErrors'
@@ -104,23 +120,22 @@ const createFieldNode = (
   entry: BlueprintChildEntry | BlueprintNode,
   parent: Nullable<RuntimeFieldNode>,
   runtime: FieldNodeRuntime<RuntimeFieldNode>,
-  instance?: RuntimeFieldNode,
 ): RuntimeFieldNode => {
-  const template = 'node' in entry ? entry.node : entry;
-  const name = 'node' in entry ? entry.name : '';
+  const template = BLUEPRINT_CHILD_ENTRY_NODE_KEY in entry ? entry.node : entry;
+  const name = BLUEPRINT_CHILD_ENTRY_NODE_KEY in entry ? entry.name : EMPTY_STRING;
   const escapedName = formatSegment(name);
   const path = parent
     ? appendFormattedSegment(parent.path, escapedName)
     : $.Root;
   const depth = parent ? parent.depth + 1 : 0;
+  // A place can branch by a declaration of another kind than its template: the template itself then has no such row.
   const row =
-    instance?.behavior ??
-    selectBehavior(template, parent?.behavior.type === 'array');
-  if (!row)
-    throw new Error(
-      `Missing behavior for ${template.kind}/${template.strategy}`,
-    );
+    (template.strategyCapability.kind !== NODE_STRATEGY_TERMINAL &&
+      selectBehavior(template, NODE_STRATEGY_BRANCH)) ||
+    selectBehavior(template, NODE_STRATEGY_TERMINAL);
+  if (!row) throw new Error(`Missing behavior for ${template.kind}`);
   const behavior: Behavior<RuntimeFieldNode> = row;
+  const isBranch = row.strategy === NODE_STRATEGY_BRANCH;
   return new RuntimeFieldNode(
     behavior,
     runtime,
@@ -130,13 +145,13 @@ const createFieldNode = (
     escapedName,
     path,
     depth,
-    template.strategy === 'branch' ? {} : null,
-    template.strategy === 'branch' ? [] : null,
-    instance?.__schema__ ??
-      mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
-        mode: 'runtime',
-        isAtomic: runtime.blueprint?.isAtomic,
-      }),
+    isBranch ? {} : null,
+    isBranch ? [] : null,
+    mergeEffectiveSchema(template, NO_ACTIVE_DECLARATION_IDS, {
+      mode: EFFECTIVE_SCHEMA_MODE_RUNTIME,
+      isAtomic: runtime.blueprint?.isAtomic,
+      inputs: runtime.blueprint?.inputs,
+    }),
     {},
   );
 };
@@ -161,11 +176,10 @@ export function fieldNodeFactory(
   const runtime: FieldNodeRuntime<RuntimeFieldNode> = {
     ...runtimeSeed,
     committedDeclarationIds: runtimeSeed.committedDeclarationIds,
-    committedRuleValues: runtimeSeed.committedRuleValues,
-    committedRuleKeysBySource: runtimeSeed.committedRuleKeysBySource,
-    committedRuleKeysByTarget: runtimeSeed.committedRuleKeysByTarget,
     isRevisionObserved: runtimeSeed.isRevisionObserved,
-    inputRelays: undefined,
+    inputEmissions: undefined,
+    heldInputEmissions: undefined,
+    pendingPublication: undefined,
     misfitPaths: runtimeSeed.misfitPaths ?? new PathKeyedSet(),
     globalStateCounts: new Map(),
     globalState: {},
@@ -173,10 +187,9 @@ export function fieldNodeFactory(
     context: runtimeSeed.context ?? {},
     blueprint: analysis,
     nodeFactory: createFieldNode,
-    settlementScratch: undefined,
     entryDepth: 0,
     feedbackBudget: 0,
-    onChangeBudget: 0,
+    observerDepth: 0,
     batchDepth: 0,
   };
   if (runtime.errorReporter?.hasConsumer())
@@ -189,7 +202,7 @@ export function fieldNodeFactory(
           JSON.stringify([
             record.code,
             diagnostic.schemaPath,
-            diagnostic.details.keyword ?? diagnostic.details.propertyName ?? '',
+            diagnostic.details.keyword ?? diagnostic.details.propertyName ?? EMPTY_STRING,
           ]),
           record,
         );
@@ -203,17 +216,17 @@ export function fieldNodeFactory(
     typeof authoredSchema === 'object' &&
     typeof authoredSchema.$schema === 'string' &&
     validator.dialect !== authoredSchema.$schema &&
-    validator.dialect.replace(/#$/, '') !==
-      authoredSchema.$schema.replace(/#$/, '')
+    validator.dialect.replace(/#$/, EMPTY_STRING) !==
+      authoredSchema.$schema.replace(/#$/, EMPTY_STRING)
   ) {
     const record = createFormErrorRecord(
       true,
       FormWarningCode.DialectMismatch,
-      'warning',
+      FORM_ERROR_LEVEL_WARNING,
       () =>
         `Validator dialect ${validator.dialect} differs from schema ${authoredSchema.$schema}`,
       {
-        origin: 'load',
+        origin: FORM_ERROR_ORIGIN_LOAD,
         schemaPath: '#/$schema',
         details: {
           dialect: validator.dialect,
@@ -235,11 +248,11 @@ export function fieldNodeFactory(
     analysis.nodes.some(
       (node) =>
         node.declarations.some((declaration) =>
-          declaration.gates.some((gate) => gate.kind === 'if'),
+          listGates(declaration.gates).some((gate) => gate.kind === GATE_KIND_IF),
         ) ||
         node.childEntries.some((child) =>
           child.declarations.some((declaration) =>
-            declaration.gates.some((gate) => gate.kind === 'if'),
+            listGates(declaration.gates).some((gate) => gate.kind === GATE_KIND_IF),
           ),
         ),
     )
@@ -249,9 +262,7 @@ export function fieldNodeFactory(
       validator,
       analysis,
     );
-  return createFieldNode(
-    analysis.root,
-    null,
-    runtime,
-  ) satisfies RuntimeArrayVerbs;
+  const root = createFieldNode(analysis.root, null, runtime) satisfies RuntimeArrayVerbs;
+  attachEngineBinding(root);
+  return root;
 }

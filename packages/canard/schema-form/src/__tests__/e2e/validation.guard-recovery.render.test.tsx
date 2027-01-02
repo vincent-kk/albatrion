@@ -71,7 +71,10 @@ it.each([ValidationMode.OnChange, ValidationMode.None, ValidationMode.OnRequest]
     await flush();
     expect(ref.current?.getValue()).toHaveProperty('shown', 'yes');
     act(() => view.rerender(form({ ...schema, title: 'root-B' })));
-    act(() => ref.current?.reset());
+    expect(() => act(() => ref.current?.reset())).toThrow(
+      expect.objectContaining({ code: FormErrorCode.GuardFailed }),
+    );
+    await act(async () => {});
     if (mode !== ValidationMode.OnRequest) await flush();
 
     if (mode === ValidationMode.OnChange) {
@@ -83,6 +86,18 @@ it.each([ValidationMode.OnChange, ValidationMode.None, ValidationMode.OnRequest]
       expect(() => act(() => ref.current?.setValue({ toggle: false, text: 'bad' }))).toThrow(expect.objectContaining({ code: FormErrorCode.GuardFailed }));
       expect(ref.current?.getValue()).not.toHaveProperty('hidden');
     }
-    expect(onError).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ code: FormErrorCode.GuardFailed, origin: 'load' }));
+    const failedOrigins =
+      mode === ValidationMode.OnChange ? ['load'] : ['load', 'write'];
+    expect(
+      onError.mock.calls.map(([record]) => ({
+        code: record.code,
+        origin: record.origin,
+      })),
+    ).toEqual(
+      failedOrigins.map((origin) => ({
+        code: FormErrorCode.GuardFailed,
+        origin,
+      })),
+    );
   },
 );

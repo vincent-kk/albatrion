@@ -1,0 +1,22 @@
+import type { FieldNodeRecord } from '../../../../../../structures/record';
+import { FieldNodeState } from '../../../../../../foundations/types/state';
+import type { NodeStateFlags } from '../../../../../../foundations/types/state';
+import { reflectInteraction } from '../../../reflect';
+import { readEngineBinding } from '../state/readEngineBinding';
+
+/**
+ * Store and publish an interaction patch: the engine stores the Edited and Touched pair of the record's
+ * lifetime and the publisher applies the patch with that pair; no patch clears the record's interaction state. A flag
+ * the patch holds follows its truthiness, and an absent, undefined or null flag keeps the stored one.
+ * @param node - The record.
+ * @param patch - The interaction patch.
+ */
+export function settleFieldNodeInteraction<Self extends FieldNodeRecord<Self>>(node: Self, patch?: NodeStateFlags): void {
+  const { engine, binding } = readEngineBinding(node.rootNode);
+  const ref = binding.refs.get(node);
+  const pair = ref === undefined ? undefined : engine.setInteraction(ref, patch && {
+    ...(patch[FieldNodeState.Edited] != null && { isEdited: Boolean(patch[FieldNodeState.Edited]) }),
+    ...(patch[FieldNodeState.Touched] != null && { isTouched: Boolean(patch[FieldNodeState.Touched]) }),
+  });
+  reflectInteraction(node, pair, patch);
+}

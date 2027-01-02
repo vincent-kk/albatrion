@@ -3,8 +3,8 @@ import { expect, it, vi } from 'vitest';
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
 import { FormErrorCode } from '../../../errors';
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 import { writeRetainedBudgetInputs } from './fixtures/writeRetainedBudgetInputs';
 
 const CASES = [
@@ -33,7 +33,7 @@ it.each(CASES)(
           write: {
             type: 'boolean',
             controls: {
-              injectTo: (value) => {
+              inject: (value) => {
                 if (!value) return {};
                 if (route === 'own')
                   return {
@@ -55,7 +55,7 @@ it.each(CASES)(
           reopen: {
             type: 'boolean',
             controls: {
-              injectTo: (value) => (value ? { '../on': true } : {}),
+              inject: (value) => (value ? { '../on': true } : {}),
             },
           },
           o: {
@@ -72,7 +72,7 @@ it.each(CASES)(
             type: 'boolean',
             controls: {
               derived: '/o/y === "revived" ? true : /closeAgain',
-              injectTo: (value) => (value ? { '../on': false } : {}),
+              inject: (value) => (value ? { '../on': false } : {}),
             },
           },
           reopenAgain: {
@@ -80,7 +80,7 @@ it.each(CASES)(
             controls: {
               derived:
                 '/closeAgain === true && /on === false ? true : /reopenAgain',
-              injectTo: (value) => (value ? { '../on': true } : {}),
+              inject: (value) => (value ? { '../on': true } : {}),
             },
           },
           startCycle: {
@@ -88,7 +88,7 @@ it.each(CASES)(
             controls: {
               derived:
                 '/reopenAgain === true && /o/y === "revived" ? true : /startCycle',
-              injectTo: (value) => {
+              inject: (value) => {
                 if (!value) return {};
                 secondRevival();
                 return {
@@ -104,20 +104,20 @@ it.each(CASES)(
             controls: {
               derived:
                 '/startCycle === true && /on === false ? true : /startAfterExit',
-              injectTo: (value) => (value ? { '../ping': 'cycle' } : {}),
+              inject: (value) => (value ? { '../ping': 'cycle' } : {}),
             },
           },
           ping: {
             type: 'string',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 typeof value === 'string' ? { '../pong': value + '1' } : {},
             },
           },
           pong: {
             type: 'string',
             controls: {
-              injectTo: (value) =>
+              inject: (value) =>
                 typeof value === 'string' ? { '../ping': value + '2' } : {},
             },
           },
@@ -130,13 +130,13 @@ it.each(CASES)(
       validationMode: ValidationMode.None,
     });
     const oldItem = root.find('/o/list/0')!;
-    const resolver = vi.fn(() => 'resolved');
-    root.find('/o/y')!.onInactive(resolver);
+    const budgetError = expect.objectContaining({
+      code: FormErrorCode.BudgetExceeded,
+    });
     expect(() => writeRetainedBudgetInputs(root, call)).toThrowError(
-      expect.objectContaining({ code: FormErrorCode.BudgetExceeded }),
+      budgetError,
     );
     expect(secondRevival).toHaveBeenCalledOnce();
-    expect(resolver).not.toHaveBeenCalled();
     expect(root.value).toEqual({
       on: false,
       caller: 'kept',
@@ -147,12 +147,24 @@ it.each(CASES)(
       Object.fromEntries(
         root.inactiveValues.map(({ path, value }) => [path, value]),
       ),
-    ).toEqual({ '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' });
+    ).toEqual(
+      call === 'merge'
+        ? { '/o/y': 'old', '/o/list': ['list0'], '/o/held': 'held0' }
+        : {
+            '/o/y': 'revived',
+            '/o/list': ['new', 'extra'],
+            '/o/held': 'held1',
+          },
+    );
     expect(oldItem.isActive).toBe(false);
     expect(oldItem.path).toBe('/o/list/0');
     expect(oldItem.value).toBe('list0');
-    root.setValue({ on: true }, WriteOption.Merge);
-    expect(root.find('/o/list/0')?.value).toBe('list0');
+    const reopen = () => root.setValue({ on: true }, WriteOption.Merge);
+    if (call === 'merge') expect(reopen).not.toThrow();
+    else expect(reopen).toThrowError(budgetError);
+    expect(root.find('/o/list/0')?.value).toBe(
+      call === 'merge' ? 'list0' : 'new',
+    );
     expect(root.find('/o/list/0')).not.toBe(oldItem);
   },
 );

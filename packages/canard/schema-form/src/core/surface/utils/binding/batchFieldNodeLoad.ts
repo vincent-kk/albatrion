@@ -1,5 +1,7 @@
 import type { Fn } from '@aileron/declare';
 
+import { FORM_ERROR_ORIGIN_LOAD } from '@/schema-form/constants/formError';
+
 import { dispatchBatch } from '../../../engine';
 import { requireRuntimeFieldNode } from '../../runtime/requireRuntimeFieldNode';
 import type { FieldNode } from '../../type';
@@ -11,4 +13,4 @@ import type { FieldNode } from '../../type';
  * @returns Nothing; dispatch delivers and rethrows collected failures
  */
 export const batchFieldNodeLoad = (root: FieldNode, run: Fn): void =>
-  dispatchBatch(requireRuntimeFieldNode(root, true), run, 'load');
+  dispatchBatch(requireRuntimeFieldNode(root, true), run, FORM_ERROR_ORIGIN_LOAD);

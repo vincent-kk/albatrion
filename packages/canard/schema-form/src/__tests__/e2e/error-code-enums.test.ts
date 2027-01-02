@@ -17,17 +17,14 @@ describe('root error and warning code enums', () => {
     expect(FormErrorCode.ReservedPropertyName).toBe(
       'JSON_SCHEMA_ERROR.RESERVED_PROPERTY_NAME',
     );
+    expect(FormErrorCode.CircularFragment).toBe(
+      'JSON_SCHEMA_ERROR.CIRCULAR_FRAGMENT',
+    );
     expect(FormWarningCode.Misfit).toBe('SCHEMA_FORM_WARNING.MISFIT');
-    expect(Object.keys(FormErrorCode)).toHaveLength(43);
+    expect(Object.keys(FormErrorCode)).toHaveLength(44);
     expect(FormWarningCode.DetachedNodeWrite).toBe(
       'SCHEMA_FORM_WARNING.DETACHED_NODE_WRITE',
     );
-    expect(FormWarningCode.InactiveValueWithUnsetOnInactive).toBe(
-      'SCHEMA_FORM_WARNING.INACTIVE_VALUE_WITH_UNSET_ON_INACTIVE',
-    );
-    expect(FormWarningCode.WriteInInactiveResolver).toBe(
-      'SCHEMA_FORM_WARNING.WRITE_IN_INACTIVE_RESOLVER',
-    );
-    expect(Object.keys(FormWarningCode)).toHaveLength(22);
+    expect(Object.keys(FormWarningCode)).toHaveLength(20);
   });
 });

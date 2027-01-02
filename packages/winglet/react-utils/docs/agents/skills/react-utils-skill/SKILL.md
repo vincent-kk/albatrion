@@ -35,7 +35,8 @@ Applies when choosing between this package's hooks, wiring its Portal system, or
 | Always-current value inside a timer, interval, or long-lived effect                        | `useReference(value)`                                                                  |
 | Callback with permanent identity that still reads latest state                             | `useHandle(fn)`                                                                        |
 | Flat object prop defeating `React.memo`                                                    | `useRestProperties(props)` — shallow                                                   |
-| Nested object prop defeating `React.memo`                                                  | `useSnapshot(obj, omit?)` — deep                                                       |
+| Nested object prop defeating `React.memo`                                                  | `useSnapshot` with default deep equality or a [custom comparator](knowledge/hooks.md#identity-stabilizers) |
+| A callback reading an object snapshot after commit                                         | `useSnapshotReference`                                                                |
 | Effect that must stop permanently once it succeeds                                         | `useEffectUntil(fn, deps)` (`useLayoutEffectUntil` before paint)                       |
 | Force a re-render or remount a child through `key`                                         | `useVersion()`                                                                         |
 | Render outside `overflow: hidden` or a stacking context                                    | `Portal.with(Component)` + `<Portal.Anchor />`                                         |

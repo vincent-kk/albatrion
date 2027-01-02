@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 
 import { nodeFromJSONSchema } from '@/schema-form/__tests__/fixtures/nodeFromJSONSchema';
 
-import { ValidationMode } from '../types/state';
-import { WriteOption } from '../types/value';
+import { ValidationMode } from '../foundations/types/state';
+import { WriteOption } from '../foundations/types/value';
 
-it('lets a later live whole write replace a revived right to a named inactive child', () => {
+it('keeps a hidden child of an object that leaves and returns, and of one a later write replaces', () => {
   const root = nodeFromJSONSchema({
     jsonSchema: {
       type: 'object',
@@ -15,14 +15,14 @@ it('lets a later live whole write replace a revived right to a named inactive ch
         write: {
           type: 'boolean',
           controls: {
-            injectTo: (value) =>
+            inject: (value) =>
               value ? { '../o': { y: 'revived', held: 'early' } } : {},
           },
         },
         reopen: {
           type: 'boolean',
           controls: {
-            injectTo: (value) => (value ? { '../on': true } : {}),
+            inject: (value) => (value ? { '../on': true } : {}),
           },
         },
         o: {
@@ -37,7 +37,7 @@ it('lets a later live whole write replace a revived right to a named inactive ch
           type: 'boolean',
           controls: {
             derived: '/o/y === "revived" ? true : /finish',
-            injectTo: (value) =>
+            inject: (value) =>
               value
                 ? { '../on': false, '../o': { y: 'latest', held: 'late' } }
                 : {},
@@ -49,8 +49,17 @@ it('lets a later live whole write replace a revived right to a named inactive ch
     validationMode: ValidationMode.None,
   });
   root.setValue({ on: false, write: true, reopen: true }, WriteOption.Merge);
+  expect(root.value).toEqual({
+    on: true,
+    write: true,
+    reopen: true,
+    o: { y: 'old' },
+  });
+  expect(root.inactiveValues).toEqual([{ path: '/o/held', value: 'held0' }]);
+
+  root.find('/finish')!.setValue(true);
+  expect(root.find('/o')).toBeNull();
   expect(root.inactiveValues).toEqual([
-    { path: '/o/y', value: 'latest' },
-    { path: '/o/held', value: 'late' },
+    { path: '/o', value: { y: 'latest', held: 'held0' } },
   ]);
 });

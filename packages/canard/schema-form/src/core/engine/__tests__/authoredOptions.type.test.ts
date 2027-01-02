@@ -5,8 +5,8 @@ import type {
   RESERVED_SCHEMA_KEYS,
 } from '@/schema-form/constants/reservedSchemaKeys';
 
-import type { ChildSchemaControls, SchemaControls } from '../types/controls';
-import type { AuthoredSchema } from '../types/jsonSchema';
+import type { ChildSchemaControls, SchemaControls } from '../foundations/types/controls';
+import type { AuthoredSchema } from '../foundations/types/jsonSchema';
 
 it('keeps authored extensions any and reserved options precise', () => {
   expectTypeOf<NonNullable<AuthoredSchema['options']>['custom']>().toBeAny();

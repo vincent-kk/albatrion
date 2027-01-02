@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import type { LegacyVersion } from '../../../../../canard/schema-form/bench/distEngine/loadDistEngine';
+import type { LegacyVersion } from '../../../../../canard/schema-form/benchmarks/distEngine/loadDistEngine';
 import { equivalentFixtures } from '../../../fixtures/equivalent';
 import type {
   BenchHandle,

@@ -1,0 +1,2 @@
+# Raw speed records are run output: large, and reproducible with tools/benchmarks/speed. Keep them out of the repository.
+/steps/*/records/speed/

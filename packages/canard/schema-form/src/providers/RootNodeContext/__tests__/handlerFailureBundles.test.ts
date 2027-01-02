@@ -55,7 +55,6 @@ it.each(['flush', 'reset'] as const)(
       resetRootLoad(
         load,
         { jsonSchema: { type: 'number' }, validationMode: ValidationMode.None },
-        undefined,
         true,
       );
     expect(

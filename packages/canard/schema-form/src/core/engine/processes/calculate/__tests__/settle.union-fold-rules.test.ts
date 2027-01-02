@@ -1,0 +1,103 @@
+import { describe, expect, it } from 'vitest';
+
+import { createTestTree } from '../../../__tests__/fixtures/createTestTree';
+import { writeSettlementFixture as writeFieldNode } from '../../../__tests__/fixtures/writeSettlementFixture';
+import {
+  FieldNodeWriteKind,
+  WriteOption,
+} from '../../../foundations/types/value';
+import { settleFieldNodeMount as loadFieldNodeAtMount } from '../processes/translate';
+import { createUnionFoldTree } from './fixtures/createUnionFoldTree';
+import { hasRetainedSlotOwnSource } from './fixtures/readRetainedSlotSource';
+
+describe('union fold committed rule identities', () => {
+  it('commits derive source and target fold keys while switching derived nodes', () => {
+    const { root } = createUnionFoldTree({
+      left: { type: ['string', 'number'], controls: { derived: '../source' } },
+      right: {
+        type: ['string', 'boolean'],
+        controls: { derived: '../source' },
+      },
+    });
+    loadFieldNodeAtMount(root, { left: true, right: false, source: 'first' });
+    expect(root.__childrenByName__?.shared?.source).toBe('first');
+    writeFieldNode(
+      root,
+      { left: false, right: true, source: 'second' },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
+    );
+    expect(root.__childrenByName__?.shared?.source).toBe('second');
+    expect(root.runtime.diagnostics.status).toBe('stable');
+  });
+
+  it('keeps the single union source when the last selected declaration leaves', () => {
+    const { root } = createUnionFoldTree({
+      left: { type: ['string', 'number'] },
+      right: { type: ['string', 'boolean'] },
+    });
+    loadFieldNodeAtMount(root, {
+      left: true,
+      right: false,
+      clear: false,
+      shared: 17,
+    });
+    expect(root.__childrenByName__?.shared?.schemaType).toEqual([
+      'string',
+      'number',
+    ]);
+    writeFieldNode(
+      root,
+      { left: false, right: true },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
+    );
+    writeFieldNode(
+      root,
+      { clear: true, shared: true },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
+    );
+    writeFieldNode(
+      root,
+      { right: false },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
+    );
+    expect(hasRetainedSlotOwnSource(root, '/shared', 'union:5')).toBe(true);
+    writeFieldNode(
+      root,
+      { left: true },
+      FieldNodeWriteKind.CallerPartial,
+      WriteOption.Merge,
+    );
+    expect(root.__childrenByName__?.shared?.source).toBe(true);
+  });
+
+  it('keeps the first union default when a sibling default changes the selected fold', () => {
+    const { root } = createTestTree({
+      type: 'object',
+      properties: { chooseLater: { type: 'boolean', default: true } },
+      allOf: [
+        {
+          controls: { active: './chooseLater !== true' },
+          properties: { shared: { type: ['string', 'number'], default: 17 } },
+        },
+        {
+          controls: { active: './chooseLater === true' },
+          properties: {
+            shared: { type: ['string', 'boolean'], default: true },
+          },
+        },
+      ],
+    });
+    loadFieldNodeAtMount(root, {});
+    expect(root.__childrenByName__?.shared?.schemaType).toEqual([
+      'string',
+      'boolean',
+    ]);
+    expect(root.__childrenByName__?.shared?.source).toBe(17);
+    expect(root.__childrenByName__?.shared?.__value__).toBe('17');
+    expect(root.runtime.diagnostics.status).toBe('stable');
+  });
+});

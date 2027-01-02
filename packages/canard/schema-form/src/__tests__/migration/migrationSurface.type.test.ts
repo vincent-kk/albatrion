@@ -64,8 +64,6 @@ it('SURFACE-059 FormProps retains nineteen baseline fields with declared replace
       | ReactNode
       | ((props: FormChildrenProps<Schema, string>) => ReactNode);
     onError?: (record: FormErrorRecord) => void;
-    unsetOnInactive?: boolean;
-    disableAutomaticWrites?: boolean;
     onDiagnosticsChange?: (diagnostics: FieldNode['diagnostics']) => void;
     LabelRenderer?: ComponentType<LabelRendererProps>;
     InputRenderer?: ComponentType<InputRendererProps>;
@@ -85,16 +83,8 @@ it('SURFACE-059 FormHandle retains its members and adds SURFACE-063 rebuild', ()
     select: (path?: string) => void;
     refresh: (path?: string) => void;
     remount: (path?: string) => void;
-    reset: (
-      option?:
-        | typeof SetValueOption.DisableAutomaticWrites
-        | typeof SetValueOption.EnableAutomaticWrites,
-    ) => void;
-    rebuild: (
-      option?:
-        | typeof SetValueOption.DisableAutomaticWrites
-        | typeof SetValueOption.EnableAutomaticWrites,
-    ) => void;
+    reset: () => void;
+    rebuild: () => void;
     findNode: (path: string) => FieldNode | null;
     findNodes: (path: string) => readonly FieldNode[];
     getState: () => FieldNode['globalState'];

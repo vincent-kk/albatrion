@@ -1,0 +1,10 @@
+name = "model-scenes"
+defaultTargets = ["answers"]
+
+[[require]]
+name = "step-wave-engine"
+path = "../../models"
+
+[[lean_exe]]
+name = "answers"
+root = "Answers"
