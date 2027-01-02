@@ -45,8 +45,8 @@ export const compareArraySelection = (
       });
     listen(root);
     const factory = root.runtime.nodeFactory;
-    root.runtime.nodeFactory = (entry, parent, runtime) => {
-      const node = factory(entry, parent, runtime);
+    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
+      const node = factory(entry, parent, runtime, ...rest);
       listen(node);
       return node;
     };

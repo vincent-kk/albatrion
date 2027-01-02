@@ -8,7 +8,7 @@ import { createBuildSteps } from "./createBuildSteps.mjs";
  * @param {object[]} workspaces Manifest scripts and build edges.
  * @param {string} tier Check policy, either pr or pre-release; other values throw.
  * @param {object} [options] PR-only build or unit-test partition.
- * @param {string} [options.schemaFormUnitShard] Vitest file partition; the PR render job omits it.
+ * @param {string} [options.schemaFormUnitShard] Vitest file partition, which is also the share of the answer tables; the PR render job omits it.
  * @param {boolean} [options.bootstrapSchemaForm] Another shard already runs schema-form's full build.
  * @returns {object} Named shard with browser requirement and serial steps.
  */
@@ -71,6 +71,7 @@ export function createShard(
           "../../../scripts/ci/helpers/plan/schemaFormUnit.config.mjs",
           `--shard=${schemaFormUnitShard}`,
         ],
+        env: { SCHEMA_FORM_TABLE_SHARE: schemaFormUnitShard },
       });
     } else if (workspace.name === "@canard/schema-form" && tier === "pr") {
       steps.push({

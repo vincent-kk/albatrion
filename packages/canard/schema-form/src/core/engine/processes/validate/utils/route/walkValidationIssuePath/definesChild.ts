@@ -1,5 +1,9 @@
 import { isCanonicalArrayIndex } from '../../../../../foundations/utils/paths/isCanonicalArrayIndex';
-import { type BlueprintNode, getDeclaredChildNames } from '../../../../../structures/blueprint';
+import {
+  type BlueprintNode,
+  getDeclaredChildNames,
+  readPositionCandidates,
+} from '../../../../../structures/blueprint';
 import type { FieldNodeRecord } from '../../../../../structures/record';
 import { listAddressTemplates } from './definesChild/listAddressTemplates';
 
@@ -21,9 +25,4 @@ export const definesChild = <Self extends FieldNodeRecord<Self>>(
 const givesChild = (template: BlueprintNode, key: string): boolean =>
   getDeclaredChildNames(template).has(key) ||
   (isCanonicalArrayIndex(key) &&
-    Boolean(
-      template.item ||
-        template.itemCandidates?.length ||
-        template.prefixItems?.[Number(key)] ||
-        template.prefixItemCandidates?.[Number(key)]?.length,
-    ));
+    readPositionCandidates(template, Number(key)).length > 0);

@@ -2,8 +2,7 @@ import { OBJECT } from '../../../../../structures/graph/constants/occurrenceKind
 import type { State } from '../../../../../structures/state/types/state';
 import { readSelection } from '../../../../../structures/state/utils/selections/readSelection';
 import { resolveLiveItem } from '../../../../../structures/state/utils/selections/resolveLiveItem';
-import { markChanged } from '../../../utils/cells/markChanged';
-import { setStored } from '../../../utils/cells/setStored';
+import { storeEntry } from './storeEntry';
 
 /**
  * Start a row that was inserted without a value and took no default, neither its own nor one of its children, as the
@@ -20,6 +19,5 @@ export function startInsertedItem(state: State): void {
     ? selection.emptyStart
     : state.template[id].emptyStart;
   if (start === undefined) return;
-  setStored(state, state.slot[id], start === OBJECT ? {} : []);
-  markChanged(state, id);
+  storeEntry(state, id, start === OBJECT ? {} : []);
 }

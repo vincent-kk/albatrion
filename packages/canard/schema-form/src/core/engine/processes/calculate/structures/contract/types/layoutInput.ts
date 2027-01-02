@@ -1,4 +1,8 @@
-import type { BlueprintGate, FragmentWay } from '../../../../../structures/blueprint';
+import type {
+  BlueprintGate,
+  FragmentWay,
+  StrategyCapability,
+} from '../../../../../structures/blueprint';
 import type { AuthoredEdge } from './authoredFacts';
 import type { ContributionInput } from './contributionInput';
 import type { GateInput } from './gateInput';
@@ -10,6 +14,8 @@ export interface ShapeInput {
   readonly schemaPath: string;
   /** The kinds of the node. They are those of the address when no selected contribution states any, unless `staticKinds` tells others. */
   readonly kinds: readonly Kind[];
+  /** Whether its declarations make one input of a container, a field for each part, or either by a condition. */
+  readonly strategy: StrategyCapability;
   /** The kinds of the form itself when no selected contribution states any, where only a condition gives it the other ones. */
   readonly staticKinds?: readonly Kind[];
   /** The contributions that have these kinds, by `ContributionInput.id`; absent where the address has no other ones. */

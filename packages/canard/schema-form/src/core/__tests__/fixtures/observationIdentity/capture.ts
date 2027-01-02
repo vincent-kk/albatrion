@@ -232,8 +232,8 @@ export function captureObservation(
   };
   register(root);
   const factory = root.runtime.nodeFactory;
-  root.runtime.nodeFactory = (entry, parent, runtime) => {
-    const node = factory(entry, parent, runtime);
+  root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
+    const node = factory(entry, parent, runtime, ...rest);
     register(node);
     return node;
   };

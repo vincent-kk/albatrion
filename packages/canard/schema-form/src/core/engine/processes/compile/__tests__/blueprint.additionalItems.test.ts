@@ -10,7 +10,7 @@ describe('legacy tuple additionalItems', () => {
       items: [{ type: 'string' }],
       additionalItems: { type: 'number' },
     }).root;
-    expect(node.prefixItems?.[0].kind).toBe('string');
+    expect(node.prefixItems?.[0]?.kind).toBe('string');
     expect(node.item).toMatchObject({
       kind: 'number',
       path: '/*',
@@ -26,7 +26,7 @@ describe('legacy tuple additionalItems', () => {
         items: [{ type: 'string' }],
         additionalItems,
       }).root;
-      expect(node.prefixItems?.[0].kind).toBe('string');
+      expect(node.prefixItems?.[0]?.kind).toBe('string');
       expect(node.item).toBeUndefined();
     },
   );

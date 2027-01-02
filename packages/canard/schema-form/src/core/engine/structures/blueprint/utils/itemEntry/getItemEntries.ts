@@ -4,6 +4,7 @@ import { getHostDerived } from '../../../../foundations/utils/cache/derivedRecor
 import type { BlueprintChildEntry, BlueprintNode } from '../../types/node';
 import { createChildEntry } from '../children/createChildEntry';
 import { getItemSchemaPath } from './getItemSchemaPath';
+import { readPositionCandidates } from './readPositionCandidates';
 
 /** Entries belong to immutable templates and are allocated only for requested slots. */
 
@@ -29,10 +30,7 @@ export const getItemEntries = (
     ).itemEntries = entries;
   }
   if (index in entries) return entries[index];
-  const prefix = template.prefixItems?.[index];
-  const candidates = prefix
-    ? (template.prefixItemCandidates?.[index] ?? [prefix])
-    : (template.itemCandidates ?? (template.item ? [template.item] : []));
+  const candidates = readPositionCandidates(template, index);
   const name = String(index);
   const path = appendSegment(template.path, index);
   const result = candidates.map((node) =>

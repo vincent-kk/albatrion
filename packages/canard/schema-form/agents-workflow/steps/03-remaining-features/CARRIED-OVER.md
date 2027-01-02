@@ -2,45 +2,17 @@
 
 앞 단계가 일하다 찾은 것 가운데 이 단계에서 할 일입니다. 단계를 시작할 때 먼저 읽고, 끝낸 항목은 지웁니다. 닫을 때 비어 있어야 합니다. 틀린 값을 내는 결함은 여기가 아니라 [미룬 결함](KNOWN-DEFECTS.md)에 적습니다.
 
-## 02의 마지막 수정을 확인합니다
+## 배치가 바뀌는 동안의 입력기를 브라우저에서 확인합니다
 
-**이 단계의 첫 일입니다.** 02를 닫은 뒤의 수정([#769](https://github.com/vincent-kk/albatrion/pull/769))은 아래 셋을 마치지 못하고 올렸습니다. 이 단계의 기능은 모두 이 코드 위에 서므로, 기능을 열기 전에 마칩니다. 나중에 하면 결함이 새 기능 때문인지 이 수정 때문인지 가릴 수 없습니다.
+숨어 있던 주소는 이름을 한 단계 먼저 보였다가 배열이나 글자로 바뀔 수 있습니다([규칙](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md)). 그동안 노드와 구독이 이어지는 것은 [검토](records/inputs/reviews/layout-rule.md)가 폼을 실행해 확인했습니다. 입력하던 커서와 한글 조합이 이어지는지는 브라우저에서 확인하지 않았습니다. 통째로 입력받는 컨테이너를 열면 같은 자리의 입력기가 더 자주 바뀌므로, 그 기능의 화면 시험을 만들 때 함께 봅니다.
 
-마친 것은 다시 하지 않습니다. 기본 묶음, 화면 묶음(React 19와 18), 플러그인 일곱, 규칙 검사와 타입 검사에 목록에 없는 실패는 `roundFour.rangePanelBrowse` 둘뿐이고, 정답표 206,054개에서 다른 것은 가상 그룹 58개입니다.
+## 숨은 컨테이너의 한 자리에 쓸 때 전체를 복사합니다
 
-### 1. 돌리지 못한 시험
+처리기가 숨은 배열의 한 자리에 쓸 때, 그 배열이 다른 배열의 행이거나 그 자리가 배열 자신의 것이면 엔진은 배열 전체를 두 번 복사합니다(`listOwnRows`, `openToEdit`). 배열이 끝내 나타나지 않으면 만든 값은 버립니다. 값은 맞고, 시간만 배열의 길이에 비례합니다.
 
-첫 기능을 고치기 전의 코드에서 한 번 돌려 기준으로 삼습니다. `packages/canard/schema-form`에서 실행하고, 실패는 [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)과 비교합니다.
+`H = {controls: {active: '/a === 1'}, allOf: [{items: 숫자}, {properties: {x: 숫자}}]}`이고 `p: {type: 'array', items: H}`인 폼을 `{a: 0, p: [[1, 1, …]]}`로 열고 처리기가 `/p/0/0`에 씁니다. `prefixItems: [H]`도 같습니다. `p: H`에서 길이 밖의 자리에 쓰면 `InjectTargetMissing`을 내기 전에도 복사합니다.
 
-- `yarn build`
-- `yarn test:workload`, `yarn test:scaling`
-- `yarn test:behavior --project storybook`, `yarn test:production`
-
-무거운 묶음은 아래 2의 규칙이 들어오기 전에는 목록에 없는 실패가 없었습니다.
-
-### 2. 검토받지 못한 규칙
-
-"배치는 그 단계 전에 보이던 값이 고릅니다"라는 [규칙](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md)은 코덱스 검토가 끝난 뒤에 들어왔습니다. 모델과 값을 비교했을 뿐 다른 사람이 읽지 않았습니다. `readShownSource`, `resolveSelection`, `applySelection`, `findWaitingList`, `completeWave`를 보입니다. 모델이 답하지 않는 다음을 묻습니다.
-
-- 파동의 한도에서 멈춘 입력이 아무것도 남기지 않는지 봅니다. 배치를 다시 묻는 일(`askLayout`)과 맡겨 둔 값(`parkedValues`)이 대상입니다.
-- 이름을 한 단계 먼저 보였다가 배열이나 글자로 바뀌는 동안 노드, 구독과 입력기의 커서가 이어지는지 봅니다. 시험은 타입이 충돌하는 경우만 확인합니다.
-- 숨은 이름의 처리기가 이제 한 번 실행됩니다. 모델의 답과 같지만, 처리기가 폼 밖에 하는 일도 한 번 늘어납니다.
-
-### 3. 필요한지 확인하지 못한 일곱 줄
-
-아래 줄은 하나씩 빼도 폼 23,061개의 결과가 같았고, 이 수정과 관련된 단위 시험 62개도 실패하지 않았습니다. 위의 규칙이 같은 폼을 먼저 풀어 남은 줄로 보이지만 추정입니다. 기본 묶음 전체와 두 정답표로는 확인하지 않았습니다.
-
-| 파일 (`settle/` 아래) | 빼 볼 줄 |
-| --- | --- |
-| `wave/utils/entry/completeWave.ts` | `isLateRow`인 자리에 `keepPortion`을 부르는 줄 |
-| `wave/utils/entry/grantField.ts` | 값을 받은 뒤 `closeNames`를 부르는 줄 |
-| `wave/utils/structure/settleFlips.ts` | `closeNames` 앞의 `isContinuing` |
-| `wave/utils/structure/selection/applySelection.ts` | `closeNames` 앞의 `state.snapshot.live[next]` |
-| `wave/utils/entry/grantEntries.ts` | `readGiven`. 대신 `given.get(id)?.value`를 넘깁니다 |
-| `utils/install/installValue/installRows.ts` | `loadedContainers.add(list)` |
-| `wave/utils/structure/storeSelections/returnNames.ts` | 배열뿐 아니라 어느 자리가 골라졌어도 객체로 돌아가게 한 조건 |
-
-한 줄씩 빼고 기본 묶음과 두 정답표를 모두 돌립니다. 달라지는 폼이 있으면 가장 작은 폼으로 단위 시험을 더하고, 없으면 그 줄을 지웁니다. `closeNames`의 세 줄은 한 수리의 부분이므로 함께 뺀 것도 견줍니다.
+쓴 자리만 적어 두고, 배열이 나타나 값이 필요할 때 한 번 모읍니다. 조건에 따라 바뀌는 터미널과 계산식을 가진 컨테이너도 원본을 모으고 나누므로 그 설계에서 함께 고칩니다. 따로 고치면 같은 코드를 두 번 바꿉니다. [검토](records/inputs/reviews/stage-0.md)의 차단 2입니다.
 
 ## 통째로 입력받는 컨테이너를 엽니다
 
@@ -61,7 +33,7 @@
 
 ## 여는 모양이 스키마의 한도에 닿는지 봅니다
 
-서로를 여러 조건 아래에서 부르는 정의는 새 조합이 끝없이 생기므로, 되풀이한 선언이 30,000개를 넘으면 거부합니다(`REPEAT_LIMIT`, [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 두 정답표의 198,840개 가운데 가장 큰 폼은 약 3,100개입니다. 한 자리에 여러 타입이나 전략이 서면 틀의 조합이 늘어 같은 폼이 더 많이 셉니다. 컨테이너의 여러 타입과 `options.terminal`을 연 뒤에 `createRepeatCounter`가 세는 수를 정답표에서 다시 재고, 한도의 절반을 넘는 폼이 있으면 한도를 올리기 전에 무엇이 늘었는지 봅니다. 한도는 시간과 메모리(선언 하나에 약 0.1ms와 30KB)로 정한 것입니다.
+서로를 여러 조건 아래에서 부르는 정의는 새 조합이 끝없이 생기므로, 되풀이한 선언이 30,000개를 넘으면 거부합니다(`REPEAT_LIMIT`, [prepare의 계약](../../../src/core/engine/processes/calculate/processes/prepare/DETAIL.md)). 두 정답표의 폼 가운데 가장 큰 것은 약 3,100개입니다. 한 자리에 여러 타입이나 전략이 서면 틀의 조합이 늘어 같은 폼이 더 많이 셉니다. 컨테이너의 여러 타입과 `options.terminal`을 연 뒤에 `createRepeatCounter`가 세는 수를 정답표에서 다시 재고, 한도의 절반을 넘는 폼이 있으면 한도를 올리기 전에 무엇이 늘었는지 봅니다. 한도는 시간과 메모리(선언 하나에 약 0.2ms와 40KB)로 정한 것입니다.
 
 ## 기능을 열 때 검사가 보지 못하는 것
 
@@ -78,16 +50,16 @@
 
 ## `options.terminal`을 열 때 더 볼 것
 
-- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 `options.terminal: true`를 쓸 수 있다고 적지만, 엔진은 아직 `UNKNOWN_JSON_SCHEMA`로 거부합니다. `knowledge/arrays-and-scale.md`의 "Terminal vs Branch Strategy"에 있는 두 예시가 모두 이 설정을 씁니다. 이 단계 전에 배포하면 그 문서와 `troubleshooting.md`에 한계를 적고, 열면 이 항목을 지웁니다.
+- **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 `options.terminal: true`를 조건 안에서도 쓸 수 있다고 적지만, 엔진은 조건에 따라 바뀌는 것과 통째인 행과 나뉜 행이 섞인 튜플을 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 이 단계 전에 배포하면 그 문서와 `troubleshooting.md`에 한계를 적고, 열면 이 항목을 지웁니다.
+- **거부가 풀린 뒤 다른 이유로 실패하는 시험이 있습니다.** 기대 실패 목록에 `options.terminal`로 남은 시험 가운데 약 40개는 이제 거부가 아니라 옛 참조 구현과의 차이로 실패합니다. 대부분 `step-reference/engine-readings`에 있습니다. 조건부 터미널을 열 때 하나씩 모델이나 계약과 견주어, 새 동작을 확인하는 것만 남깁니다.
+- **하나뿐인 갈래가 적은 설정도 거부합니다.** `{type: 'object', oneOf: [{properties: {p: V}}]}`에서 `V`가 `options.terminal: true`인 객체이면, `p`를 선언하는 것이 그 갈래뿐이어서 언제나 통째인데도 `options.terminal`로 거부합니다. 모델은 엽니다. 갈래의 표결은 다른 갈래의 선언이 함께 적용되지 않을 때만 세는데, 지금은 모든 선언이 조건 없이 함께 적용될 때만 그렇다고 봅니다(`isFixedTerminal`). `anyOf`와 `if`도 같습니다.
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다. 기록의 `union`과 `array` 거부는 02에서 없어졌고, `options.terminal` 거부만 남아 있습니다.
-- **노드를 만들 때 전략을 추측하지 않게 합니다.** `bindLifetimeRecord`는 읽기를 손에 든 채로 노드를 먼저 만들고, 뒤이어 진짜 형판과 전략을 붙입니다. 그래서 만드는 순간의 전략은 추측입니다(`fieldNodeFactory`). 조건에 따라 전략이 바뀌는 컨테이너를 열기 **전에** 읽기의 형판과 전략을 만드는 함수에 넘깁니다. 먼저 하지 않으면 추측이 틀린 조합마다 예외가 하나씩 늘어납니다. 실험은 [원칙 검토](../04-code-quality/records/inputs/step-01-reviews/principle-audit.md)의 지적 2이고, 바꾼 내용은 [패치](records/inputs/node-strategy/pass-the-reading.patch)에 있습니다. 앞선 엔진의 것이므로 바꿀 자리를 찾는 데만 씁니다.
 
 ## 어느 표도 아직 묻지 않는 폼
 
 처리기와 계산식이 객체, 배열, 글자와 `null`을 읽는 폼에도 모델 도구가 답합니다. 그런데 다음은 표에 폼이 하나도 없어서, 엔진이 틀려도 알려 주는 것이 없습니다. 해당 기능을 열거나 고치기 전에 폼과 답부터 만듭니다.
 
-- **`controls.fields`가 자식에게 준 계산식 가운데 글자나 컨테이너를 읽는 것.** 표에 있는 것은 숫자만 읽습니다. 처리기는 `controls.fields`에 적을 수 없습니다(`UNKNOWN_GROUP_KEY`).
-- **자식의 값으로 스스로 터미널이 되는 객체.** `p: {properties: {a: {type: 'number'}}, allOf: [{controls: {active: './a === 1'}, options: {terminal: true}}]}`입니다. `a`가 1이면 `p`가 터미널이 되어 `a`가 필드가 아니게 되므로, 자기 조건의 근거를 없앱니다. 모델은 숫자 1과 2에 답합니다([답](records/inputs/unasked-forms/terminal-by-its-own-number.answers.jsonl)). 1이면 `p`가 터미널로 남습니다. 글자 `"1"`로 열면 모델 도구가 제한 시간 안에 답하지 않습니다([물을 폼](records/inputs/unasked-forms/terminal-by-its-own-number.open.jsonl)). 순환인지 오래 걸리는 것인지부터 확인하고, `options.terminal`을 열기 전에 세 폼을 표에 넣습니다.
+- **자식의 값으로 스스로 터미널이 되는 객체.** `p: {properties: {a: {type: 'number'}}, allOf: [{controls: {active: './a === 1'}, options: {terminal: true}}]}`입니다. `a`가 1이면 `p`가 터미널이 되어 `a`가 필드가 아니게 되므로, 자기 조건의 근거를 없앱니다. 모델은 숫자 1과 2에 답합니다([답](records/inputs/unasked-forms/terminal-by-its-own-number.answers.jsonl)). 1이면 `p`가 터미널로 남습니다. 글자 `"1"`로 열면 정착하지 않습니다([폼](records/inputs/unasked-forms/terminal-by-its-own-number.open.jsonl)). 숫자 1로 읽혀 터미널이 되고, 터미널에서는 원본 `"1"`이 보여 조건이 꺼집니다. 파동의 한도를 1에서 24까지 바꾸어 물어도 모두 정착하지 않는다고 답합니다. 도구가 한도 64로 다시 묻는 동안 제한 시간을 넘기므로 이 폼은 표에 넣지 못합니다. `options.terminal`을 열 때 앞의 두 폼은 표에 넣고, 이 폼은 한도 오류로 입력을 버리는지 시험으로 확인합니다.
 
 다음은 모델 도구(`tools/model-scenes/Answers.lean`)가 받지 못하므로, 폼보다 도구를 먼저 넓힙니다. 모델은 값을 정하고 있습니다.
 

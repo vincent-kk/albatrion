@@ -6,6 +6,7 @@ import {
   readBoundaryAnswers,
   readModelAnswers,
 } from '@/schema-form/core/engine/__tests__/fixtures/modelAnswers';
+import { takeTableShare } from '@/schema-form/core/engine/__tests__/fixtures/takeTableShare';
 
 import { SNAPSHOT_COLUMNS } from '../../../../structures/state/constants/snapshotColumns';
 import type { State } from '../../../../structures/state/types/state';
@@ -97,7 +98,7 @@ function listApart(state: State): string[] {
 /** The random forms, and those written for one boundary each. */
 const TABLES = [
   ['random', readModelAnswers()],
-  ['boundary', readBoundaryAnswers()],
+  ['boundary', takeTableShare(readBoundaryAnswers())],
 ] as const;
 
 describe.each(TABLES)('the %s forms', (_, answers) => {

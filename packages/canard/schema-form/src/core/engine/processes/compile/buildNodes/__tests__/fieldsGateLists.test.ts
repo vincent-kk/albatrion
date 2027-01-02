@@ -1,9 +1,8 @@
-import { describeGate } from '../../../../structures/blueprint';
 import { expect, it } from 'vitest';
 
 import { blueprint } from '../../compile';
 
-it('keeps recursive fields gate lists linear in the depth of the target', () => {
+it('keeps what a parent asks of a child with controls.fields to that child, however deep a definition comes back', () => {
   const schema = {
     $ref: '#/$defs/node',
     $defs: {
@@ -20,17 +19,10 @@ it('keeps recursive fields gate lists linear in the depth of the target', () => 
   for (let depth = 1; depth <= 8; depth++) {
     node.materializeChildren?.();
     const entry = node.childEntries[0];
-    const gates = entry.declarations[0].gates;
-    expect(gates, `depth ${depth}`).toHaveLength(depth);
-    const earlier: string[] = [];
-    for (const gate of gates) {
-      for (const clause of gate.appliesWhen ?? [])
-        expect(earlier, `depth ${depth}`).not.toContain(
-          JSON.stringify(describeGate(clause)),
-        );
-      expect(gate).not.toHaveProperty('appliesWhen');
-      earlier.push(JSON.stringify(describeGate(gate)));
-    }
+    const { gates } = entry.declarations[0];
+    expect(gates.map(({ kind }) => kind), `depth ${depth}`).toEqual(['active']);
+    expect(gates[0].hostEdges, `depth ${depth}`).toHaveLength(1);
+    expect(gates[0]).not.toHaveProperty('appliesWhen');
     node = entry.node;
   }
 });

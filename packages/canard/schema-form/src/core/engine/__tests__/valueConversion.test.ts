@@ -37,8 +37,7 @@ const none = undefined;
 
 /**
  * What a source reads as when the field accepts, in this order: string, number, boolean, string and number, string and
- * boolean, number and boolean, all three. A number text with spaces around it is left out, because how much space
- * counts is undecided.
+ * boolean, number and boolean, all three.
  */
 const SCALARS: readonly (readonly [unknown, ...unknown[]])[] = [
   // Text
@@ -54,13 +53,15 @@ const SCALARS: readonly (readonly [unknown, ...unknown[]])[] = [
   ['1.0', '1.0', 1, none, '1.0', '1.0', 1, '1.0'],
   ['1e2', '1e2', 100, none, '1e2', '1e2', 100, '1e2'],
   ['1E-2', '1E-2', 0.01, none, '1E-2', '1E-2', 0.01, '1E-2'],
-  // Text that only begins like a number, or that JSON does not spell so
+  // Text that JSON does not spell so, but the Number cast reads
+  ['+1', '+1', 1, none, '+1', '+1', 1, '+1'],
+  ['007', '007', 7, none, '007', '007', 7, '007'],
+  ['.5', '.5', 0.5, none, '.5', '.5', 0.5, '.5'],
+  ['5.', '5.', 5, none, '5.', '5.', 5, '5.'],
+  ['0x10', '0x10', 16, none, '0x10', '0x10', 16, '0x10'],
+  // Text from which the cast makes no finite number
   ['12abc', '12abc', none, none, '12abc', '12abc', none, '12abc'],
-  ['+1', '+1', none, none, '+1', '+1', none, '+1'],
-  ['007', '007', none, none, '007', '007', none, '007'],
-  ['.5', '.5', none, none, '.5', '.5', none, '.5'],
-  ['5.', '5.', none, none, '5.', '5.', none, '5.'],
-  ['0x10', '0x10', none, none, '0x10', '0x10', none, '0x10'],
+  ['1 2', '1 2', none, none, '1 2', '1 2', none, '1 2'],
   ['NaN', 'NaN', none, none, 'NaN', 'NaN', none, 'NaN'],
   [
     'Infinity',
@@ -73,7 +74,7 @@ const SCALARS: readonly (readonly [unknown, ...unknown[]])[] = [
     'Infinity',
   ],
   ['1e999', '1e999', none, none, '1e999', '1e999', none, '1e999'],
-  // The last safe integer and the first unsafe one
+  // The last safe integer, and one beyond it whose last digit changes
   [
     '9007199254740991',
     '9007199254740991',
@@ -85,14 +86,14 @@ const SCALARS: readonly (readonly [unknown, ...unknown[]])[] = [
     '9007199254740991',
   ],
   [
-    '9007199254740992',
-    '9007199254740992',
+    '9007199254740993',
+    '9007199254740993',
+    9007199254740992,
     none,
-    none,
-    '9007199254740992',
-    '9007199254740992',
-    none,
-    '9007199254740992',
+    '9007199254740993',
+    '9007199254740993',
+    9007199254740992,
+    '9007199254740993',
   ],
   // Text that spells another JSON value
   ['null', 'null', none, none, 'null', 'null', none, 'null'],
@@ -125,7 +126,22 @@ const COLUMNS: readonly (readonly SchemaTypeName[])[] = [
   ['string', 'number', 'boolean'],
 ];
 
+/** Every space that the Number cast drops: of ASCII, without a line break, of full width, a byte order mark and a line separator. */
+const SPACES = [0x20, 0x09, 0x0a, 0xa0, 0x3000, 0xfeff, 0x2028].map((code) =>
+  String.fromCharCode(code),
+);
+
 describe.each(Object.entries(READERS))('%s', (_name, read) => {
+  it.each(SPACES)(
+    'reads a number with the space %j around it, and nothing from spaces alone',
+    (space) => {
+      for (const text of [space + '1', '1' + space, space + '1' + space])
+        expect(read(text, ['number'])).toBe(1);
+      expect(read(space, ['number'])).toBeUndefined();
+      expect(read(space + space, ['number', 'boolean'])).toBeUndefined();
+    },
+  );
+
   it('reads every scalar as the table says, in any order of the kinds', () => {
     for (const [source, ...readings] of SCALARS) {
       expect(readings).toHaveLength(COLUMNS.length);

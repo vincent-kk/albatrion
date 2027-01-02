@@ -20,6 +20,7 @@ import { compileFieldLayout } from './compileFieldLayout';
 import { compileSelectionField } from './compileSelectionField';
 import { compileVirtualField } from './compileVirtualField';
 import { hasSeveralPlaces } from '../../../../../structures/contract/utils/kinds/hasSeveralPlaces';
+import { isFixedTerminal } from './isFixedTerminal';
 import { needsSelection } from './needsSelection';
 import { noteMovable } from './standings/noteMovable';
 import { DECLARATION_ROLE_DECLARATION } from '@/schema-form/core/engine/foundations/constants/declaration';
@@ -79,7 +80,8 @@ export function compileField(
   const { graph, drafts } = unit;
   if (edge.kind === NODE_TYPE_VIRTUAL) return compileVirtualField(unit, edge, parent);
   const isPropertyShell = shells?.includes(edge) === true;
-  const feature = readBindingFeature(unit, edge, parent, isPropertyShell);
+  const isTerminal = isFixedTerminal(candidates);
+  const feature = readBindingFeature(unit, edge, parent, isPropertyShell, isTerminal);
   if (feature) return feature;
   const facets = selectFacets(edge.contributions);
   let hasAlternatives = false;
@@ -91,8 +93,8 @@ export function compileField(
     : undefined;
   const solved = selected ?? solveKinds(facets, edge.shape.kinds);
   // A field whose own types have nothing in common stands without a value, and one of several kinds has a place for each, of which its
-  // value chooses one. A selection can say both.
-  if (solved.conflict || hasSeveralPlaces(solved.kinds))
+  // value chooses one, unless one input edits them all. A selection can say both.
+  if (solved.conflict || (!isTerminal && hasSeveralPlaces(solved.kinds)))
     return compileSelectionField(
       unit,
       candidates,
@@ -105,8 +107,13 @@ export function compileField(
   const bits = readKindBits(solved.kinds);
   if (typeof bits === 'string') return bits;
   const { mask, rest } = bits;
-  const kind =
-    (rest & K_OBJECT) !== 0 ? OBJECT : (rest & K_ARRAY) !== 0 ? ARRAY : LEAF;
+  const kind = isTerminal
+    ? LEAF
+    : (rest & K_OBJECT) !== 0
+      ? OBJECT
+      : (rest & K_ARRAY) !== 0
+        ? ARRAY
+        : LEAF;
   const parentDraft = drafts[parent];
   const segments = parentDraft
     ? [...parentDraft.segments, String(edge.name)]

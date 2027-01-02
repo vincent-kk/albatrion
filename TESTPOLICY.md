@@ -22,7 +22,7 @@ Behavior files run by path after each edit, so each stays fast. Workload and sca
 2. Put a costly case in the workload or scaling file beside the behavior file. Keep all widths of a trend in the same scaling file. If the group file name is taken, name the distinct role before the group word.
 3. If the slow case asserts a value, cover that same assertion on a small form in behavior unless a behavior case already covers it.
 4. Move setup used by two group files of one base name to a fixture beside them (`fixtures/<name>.setup.ts` in the same `__tests__/`). Mock registrations (`vi.mock`, `vi.hoisted`) and variables a test reassigns stay in each test file.
-5. A test that walks a table of answers, such as `tools/model-scenes/answers.jsonl`, takes it in parts of a fixed number of forms with `divideForms` (`src/core/engine/__tests__/fixtures/divideForms.ts`) and closes with a test that every form was judged once. Each step adds forms to these tables: parts make a larger table more cases, where one case over the whole table grows until it exceeds the limit.
+5. A test that walks a table of answers, such as `tools/model-scenes/answers.jsonl`, takes it in parts of a fixed number of forms with `divideForms` (`src/core/engine/__tests__/fixtures/divideForms.ts`) and closes with a test that every form was judged once. Each step adds forms to these tables: parts make a larger table more cases, where one case over the whole table grows until it exceeds the limit. A file that walks the whole boundary table outlasts a CI job, because jobs divide files and not cases: it takes its forms through `takeTableShare` and stands in `tableFiles` of `scripts/ci/helpers/plan/helpers/partitionSchemaFormUnitFiles.mjs`, so that every unit job runs it on a share. Without `SCHEMA_FORM_TABLE_SHARE`, as in a local run, it judges the whole table.
 
 ## How the field count is checked
 
@@ -55,7 +55,7 @@ The group scripts set `SCHEMA_FORM_TEST_GROUP`, which `vitest.testGroups.ts` use
 | A commit | The tests of what it changes: the affected behavior files in every applicable project. A change of calculated values also compares the affected forms with the model's answers. |
 | Before a pull request, before a speed measurement, at pre-release, or whenever a form crosses a field-count group boundary | Every group, once, with full isolation, including `yarn test:engine --isolate`. |
 
-A commit does not wait for the slow groups, because waiting for them at every commit costs more time than finding a late failure once: commits hold one cause each, so the failing one can be found. The pull request does wait: it opens only after every group passed on its last commit. CI runs every group in every tier.
+A commit does not wait for the slow groups, because waiting for them at every commit costs more time than finding a late failure once: commits hold one cause each, so the failing one can be found. The pull request does wait: it opens only after every group passed on its last commit. CI runs every group in every tier. A pull request spreads the unit files over several jobs by their measured times, so a new slow file needs a line in `testMilliseconds` of the same script.
 
 ### Reading a red CI
 

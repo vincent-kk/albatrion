@@ -157,17 +157,17 @@ describe.each(spellings)('the controls of a fragment %s', (_, isReference) => {
     expect(read(2, 3)).toEqual({ on: 2, kind: 3 });
   });
 
-  it('are refused for the children they address as the controls of the field are', () => {
-    const refuse = (controls: object) => {
+  it('give the children they address what the controls of the field do, and refuse the same', () => {
+    const spellBoth = (controls: object) => {
       const { pieces, $defs } = spell([{ controls }], isReference);
       const properties = { m: number };
       const open = (field: object) => () => mount({ properties, ...field, $defs }, {});
       return [open({ controls }), open({ allOf: pieces })];
     };
     const entry = (controls: object) => ({ fields: [{ targets: ['m'], controls }] });
-    for (const open of refuse(entry({ default: 5 })))
-      expect(open).toThrow(/addressedControl/);
-    for (const open of refuse(entry({ inject: () => ({}) })))
+    for (const open of spellBoth(entry({ default: 5 })))
+      expect(open().value).toEqual({ m: 5 });
+    for (const open of spellBoth(entry({ inject: () => ({}) })))
       expect(open).toThrow(expect.objectContaining({ code: FormErrorCode.UnknownGroupKey }));
   });
 });

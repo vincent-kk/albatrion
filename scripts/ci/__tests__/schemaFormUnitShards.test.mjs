@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { test } from "node:test";
 
-import { partitionSchemaFormUnitFiles } from "../helpers/plan/helpers/partitionSchemaFormUnitFiles.mjs";
+import {
+  partitionSchemaFormUnitFiles,
+  tableFiles,
+} from "../helpers/plan/helpers/partitionSchemaFormUnitFiles.mjs";
 import { readTrackedFiles } from "../helpers/workspaces/readTrackedFiles.mjs";
 
 /** This superset keeps the selection job install-free. Vitest supplies actual project membership at runtime. */
@@ -15,23 +18,61 @@ const candidates = readTrackedFiles(
   )
   .map((path) => path.slice("packages/canard/schema-form/".length));
 
-test("every tracked schema-form unit candidate belongs to exactly one deterministic shard", () => {
+/** The files of a shard that no other shard has. */
+const own = (shard) => shard.filter((path) => !tableFiles.includes(path));
+
+test("every shard has the table files, and every other tracked unit candidate belongs to exactly one deterministic shard", () => {
   assert.ok(candidates.length > 800);
   const shards = partitionSchemaFormUnitFiles(candidates, 3);
   assert.equal(shards.length, 3);
-  assert.ok(shards.every((shard) => shard.length > 0));
-  assert.deepEqual(shards.flat().sort(), [...candidates].sort());
+  for (const shard of shards) {
+    assert.deepEqual(shard.slice(0, tableFiles.length), tableFiles);
+    assert.ok(own(shard).length > 0);
+  }
+  assert.deepEqual(
+    [...shards.flatMap(own), ...tableFiles].sort(),
+    [...candidates].sort(),
+  );
   assert.deepEqual(
     shards,
     partitionSchemaFormUnitFiles(candidates.toReversed(), 3),
   );
 });
 
-test("three model-heavy files land in different shards", () => {
+test("a run that does not find a table file fails instead of passing without its share", () => {
+  for (const missing of tableFiles)
+    assert.throws(
+      () =>
+        partitionSchemaFormUnitFiles(
+          candidates.filter((path) => path !== missing),
+          3,
+        ),
+      (error) => error.message.includes(missing),
+    );
+});
+
+test("the table files are those that take a share of a table", () => {
+  const root = new URL(
+    "../../../packages/canard/schema-form/",
+    import.meta.url,
+  );
+  const sharing = candidates.filter((path) =>
+    /(?<!["'`\/])\btakeTableShare\(/.test(
+      readFileSync(new URL(path, root), "utf8"),
+    ),
+  );
+  // Its own test takes shares of a list, not of a table.
+  assert.deepEqual(
+    sharing.filter((path) => !path.endsWith("/takeTableShare.test.ts")).sort(),
+    [...tableFiles].sort(),
+  );
+});
+
+test("the three most expensive files that no share divides land in different shards", () => {
   const models = [
-    "src/core/engine/__tests__/batchDeclarativeWrites.test.ts",
-    "src/core/engine/__tests__/batchCallerReviewModel.test.ts",
-    "src/core/engine/__tests__/virtualStorageModel.round-five.test.ts",
+    "src/core/engine/processes/calculate/processes/settle/operate/utils/__tests__/stoppedInputs.workload.test.ts",
+    "src/core/engine/__tests__/unanswered-areas/referenceSpellings.workload.test.ts",
+    "src/core/engine/__tests__/nodesOfTurnedForms.workload.test.ts",
   ];
   assert.ok(models.every((path) => candidates.includes(path)));
   const shards = partitionSchemaFormUnitFiles(candidates, 3);
@@ -83,6 +124,13 @@ test(
       }
     }
     assert.ok(expected.length > 800);
-    assert.deepEqual(partitions.flat().sort(), expected);
+    const isTable = (path) => tableFiles.some((file) => path.endsWith(file));
+    assert.deepEqual(
+      [
+        ...partitions.flat().filter((path) => !isTable(path)),
+        ...partitions[0].filter(isTable),
+      ].sort(),
+      expected,
+    );
   },
 );

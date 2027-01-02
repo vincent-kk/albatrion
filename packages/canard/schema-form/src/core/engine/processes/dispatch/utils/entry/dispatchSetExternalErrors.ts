@@ -5,6 +5,7 @@ import { closeNonSettleEntry } from '../chain/closeNonSettleEntry';
 import { enterNonSettleEntry } from '../chain/enterNonSettleEntry';
 import { propagateExternalErrorsToRoot } from './utils/propagateExternalErrorsToRoot';
 import { publishRootExternalErrors } from './utils/publishRootExternalErrors';
+import { settleExternalContributions } from './utils/settleExternalContributions';
 
 /** Annotates the lazily created `nodeErrors`; an argument-less `new Map()` would be `Map<any, any>`. */
 type NodeErrors = Map<unknown, readonly { dataPath: string }[]>;
@@ -21,6 +22,7 @@ export const dispatchSetExternalErrors = <Self extends FieldNodeRecord<Self>>(
 ): void => {
   if (!enterNonSettleEntry(node)) return;
   const runtime = node.rootNode.runtime;
+  if (node === node.rootNode) settleExternalContributions(node);
   const previous = runtime.nodeErrors?.get(node);
   if (previous === errors) return;
   const nodeErrors: NodeErrors = (runtime.nodeErrors ??= new Map());

@@ -359,7 +359,7 @@ describe('chain error reporting', () => {
     try {
       vi.unstubAllEnvs();
       const dev = createDispatchTree(schema);
-      dispatchSetValue(dev.root, { bad: undefined });
+      dispatchSetValue(dev.root, { bad: () => 1 });
       expect(
         consoleWarn.mock.calls.some((call) =>
           String(call[0]).includes('NON_JSON_WHOLE_VALUE'),
@@ -368,7 +368,7 @@ describe('chain error reporting', () => {
       consoleWarn.mockClear();
       vi.stubEnv('NODE_ENV', 'production');
       const prod = createDispatchTree(schema);
-      dispatchSetValue(prod.root, { bad: undefined });
+      dispatchSetValue(prod.root, { bad: () => 1 });
       expect(consoleWarn).not.toHaveBeenCalled();
       expect(prod.runtime.warningKeys).toBeUndefined();
     } finally {

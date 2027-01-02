@@ -53,6 +53,7 @@ export const clearFieldNodeFormErrors = <Self extends FieldNodeRecord<Self>>(
       EMPTY_ARRAY,
     );
   runtime.adoptedExternalErrors = undefined;
+  runtime.adoptedFormErrorPaths = undefined;
   runtime.validationResult = undefined;
   runtime.verdict = undefined;
   runtime.issueChanges = undefined;

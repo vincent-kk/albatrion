@@ -27,7 +27,7 @@ import { inheritReferencePriority } from './inheritReferencePriority';
 export interface ItemInputs {
   /** Inputs of the repeated item, rebased onto it. */
   readonly items: SchemaInput[];
-  /** Inputs by tuple position, rebased onto the position. */
+  /** Inputs by tuple position, rebased onto the position; none for one that is written without a schema. */
   readonly tuples: Map<number, SchemaInput[]>;
   /** Repeated inputs relative to the owner, with the first position each covers. */
   readonly tails: { readonly firstIndex: number; readonly input: SchemaInput }[];
@@ -66,8 +66,12 @@ export function collectItemInputs(
 
   if (tuple) {
     for (let index = 0, count = tuple.length; index < count; index++) {
-      if (!(index in tuple)) continue;
-      const child: SchemaInput['schema'] = tuple[index];
+      const child: SchemaInput['schema'] | undefined = tuple[index];
+      if (child === undefined) {
+        // The place stays one of the tuple, and only other declarations can offer a field there.
+        if (!tuples.has(index)) tuples.set(index, []);
+        continue;
+      }
 
       const input: SchemaInput = {
         ...base,

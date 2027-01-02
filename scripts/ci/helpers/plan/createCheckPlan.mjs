@@ -80,7 +80,8 @@ export function createCheckPlan(workspaces, files, reason = null, tier = "pr") {
     const schemaForm = ["@canard/schema-form"];
     if (tier === "pr") {
       // Run lint in the render job so the unit jobs stay within their time budget.
-      const unitShardCount = 3;
+      // The answer tables of the engine grow with every step; more shards keep a job near the 15 minutes of the others.
+      const unitShardCount = 12;
       for (let index = 1; index <= unitShardCount; index++)
         shards.push(
           createShard(

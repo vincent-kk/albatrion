@@ -20,8 +20,8 @@ describe('EVENT-062 43C-01 settlement shape counts', () => {
       },
     });
     const createNode = root.runtime.nodeFactory;
-    root.runtime.nodeFactory = (entry, parent, runtime) => {
-      const node = createNode(entry, parent, runtime);
+    root.runtime.nodeFactory = (entry, parent, runtime, ...rest) => {
+      const node = createNode(entry, parent, runtime, ...rest);
       if ('name' in entry && entry.name === 'target')
         node.__state__ = { [FieldNodeState.Edited]: true };
       return node;

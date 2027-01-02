@@ -17,6 +17,7 @@ import type {
 } from '../../../types/analysis';
 import { readSchemaObject } from '../../../utils/analyze/readSchemaObject';
 import { descendGateHosts } from '../../../utils/children/descendGateHosts';
+import { readEntryGate } from '../../../utils/children/readEntryGate';
 import { appendChildEntries } from './appendChildEntries';
 import { arrangeProperties } from './layout/arrangeProperties';
 import { readLayoutPlaces } from './layout/readLayoutPlaces';
@@ -25,6 +26,7 @@ import { collectItemInputs } from './utils/collectItemInputs';
 import type { ItemInputs } from './utils/collectItemInputs';
 import { collectPropertyInputs } from './utils/collectPropertyInputs';
 import { bindArrayItems } from './populateNodeChildren/bindArrayItems';
+import { indexChildGates } from './populateNodeChildren/indexChildGates';
 import { listChildGates } from './populateNodeChildren/listChildGates';
 import { nameChildren } from './populateNodeChildren/nameChildren';
 import { orderGivers } from './populateNodeChildren/orderGivers';
@@ -67,19 +69,22 @@ export const populateNodeChildren = (
   const properties = new Map<string, { path: string; inputs: SchemaInput[] }>();
   const collected: ItemInputs = { items: [], tuples: new Map(), tails: [] };
   const { items: itemInputs, tuples, tails: tailInputs } = collected;
+  const places = readPlaces();
+  const holders = node.declarations.some(({ branch }) => branch)
+    ? new Map(node.declarations.map((each) => [each.fragmentId, each]))
+    : NO_HOLDERS;
+  const childGates = bindProperties
+    ? indexChildGates(context, holders, node.declarations)
+    : undefined;
   const fieldControls = node.declarations.flatMap((owner) =>
     mapArray(
       readSchemaObject(owner.schema).controls?.fields ?? [],
       (
         entry: { targets: string[] },
         index: number,
-      ) => ({ entry, gate: owner.childActiveGates?.[index] }),
+      ) => ({ entry, gate: readEntryGate(owner, index, childGates) }),
     ),
   );
-  const places = readPlaces();
-  const holders = node.declarations.some(({ branch }) => branch)
-    ? new Map(node.declarations.map((each) => [each.fragmentId, each]))
-    : NO_HOLDERS;
   for (const declaration of orderGivers(context, holders, node.declarations)) {
     const schema = readSchemaObject(declaration.schema);
     const base: Omit<InheritedFacts, 'gates'> = {
@@ -146,6 +151,7 @@ export const populateNodeChildren = (
     const children = build(context, inputs, path);
     appendChildEntries(context, node, name, path, inputs, children);
   }
+  if (childGates) node.childGates = childGates;
   if (places) arrangeProperties(node, properties);
   bindArrayItems(context, node, itemInputs, tuples, build);
   if (bindProperties) populateVirtualNodes(context, node, places);

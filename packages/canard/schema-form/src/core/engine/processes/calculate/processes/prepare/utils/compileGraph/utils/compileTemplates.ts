@@ -1,7 +1,10 @@
+import { REFUSAL_OPTIONS_TERMINAL } from '../../../constants/compileRefusal';
+import type { Graph } from '../../../../../structures/graph/types/graph';
 import type { CompileUnit, PendingTemplate } from '../../../types/compileUnit';
 import { compileItemTemplate } from './compileItemTemplate';
 import { compilePropertyRegion } from './compilePropertyRegion';
-import { compileUndeclaredTail } from './compileUndeclaredTail';
+import { compileUndeclaredRow } from './compileUndeclaredRow';
+import { mixesFixedTerminals } from './mixesFixedTerminals';
 import { readItemCandidates } from '../../../../../structures/graph/utils/ranks/readItemCandidates';
 
 /**
@@ -25,18 +28,29 @@ export function compileTemplates(
   if (isPropertyRegion)
     return compilePropertyRegion(unit, id, owners, units, pending);
   const layout = readItemCandidates(owners);
-  const prefix: CompileUnit[] = [];
+  if (
+    layout.prefix.length > 0 &&
+    mixesFixedTerminals(layout.items ? [...layout.prefix, layout.items] : layout.prefix)
+  )
+    return REFUSAL_OPTIONS_TERMINAL;
+  const prefix: Graph[] = [];
   for (const [position, candidates] of layout.prefix.entries()) {
+    if (candidates.length === 0) {
+      prefix.push(compileUndeclaredRow(unit, id, units));
+      continue;
+    }
+    const row: CompileUnit[] = [];
     const feature = compileItemTemplate(
       unit,
       id,
       candidates,
       units,
       pending,
-      prefix,
+      row,
       position,
     );
     if (feature !== undefined) return feature;
+    prefix.push(row[0].graph);
   }
   if (layout.items) {
     const items: CompileUnit[] = [];
@@ -51,8 +65,7 @@ export function compileTemplates(
     );
     if (feature !== undefined) return feature;
     unit.graph.template[id] = items[0].graph;
-  } else unit.graph.template[id] = compileUndeclaredTail(unit, id, units);
-  if (prefix.length)
-    unit.graph.prefix[id] = prefix.map((template) => template.graph);
+  } else unit.graph.template[id] = compileUndeclaredRow(unit, id, units);
+  if (prefix.length) unit.graph.prefix[id] = prefix;
   return undefined;
 }

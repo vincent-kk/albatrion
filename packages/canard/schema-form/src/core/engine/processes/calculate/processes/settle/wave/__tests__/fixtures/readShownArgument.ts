@@ -19,10 +19,13 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value));
 
-/** Take one member of a written value: a position of a list, a name of a record. The position of a row is never a name. */
+/**
+ * Take one member of a written value: a position of a list, a name of a record. The position of a row is never a name, and a name is a
+ * position only as JSON Pointer spells one, so `01` is none.
+ */
 function take(value: unknown, step: Step): unknown {
   if (Array.isArray(value))
-    return /^\d+$/.test(String(step)) ? value[Number(step)] : undefined;
+    return /^(0|[1-9]\d*)$/.test(String(step)) ? value[Number(step)] : undefined;
   return typeof step === 'string' && isRecord(value) && hasOwnProperty(value, step)
     ? value[step]
     : undefined;

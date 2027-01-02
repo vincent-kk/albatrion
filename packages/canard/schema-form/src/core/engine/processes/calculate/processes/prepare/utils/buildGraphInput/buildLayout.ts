@@ -9,9 +9,10 @@ import {
 } from '@/schema-form/core/engine/foundations/constants/edgeKind';
 
 import { indexGroupMembers, readAddressedDeclarations } from '../../../../../compile';
-import type {
-  BlueprintNode,
-  BlueprintGateEdge,
+import {
+  type BlueprintNode,
+  type BlueprintGateEdge,
+  readPositionCandidates,
 } from '../../../../../../structures/blueprint';
 import type { ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding, ParentBinding } from '../../types/buildScope';
@@ -38,11 +39,11 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
   const held = scope.layouts.get(owner.own);
   if (held) return held;
   node.materializeChildren?.();
-  const parent: ParentBinding = { node, own: owner.own, members: indexGroupMembers(node.childEntries, owner.own) };
+  const parent: ParentBinding = { node, own: owner.own, members: indexGroupMembers(node, owner.own) };
   const readLayout = (child: ChildBinding): LayoutInput => buildLayout(scope, child);
   const addressedTo = (child: ChildBinding, edge: BlueprintGateEdge): readonly ContributionInput[] => {
     const target = child.own[0];
-    const declarations = target ? readAddressedDeclarations(parent.own, target, child.name, edge) : EMPTY_ARRAY;
+    const declarations = target ? readAddressedDeclarations(parent.own, node.childGates, target, child.name, edge) : EMPTY_ARRAY;
     const controls = declarations.length === 0 ? EMPTY_ARRAY : declarations.map((declaration) =>
       buildContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, isOwn: false }));
     const members = edge === EDGE_KIND_PROPERTY ? buildMemberContributions(scope, parent, child) : EMPTY_ARRAY;
@@ -58,6 +59,8 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
     return buildEdge(scope, child, addressed, readLayout);
   });
   const bindPosition = (candidates: readonly BlueprintNode[], name: string | number, position: number, kind: 'prefix' | 'item'): readonly EdgeInput[] => {
+    // A place of a tuple without a schema has no candidate, and nothing is addressed to it.
+    if (candidates.length === 0) return EMPTY_ARRAY;
     const addressed = addressedTo({ name: position, kind, node: candidates[0], own: candidates[0].declarations }, kind);
     const edges = new Map<BlueprintNode, EdgeInput>();
     return candidates.map((candidate) => {
@@ -66,8 +69,8 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
       return edge;
     });
   };
-  const prefix = (node.prefixItems ?? []).map((first, position) =>
-    Object.freeze(bindPosition(node.prefixItemCandidates?.[position] ?? [first], position, position, EDGE_KIND_PREFIX)));
+  const prefix = (node.prefixItems ?? []).map((_, position) =>
+    Object.freeze(bindPosition(readPositionCandidates(node, position), position, position, EDGE_KIND_PREFIX)));
   const tail = node.itemCandidates ?? (node.item ? [node.item] : undefined);
   const items = tail && bindPosition(tail, $.Wildcard, prefix.length, EDGE_KIND_ITEM);
   const layout: LayoutInput = Object.freeze({

@@ -1,6 +1,6 @@
 import { NODE_TYPE_VIRTUAL } from '@/schema-form/constants/fieldNodeTypes';
 
-import { mergeSelectedSchema } from '../../../../../compile';
+import { bindFieldGates, mergeSelectedSchema } from '../../../../../compile';
 import { copyDeclarationEvidence, type PropertyDeclaration, readHolder } from '../../../../../../structures/blueprint';
 import type { BoundDeclaration, ContributionInput, EdgeInput, LayoutInput } from '../../../../structures/contract/types/graphInput';
 import type { BuildScope, ChildBinding } from '../../types/buildScope';
@@ -97,7 +97,7 @@ export function buildEdge(
           if (!bound) return declaration;
           const copy = { ...declaration, ...bound };
           copyDeclarationEvidence(declaration, copy);
-          return copy;
+          return bindFieldGates(copy);
         });
       const addressedHere = contributions
         .filter(({ authored: { declaration } }) => !own.includes(declaration))

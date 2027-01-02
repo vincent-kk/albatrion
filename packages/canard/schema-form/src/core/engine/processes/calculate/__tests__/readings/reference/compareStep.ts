@@ -129,6 +129,9 @@ const DISCARDED: Readonly<
 /** The case whose condition throws for the stored text of the field it types. It reads the number the field shows. */
 const THROWS_NOTHING =
   'keeps the raw-target and ordinary failures of a self-typing gate';
+/** The case that writes an object whose formula reads the value it had, so the formula does not run again. */
+const RUNS_NO_FORMULA =
+  'consumes whole-write staleness when a derived expression throws';
 /** Changed outputs of loads and writes the wave reference does not judge, by case and history length. */
 const DECIDED_OUTPUTS: Readonly<
   Record<string, Readonly<Record<number, unknown>>>
@@ -136,6 +139,13 @@ const DECIDED_OUTPUTS: Readonly<
   // CONTROLS-077: the fragment default belongs to the object. The child keeps its own default.
   'chooses between node and fragment defaults by declaration order': {
     1: { value: 'node' },
+  },
+  'chooses between fields and fragment defaults by declaration order': {
+    1: { value: 'fields' },
+  },
+  // DECISIONS.md: a condition that a fragment states counts while the fragment applies.
+  'gates a fields control by its owning declaration (false)': {
+    1: { enabled: false, box: { label: 'x' } },
   },
   // DECISIONS.md: only the winning watch list is observed. An inactive fragment supplies no list.
   'ignores an array watch from an inactive fragment': {
@@ -213,7 +223,7 @@ const listConflicts = (result: Result | undefined): string[] =>
     hasTypeConflict ? [path] : [],
   );
 /**
- * Run an operation that settles. One whose condition throws reports it at that condition and stays applied. So does one
+ * Run an operation that settles. One whose condition or formula throws reports it where it is written and stays applied. So does one
  * that brings a conflict of types; a conflict that was there before is not reported again.
  */
 function runSettled(
@@ -221,8 +231,11 @@ function runSettled(
   result: Result,
   previous: Result | undefined,
 ): void {
-  const failure = result.failures?.find(({ kind }) => kind === 'gate');
-  if (failure && expect.getState().currentTestName !== THROWS_NOTHING) {
+  const failure = result.failures?.find(
+    ({ kind }) => kind === 'gate' || kind === 'derived',
+  );
+  const name = expect.getState().currentTestName;
+  if (failure && name !== THROWS_NOTHING && name !== RUNS_NO_FORMULA) {
     expect(run).toThrow(
       expect.objectContaining({
         code: FormErrorCode.ExpressionThrew,

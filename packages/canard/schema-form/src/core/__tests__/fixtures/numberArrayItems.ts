@@ -19,8 +19,8 @@ export function numberArrayItems(root: object): void {
   };
   count(root, 0);
   defineHidden(root, '__itemKey__', null);
-  Reflect.set(runtime, 'nodeFactory', (entry: unknown, host: object) => {
-    const node = create(entry, host, runtime);
+  Reflect.set(runtime, 'nodeFactory', (entry: unknown, host: object, ...rest: unknown[]) => {
+    const node = create(entry, host, ...rest);
     const key = readKind(host) === 'array' ? next.get(host)! : null;
     count(node, 0);
     defineHidden(node, '__itemKey__', key);

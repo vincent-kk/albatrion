@@ -146,9 +146,10 @@ test("default pr tier splits schema-form unit and input lifetime regressions acr
     [
       "main",
       "main-form-consumers",
-      "schema-form-unit-1",
-      "schema-form-unit-2",
-      "schema-form-unit-3",
+      ...Array.from(
+        { length: 12 },
+        (_, index) => `schema-form-unit-${index + 1}`,
+      ),
       "schema-form-render",
       "plugins-ajv",
       "plugins-antd5",
@@ -156,8 +157,11 @@ test("default pr tier splits schema-form unit and input lifetime regressions acr
       "plugins-ui",
     ],
   );
-  const [firstUnit, secondUnit, thirdUnit, render] = plan.shards.slice(2, 6);
-  const schemaShards = [firstUnit, secondUnit, thirdUnit, render];
+  const units = plan.shards.filter(({ name }) =>
+    name.startsWith("schema-form-unit-"),
+  );
+  const render = plan.shards.find(({ name }) => name === "schema-form-render");
+  const schemaShards = [...units, render];
   const schemaForm = "@canard/schema-form";
   const serialBuilds = createBuildSteps([schemaForm], workspaces, "pr");
   for (const shard of schemaShards) {
@@ -185,21 +189,24 @@ test("default pr tier splits schema-form unit and input lifetime regressions acr
     ),
     ["schema-form-render"],
   );
-  for (const [index, shard] of [firstUnit, secondUnit, thirdUnit].entries()) {
+  for (const [index, shard] of units.entries()) {
     const tests = shard.steps.filter(({ kind }) => kind === "test");
     assert.deepEqual(
-      tests.map(({ args }) => args),
+      tests.map(({ args, env }) => [args, env]),
       [
         [
-          "workspace",
-          schemaForm,
-          "test",
-          "--run",
-          "--project",
-          "unit",
-          "--config",
-          "../../../scripts/ci/helpers/plan/schemaFormUnit.config.mjs",
-          `--shard=${index + 1}/3`,
+          [
+            "workspace",
+            schemaForm,
+            "test",
+            "--run",
+            "--project",
+            "unit",
+            "--config",
+            "../../../scripts/ci/helpers/plan/schemaFormUnit.config.mjs",
+            `--shard=${index + 1}/12`,
+          ],
+          { SCHEMA_FORM_TABLE_SHARE: `${index + 1}/12` },
         ],
       ],
     );

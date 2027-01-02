@@ -1,4 +1,4 @@
-import { isArray, isPlainObject } from '@winglet/common-utils/filter';
+import { isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
 import { ARRAY, OBJECT } from '../../../graph/constants/occurrenceKinds';
@@ -7,7 +7,7 @@ import { findLiveTwin } from '../selections/findLiveTwin';
 import { excludesContainer } from './excludesContainer';
 import { isExtraKey } from './isExtraKey';
 import { isHiddenField } from './isHiddenField';
-import { readMember } from '../values/readMember';
+import { readSpelledMember } from '../values/readSpelledMember';
 import { readUndivided } from './readUndivided';
 import { readStep } from './readUnownedValue/readStep';
 
@@ -60,9 +60,10 @@ function readBelow(
 ): unknown {
   let index = passed.length;
   while (index-- > 0 && value !== undefined) {
-    const step = readStep(state, state.parent[passed[index]], passed[index]);
-    // The value tells what a step is: a field can be named like a position of a list, and an object can have a key with the number of a row.
-    value = readMember(value, isArray(value) ? Number(step) : String(step));
+    value = readSpelledMember(
+      value,
+      readStep(state, state.parent[passed[index]], passed[index]),
+    );
   }
   return value;
 }

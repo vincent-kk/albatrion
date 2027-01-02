@@ -54,9 +54,14 @@ export const bindArrayItems = (
   if (tuples.size) {
     const positions = [...tuples].sort(([left], [right]) => left - right);
     const candidates = mapArray(positions, ([index, inputs]) =>
-      build(context, inputs, appendSegment(node.path, index)),
+      inputs.length
+        ? build(context, inputs, appendSegment(node.path, index))
+        : [],
     );
-    node.prefixItems = mapArray(candidates, (items) => items[0]);
+    node.prefixItems = mapArray(
+      candidates,
+      (items): MutableNode | undefined => items[0],
+    );
     let hasPrefixCandidates = false;
     for (let index = 0, count = candidates.length; index < count; index++) {
       const items = candidates[index];

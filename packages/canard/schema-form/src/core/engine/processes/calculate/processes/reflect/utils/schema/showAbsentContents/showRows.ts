@@ -1,3 +1,4 @@
+import { EMPTY_OBJECT } from '@winglet/common-utils/constant';
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 
 import {
@@ -18,7 +19,8 @@ type Settings = Readonly<Record<string, unknown>>;
 
 /**
  * Show the rows of a list that are not there in the keywords the list writes: `items` as a list of places is followed by
- * `additionalItems`.
+ * `additionalItems`. A place that nothing declares stays empty before a declared one, so each row is shown where it stands; at the end
+ * there is none.
  * @param schema - The settings of the list.
  * @param rows - The facts of the rows. A place without facts comes back to its definition and shows what is written.
  * @param declared - What the declarations of the list that apply write.
@@ -30,14 +32,19 @@ export function showRows(
   declared: readonly Settings[],
   read: (site: AbsentSite) => EffectiveSchema,
 ): Settings {
-  const show = (site: AbsentSite | undefined, at: number): unknown => {
+  const show = (site: AbsentSite | null | undefined, at: number): unknown => {
+    if (site === null) return undefined;
     if (!site) return joinWritten(declared.map((each) => readRow(each, at)));
     return site.selections.length ? read(site).schema : undefined;
   };
   const places = readTupleKeyword(schema);
   const shown = sites.map(show);
-  const tuple = shown.slice(0, tupleLength).filter((row) => row !== undefined);
   const repeated = shown[tupleLength];
+  const length =
+    repeated === undefined
+      ? shown.reduce<number>((end, row, at) => (row === undefined ? end : at + 1), 0)
+      : tupleLength;
+  const tuple = Array.from({ length }, (_, at) => shown[at] ?? EMPTY_OBJECT);
   return {
     ...(tuple.length > 0 && { [places]: Object.freeze(tuple) }),
     ...(repeated !== undefined && { [readRestKeyword(schema)]: repeated }),

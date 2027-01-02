@@ -30,12 +30,15 @@ export function releaseDepartedRecords<Self extends FieldNodeRecord<Self>>(
     runtime.queuedNonSettleEvents?.delete(node);
     runtime.validationErrors?.delete(node);
     runtime.formExternalErrorGroups?.delete(node);
-    if (runtime.nodeErrors?.has(node) || runtime.externalContributions?.has(node))
+    if (
+      runtime.nodeErrors?.has(node) ||
+      runtime.externalContributions?.has(node) ||
+      runtime.unboundExternalErrors?.has(node)
+    )
       (runtime.pendingExternalErrorNodes ??= new Set()).add(node);
     runtime.combinedErrors?.delete(node);
     runtime.validationChangedNodes?.delete(node);
     runtime.unboundValidationErrors?.delete(node);
-    runtime.unboundExternalErrors?.delete(node);
     runtime.combinedUnboundErrors?.delete(node);
     runtime.unboundValidationChangedNodes?.delete(node);
     runtime.validationTargets?.delete(node);

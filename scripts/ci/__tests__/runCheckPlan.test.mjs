@@ -123,11 +123,19 @@ test("only pre-release runs the complete scale range", () => {
         SCHEMA_FORM_SCALE_RANGE: "inherited",
       };
       const result = runPlanSteps(
-        [{ name: "scale", steps: [{ kind: "test", label: "widths", args: ["test"] }] }],
+        [
+          {
+            name: "scale",
+            steps: [{ kind: "test", label: "widths", args: ["test"] }],
+          },
+        ],
         { root: scratch, env, tier, dryRun: false, log: () => {} },
       );
       assert.equal(result.exitCode, 0);
-      assert.equal(readFileSync(output, "utf8"), tier === "pr" ? "unset" : "complete");
+      assert.equal(
+        readFileSync(output, "utf8"),
+        tier === "pr" ? "unset" : "complete",
+      );
       assert.equal(env.SCHEMA_FORM_SCALE_RANGE, "inherited");
     }
   } finally {
@@ -135,10 +143,47 @@ test("only pre-release runs the complete scale range", () => {
   }
 });
 
-test("PR keeps a 10-minute budget with a 15-minute runaway stop and pre-release keeps 90 minutes", () => {
+test("only a step that names a share of the answer tables judges a part of them, and no step judges one test group", () => {
+  const scratch = mkdtempSync(join(tmpdir(), "ci-table-share-"));
+  try {
+    const output = join(scratch, "environment.txt");
+    const yarn = join(scratch, "yarn");
+    writeFileSync(
+      yarn,
+      '#!/bin/sh\nprintf "%s %s" "${SCHEMA_FORM_TABLE_SHARE-unset}" "${SCHEMA_FORM_TEST_GROUP-unset}" > "$CI_ENV_OUTPUT"\n',
+    );
+    chmodSync(yarn, 0o755);
+    for (const share of [undefined, "2/12"]) {
+      const env = {
+        PATH: scratch,
+        CI_ENV_OUTPUT: output,
+        SCHEMA_FORM_TABLE_SHARE: "inherited",
+        SCHEMA_FORM_TEST_GROUP: "behavior",
+      };
+      const step = { kind: "test", label: "unit", args: ["test"] };
+      if (share) step.env = { SCHEMA_FORM_TABLE_SHARE: share };
+      const result = runPlanSteps([{ name: "unit", steps: [step] }], {
+        root: scratch,
+        env,
+        dryRun: false,
+        log: () => {},
+      });
+      assert.equal(result.exitCode, 0);
+      assert.equal(readFileSync(output, "utf8"), `${share ?? "unset"} unset`);
+      assert.equal(env.SCHEMA_FORM_TABLE_SHARE, "inherited");
+    }
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});
+
+test("PR jobs stop after 15 minutes, unit shards that judge the answer tables after 30, and pre-release after 90", () => {
   const workflow = readFileSync(
     new URL("../../../.github/workflows/ci.yml", import.meta.url),
     "utf8",
   );
-  assert.match(workflow, /timeout-minutes:.*== 'pr' && 15 \|\| 90/);
+  assert.match(
+    workflow,
+    /timeout-minutes:.*== 'pr' && \(startsWith\(matrix\.shard\.name, 'schema-form-unit'\) && 30 \|\| 15\) \|\| 90/,
+  );
 });

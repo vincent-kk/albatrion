@@ -3,12 +3,9 @@ import {
   NODE_PROPERTY_STRATEGY_CAPABILITY,
 } from '@/schema-form/core/engine/processes/compile/buildNodes/constants/nodeProperties';
 
-import {
-  type PropertyDeclaration,
-  copyDeclarationEvidence,
-} from '../../../../../structures/blueprint';
+import type { PropertyDeclaration } from '../../../../../structures/blueprint';
 import type { AnalysisContext, MutableNode } from '../../../types/analysis';
-import { collectFieldActiveGates } from '../gates/collectFieldActiveGates';
+import { bindFieldGates } from '../gates/bindFieldGates';
 import { carryDeclarationRows } from '../nodeTypes/carryDeclarationRows';
 
 /**
@@ -48,13 +45,4 @@ export function copyNode(
   carryDeclarationRows(node, copy);
   context.nodes.push(copy);
   return copy;
-}
-
-/** Bind the conditions a declaration states for single children to the conditions it stands under itself. */
-function bindFieldGates(declaration: PropertyDeclaration): PropertyDeclaration {
-  const childActiveGates = collectFieldActiveGates(declaration);
-  if (!childActiveGates) return declaration;
-  const bound = { ...declaration, childActiveGates };
-  copyDeclarationEvidence(declaration, bound);
-  return bound;
 }

@@ -4,6 +4,7 @@ import type {
 } from '../../../../../../structures/blueprint';
 import type { AnalysisContext } from '../../../../types/analysis';
 import type { BroughtDeclaration } from '../../../../types/verdict';
+import { listInheritedGates } from '../../../../utils/children/listInheritedGates';
 import { admitWays } from './listChildGates/admitWays';
 
 /**
@@ -25,7 +26,10 @@ export function listChildGates(
   declaration: BroughtDeclaration,
   kind: ContainerKind,
 ): readonly BlueprintGate[] | undefined {
-  if (!declaration.branch) return declaration.gates;
+  if (!declaration.branch) return listInheritedGates(declaration.gates);
   const admission = admitWays(context, holders, declaration, kind);
-  return admission && [...admission.held, ...admission.askedGates];
+  return (
+    admission &&
+    listInheritedGates([...admission.held, ...admission.askedGates])
+  );
 }

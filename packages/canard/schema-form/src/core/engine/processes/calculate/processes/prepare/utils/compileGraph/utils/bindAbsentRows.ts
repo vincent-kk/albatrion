@@ -25,8 +25,16 @@ export function bindAbsentRows(
       });
 }
 
-/** List the templates that some place uses for the rows of a list, by id. */
-const listLists = ({ places = [] }: CompileUnit): ReadonlySet<number> =>
-  new Set(
+/** List the lists of a unit that declare a row, and those with a tuple, whose places can all be without a schema. */
+const listLists = ({
+  places = [],
+  graph: { prefix },
+}: CompileUnit): ReadonlySet<number> => {
+  const lists = new Set(
     places.flatMap(({ id, position }) => (position === undefined ? [] : id)),
   );
+  prefix.forEach((rows, id) => {
+    if (rows) lists.add(id);
+  });
+  return lists;
+};

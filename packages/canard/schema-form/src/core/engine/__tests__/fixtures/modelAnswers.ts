@@ -99,7 +99,7 @@ const listAnswerFiles = (path: string): string[] =>
         .map((name) => resolve(path, name))
     : [path];
 
-/** The boundary table: the forms aimed at the edges of a rule, one file for each origin (`boundaryTable.test.ts`). */
+/** The boundary table: the forms aimed at the edges of a rule, one file for each origin (`boundaryTable.workload.test.ts`). */
 export const BOUNDARY_TABLE = resolve(TABLES, 'boundary-answers');
 
 /**

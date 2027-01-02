@@ -54,6 +54,9 @@ export const transferChainState = <Self extends FieldNodeRecord<Self>>(
   next.deliveries = previous.deliveries;
   next.queuedNonSettleEvents = previous.queuedNonSettleEvents;
   next.adoptedExternalErrors = new Map(previous.adoptedExternalErrors);
+  next.adoptedFormErrorPaths = new Set(previous.adoptedFormErrorPaths);
+  for (const { path } of previous.formExternalErrorGroups?.keys() ?? [])
+    next.adoptedFormErrorPaths.add(path);
   for (const [node, errors] of previous.nodeErrors ?? [])
     if (
       node !== null &&

@@ -1,5 +1,5 @@
 export { blueprint } from './compile';
-export { createReferenceResolver } from './buildNodes';
+export { bindFieldGates, createReferenceResolver } from './buildNodes';
 export { collectBlueprintWarnings } from './collectBlueprintWarnings';
 export {
   mergeEffectiveSchema,

@@ -19,6 +19,29 @@ it.each([
 });
 
 it.each([
+  ['object', 'object', { x: '1' }],
+  [['object', 'null'], 'object', null],
+  ['array', 'array', [1, 'a']],
+  [['object', 'string'], 'union', { x: '1' }],
+  [['object', 'string'], 'union', 'text'],
+])('keeps one node without children for a field of the type %j that one input edits', (type, kind, p) => {
+  const root = openFieldForm(
+    {
+      type,
+      properties: { x: { type: 'number' } },
+      items: { type: 'number' },
+      options: { terminal: true },
+    },
+    { p },
+  );
+  const field = root.find('/p')!;
+  expect(readFieldLayout(root)).toEqual([kind, 'terminal', null, p]);
+  field.setValue(undefined as never);
+  expect(readFieldLayout(root)).toEqual([kind, 'terminal', null, undefined]);
+  expect(root.find('/p')).toBe(field);
+});
+
+it.each([
   ['names', { properties: { x: { type: 'number' } } }, { y: 1 }, ['x']],
   ['rows', { items: { type: 'number' } }, [], []],
 ])('divides it while a condition gives it %s', (_, piece, p, names) => {

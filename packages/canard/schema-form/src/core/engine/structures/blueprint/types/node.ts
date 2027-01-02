@@ -290,6 +290,11 @@ export interface BlueprintNode {
    * undefined where the declarations lay out in their own order.
    */
   readonly readLayoutPlaces?: () => ReadonlyMap<number, number> | undefined;
+  /**
+   * For each declaration in an open alternative that gives its children settings (`controls.fields`), the conditions under which it gives
+   * named children at all, by id; undefined where it never does. Every other declaration gives them under its own conditions.
+   */
+  readonly childGates?: ReadonlyMap<number, readonly BlueprintGate[] | undefined>;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**
@@ -300,10 +305,10 @@ export interface BlueprintNode {
   /** Repeated candidates in authored fold order, present only for multiple folds. */
   readonly itemCandidates?: readonly BlueprintNode[];
   /**
-   * First tuple candidate at each position.
+   * First tuple candidate at each position; undefined at one that no declaration offers, which the repeated item does not cover.
    * First candidate; paths that distinguish folds use the candidate list (itemCandidates / prefixItemCandidates / getItemEntries).
    */
-  readonly prefixItems?: readonly BlueprintNode[];
+  readonly prefixItems?: readonly (BlueprintNode | undefined)[];
   /** Tuple candidates in authored fold order, present when any position has multiple folds. */
   readonly prefixItemCandidates?: readonly (readonly BlueprintNode[])[];
   /** Ordered real-field names backing a virtual node. */

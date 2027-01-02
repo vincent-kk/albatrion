@@ -14,8 +14,8 @@ import { addUnrelatedFields } from './fixtures/unrelatedData';
  * the outside is evaluated by the row and by its list, which shows the next row (`ABSENT_ROWS`).
  */
 const WRITERS = [
-  ['formulas', 'derived', { forms: 1017, writes: 860 }],
-  ['conditions', 'active', { forms: 4417, writes: 7133 }],
+  ['formulas', 'derived', { forms: 1020, writes: 860 }],
+  ['conditions', 'active', { forms: 4426, writes: 7140 }],
 ] as const;
 
 describe.each(WRITERS)('%s that write', (_, control, counts) => {

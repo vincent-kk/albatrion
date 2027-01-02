@@ -32,11 +32,12 @@ export function recordStrategyVote(
   allowed: readonly SchemaTypeName[],
 ): void {
   if (declaration.isAdmissionOnly) return;
-  const kinds = declaration.ownTypes ?? allowed;
-  if (!kinds.includes(SCHEMA_TYPE_OBJECT) && !kinds.includes(SCHEMA_TYPE_ARRAY)) return;
-  const renderer = readDeclarationTerminalVerdict(context, declaration);
   const options = readSchemaObject(declaration.schema).options;
   const explicit = isPlainObject(options) ? options.terminal : undefined;
+  const kinds = declaration.ownTypes ?? allowed;
+  // One without a container says so for the containers that other declarations give the address.
+  if (explicit !== true && !kinds.includes(SCHEMA_TYPE_OBJECT) && !kinds.includes(SCHEMA_TYPE_ARRAY)) return;
+  const renderer = readDeclarationTerminalVerdict(context, declaration);
   const vote =
     explicit === false
       ? NODE_STRATEGY_BRANCH

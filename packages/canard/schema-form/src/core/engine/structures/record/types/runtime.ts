@@ -288,6 +288,8 @@ export interface IssueRuntime<Self> {
   unboundExternalErrors?: Map<Self, readonly { dataPath: string }[]>;
   /** External errors awaiting the replacement tree's first committed shape. */
   adoptedExternalErrors?: Map<string, readonly { dataPath: string }[]>;
+  /** Those of these addresses whose node the Form prop gave errors, so that the next list of the form takes them back. */
+  adoptedFormErrorPaths?: Set<string>;
   /** Stable merged reads of validator and external issues. */
   combinedErrors?: Map<
     unknown,

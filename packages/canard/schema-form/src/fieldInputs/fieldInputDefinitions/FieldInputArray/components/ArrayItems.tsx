@@ -44,7 +44,7 @@ export const ArrayItems = memo(function ArrayItems({
   ChildFields,
   style,
   onChange,
-  childCount,
+  length,
 }: Pick<
   FieldInputProps<any[]>,
   | 'node'
@@ -54,17 +54,23 @@ export const ArrayItems = memo(function ArrayItems({
   | 'ChildFields'
   | 'style'
   | 'onChange'
-> & { childCount: number }): ReactElement {
+> & {
+  /** Positions that the array holds. One that nothing declares has no row, so there can be fewer rows. */
+  length: number;
+}): ReactElement {
   const handleClick = useCallback(() => {
     node.push();
   }, [node]);
-  /** Remove the clicked row; React supplies its button, and direct sibling order is the array index. */
+  /** Remove the clicked row; React supplies its button, and direct sibling order is the order of the children. */
   const handleRemoveClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       const row = event.currentTarget.parentElement!;
-      node.remove(
-        Array.prototype.indexOf.call(row.parentElement!.children, row),
+      const order = Array.prototype.indexOf.call(
+        row.parentElement!.children,
+        row,
       );
+      const child = node.children?.[order];
+      if (child) node.remove(Number(child.name));
     },
     [node],
   );
@@ -81,11 +87,13 @@ export const ArrayItems = memo(function ArrayItems({
   );
   useLayoutEffect(() => {
     const index = focusRow.current;
-    if (index === null || index >= childCount) return;
-    const row = container.current?.children[index];
+    if (index === null || index >= length) return;
     focusRow.current = null;
+    const order =
+      node.children?.findIndex(({ name }) => Number(name) === index) ?? -1;
+    const row = container.current?.children[order];
     if (!row) return;
-    const child = node.children?.[index];
+    const child = node.children?.[order];
     for (const [element, position] of inputPositions) {
       const { focusTarget } = position;
       if (position.node !== child || !focusTarget || !row.contains(element))
@@ -121,7 +129,7 @@ export const ArrayItems = memo(function ArrayItems({
     jsonSchema.minItems ?? 0,
     jsonSchema.maxItems ?? Infinity,
   );
-  for (let index = childCount; index < slotEnd; index++)
+  for (let index = length; index < slotEnd; index++)
     rows.push(
       <EmptySlot
         key={'slot:' + index}
@@ -142,7 +150,7 @@ export const ArrayItems = memo(function ArrayItems({
       style={{ display: 'flex', flexDirection: 'column', gap: 5, ...style }}
     >
       {rows}
-      {!readOnly && (jsonSchema.maxItems ?? Infinity) > childCount && (
+      {!readOnly && (jsonSchema.maxItems ?? Infinity) > length && (
         <Button
           title="add item"
           label="Add item"

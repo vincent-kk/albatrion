@@ -125,9 +125,10 @@ export interface AbsentFields {
 export interface AbsentRows {
   /**
    * The facts by tuple position, with the repeated row after the last one. No selected contribution where nothing declares the
-   * row now; undefined for a definition that comes back to itself inside a row, which is shown as it is written.
+   * row now, and null for a tuple position that no declaration offers; undefined for a definition that comes back to itself inside a
+   * row, which is shown as it is written.
    */
-  readonly sites: readonly (AbsentSite | undefined)[];
+  readonly sites: readonly (AbsentSite | null | undefined)[];
   /** Number of tuple positions. */
   readonly tupleLength: number;
 }
@@ -184,7 +185,8 @@ export interface Reading extends SchemaSite {
   /**
    * Stored entries outside the layout. An array: the values of the positions beyond its fixed prefix when it has no
    * tail template, which are ordered raw extras with no field, in position order, so entry `i` is position
-   * `prefix length + i`. An object: its surplus properties. Undefined when there are none.
+   * `prefix length + i`; a place inside the prefix without a schema shows its value in `value` and `output` alone.
+   * An object: its surplus properties. Undefined when there are none.
    */
   readonly extras: readonly unknown[] | Readonly<Record<string, unknown>> | undefined;
   /** The number of positions the array offers: its own length, or 0 when there is no array source. */

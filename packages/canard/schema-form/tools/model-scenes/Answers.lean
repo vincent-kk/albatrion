@@ -500,9 +500,21 @@ def handler (known : List String) (rows : List Data) : Handler := fun p input _ 
         | d => some d.value)
   | _ => []
 
+/-- The characters that the JavaScript `Number` cast drops around a number. -/
+def isCastSpace (c : Char) : Bool :=
+  let n := c.toNat
+  (9 ≤ n && n ≤ 13) || (0x2000 ≤ n && n ≤ 0x200A) ||
+    [0x20,0xA0,0x1680,0x2028,0x2029,0x202F,0x205F,0x3000,0xFEFF].contains n
+
+/-- Read a text as the `Number` cast does where that gives a row of digits. A text of spaces alone has no number. -/
+def castNumber (s : String) : Option Nat :=
+  let digits := ((s.toList.dropWhile isCastSpace).reverse.dropWhile isCastSpace).reverse
+  if digits.isEmpty || !digits.all Char.isDigit then none
+  else some (digits.foldl (fun n c => n * 10 + (c.toNat - '0'.toNat)) 0)
+
 /-- The product's scalar conversions (value-acceptance in `src/core/engine/DETAIL.md`), which the model leaves to its
 host: numbers and booleans read as text, number text and booleans as numbers, and the two truth words, 1 and 0 as
-booleans. Number text has no leading zero. -/
+booleans. A text reads as a number by `castNumber`. -/
 def product : Wave.Schema.Interpretation Nat where
   allows := (Services.host.base []).allows
   asString
@@ -515,9 +527,7 @@ def product : Wave.Schema.Interpretation Nat where
     | .string "true" => some (.boolean true)
     | .string "false" => some (.boolean false)
     | .string s =>
-      let cs := s.toList
-      if cs.isEmpty || !cs.all Char.isDigit || (cs.head? == some '0' && cs.length > 1) then none
-      else s.toNat?.map .number
+      (castNumber s).map .number
     | _ => none
 
 def bindings (known : List String) (d : Data) : Host :=
