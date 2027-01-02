@@ -87,6 +87,39 @@ describe('settings a field gives its child', () => {
     expect(values[0]).toEqual(values[1]);
   });
 
+  it.each(['oneOf', 'anyOf'])(
+    'of a branch of %s supply only where that branch alone declares the child',
+    (keyword) => {
+      const branch = {
+        properties: { p: NUMBER },
+        controls: toChild({ default: 5 }),
+      };
+      const outputs = [[branch], [branch, { properties: { p: NUMBER } }]].map(
+        (branches) => open({ type: 'object', [keyword]: branches }, {}).outputValue,
+      );
+      expect(outputs).toEqual([{ on: 0, o: { p: 5 } }, { on: 0 }]);
+    },
+  );
+
+  it.each(['null', 'string'])(
+    'of a branch of the type %s, which gives no children, leave the child of another branch alone',
+    (type) => {
+      const properties = { p: NUMBER };
+      const branches = [
+        { type, properties, controls: toChild({ active: false }) },
+        { type: 'object', properties },
+      ];
+      const value = { v: 1, p: 3 };
+      const root = open(
+        { type: ['object', type], properties: { v: NUMBER }, anyOf: branches },
+        value,
+      );
+      expect(root.outputValue).toEqual({ on: 0, o: value });
+      root.find('/o/v')!.setValue(2);
+      expect(root.find('/o/p')!.value).toBe(3);
+    },
+  );
+
   it('yield to what the child states, except that every condition has to hold', () => {
     const root = open(
       {

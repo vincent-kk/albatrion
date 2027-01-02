@@ -39,11 +39,11 @@ export function buildLayout(scope: BuildScope, owner: ChildBinding): LayoutInput
   const held = scope.layouts.get(owner.own);
   if (held) return held;
   node.materializeChildren?.();
-  const parent: ParentBinding = { node, own: owner.own, members: indexGroupMembers(node.childEntries, owner.own) };
+  const parent: ParentBinding = { node, own: owner.own, members: indexGroupMembers(node, owner.own) };
   const readLayout = (child: ChildBinding): LayoutInput => buildLayout(scope, child);
   const addressedTo = (child: ChildBinding, edge: BlueprintGateEdge): readonly ContributionInput[] => {
     const target = child.own[0];
-    const declarations = target ? readAddressedDeclarations(parent.own, target, child.name, edge) : EMPTY_ARRAY;
+    const declarations = target ? readAddressedDeclarations(parent.own, node.childGates, target, child.name, edge) : EMPTY_ARRAY;
     const controls = declarations.length === 0 ? EMPTY_ARRAY : declarations.map((declaration) =>
       buildContribution(scope, declaration, { node: child.node, host: { climbSteps: 1 }, isOwn: false }));
     const members = edge === EDGE_KIND_PROPERTY ? buildMemberContributions(scope, parent, child) : EMPTY_ARRAY;

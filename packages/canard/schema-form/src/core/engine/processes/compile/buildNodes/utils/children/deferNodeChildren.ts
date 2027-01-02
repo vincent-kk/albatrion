@@ -19,6 +19,7 @@ export function deferNodeChildren(
       enumerable: true,
       get: () => layout?.childEntries ?? empty,
     },
+    childGates: { get: () => layout?.childGates },
     hasPropertyCandidates: { get: () => layout?.hasPropertyCandidates },
     item: { get: () => layout?.item },
     itemCandidates: { get: () => layout?.itemCandidates },

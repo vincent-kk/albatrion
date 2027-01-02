@@ -108,6 +108,51 @@ for (const [type, p] of Object.entries(TYPES))
           [{ merge: { o: { v: 2 } } }, { merge: { o: { v: 1 } } }, { overwrite: { on: 1, o: { v: 1 } } }, { overwrite: { on: 1 } }],
         );
 
+// Which of several branches that nothing chooses gives the child something depends on what each of them is.
+const BRANCH_TYPES = { '': {}, object: { type: 'object' }, null: { type: 'null' }, 'object or null': { type: ['object', 'null'] }, text: { type: 'string' } };
+const BESIDE = {
+  nothing: () => [],
+  'one with the child': (p) => [{ properties: { p } }],
+  'one with another child': () => [{ properties: { q: N } }],
+  'one of an object with the child': (p) => [{ type: 'object', properties: { p } }],
+  'one that gives it as well': (p) => [{ properties: { p }, controls: give({ default: 6 }) }],
+};
+const WHERE = {
+  'the branch': (controls, p) => ({ properties: { p }, controls }),
+  'a piece of the branch': (controls, p) => ({ allOf: [{ properties: { p }, controls }] }),
+  'a piece beside the child': (controls, p) => ({ properties: { p }, allOf: [{ properties: { p: {} }, controls }] }),
+};
+for (const keyword of ['oneOf', 'anyOf'])
+  for (const [where, write] of Object.entries(WHERE))
+    for (const [kind, type] of Object.entries(BRANCH_TYPES))
+      for (const [beside, others] of Object.entries(BESIDE))
+        for (const [setting, controls] of Object.entries({
+          'a default': { default: 5 },
+          'a formula': { derived: './v + 5' },
+          'a condition': { active: './v === 1' },
+          nothing: undefined,
+        }))
+          for (const base of ['absent', 'declared']) {
+            // No branch gives the child then, and an entry for it is an error of the author (`CHILDREN_TARGET_NOT_FOUND`).
+            if (base === 'absent' && controls && ['null', 'text'].includes(kind) && ['nothing', 'one with another child'].includes(beside)) continue;
+            print(
+              ['branches', keyword, where, kind || 'no type', beside, setting, 'the child is ' + base + ' outside'],
+              {
+                type: 'object',
+                properties: {
+                  on: N,
+                  o: {
+                    type: ['object', 'null'],
+                    properties: { v: N, ...(base === 'declared' && { p: N }) },
+                    [keyword]: [{ ...type, ...write(controls ? give(controls) : {}, controls ? N : { ...N, default: 5 }) }, ...others(N)],
+                  },
+                },
+              },
+              { on: 0, o: { v: 1 } },
+              [{ merge: { o: { v: 2 } } }, { merge: { o: { v: 1, p: 3 } } }, { overwrite: { on: 1, o: null } }, { overwrite: { on: 1, o: { v: 1 } } }],
+            );
+          }
+
 const LEVEL = (controls, stated) => ({
   type: 'object',
   properties: { v: N, p: { ...N, ...stated }, next: { $ref: '#/$defs/level', controls: { active: '../v === 1' } } },

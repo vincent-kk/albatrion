@@ -290,6 +290,11 @@ export interface BlueprintNode {
    * undefined where the declarations lay out in their own order.
    */
   readonly readLayoutPlaces?: () => ReadonlyMap<number, number> | undefined;
+  /**
+   * For each declaration in an open alternative that gives its children settings (`controls.fields`), the conditions under which it gives
+   * named children at all, by id; undefined where it never does. Every other declaration gives them under its own conditions.
+   */
+  readonly childGates?: ReadonlyMap<number, readonly BlueprintGate[] | undefined>;
   /** At least one named property binds multiple candidate templates. */
   readonly hasPropertyCandidates?: boolean;
   /**
