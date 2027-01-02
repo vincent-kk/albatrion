@@ -57,6 +57,7 @@
 
 - **이 단계보다 먼저 배포하면 지침에 한계를 적습니다.** 패키지의 지침은 1.0.0을 설명하므로 `options.terminal: true`를 조건 안에서도 쓸 수 있다고 적지만, 엔진은 조건에 따라 바뀌는 것과 통째인 행과 나뉜 행이 섞인 튜플을 `UNKNOWN_JSON_SCHEMA`로 거부합니다. 이 단계 전에 배포하면 그 문서와 `troubleshooting.md`에 한계를 적고, 열면 이 항목을 지웁니다.
 - **거부가 풀린 뒤 다른 이유로 실패하는 시험이 있습니다.** 기대 실패 목록에 `options.terminal`로 남은 시험 가운데 약 40개는 이제 거부가 아니라 옛 참조 구현과의 차이로 실패합니다. 대부분 `step-reference/engine-readings`에 있습니다. 조건부 터미널을 열 때 하나씩 모델이나 계약과 견주어, 새 동작을 확인하는 것만 남깁니다.
+- **하나뿐인 갈래가 적은 설정도 거부합니다.** `{type: 'object', oneOf: [{properties: {p: V}}]}`에서 `V`가 `options.terminal: true`인 객체이면, `p`를 선언하는 것이 그 갈래뿐이어서 언제나 통째인데도 `options.terminal`로 거부합니다. 모델은 엽니다. 갈래의 표결은 다른 갈래의 선언이 함께 적용되지 않을 때만 세는데, 지금은 모든 선언이 조건 없이 함께 적용될 때만 그렇다고 봅니다(`isFixedTerminal`). `anyOf`와 `if`도 같습니다.
 - **판정할 폼이 있습니다.** 한 자리의 주인이 바뀌는 폼 1,277개입니다. 뽑는 방법은 [기록](records/inputs/position-ownership/report.md)에 있고, 모양은 [사례](records/inputs/position-ownership/cases.md)에 있습니다. 일부는 경계 표의 `position-ownership`에 들어 있습니다. 기록의 `union`과 `array` 거부는 02에서 없어졌고, `options.terminal` 거부만 남아 있습니다.
 
 ## 어느 표도 아직 묻지 않는 폼

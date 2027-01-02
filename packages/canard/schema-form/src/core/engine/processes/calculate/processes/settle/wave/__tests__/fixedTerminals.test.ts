@@ -106,6 +106,31 @@ describe('a container that one input edits whole', () => {
     expect(root.outputValue).toEqual({ p: [5] });
   });
 
+  it('stays whole where a condition asks for what its types give it anyway', () => {
+    const schema = object({
+      a: number,
+      p: {
+        type: ['object', 'string'],
+        allOf: [{ ...active('/a === 1'), ...terminal }],
+      },
+      r: {
+        type: 'array',
+        prefixItems: [{ ...object(names), ...terminal }],
+        items: { type: ['object', 'string'] },
+      },
+    }) as AuthoredSchema;
+    const value = { p: { x: '1' }, r: [{ x: '1' }, { x: '2' }] };
+    const { outputs } = replayInputs(schema, { a: 0, ...value }, [
+      { set: ['/a', 1] },
+      { remove: ['/r', 0] },
+    ]);
+    expect(outputs).toEqual([
+      { a: 0, ...value },
+      { a: 1, ...value },
+      { a: 1, p: { x: '1' }, r: [{ x: '2' }] },
+    ]);
+  });
+
   it.each([
     [
       'a condition can divide it',
@@ -118,6 +143,26 @@ describe('a container that one input edits whole', () => {
           type: 'array',
           prefixItems: [{ ...object(names), ...terminal }],
           items: object(names),
+        },
+      },
+    ],
+    [
+      'a row beside it is divided further below',
+      {
+        p: {
+          type: 'array',
+          prefixItems: [object({ q: { ...object(names), ...terminal } })],
+          items: object({ q: object(names) }),
+        },
+      },
+    ],
+    [
+      'the condition belongs to a number that asks for it',
+      {
+        p: {
+          type: ['object', 'number'],
+          properties: names,
+          allOf: [{ type: 'number', ...active('/a === 1'), ...terminal }],
         },
       },
     ],

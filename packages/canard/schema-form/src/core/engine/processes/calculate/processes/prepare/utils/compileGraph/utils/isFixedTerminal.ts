@@ -2,6 +2,8 @@ import { NODE_STRATEGY_TERMINAL } from '@/schema-form/constants/fieldNodeStrateg
 
 import type { EdgeInput } from '../../../../../structures/contract/types/graphInput';
 import { isFixedConjunction } from './compileSelectionField/isFixedConjunction';
+import { isEditedWhole } from './isEditedWhole';
+import { asksForOneInput } from './isFixedTerminal/asksForOneInput';
 import { takesContainer } from './isFixedTerminal/takesContainer';
 
 /**
@@ -12,12 +14,10 @@ import { takesContainer } from './isFixedTerminal/takesContainer';
  */
 export function isFixedTerminal(candidates: readonly EdgeInput[]): boolean {
   return (
-    candidates.some(({ contributions }) =>
-      contributions.some(({ strategy }) => strategy === NODE_STRATEGY_TERMINAL),
-    ) &&
+    candidates.some(asksForOneInput) &&
     candidates.every(
       (edge) =>
-        !takesContainer(edge) ||
+        isNeverDivided(edge) ||
         (edge.shape.strategy.kind === NODE_STRATEGY_TERMINAL &&
           // The vote of an alternative counts only while no other one applies with it.
           (!edge.shape.strategy.requiresSoleLayout ||
@@ -25,3 +25,7 @@ export function isFixedTerminal(candidates: readonly EdgeInput[]): boolean {
     )
   );
 }
+
+/** Tell whether nothing could divide a value of an edge, with or without a declaration that asks for one input. */
+export const isNeverDivided = (edge: EdgeInput): boolean =>
+  !takesContainer(edge) || isEditedWhole(edge.shape.kinds, edge.contributions);
