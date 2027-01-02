@@ -10,6 +10,9 @@ import { selectFacets } from '../processes/prepare/utils/compileGraph/utils/sele
 import type { ContributionInput, EdgeInput } from '../structures/contract/types/graphInput';
 import { readOwnDeclarations } from '../structures/contract/utils/declarations/readOwnDeclarations';
 
+/** Tell a declaration of the field from what another field or a group addresses to it. */
+const isOwn = ({ host }: ContributionInput): boolean => host.climbSteps === 0;
+
 /** Forms whose fields receive controls from other declarations, group elements, several shapes and lifted tags. */
 const AUTHORED: readonly BlueprintSchema[] = [
   {
@@ -76,7 +79,12 @@ test('the calculator selects the facets the blueprint rule selects among the own
       for (const selection of listSelections(contributions)) {
         const own = readOwnDeclarations(selection);
         const expected = selectFacetDeclarations(own);
-        expect(selectFacets(selection).map(({ authored }) => authored.declaration), String(name)).toEqual(expected);
+        const facets = selectFacets(selection);
+        expect(facets.filter(isOwn).map(({ authored }) => authored.declaration), String(name)).toEqual(expected);
+        // What the field around it addresses to the field supplies as well, and an element of a group does not.
+        expect(facets.filter((facet) => !isOwn(facet)), String(name)).toEqual(
+          selection.filter((each) => !isOwn(each) && !each.isGroupElement),
+        );
         if (own.length < selection.length) addressed++;
         if (expected.length < own.length) competing++;
         if (own.some(({ isAdmissionOnly }) => isAdmissionOnly)) lifted++;
