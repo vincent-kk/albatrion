@@ -1,7 +1,9 @@
 import { isArray, isPlainObject } from '@winglet/common-utils/filter';
 import { getOwnProperty } from '@winglet/common-utils/object';
 
+import { ARRAY } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
+import { findLayoutTwin } from '../../../../../../structures/state/utils/selections/findLayoutTwin';
 import { findSourceLayout } from '../../../../../../structures/state/utils/selections/findSourceLayout';
 import { resolveLiveItem } from '../../../../../../structures/state/utils/selections/resolveLiveItem';
 import { wasFieldName } from '../../../../utils/install/wasFieldName';
@@ -49,10 +51,13 @@ export function stepInto(
   const container = node.edit.form === 'made' ? node.edit.container : held;
   let next: ProposalNode;
   if (isPlainObject(container)) next = findNamed(state, id, name, container);
-  // A list the write made has no position.
-  else if (!isRow || node.edit.form === 'made' || step >= state.members[id])
-    return 'missing';
-  else next = findRow(state, id, name);
+  else {
+    const list = isRow ? findLayoutTwin(state, id, ARRAY) : -1;
+    // A list the write made has no position.
+    if (list < 0 || node.edit.form === 'made' || Number(step) >= state.members[list])
+      return 'missing';
+    next = findRow(state, list, name);
+  }
   node.edits.set(name, next);
   return next;
 }

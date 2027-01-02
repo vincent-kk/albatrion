@@ -29,7 +29,7 @@ export function settleWaves(state: State): void {
   let overtime: Overtime | undefined;
   for (let wave = 0; ; wave++) {
     const requests = observeRules(state);
-    if (!requests && !evaluateStructure(state, false)) break;
+    if (!requests && !evaluateStructure(state)) break;
     if (wave >= WAVE_LIMIT) {
       state.work.waves = wave;
       overtime ??= createOvertime(state);
@@ -40,7 +40,7 @@ export function settleWaves(state: State): void {
     if (requests) {
       installRequests(state, requests);
       publishWave(state);
-      evaluateStructure(state, false);
+      evaluateStructure(state);
     }
     followLayout(state, false);
     overtime?.noteRows();

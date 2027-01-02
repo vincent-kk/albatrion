@@ -28,6 +28,7 @@ const EMPTY_WORK: Readonly<Record<keyof SettlementWork, unknown>> = {
   carriedMemories: new Map(),
   formerSlots: new Map(),
   parkedValues: new Map(),
+  freshObjects: undefined,
   cutContainers: new Map(),
   listCutContainers: new Set(),
   severedFields: new Set(),

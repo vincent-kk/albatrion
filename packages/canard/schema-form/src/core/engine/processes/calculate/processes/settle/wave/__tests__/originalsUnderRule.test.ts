@@ -258,6 +258,7 @@ const listFiles = (pattern: RegExp): string[] => {
 describe('who can end an original for a rule', () => {
   it('replaces what a hidden address keeps', () => {
     expect(listFiles(/(?<!function )\bkeepPortion\(/)).toEqual([
+      'wave/utils/entry/completeWave.ts',
       'wave/utils/entry/keepHiddenPortions.ts',
       'wave/utils/entry/keepPortion.ts',
       'wave/utils/entry/settleCuts.ts',

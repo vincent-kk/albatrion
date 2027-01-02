@@ -17,6 +17,8 @@ export function markFreshBelow(
   value: unknown,
 ): void {
   if (edit.form === 'whole') return markFresh(fresh, value, edit.value);
+  // A write makes a container only where none stands, so the value replaces nothing.
+  if (edit.form === 'made') return markFresh(fresh, value, undefined);
   if (!isPlainObject(value)) return;
   for (const [name, below] of edits)
     markFreshBelow(fresh, below, getOwnProperty(value, name));

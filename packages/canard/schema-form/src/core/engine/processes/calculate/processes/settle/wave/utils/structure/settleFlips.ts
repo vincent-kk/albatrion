@@ -1,6 +1,7 @@
 import {
   ARRAY,
   LEAF,
+  OBJECT,
 } from '../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../structures/state/types/state';
 import { setLeaf } from '../../../utils/cells/setLeaf';
@@ -10,8 +11,9 @@ import { releaseKey } from '../../../utils/install/releaseKey';
 import { journalWrite } from '../../../utils/journal/journalWrite';
 import { enqueueRules } from '../../../utils/queue/enqueueRules';
 import { forgetObservation } from '../../../utils/queue/forgetObservation';
-import { closeNames } from './settleFlips/closeNames';
+import { closeNames } from './closeNames';
 import { closeRows } from './settleFlips/closeRows';
+import { mapLeft } from './settleFlips/mapLeft';
 import { resumeRules } from './settleFlips/resumeRules';
 
 /**
@@ -23,8 +25,7 @@ import { resumeRules } from './settleFlips/resumeRules';
  * @param flips - The fields whose liveness changed in this layout step, a parent before its children.
  */
 export function settleFlips(state: State, flips: readonly number[]): void {
-  const left = new Map<number, number>();
-  for (const id of flips) if (!state.live[id]) left.set(state.slot[id], id);
+  const left = mapLeft(state, flips);
   for (const id of flips) {
     if (!state.live[id]) continue;
     const slot = state.slot[id];
@@ -43,10 +44,12 @@ export function settleFlips(state: State, flips: readonly number[]): void {
     const isContinuing =
       memory !== undefined ||
       (former !== undefined && !state.work.enteringFields.has(former));
-    // Only an address with a selection can have shown the other container before.
-    if (state.selectionAt[id])
-      if (state.kind[id] === ARRAY) closeNames(state, id);
-      else closeRows(state, id);
+    // Only an address with a selection can have shown a value of another kind before.
+    if (state.selectionAt[id]) {
+      // A field that appears closes them with the value it takes (`grantField`).
+      if (isContinuing && state.kind[id] !== OBJECT) closeNames(state, id);
+      if (state.kind[id] !== ARRAY) closeRows(state, id);
+    }
     if (!isContinuing) state.work.enteringFields.add(id);
     else continueField(state, id);
   }

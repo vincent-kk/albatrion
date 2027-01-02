@@ -6,14 +6,15 @@ import type { State } from '../../../../../structures/state/types/state';
 import { isReadable } from '../../../../../structures/state/utils/readings/isReadable';
 import { copyOnEntry } from '../../../../../structures/state/utils/values/copyOnEntry';
 import { isDeepSame } from '../../../../../structures/state/utils/values/isDeepSame';
-import { clearHiddenChildren } from '../../../utils/install/clearHiddenChildren';
 import { divideWholeRecord } from '../../../utils/install/divideWholeRecord';
 import { isShownName } from '../../../utils/install/isShownName';
 import { keepOwnKeys } from '../../../utils/install/keepOwnKeys';
 import { keepWhole } from '../../../utils/install/keepWhole';
 import { journalWrite } from '../../../utils/journal/journalWrite';
+import { closeNames } from '../structure/closeNames';
 import { findLostList } from '../structure/findLostList';
 import { endKept } from './grantField/endKept';
+import { endObject } from './grantField/endObject';
 import { isBelowCutList } from './isBelowCutList';
 import { isReservedInStep } from './isReservedInStep';
 import { keepGivenNames } from './keepGivenNames';
@@ -43,7 +44,7 @@ export function grantField(
   const isObject = state.kind[id] === OBJECT;
   const written = state.work.parkedValues.get(slot);
   state.work.parkedValues.delete(slot);
-  const kept = state.stored[slot];
+  let kept = state.stored[slot];
   const isReceived = !isPlainObject(kept);
   const isArriving =
     isInput && isReceived && isObject && isPlainObject(written?.value);
@@ -80,6 +81,12 @@ export function grantField(
       // A part that a rule wrote goes into what the address keeps.
       if (!isInput && (isCut || (written && !written.isPartial)))
         endKept(state, id, kept, isCut ? undefined : written?.value);
+      // An object that a rule gave anew has no part in the one the address kept.
+      if (
+        isPlainObject(written?.value) &&
+        state.work.freshObjects?.has(written.value)
+      )
+        kept = undefined;
       isClaimed = isInput || !written;
       // A row can hold the refused value already, as a part of the default of its list. It is a misfit then.
       if (fallback !== undefined && !isDeepSame(value, fallback))
@@ -88,13 +95,16 @@ export function grantField(
   }
   storeEntry(state, id, value, isArriving && value === written?.value);
   if (!isClaimed && isArray(value)) proposeRows(state, id, value);
-  if (written && !isObject) keepWhole(state, id, isReceived);
+  // What a rule gave is divided already, by the declarations of the wave's start (`readRest`).
+  if (written && !isObject) keepWhole(state, id, isReceived && isClaimed);
+  // What the input wrote ends the names of the address, also where a default takes its place or a field of another kind shows it.
+  if (isInput && written && !written.isPartial && !isPlainObject(written.value))
+    endObject(state, id);
   if (!isObject) {
+    if (state.selectionAt[id] && !isPlainObject(value)) closeNames(state, id);
     if (written && !isClaimed) keepGivenNames(state, id, written, kept);
     return isClaimed;
   }
-  if (isInput && written && !written.isPartial && !isPlainObject(value))
-    clearHiddenChildren(state, id);
   divideWholeRecord(state, id);
   if (!isClaimed) keepHiddenPortions(state, id, kept, value);
   return isClaimed;

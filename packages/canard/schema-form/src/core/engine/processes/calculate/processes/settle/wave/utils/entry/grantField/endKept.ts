@@ -1,9 +1,8 @@
 import { isPlainObject } from '@winglet/common-utils/filter';
 
-import { OBJECT } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { State } from '../../../../../../structures/state/types/state';
-import { clearHiddenChildren } from '../../../../utils/install/clearHiddenChildren';
 import { endWaiting } from '../../../../utils/install/endWaiting';
+import { endObject } from './endObject';
 
 /**
  * End what an address kept where a field appears that cannot read it and another value takes the place, as an input that writes the value
@@ -21,10 +20,4 @@ export function endKept(
 ): void {
   if (isPlainObject(kept) && !isPlainObject(value)) endObject(state, id);
   endWaiting(state, id, value);
-}
-/** End an object in every layout of its address, since the field that takes the place can be of any type. */
-function endObject(state: State, id: number): void {
-  const map = state.instanceMap[id];
-  for (const twin of state.selectionAt[id]?.twins ?? [state.local[id]])
-    if (state.kind[map[twin]] === OBJECT) clearHiddenChildren(state, map[twin]);
 }

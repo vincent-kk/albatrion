@@ -47,6 +47,7 @@ export function proposeWave(
   const touched: Touches = new Map(
     listEffective(folded).map((write) => [write, undefined]),
   );
+  state.work.freshObjects = proposal.fresh;
   installProposal(state, root, { touches: touched, fresh: proposal.fresh });
   const { appliedWrites } = state.injections!;
   const before = appliedWrites.length;

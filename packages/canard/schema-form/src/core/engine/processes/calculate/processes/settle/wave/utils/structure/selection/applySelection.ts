@@ -1,10 +1,13 @@
 import {
-  ARRAY,
   LEAF,
+  OBJECT,
 } from '../../../../../../structures/graph/constants/occurrenceKinds';
 import type { SelectedFacts } from '../../../../../../structures/graph/types/selection';
 import type { State } from '../../../../../../structures/state/types/state';
-import { closeNames } from '../settleFlips/closeNames';
+import { chooseByValue } from '../../../../../../structures/state/utils/selections/chooseByValue';
+import { readWrittenSource } from '../../../../../../structures/state/utils/selections/readWrittenSource';
+import { askLayout } from '../../../../utils/queue/askLayout';
+import { closeNames } from '../closeNames';
 import { updateSelectedContainer } from './updateSelectedContainer';
 import { updateSelectedFlags } from './updateSelectedFlags';
 import { updateSelectedHandler } from './updateSelectedHandler';
@@ -36,8 +39,17 @@ export function applySelection(
     after.requiredNames,
   );
   if (state.injections) updateSelectedHandler(state, next, before, after);
-  // A list that a type hid shows its value again in the same field, which `settleFlips` does not see.
-  if (state.kind[next] === ARRAY && before.field === after.field)
+  // What the address kept or was given chooses its place once it shows (`readShownSource`).
+  const slot = state.slot[next];
+  if (after.byValue && chooseByValue(after, readWrittenSource(state, slot)) !== after)
+    askLayout(state, slot);
+  // A value that a type hid shows again in the same field, which `settleFlips` does not see. A field that appears has yet to take one.
+  if (
+    after.byValue &&
+    state.kind[next] !== OBJECT &&
+    before.field === after.field &&
+    state.snapshot.live[next]
+  )
     closeNames(state, next);
   updateSelectedOutput(state, next, before, after);
   if (state.kind[next] === LEAF) updateSelectedLeaf(state, next, before, after);

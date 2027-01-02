@@ -35,7 +35,8 @@ export function resolveTarget(
     path.push(step);
     const holder: Declared = declared;
     declared = findDeclared(state, holder, step);
-    node = node?.edits.get(name);
+    // A whole value has in itself what the writes before it left below the address.
+    node = node?.edit.form === 'whole' ? undefined : node?.edits.get(name);
     if (node) {
       value = readProposed(state, node);
       isWhole = node.edit.form !== 'stands';

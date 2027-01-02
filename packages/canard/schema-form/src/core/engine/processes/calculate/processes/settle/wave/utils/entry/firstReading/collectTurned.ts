@@ -2,6 +2,7 @@ import type { State } from '../../../../../../structures/state/types/state';
 import { chooseByValue } from '../../../../../../structures/state/utils/selections/chooseByValue';
 import { findLiveTwin } from '../../../../../../structures/state/utils/selections/findLiveTwin';
 import { readSelection } from '../../../../../../structures/state/utils/selections/readSelection';
+import { readWrittenSource } from '../../../../../../structures/state/utils/selections/readWrittenSource';
 import { collectFirstLayout } from './collectFirstLayout';
 import { collectAddress } from './collectFirstLayout/collectAddress';
 import { readAround } from './collectFirstLayout/readAround';
@@ -22,7 +23,7 @@ export function collectTurned(state: State, id: number, layout: Layout): void {
   // The selection itself is written as well, and it has no value.
   const slot = state.slot[map[plan.twins[0]]];
   if (findLiveTwin(state, slot) < 0) return;
-  if (chooseByValue(state, slot, facts, true) === facts) return;
+  if (chooseByValue(facts, readWrittenSource(state, slot)) === facts) return;
   const arrival = { map, former: map };
   collectAddress(
     state,

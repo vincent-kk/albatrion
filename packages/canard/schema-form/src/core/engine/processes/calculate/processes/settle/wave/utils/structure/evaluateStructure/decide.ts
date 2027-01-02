@@ -8,8 +8,8 @@ import { decideStanding } from '../decideStanding';
 import { publishDecision } from '../publishDecision';
 
 /** Decide one condition or selection. */
-export function decide(state: State, id: number, isInput: boolean): void {
-  if (state.kind[id] === SELECTION) return proposeSelection(state, id, isInput);
+export function decide(state: State, id: number): void {
+  if (state.kind[id] === SELECTION) return proposeSelection(state, id);
   const local = state.local[id];
   const supplier = state.instanceMap[id].forwardedAnswers?.get(local);
   if (supplier !== undefined)
@@ -22,10 +22,10 @@ export function decide(state: State, id: number, isInput: boolean): void {
 }
 
 /** Hold the facts an address will have once every condition is decided. */
-function proposeSelection(state: State, id: number, isInput: boolean): void {
+function proposeSelection(state: State, id: number): void {
   const plan = state.template[id].selections!.get(state.local[id])!;
   const field = state.instanceMap[id][plan.twins[0]];
-  const facts = resolveSelection(state, id, plan, isInput);
+  const facts = resolveSelection(state, id, plan);
   if (facts === (readSelection(state, field) ?? plan.initial)) return;
   state.work.selectedFacts.set(id, facts);
   state.work.layoutQueue.add(field);

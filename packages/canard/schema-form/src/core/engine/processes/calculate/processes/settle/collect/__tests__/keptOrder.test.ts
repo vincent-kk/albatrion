@@ -1,12 +1,20 @@
 import { expect, it } from 'vitest';
 
 import type { OperationInput } from '../../../../structures/contract/types/calculator';
+import {
+  ARRAY,
+  OBJECT,
+} from '../../../../structures/graph/constants/occurrenceKinds';
+import { findLayoutTwin } from '../../../../structures/state/utils/selections/findLayoutTwin';
 import { compileForm } from '../../operate/utils/__tests__/fixtures/createEngineState';
 import {
   NUMBER,
   mount,
   run,
 } from '../../operate/utils/__tests__/fixtures/drawnInputs';
+import { readAddress } from '../../operate/utils/readTarget/readAddress';
+import { listFields } from '../../utils/install/listFields';
+import { placeBlocks } from '../utils/inactive/updateOwnerEntries/placeBlocks';
 
 /** A row whose field shows while `/on` has a value. */
 const rowShownAt = (value: number) => ({
@@ -62,40 +70,45 @@ it('follows the rows that take the places of others with the same kept values', 
 const listPaths = (form: ReturnType<typeof mount>) =>
   form.inactive!.owners.get(0)?.entries.map(({ path }) => path);
 
-/** Rows while `/on` is 0. */
+/** Rows while `/on` is 1. */
 const asRows = {
-  controls: { active: '/on === 0' },
-  properties: { s: { items: NUMBER } },
+  controls: { active: '/on === 1' },
+  properties: { s: { type: 'array', items: NUMBER } },
 };
-/** Names of a field that shows while `/on` is 1. */
+/** Names at the same time. Nothing fits both types, so the field shows neither. */
 const asNames = {
-  properties: {
-    s: { properties: { x: NUMBER }, controls: { active: '/on === 1' } },
-  },
+  controls: { active: '/on === 1' },
+  properties: { s: { type: 'object', properties: { x: NUMBER } } },
 };
 
+// An address keeps one kind of value, so the children of both types are handed in here.
 it.each([
-  ['names', 'rows', [asNames, asRows], ['/s/x', '/s/0', '/s/1']],
-  ['rows', 'names', [asRows, asNames], ['/s/0', '/s/1', '/s/x']],
+  ['names', 'rows', [asNames, asRows], ['x', 0, 1]],
+  ['rows', 'names', [asRows, asNames], [0, 1, 'x']],
 ])(
   'lists what an address keeps under its %s before what it keeps under its %s, which are declared later',
   (_first, _second, allOf, order) => {
     const form = mount(
       compileForm({
         type: 'object',
-        properties: {
-          on: NUMBER,
-          give: {
-            ...NUMBER,
-            controls: { inject: () => ({ '/on': 1, '/s': { x: 9 } }) },
-          },
-        },
+        properties: { on: NUMBER },
         allOf,
       } as Parameters<typeof compileForm>[0]),
-      { on: 0, s: [4, 5] },
-    );
-    run(form, { ...set(1), target: { segments: ['give'] } } as OperationInput);
-    expect(listPaths(form)).toEqual(order);
+      { on: 1, s: [4, 5] },
+    ).state!;
+    const s = readAddress(form, ['s']);
+    const [x] = listFields(form, findLayoutTwin(form, s, OBJECT));
+    const [first, second] = form.items[findLayoutTwin(form, s, ARRAY)]!;
+    const keys = new Map<number, string | number>([
+      [second, 1],
+      [x, 'x'],
+      [first, 0],
+    ]);
+    const added = [...keys.keys()];
+    const blocks = new Map(added.map((child) => [child, []]));
+    expect(
+      placeBlocks(form, s, [], blocks, added).map((child) => keys.get(child)),
+    ).toEqual(order);
   },
 );
 

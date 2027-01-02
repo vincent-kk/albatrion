@@ -6,6 +6,7 @@ import type { ReadDecision } from '../../../../../../../structures/state/types/r
 import type { State } from '../../../../../../../structures/state/types/state';
 import { chooseByValue } from '../../../../../../../structures/state/utils/selections/chooseByValue';
 import { isSelectedFacts } from '../../../../../../../structures/state/utils/selections/isSelectedFacts';
+import { readWrittenSource } from '../../../../../../../structures/state/utils/selections/readWrittenSource';
 import { collectOffered } from '../collectOffered';
 import type { Layout } from '../listFirstLayout';
 import { readFormerLayout } from '../readFormerLayout';
@@ -33,17 +34,17 @@ export function showSelection(
   if (plan.occurrence < 0) return plan.initial;
   const id = arrival.map[plan.occurrence];
   const former = arrival.former?.[plan.occurrence];
-  const slot = state.slot[arrival.map[plan.twins[0]]];
+  const source = readWrittenSource(state, state.slot[arrival.map[plan.twins[0]]]);
   if (stood && former !== undefined) {
     const before = readFormerLayout(state, former);
     const facts = isSelectedFacts(before) ? before : plan.initial;
-    const shown = chooseByValue(state, slot, facts, true);
+    const shown = chooseByValue(facts, source);
     // A selection that never left its first facts has none of its own.
     layout.set(id, shown === facts ? before : shown);
     return shown;
   }
   const { applied } = collectOffered(state, id, plan, decide);
-  const shown = chooseByValue(state, slot, plan.resolve(applied), true);
+  const shown = chooseByValue(plan.resolve(applied), source);
   layout.set(id, shown);
   return shown;
 }

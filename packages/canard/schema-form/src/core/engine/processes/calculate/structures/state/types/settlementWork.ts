@@ -90,6 +90,11 @@ export interface SettlementWork {
   /** Values written to addresses that are not live, by address slot, until the next layout step ends. */
   readonly parkedValues: Map<number, ParkedValue>;
   /**
+   * The objects of the open wave that have no part in what stood at their address (`Proposal.fresh`), kept for the fields that
+   * appear in its layout step, whose values were parked; undefined once the step has ended.
+   */
+  freshObjects: WeakSet<object> | undefined;
+  /**
    * Containers that do not go on with what stood at their address and that have a place which did not show then, each with
    * what a rule gave it, combined with what is protected in it. What such a place kept ends, but only after the layout step:
    * one that appears in it still takes what it kept (`settleCuts`).
