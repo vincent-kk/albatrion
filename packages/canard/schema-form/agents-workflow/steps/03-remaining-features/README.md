@@ -16,7 +16,7 @@
 
 이 순서의 이유는 둘입니다. 조건에 따라 바뀌는 터미널과 계산식을 가진 컨테이너는 객체의 원본을 모으고, 나누고, 보호하는 같은 코드를 고치므로 잇달아 하고 설계를 하나로 합니다. 가상 그룹은 값의 계산과 겹치지 않으므로 뒤로 미루어도 다시 고칠 것이 없습니다.
 
-1. **02의 마지막 수정을 확인합니다.** [넘어온 일의 첫 절](CARRIED-OVER.md#02의-마지막-수정을-확인합니다)입니다. 모든 기능이 그 코드 위에 섭니다.
+1. **02의 마지막 수정을 확인했습니다.** 모든 기능이 이 코드 위에 섭니다. 돌리지 못했던 묶음(무거운 묶음, 크기 묶음, 스토리북, 프로덕션)에 [목록](../../../tools/engine-tests/lists/failing-tests.tsv)에 없는 실패가 없습니다. 배치 규칙의 [검토](records/inputs/reviews/layout-rule.md)가 찾은 차단 셋을 고쳤습니다. 필요한지 몰랐던 일곱 줄 가운데 여섯은 어느 폼과 시험도 요구하지 않아 지웠고, `installRows`의 한 줄은 `rowsOfArrivingLists.test.ts`가 지킵니다.
 2. **통째로 입력받는 컨테이너 가운데 고정된 것(`options.terminal`).** 노드를 만들 때 전략을 추측하는 일을 [먼저 없앱니다](CARRIED-OVER.md#optionsterminal을-열-때-더-볼-것). 판정할 폼은 정답표의 `terminals` 묶음과 `terminal-`로 시작하는 이름 있는 폼에 있습니다.
 3. **부모가 자식에게 주는 설정(`addressedControl`).** `controls.fields`를 적은 부모의 설정을 대상 필드에 적용합니다. 필드에 직접 적은 설정이 부모의 `controls.fields`를 이깁니다. `active`만은 모두 참이어야 합니다. 부모의 조각에 적은 `controls.fields`도 부모의 것입니다. 출처 `piece-fields`의 216개가 모델의 답을 갖고 있으며, 열 때까지 거부로 셉니다. 조각의 `unsetValue`는 지금 거부하지만 `controls.fields` 안의 것은 이 이름이 가리고 있으므로, 열면서 `controls.unsetValue`로 거부합니다. 그러지 않으면 조용히 무시됩니다.
 4. **계산식을 가진 컨테이너와 항목(`derivedContainer`, `derivedItemRoot`).** `derivedContainer`를 열면 호출 수의 시나리오 `loop-discovery`를 비로소 셀 수 있으므로 [`call-counts.tsv`](../02-gates-with-injection-and-recursion/records/inputs/lifted-refusals/call-counts.tsv)에 거부 이름이 적힌 두 칸을 채웁니다. `SCHEMA_FORM_SCALE_RANGE=complete`를 읽는 시험도 이 시나리오 하나뿐입니다(`scaleTable.scaling.test.ts`). 이 시험은 지금 엔진에 없는 계산 단계의 횟수를 세므로, 거부를 풀어도 `measureScenario`가 셀 수 없다는 오류를 던집니다. 호출 수의 시나리오가 같은 것을 확인하면 시험을 지웁니다. `scheduleEquivalence.test.ts`의 여덟 폼은 이 모양이라 거부되며, 열어야 비로소 비교합니다. 제목은 지금 엔진에 없는 계산 순서를 말하므로, 열 때 제목을 폼의 모양으로 바꾸고 기대 실패 목록의 행을 지웁니다.

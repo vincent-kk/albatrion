@@ -2,45 +2,9 @@
 
 앞 단계가 일하다 찾은 것 가운데 이 단계에서 할 일입니다. 단계를 시작할 때 먼저 읽고, 끝낸 항목은 지웁니다. 닫을 때 비어 있어야 합니다. 틀린 값을 내는 결함은 여기가 아니라 [미룬 결함](KNOWN-DEFECTS.md)에 적습니다.
 
-## 02의 마지막 수정을 확인합니다
+## 배치가 바뀌는 동안의 입력기를 브라우저에서 확인합니다
 
-**이 단계의 첫 일입니다.** 02를 닫은 뒤의 수정([#769](https://github.com/vincent-kk/albatrion/pull/769))은 아래 셋을 마치지 못하고 올렸습니다. 이 단계의 기능은 모두 이 코드 위에 서므로, 기능을 열기 전에 마칩니다. 나중에 하면 결함이 새 기능 때문인지 이 수정 때문인지 가릴 수 없습니다.
-
-마친 것은 다시 하지 않습니다. 기본 묶음, 화면 묶음(React 19와 18), 플러그인 일곱, 규칙 검사와 타입 검사에 목록에 없는 실패는 `roundFour.rangePanelBrowse` 둘뿐이고, 정답표 206,054개에서 다른 것은 가상 그룹 58개입니다.
-
-### 1. 돌리지 못한 시험
-
-첫 기능을 고치기 전의 코드에서 한 번 돌려 기준으로 삼습니다. `packages/canard/schema-form`에서 실행하고, 실패는 [기대 실패 목록](../../../tools/engine-tests/lists/failing-tests.tsv)과 비교합니다.
-
-- `yarn build`
-- `yarn test:workload`, `yarn test:scaling`
-- `yarn test:behavior --project storybook`, `yarn test:production`
-
-무거운 묶음은 아래 2의 규칙이 들어오기 전에는 목록에 없는 실패가 없었습니다.
-
-### 2. 검토받지 못한 규칙
-
-"배치는 그 단계 전에 보이던 값이 고릅니다"라는 [규칙](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md)은 코덱스 검토가 끝난 뒤에 들어왔습니다. 모델과 값을 비교했을 뿐 다른 사람이 읽지 않았습니다. `readShownSource`, `resolveSelection`, `applySelection`, `findWaitingList`, `completeWave`를 보입니다. 모델이 답하지 않는 다음을 묻습니다.
-
-- 파동의 한도에서 멈춘 입력이 아무것도 남기지 않는지 봅니다. 배치를 다시 묻는 일(`askLayout`)과 맡겨 둔 값(`parkedValues`)이 대상입니다.
-- 이름을 한 단계 먼저 보였다가 배열이나 글자로 바뀌는 동안 노드, 구독과 입력기의 커서가 이어지는지 봅니다. 시험은 타입이 충돌하는 경우만 확인합니다.
-- 숨은 이름의 처리기가 이제 한 번 실행됩니다. 모델의 답과 같지만, 처리기가 폼 밖에 하는 일도 한 번 늘어납니다.
-
-### 3. 필요한지 확인하지 못한 일곱 줄
-
-아래 줄은 하나씩 빼도 폼 23,061개의 결과가 같았고, 이 수정과 관련된 단위 시험 62개도 실패하지 않았습니다. 위의 규칙이 같은 폼을 먼저 풀어 남은 줄로 보이지만 추정입니다. 기본 묶음 전체와 두 정답표로는 확인하지 않았습니다.
-
-| 파일 (`settle/` 아래) | 빼 볼 줄 |
-| --- | --- |
-| `wave/utils/entry/completeWave.ts` | `isLateRow`인 자리에 `keepPortion`을 부르는 줄 |
-| `wave/utils/entry/grantField.ts` | 값을 받은 뒤 `closeNames`를 부르는 줄 |
-| `wave/utils/structure/settleFlips.ts` | `closeNames` 앞의 `isContinuing` |
-| `wave/utils/structure/selection/applySelection.ts` | `closeNames` 앞의 `state.snapshot.live[next]` |
-| `wave/utils/entry/grantEntries.ts` | `readGiven`. 대신 `given.get(id)?.value`를 넘깁니다 |
-| `utils/install/installValue/installRows.ts` | `loadedContainers.add(list)` |
-| `wave/utils/structure/storeSelections/returnNames.ts` | 배열뿐 아니라 어느 자리가 골라졌어도 객체로 돌아가게 한 조건 |
-
-한 줄씩 빼고 기본 묶음과 두 정답표를 모두 돌립니다. 달라지는 폼이 있으면 가장 작은 폼으로 단위 시험을 더하고, 없으면 그 줄을 지웁니다. `closeNames`의 세 줄은 한 수리의 부분이므로 함께 뺀 것도 견줍니다.
+숨어 있던 주소는 이름을 한 단계 먼저 보였다가 배열이나 글자로 바뀔 수 있습니다([규칙](../../../src/core/engine/processes/calculate/processes/settle/wave/DETAIL.md)). 그동안 노드와 구독이 이어지는 것은 [검토](records/inputs/reviews/layout-rule.md)가 폼을 실행해 확인했습니다. 입력하던 커서와 한글 조합이 이어지는지는 브라우저에서 확인하지 않았습니다. 통째로 입력받는 컨테이너를 열면 같은 자리의 입력기가 더 자주 바뀌므로, 그 기능의 화면 시험을 만들 때 함께 봅니다.
 
 ## 통째로 입력받는 컨테이너를 엽니다
 

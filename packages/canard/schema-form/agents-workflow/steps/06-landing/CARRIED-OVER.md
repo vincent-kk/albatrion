@@ -10,3 +10,7 @@
 - 파일을 하나씩 돌리는 설정(`fileParallelism: false`)에서 납니다. 그 전의 설정에서는 01을 시작한 코드가 세 번 모두 끝까지 갔습니다. 다만 그때는 브라우저에 묻는 스토리 넷이 시간 한도에 걸렸습니다.
 - 끊기는 순간 바깥 페이지가 자기 주소로 다시 이동합니다. `.storybook/preview.tsx`의 `window.top.location.reload()`나 Vite 클라이언트의 다시 읽기가 후보이며, 어느 것인지는 확인하지 못했습니다.
 - 그때까지는 `stories` 아래의 폴더마다 나누어 돌립니다. `usage`, `composite`, `scenarios`와 `features`의 열 폴더로 나누면 274개가 모두 실행됩니다.
+
+## `pre-release` 검사를 시간 안에 끝내기
+
+[`pre-release`](../../../../../../.github/workflows/pre-release.yml)는 `@canard/schema-form`의 모든 시험을 한 작업에서 돌리고 90분에 멈춥니다. 정답표가 커져서, 단위 시험만 약 90분이 걸릴 것으로 보입니다. 이 컴퓨터에서 잰 시간으로 셈한 추정이며, 이 워크플로는 아직 한 번도 실행되지 않았습니다. 배포 전에 한 번 실행해 보고, 넘으면 풀 리퀘스트처럼 단위 시험을 [여러 작업](../../../../../../scripts/ci/helpers/plan/createCheckPlan.mjs)으로 나눕니다.
